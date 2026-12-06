@@ -16,12 +16,11 @@
 /* drishti-tree without a page: the hierarchy read in its three shapes, open state, search with breadcrumbs, the measures (an additive
    one rolled up, a non-additive one never summed and asked of the host), the org chart's layout, the partitions (refusing a
    non-additive size), the grid's rows, the edit draft (a move under its own descendant refused, undo, discard, commit, the proposal),
-   the export text, the keys, the bundle's exports, and drishti-risk's VaR hierarchy preset. */
+   the export text, the keys and the bundle's exports (the banking module's VaR hierarchy preset is its own tests). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import * as T from '../../web/static/vendor/drishti-elements/3.6.0-dev/elements/drishti-tree/src/drishti_index.js';
-import * as R from '../../web/static/elements/drishti-risk/src/drishti_index.js';
+import * as T from '../../web/static/vendor/drishti-elements/3.6.0/elements/drishti-tree/src/drishti_index.js';
 
 const MEASURES = [{ field: 'n', label: 'Count' }, { field: 'v', label: 'Risk', additive: false, childSum: true }, { field: 'u', label: 'Use', additive: false, bar: { max: 1, status: 'us', tones: { within: 'good', near: 'warn', breach: 'bad' } } }];
 const ROWS = () => [
@@ -115,26 +114,6 @@ test('the partition: shares by an additive measure; a non-additive one cannot si
   assert.equal(T.statusTone({ values: {}, data: { us: 'unheard' } }, bar), null);
 });
 
-test('drishti-risk\'s limit bar: its tone is the server\'s status (within, near, breach), none without one', () => {
-  const lu = R.VAR_TREE_MEASURES.find((x) => x.field === 'LIMIT_USE');
-  assert.deepEqual(Object.keys(R).filter((k) => /BANDS/.test(k)), []);          // no thresholds of its own
-  assert.deepEqual(R.LIMIT_STATUS_TONES, { within: 'good', near: 'warn', breach: 'bad' });
-  assert.equal(lu.bar.status, 'LIMIT_STATUS');
-  const m = new T.HierarchyModel(R.varHierarchyTree([{ ID: 'BANK', LABEL: 'Bank', LEVEL: 'bank' },
-    { ID: 'A', PARENT: 'BANK', LABEL: 'A', LEVEL: 'book', LIMIT_USE: 0.95, LIMIT_STATUS: 'within' },
-    { ID: 'B', PARENT: 'BANK', LABEL: 'B', LEVEL: 'book', LIMIT_USE: 0.5, LIMIT_STATUS: 'near' },
-    { ID: 'C', PARENT: 'BANK', LABEL: 'C', LEVEL: 'book', LIMIT_USE: 1.01, LIMIT_STATUS: 'breach' },
-    { ID: 'D', PARENT: 'BANK', LABEL: 'D', LEVEL: 'book', LIMIT_USE: 1.5 }]).data);
-  const tone = (id) => T.statusTone(m.node(id), lu.bar);
-  assert.equal(tone('A'), 'good');                                               // 95% the server calls within: no amber of the page's own
-  assert.equal(tone('B'), 'warn');                                               // a lower near limit on the server: amber at 50%
-  assert.equal(tone('C'), 'bad');
-  assert.equal(tone('D'), null);                                                 // no status: no tone, however high the use
-  assert.equal(tone('BANK'), null);
-  m.setValues([{ id: 'A', values: { LIMIT_STATUS: 'breach' } }]);               // a host's later answer replaces the status
-  assert.equal(tone('A'), 'bad');
-});
-
 test('the grid\'s rows: one per node with its path of unique keys and its children\'s sum', () => {
   const m = new T.HierarchyModel({ rows: ROWS().concat([{ id: 'K4', parent: 'D1', label: 'FX', n: 1, v: 1 }]), measures: MEASURES });
   const g = T.gridRows(m);
@@ -221,7 +200,7 @@ test('the outline: a filter keeps the matches and the nodes above them; Enter op
 });
 
 test('one outline: drishti-designer\'s Outline is drishti-tree\'s TreeOutline; nested nodes read as rows with their own fields', async () => {
-  const K = await import('../../web/static/vendor/drishti-elements/3.6.0-dev/elements/drishti-designer/src/drishti_index.js');
+  const K = await import('../../web/static/vendor/drishti-elements/3.6.0/elements/drishti-designer/src/drishti_index.js');
   assert.equal(K.Outline, T.TreeOutline);
   assert.equal(K.moveNode, T.moveNode);
   const src = T.nodesSource([{ id: 's', label: 'Section', fixed: true, cls: 'ol-sec', attrs: { 'data-ol-sec': 'a' }, children: [{ id: 'p', label: 'Trades', detail: 'A table' }] }]);
@@ -238,28 +217,10 @@ test('the lists the gallery reads, and the bundle registers the same API', () =>
   assert.ok(Object.isFrozen(T.TREE_EVENTS) && T.TREE_EVENTS.includes('proposal') && T.TREE_EVENTS.includes('selectionChanged'));
   const require = createRequire(import.meta.url);
   globalThis.Drishti = undefined;
-  require('../../web/static/vendor/drishti-elements/3.6.0-dev/elements/drishti-core/drishti_core.js');
-  require('../../web/static/vendor/drishti-elements/3.6.0-dev/elements/drishti-grid/drishti_grid.js');
-  const B = require('../../web/static/vendor/drishti-elements/3.6.0-dev/elements/drishti-tree/drishti_tree.js');
+  require('../../web/static/vendor/drishti-elements/3.6.0/elements/drishti-core/drishti_core.js');
+  require('../../web/static/vendor/drishti-elements/3.6.0/elements/drishti-grid/drishti_grid.js');
+  const B = require('../../web/static/vendor/drishti-elements/3.6.0/elements/drishti-tree/drishti_tree.js');
   assert.deepEqual(Object.keys(B).filter((k) => k !== 'library' && k !== 'version').sort(), Object.keys(T).sort());
-});
-
-test('drishti-risk\'s VaR hierarchy: VaR, ES, limit and its use never summed; positions and notional roll up', () => {
-  const rows = [{ ID: 'BANK', LABEL: 'Bank', LEVEL: 'bank' }, { ID: 'EQ', PARENT: 'BANK', LABEL: 'Equities', LEVEL: 'division' },
-    { ID: 'B1', PARENT: 'EQ', LABEL: 'Book 1', LEVEL: 'book', VAR: 3e6, POSITIONS: 120, NOTIONAL: 5e8, LIMIT_USE: 1.04 }, { ID: 'B2', PARENT: 'EQ', LABEL: 'Book 2', LEVEL: 'book', VAR: 2e6, POSITIONS: 80, NOTIONAL: 2e8 }];
-  const o = R.varHierarchyTree(rows, { editable: true });
-  assert.equal(o.mode, 'grid'); assert.equal(o.density, 'terminal'); assert.equal(o.editable, true);
-  const m = new T.HierarchyModel(o.data);
-  assert.deepEqual(m.measures.filter((x) => x.additive === false).map((x) => x.field), ['VAR', 'ES', 'LIMIT', 'LIMIT_USE']);
-  assert.equal(m.value('EQ', 'VAR'), null);
-  assert.equal(m.childSum('EQ', 'VAR'), 5e6);
-  assert.equal(m.value('EQ', 'POSITIONS'), 200);
-  assert.equal(m.value('BANK', 'NOTIONAL'), 7e8);
-  assert.deepEqual(R.limitBreaches(rows), []);                                  // a use over 1 is not a breach until the server says so
-  rows[2].LIMIT_STATUS = 'breach'; rows[3].LIMIT_USE = 0.99; rows[3].LIMIT_STATUS = 'near';
-  assert.deepEqual(R.limitBreaches(rows), ['B1']);
-  assert.throws(() => T.partition(m, { sizeBy: 'VAR' }), /not additive/);
-  assert.equal(T.partition(m, { sizeBy: o.sizeBy }).length, 4);
 });
 
 test('lazy children: a waiting row until the host answers, then nodes of their own; a failure said in the waiting row', async () => {
@@ -291,27 +252,4 @@ test('lazy children: a waiting row until the host answers, then nodes of their o
   assert.equal(g.rows.some((r) => r.__wait === 'K1'), false);
   assert.equal(T.loadOpenChildren(tree), 0);                                   // a failure is not asked again until the data is read again
   assert.throws(() => m.addChildren('K3', [{ id: 'P1' }]), /two nodes have the id P1/);
-});
-
-test('drishti-risk\'s VaR hierarchy for a screen: its fields in order, its labels and columns, the limit use in words', () => {
-  const o = R.varHierarchyTree([{ ID: 'BANK', LABEL: 'Bank' }], { fields: ['VAR', 'ES', 'LIMIT_USE'], measures: { VAR: { label: 'VaR EUR', childSum: false, column: { width: 86 } } }, chrome: false });
-  assert.deepEqual(o.data.measures.map((m) => m.field), ['VAR', 'ES', 'LIMIT_USE']);
-  assert.equal(o.data.measures[0].label, 'VaR EUR');
-  assert.equal(o.data.measures[0].childSum, false);
-  assert.equal(o.data.measures[0].column.width, 86);
-  assert.equal(o.data.measures[0].additive, false);
-  assert.equal(o.chrome, false);
-  assert.equal(o.gridLayout, 'terminal');
-  assert.equal(o.fields, undefined);
-  assert.equal(o.sizeBy, undefined);
-  assert.equal(R.limitUseText(0.854), '85%');
-  assert.equal(R.limitUseText(null, { LIMIT_NOTE: 'n/c' }), 'n/c');
-  assert.equal(R.limitUseText(undefined, {}), 'no limit');
-  assert.equal(R.VAR_TREE_MEASURES[0].format(1234567), R.riskMoney(1234567));
-  assert.throws(() => R.varHierarchyTree([], { fields: ['PNL'] }), /no measure PNL/);
-  // the VaR page's matured-items switch adds its own column: the tree keeps drawing (it vanished when the switch was turned on)
-  const mt = R.varHierarchyTree([{ ID: 'BANK', LABEL: 'Bank', VAR: 10, MATURED: 2 }], { fields: ['VAR', 'MATURED', 'ES'], measures: { MATURED: { label: 'of which matured', childSum: false, column: { width: 96 } } } });
-  assert.deepEqual(mt.data.measures.map((m) => m.field), ['VAR', 'MATURED', 'ES']);
-  assert.equal(mt.data.measures[1].label, 'of which matured');
-  assert.equal(mt.data.measures[1].column.width, 96);
 });

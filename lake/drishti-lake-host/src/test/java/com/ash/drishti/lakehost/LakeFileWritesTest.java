@@ -68,7 +68,7 @@ class LakeFileWritesTest {
     @Test
     void theShippedDemoLakeFileHasEveryTableAShippedConnectorReads() throws Exception {
         Map<String, JsonNode> wanted = shippedDemoTables();
-        assertTrue(wanted.size() > 100, "the shipped packs' demo connectors name " + wanted.size() + " tables");
+        assertTrue(wanted.size() > 50, "the shipped packs' demo connectors name " + wanted.size() + " tables");   // the stock modules' packs
         List<String> missing = LakeFiles.missing(DEMO, wanted);
         assertEquals(List.of(), missing, "config/lakes/demo.yaml lacks tables a shipped pack's connector reads: add them with "
                 + "LakesCli pack-tables --dir config/lakes --lake demo --packs config/packs,examples/packs --write, then copy the file to " + DEMO_JAR);

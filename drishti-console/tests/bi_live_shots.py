@@ -17,7 +17,7 @@ test: run it by hand).
 
     python3 drishti-console/tests/bi_live_shots.py <pictures dir> <captures.json>
 
-Ports 18995 (server) and 17995 (console), a scratch directory, the shipped live samples over the demo source ticking every 200 ms (the risk engine's trade valuations of every source system and the netting sets).
+Ports 18995 (server) and 17995 (console), a scratch directory, the shipped live samples over the demo source ticking every 200 ms (the market-data pack's bonds and FX spot pairs).
 No Perspective pictures: since 2.3.0 a 2.1 perspective-grid is drawn as Drishti's own grid, pictured as the live grid.
 Pictures are desktop (1600 px: the top bar needs it) and the phone (390 px)."""
 import json
@@ -30,7 +30,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 import bi_live_stack as S
-from bi_live_stack import BOARD, CONSOLE_URL, EXPOSURE, PASSWORD, REPORT
+from bi_live_stack import BOARD, CONSOLE_URL, FX, PASSWORD, REPORT
 
 
 def sign_in(browser, user="rita", **ctx):
@@ -40,7 +40,7 @@ def sign_in(browser, user="rita", **ctx):
     page.fill("#lu", user)
     page.fill("#lp", PASSWORD)
     page.click("button[type=submit]")
-    page.wait_for_url("**/bi/catalogue")
+    page.wait_for_url("**/bi/catalogue**")
     return page
 
 
@@ -97,7 +97,7 @@ def main(out: Path, captures: Path) -> None:
                 page.screenshot(path=str(out / "live-matrix.png"))
 
                 # the dataset page says how its live table is doing
-                page.goto(f"{CONSOLE_URL}/bi/d/file:dataset:live-trading")
+                page.goto(f"{CONSOLE_URL}/bi/d/file:dataset:live-bonds")
                 page.wait_for_function("() => document.querySelector('[data-layers] tbody td') && document.querySelector('[data-layers] tbody').textContent.includes('in memory')", timeout=30000)
                 page.locator("[data-layers]").screenshot(path=str(out / "dataset-live-layers.png"))
 
@@ -133,21 +133,21 @@ def main(out: Path, captures: Path) -> None:
             got["stream"] = events
             s, board = S.api("GET", f"/bi/boards/{BOARD}", "rita", ["live-risk"])
             got["board"] = {"status": s, "valid": board.get("valid"), "tiles": {k: board["tiles"][k] for k in list(board["tiles"])[:3]}, "rotate": board["board"].get("rotate")}
-            s, layers = S.api("GET", "/bi/datasets/file:dataset:live-trading/layers", "rita", ["live-risk"])
+            s, layers = S.api("GET", "/bi/datasets/file:dataset:live-bonds/layers", "rita", ["live-risk"])
             got["layers"] = layers
             s, eng = S.admin("GET", "/bi/engine")
             got["engine_live"] = eng.get("live")
-            q = {"page": "desk", "visual": "mtm", "state": {}}
+            q = {"page": "desk", "visual": "avg-price", "state": {}}
             s, card = S.api("POST", f"/bi/reports/{REPORT}/query", "rita", ["live-risk"], q)
             got["card"] = {"rows": card["rows"], "columns": card["columns"], "meta": {k: card["meta"][k] for k in ("layer", "rows", "cached", "masked", "warnings")}, "live": {k: v for k, v in card["live"].items() if k != "tables"},
                            "table": card["live"]["tables"][0]}
-            s, a = S.api("POST", f"/bi/reports/{REPORT}/query", "ann", ["live-analyst"], {"page": "grid", "visual": "all-trades", "state": {"limit": 3}})
+            s, a = S.api("POST", f"/bi/reports/{REPORT}/query", "ann", ["live-analyst"], {"page": "grid", "visual": "all-bonds", "state": {"limit": 3}})
             got["masked_rows"] = {"columns": [c["name"] for c in a["columns"]], "rows": a["rows"][:2], "masked": a["meta"]["masked"]}
             seq = card["live"]["tables"][0]["seq"]
             time.sleep(1.5)
-            s, delta = S.api("POST", f"/bi/reports/{REPORT}/query", "rita", ["live-risk"], {"page": "grid", "visual": "all-trades", "state": {"since": seq}})
+            s, delta = S.api("POST", f"/bi/reports/{REPORT}/query", "rita", ["live-risk"], {"page": "grid", "visual": "all-bonds", "state": {"since": seq}})
             got["since"] = {"since": seq, "rowCount": delta["rowCount"], "columns": [c["name"] for c in delta["columns"]], "first": delta["rows"][:2]}
-            s, bad = S.api("POST", "/bi/boards/validate", "wes", ["live-writer"], {"yaml": "board: bad\npages:\n  - id: p\n    tiles:\n      - { report: live-trading-desk, visual: nope, at: { x: 0, y: 0, w: 13, h: 3 } }\n      - { report: no-such, visual: v, at: { x: 0, y: 3, w: 4, h: 3 }, alert: { warn: { op: lt, value: 0 }, notify: { email: a@b.c } } }\n"})
+            s, bad = S.api("POST", "/bi/boards/validate", "wes", ["live-writer"], {"yaml": "board: bad\npages:\n  - id: p\n    tiles:\n      - { report: live-bond-desk, visual: nope, at: { x: 0, y: 0, w: 13, h: 3 } }\n      - { report: no-such, visual: v, at: { x: 0, y: 3, w: 4, h: 3 }, alert: { warn: { op: lt, value: 0 }, notify: { email: a@b.c } } }\n"})
             got["bad_board"] = bad["problems"]
         finally:
             stack.close()

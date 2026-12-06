@@ -26,8 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The launch roots: every one absolute, from a setting or the anchor, never the process's folder; a missing required one stops the start. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class LaunchRootsTest {
 
     private static LaunchRoots.Result resolve(Map<String, String> settings) {

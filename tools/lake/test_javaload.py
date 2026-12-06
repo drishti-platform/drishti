@@ -111,6 +111,7 @@ def test_one_worker_serves_many_loads_and_a_dead_jvm_is_replaced(tmp_path):
     """The worker protocol: a job is a JSON line, its answer a JSON line; a JVM that dies answers -1 and the next job starts another."""
     import sys
     echo = ["-c", "import sys,json\nfor l in sys.stdin:\n a=json.loads(l)\n print('noise')\n print(json.dumps({'exit': 0 if a[0]!='bad' else 3, 'out': ' '.join(a)}), flush=True)"]
+    (tmp_path / "t").mkdir()
     w = javaload.Worker([sys.executable, *echo], dict(__import__("os").environ), tmp_path / "t")
     try:
         assert w.job(["one", "x"]) == (0, "one x")
@@ -122,8 +123,22 @@ def test_one_worker_serves_many_loads_and_a_dead_jvm_is_replaced(tmp_path):
     assert w.job(["x"])[0] == -1
 
 
+def test_a_worker_whose_temp_folder_was_removed_is_replaced(tmp_path):
+    """A JVM whose temp folder vanished (a test's data folder, a cleaned base) cannot unpack a native library it loads later (zstd-jni): it is not reused."""
+    echo = ["-c", "import sys\nfor l in sys.stdin: pass"]
+    t = tmp_path / "t"
+    t.mkdir()
+    w = javaload.Worker([sys.executable, *echo], dict(__import__("os").environ), t)
+    try:
+        assert w.alive()
+        t.rmdir()
+        assert not w.alive()
+    finally:
+        w.close()
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

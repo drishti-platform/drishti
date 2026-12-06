@@ -110,21 +110,18 @@ class ModuleEnginesTest {
     @Test
     void everyModuleManifestOfTheRepositoryIsInTheNewForm() throws IOException {
         Path root = Path.of(com.ash.lake.tck.TestRoots.repo()).toAbsolutePath().normalize();     // anchored, not the working folder
-        assertThat(root.resolve("modules/banking/module.yaml")).as("the repository root").isRegularFile();
+        assertThat(root.resolve("modules/market-data/module.yaml")).as("the repository root").isRegularFile();
         ObjectMapper yaml = new ObjectMapper(new YAMLFactory());
         List<Path> manifests;
         try (Stream<Path> s = Files.list(root.resolve("modules"))) {
             manifests = s.map(d -> d.resolve("module.yaml")).filter(Files::isRegularFile).toList();
         }
         assertThat(manifests).isNotEmpty();
-        int engines = 0;
         for (Path p : manifests) {
             @SuppressWarnings("unchecked")
             Map<String, Object> doc = yaml.readValue(p.toFile(), Map.class);
             ModuleEngines.Read r = ModuleEngines.read(String.valueOf(doc.get("id")), doc);
             assertThat(r.problems()).as(p.toString()).isEmpty();
-            engines += r.needs().size();
         }
-        assertThat(engines).as("banking's six engines").isGreaterThanOrEqualTo(6);
     }
 }

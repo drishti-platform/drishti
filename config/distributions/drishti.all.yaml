@@ -37,7 +37,7 @@ theme: { tokens: terminal, mode: dark, density: comfortable }
 modules: all                               # every module the kernel has: no visibility filter at all
 
 lenses:
-  offered: [risk, world, market, trading]
+  offered: [world, market]
   default: ""                              # none: the full product's Home
 
 docs: {}                                   # Help as it always was

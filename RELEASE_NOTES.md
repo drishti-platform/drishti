@@ -13,6 +13,205 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i9e: release notes
+
+Release date: [date of the tag: fill when the framework tag v2.9.11.i_9e is cut].
+
+*A domain-free framework.* Drishti is now the framework alone: the kernel, the four stock modules (`external-data`, `market-data`, `news-and-events` and
+`reference-data`), the console, Rachana and the platform engines. Banking and Genomics are separate applications, each in its own repository, installed
+into a framework folder. The framework's code names neither of them; a few documents, examples and generator files still carry banking text (see Known issues).
+
+Pins of this release: Rachana 1.5.0 (language level 1.4), Drishti Elements 3.6.0, Lake 0.9.4, Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0,
+Tools 1.1.0 (as before). Applications built on this release: **Drishti Banking 1.0.0** (with Drishti Risk 0.2.3) and **Drishti Genomics 0.1.0**.
+
+## What changes for users
+
+- **Drishti Banking is an application.** Market risk (VaR, expected shortfall, FRTB SA, SIMM), counterparty exposure, the trading-system modules (Endur,
+  Calypso, Murex, WSS, SwapOne, ICI), the Risk, Trading and Market lenses and the Drishti Risk engines moved to `drishti-banking`. On an install that has
+  Banking, every page, command and figure is as before: VaR 99% 167,372,692 and expected shortfall 97.5% 210,131,972 on the stack's data.
+- **Drishti Genomics is an application.** Variants, genes, samples and cohorts, the cohort showcase and the protein workbench, with their Help, live in
+  `drishti-genomics`. A Genomics install and a Banking install are separate: one install runs one application.
+- **A framework install with no application** starts with the stock modules only and shows no banking or genomics page, command, lens, Help page or
+  menu entry. The Home, the lenses and the Help list what the installed modules bring.
+- **A same-version module reinstall refreshes the console.** The console keys a module's hosted part by its content hash as well as its version, so a `.dmod` replaced at the same version (and the server restarted) is fetched again, its API proxy and pages answer, and the old copy is removed.
+- **The new logo.** The Drishti mark (the orbit with its satellites) replaces the old logo in the console header, the login page, the public bar, About, the
+  favicons and the installed-app icons. Each application carries its own mark (an orbit with its satellite). A site's `ui.logo` and `ui.favicon`
+  settings still override the defaults.
+
+## What changes for operators
+
+- **Moving a running install.** An install that held the banking module in the one Drishti folder moves to the framework plus the Banking application with
+  the steps of `UPGRADE_FROM_SINGLE_INSTALL.md` (in the Banking repository): back up, stop, upgrade the framework, install the application, name the
+  application's console plugin folder, start, verify, and the way back. The data folder, the lakes and the identity database are not touched.
+- **`modules/` holds the stock modules; the application adds its own `.dmod` files** (`banking`, `trading-systems`), packed against the exec jar of the
+  install they run on. A file packed against another jar is refused at the start with the reason.
+- **The Drishti Risk engine JARs** in `lib/engines` come from the application's pin; the platform engines of Drishti Engines 0.1.0 stay with the framework.
+- **The console reads the application's plugin folder** named by `plugins.dirs` (`DRISHTI_CONSOLE__PLUGINS__DIRS`); the application's install prints the line.
+- **Site files you edited in place** are compared with the module files at every start. Where a module's file differs, the start writes
+  `module resources, upgrade: ...` to the log, and Admin -> Health lists it with the override path to move it to (`drishti.overrides.dir`); an
+  identical copy is reported as safe to delete. A name held by two layers is reported once as `DRS-1044`.
+- **Retired settings (none are new in this release).** The module settings of the Banking module were retired in earlier releases and the manifest still refuses them;
+  this release only moves the manifest into the Banking application. The list is the `retired:` entries of `modules/banking/module.yaml` of Drishti Banking 1.0.0 (20
+  keys; 17 since i7b, 2026-11-22, and the three route keys since i8). A site that sets one stops the start, and the refusal names the key to use:
+
+  | Retired key (environment name) | Key now (environment name) | Retired in |
+  |---|---|---|
+  | `drishti.var.scenario-window` (`DRISHTI_VAR_SCENARIO_WINDOW`) | `drishti.module.banking.var.window` (`DRISHTI_MODULE_BANKING_VAR_WINDOW`) | i7b |
+  | `drishti.var.confidence` (`DRISHTI_VAR_CONFIDENCE`) | `drishti.module.banking.var.confidence` (`DRISHTI_MODULE_BANKING_VAR_CONFIDENCE`) | i7b |
+  | `drishti.var.es-confidence` (`DRISHTI_VAR_ES_CONFIDENCE`) | `drishti.module.banking.var.es-confidence` (`DRISHTI_MODULE_BANKING_VAR_ES_CONFIDENCE`) | i7b |
+  | `drishti.var.ten-day-method` (`DRISHTI_VAR_TEN_DAY_METHOD`) | `drishti.module.banking.var.ten-day-method` (`DRISHTI_MODULE_BANKING_VAR_TEN_DAY_METHOD`) | i7b |
+  | `drishti.var.rank-rule` (`DRISHTI_VAR_RANK_RULE`) | `drishti.module.banking.var.rank-rule` (`DRISHTI_MODULE_BANKING_VAR_RANK_RULE`) | i7b |
+  | `drishti.module.banking.var.path` (`DRISHTI_MODULE_BANKING_VAR_PATH`) | `drishti.module.banking.var.route` (`DRISHTI_MODULE_BANKING_VAR_ROUTE`) | i8 |
+  | `drishti.module.banking.var.consumers.path` (`DRISHTI_MODULE_BANKING_VAR_CONSUMERS_PATH`) | `drishti.module.banking.var.consumers.route` (`DRISHTI_MODULE_BANKING_VAR_CONSUMERS_ROUTE`) | i8 |
+  | `drishti.var.threads` (`DRISHTI_VAR_THREADS`) | `drishti.module.banking.var.threads` (`DRISHTI_MODULE_BANKING_VAR_THREADS`) | i7b |
+  | `drishti.var.hot-dates` (`DRISHTI_VAR_HOT_DATES`) | `drishti.module.banking.var.hot-dates` (`DRISHTI_MODULE_BANKING_VAR_HOT_DATES`) | i7b |
+  | `drishti.var.root-name` (`DRISHTI_VAR_ROOT_NAME`) | `drishti.module.banking.var.root-name` (`DRISHTI_MODULE_BANKING_VAR_ROOT_NAME`) | i7b |
+  | `drishti.var.hierarchy.empty-label` (`DRISHTI_VAR_HIERARCHY_EMPTY_LABEL`) | `drishti.module.banking.var.hierarchy.empty-label` (`DRISHTI_MODULE_BANKING_VAR_HIERARCHY_EMPTY_LABEL`) | i7b |
+  | `drishti.var.system-baskets.seed` (`DRISHTI_VAR_SYSTEM_BASKETS_SEED`) | `drishti.module.banking.var.system-baskets.seed` (`DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED`) | i7b |
+  | `drishti.ccr.exposure.limit-confidence` (`DRISHTI_CCR_EXPOSURE_LIMIT_CONFIDENCE`) | `drishti.module.banking.exposure.limit-confidence` (`DRISHTI_MODULE_BANKING_EXPOSURE_LIMIT_CONFIDENCE`) | i7b |
+  | `drishti.ccr.exposure.rank-rule` (`DRISHTI_CCR_EXPOSURE_RANK_RULE`) | `drishti.module.banking.exposure.rank-rule` (`DRISHTI_MODULE_BANKING_EXPOSURE_RANK_RULE`) | i7b |
+  | `drishti.module.banking.exposure.path` (`DRISHTI_MODULE_BANKING_EXPOSURE_PATH`) | `drishti.module.banking.exposure.route` (`DRISHTI_MODULE_BANKING_EXPOSURE_ROUTE`) | i8 |
+  | `drishti.frtb.parameters-dir` (`DRISHTI_FRTB_PARAMETERS_DIR`) | `drishti.module.banking.frtb.parameters-dir` (`DRISHTI_MODULE_BANKING_FRTB_PARAMETERS_DIR`) | i7b |
+  | `drishti.simm.parameters-dir` (`DRISHTI_SIMM_PARAMETERS_DIR`) | `drishti.module.banking.simm.parameters-dir` (`DRISHTI_MODULE_BANKING_SIMM_PARAMETERS_DIR`) | i7b |
+  | `drishti.simm.default-version` (`DRISHTI_SIMM_DEFAULT_VERSION`) | `drishti.module.banking.simm.default-version` (`DRISHTI_MODULE_BANKING_SIMM_DEFAULT_VERSION`) | i7b |
+  | `drishti.sensitivities.cache-minutes` (`DRISHTI_SENSITIVITIES_CACHE_MINUTES`) | `drishti.module.banking.sensitivities.cache-minutes` (`DRISHTI_MODULE_BANKING_SENSITIVITIES_CACHE_MINUTES`) | i7b |
+  | `drishti.cube.mr.sbm-max-cells` (`DRISHTI_CUBE_MR_SBM_MAX_CELLS`) | `drishti.module.banking.mr-cube.sbm-max-cells` (`DRISHTI_MODULE_BANKING_MR_CUBE_SBM_MAX_CELLS`) | i7b |
+
+  Also refused, with no successor: `var.zero-copy`, `drishti.var.path`, `drishti.exposure.path`, `drishti.var.consumers.path`, `drishti.var.zero-copy` (the
+  environment names `DRISHTI_VAR_PATH`, `DRISHTI_EXPOSURE_PATH`, `DRISHTI_VAR_CONSUMERS_PATH`, `DRISHTI_VAR_ZERO_COPY` bind to them).
+
+  **Still read, not retired:** `DRISHTI_VAR_REPORTING_CURRENCY`, `DRISHTI_VAR_ROUTE` and `DRISHTI_VAR_CONSUMERS_ROUTE` are placeholders of the application's
+  `engines/var.yaml` (lines 26-29) for `var.reporting-currency`, `var.route` and `var.consumers.route`, and the engine switches and tuning variables of that file
+  (`DRISHTI_VAR_ENABLED` and the others it names) are read as before. The module key form (`DRISHTI_MODULE_BANKING_VAR_REPORTING_CURRENCY`, `..._VAR_ROUTE`,
+  `..._VAR_CONSUMERS_ROUTE`) also works. A site's edited `engines/var.yaml` is kept. The check reads a module's `engines/*.yaml` inside its `.dmod` package as it
+  reads a jar's.
+- **Production profile.** No command and no console has a default server: the server's address is `DRISHTI_SERVER` (`DRISHTI_SERVERS` for a cluster).
+  The start refuses an identity database whose schema differs from the release's schema file and names each difference with the statement to run
+  (`drishti.identity.schema-verify-only`, on under production). A module's required engines (`compute.engines` with `id`, `required`, `version`) are
+  held against the installed engines when the server is ready; under production a missing or out-of-range required engine stops the start.
+- **Lake 0.9.4:** the lake files come from a list (`lake.lakes.files`, `LAKE_LAKES_FILES`: further lake files or folders read after the lake folder; a module's own
+  lake file is named there; a lake defined in two files is refused naming both paths, and the data inbox and `lakes add-entry` leave a listed file alone);
+  `lake check` finds a promoted nested column (`DATES.END` is the flat column `DATES__END`); and `lake.business.today` (`LAKE_BUSINESS_TODAY`, an ISO date) pins
+  the loaders' business today, for tests and operations only, never in production (a process that starts with it says so once). The Lake Python wheel 0.9.4
+  is in `lib/wheels` and **you install it yourself, offline** (step 4 of the upgrade); the tools check the pinned version at the start, step over an older
+  installed one with the pinned wheel, and refuse in words when neither is there. Nothing is installed for you.
+
+## What changes for developers
+
+- **The module SDK** is built from the framework (`python tools/drishti.py build sdk --framework`): every reactor artefact with its test-jars goes into
+  `sdk/repo`; seven artefacts are the promised surface, the rest is marked "lockstep: exact version only". An application is built against one exact
+  framework revision (its `.mvn/maven.config`) and refuses another.
+- **`tools/app.py`** of an application: `check`, `build`, `pack`, `install`, `install-console`, `test`, `drill`.
+- **Tests:** the banking and genomics tests moved with their applications; the framework's drill has no in-tree pairs (the goldens and side-by-sides run in
+  the Banking repository against this framework install).
+- `DRISHTI_RISK_HOME` is read only by the application's tools and tests.
+
+## Fixes
+
+- Admin -> Health and the engines' lists no longer show the six in-tree engine files (var, exposure, sensitivities, frtb-sa, simm, mr-cube) as DOWN or
+  "not installed" when the module that brings the engine is installed.
+- The Home backtest tables carry the engine's refusal (DRS-1022 and any other coded one) to the caller instead of an empty table; "no history for the
+  day" and "not allowed" stay empty.
+- Home facts run at the same time: a cold first ask takes about 2.4 s (was 3.3 s), a new date 1.6-1.9 s (was 2.5-3.6 s), and an ask waits 8 s for the
+  facts, not 90.
+- Command-line commands (`sutra`, `module`, `resolve`, `tables`) remove their own temporary folder when they end, however they end.
+- The Delta plugin: a cache purge ends the background warm-up first, so a purge can no longer bring the old files' data back.
+- The Describe grammar names no domain: its stock examples are generic, and an application registers a vocabulary for more (the trade phrasings moved to the
+  Banking application); the About cards, the landing sample and the Pivot path example are generic.
+- `doctor --acceptance` reads the checks the installed modules declare (`--expect CHECK=VALUE` replaces `--expect-var` and `--expect-es`); the two demo accounts are
+  `drishti-dev-analyst` (role `data-analyst`) and `drishti-dev-market` (role `market-data-reader`); `drishti.rachana.libraries.bundled-names` lists the Rachana libraries the install bundles.
+
+## Known issues
+
+- Items carried to i9f, each with its reason, are in [docs/plans/I9F_CARRY_IN.md](docs/plans/I9F_CARRY_IN.md). The ones a user can meet:
+  - **Banking text in the framework repository.** The 123 generator files of `tools/packgen` are byte-equal copies of Banking's (the stock generators import
+    them, so the split is done in i9f); the operator `--help` text in `tools/`, `docs/plans/R2_CUT_PLAN.md` and `docs/publications` still mention banking terms.
+    No page, command, lens or Help page of a framework install shows them.
+  - **Lake per-module tables and the planner (M2, F2):** not in this release; the stock modules' tables are as before.
+  - **Banking application:** one test is parked with its row (`AboutPacksTest.everyGuideTheTextPointsToExistsInTheHelpCentre`, row C1 of its
+    `docs/plans/I9F_CARRY_IN.md`: the about text names guides by their old Help addresses; the guides are served, only the test's address list is old).
+  - **Genomics application:** `test_admin_samples_browser` and the walk test that needs a genomics lake: fixed or parked with a row in its repository at the tag
+    [confirm at the tag].
+  - **Lake 0.9.5 items:** Lake tests that assert more than their names say, a missing listed lake source that is read as absent by one call, and an
+    end-to-end inbox test for a listed lake; no behaviour a user meets.
+  - **The Banking command-line groups on a packaged install** (`var`, `exposure`, `sens`, `frtb`, `simm`, `play frtb`, `play simm`): [state of gate condition C5
+    at the tag: fixed, or carried and run from the application's checkout, with the command].
+
+## Upgrade steps from i9c or later
+
+Both operating systems; the same order.
+
+1. **Stop everything:** `python tools/drishti.py stop all` (Windows `py -3.13 tools\drishti.py stop all`); on a production layout, the units.
+2. **Back up** the Drishti database, `data/`, `config/`, `deploy/stack/`, `lib/engines` and `modules/`, and write down the revision.
+3. **Replace the release:** the server jar `lib/drishti-server-2.9.11.i9e-exec.jar` (remove the i9d jar: one server jar only); run `build sdk --framework`.
+4. **Products:** the Lake wheel 0.9.4 is in `lib/wheels`; install it yourself, offline, into the console's Python environment (`<console-python>` is its interpreter,
+   for example `drishti-console/.venv/bin/python`): `<console-python> -m pip install --no-index --no-deps --force-reinstall lib/wheels/drishti_lake-0.9.4-py3-none-any.whl`;
+   then `python tools/lake/lakewheel.py` says `(ok)`. Rachana 1.5.0 and Elements 3.6.0 are in the release.
+5. **Install the application you run:** `python3 tools/app.py --framework <install> --risk-home <risk-folder> --maven-repo <maven-repo> check`, `build`, `pack`, `install` from its repository at its tag
+   (`drishti-banking v1.0.0` or `drishti-genomics v0.1.0`); a site with the banking module in the old install follows `UPGRADE_FROM_SINGLE_INSTALL.md`.
+6. **Environment:** a service file that sets a retired name (the table above: the first column) is changed to the second column's name; `DRISHTI_VAR_REPORTING_CURRENCY`, `DRISHTI_VAR_ROUTE` and `DRISHTI_VAR_CONSUMERS_ROUTE` stay as they are.
+7. **Console:** set `plugins.dirs` to the application's plugin folder.
+8. **Start and read the report:** `module resources, upgrade: ...` lines (Admin -> Health) name each file to move to the override folder or delete.
+9. **Verify:** `python tools/drishti.py doctor --acceptance` prints VaR 167,372,692 and expected shortfall 210,131,972 on the Banking stack's data;
+   `/public/about` and Admin -> Modules show the four stock modules, `banking` and `trading-systems` on, Admin -> Engines the Risk engines on.
+
+# Drishti 2.9.11.i9d: release notes
+
+*Rachana level 1.4 pages.* Drishti is a level 1.4 host: one builder draws every view, generated boards and tables carry entity links from the published link map,
+Rachana ships ten fragment libraries, and the embedded renderer draws what the console draws.
+
+Pins of this release: Rachana 1.5.0 (language level 1.4), Drishti Elements 3.6.0, Drishti Risk 0.2.3, Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Lake 0.9.3, Tools 1.1.0 (as before).
+
+## What changes for users
+
+- **Sutras and pages at Rachana level 1.4.** Pages take arguments (`args.<id>` of the address), a chrome (`full`, `bare`, `embed`, `print`), overlays and the installation's brand; a view of an earlier business day is a point read and offers no action, form or live. A page that needs arguments says so in words. A level 1.2 or 1.3 Sutra is read with the rules of its level.
+- **GenUI (Ask and boards) writes level 1.4:** `group`, `prose`, `alert`, row `actions` and `args:` where no fragment fits. A generated Sutra may not write a page, overlays, a chrome mode, an open or close effect, a host kind or a link of its own; the check refuses each in words (`RGK-131` to `RGK-135`).
+- **Entity links come from the published link map.** A trade id, a counterparty or any entity on a generated screen, a table, a chart, an alert, the workspace or an embedded view opens its page when the reader may open that kind, and is plain text when not. One setting names the address (`drishti.links.entity` over `drishti.links.base`); no address is written in a script or on a host page.
+- **Embedded views** (`<drishti-view>`, `render()`) resolve an entity link by the host's `entityHref`, then the page's `Drishti.entityHref`, then the server's link map (`GET /embed/v2/links`, with `ETag` and `304`).
+- **Ten fragment libraries** of Rachana 1.5.0 are available to Sutras and to GenUI.
+- **Form panels** send to the server, which checks and runs them as you; the answer carries Drishti's words and the page a `host: route` effect names.
+- **A permission a Sutra asks for** (`requires:`) is answered from your roles: held, nothing shown; held by another role, the panel is drawn disabled with the reason; held by none, left out.
+- **Renderer parity.** The embedded renderer draws denied reasons, compute progress, failed-computation words and outside links as the console does; page chrome (brand, menus, section tabs, rail, footer) comes from one shell model.
+- **Generated boards:** Ask's closing words are cut at 600 characters; GenUI's column fit uses the banking module's vocabulary; a `$.word` inside quoted prose is not read as a data reference.
+
+## What changes for operators
+
+- **Links:** `drishti.links.base` (the console's public address; `localhost`, `127.0.0.1` and `0.0.0.0` are refused at start and on a pack reload, empty means this machine's primary IPv4 address on `drishti.links.console-port`) and `drishti.links.entity` (a template of `{base}`, `{kind}`, `{id}`; default `{base}/v/{kind}/{id}`). `GET /api/v1/rdp/links` answers the reader's map with `ETag` and `Cache-Control: private, max-age=300`.
+- **Table schemas carry `ref: {kind}`** on the columns `drishti.graph.fields` names, for kinds the reader may open.
+- **Kernel tool surfaces are host kinds:** `bi.report`, `bi.designer` and `pivot.workbench` join the `drishti` profile with the server; a module may declare its own in `META-INF/drishti/host-kinds.yaml`.
+- **A person arriving from another application** signs in on Drishti's own page and returns to the record; no token is ever in an address.
+- **GenUI checks and boards:** check attempts are counted per person in a bounded store; a board whose audit event cannot be written is not kept, and the caller is told why.
+- **Derived pages** (`cpty-mtm`, `nset-mtm`, `stress-scenario-pnl`) keep one column order on every run.
+- **Integration runs** of packaged servers fail with the refusal's reason when an expected module of the install was refused.
+
+## What changes for developers
+
+- **Rachana 1.5.0** (language level 1.4 with level mixing, ViewModel contract 1.5, core 1.5.0, the domain libraries) and **Elements 3.6.0** (module ranges `>=3.6 <4`); `DrishtiRachana.LEVEL` is 1.4.
+- **One way to build a view:** `ViewPipeline` keeps the host's concerns and Core's `ViewBuilder` compiles and binds; a view reaches the reader whole (datasets, state, mask reasons, the point read, page arguments, overlays).
+- **Shell model:** `drishti-console/core/shell_model.py` builds everything the chrome draws; the console holds no entity address.
+- **API surface:** `EntityReader.businessToday()` is recorded (additive).
+
+## Upgrade steps from i9c
+
+Both operating systems; the same order.
+
+1. **Stop everything:** `python tools/drishti.py stop all` (Windows `py -3.13 tools\drishti.py stop all`); on a production layout, the units.
+2. **Back up the Drishti database.**
+3. **Replace the release:** the server jar `lib/drishti-server-2.9.11.i9d-exec.jar` (remove the i9c jar: one server jar only) and the modules.
+4. **Products:** the Lake wheel 0.9.3 in `lib/wheels` (unchanged; `python tools/lake/lakewheel.py` says `(ok)`); Rachana 1.5.0 and Elements 3.6.0 are in the release.
+5. **Engine JARs:** unchanged: the seven JARs in `lib/engines` (Drishti Risk 0.2.3 pair and the five platform engines of Drishti Engines 0.1.0).
+6. **Links:** state `drishti.links.base` (the console's public address) where the console is reached by a name; otherwise the machine's primary address is used.
+7. **Start:** `python tools/drishti.py start all`.
+8. **Check:** Admin, Health reads `UP`, Admin, Engines lists the seven engines, and a trade id on a board opens its page.
+
+## Known limits
+
+- `/api/v1/homes/facts`, the fact of the day on the landing page, is slow on a full lake and can reach its 15 s limit; the page draws without it.
+- A page state with a button is written as an `alert` panel with `actions:` until the `core/page-state` fragment takes them.
+- Planned next: engine speed work, and a relook at the SIMM page.
+
+---
+
 # Drishti 2.9.11.i9c: release notes
 
 *Generated views and platform engines.* Ask turns a question into a board you can keep and save as a Sutra, five platform engines ship beside Drishti Risk,

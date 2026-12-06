@@ -43,7 +43,7 @@ class EngineYamlKeysTest {
     void everyEngineFileLoadsAsPropertiesWithoutBooleanKeys() throws IOException {
         Path root = Path.of(TestRoots.repo());
         List<Path> files = new ArrayList<>();
-        try (Stream<Path> s = Files.walk(root, 5)) {
+        try (Stream<Path> s = Files.walk(root, 7)) {   // deep enough for the kernel's kernel/drishti-server/src/main/resources/engines/*.yaml (the banking module's were the shallow ones found)
             s.filter(p -> p.getFileName().toString().endsWith(".yaml") && p.getParent().getFileName().toString().equals("engines")
                     && !p.toString().contains("/target/") && (p.toString().contains("/modules/") || p.toString().contains("/src/main/resources/")))
                     .forEach(files::add);

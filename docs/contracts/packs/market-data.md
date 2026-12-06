@@ -2121,7 +2121,7 @@ The pairwise correlations of a correlation set's factors, computed when asked fr
 | Contract | [correlation-result.contract.yaml](../../../modules/market-data/packs/market-data/contracts/correlation-result.contract.yaml) · version 1.0 |
 | Class | computed |
 | Status | active |
-| Source | computed by Drishti: the reactive connector correlation-engine (java engine com.ash.drishti.banking.compute.analytics.CorrelationEngine) |
+| Source | computed by Drishti: the reactive connector correlation-engine (a Java engine an application brings: CorrelationEngine) |
 | Grain | One answer per question (the correlation set asked for, its window and estimator, and the business date), computed when asked. |
 | Key | — |
 | Id pattern | — |
@@ -2183,7 +2183,7 @@ An equity's beta, alpha, correlation and R squared against its index (EQUITY_IND
 | Contract | [equity-beta.contract.yaml](../../../modules/market-data/packs/market-data/contracts/equity-beta.contract.yaml) · version 1.0 |
 | Class | computed |
 | Status | active |
-| Source | computed by Drishti: the reactive connector equity-analytics (java engine com.ash.drishti.banking.compute.analytics.BetaEngine) |
+| Source | computed by Drishti: the reactive connector equity-analytics (a Java engine an application brings: BetaEngine) |
 | Grain | One answer per question (the equity asked for, its window and the business date), computed when asked. |
 | Key | — |
 | Id pattern | — |

@@ -33,8 +33,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A module-supplied row rule (the exposure access levels, i9a D2): the role's rule and the module's both pass, through the one access model. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class PrincipalAccessModuleRowsTest {
 
     private static final Principal P = new Principal("rita", List.of("risk"));

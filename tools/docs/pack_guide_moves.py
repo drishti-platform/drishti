@@ -72,6 +72,8 @@ def rows() -> dict[str, str]:
         if not m or not r.get("to") or not re.match(r"(modules|config/packs|examples/packs)/", r["from"]):
             continue
         to = r["to"]
+        if not (ROOT / to).is_file():
+            continue  # the home left the framework with its module (an application's guide): no Help address here
         slug = docs.get(to.removeprefix("docs/")) if to.startswith("docs/") else None
         slug = slug or _module_page(to) or re.sub(r"[^a-z0-9]+", "-", str(Path(to).with_suffix("")).lower()).strip("-")
         out.setdefault(m.group(1), slug)

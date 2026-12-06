@@ -14,7 +14,7 @@
 
 # Drishti Finance (docs/architecture/KERNEL_AND_MODULES.md section 20.3): investment and research analysts, economists, portfolio and fund
 # analysts. "What are these companies, funds and economies doing, and what moves them?" No VaR or any other risk number (decision 1):
-# the banking module's commands, words, menus, Help and AI tools do not exist here; market data is shared with Drishti Risk (decision 2).
+# a risk application's commands, words, menus, Help and AI tools do not exist here; market data is shared with it (decision 2).
 format: 1
 distribution: drishti.finance
 version: 1.0.0

@@ -16,19 +16,19 @@
 
     python3 tools/drishti.py lake demo                                  data/testdata -> data/delta, connector files checked
     python3 tools/drishti.py lake demo --lake /tmp/demo-lake            somewhere else (connector files then point there)
-    python3 tools/drishti.py lake demo --with-real ~/Downloads/endur.json,~/Downloads/ComSwap.json      LOCAL ONLY (below)
+    python3 tools/drishti.py lake demo --with-real FILE[,FILE]                                          LOCAL ONLY (below)
 
 For every dataset of data/testdata/testdata.yaml (written by tools/testdata/make_testdata.py) it rebuilds the daily snapshots (the
 first day's file, then each later day's changes applied by key; one file a day, <table>.<YYYY-MM-DD>.jsonl.gz) and loads each day with
 `lake build` (tools/lake/build.py) by the load rules (docs/guides/DATA_LAKE_GUIDE.md): the day staged as <table>.<YYYY-MM-DD>.jsonl,
-its business date from that name, mode replace, into the table the dataset's Delta connector reads: <lake>/<domain>/<kind>/, the trades
-into trading/trade_endur, trade_calypso and trade_murex, partitioned by business date (and PRODUCT_TYPE for trades). Each table is
-written afresh (its folder is removed first). A dataset ``dated-by`` its BUSINESS_DATE (the market-risk pack's VaR data, tools/packgen/var/make_var_data.py:
-the trades' P&L vectors of the last three business dates, the desks' 260-day P&L history; the exposure run) carries its dates in its
-files (dated names, or tars of <table>/<YYYY-MM-DD>/ folders): each date staged under its moved date's name, every date in one run.
-The exposure engine's paths are the exception: by default (`--exposure demo`) they are generated from the committed netting sets
-and CSAs for every netting set of 23 of the 24 counterparties (8,022 live trades on the data's date, about a minute; the committed run of eight sets
-is a subset with the same figures), `--exposure committed` loads the committed run alone.
+its business date from that name, mode replace, into the table the dataset's Delta connector reads: <lake>/<domain>/<kind>/ (several
+datasets of one table, each its own partitions, with ``mode``). Each table is written afresh (its folder is removed first). A dataset
+``dated-by`` its BUSINESS_DATE carries its dates in its files (dated names, or tars of <table>/<YYYY-MM-DD>/ folders): each date staged
+under its moved date's name, every date in one run.
+A dated dataset may be ``generated:`` ({by: a Python file, relative to the testdata.yaml folder, call: a function}): with `--exposure demo`
+(the default) or `ten-thousand` the function writes its files into a staging folder from the committed test data, once for every dataset
+it names, and those files are loaded in place of the committed ones; `--exposure committed` loads the committed files alone. The
+framework's stock test data has no generated dataset; an application's test data (lake demo --testdata) may.
 A dataset with `lake:` is written into that lake (config/lakes/<name>.yaml) instead of the demo lake: the economy module's public-sector packs
 (central-banks, national-statistics, oecd, world-development in worldlake; official-news, gdelt-events in newslake) read their own lakes,
 where their feeds load them daily. A public snapshot is real, dated data: with `dates: last` it is loaded once, under the lake's newest
@@ -45,11 +45,10 @@ changing; a connector file (config/connectors/<name>.yaml) that points elsewhere
 rewritten in place to point at the lake (its root only; git or a backup keeps the earlier text). A missing file is left for the server to
 generate at its first start, except with --lake elsewhere, where it is written from the pack's template.
 
---with-real FILE[,FILE]: LOCAL ONLY. Reads real trade extracts (a JSON array of trades, as endur.json) and adds, to the local lake
-only, the trades themselves (BMO_LEGAL_ENTITY read as LEGAL_ENTITY), a counterparty record for each real counterparty, an ISDA
-agreement and a netting set per counterparty and legal entity holding its real trades. Nothing is written to data/testdata, and a
-real trade whose id the test data already uses is left out (the test data wins). Staging files live under <data>/build/lake-demo and
-are removed at the end. The file connector's sample feed is written to <data>/feeds as well. Needs PyYAML; the default writer (--engine auto) is the parallel Java loader of the server's exec jar when it is found (else Drishti's
+--with-real FILE[,FILE]: LOCAL ONLY. Real extracts added to the local lake only, by the test data's ``local-extras:`` ({by, call}: a function
+of the file paths that answers {folder: {id: document text}}); the stock test data has none. Nothing is written to the test data, and a
+document whose id the test data already uses is left out (the test data wins). Staging files live under <data>/build/lake-demo and
+are removed at the end. The file connector's sample feed is written to <data>/feeds as well (tools/lake/samplefeed.py). Needs PyYAML; the default writer (--engine auto) is the parallel Java loader of the server's exec jar when it is found (else Drishti's
 Java writer, else deltalake and pyarrow). Independent tables load at the same time (--jobs, --memory-mb); a table the Java loader fails on is loaded again by Drishti's writer.
 
 A server must not keep serving the old figures: its BI store (<data>/bi-store) holds columns and rollups read from the lake. After the
@@ -132,6 +131,7 @@ class Manifest:
         m = yaml.safe_load(path.read_text(encoding="utf-8"))
         self.dates: list[str] = m["business-dates"]
         self.datasets: list[dict] = m["datasets"]
+        self.doc = m
 
 
 #: the example packs whose samples the saved test data holds (the reactive-panels demo)
@@ -147,6 +147,11 @@ class Packs:
         sys.path.insert(0, str(ROOT / "tools"))
         import packlake                               # a lake-form template read with the pack's lake: entries
         folders = dict(pack_dirs(packs_dir))
+        if (os.environ.get("DRISHTI_MODULES_HOME") or "").strip():
+            # a modules folder named on purpose (a settings file, the launch roots): its installed modules' packs too, as the server
+            # resolves them (an application's modules, packed elsewhere, are not in this checkout)
+            for name, p in R.current().packs.items():
+                folders.setdefault(name, p.folder)
         for name in EXAMPLE_PACKS:                    # an example pack the saved test data fills (it belongs to no module: examples/packs)
             if name not in folders and (ROOT / "examples" / "packs" / name / "pack.yaml").is_file():
                 folders[name] = ROOT / "examples" / "packs" / name
@@ -185,68 +190,33 @@ def _key(doc: dict, key: str) -> str:
     return str(int(v)) if isinstance(v, float) and v.is_integer() else str(v)     # ids are text: 1000008, never 1000008.0
 
 
-class RealExtras:
-    """LOCAL ONLY: documents for the real counterparties of real trade extracts, with netting sets holding the real trades."""
+def load_generator(spec: dict, testdata: pathlib.Path, what: str):
+    """The function a test data's ``generated:`` or ``local-extras:`` names: ``by`` a Python file (relative to the testdata.yaml folder, or
+    absolute), ``call`` a function of it. The file's own folder goes on the import path (its sibling modules are imported as it imports them)."""
+    import importlib.util
+    by = pathlib.Path(os.path.expanduser(str(spec.get("by") or "")))
+    path = by if by.is_absolute() else (testdata / by)
+    path = path.resolve()
+    if not spec.get("by") or not spec.get("call") or not path.is_file():
+        raise SystemExit(f"lake demo: {what} names no Python file and function it can run ({spec}; looked for {path})")
+    sys.path.insert(0, str(path.parent))
+    name = "lakedemo_" + re.sub(r"\W", "_", path.stem)
+    module = sys.modules.get(name)
+    if module is None:
+        loader = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(loader)
+        sys.modules[name] = module
+        loader.loader.exec_module(module)
+    return getattr(module, spec["call"])
 
-    def __init__(self, paths: list[str]):
-        self.paths = [pathlib.Path(os.path.expanduser(p.strip())) for p in paths if p.strip()]
 
-    def trades(self) -> list[dict]:
-        sys.path.insert(0, str(ROOT / "tools" / "packgen" / "trades"))
-        import schema as TS
-        out: dict[str, dict] = {}
-        for p in self.paths:
-            data = json.loads(p.read_text(encoding="utf-8"))
-            rows = data if isinstance(data, list) else (data.get("TRADES") or data.get("trades") or [data])
-            for t in rows:
-                d = TS.text_ids(TS.rename(t))                # a real extract's numeric ids (TRADE_ID, LEG_ID ...) become their text
-                out[str(d.get("TRADE_ID"))] = d
-        return list(out.values())
-
-    @staticmethod
-    def slug(name: str) -> str:
-        return re.sub(r"[^A-Z0-9]+", "-", str(name).upper()).strip("-") or "UNNAMED"
-
-    def build(self) -> dict[str, dict[str, str]]:
-        """folder -> {id: json}: the extra documents per test-data folder."""
-        trades = self.trades()
-        extras: dict[str, dict[str, str]] = {}
-        by_cp: dict[str, list[dict]] = {}
-        for t in trades:
-            system = str(t.get("SOURCE_SYSTEM") or "ENDUR").lower()
-            folder = f"trades/{system if system in ('endur', 'calypso', 'murex') else 'endur'}"
-            extras.setdefault(folder, {})[str(t["TRADE_ID"])] = json.dumps(t, separators=(",", ":"))
-            by_cp.setdefault(str(t.get("COUNTERPARTY") or ""), []).append(t)
-        for cp, ts in sorted(by_cp.items()):
-            if not cp:
-                continue
-            first = lambda f: next((t.get(f) for t in ts if t.get(f) not in (None, "")), "")  # noqa: E731
-            slug = self.slug(cp)
-            agr = f"AGR-{slug}-ISDA"
-            sets: dict[str, list[dict]] = {}
-            for t in ts:
-                le = t.get("LEGAL_ENTITY") or ""
-                sets.setdefault(f"NS-{slug}-{self.slug(le) if le else 'ALL'}", []).append(t)
-            for ns, members in sets.items():
-                rows = []
-                for t in members:
-                    leg = (t.get("LEGS") or [{}])[0]
-                    rows.append({"TRADE_ID": t["TRADE_ID"], "PRODUCT": t.get("PRODUCT_SUB_TYPE") or t.get("PRODUCT_TYPE"),
-                                 "ASSET_CLASS": t.get("PRODUCT_GROUP") or "Commodity", "CURRENCY": t.get("CURRENCY") or "", "BOOK": t.get("PORTFOLIO") or "",
-                                 "NOTIONAL": leg.get("NOTIONAL") or 0, "MATURITY": t.get("MATURITY_DATE") or "", "MTM": 0})
-                extras.setdefault("counterparty-risk/netting-set", {})[ns] = json.dumps({
-                    "NETTING_SET_ID": ns, "TRADE_COUNT": len(members), "NET_MTM": 0, "TRADES": rows, "TRADE_IDS": [str(t["TRADE_ID"]) for t in members],
-                    "COUNTERPARTY": cp, "AGREEMENT": agr, "LEGAL_ENTITY": members[0].get("LEGAL_ENTITY") or "", "NETTING_ENFORCEABLE": True,
-                    "SOURCE": "local extract (lake demo --with-real)"}, separators=(",", ":"))
-            extras.setdefault("counterparty-risk/agreement", {})[agr] = json.dumps({
-                "AGREEMENT_ID": agr, "TYPE": "ISDA 2002 Master", "COUNTERPARTY_NAME": cp, "CLOSE_OUT_NETTING": "Enforceable", "COUNTERPARTY": cp,
-                "SOURCE": "local extract (lake demo --with-real)"}, separators=(",", ":"))
-            extras.setdefault("core/counterparty", {})[cp] = json.dumps({
-                "COUNTERPARTY_ID": cp, "NAME": cp, "COUNTRY_OF_RISK": first("COUNTERPARTY_COUNTRY_OF_RISK"), "UEN": first("COUNTERPARTY_UEN"),
-                "LEGAL_ENTITY": first("LEGAL_ENTITY"), "INTERNAL_EXTERNAL_CODE": first("INTERNAL_EXTERNAL_CODE"),
-                "NETTING_SETS": [{"ID": ns, "AGREEMENT": agr, "TRADES": len(m), "NET_MTM": 0} for ns, m in sets.items()],
-                "SOURCE": "local extract (lake demo --with-real)"}, separators=(",", ":"))
-        return extras
+def local_extras(manifest_doc: dict, testdata: pathlib.Path, paths: list[str]) -> dict[str, dict[str, str]]:
+    """LOCAL ONLY (--with-real): folder -> {id: json} of the test data's ``local-extras:`` builder for the given files."""
+    spec = manifest_doc.get("local-extras")
+    if not spec:
+        raise SystemExit("lake demo --with-real: this test data names no local-extras builder (testdata.yaml local-extras: {by, call})")
+    files = [pathlib.Path(os.path.expanduser(p.strip())) for p in paths if p.strip()]
+    return load_generator(spec, testdata, "local-extras")(files)
 
 
 class DemoLake:
@@ -260,7 +230,7 @@ class DemoLake:
         self.staging = self.data / "build" / "lake-demo"
         self.packs = Packs(pathlib.Path(a.packs))
         self.manifest = Manifest(self.testdata)
-        self.extras = RealExtras(a.with_real.split(",")).build() if a.with_real else {}
+        self.extras = local_extras(self.manifest.doc, self.testdata, a.with_real.split(",")) if a.with_real else {}
         self.tables: list[str] = []
         self.written: list[tuple[str, str, str]] = []    # (pack, kind, table) of every table written
         self.left_out: list[str] = []
@@ -443,10 +413,10 @@ class DemoLake:
         return name, (self.lake.parent / name).resolve()
 
     def group_key(self, ds: dict) -> str:
-        """Datasets that write one table (trades_shared) or share a staged folder (the exposure run) form a group, loaded in order, one
-        after the other; the groups are independent of each other."""
-        if ds.get("folder") in self.EXPOSURE_FOLDERS:
-            return "exposure"
+        """Datasets that write one table (a shared table) or share a staged folder (one generator's datasets) form a group, loaded in order,
+        one after the other; the groups are independent of each other."""
+        if ds.get("generated") and self.a.exposure != "committed":
+            return "generated:" + str((ds["generated"] or {}).get("by"))
         domain, table = self.packs.table(ds["pack"], ds["connector"], ds["kind"])
         return f"{ds['lake']}/{domain}/{table}" if ds.get("lake") else f"{domain}/{table}"
 
@@ -676,7 +646,7 @@ class DemoLake:
 
     #: the fields of a dated dataset's documents (``dated-by``) that hold a date of the data, moved with the business dates
     DATED_FIELDS = ("BUSINESS_DATE", "COMPUTED_AT", "BATCH_ID", "SOURCE_BATCH", "WINDOW_START", "WINDOW_END",
-                    # an exposure run's and its paths' (modules/banking/guides/EXPOSURE_GUIDE.md section 15): the run id, a row's id and grid date carry dates
+                    # a simulation run's and its paths': the run id, a row's id and grid date carry dates
                     "RUN_ID", "PATH_ROW_ID", "GRID_DATE", "MARKET_DATA_DATE",
                     # scenario PVs (VAR_GUIDE.md section 15.9) are valued on their business date: moved with it, or the engine rejects them
                     "VALUATION_DATE", "BASE_VALUATION_DATE",
@@ -707,26 +677,21 @@ class DemoLake:
                 doc[f] = [self.move_day(d) if isinstance(d, str) else d for d in doc[f]]
         return doc
 
-    #: the exposure run's folders: generated for the demo in place of the committed run (``--exposure demo``, the default)
-    EXPOSURE_FOLDERS = ("counterparty-risk/simulation-run", "counterparty-risk/exposure-path")
-
     def dated_source(self, ds: dict) -> pathlib.Path:
-        """Where a dated dataset's files are read: the committed folder, except the exposure run with ``--exposure demo``: the demo run
-        (tools/packgen/ccr/make_ccr_data.py ``write_demo``: every netting set of 23 of the 24 counterparties, 8,022 live trades, the
-        committed run's paths and grid, so the committed sets' figures are the same), written once into the staging folder from the
-        committed netting sets and CSAs: about a minute and 100 MB, never committed, nothing downloaded."""
-        if self.a.exposure not in ("demo", "ten-thousand") or ds["folder"] not in self.EXPOSURE_FOLDERS:
+        """Where a dated dataset's files are read: the committed folder, except a ``generated:`` dataset with ``--exposure demo`` or
+        ``ten-thousand``: its generator writes the files of every dataset it names once into a staging folder (from the committed test data,
+        nothing downloaded, never committed), ``fn(testdata, out, test data dates, the lake's last date, mode)``."""
+        spec = ds.get("generated")
+        if self.a.exposure not in ("demo", "ten-thousand") or not spec:
             return self.testdata / ds["folder"]
-        out = self.staging / ("exposure-demo" if self.a.exposure == "demo" else "exposure-10k")
+        import hashlib
+        out = self.staging / f"generated-{hashlib.sha256(str(spec.get('by')).encode()).hexdigest()[:8]}-{self.a.exposure}"
         if not (out / ds["folder"]).is_dir() or not any((out / ds["folder"]).iterdir()):
-            sys.path.insert(0, str(ROOT / "tools" / "packgen" / "ccr"))
-            import make_ccr_data
             started = time.monotonic()
-            # members live on the lake's own business date: a trade that matured between the data's date and it has no paths
-            n_sets, n_trades, _ = make_ccr_data.write_demo(self.testdata, out, self.manifest.dates, self.dates[-1],
-                                                           make_ccr_data.MAX_TRADES if self.a.exposure == "ten-thousand" else make_ccr_data.DEMO_TRADES)
+            said = load_generator(spec, self.testdata, f"{ds['folder']} generated")(self.testdata, out, self.manifest.dates, self.dates[-1],
+                                                                                     self.a.exposure)
             if not self.a.quiet:
-                print(f"  exposure demo run: {n_sets} netting sets, {n_trades:,} trades generated in {time.monotonic() - started:.0f} s")
+                print(f"  {ds['folder']} generated ({self.a.exposure}): {said or 'written'} in {time.monotonic() - started:.0f} s")
         return out / ds["folder"]
 
     def dated_dataset(self, ds: dict, path: pathlib.Path, domain: str, table: str) -> int:
@@ -851,10 +816,10 @@ class DemoLake:
         return worst
 
     def write_feeds(self) -> pathlib.Path:
-        """<data>/feeds: the sample feed the file connector serves (SOFR history), as tools/packgen/banking/make_data.py writes it."""
-        sys.path.insert(0, str(ROOT / "tools" / "packgen" / "banking"))
-        import make_data
-        return make_data.write_feeds(self.data / "feeds")
+        """<data>/feeds: the sample feed the file connector serves (a rate fixing history, tools/lake/samplefeed.py)."""
+        sys.path.insert(0, str(ROOT / "tools" / "lake"))
+        import samplefeed
+        return samplefeed.write_feeds(self.data / "feeds")
 
     @staticmethod
     def checkpoint(path: pathlib.Path) -> None:
@@ -970,11 +935,9 @@ class DemoLake:
               "     or the IDE run configurations 'Drishti: run server (demo)' and 'Drishti console'\n"
               "  2. Sign in as drishti-dev-admin / drishti-dev-admin123\n"
               "  3. Open (console port 17480 by default):\n"
-              "     /v/trade/1000001             an ENDUR ComSwap (legs side by side, cash flows and resets)\n"
-              "     /v/trade/CLY-3000157         a CALYPSO government bond;   /v/trade/MX-20000001   a MUREX swap\n"
-              "     /v/counterparty-trades/CP-NORTHPLAINS   a counterparty's live trades, payments and maturity ladder\n"
-              "     /v/netting-set/NS-NORTHPLAINS-NY        a netting set and its trades\n"
-              f"     Compare a trade across two days ({d[0]} and {d[-1]}): the date picker, then Compare on the trade page\n"
+              "     /v/economy/ECON-CAN          an economy: growth, prices, jobs and debt over time\n"
+              "     /go?q=ECON                   the command line: type ECON, a country code or a word and press Enter\n"
+              f"     Compare a record across two days ({d[0]} and {d[-1]}): the date picker, then Compare on the page\n"
               "  data/testdata/README.md has the rest (the BI samples over the sixty days, the manual way).")
 
 
@@ -995,18 +958,16 @@ def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--memory-mb", type=int, metavar="MB", help="the loaders' heaps together, shared by the jobs (default: 1024 MB a job)")
     p.add_argument("--jar", help="the drishti-server exec jar for the Java loader (default: the newest in <home>/lib, made by drishti.py build jar)")
     p.add_argument("--java", help="the java executable (default: drishti.java.home of --settings, DRISHTI_JAVA_HOME, then JAVA_HOME, then java on the PATH; Java 21+)")
-    p.add_argument("--with-real", metavar="FILE[,FILE]", help="LOCAL ONLY: real trade extracts (JSON) whose counterparties, agreements and "
-                   "netting sets are added to the local lake, never to data/testdata")
+    p.add_argument("--with-real", metavar="FILE[,FILE]", help="LOCAL ONLY: real extracts the test data's local-extras builder adds to the local "
+                   "lake, never to the test data")
     p.add_argument("--only", metavar="PREFIX[,PREFIX]", help="only these datasets: a folder prefix (trades/, core/counterparty) or a pack name")
     p.add_argument("--server", help="the server told of the new data (default: DRISHTI_SERVER, then the settings file's; none named: nobody is told, the stamp is left for the next start)")
     p.add_argument("--token-file", help="the API token for the data-load signal (default: DRISHTI_TOKEN); never printed")
     p.add_argument("--no-signal", action="store_true", help="tell no server, and leave no stamp for one")
     p.add_argument("--signal-once", action="store_true", help="tell each table once, for its newest date, not each table and date "
                    "(a running server reads the older dates again by itself)")
-    p.add_argument("--exposure", choices=("demo", "ten-thousand", "committed"), default="demo", help="the exposure paths: demo (default) generates every "
-                   "netting set of 23 of the 24 counterparties (about 8,000 live trades, a minute, nothing downloaded), ten-thousand the "
-                   "whole counterparties that fit in 10,000 trades (the 10K speed check's lake: -Dspeed.ccr-lake=<its lake folder>), "
-                   "committed loads the committed run of eight sets")
+    p.add_argument("--exposure", choices=("demo", "ten-thousand", "committed"), default="demo", help="the generated datasets (testdata.yaml "
+                   "generated:): demo (default) and ten-thousand run their generator in that mode, committed loads the committed files alone")
     p.add_argument("--names", metavar="FILE", help="the bank's own names (default config/demo/names.yaml): every value that is a default name, "
                    "or a default name and a comma (a branch), is renamed as it is loaded; LEIs and BICs stay")
     p.add_argument("--keep-other-dates", action="store_true", help="add the dated tables' dates to the lake, keeping the dates already "

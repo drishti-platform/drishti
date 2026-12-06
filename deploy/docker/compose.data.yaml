@@ -11,14 +11,14 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-# The stores the banking packs can read instead of Delta Lake (PostgreSQL 18, Aerospike CE) and a Kafka broker for live trades.
+# The stores the packs can read instead of Delta Lake (PostgreSQL 18, Aerospike CE) and a Kafka broker for live trades.
 #   docker compose -f deploy/docker/compose.data.yaml up -d
 #   python tools/drishti.py data load --store postgres jdbc:postgresql://localhost:5432/drishti
 #   python tools/drishti.py data load --store aerospike localhost:3000 test
 #   uv run --with kafka-python tools/samplegen/stream.py          (live trades; DRISHTI_STREAM_TRADING=true)
 # Development only: the database user and password are drishti, and every port is bound to 127.0.0.1 (DRISHTI_BIND=0.0.0.0 to
 # widen it; then set DRISHTI_PG_PASSWORD too). Never point a shared or production server at this stack.
-# Then start the server with DRISHTI_CONNECTORS_DIR=config/connectors.examples/postgres (or aerospike) and DRISHTI_PACKS=market-risk,counterparty-risk.
+# Then start the server with DRISHTI_CONNECTORS_DIR=config/connectors.examples/postgres (or aerospike) and DRISHTI_PACKS=core,market-data.
 # (Store profiles no longer exist: a store is a connector file, see config/connectors.examples/ and docs/guides/DATA_GUIDE.md section 9.)
 services:
   postgres:

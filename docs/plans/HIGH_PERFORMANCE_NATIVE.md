@@ -10,7 +10,7 @@
 
 Status: **proposed** (design, not built). Release placement is in [the release notes](../../RELEASE_NOTES.md); this document names work only by phase (P0 to P5).
 
-This is the roadmap for making Drishti faster where it matters: the VaR and exposure engines, the loaders, BI and the Python
+This is the roadmap for making Drishti faster where it matters: the risk measure and exposure engines, the loaders, BI and the Python
 console. It covers three levers, in the order they should be pulled:
 
 1. **Pure Java first**: the allocation and algorithm fixes the profiles point at, which need no new dependency.
@@ -44,13 +44,13 @@ move ([BENCHMARK.md](../admin/BENCHMARK.md)). What the profiles say today:
 
 | Finding | Where measured | What it means |
 |---|---|---|
-| The server is CPU-bound at about 30 requests a second under the VaR mix, and the parts path took about 60% of the CPU and 93% of allocation | [BENCHMARK.md section 4](../admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run) | the first limit was **allocation**, not arithmetic: no SIMD or BLAS helps a path that is busy creating objects |
-| The whole bank summed from float32 rows runs at about 60 GB/s on 24 threads | [BENCHMARK.md section 5.2](../admin/BENCHMARK.md#52-the-tiered-store-vartierbenchmark) | the scope sum is **memory-bandwidth-bound**: at 1M positions a date is about 2 GB of rows a pass |
-| A date's first open is read-bound and was single-threaded | [BENCHMARK.md section 5.4](../admin/BENCHMARK.md#54-a-dates-first-open) | Parquet decoding and decompression: **compute** per byte, parallel by row group |
-| The Java loader: decompress 124 MB/s, parse 30,000 rows/s, write 24,500 rows/s per thread | [BENCHMARK.md section 7.2](../admin/BENCHMARK.md#72-the-java-parallel-loader-per-stage) | three **compute-bound** stages of similar size: no single one dominates |
-| The Python loader path is about 9 times slower than the Java loader (68 s against 7.7 s at 200,000 positions) | [BENCHMARK.md section 7.1](../admin/BENCHMARK.md#71-the-200000-position-var-inputs-the-python-path-and-the-java-loader) | single-threaded Python staging of JSON |
-| PFE with incrementals grows a little faster than P (a sort of each date's P paths per part) | [BENCHMARK.md section 6](../admin/BENCHMARK.md#6-exposure) | an **algorithm** cost: a full sort where a selection suffices |
-| Compact object headers: 5.2% less heap with two dates open | [BENCHMARK.md section 4.4](../admin/BENCHMARK.md#44-java-21-and-25-g1-and-zgc) | the heap is mostly arrays; headers matter more where small objects are many (strings, ids) |
+| The server is CPU-bound at about 30 requests a second under the risk measure mix, and the parts path took about 60% of the CPU and 93% of allocation | BENCHMARK.md section 4 | the first limit was **allocation**, not arithmetic: no SIMD or BLAS helps a path that is busy creating objects |
+| The whole bank summed from float32 rows runs at about 60 GB/s on 24 threads | BENCHMARK.md section 5.2 | the scope sum is **memory-bandwidth-bound**: at 1M positions a date is about 2 GB of rows a pass |
+| A date's first open is read-bound and was single-threaded | BENCHMARK.md section 5.4 | Parquet decoding and decompression: **compute** per byte, parallel by row group |
+| The Java loader: decompress 124 MB/s, parse 30,000 rows/s, write 24,500 rows/s per thread | BENCHMARK.md section 7.2 | three **compute-bound** stages of similar size: no single one dominates |
+| The Python loader path is about 9 times slower than the Java loader (68 s against 7.7 s at 200,000 positions) | BENCHMARK.md section 7.1 | single-threaded Python staging of JSON |
+| Exposure profile with incrementals grows a little faster than P (a sort of each date's P paths per part) | BENCHMARK.md section 6 | an **algorithm** cost: a full sort where a selection suffices |
+| Compact object headers: 5.2% less heap with two dates open | BENCHMARK.md section 4.4 | the heap is mostly arrays; headers matter more where small objects are many (strings, ids) |
 
 ### 1.2 Bandwidth-bound, compute-bound, allocation-bound
 
@@ -62,7 +62,7 @@ Each hot path is one of three kinds, and each kind has its own tools. Picking th
 | **Memory bandwidth** | throughput near the machine's GB/s; CPU at 100% but IPC low; scales until the memory channels saturate | read fewer bytes (float32 rows, aggregates, column pruning), read once for many answers (batching scopes: GEMM), keep data hot (NUMA, huge pages), `MemorySegment` without copies | faster arithmetic: SIMD on its own gains little once the bus is full |
 | **Compute** | high IPC, scales with cores, far below memory bandwidth | SIMD (Vector API), better algorithms (selection over sorting), native libraries tuned per CPU (BLAS, libdeflate, simdjson, zstd) | fewer allocations alone |
 
-A rule follows: **the VaR scope sum is bandwidth-bound**, so its big gain is reading the rows once for many scopes, not doing each
+A rule follows: **the risk measure scope sum is bandwidth-bound**, so its big gain is reading the rows once for many scopes, not doing each
 addition faster. **The loaders are compute-bound**, so native decompression and JSON parsing pay directly. **The parts path was
 allocation-bound**, so its fix is pure Java.
 
@@ -166,7 +166,7 @@ With Java 25 as the baseline:
 - **Alignment is already right**: the hot file's matrices are 64-byte aligned (`VarHotFile`), so aligned vector loads are possible.
 - **Huge pages and advice**: `madvise(MADV_SEQUENTIAL / MADV_WILLNEED)` on a date about to be summed whole, called through FFM on Linux
   only, optional (`drishti.native.madvise.enabled`); measured against the first touch of a date from NVMe (about 0.7 s at 1M positions,
-  [BENCHMARK.md section 5.2](../admin/BENCHMARK.md#52-the-tiered-store-vartierbenchmark)).
+  BENCHMARK.md section 5.2).
 
 ### 2.3 The Vector API, gated
 
@@ -198,7 +198,7 @@ ZGC or moves to G1 is decided by the benchmark's users rows (p99 and RSS at the 
 A training run (start the server, open the demo, run the smoke requests, stop) writes an AOT cache with `-XX:AOTCacheOutput=` (JEP 514);
 production starts with `-XX:AOTCache=`. The cache is tied to the exact JDK build and class path, so it is made per image (Docker) or by
 `tools/` at install, never shipped across JDK updates. Measured by the benchmark's "start to healthy" row (12.2 s single server,
-[BENCHMARK.md section 4.2](../admin/BENCHMARK.md#42-one-server-and-the-three-node-cluster)) and the first-request latency.
+BENCHMARK.md section 4.2) and the first-request latency.
 
 ### 2.6 Virtual threads and native calls
 
@@ -207,7 +207,7 @@ function**. Drishti's native calls are long (a DuckDB query, a RocksDB read, a B
 
 - native work runs on a **bounded platform-thread pool** (`drishti.native.threads`, default the cores), the request's virtual thread
   waits on it without pinning;
-- the benchmark's "pinned virtual-thread events (≥ 20 ms)" row is the check ([BENCHMARK.md section 4.4](../admin/BENCHMARK.md#44-java-21-and-25-g1-and-zgc)).
+- the benchmark's "pinned virtual-thread events (≥ 20 ms)" row is the check (BENCHMARK.md section 4.4).
 
 ### 2.7 What changes when Java 21 is retired
 
@@ -258,10 +258,10 @@ for nothing.
 
 | # | Change | Where |
 |---|---|---|
-| 0.1 | **Two budgets, by where the bytes live.** The heap budget (`memory-budget-mb`) bounds only on-heap structures: the heap tier's vectors (`tier.mode: heap`), the skeleton, aggregates and caches. The mapped tier's spill and hot file are checked against **disk** (free space in `drishti.var.tier.dir`: spill P × S × 8 bytes + hot file P × S × 4 bytes + margin) and against **physical RAM** for the pages that should stay resident (the open dates' hot files against total RAM minus the heap, the direct-memory limit and a reserve; from `OperatingSystemMXBean.getTotalMemorySize()`) | `RowSpill`, `VarLoader`, `VarTier`, `VarProperties`; the same pattern for `ExposureLoader` (`drishti.ccr.exposure.memory-budget-gb`) |
+| 0.1 | **Two budgets, by where the bytes live.** The heap budget (`memory-budget-mb`) bounds only on-heap structures: the heap tier's vectors (`tier.mode: heap`), the skeleton, aggregates and caches. The mapped tier's spill and hot file are checked against **disk** (free space in `drishti.var.tier.dir`: spill P × S × 8 bytes + hot file P × S × 4 bytes + margin) and against **physical RAM** for the pages that should stay resident (the open dates' hot files against total RAM minus the heap, the direct-memory limit and a reserve; from `OperatingSystemMXBean.getTotalMemorySize()`) | `RowSpill`, `VarLoader`, `VarTier`, `VarProperties`; the same pattern for `ExposureLoader` (`drishti.counterparty-exposure.exposure.memory-budget-gb`) |
 | 0.2 | **RAM is advisory, disk is a hard limit.** Mapped pages the operating system evicts are read again from the file, so a mapped date larger than the page cache still answers, more slowly; Health warns. A date whose spill or hot file does not fit on disk is refused (`DRS-5204`, with the bytes needed and free) | `VarTier`, Health |
 | 0.3 | **Remember refusals.** A refused date is kept in a small table keyed by date, currency, inputs digest and the budget settings, with the reason and the time; a request for it answers `DRS-5204` at once with a `Retry-After`, without touching the lake. The entry is dropped when a date is evicted or unloaded (room was freed), when the inputs change (a new digest), when settings change, or after `drishti.var.refusal-ttl-seconds` (proposed, default 300) | `VarLoader`, `VarCaches` (listed in Admin → Caches) |
-| 0.4 | **The heap formula covers the heap only.** The sizing in [CLUSTER_GUIDE.md section 9.5](../guides/CLUSTER_GUIDE.md#154-capacity-per-server) and [BENCHMARK.md section 11](../admin/BENCHMARK.md#11-memory-and-heap) counts, per open date, the skeleton (about 1 KB a position at the server), the aggregates (8 × S bytes a node and currency), the standalone cache (8 bytes a position and lens) and the caches pool; the hot file is counted under page cache and local disk, never under `-Xmx` | the two documents and the status page's budget figures |
+| 0.4 | **The heap formula covers the heap only.** The sizing in [CLUSTER_GUIDE.md section 9.5](../guides/CLUSTER_GUIDE.md#154-capacity-per-server) and BENCHMARK.md section 11 counts, per open date, the skeleton (about 1 KB a position at the server), the aggregates (8 × S bytes a node and currency), the standalone cache (8 bytes a position and lens) and the caches pool; the hot file is counted under page cache and local disk, never under `-Xmx` | the two documents and the status page's budget figures |
 
 Measured by: the 1M-position date opening at `-Xmx6g` (it was refused); the count of lake reads for a refused date under 50 users (one,
 not one per request); the heap after collection with the date open within the formula's figure.
@@ -270,7 +270,7 @@ not one per request); the heap after collection with the date open within the fo
 ### 3.3 What still lives on the heap for each open date
 
 The mapped tier keeps the rows off the heap, but the 1M-position benchmark in its earlier configuration (1,000,000 positions, 15,000
-portfolios, 509 scenarios, Java 21, G1, `-Xmx16g`; [BENCHMARK.md section 4.8](../admin/BENCHMARK.md#48-1000000-positions-the-heap-and-what-the-formula-missed))
+portfolios, 509 scenarios, Java 21, G1, `-Xmx16g`; BENCHMARK.md section 4.8)
 measured large per-date structures **on** the heap:
 
 | | Heap after collection | Of which, per open date |
@@ -287,14 +287,14 @@ the hot file, outside the heap.
 |---|---|---|
 | 0.5 | **Name every per-date heap structure** with its bytes a position, from a heap histogram with one and with two dates open, and record them in the sizing formula | `VarBook`, `VarTier`, `VarViews`, `ScopeIndex` and what the histogram names |
 | 0.6 | **Move the large ones off the heap or shrink them.** Arrays of positions (`long[]`: ids, ordinals, membership) to `MemorySegment` in the date's tier file, or to RoaringBitmap / fastutil where they are sets or maps; float64 aggregates (`double[]`) to the hot file's aggregate section, mapped | the same classes; [section 2.2](#22-the-foreign-function--memory-api-over-the-hot-files), [section 5](#5-native-libraries-and-their-pure-java-rivals) |
-| 0.8 | **Evict by bytes, not by count.** Open dates are capped today by `drishti.module.banking.var.hot-dates` (the newest dates plus the one just used); each date may also hold a book for each reporting currency built ahead (`drishti.var.currencies`) and its stress book. Product owner, 2026-11-01: **a configured number of dates in memory, least recently used out first.** `drishti.module.banking.var.hot-dates` becomes that number, **default 10** (two weeks of business dates; product owner, 2026-11-01) (least recently used, not newest first; the date just used and the newest business date always stay; pinned dates, such as quarter-ends and the stress window, optional and counted); a date's currency books and stress book go with it and leave before it when room is short. A byte budget over every open book is the safety net: when the dates in memory would exceed it, the least recently used leaves early, even below the count. Exposure the same | `VarService.evictOld`, `ExposureService`, `VarProperties` |
+| 0.8 | **Evict by bytes, not by count.** Open dates are capped today by `drishti.module.<domain>.var.hot-dates` (the newest dates plus the one just used); each date may also hold a book for each reporting currency built ahead (`drishti.var.currencies`) and its stress book. Product owner, 2026-11-01: **a configured number of dates in memory, least recently used out first.** `drishti.module.<domain>.var.hot-dates` becomes that number, **default 10** (two weeks of business dates; product owner, 2026-11-01) (least recently used, not newest first; the date just used and the newest business date always stay; pinned dates, such as quarter-ends and the stress window, optional and counted); a date's currency books and stress book go with it and leave before it when room is short. A byte budget over every open book is the safety net: when the dates in memory would exceed it, the least recently used leaves early, even below the count. Exposure the same | `VarService.evictOld`, `ExposureService`, `VarProperties` |
 | 0.7 | **Correct the sizing formula from the measurement**, then re-measure: the target is a heap per open date of at most a few hundred bytes a position, so that 1M positions and two dates open fit in `-Xmx6g` again | RESOURCES_AND_SCALE section 9.5, BENCHMARK section 11 |
 
 **Built (plain Java, Java 21 and 25).** Node members are runs, not bitmaps of the date (the 1.69 GB of `long[]`); the aggregates are read
 from the hot file's `AGGS` section, mapped (the 642 MB of `double[]`), and written to it a batch at a time; every book reports
 `heapBytes()`; dates leave least recently used first with `hot-dates` 10, a byte safety net over every open book's heap closes currency
 and stress books first; refusals for room are remembered; the mapped tier is bounded by the disk, not a share of the heap; pinned dates
-(VAR_GUIDE section 26.8). The per-book formula is in VAR_GUIDE [section 27.1](../../modules/banking/guides/VAR_GUIDE.md#271-bytes-per-date): about 0.77 GB
+(VAR_GUIDE section 26.8). The per-book formula is in VAR_GUIDE section 27.1: about 0.77 GB
 a book at 1,000,000 positions, **confirmed**: the same benchmark at `-Xmx6g` measured 0.77 GB at start, 1.35 GB with one date, 2.2 GB
 with two (0.58 and 0.86 GB a date, 0.72 on average) and 2.4 GB after 200 users, with 183, 138 and 124 requests a second at 50, 100 and
 200 users and no failure; item 0.7's aim, two dates of 1M positions within `-Xmx6g`, is met (0.72 KB a position). **Still on the heap, next:** the code and number columns, the ids and
@@ -328,12 +328,12 @@ with both.
 
 | Path | Classes | Bound | Today | What would move it |
 |---|---|---|---|---|
-| VaR scope sum (a basket, the bank minus a desk, an ad-hoc scope) | `MappedMatrix.addRangeInto`, `ParallelSums`, `SetSums`, `VarBook` | **bandwidth** (about 60 GB/s on 24 threads) | float32 rows copied to a scratch array, added into float64 | FFM without the copy (P1); many scopes in one pass (GEMM-shaped, P3); the Vector API for the widening add (P2) |
-| VaR selection (VaR, ES, standalone VaR of each part) | `VarMath.var`, `worst`, `order` | compute, small | the k worst kept in a buffer of k, O(S × k); the full order only when k > 64 or a NaN | already right; a SIMD min-scan for the threshold is a marginal gain |
-| VaR parts and totals (the headline and contributions) | `VarViews`, `VarSelection`, `VarPartTotals` | was **allocation** | the profiled path; the standalone values are now cached per book and lens ([VAR_GUIDE.md section 27a](../../modules/banking/guides/VAR_GUIDE.md#27a-how-scopes-parts-and-totals-are-computed-and-why-it-scales)) | measure again first; fastutil maps and reused buffers where allocation remains |
-| VaR first open (lake read, sort, sums, the hot file) | `VarLoader`, `VarIntake`, `VarHotFile`, `RowSpill`, the Delta and Iceberg readers | compute (decode, decompress) then bandwidth (sums) | decoded on several threads; written in batches of 1,024 positions | native zstd/snappy already; FFM writes; CRC32C already an intrinsic |
+| Risk measure scope sum (a basket, the bank minus a desk, an ad-hoc scope) | `MappedMatrix.addRangeInto`, `ParallelSums`, `SetSums`, `VarBook` | **bandwidth** (about 60 GB/s on 24 threads) | float32 rows copied to a scratch array, added into float64 | FFM without the copy (P1); many scopes in one pass (GEMM-shaped, P3); the Vector API for the widening add (P2) |
+| Risk measure selection (risk measure, ES, standalone risk measure of each part) | `VarMath.var`, `worst`, `order` | compute, small | the k worst kept in a buffer of k, O(S × k); the full order only when k > 64 or a NaN | already right; a SIMD min-scan for the threshold is a marginal gain |
+| Risk measure parts and totals (the headline and contributions) | `VarViews`, `VarSelection`, `VarPartTotals` | was **allocation** | the profiled path; the standalone values are now cached per book and lens (VAR_GUIDE.md section 27a) | measure again first; fastutil maps and reused buffers where allocation remains |
+| Risk measure first open (lake read, sort, sums, the hot file) | `VarLoader`, `VarIntake`, `VarHotFile`, `RowSpill`, the Delta and Iceberg readers | compute (decode, decompress) then bandwidth (sums) | decoded on several threads; written in batches of 1,024 positions | native zstd/snappy already; FFM writes; CRC32C already an intrinsic |
 | Exposure scope (sets' E, N and max(V, 0) summed, statistics) | `ExposureMath.addInto`, `statistics`, `mean`, `ExposureScopes` | bandwidth, then compute per row | about 2.6 ns a value at the bank | Vector API (P2); BLAS GEMV for the means (P3) |
-| Exposure PFE and incrementals | `ExposureMath.sortedRow`, `quantileSorted`, `order` | **compute and allocation** | a full `Arrays.sort` of each date's P paths per part; `order` sorts a boxed `Integer[]` | **selection** (quickselect or the k-worst buffer) for the quantile; a primitive index sort for `order` (P1) |
+| Exposure exposure profile and incrementals | `ExposureMath.sortedRow`, `quantileSorted`, `order` | **compute and allocation** | a full `Arrays.sort` of each date's P paths per part; `order` sorts a boxed `Integer[]` | **selection** (quickselect or the k-worst buffer) for the quantile; a primitive index sort for `order` (P1) |
 | Exposure load (rows into sets' value matrices, collateral) | `ExposureBook.Builder`, `ExposureMath.exposure` | compute, linear in T × G × P | about 4 ns a value | Vector API for the max/min passes (P2) |
 | Java loader: decompress | `GzipMembers` (JDK `Inflater`), `Archives` | compute, 124 MB/s a thread in | the JDK's zlib | libdeflate or zlib-ng (P4) |
 | Java loader: parse | `RowParser`, `ParseWorker` (Jackson streaming, fast double parser) | compute, 165 MB/s a thread | no tree, no boxing | simdjson-java (pure Java, SIMD) or native simdjson (P4) |
@@ -359,7 +359,7 @@ is expected, to be measured.
 
 | Candidate | Kind | Where | Bound it addresses | Expected gain and why | Effort | Risk | Licence | Platforms | Fallback | Measured by |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **Primitive selection and sorts** (pure Java) | algorithm | `ExposureMath.sortedRow`, `order`, `statistics` | compute + allocation | PFE per row O(P) instead of O(P log P); no boxed `Integer[]`: large for PFE with incrementals (106 ms at P = 500 today) | S | low | own code | all | none needed | BENCHMARK 6: "contributions by netting set of the bank: PFE with incrementals" |
+| **Primitive selection and sorts** (pure Java) | algorithm | `ExposureMath.sortedRow`, `order`, `statistics` | compute + allocation | Exposure profile per row O(P) instead of O(P log P); no boxed `Integer[]`: large for exposure profile with incrementals (106 ms at P = 500 today) | S | low | own code | all | none needed | BENCHMARK 6: "contributions by grouping of the bank: exposure profile with incrementals" |
 | **fastutil** (pure Java) | primitive collections | maps and lists of ids, ordinals and values in `VarViews`, `VarSelection`, `VarBook`, the BI engine | allocation | no boxing; less heap and GC | S | low | Apache-2.0 | all | `java.util` | JFR allocation profile; BENCHMARK 4.3 req/s |
 | **RoaringBitmap** (pure Java) | compressed bitsets | scope membership (`OrdinalSet`, bitsets of scopes and views; +87 MB of `long[]` at two dates) | memory, bandwidth | smaller sets for sparse scopes, fast unions; plain bitsets stay for dense runs | M | low | Apache-2.0 | all | `long[]` bitsets | BENCHMARK 4.6 heap histogram |
 | **FFM `MemorySegment` reads** (JDK) | memory access | `MappedMatrix`, `FileMaps`, `VarHotFile`, `ExposureHotFile` | bandwidth | no per-row copy into scratch; one mapping per matrix | S–M | low | JDK | all | the `ByteBuffer` path until removed | BENCHMARK 5.2 "whole bank from its rows"; 4.5 basket |
@@ -381,7 +381,7 @@ is expected, to be measured.
 
 ### 5.2 What is not worth it
 
-- **SIMD on the VaR scope sum alone.** It is bandwidth-bound; SIMD saves CPU cycles (more users served at once) but not latency once the
+- **SIMD on the risk measure scope sum alone.** It is bandwidth-bound; SIMD saves CPU cycles (more users served at once) but not latency once the
   bus is full. It is worth doing as part of the Vector API kernels, not on its own.
 - **Native TLS, native regex, native hashing** without a profile that shows them.
 - **GPU** (CUDA through FFM). A date's rows would have to cross PCIe for each query; only a batch of thousands of scopes over the same
@@ -397,16 +397,16 @@ is expected, to be measured.
 
 | Use | Shape | Today | With BLAS |
 |---|---|---|---|
-| **Many VaR scopes at once** (a report of every desk and portfolio, a board pack, the RO1 explanation, a regulatory run, a batch of what-ifs) | scope indicators (K × P) × position rows (P × S) = scope vectors (K × S): **GEMM** | each scope sums its rows: K passes over the rows | one pass reads the rows once for all K scopes; the bandwidth cost is shared |
+| **Many risk measure scopes at once** (a report of every desk and portfolio, a board pack, the RO1 explanation, a regulatory run, a batch of what-ifs) | scope indicators (K × P) × position rows (P × S) = scope vectors (K × S): **GEMM** | each scope sums its rows: K passes over the rows | one pass reads the rows once for all K scopes; the bandwidth cost is shared |
 | **Exposure means** (EE per grid date over P paths) | E (G × P) × ones (P): **GEMV** | `ExposureMath.mean` row by row | one call; small gain, the matrices are small |
 | **Exposure aggregation** (a counterparty's or the bank's sets added) | a sum of matrices: **AXPY** | `ExposureMath.addInto` | marginal; the Vector API is enough |
-| **Component VaR for many parts** | parts' vectors (K × S) × tail weights (S): **GEMV** | `VarMath.component` per part | one call |
-| **Statistical factor VaR** (designed, parked: principal components of a scope's scenario P&L) | covariance and eigen-decomposition: **SYRK, SYEVD** (LAPACK) | not built | the natural tool; pure Java alternatives are slow at S = 509 |
+| **Component risk measure for many parts** | parts' vectors (K × S) × tail weights (S): **GEMV** | `VarMath.component` per part | one call |
+| **Statistical factor risk measure** (designed, parked: principal components of a scope's scenario P&L) | covariance and eigen-decomposition: **SYRK, SYEVD** (LAPACK) | not built | the natural tool; pure Java alternatives are slow at S = 509 |
 
 ### 6.2 Precision and parity
 
-Drishti sums float32 rows in **float64** accumulators ([VAR_GUIDE.md section 26](../../modules/banking/guides/VAR_GUIDE.md#26-the-tiered-memory-and-the-hot-file)).
-Standard BLAS has no "float32 inputs, float64 accumulation" GEMM: `sgemm` accumulates in float32 (not acceptable for a bank's VaR),
+Drishti sums float32 rows in **float64** accumulators (VAR_GUIDE.md section 26).
+Standard BLAS has no "float32 inputs, float64 accumulation" GEMM: `sgemm` accumulates in float32 (not acceptable for a bank's risk measure),
 `dgemm` needs float64 inputs (double the bytes, losing the bandwidth gain). The design therefore:
 
 - converts a **tile** of rows (for example 4,096 positions) from float32 to float64 into a reused off-heap buffer and calls `dgemm` per
@@ -439,11 +439,11 @@ checked against the rows (VAR_GUIDE section 26).
 |---|---|
 | Baseline (today's code) | unchanged and bit-exact run to run |
 | Vector API (SIMD) | **bit-exact** against its scalar twin: the twin uses the same tile and lane order, so both give identical bits; the baseline itself moves to that order once, measured and recorded |
-| BLAS | each scenario total within a **relative 1e-12** of the baseline's (twelve significant digits; on a total of 100 million, a ten-thousandth of a cent), tiles folded in a fixed order; the **selected scenario** (the k-th worst, hence VaR's date and every component VaR) **identical**: built as the **near-tie rule** of `VarMath.order` (`NEAR_TIE` = 1e-12): scenario P&Ls within 1e-12 of the vector's largest absolute P&L of each other (chained) are ordered by scenario date, the older first (the lower index: the scenario set's dates ascend), on every path; ES, VaR and components within the same relative bound (`NearTieTest`: the exact order flips between the two paths, the selected scenario does not) |
+| BLAS | each scenario total within a **relative 1e-12** of the baseline's (twelve significant digits; on a total of 100 million, a ten-thousandth of a cent), tiles folded in a fixed order; the **selected scenario** (the k-th worst, hence risk measure's date and every component risk measure) **identical**: built as the **near-tie rule** of `VarMath.order` (`NEAR_TIE` = 1e-12): scenario P&Ls within 1e-12 of the vector's largest absolute P&L of each other (chained) are ordered by scenario date, the older first (the lower index: the scenario set's dates ascend), on every path; ES, risk measure and components within the same relative bound (`NearTieTest`: the exact order flips between the two paths, the selected scenario does not) |
 | Any breach | the start-up canary or the parity suite drops the path back to the baseline, logs it and shows it in Admin → Health → Native |
 
-The selected scenario matters more than the digits: VaR as a value moves by at most the difference of the totals, but if two scenarios
-are nearly tied and the order flips, the *date* of VaR and every position's component VaR would follow the other scenario. The tie rule
+The selected scenario matters more than the digits: risk measure as a value moves by at most the difference of the totals, but if two scenarios
+are nearly tied and the order flips, the *date* of risk measure and every position's component risk measure would follow the other scenario. The tie rule
 and the identical-scenario check prevent that.
 
 ### 6.3 How it is bound and shipped (as built)
@@ -464,7 +464,7 @@ and the identical-scenario check prevent that.
   2.1: a WARN banner, Health DEGRADED, a notice for administrators, the alert `native-blas-fallback`, the metric
   `drishti_native_blas{path,reason}`); `java` (chosen: nothing native is loaded, nothing warns). There is no mode that refuses to start:
   nothing about BLAS can stop the server (the product owner, 2026-11-03).
-- **Where it is used**: many VaR scopes at once (`MultiSums`, behind `VarBook.vectors`: a cube's cells, ad-hoc baskets, many portfolios).
+- **Where it is used**: many risk measure scopes at once (`MultiSums`, behind `VarBook.vectors`: a cube's cells, ad-hoc baskets, many portfolios).
   The sets no aggregate helps are summed in one pass: on Java, cache-sized tiles added into every set, **the same bits** as summing each set
   alone (`ParallelSums`' fixed order: blocks aligned to the ordinal, folded in block order); on OpenBLAS a 1,024-row tile feeding at least
   32 sets at a density of at least a quarter is one `dgemm` (rows times the sets' 0/1 indicator). Sets the hierarchy's aggregates answer
@@ -472,7 +472,7 @@ and the identical-scenario check prevent that.
 
 ### 6.4 Measured (2026-11-03)
 
-`ManyScopeBenchmark` (drishti-benchmarks; [BENCHMARK.md section 17](../admin/BENCHMARK.md#17-many-var-scopes-at-once-blas)): float32
+`ManyScopeBenchmark` (drishti-benchmarks; BENCHMARK.md section 17): float32
 hot-file rows, memory-mapped, 509 scenarios, 8 threads, best of 2. At **1M positions**:
 
 | Shape | K sets | One set at a time | MultiSums, Java | MultiSums, OpenBLAS |
@@ -484,13 +484,13 @@ hot-file rows, memory-mapped, 509 scenarios, 8 threads, best of 2. At **1M posit
 
 Parity: the Java path equals one set at a time **to the bit** (checked in the benchmark and in `MultiSumsTest`, `ManyScopeVectorsTest`
 on heap, mapped float32 and grouped rows); OpenBLAS differs by at most 4.5e-16 relative to a vector's largest figure (bound 1e-12), with
-the same VaR scenario. The `dgemm` thresholds (32 sets a tile, density a quarter) were **tuned on one machine** and are settings:
+the same risk measure scenario. The `dgemm` thresholds (32 sets a tile, density a quarter) were **tuned on one machine** and are settings:
 `drishti.native.blas.gemm-min-sets` and `drishti.native.blas.gemm-min-density`.
 
-**Not kept** (measured, slower than the Java loops): the FRTB bucket sum K_b as a matrix-vector product (a bucket of 1,000 to 3,000
+**Not kept** (measured, slower than the Java loops): the regulatory capital bucket sum K_b as a matrix-vector product (a bucket of 1,000 to 3,000
 factors: 2 to 4 times slower, because building the scenario's correlation matrix costs what the fused loop costs), and exposure's means
 and set additions (G x P up to 200 x 10,000: the same or slower; bandwidth-bound, and a native call copies its arrays). They stay on
-the Java kernels. FRTB for many portfolios at once (correlations times K portfolios' sensitivities, a GEMM) would pay, but nothing
+the Java kernels. Regulatory capital for many portfolios at once (correlations times K portfolios' sensitivities, a GEMM) would pay, but nothing
 asks for it yet.
 
 ### 6.5 Resilience (as built)
@@ -550,7 +550,7 @@ well they plug into those two formats.
 | **Arrow Flight / Flight SQL** | gRPC protocol for Arrow record batches | moving large answers between the Java server and the Python console or a sidecar | Java (`flight-core`) and Python (`pyarrow.flight`) | removes JSON encoding for large tables: Arrow batches are sent as they are; the console's large exports and the compute packs' inputs | M | medium (gRPC and Netty add jars; one more port to secure) | Apache-2.0 | all (pure Java plus `pyarrow`) | Arrow by definition | time and bytes of a 1M-row answer from server to console, JSON against Flight |
 | **Arrow Acero** | Arrow C++'s streaming execution engine | Python tools that already hold `pyarrow` tables | Python (`pyarrow.acero`) | small filters and joins without a second engine | S | low | Apache-2.0 | as `pyarrow` (already used) | Arrow | tool run times |
 | **PyIceberg / iceberg-rust** | Rust (and Python) readers and writers of Iceberg | not used: Delta and Iceberg are read and written by Drishti Lake (Java; the Python tools call its wheel) | Python, in-process | none | n/a | n/a | Apache-2.0 | n/a | Iceberg, Parquet, Arrow | not proposed |
-| **Lance** | Rust columnar format for random access and vectors | the VaR hot file's role (random access to rows) and AI embeddings | Python first-class; Java binding exists (maturity to verify) | fast random row reads; the hot file already gives that for VaR | M | medium | Apache-2.0 | Linux, macOS; Windows to verify | its own format, Arrow in memory | not proposed for VaR; a candidate for AI embeddings only |
+| **Lance** | Rust columnar format for random access and vectors | the risk measure hot file's role (random access to rows) and AI embeddings | Python first-class; Java binding exists (maturity to verify) | fast random row reads; the hot file already gives that for risk measure | M | medium | Apache-2.0 | Linux, macOS; Windows to verify | its own format, Arrow in memory | not proposed for risk measure; a candidate for AI embeddings only |
 
 ### 7.3 The Python loader path and Polars
 
@@ -568,7 +568,7 @@ by [Drishti Lake](https://github.com/drishti-platform/drishti-lake).
 |---|---|---|
 | In-memory and wire format | **Arrow everywhere**: Arrow IPC to the browser (as today), Arrow C Data inside the JVM between engines, Arrow Flight between the server and the Python console for large answers | one format, no re-encoding; every engine above reads and writes it |
 | Storage format | **Parquet in Delta or Iceberg** (unchanged) | every engine reads it |
-| VaR and exposure | **the Java engines, unchanged in role** (with the Java 25 and BLAS work above) | they hold bit-level guarantees, sharding and the hot-file design no general engine has |
+| Risk measure and exposure | **the Java engines, unchanged in role** (with the Java 25 and BLAS work above) | they hold bit-level guarantees, sharding and the hot-file design no general engine has |
 | Ad-hoc analytics and BI in the server | **DuckDB**, kept as the one embedded engine, with Arrow export and direct Delta and Iceberg scans | already in place, MIT, ships inside its jar on every platform (Windows included), mature, fastest to gain; DataFusion's Java binding is not mature enough, Velox has no embedding story, chDB overlaps it |
 | Python tools, loaders and compute packs | **Polars** (with `pyarrow` and the Drishti Lake wheel, already present) | first-class in Python, multi-threaded, Arrow-native, MIT |
 | Isolation for anything new and native | **a sidecar over Arrow Flight** | a crash or a leak costs the sidecar, not the server |
@@ -586,7 +586,7 @@ taken on the benchmark machine with the full method of [BENCHMARK.md](../admin/B
 | Phase | Items | Prerequisites | Go / no-go measurement | Benchmark rows it should move |
 |---|---|---|---|---|
 | **P0: the memory model** | 0.1 to 0.4 (section 3): mapped dates budgeted against disk and RAM, refusals remembered, the heap formula for the heap only | none | a 1M-position date opens at `-Xmx6g`; one lake read per refused date; heap within the formula | BENCHMARK 11, 12.2; a new 1M row |
-| **P1: Java 25 and pure-Java wins** | Java 25 baseline (build, drill, scripts, Docker, docs); compact headers everywhere; `--enable-native-access`; `FileMaps` and `MappedMatrix` on `MemorySegment` (no copy, no 2 GB pieces); selection for PFE and a primitive `order` in `ExposureMath`; fastutil where JFR shows boxing; scoped values for request context; the AOT cache for start-up | P0 | each change: no regression on any row; the PFE rows at least 2 times faster; start to healthy at least 30% faster with the AOT cache | BENCHMARK 4.2 start, 4.3 req/s, 4.5, 5.2, 6 PFE rows |
+| **P1: Java 25 and pure-Java wins** | Java 25 baseline (build, drill, scripts, Docker, docs); compact headers everywhere; `--enable-native-access`; `FileMaps` and `MappedMatrix` on `MemorySegment` (no copy, no 2 GB pieces); selection for exposure profile and a primitive `order` in `ExposureMath`; fastutil where JFR shows boxing; scoped values for request context; the AOT cache for start-up | P0 | each change: no regression on any row; the exposure profile rows at least 2 times faster; start to healthy at least 30% faster with the AOT cache | BENCHMARK 4.2 start, 4.3 req/s, 4.5, 5.2, 6 exposure profile rows |
 | **P2: the Vector API and compiled evaluators** | `drishti-simd` with scalar twins (section 2.3), behind `drishti.native.vector.enabled`; exposure's passes and the heap tier's sums; BI row evaluation compiled with the Class-File API | P1 | Vector kernels at least 1.5 times faster on the heap tier and exposure, no change on the mapped whole-bank sum (bandwidth); compiled evaluation at least 3 times faster on a filter over 1M rows | BENCHMARK 5.3, 6; a BI filter row |
 | **P3: many scopes at once, and BLAS** | the Java multi-scope kernel (one pass, K scopes); BLAS through FFM behind `drishti.native.blas.enabled` (section 6); used by reports, board packs, regulatory runs and what-if batches | P1 (FFM), P2 helps | K = 100 scopes in under 3 times the time of one; BLAS kept only if 1.5 times faster than the Java kernel at K ≥ 100 | a new multi-scope row in BENCHMARK 5 |
 | **P4: loaders and BI data paths** | libdeflate or zlib-ng behind `drishti.native.gzip`; simdjson-java behind `drishti.native.json`; DuckDB Arrow export (C Data Interface) into BI answers; DuckDB direct Delta and Iceberg scans; jemalloc as an operations option | P1; P2 for simdjson-java | each stage at least 1.5 times faster per thread, rows and table bit-identical; BI p95 lower on BENCHMARK 9 | BENCHMARK 7.2 stages, 7.1, 9 |
@@ -607,7 +607,7 @@ Every native or SIMD path has a **twin test** that runs the same inputs through 
 | FFM reads, selection algorithms, fastutil, scoped values (pure Java changes) | **bit-equal** to before: the existing golden answers (`VarParallelReadTest`, the playground's fixtures, the exposure tests) must not move |
 | Vector API kernels that keep the scalar summation order | bit-equal |
 | Vector API kernels with lane-wise order | **bit-exact** against the scalar twin that keeps the same order (section 6.2) |
-| BLAS | every scenario total, VaR, ES, component and exposure figure within a **relative 1e-12** of the pure-Java answer, and the **same selected scenario**, on the test data and on a 200,000-position synthetic date; the largest difference reported in the test's output (section 6.2) |
+| BLAS | every scenario total, risk measure, ES, component and exposure figure within a **relative 1e-12** of the pure-Java answer, and the **same selected scenario**, on the test data and on a 200,000-position synthetic date; the largest difference reported in the test's output (section 6.2) |
 | libdeflate, simdjson-java, Arrow export, Polars staging | **identical output**: the same rows, the same rejects with the same reasons, the same table bytes where the writer is the same |
 
 The twin test **skips** (JUnit `Assumptions`, pytest `skipif`) when the native library cannot be loaded, naming what is missing; the
@@ -680,7 +680,7 @@ Ranked by expected gain over effort. Gains are estimates to be measured in the p
 | # | Opportunity | Where | Bound | Effort | Phase |
 |---|---|---|---|---|---|
 | 1 | Budget mapped dates against disk and RAM, remember refusals | `RowSpill`, `VarLoader`, `VarTier`, `VarProperties`, `ExposureLoader` | capacity (dates refused that fit; repeated lake reads) | S | P0 |
-| 2 | Selection instead of a full sort for PFE; a primitive index order | `ExposureMath.sortedRow`, `statistics`, `order` | compute + allocation | S | P1 |
+| 2 | Selection instead of a full sort for exposure profile; a primitive index order | `ExposureMath.sortedRow`, `statistics`, `order` | compute + allocation | S | P1 |
 | 3 | `MemorySegment` reads of the hot files: no copy, no 2 GB pieces, no reflection | `FileMaps`, `MappedMatrix`, `VarHotFile`, `ExposureHotFile` | bandwidth | S–M | P1 |
 | 4 | Java 25 everywhere with compact headers and the AOT cache | build, `tools/drill.sh`, start scripts, Docker | heap, start-up | S–M | P1 |
 | 5 | Many scopes in one pass (Java kernel), then BLAS GEMM | `ParallelSums`, `SetSums`, `VarBook`, reports and regulatory runs | bandwidth (amortised) | M (Java), M–L (BLAS) | P3 |

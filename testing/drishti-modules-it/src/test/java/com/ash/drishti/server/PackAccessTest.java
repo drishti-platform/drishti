@@ -81,7 +81,7 @@ class PackAccessTest {
         String user = as("drishti-dev-admin", "admin");
         mvc.perform(get("/api/v1/admin/packs").header("Authorization", admin))
                 .andExpect(jsonPath("$[?(@.name=='logistics')].loaded").value(hasItem(true)))
-                .andExpect(jsonPath("$[?(@.name=='trading')].loaded").value(hasItem(false)));           // on disk, not loaded
+                .andExpect(jsonPath("$[?(@.name=='retail-banking')].loaded").value(hasItem(false)));    // on disk (examples), not loaded
         mvc.perform(put("/api/v1/admin/packs/logistics").header("Authorization", as("lena", "ops")).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"enabled\":false}")).andExpect(status().isForbidden());
 
@@ -103,24 +103,26 @@ class PackAccessTest {
     }
 
     @Test
-    // a module pack loads with its module, never from the overlay; the overlay loads a pack of the site's own folders: retail-banking
+    // a module pack loads with its module, never from the overlay; the overlay loads a pack of the site's own folders: compute-demo (no kind
+    // of another pack). retail-banking extends core, whose counterparty the loaded finance pack defines too: refused, naming both (the
+    // trading pack was the clash before it left the framework with the banking module)
     void adminsLoadAndUnloadPacksThroughTheOverlay() throws Exception {
         String admin = as("drishti-dev-admin", "admin");
         java.nio.file.Files.deleteIfExists(TestRun.root().resolve("packaccess-overlay/added.yaml"));
-        mvc.perform(post("/api/v1/admin/packs/retail-banking/load").header("Authorization", admin))
+        mvc.perform(post("/api/v1/admin/packs/compute-demo/load").header("Authorization", admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.added[0]").value("retail-banking"))
+                .andExpect(jsonPath("$.added[0]").value("compute-demo"))
                 .andExpect(jsonPath("$.restarting").value(false));                    // tests do not restart: next start
         org.assertj.core.api.Assertions.assertThat(java.nio.file.Files.readString(TestRun.root().resolve("packaccess-overlay/added.yaml")))
-                .contains("added:", "- retail-banking");
+                .contains("added:", "- compute-demo");
         mvc.perform(post("/api/v1/admin/packs/finance/load").header("Authorization", admin)).andExpect(status().isBadRequest());     // loaded
         mvc.perform(post("/api/v1/admin/packs/astrology/load").header("Authorization", admin)).andExpect(status().isBadRequest());   // no such pack
-        mvc.perform(post("/api/v1/admin/packs/trading/load").header("Authorization", admin))                                   // clashes with finance
+        mvc.perform(post("/api/v1/admin/packs/retail-banking/load").header("Authorization", admin))                            // clashes with finance
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("defined by both")));
         mvc.perform(post("/api/v1/admin/packs/finance/unload").header("Authorization", admin)).andExpect(status().isBadRequest());   // site config
-        mvc.perform(post("/api/v1/admin/packs/retail-banking/load").header("Authorization", as("lena", "ops"))).andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/admin/packs/retail-banking/unload").header("Authorization", admin)).andExpect(jsonPath("$.added").isEmpty());
-        mvc.perform(get("/api/v1/admin/audit").param("subject", "retail-banking").header("Authorization", admin))
+        mvc.perform(post("/api/v1/admin/packs/compute-demo/load").header("Authorization", as("lena", "ops"))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/admin/packs/compute-demo/unload").header("Authorization", admin)).andExpect(jsonPath("$.added").isEmpty());
+        mvc.perform(get("/api/v1/admin/audit").param("subject", "compute-demo").header("Authorization", admin))
                 .andExpect(jsonPath("$[*].action").value(hasItem("pack-loaded")));
     }
 }

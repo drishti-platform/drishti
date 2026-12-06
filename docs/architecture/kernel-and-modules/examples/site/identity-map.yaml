@@ -34,15 +34,15 @@ map:
   - group: desk-rates
     roles: [trader]
     lenses: [trading]
-    modules: [banking, market-data]        # within what the signed licence allows; never widens it
-  - group: market-risk
+    modules: [domain, market-data]        # within what the signed licence allows; never widens it
+  - group: markets-pack
     roles: [risk-analyst]
-    lenses: [market-risk, cio]
-    modules: [banking]
+    lenses: [markets-pack, cio]
+    modules: [domain]
   - group: credit-desk
     roles: [credit-analyst]
     lenses: [credit]
-    modules: [banking]
+    modules: [domain]
   - group: sample-lab
     roles: [analyst]
     lenses: [research]

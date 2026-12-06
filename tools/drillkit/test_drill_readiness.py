@@ -103,7 +103,7 @@ def test_a_held_cluster_port_is_named_and_a_free_one_passes():
 
 def test_drill_sh_takes_the_port_lock_and_runs_both_stages():
     sh = (ROOT / "tools" / "drill.sh").read_text()
-    assert "cluster-ports.lock" in sh and "flock" in sh
+    assert "DRILL_PORT_LOCK" in sh and "flock" in sh
     assert "drill_readiness.py check --stage pre" in sh and "drill_readiness.py check --stage post" in sh
     assert "rebase" in sh
 
@@ -116,3 +116,12 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_hard_linked_lane_repositories_are_not_counted_twice(tmp_path):
+    import os
+    own = tmp_path / "drill-m2"; own.mkdir(); (own / "big.jar").write_bytes(b"x" * 4096)
+    lane = tmp_path / "lane-m2"; lane.mkdir(); os.link(own / "big.jar", lane / "big.jar")
+    assert dr.check_disk(tmp_path, str(own), min_percent=0, stale_gb=1e-6) == []
+    (lane / "own.jar").write_bytes(b"y" * 4096)
+    assert dr.check_disk(tmp_path, str(own), min_percent=0, stale_gb=1e-6)[0].startswith("stale Maven repositories")

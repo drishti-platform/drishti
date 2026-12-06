@@ -23,9 +23,34 @@ import asyncio
 
 import pytest
 
+from fastapi.testclient import TestClient
+
+import server_answers
+from conftest import CONSOLE
+from core.app import create_app
+from core.auth import Identity
 from core.backend import BackendError
+from core.config import load_settings
 from routes.pivot_routes import pivot_command
-from test_play import RISK_ABOUT, _app
+
+#: the full product (no edition) offering the stock modules' lenses: the pivot is the kernel's, no module's
+ABOUT = {"product": "Drishti", "tagline": "Any data. Any domain. One grammar.", "edition": None, "lenses": ["world", "market"]}
+
+
+def _app(backend, monkeypatch, about=None, roles=("*",)):
+    """A console over the stand-in server ``backend``, following ``about``; alice signed in with ``roles``."""
+    app = create_app(load_settings(CONSOLE / "config"))
+    app.state.backend = backend
+    if about:
+        server_answers.follow(app, about)
+
+    async def current(cookie, _backend):
+        return Identity(user=cookie or "alice", display="Alice", desk="Desk", roles=roles, admin=bool({"*", "admin"} & set(roles)))
+
+    monkeypatch.setattr(app.state.auth, "current", current)
+    c = TestClient(app)
+    c.cookies.set(app.state.auth.cookie, "alice")
+    return app, c
 
 ANSWER = {"source": "trade", "view": {"source": "trade", "rows": ["productType"]}, "rows": [], "columns": [], "cells": {}, "measures": []}
 
@@ -56,11 +81,11 @@ def test_the_page_and_the_api_are_read_as_the_person(backend, monkeypatch):
         return ANSWER
 
     monkeypatch.setattr(backend, "pivot", pivot, raising=False)
-    app, c = _app(backend, monkeypatch, RISK_ABOUT)
+    app, c = _app(backend, monkeypatch, ABOUT)
     r = c.get("/go", params={"q": "PIVOT trade <GO>"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/pivot?source=trade"
     page = c.get("/pivot?source=trade").text
-    assert "data-pivot-screen" in page and "/static/vendor/drishti-elements/3.6.0-dev/elements/drishti-grid/drishti_grid.js" in page and "/static/js/drishti_pivot.js" in page
+    assert "data-pivot-screen" in page and "/static/vendor/drishti-elements/3.6.0/elements/drishti-grid/drishti_grid.js" in page and "/static/js/drishti_pivot.js" in page
     assert "echarts.min.js" in page and "drishti_pivot-grid.js" not in page          # the grid is drishti-grid's: its wells, its cells, its Explain
     for marker in ("data-pv-grid", "data-pv-estimate", "data-pv-slicer-add", "data-pv-path", "data-pv-chartcard", 'data-pv-export="xlsx"',
                    "data-pv-compare", "drishti_grid.css"):
@@ -111,7 +136,7 @@ def test_the_switches_live_pivots_and_cell_comments_are_passed_through_as_the_pe
     monkeypatch.setattr(backend, "pivot", pivot, raising=False)
     monkeypatch.setattr(backend, "sse", sse, raising=False)
     monkeypatch.setattr(backend, "sse_post", sse_post, raising=False)
-    app, c = _app(backend, monkeypatch, RISK_ABOUT)
+    app, c = _app(backend, monkeypatch, ABOUT)
     page = c.get("/pivot?source=trade").text
     for marker in ('name="pvExact"', 'value="approximate"', "data-pv-progressive", "data-pv-rollups", "data-pv-live", "data-pv-computed",
                    "/static/js/drishti_pivot-switches.js"):

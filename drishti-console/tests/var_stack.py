@@ -30,7 +30,7 @@ import pytest
 import testenv  # noqa: E402 - the drill-aware skip (tools/testenv.py)
 
 ROOT = Path(__file__).resolve().parents[2]
-RISK = ("scenario-pv", "fx-scenario", "scenario-set")   # the system baskets are no data: seeded (DRISHTI_VAR_SYSTEM_BASKETS_SEED)
+RISK = ("scenario-pv", "fx-scenario", "scenario-set")   # the system baskets are no data: seeded (DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED)
 
 
 #: the trades every VaR browser file's lake holds, so one lake is built per run and shared by all of them
@@ -110,7 +110,7 @@ def shared_connectors(folder: Path, dest: Path) -> Path:
     return dest
 
 
-def shared_lake(tmp_path_factory, needs: str = "risk/scenario-pv") -> Path:
+def shared_lake(tmp_path_factory, needs: str = "market/ir-curve") -> Path:
     """The ONE shared lake (``delta/``), read only; fails when it lacks ``needs`` (a table folder a file reads)."""
     lake = shared_folder(tmp_path_factory) / "delta"
     assert (lake / needs).is_dir(), f"the shared lake {lake} has no {needs}"
@@ -147,18 +147,17 @@ def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = 
 
     ``own``: a server of its own started at once, never the lane's or the pool's (the caller, wb_live.own_group_stack, keeps it for its
     group's files and holds the own-server slot)."""
-    from test_var_explorer_browser import _engine_ready
     from wb_live import _stack
 
     folders = own_folders(tmp_path_factory, shared)
     if route is not None:
         env = {"DRISHTI_VAR_ROUTE": route, "DRISHTI_VAR_CONSUMERS_ROUTE": route, "DRISHTI_EXPOSURE_ROUTE": route, "DRISHTI_SIMM_ROUTE": route, **env}
 
-    def ready(st):   # once per start: the engine answers, and what the server does by itself at start is done (_start_captures_done)
-        _engine_ready(str(st), opener=signed_in(str(st)) if auth else None)
+    def ready(st):   # once per start: the lake's connector answers, and what the server does by itself at start is done (_start_captures_done)
+        lake_ready(st.server)
         _start_captures_done(st.server)
 
-    settings = {"DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_VAR_SYSTEM_BASKETS_SEED": "true",
+    settings = {"DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true",
                 **SHARED_TODAY, **folders, **env}
     if own:
         from wb_live import own_stack
@@ -166,6 +165,29 @@ def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = 
         return
     for st in _stack(tmp_path_factory, settings, auth=auth, heap=heap, shared=shared, ready=ready):
         yield st
+
+
+def lake_ready(server: str, mnemonic: str = "CRV", seconds: float = 180) -> None:
+    """Waits until the server reads the lake: a kind of the market-data pack (curves, CRV) answers rows. The Delta connector comes up a
+    moment after the server, and until then a page draws "no data" instead of the rows the tests look for. With sign-in on (401/403 to
+    an anonymous ask) the server is answering, which is all an anonymous caller can see."""
+    import time
+    import urllib.error
+    from wb_live import lane_rows
+
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            if lane_rows(server, mnemonic, limit=1):
+                return
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                return
+        except (urllib.error.URLError, OSError, KeyError, ValueError):
+            pass
+        if time.monotonic() > deadline:
+            pytest.fail(f"the server did not read {mnemonic} from the lake within {seconds} s")
+        time.sleep(1)   # wait-ok: polling the connector's first answer, a deadline not a pause
 
 
 def _start_captures_done(server: str, seconds: float = 180) -> None:

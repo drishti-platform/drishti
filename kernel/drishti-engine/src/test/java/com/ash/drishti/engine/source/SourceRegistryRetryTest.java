@@ -36,8 +36,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A connector whose source is not there when it starts is started again on the retry schedule, and serves once it is. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class SourceRegistryRetryTest {
 
     /** The stub "server": a switch the test flips; the plugin cannot start while it is off and reports DOWN when it goes off. */

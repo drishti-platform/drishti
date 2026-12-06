@@ -61,39 +61,28 @@ class ModuleArchitectureRulesTest {
         }
     }
 
+    /**
+     * The domain packages of the stock modules' jars: market-data's server part is the one module with code. The banking rules (banking and
+     * economy never import each other, banking's compute is plain Java) went to the banking application with its module.
+     */
+    static final String[] DOMAINS = {"com.ash.drishti.marketdata.."};
+
     @Test
     void theModulesHaveTheirClasses() {
         assertThat(MODULES.stream().map(c -> c.getPackageName().split("\\."))
-                .filter(p -> p.length > 3 && p[2].equals("drishti")).map(p -> p[3]).distinct().toList()).contains("banking", "trading", "marketdata");
+                .filter(p -> p.length > 3 && p[2].equals("drishti")).map(p -> p[3]).distinct().toList()).contains("marketdata");
     }
 
     @Test
     void everyRuleHolds() {
-        List<ArchRule> rules = List.of(bankingDoesNotSeeAnotherDomain, economyDoesNotSeeAnotherDomain, domainComputeIsPlainJava, coreNeverImportsADomain);
+        List<ArchRule> rules = List.of(coreNeverImportsADomain);
         rules.forEach(r -> r.check(MODULES));
     }
 
-    /** Domains never import each other. */
-    static final ArchRule bankingDoesNotSeeAnotherDomain = noClasses()
-            .that().resideInAPackage("com.ash.drishti.banking..")
-            .should().dependOnClassesThat().resideInAnyPackage("com.ash.drishti.economy..")
-            .allowEmptyShould(true);
-
-    static final ArchRule economyDoesNotSeeAnotherDomain = noClasses()
-            .that().resideInAPackage("com.ash.drishti.economy..")
-            .should().dependOnClassesThat().resideInAnyPackage("com.ash.drishti.banking..")
-            .allowEmptyShould(true);
-
-    /** A domain's compute is pure maths: no Spring, nothing of the server or of the domain's services (drishti-compute-banking). */
-    static final ArchRule domainComputeIsPlainJava = noClasses()
-            .that().resideInAPackage("com.ash.drishti.banking.compute..")
-            .should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "com.ash.drishti.server..", "com.ash.drishti.banking.var..",
-                    "com.ash.drishti.banking.exposure..", "com.ash.drishti.banking.frtb..", "com.ash.drishti.banking.simm..", "com.ash.drishti.banking.official..");
-
     /** The rule of the core, over the classes of the modules: nothing outside a domain's packages depends on one inside them. */
     static final ArchRule coreNeverImportsADomain = noClasses()
-            .that().resideOutsideOfPackages("com.ash.drishti.banking..", "com.ash.drishti.economy..", "com.ash.drishti.trading..", "com.ash.drishti.marketdata..")
-            .should().dependOnClassesThat().resideInAnyPackage("com.ash.drishti.banking..", "com.ash.drishti.economy..")
+            .that().resideOutsideOfPackages(DOMAINS)
+            .should().dependOnClassesThat().resideInAnyPackage(DOMAINS)
             .because("the core knows no industry: a domain registers with the core through its SPIs (docs/architecture/KERNEL_AND_MODULES.md)")
             .allowEmptyShould(true);
 }

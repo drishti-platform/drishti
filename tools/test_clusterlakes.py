@@ -21,6 +21,8 @@ import sys
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 for p in (str(TOOLS), str(TOOLS / "launch")):
@@ -28,7 +30,26 @@ for p in (str(TOOLS), str(TOOLS / "launch")):
         sys.path.insert(0, p)
 import clusterlakes  # noqa: E402
 
-STACK = (ROOT / "deploy" / "stack" / "stack.yaml").read_text(encoding="utf-8")
+#: a cluster file as an application with source-system trade connectors ships it (the framework's own deploy/stack/stack.yaml is stock-only)
+STACK = """seed: drishti-main
+lakes:
+  shared: { systems: endur,calypso, per-day: 1500, days: 60, counterparties: 300 }
+  murex:  { systems: murex, per-day: 1500, days: 60, counterparties: 300 }
+nodes:
+  - name: drishti-main
+    port: 18480
+    home: repo
+  - name: drishti-b
+    port: 18791
+    lake: shared
+    packs: trading,endur,calypso,murex,wss,ici,swapone
+    off: [trade-murex]
+  - name: drishti-c
+    port: 18792
+    lake: murex
+    packs: trading,endur,calypso,murex,wss,ici,swapone
+    off: [trade-endur, trade-calypso]
+"""
 
 
 def _table(lake: Path, domain: str, table: str, day: str = "2026-11-06") -> None:
@@ -41,27 +62,6 @@ def test_a_nodes_off_list_is_read_as_a_list_not_as_a_yaml_boolean():
     nodes = {n["name"]: n for n in clusterlakes.read_stack(STACK)["nodes"]}
     assert nodes["drishti-b"]["off"] == ["trade-murex"] and nodes["drishti-c"]["off"] == ["trade-endur", "trade-calypso"]
     assert clusterlakes.read_stack("a: true\nb: off\nc: yes\n") == {"a": True, "b": "off", "c": "yes"}
-
-
-def test_the_lake_nodes_switch_off_every_connector_whose_tables_their_lake_does_not_hold(tmp_path):
-    """Over the shipped modules and packs: drishti-b's lake holds ENDUR and CALYPSO trades, drishti-c's MUREX; nothing else."""
-    nodes = {n["name"]: n for n in clusterlakes.read_stack(STACK)["nodes"]}
-    shared, murex = tmp_path / "shared", tmp_path / "murex"
-    for lake, tables in ((shared, ("trade_endur", "trade_calypso")), (murex, ("trade_murex",))):
-        for t in tables:
-            _table(lake, "trading", t)
-        _table(lake, "reference", "counterparty")
-        _table(lake, "credit", "netting-set")
-    lakes = ROOT / "config" / "lakes"
-    b = clusterlakes.switched_off(nodes["drishti-b"], shared, None, lakes)
-    c = clusterlakes.switched_off(nodes["drishti-c"], murex, None, lakes)
-    assert b[0] == "trade-murex" and {"trade-wss", "trade-ici", "trade-swapone"} <= set(b)
-    assert not {"trade-endur", "trade-calypso", "trade-pages"} & set(b)
-    assert c[:2] == ["trade-endur", "trade-calypso"] and {"risk-store", "exposure-store", "legal-store", "var-results", "trade-wss"} <= set(c)
-    assert not {"trade-murex", "trade-pages"} & set(c)
-    assert "funds-store" not in b, "a pack the node does not load is not named"
-    main = nodes["drishti-main"]
-    assert clusterlakes.switched_off(main, None, None, lakes) == list(main.get("off") or []), "the repository's own node: only its off: list"
 
 
 def test_a_nodes_own_connector_files_count_in_both_forms(tmp_path):
@@ -127,6 +127,6 @@ def test_start_node_hands_the_off_list_to_the_server(tmp_path):
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_trading_systems']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

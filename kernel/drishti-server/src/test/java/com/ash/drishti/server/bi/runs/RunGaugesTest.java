@@ -28,8 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The gauges of ARCHITECTURE §28 › BI runs, 17.1, Admin's snapshot storage and accuracy by basis, and what {@code /engine} adds for runs (R8). */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class RunGaugesTest {
 
     @TempDir Path data;

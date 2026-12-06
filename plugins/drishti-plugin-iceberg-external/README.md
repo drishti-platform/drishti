@@ -144,7 +144,7 @@ Depends on the source; mapping via `tables.<kind>.*`:
 
 - **Document:** the whole row (`document: row`, the default) or one JSON column (`document: column:<name>`). Column names keep their
   case; `columns.rename` and `columns.exclude` adjust them. Columns are matched by field id, so a renamed column keeps its values.
-- **Id rule:** `tables.<kind>.id`, one column or several joined by `id-separator` (`:`, giving `MUREX:T-007`); by default the table's
+- **Id rule:** `tables.<kind>.id`, one column or several joined by `id-separator` (`:`, giving `WB:GBR`); by default the table's
   identifier fields. A table with neither is not served.
 - **Business date:** `date` (a date column, or a timestamp with `date-from: day` in `date-zone`, UTC by default); by default the
   partition spec's date; with neither the kind is current only.
@@ -156,42 +156,42 @@ Depends on the source; mapping via `tables.<kind>.*`:
 ## Examples
 
 ```yaml
-# config/connectors/risk-mart.yaml: tables a Spark pipeline writes to a Polaris catalog
+# config/connectors/macro-mart.yaml: tables a Spark pipeline writes to a Polaris catalog
 plugin: iceberg-external
-kinds: [trade, counterparty]
+kinds: [economy, region]
 settings:
   catalog: rest
   uri: https://polaris.example.com/api/catalog
-  warehouse: risk
+  warehouse: analytics
   credential: ${POLARIS_CLIENT_ID}:${POLARIS_CLIENT_SECRET}
   tables:
-    trade:
-      table: risk_mart.trades                       # namespace.table
-      id: [SOURCE_SYSTEM, TRADE_ID]                 # MUREX:20000017
+    economy:
+      table: macro_mart.economies                   # namespace.table
+      id: [SOURCE, ISO3]                            # WB:GBR
       date: BUSINESS_DATE
-      columns: { exclude: [ETL_LOAD_TS, _FILE], rename: { cpty_id: COUNTERPARTY } }
-      links: { COUNTERPARTY: counterparty }
-    counterparty:
-      table: refdata.counterparties
-      id: CPTY_ID                                   # no date: current only
+      columns: { exclude: [ETL_LOAD_TS, _FILE], rename: { region_code: REGION } }
+      links: { REGION: region }
+    region:
+      table: refdata.regions
+      id: REGION_ID                                 # no date: current only
 ```
 
-`tables:` sits under `settings:` (flattened to `tables.trade.table`, `tables.trade.links.COUNTERPARTY`, … as in every connector
-file). A ready-made file is [`config/connectors.examples/other/iceberg-external-risk-mart.yaml`](../../config/connectors.examples/other/iceberg-external-risk-mart.yaml).
+`tables:` sits under `settings:` (flattened to `tables.economy.table`, `tables.economy.links.REGION`, … as in every connector
+file).
 More kinds in the same file:
 
 ```yaml
-    trade:
+    economy:
       mode: snapshot                                # or effective (a row only when the entity changes)
-      links: { COUNTERPARTY: counterparty, PORTFOLIO: portfolio }
-    market-quote:
+      links: { REGION: region }
+    quote:
       table: market.quotes
       date: QUOTE_TS
       date-from: day                                # the business date of a timestamp
       date-zone: Europe/London
 ```
 
-**Where a path-based table's current version comes from.** `table: risk_mart.trades` is the folder `<root>/risk_mart/trades`. Its
+**Where a path-based table's current version comes from.** `table: macro_mart.economies` is the folder `<root>/macro_mart/economies`. Its
 current version is the one `metadata/version-hint.text` names (`vN.metadata.json`, as Hadoop tables and the `iceberg` loader write
 them), or, for a table a catalog wrote (pyiceberg, a JDBC or Glue catalog, Spark through one: `00003-<uuid>.metadata.json` and no
 hint), the metadata file with the highest sequence number, as Iceberg's own readers take it; a later commit is seen at the next
@@ -264,10 +264,10 @@ settings:
   catalog: rest
   uri: https://polaris.example.com/api/catalog
   tables: auto
-  namespace: risk_mart
+  namespace: macro_mart
 ```
 
-Every table of the namespace becomes a kind: its name in lower case with `-` for `_` (`TRADE_EVENTS` is `trade-events`), its id from
+Every table of the namespace becomes a kind: its name in lower case with `-` for `_` (`MACRO_FORECASTS` is `macro-forecasts`), its id from
 its identifier fields, its date from its partition spec. A table with no id is listed in Health (and Admin → Connectors) as needing
 one and is not served until `tables.<kind>.id` names it. Kinds configured under `tables.<kind>` are served beside the discovered ones.
 
@@ -282,9 +282,9 @@ Run these from the Drishti folder (the repository root, or the install folder of
 
 ```bash
 java -cp "$(./mvnw -q -o dependency:build-classpath -pl plugins/drishti-plugin-iceberg-external -Dmdep.outputFile=/dev/stdout):plugins/drishti-plugin-iceberg-external/target/classes" \
-  com.ash.drishti.plugin.icebergext.StarterSchemas --out build/risk-mart-schemas \
-  --set catalog=rest --set uri=https://polaris.example.com/api/catalog --set tables=auto --set namespace=risk_mart
-python3.13 tools/drishti.py pack make --schema build/risk-mart-schemas --name risk-mart
+  com.ash.drishti.plugin.icebergext.StarterSchemas --out build/macro-mart-schemas \
+  --set catalog=rest --set uri=https://polaris.example.com/api/catalog --set tables=auto --set namespace=macro_mart
+python3.13 tools/drishti.py pack make --schema build/macro-mart-schemas --name macro-mart
 ```
 
 ## Limits
@@ -299,7 +299,7 @@ python3.13 tools/drishti.py pack make --schema build/risk-mart-schemas --name ri
 
 ## Troubleshooting
 
-- `DEGRADED: trade: no table risk_mart.trades: looked in <root>/risk_mart/trades/metadata for version-hint.text, v<N>.metadata.json and
+- `DEGRADED: economy: no table macro_mart.economies: looked in <root>/macro_mart/economies/metadata for version-hint.text, v<N>.metadata.json and
   a catalog's NNNNN-<uuid>.metadata.json (the folder is empty)` (or `the folder does not exist`, or `it holds
   00001-abc.metadata.json.tmp`): the table is not where `table` says; fix `root` or `tables.<kind>.table`.
 - `… no id: the table has no identifier fields; set tables.<kind>.id`: name the id columns.
@@ -312,8 +312,8 @@ python3.13 tools/drishti.py pack make --schema build/risk-mart-schemas --name ri
 ## How it is tested
 
 `IcebergExternalPluginTest` serves the shapes other engines write from the pyiceberg-written fixtures (`tools/iceberg/fixtures.py`): a
-Spark-style trade table (partitioned by the day of a timestamp, unsorted, a merge-on-read position delete), a Snowflake-style
-counterparty table (identifier fields, a nested struct, a map, decimals, timestamptz, an equality delete), a current-only reference
+Spark-style fact table (partitioned by the day of a timestamp, unsorted, a merge-on-read position delete), a Snowflake-style
+dimension table (identifier fields, a nested struct, a map, decimals, timestamptz, an equality delete), a current-only reference
 table, a table renamed and evolved, an unsorted table read through its id index, and `tables: auto` naming a table without an id.
 Each checks one entity, a search over a column, type-ahead, a reverse link and time travel, and compares the documents with
 pyiceberg's rows converted by the rules of [Data structure](#data-structure).

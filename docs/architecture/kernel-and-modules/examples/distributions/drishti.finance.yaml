@@ -39,18 +39,18 @@ theme:
   density: compact
 
 modules:
-  - { id: banking,        version: ">=3.0 <4", required: true,  enabled: true }
+  - { id: domain,        version: ">=3.0 <4", required: true,  enabled: true }
   - { id: market-data, version: ">=1.2 <2", required: false, enabled: true }
   - { id: economy,        version: ">=1.4 <2", required: false, enabled: true }
 
 lenses:
-  offered: [risk, trading, market, cro, mr-cube, ccr-cube, world, public-sector, cio, oversight]
+  offered: [risk, trading, market, cro, cube, counterparty exposure cube, world, public-sector, cio, oversight]
   default: risk
   titles: { risk: "Risk", world: "World & economy" }
 
 home:
-  risk:    { cards: [VAR BANK, VAR DESK RATES, "VRES DESK:RATES", "EXP CPTY:CP-ALDERSHOT"] }
-  welcome: "Good morning. VaR, exposure and limits for today's business date."
+  risk:    { cards: [VAR BANK, VAR DESK RATES, "MEASURE DESK:RATES", "EXP CPTY:CP-ALDERSHOT"] }
+  welcome: "Good morning. Risk measure, exposure and limits for today's business date."
 
 menus:
   order: [Home, Risk, Markets, World, Analyse, Build, Data, Admin, Help]
@@ -70,8 +70,8 @@ docs:
 
 bindings:
   defaults:                                # section 5.5 step 2: used when the site has not bound a kind
-    convention: risklake                   # bind banking's kinds to risklake tables named by each contract's binding-hint, when present
-    produced: { var-official: { lake: risklake }, exposure-official-cpty: { lake: risklake } }
+    convention: examplelake                   # bind domain's kinds to examplelake tables named by each contract's binding-hint, when present
+    produced: { official-results: { lake: examplelake }, exposure-official-cpty: { lake: examplelake } }
 
 demo: { ships: true, enabled: true }       # the demo lake ships; a site switches it off in production
 locale: { language: en, number: "#,##0.00", date: yyyy-MM-dd }

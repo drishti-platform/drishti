@@ -22,15 +22,14 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A source system is its pack (docs/plans/MODULE_RATIONALISATION.md, S3): the pack's name is the system's lower-case name. */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class SourcePackSwitchTest {
 
     @Test
     void aSystemsPackIsItsLowerCaseName() {
         Set<String> systems = Set.of("ALPHA", "BETA", "GAMMA", "WSS", "DELTA", "ICI");
         assertThat(systems.stream().map(SourceSystemsWiring::packName).sorted().toList())
-                .containsExactly("beta", "alpha", "ici", "gamma", "delta", "wss");
+                .containsExactly("alpha", "beta", "delta", "gamma", "ici", "wss");
         assertThat(SourceSystemsWiring.packName("Gamma Desk 2")).isEqualTo("gamma-desk-2");
     }
 }

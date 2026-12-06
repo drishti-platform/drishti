@@ -34,8 +34,7 @@ import org.springframework.core.env.StandardEnvironment;
  * settings); the exposure reader follows {@code drishti.ccr.exposure.official.format} on its own; back to Delta, the file never edited
  * follows again, an edited one is kept. Other connectors are never touched.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class OfficialReadersTest {
 
     private static final String PACK = "pack: risk\nkinds: [sample-official, exposure-official-cpty, pnl-vector]\nroutes:\n"

@@ -146,7 +146,7 @@ class ModuleResourcesTest {
 
     @Test
     void theKindsAreTheLayoutFilesList() {
-        assertThat(ModuleResources.names()).containsExactly("lenses", "homes", "feeds", "tables", "bi", "reports", "lakes", "engines");
+        assertThat(ModuleResources.names()).containsExactly("lenses", "homes", "feeds", "tables", "bi", "reports", "lakes", "engines", "acceptance");
         assertThat(ModuleLayout.CONTENT).contains("homes", "reports", "lenses", "engines", "lakes", "bi", "feeds");
         assertThat(ModuleResources.KINDS).allSatisfy(k -> assertThat(ModuleLayout.CONTENT).contains(k.module().split("/")[0]));
         assertThat(ModuleResources.kind("engines")).get().extracting(ModuleResources.Kind::rule).isEqualTo(ModuleResources.Rule.MERGE);

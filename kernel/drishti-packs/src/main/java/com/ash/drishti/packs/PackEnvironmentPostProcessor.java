@@ -109,6 +109,8 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
                 "module resources, upgrade: {0}", u));
         // the engine files of the modules that are on (module default, then the site's, key over key), above application.yaml (R4)
         EngineFileSources.apply(env, resolution);
+        // the site's engine files are in the environment only now: a retired key in one stops the start as an old name anywhere else does
+        com.ash.drishti.packs.module.ModuleSettingsEnvironmentPostProcessor.refuseRetired(env);
         names.removeIf(n -> resolution.packs().off().containsKey(n.trim()));        // a pack of a module that is off: not loaded (Health says why)
         SamplePolicy samples = SamplePolicy.of(env);                                    // hidden: sample packs are not loaded
         // one pack never stops the start (owner 2026-11-28): a pack that does not load is left out, logged and reported (Health, Admin -> Packs)

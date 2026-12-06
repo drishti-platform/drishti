@@ -23,7 +23,7 @@
 <div class="adm bs" data-new data-max-samples="{{ limits.maxSamples }}" data-max-file-mb="{{ limits.maxFileMb }}" data-max-total-mb="{{ limits.maxTotalMb }}">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ BASE }}/build">My designs</a> · <a href="{{ BASE }}/help/rachana-reference-designer">Screen designer guide</a></nav>
   <h1>New screen</h1>
-  {% if designer_on() %}<p class="bs-describe" data-describe-offer><i class="bi bi-chat-square-text" aria-hidden="true"></i> Faster: <a href="{{ BASE }}/designer/new">describe the screen in one line</a>, the way you would type a command (TRD BOOK-RATES-2 · click a trade → cash flows).</p>{% endif %}
+  {% if designer_on() %}<p class="bs-describe" data-describe-offer><i class="bi bi-chat-square-text" aria-hidden="true"></i> Faster: <a href="{{ BASE }}/designer/new">describe the screen in one line</a>, the way you would type a command (ECON ECON-USA · refresh 30s).</p>{% endif %}
   <p class="text-muted-d">Two steps: <b>bring data</b> (any mix of the five ways below), then choose what to <b>start from</b>. What you bring is
     kept on the server in a <i>design</i> that only you can open, so you can leave and come back (see <a href="{{ BASE }}/build">My designs</a>).
     An unnamed design is forgotten after a day; a named one after 90 days untouched.</p>
@@ -66,7 +66,7 @@
       <label for="bsKind">Kind</label>
       <input id="bsKind" class="studio-in mono" type="text" placeholder="trade" autocomplete="off" data-store-kind>
       <label for="bsIds">Ids (comma separated), or leave empty to take</label>
-      <input id="bsIds" class="studio-in mono" type="text" placeholder="MX-20000001, 1000001" autocomplete="off" data-store-ids>
+      <input id="bsIds" class="studio-in mono" type="text" placeholder="ECON-CAN, ECON-USA" autocomplete="off" data-store-ids>
       <label for="bsCount">this many</label>
       <input id="bsCount" class="studio-in" type="number" min="1" max="{{ limits.maxSamples }}" value="5" data-store-count>
     </div>

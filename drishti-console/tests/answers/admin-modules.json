@@ -244,60 +244,6 @@
       "text" : "economy 2.9.11.i9 carries jackson-databind 2.17.2 (lib/jackson-databind-2.17.2.jar); the kernel's jackson-databind 2.18.2 is used instead. Remove the jar from the module and compile against the kernel's (scope provided)."
     } ]
   }, {
-    "id" : "sample-domain",
-    "title" : "Sample domain",
-    "domain" : "sample-domain",
-    "installed" : true,
-    "licensed" : true,
-    "enabled" : false,
-    "on" : false,
-    "reason" : "switched off by an administrator",
-    "switchSource" : "config/modules/sample-domain.yaml",
-    "loaded" : false,
-    "restartNeeded" : false,
-    "version" : "0.3.0",
-    "origin" : "third-party",
-    "contentHash" : "bb0764f1b5b3d4265714e6324abc2754798a6d17eeb757abce85b642f9657347",
-    "short" : "bb0764f1",
-    "state" : "off",
-    "parts" : {
-      "drishti-main" : [ ],
-      "drishti-b" : [ ],
-      "drishti-c" : [ ]
-    },
-    "file" : "sample-domain-0.3.0.dmod",
-    "majority" : "bb0764f1b5b3d4265714e6324abc2754798a6d17eeb757abce85b642f9657347",
-    "differs" : false,
-    "cells" : [ {
-      "node" : "drishti-main",
-      "state" : "off",
-      "version" : "0.3.0",
-      "contentHash" : "bb0764f1b5b3d4265714e6324abc2754798a6d17eeb757abce85b642f9657347",
-      "short" : "bb0764f1",
-      "origin" : "third-party",
-      "parts" : [ ],
-      "differs" : false
-    }, {
-      "node" : "drishti-b",
-      "state" : "off",
-      "version" : "0.3.0",
-      "contentHash" : "bb0764f1b5b3d4265714e6324abc2754798a6d17eeb757abce85b642f9657347",
-      "short" : "bb0764f1",
-      "origin" : "third-party",
-      "parts" : [ ],
-      "differs" : false
-    }, {
-      "node" : "drishti-c",
-      "state" : "off",
-      "version" : "0.3.0",
-      "contentHash" : "bb0764f1b5b3d4265714e6324abc2754798a6d17eeb757abce85b642f9657347",
-      "short" : "bb0764f1",
-      "origin" : "third-party",
-      "parts" : [ ],
-      "differs" : false
-    } ],
-    "problems" : [ ]
-  }, {
     "id" : "market-data",
     "title" : "Market data",
     "domain" : "risk",
@@ -369,6 +315,60 @@
       "severity" : "warning",
       "text" : "market-data 2.9.11.i9 carries guava 32.1.3-jre (lib/guava-32.1.3-jre.jar); the kernel's guava 33.4.0-jre is used instead. Remove the jar from the module and compile against the kernel's (scope provided)."
     } ]
+  }, {
+    "id" : "sample-domain",
+    "title" : "Sample domain",
+    "domain" : "sample-domain",
+    "installed" : true,
+    "licensed" : true,
+    "enabled" : false,
+    "on" : false,
+    "reason" : "switched off by an administrator",
+    "switchSource" : "config/modules/sample-domain.yaml",
+    "loaded" : false,
+    "restartNeeded" : false,
+    "version" : "0.3.0",
+    "origin" : "third-party",
+    "contentHash" : "6d5b50273c3d2628bc72ee6ce41e68355cb36fb7f5d067ad5aa6ea291c44c830",
+    "short" : "6d5b5027",
+    "state" : "off",
+    "parts" : {
+      "drishti-main" : [ ],
+      "drishti-b" : [ ],
+      "drishti-c" : [ ]
+    },
+    "file" : "sample-domain-0.3.0.dmod",
+    "majority" : "6d5b50273c3d2628bc72ee6ce41e68355cb36fb7f5d067ad5aa6ea291c44c830",
+    "differs" : false,
+    "cells" : [ {
+      "node" : "drishti-main",
+      "state" : "off",
+      "version" : "0.3.0",
+      "contentHash" : "6d5b50273c3d2628bc72ee6ce41e68355cb36fb7f5d067ad5aa6ea291c44c830",
+      "short" : "6d5b5027",
+      "origin" : "third-party",
+      "parts" : [ ],
+      "differs" : false
+    }, {
+      "node" : "drishti-b",
+      "state" : "off",
+      "version" : "0.3.0",
+      "contentHash" : "6d5b50273c3d2628bc72ee6ce41e68355cb36fb7f5d067ad5aa6ea291c44c830",
+      "short" : "6d5b5027",
+      "origin" : "third-party",
+      "parts" : [ ],
+      "differs" : false
+    }, {
+      "node" : "drishti-c",
+      "state" : "off",
+      "version" : "0.3.0",
+      "contentHash" : "6d5b50273c3d2628bc72ee6ce41e68355cb36fb7f5d067ad5aa6ea291c44c830",
+      "short" : "6d5b5027",
+      "origin" : "third-party",
+      "parts" : [ ],
+      "differs" : false
+    } ],
+    "problems" : [ ]
   }, {
     "id" : "source-calypso",
     "title" : "Calypso",

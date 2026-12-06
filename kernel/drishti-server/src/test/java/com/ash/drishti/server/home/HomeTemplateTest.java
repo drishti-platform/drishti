@@ -33,7 +33,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * The generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md 6) over the real files of {@code config/homes}: every one of the twelve Homes (all are templated), every
+ * The generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md 6) over the real files of {@code config/homes}: every shipped Home (all are templated), every
  * layout, compiles with the real Rachana registry with every table present and with none; a panel whose table is absent is left out and its
  * area re-flowed; the large picture names the same areas; the painter hints (dense, tiles, line, chips, drawn cells) are written; nothing in
  * the template or the kernel's panels names a domain.
@@ -48,8 +48,7 @@ class HomeTemplateTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"risk-manager", "trader", "operations", "risk-officer", "credit-officer", "desk-head", "risk-controller", "quant", "market-data", "economist",
-            "administrator"})
+    @CsvSource({"operations", "market-data", "economist", "administrator"})   // the stock Homes
     void everyLayoutCompilesWithEveryTableAndWithNone(String home) throws IOException {
         HomeCatalogue c = catalogue();
         assertEquals(Map.of(), c.faults());
@@ -78,8 +77,7 @@ class HomeTemplateTest {
 
     /** One way: every templated Home, in every layout, shows the person's own (needs you) and the visit (since you were here). */
     @ParameterizedTest
-    @CsvSource({"risk-manager", "trader", "operations", "risk-officer", "credit-officer", "desk-head", "risk-controller", "quant", "market-data", "economist",
-            "administrator"})
+    @CsvSource({"operations", "market-data", "economist", "administrator"})   // the stock Homes
     void everyLayoutCarriesNeedsYouAndTheVisit(String home) {
         HomeCatalogue c = catalogue();
         HomeDefinition d = c.find(home).orElseThrow();
@@ -94,8 +92,7 @@ class HomeTemplateTest {
      * its data (not sparse, not cluttered), the large picture wider than the main one, and no area holding more than four panels.
      */
     @ParameterizedTest
-    @CsvSource({"risk-manager", "trader", "operations", "risk-officer", "credit-officer", "desk-head", "risk-controller", "quant", "market-data", "economist",
-            "administrator"})
+    @CsvSource({"operations", "market-data", "economist", "administrator"})   // the stock Homes
     void theFoldBudgetHoldsInBothDirections(String home) {
         HomeCatalogue c = catalogue();
         HomeDefinition d = c.find(home).orElseThrow();
@@ -116,11 +113,11 @@ class HomeTemplateTest {
 
     @Test
     void anAbsentPanelGivesItsAreaToItsNeighbourAndTheLargePictureFollows() {
-        HomeCatalogue c = catalogue();
-        HomeDefinition d = c.find("risk-manager").orElseThrow();
-        HomeTemplate.Built b = HomeTemplate.build(d, "cockpit", c.panels(), t -> !t.equals("home_exposure"), m -> true);
-        assertFalse(b.panels().contains("exposure"));
-        assertTrue(b.sutraText().contains("desks desks side"), "the counterparties area went to the desks: " + b.sutraText());
+        HomeCatalogue c = RoleHomesTest.fixtureCatalogue(data);   // a Home with limit panels: the test fixture (the shipped ones have none since banking left)
+        HomeDefinition d = c.find("desk-lead").orElseThrow();
+        HomeTemplate.Built b = HomeTemplate.build(d, "cockpit", c.panels(), t -> !t.equals("home_partner_limits"), m -> true);
+        assertFalse(b.panels().contains("partner-limits"));
+        assertTrue(b.sutraText().contains("desks desks side"), "the partners' area went to the desks: " + b.sutraText());
         @SuppressWarnings("unchecked")
         Map<String, Object> large = (Map<String, Object>) b.hints().get("large");
         assertTrue(String.valueOf(large.get("areas")).contains("desks desks side days"), String.valueOf(large));
@@ -135,12 +132,12 @@ class HomeTemplateTest {
 
     @Test
     void aPanelWhoseMnemonicIsOffIsLeftOut() {
-        HomeCatalogue c = catalogue();
-        HomeDefinition d = c.find("risk-manager").orElseThrow();
-        HomeTemplate.Built b = HomeTemplate.build(d, null, c.panels(), t -> true, m -> !m.equals("VAR"));
+        HomeCatalogue c = RoleHomesTest.fixtureCatalogue(data);   // a Home with limit panels: the test fixture (the shipped ones have none since banking left)
+        HomeDefinition d = c.find("desk-lead").orElseThrow();
+        HomeTemplate.Built b = HomeTemplate.build(d, null, c.panels(), t -> true, m -> !m.equals("FIG"));
         assertFalse(b.panels().contains("desk-limits"));
-        assertFalse(b.panels().contains("backtest"));
-        assertTrue(b.panels().contains("exposure"));
+        assertFalse(b.panels().contains("history"));
+        assertTrue(b.panels().contains("partner-limits"));
     }
 
     /** The template and the kernel's panels are domain-neutral: no measure, engine or business word of a module. */

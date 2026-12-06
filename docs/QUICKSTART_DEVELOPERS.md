@@ -35,20 +35,19 @@ is [QUICKSTART_DEVELOPERS.pdf](QUICKSTART_DEVELOPERS.pdf).
 
 ## 1. Get the code and set up the machine
 
-Drishti is one of eight repositories of the **Drishti platform** (github.com/drishti-platform). The products Drishti is built on are
-their own repositories with their own versions and gates; Drishti uses most as jars (and the Elements as a JavaScript bundle), and Drishti Risk and Drishti Engines as
-seven engine JARs it loads from `lib/engines`. Which version of each goes
+Drishti is one repository of the **Drishti platform** (github.com/drishti-platform). The products Drishti is built on are
+their own repositories with their own versions and gates; Drishti uses most as jars (and the Elements as a JavaScript bundle), and Drishti Engines as
+four engine JARs it loads from `lib/engines`. Which version of each goes
 with which Drishti is stated in one place, the index repository's
 [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md); this page never repeats a version.
 
 | Repository | What it is | Language | Build output |
 |---|---|---|---|
-| [drishti-tools](https://github.com/drishti-platform/drishti-tools) | the shared Java utilities (settings and placeholders, TLS and the outbound proxy, single flight, the load guard, the one `.xlsx` writer) | Java 21 | jars in `~/.m2` |
-| [drishti-rachana](https://github.com/drishti-platform/drishti-rachana) | the Rachana language (Sutras, the expression language and the compiler, the live tables, the data protocol and its SDKs) | Java 21, Python, JavaScript | jars in `~/.m2` |
-| [drishti-lake](https://github.com/drishti-platform/drishti-lake) | Drishti Lake: the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox | Java 21, Python | jars in `~/.m2` |
-| [drishti-engine](https://github.com/drishti-platform/drishti-engine) | the engine API (JDK only), its host library and the kit that proves an engine; Drishti hosts engines through it ([ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md)) | Java 21 | jars in `~/.m2` |
+| [drishti-tools](https://github.com/drishti-platform/drishti-tools) | the shared Java utilities (settings and placeholders, TLS and the outbound proxy, single flight, the load guard, the one `.xlsx` writer) | Java 21 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-rachana](https://github.com/drishti-platform/drishti-rachana) | the Rachana language (Sutras, the expression language and the compiler, the live tables, the data protocol and its SDKs) | Java 21, Python, JavaScript | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-lake](https://github.com/drishti-platform/drishti-lake) | Drishti Lake: the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox | Java 21, Python | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-engine](https://github.com/drishti-platform/drishti-engine) | the engine API (JDK only), its host library and the kit that proves an engine; Drishti hosts engines through it ([ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md)) | Java 21 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
 | [drishti-engines](https://github.com/drishti-platform/drishti-engines) | the first-party platform engines (`capacity`, `indicators`, `query` and `python`), built on the engine API | Java 21, Python | four engine JARs (`engine-<name>-<version>.jar`, `engines-python-<version>.jar`) |
-| [drishti-risk](https://github.com/drishti-platform/drishti-risk) | Drishti Risk: the engines `market-risk` and `ccr` (VaR and ES, exposure, FRTB-SA, SIMM, with explanations and workbooks), built on the engine API | Java 21 | two engine JARs (`drishti-risk-market-<version>.jar`, `drishti-risk-ccr-<version>.jar`) |
 | [drishti-elements](https://github.com/drishti-platform/drishti-elements) | Drishti Elements, the JavaScript libraries every screen is made of | JavaScript | the release bundles (a WebJar) |
 | [drishti](https://github.com/drishti-platform/drishti) | the server, the console, the modules and the demo data | Java 21, Python | `lib/` and `modules/` |
 
@@ -79,18 +78,18 @@ The platform lives in one folder, every repository a sibling of the index reposi
 `build_all.py` and `platform.yaml`, the tags that go together):
 
 ```
-~/IdeaProjects/drishti-platform/                           (Windows: C:\Users\<you>\IdeaProjects\drishti-platform\)
-    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-engine/  drishti-engines/  drishti-risk/
+<platform folder>/                           (Windows: <platform folder>\)
+    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-engine/  drishti-engines/
 ```
 
 **A. From the source bundle** (no git needed): download the bundle ZIP from the index repository's release and unpack it into
-`~/IdeaProjects/drishti-platform/`. It holds every repository at the tags that go together, with `build_all.py`; the pinned Lake wheel is already in it, in `drishti/lib/wheels/` (only a git clone builds it, section 2).
+`<platform folder>/`. It holds every repository at the tags that go together, with `build_all.py`; the pinned Lake wheel is already in it, in `drishti/lib/wheels/` (only a git clone builds it, section 2).
 
 **B. With git:** clone the index repository into the folder that will hold them all, and let `clone_all.py` clone the rest at the release's
 tags (it puts the repositories in the folder *above* the index repository, so the index repository goes one level down):
 
 ```bash
-mkdir -p ~/IdeaProjects/drishti-platform && cd ~/IdeaProjects/drishti-platform
+mkdir -p <platform folder> && cd <platform folder>
 git clone https://github.com/drishti-platform/drishti-platform.git
 cd drishti-platform
 python3 clone_all.py --release <release>         # Windows: py -3.13 clone_all.py --release <release>; --parent <folder> puts them elsewhere
@@ -105,16 +104,16 @@ into the same folder: `git clone https://github.com/drishti-platform/drishti.git
 From the `drishti` folder (every command below runs from it):
 
 ```bash
-cd ~/IdeaProjects/drishti-platform/drishti
+cd <platform folder>/drishti
 # Source zip or wheel pack: lib/wheels already holds the pinned Lake wheel, nothing to build. From a git clone only: build it (section 2)
-#   uv build --wheel ../drishti-lake/python --out-dir lib/wheels
+#   uv build --wheel <platform folder>/drishti-lake/python --out-dir lib/wheels
 python3 tools/lake/lakewheel.py                                        # exit 0 and (ok): lib/wheels holds exactly the pinned wheel
 # first YOU install the libraries with the two pip commands and run `drishti.py setup` (Drishti runs no pip): see the line below the block
 python3 -m playwright install chromium        # the browser tests' Chromium, once (YOU run it; Drishti never installs a package or a browser by itself)
 python3 tools/drishti.py doctor
 ```
 
-The Lake wheel comes first because `requirements.txt` installs `drishti-lake==<version>` from `lib/wheels`, and no package index has it; `../drishti-lake`
+The Lake wheel comes first because `requirements.txt` installs `drishti-lake==<version>` from `lib/wheels`, and no package index has it; `<platform folder>/drishti-lake`
 must be at the tag `lib/lake-wheel.pin` names (`clone_all.py --release <release>` leaves it there). On every system Drishti never makes a virtual
 environment: the Python you run it with holds the libraries, which you install with the two pip commands and then check with `drishti.py setup`
 (per system: [DEPLOYMENT_AND_QA_GUIDE.md 1.6](DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)); a developer adds
@@ -134,41 +133,40 @@ chromium`); `md_to_pdf.py --check` and the other file checks of section 5 need n
 
 **You should see** `doctor` end with `doctor: all clear` (the Java, the Python and its libraries, the ports 18480 and 17480 free).
 
-**Your settings file**, once: `python tools/drishti.py setup` makes `~/drishti-envs/dev.ini` for you (one that names this checkout is kept; one from another copy is moved into `~/drishti-envs/replaced-<date>` and a fresh one written), and `tools/drishti.py` takes it with `--settings` ([DEPLOYMENT_AND_QA_GUIDE.md › The settings file](DEPLOYMENT_AND_QA_GUIDE.md#51-the-settings-file)); the IDE launchers need it too ([IDE_GUIDE.md](guides/IDE_GUIDE.md#21-the-settings-file-drishti-envsdevini)).
+**Your settings file**, once: `python tools/drishti.py setup` makes `<settings folder>/dev.ini` for you (one that names this checkout is kept; one from another copy is moved into `<settings folder>/replaced-<date>` and a fresh one written), and `tools/drishti.py` takes it with `--settings` ([DEPLOYMENT_AND_QA_GUIDE.md › The settings file](DEPLOYMENT_AND_QA_GUIDE.md#51-the-settings-file)); the IDE launchers need it too ([IDE_GUIDE.md](guides/IDE_GUIDE.md#21-the-settings-file-settings-folderdevini)).
 `requirements-test.txt` is `requirements.txt` plus pytest, pytest-xdist and Playwright: a developer needs both. The IDE setup: [IDE_GUIDE.md](guides/IDE_GUIDE.md) (IntelliJ and PyCharm), [IDE_GUIDE.md section 10](guides/IDE_GUIDE.md#10-visual-studio-code) (VS Code).
 
 ## 2. Build
 
-The products install into `~/.m2` at the versions the root `pom.xml` pins (`drishti.tools.version`, `drishti.rachana.version`,
+The products install into `$DRISHTI_LOCAL_MAVEN_REPO` at the versions the root `pom.xml` pins (`drishti.tools.version`, `drishti.rachana.version`,
 `drishti.lake.version`, `drishti.engine.version`), in this order: **tools, Rachana, Lake, the engine API (drishti-engine), then Drishti** (each builds on
-the one before). **Drishti Engines** and **Drishti Risk** are built from their own tags the same way (`cd ../drishti-engines/java && ./mvnw -q clean package -DskipTests`, `cd ../drishti-risk/java && ./mvnw -q clean package -DskipTests`); their engine JARs (five and two) are
-files, never a Maven dependency of Drishti, and the Drishti build copies them from `../drishti-engines` and `../drishti-risk` into `lib/engines` (below): **build both before Drishti**, or the
-Drishti build stops and says where it looked (`-Ddrishti.engines.home=<folder>` and `-Ddrishti.risk.home=<folder>` name other checkouts, `-Ddrishti.install.skip=true` leaves `lib/engines` alone). The index repository does the Maven part:
+the one before). **Drishti Engines** is built from its own tag the same way (`cd <platform folder>/drishti-engines/java && ./mvnw -q clean package -DskipTests`); its four engine JARs are
+files, never a Maven dependency of Drishti, and the Drishti build copies them from `<platform folder>/drishti-engines` into `lib/engines` (below): **build it before Drishti**, or the
+Drishti build stops and says where it looked (`-Ddrishti.engines.home=<folder>` names another checkout, `-Ddrishti.install.skip=true` leaves `lib/engines` alone). The index repository does the Maven part:
 
 ```bash
-cd ~/IdeaProjects/drishti-platform/drishti-platform
+cd <platform folder>/drishti-platform
 python3 build_all.py --release <release> [--skip-tests] [--repo-local]       # Windows: py -3.13 build_all.py --release <release>
 ```
 
 `build_all.py` checks that each repository is at the release's tag (it stops and says so if not: `clone_all.py --release <release>` puts them there), then runs
-`mvnw -B clean install` in `drishti-tools/java`, `drishti-rachana/java`, `drishti-lake/java`, `drishti-engine/java`, `drishti-engines/java` and `drishti-risk/java` in the order
+`mvnw -B clean install` in `drishti-tools/java`, `drishti-rachana/java`, `drishti-lake/java`, `drishti-engine/java` and `drishti-engines/java` in the order
 `platform.yaml` lists (their tests included unless `--skip-tests`), and then `mvnw -B clean verify` in `drishti`: the whole Drishti suite, not `build all`. It repeats what is already built (nothing is skipped), builds neither the
 Elements bundles (Drishti vendors them, [ELEMENTS_IN_DRISHTI.md](architecture/THIN_CONSOLE_DESIGN.md)) nor the Lake wheel, and does not start Drishti.
-`--repo-local` installs into `<parent>/.m2-drishti` instead of `~/.m2`; `--dry-run` prints the commands. For the Drishti jar and modules alone, with the products already
+`--repo-local` installs into `<parent>/.m2-drishti` instead of `$DRISHTI_LOCAL_MAVEN_REPO`; `--dry-run` prints the commands. For the Drishti jar and modules alone, with the products already
 installed, use `python tools/drishti.py build all` below. By hand, per repository, the same order (each repository's README, section *Build and run in the IDE*,
 names its launchers):
 
 ```bash
-cd ~/IdeaProjects/drishti-platform/drishti-tools/java && git checkout <tag> && ./mvnw -q install -DskipTests
-cd ../../drishti-rachana/java                 && git checkout <tag> && ./mvnw -q install -DskipTests
-cd ../../drishti-lake/java                    && git checkout <tag> && ./mvnw -q install -DskipTests
-cd ../../drishti-engine/java                  && git checkout <tag> && ./mvnw -q install -DskipTests
-cd ../../drishti-engines/java                 && git checkout <tag> && ./mvnw -q package -DskipTests      # JARs only: Drishti copies them, nothing is installed to ~/.m2
-cd ../../drishti-risk/java                    && git checkout <tag> && ./mvnw -q package -DskipTests      # JARs only: the same
-cd ../../drishti                              && python tools/drishti.py build all
+cd <platform folder>/drishti-tools/java && git checkout <tag> && ./mvnw -q install -DskipTests
+cd <platform folder>/drishti-rachana/java                 && git checkout <tag> && ./mvnw -q install -DskipTests
+cd <platform folder>/drishti-lake/java                    && git checkout <tag> && ./mvnw -q install -DskipTests
+cd <platform folder>/drishti-engine/java                  && git checkout <tag> && ./mvnw -q install -DskipTests
+cd <platform folder>/drishti-engines/java                 && git checkout <tag> && ./mvnw -q package -DskipTests      # JARs only: Drishti copies them, nothing is installed to $DRISHTI_LOCAL_MAVEN_REPO
+cd <platform folder>/drishti                              && python tools/drishti.py build all
 ```
 
-`<tag>` is the tag in COMPATIBILITY.md for your Drishti; install the version `pom.xml` pins, and check `~/.m2` holds no other build of it. Windows:
+`<tag>` is the tag in COMPATIBILITY.md for your Drishti; install the version `pom.xml` pins, and check `$DRISHTI_LOCAL_MAVEN_REPO` holds no other build of it. Windows:
 `mvnw.cmd`.
 
 **The Lake wheel.** The console and the tools use Lake's Python path (`drishti_lake`), a pure-Python wheel. `lib/lake-wheel.pin` names the one
@@ -176,8 +174,8 @@ wheel Drishti uses: the Lake tag, its exact version and its SHA-256 (the build i
 requirements are installed (section 1.3; `uv` is needed):
 
 ```bash
-git clone --branch <tag in lib/lake-wheel.pin> https://github.com/drishti-platform/drishti-lake.git ../drishti-lake-tag     # or use ../drishti-lake when it is at that tag
-uv build --wheel ../drishti-lake-tag/python --out-dir lib/wheels
+git clone --branch <tag in lib/lake-wheel.pin> https://github.com/drishti-platform/drishti-lake.git <platform folder>/drishti-lake-tag     # or use <platform folder>/drishti-lake when it is at that tag
+uv build --wheel <platform folder>/drishti-lake-tag/python --out-dir lib/wheels
 python tools/lake/lakewheel.py             # prints the pin and whether lib/wheels holds exactly that wheel (exit 1 if not)
 ```
 
@@ -191,12 +189,11 @@ python tools/drishti.py build all        # Windows: py -3.13 tools\drishti.py bu
 ls lib/*-exec.jar modules/*.dmod
 ```
 
-**The engines.** The same build puts seven engine JARs in `lib/engines/` (Drishti Risk's two, at `drishti.risk.version`, and the five of Drishti Engines, at `drishti.engines.version`) (the folder an engine is read from at start; `lib/ext` is not
-read for engines). VaR, exposure and SIMM are answered by the engines as shipped (`.var.route`, `.var.consumers.route`, `.exposure.route`, `.simm.route` are `engine`;
-`DRISHTI_*_ROUTE=in-tree` is the rollback). What each setting does, the answers cache, prepared dates, kept
+**The engines.** The same build puts the four engine JARs of Drishti Engines (at `drishti.engines.version`) in `lib/engines/` (the folder an engine is read from at start; `lib/ext` is not
+read for engines). What each setting does, the answers cache, prepared dates, kept
 images and the linear-algebra fallback: [OPERATIONS_GUIDE.md section 6.5](guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions).
 
-**You should see** Maven's progress, then `lib/drishti-server-<version>-exec.jar`, `lib/engines/` with the seven engine JARs, and one `modules/<id>-<version>.dmod` per module with `modules/first-party.yaml`: `build all` runs one `mvnw clean package` for the server and the modules, and the Maven build itself installs the exec jar into `lib/`, where every start finds it, and the packages into `modules/` (the same command with no Python: `./mvnw clean package -DskipTests -pl :drishti-app,:drishti-modules -am`, or IntelliJ's **Drishti: build all**). The jar holds no module; `build jar` alone builds only the jar, `build modules` only the packages; a start refuses packages older than their module folder and names the one to rebuild; `--offline` builds without the network. The first build downloads
+**You should see** Maven's progress, then `lib/drishti-server-<version>-exec.jar`, `lib/engines/` with the four engine JARs, and one `modules/<id>-<version>.dmod` per module with `modules/first-party.yaml`: `build all` runs one `mvnw clean package` for the server and the modules, and the Maven build itself installs the exec jar into `lib/`, where every start finds it, and the packages into `modules/` (the same command with no Python: `./mvnw clean package -DskipTests -pl :drishti-app,:drishti-modules -am`, or IntelliJ's **Drishti: build all**). The jar holds no module; `build jar` alone builds only the jar, `build modules` only the packages; a start refuses packages older than their module folder and names the one to rebuild; `--offline` builds without the network. The first build downloads
 its libraries (several minutes); later ones take about a minute. Every Maven command and
 what it builds: [DEVELOPER_GUIDE.md › Maven commands](guides/DEVELOPER_GUIDE.md#22-maven-commands).
 
@@ -205,48 +202,45 @@ what it builds: [DEVELOPER_GUIDE.md › Maven commands](guides/DEVELOPER_GUIDE.m
 ### 3.1 Without an IDE: every command, from the unzipped platform folder
 
 The whole path on the command line, nothing but Java 21 and Python 3.13 (the wheel packs are built for it; `setup` checks 3.11 as the floor). Windows commands are for `cmd` from the
-unzipped platform folder (`C:\Users\you\drishti-platform`, holding `build_all.py` and `drishti\`); Linux and macOS are the same with
+unzipped platform folder (`<platform folder>`, holding `build_all.py` and `drishti\`); Linux and macOS are the same with
 `python3` and `/`, where `python3` is a dedicated Python 3.13 for Drishti (for example `/opt/python3.13/bin/python3.13`): the operating
 system's own `python3` of Debian or Ubuntu is *externally managed* (PEP 668) and setup refuses it in one line. Unzip the offline wheel
-pack (built for Python 3.13) into `%USERPROFILE%\drishti-wheels` (`~/drishti-wheels`) first and install it yourself, once, with the two pip commands ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)); Drishti never installs Python packages, `setup` only checks them.
+pack (built for Python 3.13) into `$DRISHTI_WHEELS` (`$DRISHTI_WHEELS`) first and install it yourself, once, with the two pip commands ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)); Drishti never installs Python packages, `setup` only checks them.
 
 | Step | Windows (`cmd`) | Linux and macOS |
 |---|---|---|
 | 1. Build everything (the products, then Drishti's jar and modules; no tests) | `py -3.13 build_all.py --bundle . --skip-tests` | `python3 build_all.py --bundle . --skip-tests` |
-| ... or Drishti alone (the products already in `~/.m2`) | `cd drishti` then `mvnw.cmd -B clean package -DskipTests -Dspotless.check.skip=true` | `cd drishti && ./mvnw -B clean package -DskipTests -Dspotless.check.skip=true` |
+| ... or Drishti alone (the products already in `$DRISHTI_LOCAL_MAVEN_REPO`) | `cd drishti` then `mvnw.cmd -B clean package -DskipTests -Dspotless.check.skip=true` | `cd drishti && ./mvnw -B clean package -DskipTests -Dspotless.check.skip=true` |
 | 2. Prepare the machine (settings file, data folder, checks the libraries of THIS Python) | `cd drishti` then `py -3.13 tools\drishti.py setup` | `cd drishti && python3 tools/drishti.py setup` |
-| 3. The demo lake (about 15 minutes, 4.2 GB) | `py -3.13 tools\drishti.py lake demo --engine java` | `python3 tools/drishti.py lake demo --engine java` |
+| 3. The demo lake (from `data/testdata/`) | `py -3.13 tools\drishti.py lake demo --engine java` | `python3 tools/drishti.py lake demo --engine java` |
 | 4. Start the server and the console | `py -3.13 tools\drishti.py start all --demo` | `python3 tools/drishti.py start all --demo` |
 | ... see them, stop them | `py -3.13 tools\drishti.py status`, `py -3.13 tools\drishti.py stop all` | `python3 tools/drishti.py status`, `python3 tools/drishti.py stop all` |
-| 5. Use it | open `http://localhost:17480`, sign in as `drishti-dev-admin` / `drishti-dev-admin123` (the demo profile also made `drishti-dev-risk` / `drishti-dev-risk123` and `drishti-dev-market` / `drishti-dev-market123`, each seeing only its packs), type `VAR BANK` and press Enter | the same |
+| 5. Use it | open `http://localhost:17480`, sign in as `drishti-dev-admin` / `drishti-dev-admin123` (the demo profile also made two demo users: `drishti-dev-analyst` / `drishti-dev-analyst123`, who sees reference data, market data and news, and `drishti-dev-market` / `drishti-dev-market123`, who sees only the market-data pack), type `ECON CAN` and press Enter | the same |
 | ... or prove it on the command line | `py -3.13 tools\drishti.py doctor --acceptance` | `python3 tools/drishti.py doctor --acceptance` |
 
 **You should see** in step 2 `[  ok] libraries`, `drishti.python=<this Python>`, "Drishti is ready." and, as the last next step,
 `start all --demo`: while a `[FAIL]` remains the next steps name the fix instead (a missing library: the pip command to run). Step
 4 ends with `console: up on http://<address>:17480` and runs the console on the Python setup wrote (`drishti.python`); it never makes
-an environment or installs anything. In step 5 `VAR BANK` shows the bank's 99% one-day VaR **167,372,692** and expected shortfall
-**210,131,972**. No command needs `--settings`: every `tools/drishti.py` command takes `~/drishti-envs/dev.ini` by itself when that file
+an environment or installs anything. In step 5 `ECON CAN` shows the world-economy pack's record for Canada. No command needs `--settings`: every `tools/drishti.py` command takes `<settings folder>/dev.ini` by itself when that file
 names this folder as `drishti.home` (setup writes it so); pass `--settings <file>` for another.
 
 ### 3.2 The same, step by step
 
-Build the demo lake once (117 tables, sixty business days ending today, about 15 minutes and 4.2 GB under `data/delta/demo/`;
-with the jar built, Drishti's Java loader writes it), then start both programs with `tools/drishti.py`:
+Build the demo lake once (from `data/testdata/`, under `data/delta/demo/`; with the jar built, Drishti's Java loader writes it), then start both programs with `tools/drishti.py`:
 
 ```bash
-python tools/drishti.py lake demo --engine java                 # ~/drishti-envs/dev.ini is taken by itself (it names this folder)
+python tools/drishti.py lake demo --engine java                 # <settings folder>/dev.ini is taken by itself (it names this folder)
 python tools/drishti.py start all --demo                         # the server on :18480, then the console on :17480, in the background
 python tools/drishti.py status                                               # both running and UP, with the addresses to open
 python tools/drishti.py stop all                                             # the console, then the server (by their pid files)
 ```
 
 On Windows (`cmd` or PowerShell; Java and Python only) the same commands run as `py -3.13 tools\drishti.py ...` (the settings file
-`%USERPROFILE%\drishti-envs\dev.ini`, taken by itself).
+`<settings folder>\dev.ini`, taken by itself).
 
 **You should see** `server: up on http://<this machine's address>:18480` and `console: up on http://<this machine's address>:17480`, with a
 warning that the demo's **development** secrets are in use (fine on your machine, never on a shared one). Open the console's address,
-sign in as `drishti-dev-admin` (password `drishti-dev-admin123`; the two demo users are in [the production standard, section 1.3](admin/PRODUCTION_STANDARD.md#13-the-demo-profile), and every one of these accounts shows a red warning in Admin until its password is changed, never in production), type `TRD 1000001` and press Enter: an ENDUR commodity swap with its
-legs and cash flows. `VAR BANK` answers the bank's value at risk.
+sign in as `drishti-dev-admin` (password `drishti-dev-admin123`; the demo users are in [the production standard, section 1.3](admin/PRODUCTION_STANDARD.md#13-the-demo-profile), and every one of these accounts shows a red warning in Admin until its password is changed, never in production), type `ECON CAN` and press Enter: the world-economy pack's record for Canada.
 
 To watch a program's output, start each in the foreground in its own terminal instead (`Ctrl+C` stops it):
 `python tools/drishti.py start server --demo`, then `python tools/drishti.py start console --demo` (no `--background`).
@@ -264,45 +258,43 @@ Everything the two write at run time is under `data/` (git-ignored except `data/
 
 ### Starting a white-labelled instance
 
-The same build starts as **Drishti Risk**, **Drishti Finance**, **Drishti Public Sector** or **Drishti All** with one argument
+The same build starts as **Drishti Finance**, **Drishti Public Sector** or **Drishti All** with one argument
 (`config/distributions/drishti.<name>.yaml`; [DISTRIBUTIONS.md](architecture/KERNEL_AND_MODULES.md)). Without it you run Drishti All, every
 module: what the drill, the page walk and the tutorials use.
 
 | Distribution | Start (Windows: `py -3.13 tools\drishti.py ...`) | You should see |
 |---|---|---|
-| Drishti Risk | `python tools/drishti.py start all --demo --distribution risk` | **Drishti Risk**, navy dark; Risk, Counterparties and Markets menus; `VAR BANK` works, `ECON CAN` answers *not in Drishti Risk*; Help titled *Drishti Risk Help* |
-| Drishti Finance | `python tools/drishti.py start all --demo --distribution finance` | **Drishti Finance**, light; Economies, Markets and Companies menus, no Risk menu; `CRV` works, `VAR BANK` answers *not in Drishti Finance*; Help titled *Drishti Finance Help* with no VaR guide |
+| Drishti Finance | `python tools/drishti.py start all --demo --distribution finance` | **Drishti Finance**, light; the `external-data`, `news-and-events`, `market-data` and `reference-data` modules, the Markets and World lenses; Help titled *Drishti Finance Help* |
 | Drishti Public Sector | `python tools/drishti.py start all --demo --distribution public-sector` | **Drishti Public Sector**, light; the `external-data` and `news-and-events` modules |
 | Drishti All | `python tools/drishti.py start all --demo` | **Drishti**, exactly as above |
 
 `python tools/drishti.py status` shows each process's distribution; Admin → White label shows them all side by side. The
 setting behind the argument is `DRISHTI_DISTRIBUTION` (both programs read it).
 
-**In the IDEs:** [IDE_GUIDE.md › A distribution](guides/IDE_GUIDE.md#34-a-distribution-risk-or-finance). Every step, Linux, macOS and Windows:
+**In the IDEs:** [IDE_GUIDE.md › A distribution](guides/IDE_GUIDE.md#34-a-distribution-finance). Every step, Linux, macOS and Windows:
 [DEPLOYMENT_AND_QA_GUIDE.md › 7.7](DEPLOYMENT_AND_QA_GUIDE.md#77-starting-a-white-labelled-instance).
 
 ## 4. The repository map
 
 Two programs: the **server** (Java 21, Spring Boot, a Maven reactor) computes every number and lays out every screen; the **console**
-(Python, FastAPI and Jinja2) renders what the server sends, and the browser draws it. Domains are **modules**: the kernel plus banking, external-data, market-data, news-and-events,
-reference-data and trading-systems (one pack per trading system: Endur, Calypso, Murex, ...). The modules sit in subject folders (`kernel/`, `compute/`, `lake/`, `net/`, `plugins/`, `modules/`, `packaging/`, `testing/`, `drishti-sdk/`); the full map, module by module: [DEVELOPER_GUIDE.md › The repository](guides/DEVELOPER_GUIDE.md#1-the-repository).
+(Python, FastAPI and Jinja2) renders what the server sends, and the browser draws it. Domains are **modules**: the kernel plus the four stock modules, external-data, market-data, news-and-events and
+reference-data. The modules sit in subject folders (`kernel/`, `compute/`, `lake/`, `net/`, `plugins/`, `modules/`, `packaging/`, `testing/`, `drishti-sdk/`); the full map, module by module: [DEVELOPER_GUIDE.md › The repository](guides/DEVELOPER_GUIDE.md#1-the-repository).
 
 | Where | What |
 |---|---|
 | `drishti-api`, `drishti-common` | the source SPI (Spring-free) and the shared types, errors and file-date rules |
 | `drishti-engine`, `drishti-engine-host`, `drishti-rachana`, `drishti-inference` | the view pipeline, Drishti's side of Rachana (its binder and hooks; the language, the compiler and the live tables are the Rachana product's jars), layout inference, links; the host of the engines in `lib/engines` |
 | `drishti-registry` | modules, lenses, functions and their switches: what is on at this site |
-| `drishti-banking`, `drishti-compute-banking` | the banking module: VaR and ES, exposure, FRTB-SA, SIMM, sensitivities, the MR cube; its compute kernels |
 | `lake-io`, `lake-delta`, `lake-iceberg`, `lake-load` | the lakes: the lake core (their files and file access), Delta, Iceberg, and loading (the parallel loader, the data inbox, the in-memory lake) |
 | `drishti-identity`, `drishti-net`, `drishti-compute`, `drishti-bicompute`, `drishti-tables`, `drishti-flight`, `drishti-ai` | users and tokens; Drishti\*net (clusters); compute workers; the pivot and BI engine; tables and models; Arrow Flight; the AI layer |
 | `drishti-server` | the Spring Boot application: controllers, the core's configuration, the exec jar (`lib/*-exec.jar`) |
 | `drishti-app` | the assembly the release ships: the kernel and the plugins, no module (`-pl :drishti-app -am` builds the jar only; `build all` adds the modules and the engine JARs) |
 | `plugins/drishti-connectors`, `plugins/drishti-plugin-*` | the connectors: the built-in light ones (file, rest, feed, news, demo, yfinance) in one module, and a plugin each for delta, iceberg, jdbc, kafka, s3 and more ([DATA_GUIDE.md](guides/DATA_GUIDE.md)) |
-| `drishti-elements`, `drishti-console/web/static/elements/` | Drishti Elements, the JavaScript libraries every screen is made of (core, inputs, grid, chart, data, insight, renderer, risk, graph, tree, designer), and their WebJar ([ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)) |
-| `drishti-console/` | `run_drishti_web.py`, `core/` (one module per feature), `routes/`, `web/templates/`, `plugins/<module>/` (a module's console pages, help and static files: `banking`, `economy`), `config/` (`application.yaml`, `help.yaml`), `tests/` |
-| `modules/<module>/packs/<pack>/` (banking's in `modules/banking/packs/`), `config/packs/core/` | the packs (content, not code): the modules' and the kernel's `core` ([BUILD_GUIDE.md](guides/BUILD_GUIDE.md)); a module's connector templates in `modules/<module>/connectors/` |
+| `drishti-elements`, `drishti-console/web/static/vendor/drishti-elements/` | Drishti Elements, the JavaScript libraries every screen is made of (core, inputs, grid, chart, data, events, views, graph, tree, designer), and their WebJar ([ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)) |
+| `drishti-console/` | `run_drishti_web.py`, `core/` (one module per feature), `routes/`, `web/templates/`, `plugins/<module>/` (a module's console pages, help and static files), `config/` (`application.yaml`, `help.yaml`), `tests/` |
+| `modules/<module>/packs/<pack>/` | the packs (content, not code): each module's, including `core` (in `modules/reference-data/packs/core`) ([BUILD_GUIDE.md](guides/BUILD_GUIDE.md)); a pack's connector templates are its `pack.yaml` `connectors:` block |
 | `config/` (the rest) | `modules/`, `lenses/<module>/`, `lakes/`, `engines/`, `tables/`, `bi/`, `feeds/`: the site's switches and files ([CONFIGURATION.md](admin/CONFIGURATION.md)) |
-| `bin/` | a README only: every command is `tools/drishti.py` (a node's drain: `drishti.py node drain`, [CLUSTER_GUIDE.md](guides/CLUSTER_GUIDE.md)) |
+| (commands) | there is no `bin/`: every command is `tools/drishti.py` (a node's drain: `drishti.py node drain`, [CLUSTER_GUIDE.md](guides/CLUSTER_GUIDE.md)) |
 | `tools/` | `drishti.py` (the command line: `setup`, `build jar`, `start`, `stop`, `status` and the rest), `lake/`, `docs/` (screenshots, the PDFs), `drill.sh` (the release drill) |
 | `run-configs/`, `drishti-console/run-configs/`, `drishti.code-workspace` | the IntelliJ launchers (project `drishti`), the PyCharm launchers (project `drishti-console`) and the VS Code workspace ([IDE_GUIDE.md](guides/IDE_GUIDE.md), [IDE_GUIDE.md section 10](guides/IDE_GUIDE.md#10-visual-studio-code)) |
 | `docs/` | `guides/`, `tutorials/`, `admin/`, `architecture/`, `contracts/`; the index is [docs/README.md](README.md) |
@@ -317,9 +309,8 @@ Run these before every commit; each takes seconds to a few minutes. The whole te
 |---|---|---|
 | The quick file checks | `python3 -m pytest -q -m static drishti-console/tests` | every test that reads files and starts nothing: docs and help, asset names, branding, CSS tokens, guards, licences |
 | The Elements unit tests | `node --test drishti-console/tests/elements/` (or `pytest drishti-console/tests/test_elements_node.py`) | the libraries in Node, no browser |
-| One browser file | `python3 -m pytest -q drishti-console/tests/test_elements_gallery_browser.py` | Chromium on a real console; name the file of the screen you changed |
+| One browser file | `python3 -m pytest -q drishti-console/tests/test_elements_gallery.py` | Chromium on a real console; name the file of the screen you changed |
 | One Java module | `./mvnw -q verify -pl :drishti-registry -am` | that module's tests and the rules it must keep |
-| The VaR engine path against in-tree | `./mvnw -o verify -pl testing/drishti-modules-it -Dtest='HomesSideBySideTest,ConsumersSideBySideTest,RiskSideBySideTest' ` | the same asks answered by the module's code and by `market-risk`, every figure equal to the bit; they use the JARs the build placed in `lib/engines` (`-Ddrishti.risk.jars=<folder>` names another folder) and skip when there are none ([DEVELOPER_GUIDE.md › Testing the engine path](guides/DEVELOPER_GUIDE.md#61-testing-the-engine-path)) |
 | Several targeted tests together | `./mvnw -q verify -pl :drishti-registry,:drishti-engine -am -Dtest='A*Test,B*Test' -Dsurefire.failIfNoSpecifiedTests=false` | build once, name every test you need in one Maven run, never one Maven run per test |
 | What your branch touched | `tools/drill.sh --affected` (`--base REF`, default `origin/develop`; `--dry-run` lists the selection) | only the Maven modules and test files the diff can reach; shared infrastructure selects more; never a release proof |
 | The gate | `tools/drill.sh --gate` | everything the release drill checks first (headers, generated files, docs, static tests, the rule tests and one build); a few minutes, on any branch, no push |
@@ -337,11 +328,11 @@ Most rules are tests, so the fast checks above catch them; the rest is review. T
 |---|---|
 | **No bespoke UI**: every screen, designer and editor is built from Drishti Elements; a missing piece is added to a library, never written for one page | `test_elements_guards.py`, `test_designer_kit_guard.py`, `test_admin_forms_guard.py`, `test_native_select_guard.py` |
 | **CSS tokens**: colours, spacing and type come from the tokens, never literals | `test_css_tokens.py` |
-| **Domain boundaries**: the core never imports a module; banking code lives in the banking module and its console plugin | `test_module_boundaries.py`, `ArchitectureRulesTest` |
-| **The servers compute, the browser draws**: every risk and BI number is computed in Java on the server | review; [ARCHITECTURE.md](architecture/ARCHITECTURE.md) |
+| **Domain boundaries**: the core never imports a module; a module's code lives in the module and its console plugin | `test_module_boundaries.py`, `ArchitectureRulesTest` |
+| **The servers compute, the browser draws**: every BI number is computed in Java on the server | review; [ARCHITECTURE.md](architecture/ARCHITECTURE.md) |
 | **Branding from configuration**: no product name or owner in code or templates (`ui.product`, `drishti.branding.*`) | `test_branding_guard.py` |
 | **Our files are named `drishti_<name>`** (JS, CSS, images we write); vendored libraries untouched under `static/vendor` with `VENDOR.md`; nothing from a CDN | `test_assets_policy.py` and the asset-name tests |
-| **The kernel names no domain**: banking's words reach the core through `DomainVocabulary` and the console's plugin hooks ([KERNEL_AND_MODULES.md](architecture/KERNEL_AND_MODULES.md)) | `tools/domain_strings.py` (allow-list `tools/domain_strings_allowed.yaml`, kept empty), `KernelWithoutModulesTest`, `ApiSurfaceTest` |
+| **The kernel names no domain**: a module's words reach the core through `DomainVocabulary` and the console's plugin hooks ([KERNEL_AND_MODULES.md](architecture/KERNEL_AND_MODULES.md)) | `tools/domain_strings.py` (allow-list `tools/domain_strings_allowed.yaml`, kept empty), `KernelWithoutModulesTest`, `ApiSurfaceTest` |
 | **No copy and paste**: duplicated lines per language never rise above `tools/cpd/baseline.txt` (only lowered) | `tools/duplicates.py` in the gate |
 | **The copyright header** on every source file; no source file over 2,500 lines | `LicenseHeaderTest`, `tools/license_headers.py`, `SourceFileSizeTest` |
 | **Docs with every change**: the guide, tutorial, Help entry and CHANGELOG that a change affects are updated in the same commit; one home per fact (link, do not copy); no bugs or version history in customer documents | `test_docs_rot.py`, `test_docs_gates.py`, `test_help*.py`, `test_guide_images.py` |
@@ -355,8 +346,8 @@ a test, a guide and a screenshot together.
 
 1. **Branch** from `develop`: `git switch -c my-first-change origin/develop`.
 2. **Find the one home.** Search before writing: `git grep -n "the thing you change"` across `drishti-console/`, `config/` and `docs/`.
-   A screen is made of Elements: change the library (`drishti-console/web/static/elements/<library>/`) or the page's template, never a
-   one-off widget ([ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)). A pack change is YAML in its module's pack folder (`modules/<module>/packs/<pack>/`; `config/packs/core/` for the kernel's) ([BUILD_GUIDE.md](guides/BUILD_GUIDE.md)).
+   A screen is made of Elements: change the library (`drishti-console/web/static/vendor/drishti-elements/`, vendored from the Elements repository) or the page's template, never a
+   one-off widget ([ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)). A pack change is YAML in its module's pack folder (`modules/<module>/packs/<pack>/`; `modules/reference-data/packs/core` for `core`) ([BUILD_GUIDE.md](guides/BUILD_GUIDE.md)).
    A Java change follows the recipes of [DEVELOPER_GUIDE.md › Recipes](guides/DEVELOPER_GUIDE.md#5-recipes) (a REST endpoint, a
    configuration property, a console page, a source plugin).
 3. **Write the test first** beside its neighbours: a `drishti-console/tests/test_<area>.py` for the console (a `*_browser.py` when it needs

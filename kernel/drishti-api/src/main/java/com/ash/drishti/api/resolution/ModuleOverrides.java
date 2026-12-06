@@ -36,14 +36,14 @@ import java.util.stream.Stream;
  * Site overrides of module files (docs/architecture/KERNEL_AND_MODULES.md section 18.10): the one rule. A site names one or more override
  * folders ({@value #SETTING}, a comma-separated list, the right-most wins; {@code DRISHTI_OVERRIDES_DIR}; in the settings file
  * {@code drishti.overrides.dir=/abs/a,/abs/b}). A file in an override folder at the same relative path a module's file has under the
- * modules folder ({@code banking/packs/trading/sutras/trade.v1.sutra.yaml}) replaces that file, whatever its kind: a pack's YAML, a Sutra,
+ * modules folder ({@code sample/packs/orders/sutras/order.v1.sutra.yaml}) replaces that file, whatever its kind: a pack's YAML, a Sutra,
  * {@code console/plugin.yaml}, {@code data/needs.yaml}, a mapping, a blotter, {@code docs/help.yaml}. A file the module does not ship is
  * added. The first folder of an override path is the module's <b>id</b> ({@code module.yaml}'s {@code id:}), the one key of the rule, for
  * a module of the modules folder and one installed from its {@code .dmod} alike ({@code capitalmarkets/...}, never its folder
  * {@code capital-markets/...}). Never overridden: a module's {@code module.yaml} (its identity), its connector templates
  * ({@code <module>/connectors/}: a site changes a connector in {@code config/connectors/<name>.yaml}, merged over the template, section
  * 18.5), what only builds it ({@code pom.xml}, {@code target/}, {@code tools/}) and its <b>code</b>: {@link #CODE} ({@code java/},
- * {@code lib/}, {@code python/}, {@code engines/}), any file of a {@link #CODE_TYPES code type} wherever it sits, and a symbolic link (never
+ * {@code lib/}, {@code python/}, {@code cli/}, {@code engines/}), any file of a {@link #CODE_TYPES code type} wherever it sits, and a symbolic link (never
  * followed): an override folder changes what a module says, never what it runs. Such a file is refused in words and not used.
  *
  * <p>The rule is applied once, at launch, before any reader. A module the boot took from a package gets a <b>view</b> of its own
@@ -70,7 +70,7 @@ public final class ModuleOverrides {
     }
 
     /** The top folders of a module that hold code (jars, Python, compute engines): copied into the view as shipped, never overridden. */
-    public static final Set<String> CODE = Set.of("java", "lib", "python", "engines");
+    public static final Set<String> CODE = Set.of("java", "lib", "python", "cli", "engines");
     /** The file types that are code wherever they sit in a module: never taken from an override folder. */
     public static final List<String> CODE_TYPES = List.of(".jar", ".class", ".py", ".pyc", ".pyd", ".so", ".dll", ".dylib", ".exe", ".sh", ".bat",
             ".cmd", ".ps1");

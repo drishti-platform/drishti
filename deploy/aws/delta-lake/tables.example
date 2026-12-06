@@ -23,6 +23,6 @@
 #   partition  partition columns after business_date (lake build --partition-by), or - for none
 #
 # table                  kind    pack                   connector       landing                 date   partition
-trading/trade_endur      trade   modules/trading-systems/packs/trading   trade-endur     {date}/endur/           -      PRODUCT_TYPE
-trading/trade_calypso    trade   modules/trading-systems/packs/trading   trade-calypso   {date}/calypso/         -      PRODUCT_TYPE
-trading/trade_murex      trade   modules/trading-systems/packs/trading   trade-murex     {date}/murex/           -      PRODUCT_TYPE
+market/equity            equity   modules/market-data/packs/market-data   market-store   {date}/equity/    -      CURRENCY
+market/commodity         commodity modules/market-data/packs/market-data  market-store   {date}/commodity/ -      -
+market/bond              bond     modules/market-data/packs/market-data   market-store   {date}/bond/      -      CURRENCY

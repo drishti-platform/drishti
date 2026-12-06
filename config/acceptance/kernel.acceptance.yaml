@@ -1,0 +1,36 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The release's own acceptance checks (`python tools/drishti.py --profile demo doctor --acceptance`), after the kernel's steps (the server's
+# health, the console and its way to the server, the development administrator's sign-in). Module resource kind `acceptance`
+# (KERNEL_AND_MODULES.md 18.3): a module declares its own in `<module>/tests/<id>.acceptance.yaml`, asked only when the server loaded it.
+#
+# A check:   name     what is printed
+#            get      the answer asked (a path)
+#            via      console (default: signed in, through the console) or server (its public answers)
+#            open     the pages a person opens first, through the same side (optional)
+#            expect   [{field: a.b, label: shown name, equals: figure or text}]; with no equals the field must be non-empty;
+#                     with no expect the answer must be 200
+#            fix      the drishti.py command that repairs a wrong figure (a restart follows it); default `status`
+#            timeout  seconds (default 60)
+acceptance:
+  checks:
+    - name: about
+      via: server
+      get: /public/about
+      expect:
+        - {field: product}
+        - {field: version}
+    - name: home
+      get: /t

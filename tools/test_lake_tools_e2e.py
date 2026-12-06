@@ -16,7 +16,7 @@ the test reads them back, a command removes them, the test reads back again.
 
 The Java tools (Iceberg, delete, undo, maintain, the parallel loader) run from the server's exec jar: build it first (`./mvnw package`).
 Keep this module small: a few rows a table. The slow parts are files of their own so the drill's workers (--dist loadfile) run them side
-by side: test_lake_tools_e2e_load.py (data load into every store), test_lake_tools_e2e_demo.py (lake demo, mr_run) and
+by side: test_lake_tools_e2e_demo.py (lake demo) and
 test_lake_tools_e2e_server.py (a running server's inbox). Their helpers and fixtures are this module's."""
 from __future__ import annotations
 

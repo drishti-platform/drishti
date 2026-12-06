@@ -28,8 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The connector folder: names, the file format, flattening, atomic writes with history. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class ConnectorFilesTest {
 
     @Test

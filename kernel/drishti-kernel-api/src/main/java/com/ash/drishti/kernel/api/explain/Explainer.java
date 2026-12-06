@@ -21,7 +21,7 @@ import java.util.List;
 /**
  * One kind of number that can be explained (docs/architecture/THIN_CONSOLE_DESIGN.md section 8.3, "One Explain for every number"): a VaR or ES
  * figure, an exposure, a pivot cell. Each engine registers its own as a bean; the core's {@link NumberExplainService} finds them by
- * {@link #kind()} and knows nothing of what they explain, so a domain module (banking) carries its explainers with it.
+ * {@link #kind()} and knows nothing of what they explain, so a domain module carries its explainers with it.
  *
  * <p>An explainer computes as the person who asks: the same entitlements, row rules and masks as the screen the number came from. It
  * never names a row or an input the person may not see; at most it counts what is outside their view.

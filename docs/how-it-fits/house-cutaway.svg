@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="hm" viewBox="0 0 1004 746" width="1004" height="746" role="img" aria-label="The cutaway: one house, Drishti Finance, in cross-section. Its rooms are modules (economy, capital markets, market data); the capital markets room is opened to show shelves (workspaces) holding books (screens such as the fund page, reports, dashboards, forms and Sutras), with the same book on two shelves. The front door is the console, with keys (access rights) and Health by the door; Admin is the manager's office; pipes are data bindings. The foundation is the kernel, drawn in layers like a Linux kernel diagram, with sockets where rooms plug in. Scaffolding with a four-eyes permit is deploy. A side panel gives the Linux parallel: .dmod is like a .ko driver, first-party like in-tree, modules/ like a drop-in folder.">
+<svg xmlns="http://www.w3.org/2000/svg" class="hm" viewBox="0 0 1004 746" width="1004" height="746" role="img" aria-label="The cutaway: one house, Drishti Finance, in cross-section. Its rooms are modules (external data, news and events, market data); the news and events room is opened to show shelves (workspaces) holding books (screens such as the fund page, reports, dashboards, forms and Sutras), with the same book on two shelves. The front door is the console, with keys (access rights) and Health by the door; Admin is the manager's office; pipes are data bindings. The foundation is the kernel, drawn in layers like a Linux kernel diagram, with sockets where rooms plug in. Scaffolding with a four-eyes permit is deploy. A side panel gives the Linux parallel: .dmod is like a .ko driver, first-party like in-tree, modules/ like a drop-in folder.">
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. PROPRIETARY AND CONFIDENTIAL. -->
 <title>Cutaway: inside one house</title>
-<desc>The cutaway: one house, Drishti Finance, in cross-section. Its rooms are modules (economy, capital markets, market data); the capital markets room is opened to show shelves (workspaces) holding books (screens such as the fund page, reports, dashboards, forms and Sutras), with the same book on two shelves. The front door is the console, with keys (access rights) and Health by the door; Admin is the manager's office; pipes are data bindings. The foundation is the kernel, drawn in layers like a Linux kernel diagram, with sockets where rooms plug in. Scaffolding with a four-eyes permit is deploy. A side panel gives the Linux parallel: .dmod is like a .ko driver, first-party like in-tree, modules/ like a drop-in folder.</desc>
+<desc>The cutaway: one house, Drishti Finance, in cross-section. Its rooms are modules (external data, news and events, market data); the news and events room is opened to show shelves (workspaces) holding books (screens such as the fund page, reports, dashboards, forms and Sutras), with the same book on two shelves. The front door is the console, with keys (access rights) and Health by the door; Admin is the manager's office; pipes are data bindings. The foundation is the kernel, drawn in layers like a Linux kernel diagram, with sockets where rooms plug in. Scaffolding with a four-eyes permit is deploy. A side panel gives the Linux parallel: .dmod is like a .ko driver, first-party like in-tree, modules/ like a drop-in folder.</desc>
 <style>
 .hm{--bg:#0e1628;--panel:#16213a;--panel2:#1b2744;--line:#33446e;--ink:#e7ecf5;--muted:#93a0b8;--amber:#e8a33a;
 --bank:#7fb2ff;--mkt:#e8a33a;--cap:#c69cf2;--eco:#5fd39a;--pipe:#4fc3dc;--kern:#1d2b4d;--kern2:#25365e}
@@ -44,9 +44,9 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <text x="640" y="150" class="m" text-anchor="start">deploy = renovation</text>
 <rect x="70" y="176" width="540" height="316" rx="0" class="wall"/>
 <rect x="82" y="188" width="150" height="156" rx="4" class="r-eco"/>
-<text x="157.0" y="270.0" class="b" text-anchor="middle">economy</text>
+<text x="157.0" y="270.0" class="b" text-anchor="middle">external data</text>
 <rect x="240" y="188" width="358" height="156" rx="4" class="r-cap"/>
-<text x="252" y="208" class="b" text-anchor="start">capital markets · a room, opened</text>
+<text x="252" y="208" class="b" text-anchor="start">news and events · a room, opened</text>
 <text x="252" y="228" class="m" text-anchor="start">shelf: Markets workspace</text>
 <rect x="252" y="236" width="78" height="24" rx="2" class="book-hi"/>
 <text x="291" y="252" text-anchor="middle" font-size="11">Fund page</text>
@@ -136,13 +136,13 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <rect x="30" y="690" width="944" height="40" rx="6" class="wall"/>
 <text x="46" y="715" class="cap" text-anchor="start">LEGEND</text>
 <rect x="120" y="704" width="14" height="14" rx="3" class="r-bank"/>
-<text x="140" y="715" class="m" text-anchor="start">banking</text>
+<text x="140" y="715" class="m" text-anchor="start">reference-data</text>
 <rect x="242" y="704" width="14" height="14" rx="3" class="r-mkt"/>
 <text x="262" y="715" class="m" text-anchor="start">market data</text>
 <rect x="364" y="704" width="14" height="14" rx="3" class="r-cap"/>
-<text x="384" y="715" class="m" text-anchor="start">capital markets</text>
+<text x="384" y="715" class="m" text-anchor="start">news and events</text>
 <rect x="486" y="704" width="14" height="14" rx="3" class="r-eco"/>
-<text x="506" y="715" class="m" text-anchor="start">economy</text>
+<text x="506" y="715" class="m" text-anchor="start">external data</text>
 <rect x="620" y="704" width="30" height="14" rx="2" class="book"/>
 <text x="656" y="715" class="m" text-anchor="start">book = screen</text>
 <path d="M760,702L760,722" class="pipe"/>

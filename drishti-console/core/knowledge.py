@@ -52,39 +52,78 @@ class Entry:
     meaning: str
     command: str
     words: tuple[str, ...]
+    folder: Path | None = None     # the folder of the page (docs/knowledge/ of the kernel, or of the module that owns the term)
 
     @property
     def anchor(self) -> str:
         return anchor(self.term)
 
 
-class Glossary:
-    """The glossary file, read again when it changes; thread-safe for reads."""
+def _read(path: Path, folder: Path) -> list[Entry]:
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    domains = data.get("domains") or {}
+    out = []
+    for e in data.get("terms") or []:
+        d = domains.get(e.get("domain")) or {}
+        words = [normal(w) for w in [e.get("term"), e.get("name"), *(e.get("synonyms") or [])] if normal(w)]
+        out.append(Entry(e["term"], e.get("name") or "", e.get("domain", ""), d.get("page", HOME), d.get("title", ""),
+                         " ".join(str(e.get("meaning", "")).split()), e.get("command") or "", tuple(dict.fromkeys(words)), folder))
+    return out
 
-    def __init__(self, docs_dir: Path):
+
+class Glossary:
+    """The glossary file, read again when it changes; thread-safe for reads. With ``parts`` (the console's hosted module parts, or a function that gives them;
+    core/module_parts.py) the glossaries of the modules that are on (``docs/knowledge/glossary.yaml`` of each) join the kernel's: a term the kernel
+    or an earlier module (by module id) already has keeps its first owner. ``shown(module id)`` says whether a module is on for this request."""
+
+    def __init__(self, docs_dir: Path, parts=None, shown=None):
         self.dir = Path(docs_dir) / "knowledge"
         self.path = self.dir / "glossary.yaml"
+        self.parts, self.shown = parts, shown
         self._lock = threading.Lock()
         self._stamp: float | None = None
         self._entries: list[Entry] = []
+        self._modules: dict[tuple, tuple[float, list[Entry]]] = {}
 
-    def entries(self) -> list[Entry]:
+    def kernel_entries(self) -> list[Entry]:
         try:
             stamp = self.path.stat().st_mtime
         except OSError:
             return []
         with self._lock:
             if stamp != self._stamp:
-                data = yaml.safe_load(self.path.read_text(encoding="utf-8")) or {}
-                domains = data.get("domains") or {}
-                out = []
-                for e in data.get("terms") or []:
-                    d = domains.get(e.get("domain")) or {}
-                    words = [normal(w) for w in [e.get("term"), e.get("name"), *(e.get("synonyms") or [])] if normal(w)]
-                    out.append(Entry(e["term"], e.get("name") or "", e.get("domain", ""), d.get("page", HOME), d.get("title", ""),
-                                     " ".join(str(e.get("meaning", "")).split()), e.get("command") or "", tuple(dict.fromkeys(words))))
-                self._entries, self._stamp = out, stamp
+                self._entries, self._stamp = _read(self.path, self.dir), stamp
             return self._entries
+
+    def _module_entries(self, part) -> list[Entry]:
+        f = part.knowledge / "glossary.yaml"
+        try:
+            stamp = f.stat().st_mtime
+        except OSError:
+            return []
+        key = (part.id, str(part.knowledge))
+        with self._lock:
+            hit = self._modules.get(key)
+            if hit is None or hit[0] != stamp:
+                try:
+                    hit = (stamp, _read(f, part.knowledge))
+                except (OSError, yaml.YAMLError, KeyError, TypeError, AttributeError):
+                    hit = (stamp, [])
+                self._modules[key] = hit
+            return hit[1]
+
+    def entries(self) -> list[Entry]:
+        out = list(self.kernel_entries())
+        parts = self.parts() if callable(self.parts) else self.parts       # an app may swap its parts registry: ask each time
+        if parts is None:
+            return out
+        have = {e.term.lower() for e in out}
+        for part in parts.ordered(self.shown):
+            for e in self._module_entries(part):
+                if e.term.lower() not in have:
+                    have.add(e.term.lower())
+                    out.append(e)
+        return out
 
     def find(self, words: str) -> Entry | None:
         """The entry the words name exactly (term, long name or synonym, any case and spacing); a trailing ``?`` or a plural ``s`` is

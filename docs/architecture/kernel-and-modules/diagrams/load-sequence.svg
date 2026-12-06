@@ -39,7 +39,7 @@
 <path d="M259,586 L259,602" fill="none" stroke="#1f5fbf" stroke-width="1.8" marker-end="url(#a1f5fbf)"/>
 <rect x="24" y="602" width="470" height="58" rx="8" fill="#dff1e7" stroke="#1e8a55" stroke-width="1.5"/>
 <text x="36" y="624" font-size="14" font-weight="700" fill="#1e8a55" text-anchor="start">8  Console plugin</text>
-<text x="36" y="643" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">routes · templates · /m/banking/static · Help merged</text>
+<text x="36" y="643" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">routes · templates · /m/domain/static · Help merged</text>
 <rect x="552" y="150" width="184" height="330" rx="8" fill="#fbe3e3" stroke="#c62828" stroke-width="1.5"/>
 <text x="564" y="172" font-size="14" font-weight="700" fill="#c62828" text-anchor="start">Refused</text>
 <text x="564" y="191" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">absent everywhere:</text>

@@ -25,7 +25,7 @@ CPython). Conventions, unless a function says otherwise:
 Contents: tenors and day counts · root finding · the normal distribution · curves (interpolation, forwards, par swap
 rates, annuities, bumps, bootstrap) · bonds (price, yield, duration, convexity, Z-spread) · options (Black-Scholes,
 Black-76, Garman-Kohlhagen, Bachelier, Greeks, implied vol, FX delta strikes and smiles, SVI) · realised volatility ·
-VaR / ES / Kupiec (until the market-risk engine serves them) · credit (hazard rates, survival, CVA). Drawdown, Sharpe, HHI and
+VaR / ES / Kupiec (until a risk engine serves them) · credit (hazard rates, survival, CVA). Drawdown, Sharpe, HHI and
 FRTB aggregation are computed by the server (``drishti.stats``); a guard test allows no other risk function here.
 """
 from __future__ import annotations

@@ -190,8 +190,8 @@ tls.ca-file=/etc/drishti/tls/bank-ca.pem
 - **Several files.** Separate the paths with commas; a later file beats an earlier one, so a `secrets.ini` given last holds only the
   passwords, tokens and keys, under the same sections and keys as the base file. An explicit `-D` beats every file; the files beat the
   defaults. Every entry becomes a system property, so the one placeholder resolver (below) and Spring both see it.
-- **Sections.** A section whose name has a dot (`[lake.risk]`, `[db.reporting]`, `[broker.kafka-eu]`, `[pack.market-risk]`,
-  `[connector.trade-murex-live]`) is a **namespace**: its keys are prefixed with it, so one lake, database, broker, pack or connector never
+- **Sections.** A section whose name has a dot (`[lake.risk]`, `[db.reporting]`, `[broker.kafka-eu]`, `[pack.world-economy]`,
+  `[connector.site-quotes-live]`) is a **namespace**: its keys are prefixed with it, so one lake, database, broker, pack or connector never
   reads another's settings ([Named lakes, databases and brokers](#named-lakes-databases-and-brokers)). A section without a dot (`[roots]`,
   `[server]`) is a label: its keys are full names (`drishti.data.dir`).
 - Blank lines and lines starting with `#` or `;` are comments. The first `=` splits key from value. A value may hold placeholders
@@ -209,7 +209,7 @@ tls.ca-file=/etc/drishti/tls/bank-ca.pem
   and passes `-Ddrishti.settings.file=<the same paths>` to every JVM it starts; a launch root the files name is not overridden by the tool's
   default. The console takes `--settings` too, and reads only the keys under `console.` from the same files (`[console.server]`
   `port=17480` is its `server.port`), so one file serves both.
-- IDE launchers: every shared IntelliJ and PyCharm run configuration passes `$USER_HOME$/drishti-envs/dev.ini`
+- IDE launchers: every shared IntelliJ and PyCharm run configuration passes `dev.ini` of the settings folder (IDE macro `$USER_HOME$`; `drishti.py setup --envs-dir` moves it)
   ([Developer Guide](../guides/DEVELOPER_GUIDE.md#your-settings-file-for-the-ide-launchers)).
 - Examples: `config/settings.examples/{dev,test,prod,secrets}.ini`. Nothing reads that folder automatically: copy a file out, edit it,
   and name it with the property.
@@ -242,11 +242,11 @@ its secrets are read), whichever file or template it came from.
   (user and password alike), so `[db.identity] url=` moves the identity database; the variables still work under it.
 - **A broker**: a connector says only what is its own (topics, queues, kinds) and `broker: <name>`; the section's keys are merged under the
   connector's own (a blank own value does not hide one). A section's `type` must be the connector's plugin for kafka, activemq and rabbitmq.
-  The shipped streaming templates (the trading pack's `trading-stream`, market-risk's `pv-updates`, every source module's `trade-*-live`)
+  The shipped streaming templates (any pack's `*-stream` or `*-live` connector)
   say `broker: default`; point it at your brokers with `[broker.default] bootstrap-servers=` (or the variable
   `BROKER_DEFAULT_BOOTSTRAP_SERVERS`).
-- **A pack** (development and demo): `[pack.market-risk] lake=risk` moves that pack's demo-lake connectors only; a template naming another lake (the official
-  results' `var-official`) stays.
+- **A pack** (development and demo): `[pack.world-economy] lake=economy` moves that pack's demo-lake connectors only; a template naming another lake
+  stays.
 - **A connector**: `[connector.trade-murex-live] broker=kafka-eu` rebinds one connector; any other key of it likewise.
 - **Names** are lower-case letters, digits, `-` and `_`. A connector that names a lake, database or broker nothing configures fails with the
   section to write (`connector x names broker eu, which nothing configures: write a [broker.eu] section ...`).
@@ -401,7 +401,7 @@ Each row was tried against a scratch server. Points to know:
 * **Which applies, the placeholder or the relaxed name?** Both exist for a key such as `drishti.packs.enabled`
   (written `${DRISHTI_PACKS:core,market-data,…}` in the file). The placeholder is how the *file's own value* is computed.
   The relaxed name (`DRISHTI_PACKS_ENABLED`, [above](#two-kinds-of-environment-variable)) overrides the key itself, so
-  with both set the relaxed one wins: `DRISHTI_PACKS=market-risk DRISHTI_PACKS_ENABLED=world-economy` loads only `world-economy`.
+  with both set the relaxed one wins: `DRISHTI_PACKS=central-banks DRISHTI_PACKS_ENABLED=world-economy` loads only `world-economy`.
   A key with no placeholder in the file has only the relaxed name.
 * **Precedence** of the sources, highest first: command-line arguments, Java system properties, environment
   variables, config files (a profile's file such as `application-files.yaml` over `application.yaml`). So
@@ -552,7 +552,7 @@ end it there): the folders are listed. The server's leftovers are still only lis
 | `drishti.logging.max-file-mb` | `100` | One log file's size before it rolls (also daily); rolled files are compressed (`.gz`). |
 | `drishti.logging.max-total-mb` | `1024` | Every rolled file together; the oldest go beyond. |
 | `drishti.logging.max-files` | `30` | Rolled days kept at most. |
-| `drishti.memory.cache-share` | `0.35` | The share of `-Xmx` every cache in the one cache budget may take together, divided into weighted pools: the Delta connectors' shared caches (`connector.parts`, `.idmaps`, `.columns`, `.documents`), the engines' answers (`engine.answers`: VaR and exposure answers, exposure trade paths, BI results) and `small` (the viewers' views). A member's own limit (a connector's `cache-mb`, `drishti.var.view-cache-mb`) holds when smaller than its share. Admin → Caches shows the budget and each pool. |
+| `drishti.memory.cache-share` | `0.35` | The share of `-Xmx` every cache in the one cache budget may take together, divided into weighted pools: the Delta connectors' shared caches (`connector.parts`, `.idmaps`, `.columns`, `.documents`), the engines' answers (`engine.answers`: VaR and exposure answers, exposure trade paths, BI results) and `small` (the viewers' views). A member's own limit (a connector's `cache-mb`, an engine's `view-cache-mb`) holds when smaller than its share. Admin → Caches shows the budget and each pool. |
 | `drishti.memory.weights.<pool>` | `connector.idmaps` 20, `connector.columns` 20, `connector.documents` 6, `connector.parts` 4, `engine.answers` 20, `engine.layouts` 10, `small` 20 | Each pool's weight: its share is the budget × weight ÷ the weights' sum. |
 | `drishti.memory.in-flight-share` | `0.25` | The share of `-Xmx` left to requests in flight, given to no pool. What is left after the caches and this is the hosted engines' pool (0.25 of the heap as shipped): the formula, floors, ceilings and the order of yields are in [MEMORY_AND_STATE.md](../architecture/MEMORY_AND_STATE.md) section 3.1. |
 | `drishti.memory.squeeze-at` | `0.85` | When the heap after a collection (the old generation's collection-usage threshold) passes this share of `-Xmx`, the connectors' and small pools are halved for a minute; the answers keep theirs. |
@@ -595,7 +595,7 @@ the command line or in `JAVA_TOOL_OPTIONS`):
 | `-XX:NativeMemoryTracking=summary` | `jcmd <pid> VM.native_memory summary` |
 | `-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=<data dir>/dumps` | a heap dump when the heap runs out |
 | `-Xlog:gc*:file=<data dir>/logs/gc-%p.log:time,uptime:filecount=5,filesize=20m` | a rotated GC log (100 MB at most); make the folder first, or the JVM does not start |
-| `-Ddrishti.open-dates.net-grace-seconds=120` (the default; no launcher passes it) | the byte safety net (`drishti.var.open-heap-mb`, `drishti.ccr.exposure.open-heap-mb`) never closes a date, nor its currency and stress books, read in the last this many seconds, so two dates asked in turn by many users do not close and reload each other at a small heap; idle dates still leave, a new load without room is still refused (`DRS-5204`); `0` turns it off ([VAR_GUIDE.md 26.8](../../modules/banking/guides/VAR_GUIDE.md#268-dates-in-memory-over-years-of-history)). Likewise `-Dlake.parquet.footer-cache-mb=64`: the parsed Parquet footers kept, weighed at about 700 bytes a column chunk |
+| `-Ddrishti.open-dates.net-grace-seconds=120` (the default; no launcher passes it) | the byte safety net (an engine's `open-heap-mb`) never closes a date, nor its currency and stress books, read in the last this many seconds, so two dates asked in turn by many users do not close and reload each other at a small heap; idle dates still leave, a new load without room is still refused (`DRS-5204`); `0` turns it off. Likewise `-Dlake.parquet.footer-cache-mb=64`: the parsed Parquet footers kept, weighed at about 700 bytes a column chunk |
 
 Where each launcher puts the dumps and GC logs, and how to read them: [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#143-direct-memory-and-the-diagnostics-of-a-long-run).
 Kafka connectors fetch at most 4 MB a poll and 1 MB a partition; `client.fetch.max.bytes` and `client.max.partition.fetch.bytes` in the connector file change that.
@@ -631,9 +631,9 @@ files (`application-files.yaml`, `application-postgres.yaml`, …) and packs hav
 | `DRISHTI_PORT` | `server.port` | `18480` | The server's HTTP port. |
 | `DRISHTI_HTTP2` | `server.http2.enabled` | `true` | HTTP/2 on the server's port as well as HTTP/1.1: Drishti*net peers multiplex their forwarded reads over one connection (`h2c` by the upgrade on plain HTTP, ALPN on TLS; up to 1,000 streams per connection), and browsers over TLS get it too. `false`: HTTP/1.1 only; peers then fall back to it on the same call ([OPERATIONS_GUIDE.md › Drishti*net: running several servers as one, section 7](../guides/CLUSTER_GUIDE.md#17-where-a-request-goes)). |
 | `DRISHTI_PRODUCT` | `drishti.branding.product` | `Drishti` | The product name shown in pages and messages. |
-| `DRISHTI_DISTRIBUTION` | `drishti.distribution` | empty | The distribution the server runs ([the distributions part](../architecture/KERNEL_AND_MODULES.md)): `risk`, `finance`, `genomics` or `all`, or the path of a site's own file; empty is Drishti All. Every member of a cluster sets the same; the console learns it from the server. A restart applies it. |
+| `DRISHTI_DISTRIBUTION` | `drishti.distribution` | empty | The distribution the server runs ([the distributions part](../architecture/KERNEL_AND_MODULES.md)): `risk`, `finance` or `all`, or the path of a site's own file; empty is Drishti All. Every member of a cluster sets the same; the console learns it from the server. A restart applies it. |
 | `DRISHTI_DISTRIBUTIONS_DIR` | `drishti.distributions-dir` | `<config>/distributions` | The folder of the distribution files (`drishti.<name>.yaml`) and `kernel.yaml` (the kernel's packs, words and feature presets). |
-| `DRISHTI_LENSES` | `drishti.lenses` | `default` | The lenses a person may open; `default`: every lens of the modules that are on (`risk`, `world`, `market`, `trading`, and `research` while genomics is on); a list names them; empty: no lens link. A lens arranges Home and the menus and hides nothing; a name that cannot be offered is left out with an ERROR and a red line on Health. |
+| `DRISHTI_LENSES` | `drishti.lenses` | `default` | The lenses a person may open; `default`: every lens of the modules that are on (`risk`, `world`, `market`, `trading`); a list names them; empty: no lens link. A lens arranges Home and the menus and hides nothing; a name that cannot be offered is left out with an ERROR and a red line on Health. |
 | `DRISHTI_HTTP_PROXY_URL` | `drishti.http.proxy.url` | empty | The site's outbound HTTP proxy (`http://host:port`); empty: none. See [`drishti.http.proxy`](#drishtihttpproxy--the-sites-outbound-http-proxy). |
 | `DRISHTI_HTTP_PROXY_USERNAME` | `drishti.http.proxy.username` | empty | The proxy's Basic-authentication user. |
 | `DRISHTI_HTTP_PROXY_PASSWORD` | `drishti.http.proxy.password` | empty | The proxy's password: an environment variable, never a literal in a file. |
@@ -682,37 +682,7 @@ files (`application-files.yaml`, `application-postgres.yaml`, …) and packs hav
 | `DRISHTI_REPORTS_DIR` | `drishti.reports.folder` | `<data>/reports` | Where report files are written. |
 | `DRISHTI_SUTRA_WATCH` | `drishti.rachana.watch` | `auto` | How Sutra hot reload notices edits: `auto` (file events, polling when they are unavailable) or `poll`. |
 | `DRISHTI_LABS_CALC` | `drishti.calc.enabled` | `false` | Labs: allow Calc (Python in the browser, a scratch pad that never publishes). |
-| `DRISHTI_VAR_ENABLED` | `drishti.var.enabled` | `true` | Run the VaR engine (`/api/v1/var`, the VaR explorer). |
-| `DRISHTI_VAR_THREADS` | `drishti.module.banking.var.threads` | `0` | Cores the VaR engine's vector sums use (`0`: every core). |
-| `DRISHTI_VAR_MEMORY_MB` | `drishti.var.memory-budget-mb` | `0` | Most memory one date's P&L vectors take (`0`: a quarter of the heap). |
-| `DRISHTI_VAR_TIER` | `drishti.var.tier.mode` | `mapped` | Where a loaded date's vectors live: `mapped` (a memory-mapped float32 hot file per date) or `heap` (float64 on the heap). |
-| `DRISHTI_VAR_HOT_DIR` | `drishti.var.tier.dir` | `<data>/var/hot` | The VaR hot files' folder (one folder per business date); under the data folder unless set. |
-| `DRISHTI_VAR_CURRENCIES` | `drishti.var.currencies` | `USD,EUR,CAD,JPY,GBP` | The reporting currencies built ahead after each date's USD book (USD always). |
-| `DRISHTI_VAR_CURRENCY_RETENTION_DATES` | `drishti.var.currency-retention-dates` | `5` | The newest business dates whose listed currencies are built ahead and kept on disk. |
 | `DRISHTI_LOG_FILE` | `drishti.logging.file` | empty | The server writes its log to this file itself, rotated (100 MB a file, 1 GB in all); empty: standard output only. |
-| `DRISHTI_VAR_VERSION_CHECK` | `drishti.var.version-check` | `30s` | The version watch's interval for an open VaR date (`0`: off). |
-| `DRISHTI_VAR_SMAT_MAX_DAYS` | `drishti.var.smat.max-days` | `60` | The most business dates one scenario matrix (`SMAT`) reads. |
-| `DRISHTI_VAR_MAX_DISK_GB` | `drishti.var.tier.max-disk-gb` | `0` | The most disk the VaR hot files take; `0`: half the disk. |
-| `DRISHTI_VAR_KEEP_HOT_FILES` | `drishti.var.tier.keep-on-shutdown` | `false` | Keep the VaR hot files across restarts (the server images set `true`). |
-| `DRISHTI_EXPOSURE_VERSION_CHECK` | `drishti.ccr.exposure.version-check` | `30s` | The version watch's interval for an open exposure date (`0`: off). |
-| `DRISHTI_EXPOSURE_MAX_DISK_GB` | `drishti.ccr.exposure.max-disk-gb` | `0` | The most disk the exposure hot files take; `0`: a quarter of the disk; it wins over the retention. |
-| `DRISHTI_EXPOSURE_KEEP_HOT_FILES` | `drishti.ccr.exposure.keep-on-shutdown` | `false` | Keep the exposure hot files across restarts (the server images set `true`). |
-| `DRISHTI_VAR_INTRADAY_KAFKA_WINDOW` | `drishti.var.intraday.kafka.window` | `5m` | The PV topic's window: everything received in it is appended to the lake as one intraday batch and applied (`30s`, `5m`, `1h`). |
-| `DRISHTI_VAR_INTRADAY_KAFKA_MAX_TRADES` | `drishti.var.intraday.kafka.max-trades` | `500` | A window is applied earlier once this many trades wait. |
-| `DRISHTI_VAR_CONFIDENCE` | `drishti.module.banking.var.confidence` | `0.99` | VaR's confidence: 0.99 or 0.95 (refused at start outside (0.5, 1)); every label follows it; limits are set against it. |
-| `DRISHTI_VAR_ES_CONFIDENCE` | `drishti.module.banking.var.es-confidence` | `0.975` | Expected shortfall's confidence. |
-| `DRISHTI_VAR_TEN_DAY_METHOD` | `drishti.module.banking.var.ten-day-method` | `sqrt10` | What a 10-day VaR without a named method is: `sqrt10` (the 1-day × √10) or `sum` (10 consecutive days, overlapping windows). |
-| `DRISHTI_VAR_SCENARIO_WINDOW` | `drishti.module.banking.var.window` | `250` | The scenarios used: N ≥ 20, the newest N of each date's set (250: one year, the Basel minimum), or `all` (the scenario set's length). |
-| `DRISHTI_VAR_ROOT_NAME` | `drishti.module.banking.var.root-name` | empty | The name of the top of the VaR tree (every hierarchy's root node); empty keeps the hierarchy data's `NAME` (*Drishti Bank* in the demo). `drishti.var.root-names` (a map, hierarchy to name) wins for one hierarchy. Read when a date loads: restart the server (or reload the dates) after changing it. |
-| `DRISHTI_VAR_OFFICIAL` | `drishti.var.official.enabled` | `true` | Capture every node officially at the end of each loaded date, and publish it to `risk-results/var-official`. |
-| `DRISHTI_VAR_OFFICIAL_FORMAT` | `drishti.var.official.format` | `delta` | `iceberg` publishes the official VaR results to Iceberg; BI's `var-results` connector follows by itself. |
-| `DRISHTI_EXPOSURE_OFFICIAL_FORMAT` | `drishti.ccr.exposure.official.format` | `delta` | The same for the official exposure results and BI's `exposure-results`. |
-| `DRISHTI_DELTA_ROOT` | `drishti.var.official.root` | `<data>/delta` | Development and demo: the Delta root the official VaR results are published under when `lake.var.official.root` is not set (`risk-results/var-official`); the packs' Delta connectors use the same variable. Production refuses to start while `lake.var.official.root` is unset. |
-| `DRISHTI_EXPOSURE_ENABLED` | `drishti.ccr.exposure.enabled` | `true` | Run the exposure engine (`/api/v1/exposure`, `EXP <scope>`, the counterparty-risk pack's `exposure-engine` connector). |
-| `DRISHTI_EXPOSURE_MEMORY_GB` | `drishti.ccr.exposure.memory-budget-gb` | `0` | Most memory one date's netting-set value matrices take while it loads (`0`: a quarter of the heap). |
-| `DRISHTI_EXPOSURE_HOT_DIR` | `drishti.ccr.exposure.hot-folder` | `<data>/ccr/hot` | The exposure hot files' folder (one folder per business date); under the data folder unless set. |
-| `DRISHTI_EXPOSURE_TIER` | `drishti.ccr.exposure.tier` | `mapped` | Where a loaded date's matrices live: `mapped` (a memory-mapped float32 hot file per date) or `heap` (float64 on the heap). |
-| `DRISHTI_EXPOSURE_OFFICIAL` | `drishti.ccr.exposure.official.enabled` | `true` | Capture every netting set, counterparty, group and hierarchy node officially at the end of each loaded date, and publish to `risk-results/exposure-official` and `exposure-official-cpty`. |
 | `DRISHTI_COMPUTE_PYTHON_WORKERS` | `compute.pools.python.workers.max` (`config/compute/compute.yaml`) | `4` | Python workers of the compute pool `python` on this node: every Python run of code people write (Python items and visuals, Python-driven tables, Notebook cells), in the strict sandbox ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)). |
 | `DRISHTI_LAYOUTS_ENABLED` | `drishti.layouts.enabled` | `true` | Allow personal layouts. |
 | `DRISHTI_PIVOT_ENABLED` | `drishti.pivot.enabled` | `true` | Allow the Pivot tab. |
@@ -757,7 +727,7 @@ files (`application-files.yaml`, `application-postgres.yaml`, …) and packs hav
 | `DRISHTI_BI_RUNS_FILE` | `drishti.bi.runs.file` | `<config>/runs/runs.yaml` | The BI runs settings file ([BI runs](#bi-runs-configrunsrunsyaml)); a missing file means the defaults. |
 | `DRISHTI_BI_STORE` | `drishti.bi.query.store-dir` | `<data>/bi-store` | The BI store: the typed Parquet layers (columns, rollups, live snapshots) the dataset query engine writes and reads, and DuckDB's spill folder. Rebuildable from the connectors; never commit it. |
 | `DRISHTI_PACKS_DIR` | `drishti.packs.dir` | `<config>/packs` | The packs directory. If it does not exist and the old `<home>/packs` does, that one is used with a warning (one release). |
-| `DRISHTI_PACKS_EXTRA_DIRS` | `drishti.packs.extra-dirs` | empty | Further pack folders, comma-separated, looked in after the packs directory (the shipped packs win a name): `examples/packs` makes the retired example packs (finance, genomics, logistics, retail-banking, climate-risk, operational-risk, liquidity-risk) loadable by name ([BUILD_GUIDE.md](../guides/BUILD_GUIDE.md#311-the-packs-that-ship)). |
+| `DRISHTI_PACKS_EXTRA_DIRS` | `drishti.packs.extra-dirs` | empty | Further pack folders, comma-separated, looked in after the packs directory (the shipped packs win a name): `examples/packs` makes the retired example packs loadable by name ([BUILD_GUIDE.md](../guides/BUILD_GUIDE.md#311-the-packs-that-ship)). |
 | `DRISHTI_PACKS_OVERLAY` | `drishti.packs.overlay` | `<data>/packs/added.yaml` | The file of packs an administrator loaded from Admin → Packs; imported at start (`spring.config.import`) and named again by `drishti.packs.overlay`. Written by the server, not by hand. |
 | `DRISHTI_PACKS_SAMPLES` | `drishti.packs.samples` | `visible` | Who sees sample packs: `visible`, `developers` (author or admin) or `hidden`; Admin → Packs can override it. |
 | `DRISHTI_PACKS_SAMPLES_FILE` | `drishti.packs.samples-file` | `<data>/packs/samples-mode` | Where the Admin → Packs choice for sample packs is saved. |
@@ -1022,7 +992,7 @@ and [ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md#272-the-mcp-client-other-servers-t
 | Duration | a number with a unit: `ms`, `s`, `m`, `h`, `d` (or ISO-8601 `PT2S`) | `50ms`, `2s`, `15m` |
 | Period (dates) | ISO-8601 period | `P5Y` (five years), `P18M`, `P90D` |
 | Boolean | `true` / `false` | `true` |
-| List | YAML list, or a comma-separated string (handy in env vars) | `[market-risk, trading]` or `market-risk,trading` |
+| List | YAML list, or a comma-separated string (handy in env vars) | `[central-banks, funds]` or `central-banks,funds` |
 | Map | YAML mapping | `routes: { trade: trade-endur }` |
 | Plugin and connector settings | always strings; quote numbers if you like | `pool-size: "4"` or `pool-size: 4` |
 
@@ -1042,7 +1012,7 @@ You should see `Tomcat started on port 18490` in the log. Point the console at i
 ### Load more packs
 
 ```bash
-DRISHTI_PACKS=market-risk,world-economy java -Djava.io.tmpdir=data/tmp/server -jar lib/drishti-server-*-exec.jar
+DRISHTI_PACKS=central-banks,world-economy java -Djava.io.tmpdir=data/tmp/server -jar lib/drishti-server-*-exec.jar
 ```
 
 Packs a listed pack `extends:` (or the older `requires:`) are loaded too, dependencies first. Then
@@ -1277,7 +1247,8 @@ Where Drishti's Rachana instance finds Rachana's fragment libraries ([RACHANA_RE
 
 | Key | Default | Meaning |
 |---|---|---|
-| `bundled` | `true` | Offer the libraries carried by the Rachana jars (`core`, `finance`). |
+| `bundled` | `true` | Offer the libraries carried by the Rachana jars (those `bundled-names` names). |
+| `bundled-names` | `core`, `ai`, `ops` | Which of the bundled libraries are offered. The Rachana jars also carry domains' libraries: an application that uses one names it here or brings it in its own folder (`dirs`). Several: `drishti.rachana.libraries.bundled-names[0]=...`. |
 | `dirs` | none | More libraries: folders holding an unpacked library per name (`<dir>/<name>/`) or `<name>-<version>.rlib` archives. Each entry is absolute or anchored to a named root (`${home}/libs`, `${config}/libs`, `${data}/libs`); a bare relative value is under the install folder, never the working folder. A name found twice with different contents is refused (`DRS-2113`). Several: `drishti.rachana.libraries.dirs[0]=...`. |
 | `lock-file` | `<config>/rachana.lock` when that file exists | Rachana's lock file, which pins each library's version and content hash. With one in force a library not in it is `DRS-2111`; without one libraries are used unpinned. A named file that does not exist stops the start. |
 
@@ -1331,15 +1302,15 @@ menus' order and the placeholder and never hides anything.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `drishti.distribution` | empty (`DRISHTI_DISTRIBUTION`) | The distribution: `risk`, `finance`, `genomics` or `all` (`config/distributions/drishti.<name>.yaml`), or the path of a site's own file; empty is Drishti All. Set the same on every member of a cluster. |
+| `drishti.distribution` | empty (`DRISHTI_DISTRIBUTION`) | The distribution: `risk`, `finance` or `all` (`config/distributions/drishti.<name>.yaml`), or the path of a site's own file; empty is Drishti All. Set the same on every member of a cluster. |
 | `drishti.distributions-dir` | `<config>/distributions` (`DRISHTI_DISTRIBUTIONS_DIR`) | The folder of the distribution files and `kernel.yaml` (the kernel's packs and words, and `features:`, which settings each feature presets). |
 | `drishti.edition-spec.*` | the distribution's filter keys | The site's overrides of the distribution's filter, key by key: `drishti.edition-spec.commands.also-allow[0]=FRTB` adds a command, `drishti.edition-spec.packs.allow-only=false` lets other packs load, a list (`bi.datasets`) replaces the file's. |
-| `drishti.lenses` | `default` (`DRISHTI_LENSES`; empty turns lenses off) | The lenses a person may open ("Open Drishti Risk", "Open Drishti World", "Open Drishti Market", "Open Drishti Trading", "Open Drishti Research"): `default` is every lens of the modules that are on, or a comma list (it may hold `default`); a person inside one switches to another; a name that cannot be offered is left out with an ERROR in the log and a red line on Admin → Health. A distribution's `lenses.default` is everyone's starting workspace. |
+| `drishti.lenses` | `default` (`DRISHTI_LENSES`; empty turns lenses off) | The lenses a person may open ("Open Drishti World" and "Open Drishti Market"): `default` is every lens of the modules that are on, or a comma list (it may hold `default`); a person inside one switches to another; a name that cannot be offered is left out with an ERROR in the log and a red line on Admin → Health. A distribution's `lenses.default` is everyone's starting workspace. |
 
 The lens files: the server's `drishti.lenses-dir` (default `<config>/lenses`), `config/lenses/<module>/<lens>.yaml`, sent to the console in its installation answer (a
-lens's Home is the role Home it names with `home.home`: Drishti Risk's `risk-manager`, Drishti Trading's `trader`, Drishti Market's `market-data`,
+lens's Home is the role Home it names with `home.home`: Drishti Market's `market-data`,
 Drishti World's `economist`; a person's View as choice of books is their `tradingView` setting
-([ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md#162-drishti-trading))). Its own feature
+(ADMIN_GUIDE.md)). Its own feature
 switches, each on by default and preset by a distribution's `features:` through `config/distributions/kernel.yaml`'s `features:`:
 `features.build` (Build: new screens, packs, designs, reviews, changes), `features.forms` (`FORM`, `/forms`), `features.datamap`,
 `features.data` (Export data, `DATA`), `features.workspaces`, `features.monitors`, `features.alerts`, `features.lakes` (Admin → Lakes),
@@ -1393,7 +1364,7 @@ servers). The environment variables of this section are in the [environment vari
 | `mask-copies-max-values` | `64` | Most distinct masked values scrubbed per document. |
 | `redact` | `[trader, TRADER_ID, TRADER_FIRST_NAME, TRADER_LAST_NAME, counterpartyId, patientName, lifecycle.timeline.description]` | Field names masked for roles without `raw`, on every path that shows or reads their values ([field masks](#field-masks)). |
 
-The bundled roles; packs add domain roles (trading: `trader`; market-risk: `market-risk`; counterparty-risk: `credit-risk`):
+The bundled roles; packs and applications add domain roles:
 
 ```yaml
 drishti:
@@ -1538,8 +1509,8 @@ drishti:
       client-id: drishti
       groups-claim: realm_access.roles
       role-map:
-        desk-rates: [trader]
-        market-risk: [risk]
+        data-team: [viewer]
+        data-admins: [admin]
       default-roles: [viewer]
 ```
 
@@ -1579,7 +1550,7 @@ comes from the environment only, and the model gets no tools. See [the privacy n
 | Key | Default | Meaning |
 |---|---|---|
 | `enabled` | `false` (`DRISHTI_ASK_ENABLED`) | The global switch. While `false` no network call is ever attempted and `POST …/ask` answers `404 DRS-4007`. |
-| `packs` | `[]` | The packs where the box is drawn (per-pack opt-in); empty means none. `DRISHTI_EXPLAIN_ASK_PACKS=market-risk,counterparty-risk`. |
+| `packs` | `[]` | The packs where the box is drawn (per-pack opt-in); empty means none. `DRISHTI_EXPLAIN_ASK_PACKS=world-economy,central-banks`. |
 | `model` | empty (`DRISHTI_ASK_MODEL`) | The model Ask uses: a logical model of the AI layer, `<provider>/<model>` (a provider file in `drishti.ai.dir` with its `type`, `base-url` and `api-key: ${ENV}`; [ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md)). |
 | `values` | `labels-only` | `labels-only` sends labels, definitions and structure, never a rendered value of the page. `shown` also sends the page's rendered sentence (its figures, as the asking user may see them). A value masked for the user is never sent in either mode. |
 | `max-question-chars` | `500` | Longer questions are refused (`400`). |
@@ -1823,154 +1794,6 @@ decides who may use it (roles with `calc`), keeps each user's snippets, and serv
 
 Which views offer Calc is a pack's choice (`python: { enabled: true }` in `pack.yaml`), not configuration; see
 [BUILD_GUIDE.md](../guides/BUILD_GUIDE.md#76-calc-python-snippets).
-
-### `drishti.var` — the VaR engine
-
-The VaR engine (the complete guide [VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md): the explorer, the data contract in Part II, how the
-engine works in Part III; its settings in [section 12](../../modules/banking/guides/VAR_GUIDE.md#12-settings)) computes VaR, expected shortfall, contributions, history and backtests for any scope from
-the trades' stored 509-day P&L vectors, as the caller, when asked. Nothing it answers is stored except captures: the ones people make,
-and the official end-of-day captures of every node, which it also publishes to `risk-results/var-official` for other systems.
-Positions are derived from the trades when a date loads, by the rules of a loaded pack's `positions:` section (the market-risk pack's),
-else by `drishti.var.positions`.
-
-| Key | Default | Meaning |
-|---|---|---|
-| `enabled` | `true` (`DRISHTI_VAR_ENABLED`) | The engine at all. Off: every VaR request answers `403 DRS-5002` (*the VaR engine is switched off on this server*), the explorer included, and no official capture runs. |
-| `confidence` | `0.99` (`DRISHTI_VAR_CONFIDENCE`) | VaR's confidence: 0.99 or 0.95; refused at start outside (0.5, 1). Every label (console, CLI, Home facts) follows it; limits are set against it, so a change changes limit use; backtesting keeps 99% (the Basel light). `confidence=` per request recomputes the headline, never official. |
-| `es-confidence` | `0.975` (`DRISHTI_VAR_ES_CONFIDENCE`) | Expected shortfall's confidence; refused outside (0.5, 1). |
-| `confidences` | `[0.95, 0.975, 0.99, 0.995]` | The VaR confidences a person may choose on the VaR page (Confidence), in a command (`VAR BANK 95`), the API (`confidence=`) and the CLI; each refused at start outside (0.5, 1); `confidence` is always offered and is the default. Another rank of the same sorted vector: nothing is stored. Official records stay at `confidence`. [VAR_GUIDE.md section 18.6](../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen). |
-| `es-confidences` | `[0.95, 0.975, 0.99]` | The ES confidences that may be chosen (the page's ES, `ES 95` in a command, `esConfidence=`); `es-confidence` always offered. |
-| `ten-day-method` | `sqrt10` (`DRISHTI_VAR_TEN_DAY_METHOD`) | The 10-day VaR when the method is not named (`VAR BANK 10D`, `horizon=10d`): `sqrt10`, the 1-day VaR, ES and every vector-derived figure × √10 (the conservative common practice; assumes independent days and a linear book), or `sum`, each 10-day scenario the sum of 10 consecutive 1-day scenario P&Ls (N − 9 overlapping windows: 509 give 500; captures trends and clustering; still today's positions and sensitivities). Anything else is refused at start. Both are always available by name. |
-| `scenario-window` | `250` (`DRISHTI_VAR_SCENARIO_WINDOW`) | N ≥ 20 or `all`: the newest N scenarios of each date's set, every row cut to them at load; k = ceil(N (1 − confidence)); a shorter set is used whole (a warning in the provenance); in the hot file's digest; official records state it. `window=` per request recomputes the headline, never official. [VAR_GUIDE.md section 18.5](../../modules/banking/guides/VAR_GUIDE.md#185-the-scenario-window-and-the-confidences). |
-| `rank-rule` | `kth-worst` | `kth-worst` (k = ceil(N (1 − confidence)): the 6th worst of 509) or `interpolated`. |
-| `component-window` | `5` | Component VaR averages this many scenarios ranked around the VaR scenario (k−2 to k+2). |
-| `threads` | `0` (`DRISHTI_VAR_THREADS`) | Cores the vector sums use; `0` is every core. |
-| `memory-budget-mb` | `0` (`DRISHTI_VAR_MEMORY_MB`) | Most memory one date's vectors take; `0` is a quarter of the heap. The heap tier's position vectors (summed once and kept) take at most a quarter of it a date; past that a position's vector is summed on each ask. Measured on the heap tier at 8 bytes a value, on the mapped tier at 4 (the float32 hot copy). A date over it is refused whole (`503 DRS-5204`). |
-| `hot-dates` | `10` (`DRISHTI_VAR_HOT_DATES`) | Business dates kept open (mapped, or on the heap): the least recently used leaves first; the date just used, the newest business date and the dates pinned in memory always stay (VAR_GUIDE section 26.8). |
-| `refusal-ttl-seconds` | `300` | A date refused for room (capacity, disk) is remembered this long: `503` at once with `Retry-After`, no lake read. |
-| `open-heap-mb` | `0` (`DRISHTI_VAR_OPEN_HEAP_MB`) | The byte safety net over every open book's heap; `0` is automatic (0.4 × heap − 512 MB − load-threads × 1.6 GB, at least a tenth of the heap). A date read in the last `-Ddrishti.open-dates.net-grace-seconds` (120) is never closed by the net ([JVM flags](#jvm-flags-for-a-long-run)). |
-| `fiscal-year-end` | blank (`DRISHTI_FISCAL_YEAR_END`) | The fiscal year-end, `MM-DD`, for the `fiscal-year-end` pin. |
-| `pinned` | every rule off | Pinned dates (`month-end`, `quarter-end`, `year-end`, `fiscal-year-end`, `stress-window`, `dates`): `back` and `keep: disk|memory` (VAR_GUIDE section 26.8). |
-| `version-check` | `30s` (`DRISHTI_VAR_VERSION_CHECK`) | The version watch: on a request, an open date compares its lake version (the connector's own, refreshed every `refresh-seconds`) with the one it was loaded from at most this often; when it moved without a data-load signal, the date is reloaded in the background and swapped in, the answers meanwhile carry a warning. One reload a date at a time; a failed one keeps the old date and says why. A date with intraday updates applied is left to its signal. `0` switches the watch off. |
-| `load-threads` | `2` | The threads that load business dates from the lake (and shard books, and listed currencies on first ask): a pool of their own (`drishti-var-load-*`, `drishti-var-shard-load-*`), never the common pool that parallel streams share. A load waiting for another on the pool is compensated, never deadlocked. |
-| `view-cache-mb` | `64` | The most memory the viewers' views take (each a bitset of the trades a role set sees, per date, version and currency); an idle view goes after an hour, and a date's views go when the date leaves memory or is reloaded ([CLUSTER_GUIDE.md 5.3](../guides/CLUSTER_GUIDE.md#156-memory)). |
-| `tier.mode` | `mapped` (`DRISHTI_VAR_TIER`) | `mapped`: each loaded date is written once to a local **hot file** (float32 position rows in hierarchy order, the trades of fungible positions, the aggregates in float64, columns and links) and memory-mapped; the heap keeps only the aggregates, columns and links, and a history date opens again from its file without reading the lake ([VAR_GUIDE.md section 26](../../modules/banking/guides/VAR_GUIDE.md#26-the-tiered-memory-and-the-hot-file)). `heap`: every trade's vector in float64 on the heap. |
-| `tier.dir` | `${DRISHTI_VAR_HOT_DIR:${drishti.data.dir}/var/hot}` | The hot files, one folder per business date (`inputs-<digest>.vhot`; the load's `spill-*.f64` and `build-*.part` while it runs). Local disk: about 2.3 GB a date per million trades. |
-| `tier.disk-dates` | `60` | Hot files kept on disk; the least recently used beyond are deleted (never an open date's). |
-| `tier.max-disk-gb` | `0` (`DRISHTI_VAR_MAX_DISK_GB`) | The most disk every hot file takes (dates, listed currencies, shard books); `0` is half the disk's size (PO-4). The least recently used beyond go, never an open one; `disk-dates` stays a second bound. |
-| `tier.keep-on-shutdown` | `false` (`DRISHTI_VAR_KEEP_HOT_FILES`; the server images: `true`, PO-10) | `false`: the hot files are deleted when the server stops, and any a stopped server left are deleted at start; `true`: kept, and reused while their inputs' digest matches. |
-| `tier.close-grace-seconds` | `60` | How long an evicted date stays mapped for the requests still reading it before it is unmapped. |
-| `history-days` | `250` | The history and backtest window, in business days. |
-| `component-scale-to-var` | `true` | Components are scaled to add up to the VaR exactly (`false`: to the smoothed VaR). |
-| `parallel-rows` | `4096` | The fewest rows a sum splits across threads. |
-| `rows-per-chunk` | `65536` | Rows per chunk of the in-memory vector store. |
-| `histogram-bins` | `42` | Bins of the P&L distribution sent to the screen. |
-| `max-parts` | `5000` | Most parts a contribution table computes at once; more: the largest by gross size (market value, PV, quantity), and the answer says so. |
-| `path-page` | `60` | Rows of the ranked P&L path per page. |
-| `smat.max-days` | `${DRISHTI_VAR_SMAT_MAX_DAYS:60}` | The most business dates one **scenario matrix** reads (`SMAT <id> N`, `GET /api/v1/var/matrix`); N asked above it is cut to it and the answer says so. Each date not open in memory is one read by id (a trade or a position its source sends whole), an official capture (a node), or one date opened by the engine (anything else), one at a time ([VAR_GUIDE.md section 3.9](../../modules/banking/guides/VAR_GUIDE.md#39-the-scenario-matrix-smat)). |
-| `kinds.vector`, `kinds.position`, `kinds.scenario-set`, `kinds.system-basket`, `kinds.limit` | `pnl-vector`, `position`, `scenario-set`, `system-basket`, `var-limit` | The kinds the engine reads (the market-risk pack's), and `position` and `system-basket`, the kinds its derived positions and the system baskets of the basket store are served as (the `var-positions` and `var-system-baskets` connectors). `system-baskets.seed` (`DRISHTI_VAR_SYSTEM_BASKETS_SEED`, following `DRISHTI_DEMO_ENABLED`) imports a loaded pack's seed of system baskets once into an empty system scope ([VAR_GUIDE.md section 5.7](../../modules/banking/guides/VAR_GUIDE.md#57-system-baskets)). The data-load signal of an input kind (and of `trade`) reloads that date and captures it officially. |
-| `kinds.scenario-pv`, `kinds.fx-scenario`, `kinds.fx-spot` | `scenario-pv`, `fx-scenario`, `fx-spot` | Trades sent as **scenario PVs** in their own currency (beside or instead of P&L vectors; converted to USD P&L when the date loads), each currency's **supplied** scenario FX, and the **FX history** scenario rates are derived from when none is supplied (the market-data pack's `fx-spot`). `scenario-pv` and `fx-scenario` are inputs (their data-load signal reloads the date); `fx-spot` is not ([VAR_GUIDE.md section 15.9](../../modules/banking/guides/VAR_GUIDE.md#159-scenario-pv-scenario-pvs-per-trade-in-the-trades-currency)). |
-| `access` | `{}` | Per role and hierarchy node, `positions` or `aggregate`: an aggregate-only role sees figures but no positions or trades below that node (`drishti.var.access.<role>[MGMT~DESK-RATES]=aggregate`). |
-| `positions.live-statuses` | `[NEW, VALIDATED, AMENDED]` | Trade statuses (the vector rows' `TRADE_STATUS`) that count on their date; a row with no status counts; a matured trade (`MATURITY_DATE` before the date) never does. Used when no loaded pack has a `positions:` section. |
-| `positions.rules` | `[]` | First match wins: `{name, groups: [PRODUCT_GROUP…], types: [PRODUCT_TYPE…], key: [SECURITY_ID, ISIN…]}`; a trade's position is `POS-<TT_BOOK>~<the first key field it carries>`, else (no rule, no key) one position per trade, `POS-<TT_BOOK>~<TRADE_ID>` ([VAR_GUIDE.md section 15.6](../../modules/banking/guides/VAR_GUIDE.md#156-positions-derived-by-drishti)). A loaded pack's `positions:` section wins. |
-| `official.enabled` | `true` (`DRISHTI_VAR_OFFICIAL`) | Capture every node of every hierarchy officially when a date's inputs are complete (after the data-load signal of an input, and once at start for the newest date without a record). The node history reads these captures. |
-| `official.publish` | `true` | Also append the official figures to `<root>/risk-results/var-official` (Delta or Iceberg by `official.format`, append-only: a restated date adds rows with the next `RESULT_VERSION`). No engine reads that folder. |
-| `official.root` | `${lake.var.official.root:${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta}}` (exposure: `lake.ccr.official.root`) | The root the results are published under: a local or shared folder, or `s3://bucket/prefix` (before, an `s3://` root ended in `publishError`). |
-| `official.format` | `delta` | `delta` (Drishti's lake writer) or `iceberg` (Drishti's Iceberg engine: append commits only, 7 years of snapshots, every metadata file kept); anything else is refused at start. [VAR_GUIDE.md section 19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results). |
-| `official.storage` | none | The `s3.*` settings for an `s3://` root, as in a connector file: `s3.region`, `s3.endpoint`, `s3.access-key`/`s3.secret-key` (none: the default AWS credential chain), `s3.path-style`. Each Delta commit on S3 is an exclusive create. |
-| `official.retention-years` | `7` | The published table keeps its log and its removed files this long (`delta.logRetentionDuration`, `delta.deletedFileRetentionDuration`): its time travel reaches back that far. |
-| `official.on-start` | `true` | At start, capture the newest date when it has no official record yet (a lake built while the server was down). |
-| `currencies` | `USD,EUR,CAD,JPY,GBP` (`DRISHTI_VAR_CURRENCIES`) | The reporting currencies **built ahead**: once a date's USD book has loaded, a background thread builds each listed currency's book into its own hot file (`<hot>/<date>-<CCY>/`), so a VaR in it never waits on its first ask; USD always, first. Any other currency with scenario FX is built on first ask. Mapped tier only (on the heap tier they stay first-ask). About 2.5 KB a trade a currency a date on disk ([VAR_GUIDE.md section 15.11](../../modules/banking/guides/VAR_GUIDE.md#1511-reporting-currencies-built-ahead-per-trade-currency-totals-and-the-picker)). |
-| `intraday.kafka.window` | `5m` (`DRISHTI_VAR_INTRADAY_KAFKA_WINDOW`) | The PV topic's micro-batch window (the `pv-updates` connector, [VAR_GUIDE.md section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)): every record received in it is appended to the lake as one intraday batch, then applied. |
-| `intraday.kafka.max-trades` | `500` (`DRISHTI_VAR_INTRADAY_KAFKA_MAX_TRADES`) | A window is applied earlier once this many trades wait; an administrator's **Apply now** applies it at once. |
-| `root-name` | empty (`DRISHTI_VAR_ROOT_NAME`) | The name every hierarchy's root node shows (the top of the VaR tree, the breadcrumbs, the headline, the command line, `var-result`, captures and new official records); empty keeps the data's `NAME`. Records captured before a change keep the name they were captured with. The name is part of a hot file's digest, so a change rebuilds the date's file at its next load. |
-| `inputs` | none (`default: {form: any, grain: any}`) | An optional pin per source system of what its PV records are: `inputs: {ENDUR: {form: pv, grain: position}, CALYPSO: {form: pnl, grain: trade}, default: {form: any, grain: any}}` (`form` pv, pnl or any; `grain` trade, position or any). Every record says what it is (`VALUE_TYPE`, `GRAIN`); a pin is a cross-check: a record that disagrees is refused (`DRS-5209`). Read at start (a change needs a restart and applies from the next date loaded). [VAR_GUIDE.md section 15.13](../../modules/banking/guides/VAR_GUIDE.md#1513-inputs-any-form-any-grain). |
-| `root-names` | none | One hierarchy's root name, over `root-name`: `root-names: {MGMT: "Group", LEGAL: "Group legal entities"}` (hierarchy ids in any case). |
-| `hierarchies` | none (a commented example) | The hierarchies, any number, every one built from the trades' promoted columns, id to settings: `title`, `levels` (`"DIVISION > DESK > TT_BOOK"` or a list: each a promoted column of every source), `level-names` (also the reference kind a node's name is read from), `root` (`{id, name}`), `ids` (`path`, default: `LL~LL-0003/DESK-RATES`; `leaf`: `MGMT~DESK-RATES`, when each value has one parent), `word` (the scope word, `LL:LL-0003`), `limits` (the kind the limits come from, `var-limit`), `empty-label` (the (Blank) node's name). Wins over a loaded pack's `hierarchies:` block (the market-risk pack's MGMT, LEGAL and LL); neither: no hierarchy. Checked at start (`DRS-5213`). The exposure engine builds the same hierarchies. [VAR_GUIDE.md section 15.14](../../modules/banking/guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns). |
-| `hierarchy.empty-label` | `${DRISHTI_VAR_HIERARCHY_EMPTY_LABEL:(Blank)}` | The name of a (Blank) node: the node rows with an empty (or unpromoted) level value sit under, at that level, under their real parent (Power BI's *(Blank)*); a hierarchy's own `empty-label` wins. |
-| `kinds.limit` | `var-limit` | The nodes' VaR limits by hierarchy and node id, in USD, read for a hierarchy whose `limits` names it; a node without a row has no limit. An input: its data-load signal reloads the date ([VAR_GUIDE.md section 15.15](../../modules/banking/guides/VAR_GUIDE.md#1515-var-limit-the-nodes-var-limits)). |
-| `currency-retention-dates` | `5` (`DRISHTI_VAR_CURRENCY_RETENTION_DATES`) | The newest business dates whose listed currencies are built ahead and kept; older dates' listed-currency hot files are deleted after each build (asked again, they are built on first ask). |
-| `official.currencies` | `[USD]` | The reporting currencies captured officially: USD always (first, and the only one published to `risk-results/var-official`); each other one (`[USD, EUR]`) is captured from the date's book in that currency and kept in the content store (`var/official/<CCY>/<date>.json`), read by `GET /api/v1/var/official?ccy=EUR` and by a node's history in that currency. |
-| `official.jsonl` | `true` | Also write each published date as JSON Lines beside the table, one row a line: `<root>/risk-results/jsonl/var-official/<date>/var-official-v<table version>.jsonl`, one file per commit ([DATA_GUIDE.md](../guides/DATA_GUIDE.md#2-data-formats-json-lines-is-the-standard)). |
-
-#### `drishti.var.sharding` — VaR sharding across Drishti*net
-
-Off by default: what is sharded is the market-risk pack's `sharding:` block (`enabled`, `key`, `kinds`, `target-shard-mb`, `replicas`); with
-no block and no `enabled` here every date loads whole. The same five keys here win over the block when set; a value that is not
-valid refuses the start. Design and operation: [DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built), [OPERATIONS_GUIDE.md](../guides/CLUSTER_GUIDE.md#5-sharding).
-
-| Key | Default | Meaning |
-|---|---|---|
-| `enabled` | unset (the pack decides; off without a block) | Sharding on or off. |
-| `key` | `[LEGAL_ENTITY, DESK]` | The shard key: `[LEGAL_ENTITY, DESK]` or `[LEGAL_ENTITY]` (the hot file's order; a key value is never split). |
-| `kinds` | `[pnl-vector, scenario-pv]` | The kinds sharded: the trades' scenario P&L (both are always sharded together); every other kind is read whole by each member. |
-| `target-shard-mb` | `2048` | A shard's target size (its float32 rows); a desk larger than it is a shard of its own. |
-| `replicas` | `2` | Each shard's owners. |
-| `stable-seconds` | `30` | How long the members must stay the same before shards move to new owners. |
-| `grace-seconds` | `30` | How long a new owner must have been ready before the old one releases a shard. |
-| `coordinator-only` | `false` | This member owns no shard: it puts dates together and coordinates queries only. |
-| `zone-tag` | none | The member tag prefix naming its zone (`az`: a tag `az:us-east-1a`); a second owner goes to another zone. |
-| `pins` | none | A shard (`S3` or its range) pinned to a member id, its first owner whatever the hashing; the same on every member (tests). |
-| `drain` | `false` | Start drained: hand any shard over and take none (also `POST /api/v1/var/shards/drain`, `drishti.py var shards --drain`). |
-| `call-timeout-seconds` | `30` | A partial sum's time on an owner before the next member is asked. |
-| `skeleton-timeout-seconds` | `600` | An owner's time to build and send a shard's skeleton. |
-| `rebalance-seconds` | `2` | How often a member looks at the members and its shards. |
-| `release-after-seconds` | `900` | A shard book is released (unmapped; its hot file stays for the disk budget) once no member has had its date open this long, the date is not among the lake's newest `hot-dates`, and nothing read the book here meanwhile. |
-
-### `drishti.ccr.exposure` — the exposure engine
-
-The exposure engine (the guide and data contract [EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md), its settings in [section 12](../../modules/banking/guides/EXPOSURE_GUIDE.md#12-settings)) computes exposure profiles (EE, ENE, effective EE, PFE at any
-confidence, EPE, EEPE, the peaks, CE, EAD under the internal model) of any counterparty scope (`NSET:`, `CPTY:`, `GROUP:`, `LE:`,
-`DESK:`, `BOOK:`, `TRD:`, `BANK`, combined with `+ - &`) from an upstream simulation's paths (`simulation-run`, `exposure-path`): netting
-per path, each CSA's collateral per path with the margin period of risk, as the caller, when asked. Nothing it answers is stored except
-captures: the ones people make, and the official end-of-day captures of every netting set, counterparty, group and hierarchy node, which
-it also publishes to `risk-results/exposure-official` and `exposure-official-cpty`. The netting-set and counterparty pages show its
-figures as they open. The pre-deal what-if, exact (method `paths`) or the conservative `addon` proxy, and the pre-deal check are the same engine's: no compute
-pool; the check's one setting is `limit-near`.
-
-| Key | Default | Meaning |
-|---|---|---|
-| `enabled` | `true` (`DRISHTI_EXPOSURE_ENABLED`) | The engine at all. Off: every exposure request answers `403 DRS-5002` (*the exposure engine is switched off on this server*), and the pages show no exposure. |
-| `confidence` | `[0.95, 0.99]` | The PFE confidences every answer computes (any `q` in (0.5, 1) may be asked per request). |
-| `limit-confidence` | `0.95` | The PFE a credit limit is set on: the default `q` of an answer and of the official capture. |
-| `limit-near` | `0.8` | The pre-deal check says **near** from this share of the credit limit or of a tenor bucket's limit (still within, a warning); over 100% a breach. |
-| `rank-rule` | `kth` | `kth` (the ceil(P q)-th smallest exposure) or `interpolated`. |
-| `collateral-model` | `lagged` | `lagged` (what the CSA calls at the look-back point a margin period of risk earlier; today's collateral where there is none), `current` (today's collateral on every path) or `none`. The hot file's exposure matrices are built with it; another model per request is computed from the value matrices. |
-| `im-model` | `current` | `current` (the initial margin held today, the collateral holding's `IM_HELD`, on every path) or `none`. |
-| `alpha` | `1.4` | EAD under the internal model = alpha × EEPE (informational). |
-| `contribution-window` | `21` | Paths ranked around the PFE quantile a PFE contribution averages over. |
-| `hot-dates` | `10` (`DRISHTI_EXPOSURE_HOT_DATES`) | Business dates kept open: the least recently used leaves first; the date just used, the newest business date and the dates pinned in memory always stay (as VaR's). `refusal-ttl-seconds`, `open-heap-mb`, `fiscal-year-end` and `pinned` as VaR's. |
-| `load-threads` | `2` | The threads that load business dates from the lake: a pool of their own (`drishti-exposure-load-*`), never the common pool. |
-| `version-check` | `30s` (`DRISHTI_EXPOSURE_VERSION_CHECK`) | The version watch, as VaR's: an open date restated in the lake without a signal is reloaded in the background within this interval (`0`: off). |
-| `view-cache-mb` | `16` | The most memory the viewers' views take (per date, version and role set); idle ones go after an hour, a date's with the date. |
-| `memory-budget-gb` | `0` (`DRISHTI_EXPOSURE_MEMORY_GB`) | Most memory one date's netting-set value matrices take while it loads (float64, G × P per set); `0` is a quarter of the heap. A date over it is refused whole (`503 DRS-5445`). |
-| `hot-folder` | `${DRISHTI_EXPOSURE_HOT_DIR:${drishti.data.dir}/ccr/hot}` | The hot files, one folder per business date (`run-<digest>.xhot`, format `DRSHEXP1`: each set's value, exposure and negative exposure in float32, one row of P paths per grid date). Local disk: sets × P × (G + 2 × primary dates) × 4 bytes a date. |
-| `tier` | `mapped` (`DRISHTI_EXPOSURE_TIER`) | `mapped`: each loaded date written once to its hot file and memory-mapped (reopened without the lake while its inputs are unchanged); `heap`: float64 matrices on the heap. |
-| `disk-dates` | `60` | Hot files kept on disk; the least recently used beyond are deleted, never an open date's nor one the retention keeps (`retention.set-matrices-*`). |
-| `max-disk-gb` | `0` (`DRISHTI_EXPOSURE_MAX_DISK_GB`) | The most disk the hot files take; `0` is a quarter of the disk's size (PO-4). **It wins over the retention** (PO-3): a retained date beyond it is deleted from local disk and read from the lake when asked. |
-| `keep-on-shutdown` | `false` (`DRISHTI_EXPOSURE_KEEP_HOT_FILES`; the server images: `true`) | `false`: the hot files are deleted when the server stops, and any a stopped server left at start; `true`: kept and reused while their digest matches. |
-| `close-grace-seconds` | `60` | How long an evicted date stays mapped for the requests still reading it. |
-| `max-scope-netting-sets` | `20000` | The most whole netting sets an interactive answer sums; more: `503 DRS-5443` (the official capture computes the bank). |
-| `max-parts` | `5000` | Most parts a contribution table returns. |
-| `histogram-bins` | `42` | Bins of an exposure distribution (`/scope/distribution`). |
-| `t0-tolerance` | `0.10` | The load lists a trade whose paths' mean at the first grid date departs from its MtM today by more than this share of it (or 5% of its notional, the larger). |
-| `kinds.run`, `kinds.paths`, `kinds.netting-set`, `kinds.csa`, `kinds.collateral`, `kinds.counterparty`, `kinds.group` | `simulation-run`, `exposure-path`, `netting-set`, `csa`, `collateral-balance`, `counterparty`, `counterparty-group` | The kinds the engine reads. The data-load signal of the first five reloads that date and captures it officially. |
-| `kinds.limit` | `credit-limit` | The stored credit limits, read as stored for the explorer's limit column and a counterparty's limit use (LIM stays parked: usage is not computed against them; the stored limits were sized on stored profiles, so the use reads low). |
-| `access` | `{}` | Per role and counterparty, group or legal entity: `trades`, `aggregate` (figures, no netting set or trade below it) or `none` (`drishti.ccr.exposure.access.<role>[CP-ALDERSHOT]=aggregate`); a role with entries sees nothing else, a role without sees all at `trades` when it may open `exposure-path`. |
-| `official.enabled` | `true` (`DRISHTI_EXPOSURE_OFFICIAL`) | Capture every netting set, counterparty, group and hierarchy node officially when a date's run is complete (after the data-load signal, and once at start). |
-| `official.publish` | `true` | Also append the official figures to `<root>/risk-results/exposure-official` (hierarchy nodes) and `exposure-official-cpty` (netting sets, counterparties, groups: restricted). Append-only; no engine reads them. |
-| `official.root` | `${lake.var.official.root:${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta}}` (exposure: `lake.ccr.official.root`) | The root the results are published under: a folder or `s3://bucket/prefix`. |
-| `official.format` | `delta` | `delta` or `iceberg`, as VaR's `drishti.var.official.format`. |
-| `official.storage` | none | The `s3.*` settings for an `s3://` root, as VaR's `drishti.var.official.storage`. |
-| `official.retention-years` | `7` | The published tables keep their log and removed files this long (time travel). |
-| `official.on-start` | `true` | At start, capture the newest date when it has no official record yet. |
-| `official.jsonl` | `true` | Also write each published date as JSON Lines beside the tables: `<root>/risk-results/jsonl/<exposure-official or exposure-official-cpty>/<date>/<table>-v<table version>.jsonl`, one file per commit. |
-| `retention.trade-paths-days` | `20` | Full trade paths are kept for the last 20 business dates ... |
-| `retention.trade-paths-month-end-years` | `1` | ... and each month-end for a year. The lake's owner applies it; `GET /api/v1/exposure/retention` lists each date and whether its paths are beyond their window (EXPOSURE_GUIDE.md section 27.3, decided 2026-10-26). |
-| `retention.set-matrices-years` | `1` | The netting-set matrices (the hot files) of every date within a year are kept on disk ... |
-| `retention.set-matrices-month-end-years` | `7` | ... and each month-end's for seven years. |
-| `retention.statistics-years` | `7` | The official records (every scope's figures and profile) are kept seven years; older ones are removed after each capture. |
-| `retention.trade-contributions-years` | `7` | Every trade's EE contributions per primary date, kept beside each official record, seven years. |
 
 ### `drishti.bi` — Rupaka (business intelligence), phase 1: the shell and the catalogue
 
@@ -2507,15 +2330,15 @@ revision, mention, follow and `drishti_collab_hold` tables, one node only (back 
 | `packs.<pack>.retention-days` | unset | Days for every kind the pack owns (a number); beats the default. Order, most specific first: `retention.kinds.<kind>`, `packs.<pack>.retention-days`, `retention.keep-days`. |
 | `retention.interval` | `24h` | How often the purge runs. It starts only when some retention above 0 is configured, so a default install never runs it. See [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#123-retention-legal-holds-and-the-compliance-export). |
 | `export-keep` | `24h` | How long a finished compliance export is kept before it is deleted (it is also deleted when downloaded: once). Files are written under `<dir>/exports`. |
-| `packs` | `{}` | Per-pack overrides by pack name, in configuration: `packs.genomics.share-enabled: false` switches sharing off for that pack's kinds (`403 DRS-7004`); `packs.genomics.email.content: link-only` makes email about that pack's kinds carry neither the id nor the note. |
+| `packs` | `{}` | Per-pack overrides by pack name, in configuration: `packs.<pack>.share-enabled: false` switches sharing off for that pack's kinds (`403 DRS-7004`); `packs.<pack>.email.content: link-only` makes email about that pack's kinds carry neither the id nor the note. |
 | `bridges.enabled` | `false` | Chat bridges (build step 9): post "comment + link" (or, for an alert, the alert and its condition) to Teams, Slack or a signed webhook for the events a route lists. Posts go through the outbox (retries, backoff and dead letters as for email) and never carry a data value. See [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#125-chat-bridges-teams-slack-webhooks). |
 | `bridges.render-as` | `viewer` | The role whose view of masked values the posted note follows: the note is written as a person with only that role would read it, so with the bundled `viewer` (no `raw`) a value copied from a masked field reads `•••`. Value quotes (`{$.mtm}`) are filled from that role's view of the document (a masked field stays `•••`), so posts can carry figures; an administrator may name a raw role for a restricted channel, and a `link-only` pack posts only the link. |
 | `bridges.allow` | `[]` | URL prefixes a bridge's URL must start with (written out in full, no wildcards: `[https://hooks.slack.com/services/, https://contoso.webhook.office.com/]`). Empty means no bridge can post: configuration alone cannot send data to a host nobody approved. |
 | `bridges.per-minute` | `30` | Posts per bridge per minute; the rest wait in the outbox and go a minute later (no attempt is counted). |
 | `bridges.timeout` | `10s` | Connect and response time for one post. Redirects are never followed. |
 | `bridges.max-note` | `500` | Characters of the note or comment a post carries (cut with an ellipsis). |
-| `bridges.webhooks` | `[]` | The bridges, a list of `{name, format, url-env, secret-env, routes}`: `name` (letters, digits, `-`, `_`; it is the outbox recipient), `format` (`json`: signed generic webhook; `teams`: incoming webhook or Workflows; `slack`: incoming webhook), `url-env` (the **environment variable** holding the URL: Teams and Slack URLs are secrets, so the URL is never in configuration), `secret-env` (the variable holding the HMAC key, `json` only), and `routes`: a list of `{packs, kinds, events}` where `events` are `share`, `comment`, `mention` and `alert` (an alert on a number or a board tile fired: the post names the alert and holds no number; `kinds` match a Sutra kind for a field alert and `bi` for every other alert) and an empty `packs` or `kinds` means any. A typo in a name, format or event stops the server at start. Example: `[{name: risk-desk, format: teams, url-env: BRIDGE_RISK_DESK_URL, routes: [{packs: [market-risk], events: [share, comment]}]}]`. |
-| `snapshots.enabled` | `false` | Watermarked snapshots (build step 10): a share may include a PNG of the view, drawn on the server (Java2D, headless, the JDK's own fonts; no browser, nothing downloaded). Off by default. A pack overrides it: `packs.genomics.snapshots.enabled: false` forbids pictures of that pack's kinds (`403 DRS-7015`); `true` allows them for a pack when the global setting is off. The picture is made for the **most restrictive recipient** (any recipient without `raw` masks it for all; a panel any recipient may not open is left out) and rides the share's page and, under `email.content: comment`, its email as an attachment. |
+| `bridges.webhooks` | `[]` | The bridges, a list of `{name, format, url-env, secret-env, routes}`: `name` (letters, digits, `-`, `_`; it is the outbox recipient), `format` (`json`: signed generic webhook; `teams`: incoming webhook or Workflows; `slack`: incoming webhook), `url-env` (the **environment variable** holding the URL: Teams and Slack URLs are secrets, so the URL is never in configuration), `secret-env` (the variable holding the HMAC key, `json` only), and `routes`: a list of `{packs, kinds, events}` where `events` are `share`, `comment`, `mention` and `alert` (an alert on a number or a board tile fired: the post names the alert and holds no number; `kinds` match a Sutra kind for a field alert and `bi` for every other alert) and an empty `packs` or `kinds` means any. A typo in a name, format or event stops the server at start. Example: `[{name: data-desk, format: teams, url-env: BRIDGE_DATA_DESK_URL, routes: [{packs: [world-economy], events: [share, comment]}]}]`. |
+| `snapshots.enabled` | `false` | Watermarked snapshots (build step 10): a share may include a PNG of the view, drawn on the server (Java2D, headless, the JDK's own fonts; no browser, nothing downloaded). Off by default. A pack overrides it: `packs.<pack>.snapshots.enabled: false` forbids pictures of that pack's kinds (`403 DRS-7015`); `true` allows them for a pack when the global setting is off. The picture is made for the **most restrictive recipient** (any recipient without `raw` masks it for all; a panel any recipient may not open is left out) and rides the share's page and, under `email.content: comment`, its email as an attachment. |
 | `snapshots.width` | `960` | Pixels wide (480 to 2400). |
 | `snapshots.max-height` | `1800` | Most pixels tall (200 to 8000); panels that do not fit are replaced by one line saying how many were left out. |
 | `snapshots.max-panels`, `snapshots.max-rows` | `8`, `12` | Most panels drawn, and most rows of a table, list or timeline. |
@@ -2727,31 +2550,13 @@ Packs declare their connectors in `pack.yaml` with placeholders, so you switch t
 | `DRISHTI_DELTA_ROOT` | `<data>/delta` | every shipped pack | Root of every pack's Delta Lake connector. |
 | `DRISHTI_LAKE_ENABLED` | `true` | every shipped pack | Switch every pack's data connector off (the demo samples still answer). Leave it `true` with the `postgres`, `aerospike` or `duckdb` example files: they change the plugin of the same connectors, and this switch would turn them off too. |
 | `DRISHTI_ALLOW_INSECURE_TLS` | unset | every connector with `tls.*` | Must be `true` for a connector to run with `tls.insecure-trust-all: true` (development only). |
-| `DRISHTI_STREAM_TRADING` | `false` | trading | Turn on the `trading-stream` Kafka connector. |
-| `BROKER_DEFAULT_BOOTSTRAP_SERVERS` | `localhost:9092` | trading, market-risk | Its brokers (and the PV topic's): the default broker by name, `[broker.default] bootstrap-servers=` in the settings file ([Named lakes, databases and brokers](#named-lakes-databases-and-brokers)). |
-| `DRISHTI_TRADING_TOPIC` | `drishti.trading.trades` | trading | Its topic. |
-| `DRISHTI_STREAM_DISK_CACHE` | `true` | trading | Its disk cache on or off. |
-| `DRISHTI_CACHE_ROOT` | `<data>/cache` | trading | Disk cache root (one sub-directory per connector). |
-| `DRISHTI_STREAM_CACHE_GB` | `10` | trading | Disk cache size. |
-| `DRISHTI_CACHE_RESET_AT` | `02:00` | trading | Nightly clearing time (New York). |
-| `DRISHTI_VAR_PV_STREAM` | `false` | market-risk | turn on the `pv-updates` connector (plugin `var-pv-stream`): the pricing systems' PV topic, windowed into intraday batches of the risk lake ([VAR_GUIDE.md section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)). |
-| `DRISHTI_VAR_PV_TOPIC` | `drishti.risk.pv-updates` | market-risk | Its topic: each message's value JSONL text, one or more records of `scenario-pv` or `pnl-vector` (a cancel a cancel line). The window is the server's `drishti.var.intraday.kafka.window`. |
+| `BROKER_DEFAULT_BOOTSTRAP_SERVERS` | `localhost:9092` | a pack's Kafka connector | Its brokers: the default broker by name, `[broker.default] bootstrap-servers=` in the settings file ([Named lakes, databases and brokers](#named-lakes-databases-and-brokers)). |
 | `DRISHTI_FEED_NYFED_SOFR`, `DRISHTI_FEED_ECB_ESTR`, `DRISHTI_FEED_ECB_FX`, `DRISHTI_FEED_US_TREASURY`, `DRISHTI_FEED_FRED` | `false` | market-data | Turn each public feed on. |
 | `FRED_API_KEY`, `DRISHTI_FRED_SERIES` | empty, `DGS10,DFF` | market-data | FRED needs a key. |
 
-Example: the trading pack with its live Kafka stream.
-
-```bash
-DRISHTI_PACKS=trading DRISHTI_STREAM_TRADING=true BROKER_DEFAULT_BOOTSTRAP_SERVERS=kafka:9092 \
-  java -Djava.io.tmpdir=data/tmp/server -jar lib/drishti-server-*-exec.jar
-```
-
-`curl -s localhost:18480/api/v1/sources` should then list `trading-stream`.
-
 ### Stores: another store instead of Delta Lake
 
-The banking data-domain connectors (`reference-store`, `market-store`, `trading-store`, `risk-store`, `credit-store`,
-`collateral-store`) read a database instead of the lake when the connectors folder holds the files for it: one folder of example files
+The data-domain connectors (`reference-store`, `market-store`, and an application's own stores) read a database instead of the lake when the connectors folder holds the files for it: one folder of example files
 per store in `config/connectors.examples/<store>/`, read in place by pointing `DRISHTI_CONNECTORS_DIR` at it (or copied into
 `config/connectors/`). The packs still decide kinds, routes and modes ([../guides/DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#911-where-connectors-are-defined)).
 
@@ -3018,7 +2823,7 @@ compose files in `deploy/` show these variables in use; see [OPERATIONS_GUIDE.md
 | `DRISHTI_PUBLIC_URL`, `DRISHTI_CONSOLE_URL`, `DRISHTI_EMBED_KEY_FILE` | S | `drishti.embed.issuer`, `.audiences`, `.signing-key` |
 | `DRISHTI_OIDC_CLIENT_SECRET`, `DRISHTI_OIDC_REDIRECT_URI` | C | `auth.oidc.*` |
 | `DRISHTI_SEED_ADMIN` and other identity variables | S | see [ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md) |
-| `DRISHTI_DELTA_ROOT`, `DRISHTI_LAKE_ENABLED`, `DRISHTI_STREAM_*`, `DRISHTI_TRADING_TOPIC`, `DRISHTI_VAR_PV_*`, `DRISHTI_CACHE_*`, `DRISHTI_FEED_*`, `FRED_API_KEY`, `DRISHTI_FRED_SERIES` | S (packs) | [pack connectors](#environment-variables-used-by-the-packs-and-profiles) |
+| `DRISHTI_DELTA_ROOT`, `DRISHTI_LAKE_ENABLED`, `DRISHTI_FEED_*`, `FRED_API_KEY`, `DRISHTI_FRED_SERIES` | S (packs) | [pack connectors](#environment-variables-used-by-the-packs-and-profiles) |
 | `DRISHTI_PG_*`, `DRISHTI_AEROSPIKE_*`, `DRISHTI_DUCKDB_*`, `DRISHTI_FILES_ROOT`, `DRISHTI_ICEBERG_*`, `DRISHTI_MONGODB_*`, `DRISHTI_REDIS_*` | S | [stores](#stores-another-store-instead-of-delta-lake) |
 | `DRISHTI_CONSOLE_HOST`, `DRISHTI_CONSOLE_PORT`, `DRISHTI_SERVER`, `DRISHTI_USER` | C | `server.*`, `backend.url`, `ui.user` |
 | `DRISHTI_AUTH_ENABLED`, `DRISHTI_SESSION_SECRET`, `DRISHTI_SECURE_COOKIE` | C | `auth.*` |
@@ -3028,21 +2833,21 @@ compose files in `deploy/` show these variables in use; see [OPERATIONS_GUIDE.md
 
 ## Every setting
 
-Every key of every kind: 2,329 settings in 21 areas, and 414 environment variables. Each row has the same shape: the key, its type, its default (*none*: no default, the setting is off or unset until given; *empty*: an empty value), the environment variable that sets it, what it applies to, its meaning, whether a change needs a restart or is picked up live, and the release that added it (blank: before 2.6). Generated by `tools/settings_catalogue.py` from the files themselves, each meaning the file's own comment; `--check` fails the drill when a key has no meaning or the page is out of date. The console shows this page searchable at Help → Configuration (`/help/configuration`), with the values in effect for an administrator.
+Every key of every kind: 1,970 settings in 19 areas, and 337 environment variables. Each row has the same shape: the key, its type, its default (*none*: no default, the setting is off or unset until given; *empty*: an empty value), the environment variable that sets it, what it applies to, its meaning, whether a change needs a restart or is picked up live, and the release that added it (blank: before 2.6). Generated by `tools/settings_catalogue.py` from the files themselves, each meaning the file's own comment; `--check` fails the drill when a key has no meaning or the page is out of date. The console shows this page searchable at Help → Configuration (`/help/configuration`), with the values in effect for an administrator.
 
-Every setting has a **tier** (the last column; Admin → Configuration shows them by tier): **everyday** 18, **admin** 1,884, **expert** 427. *Everyday* is what a business lead changes (the lenses, the VaR and exposure confidences, the scenario window, the feature switches); *admin* is what an operator sets; *expert* is performance and internals. The tiers are kept in `tools/settings_schemas.yaml` (`tiers`), one place.
+Every setting has a **tier** (the last column; Admin → Configuration shows them by tier): **everyday** 11, **admin** 1,573, **expert** 386. *Everyday* is what a business lead changes (the lenses, the VaR and exposure confidences, the scenario window, the feature switches); *admin* is what an operator sets; *expert* is performance and internals. The tiers are kept in `tools/settings_schemas.yaml` (`tiers`), one place.
 
 | Area | Settings |
 |---|---|
-| [The server: `application.yaml`](#the-server-applicationyaml) | 625 |
-| [Compute engines: `config/engines/*.yaml`](#compute-engines-configenginesyaml) | 422 |
+| [The server: `application.yaml`](#the-server-applicationyaml) | 623 |
+| [Compute engines: `config/engines/*.yaml`](#compute-engines-configenginesyaml) | 131 |
 | [Modules: `config/modules/*.yaml`](#modules-configmodulesyaml) | 5 |
-| [The console: `application.yaml`](#the-console-applicationyaml) | 145 |
+| [The console: `application.yaml`](#the-console-applicationyaml) | 146 |
 | [The console's other files](#the-consoles-other-files) | 111 |
 | [Connectors: every plugin's settings](#connectors-every-plugins-settings) | 533 |
 | [Packs: `pack.yaml`](#packs-packyaml) | 137 |
-| [Lenses: `config/lenses/`](#lenses-configlenses) | 49 |
-| [Profiles: `config/profiles/*.ini`](#profiles-configprofilesini) | 25 |
+| [Lenses: `config/lenses/`](#lenses-configlenses) | 35 |
+| [Profiles: `config/profiles/*.ini`](#profiles-configprofilesini) | 24 |
 | [The content store: `config/store/store.yaml`](#the-content-store-configstorestoreyaml) | 14 |
 | [BI runs: `config/runs/runs.yaml`](#bi-runs-configrunsrunsyaml) | 48 |
 | [Write-back: `config/edit/`](#write-back-configedit) | 18 |
@@ -3050,12 +2855,10 @@ Every setting has a **tier** (the last column; Admin → Configuration shows the
 | [Drishti*net: `config/net/`](#drishtinet-confignet) | 27 |
 | [Platform alert rules: `config/alerts/platform-alerts.yaml`](#platform-alert-rules-configalertsplatform-alertsyaml) | 13 |
 | [Data feeds: `config/feeds/<feed>.yaml`](#data-feeds-configfeedsfeedyaml) | 24 |
-| [Report definitions: `config/reports/banking/`](#report-definitions-configreportsbanking) | 23 |
-| [SIMM parameter files: `drishti.module.banking.simm.parameters-dir`](#simm-parameter-files-drishtimodulebankingsimmparameters-dir) | 29 |
 | [The data inbox's routing rules: `config/dataload.yaml`](#the-data-inboxs-routing-rules-configdataloadyaml) | 2 |
 | [The UI kit: `config/ui-kit/brand.yaml`](#the-ui-kit-configui-kitbrandyaml) | 19 |
 | [AI providers and MCP servers: `config/ai/`, `config/mcp/`](#ai-providers-and-mcp-servers-configai-configmcp) | 38 |
-| [Environment variable index](#environment-variable-index) | 414 |
+| [Environment variable index](#environment-variable-index) | 337 |
 
 Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.governance.*` and `drishti.ui-kit.*`, the console's `views.refresh_min_seconds`) are rows of the server and console tables below; the Sutra grammar itself is [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md).
 
@@ -3114,10 +2917,10 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.profile` | string | empty | `DRISHTI_PROFILE` | server | The profile (docs/admin/PRODUCTION\_STANDARD.md): production (safe defaults; the start is refused while anything unsafe is set), demo (the development administrator and three demo users, never on a shared server), or blank: development, today's open defaults. | restart |  | admin |
-| `drishti.distribution` | string | empty | `DRISHTI_DISTRIBUTION` | server | The distribution (docs/architecture/KERNEL\_AND\_MODULES.md): risk, finance, genomics or all, or the path of a site's own file; it names config/distributions/drishti.&lt;name&gt;.yaml (brand, theme, modules, lenses, Home, Help) and is the one way to make the product. Blank: Drishti All, exactly as before. Also --distribution=&lt;name&gt; on the command line (drishti.py start server --distribution &lt;name&gt;). | restart |  | admin |
+| `drishti.profile` | string | empty | `DRISHTI_PROFILE` | server | The profile (docs/admin/PRODUCTION\_STANDARD.md): production (safe defaults; the start is refused while anything unsafe is set), demo (the development administrator and two demo users, never on a shared server), or blank: development, today's open defaults. | restart |  | admin |
+| `drishti.distribution` | string | empty | `DRISHTI_DISTRIBUTION` | server | The distribution (docs/architecture/KERNEL\_AND\_MODULES.md): risk, finance or all, or the path of a site's own file; it names config/distributions/drishti.&lt;name&gt;.yaml (brand, theme, modules, lenses, Home, Help) and is the one way to make the product. Blank: Drishti All, exactly as before. Also --distribution=&lt;name&gt; on the command line (drishti.py start server --distribution &lt;name&gt;). | restart |  | admin |
 | `drishti.distributions-dir` | string | `<config>/distributions` | `DRISHTI_DISTRIBUTIONS_DIR` | server | the distribution files and kernel.yaml (the kernel's packs and words) | restart |  | admin |
-| `drishti.lenses` | string | `default` | `DRISHTI_LENSES` | server | Lenses (LENSES.md): workspaces a person may open ("Open Drishti Risk"), for their own session: each arranges Home and the menus for a role and never hides anything (what exists is the distribution's). default: every lens of the modules that are on (a lens file under config/lenses not marked offered-by-default: false); a list names them (it may hold the word default); DRISHTI\_LENSES= (empty) offers none. A lens named that cannot be offered is left out, with an ERROR in the log and a red line on Admin -&gt; Health; the start goes on. | restart |  | everyday |
+| `drishti.lenses` | string | `default` | `DRISHTI_LENSES` | server | Lenses (LENSES.md): workspaces a person may open ("Open Markets"), for their own session: each arranges Home and the menus for a role and never hides anything (what exists is the distribution's). default: every lens of the modules that are on (a lens file under config/lenses not marked offered-by-default: false); a list names them (it may hold the word default); DRISHTI\_LENSES= (empty) offers none. A lens named that cannot be offered is left out, with an ERROR in the log and a red line on Admin -&gt; Health; the start goes on. | restart |  | everyday |
 | `drishti.python` | string | empty | `DRISHTI_PYTHON` | server | the ONE Python (the console, the tools and the server's Python work: yours, Drishti makes no virtual environment), as an absolute path (tools/drishti.py setup writes the Python it ran with into the settings file; a value naming a missing file is replaced): used by every worker, job and check (feed runs, library checks, engine workers); DRISHTI\_PYTHON beats the setting; blank: the PATH's Python (python3, python on Windows) (the old drishti.feeds.python and compute.python are retired and stop the start) | restart |  | admin |
 | `drishti.python-workers-max` | integer | `64` |  | server | the ONE cap on Python worker processes on this node, over every compute pool, every hosted engine (the python engine, ...) and the pivot functions: each set reserves its workers.max from it when it starts and gives it back when it stops; a set that does not fit whole is cut down to what is left, one with nothing left is off in words (ENG-7001) and the others run on; 0: no cap | restart |  | expert |
 
@@ -3431,11 +3234,11 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.security.clock-skew` | duration | `30s` |  | server | clock difference tolerated when checking a token's expiry | restart |  | admin |
 | `drishti.security.metrics-token` | string | empty | `DRISHTI_METRICS_TOKEN` | server | With security on, /actuator (except /actuator/health) needs an admin token or this one, for Prometheus: scrape\_configs: \[{ job\_name: drishti, metrics\_path: /actuator/prometheus, bearer\_token: &lt;this&gt; }] (secret) | restart |  | admin |
 | `drishti.security.token-read-posts` | list | empty |  | server | A personal API token reads by default: GET and HEAD, plus these POSTs, which carry a query in the body and change nothing (a pivot of a search, a command line). Add a path only if it writes nothing. | restart |  | admin |
-| `drishti.security.token-scopes` | map | `{…}` |  | server | WRITE SCOPES (TOKEN\_SCOPES in docs/guides/API\_REFERENCE.md): a token is made with `read` (the default: all of the above) or with scopes from this list (keys in \[brackets] keep the colon); each opens the METHOD path patterns under `allow` (\* = any method). A scope is only a door: the controller behind it still checks the roles of the token's user at the time of the call, so a token never does more than its user. A write that no scope opens, and nothing in token-never, is refused. Every non-GET endpoint must be declared in token-read-posts, a scope or token-never (TokenScopeGuardTest fails the build otherwise). A module adds its own read-only POSTs and scopes in its jar (META-INF/drishti/token-scopes.yaml: the banking module's risk:write and its read POSTs), offered only while it is on. | restart |  | admin |
+| `drishti.security.token-scopes` | map | `{…}` |  | server | WRITE SCOPES (TOKEN\_SCOPES in docs/guides/API\_REFERENCE.md): a token is made with `read` (the default: all of the above) or with scopes from this list (keys in \[brackets] keep the colon); each opens the METHOD path patterns under `allow` (\* = any method). A scope is only a door: the controller behind it still checks the roles of the token's user at the time of the call, so a token never does more than its user. A write that no scope opens, and nothing in token-never, is refused. Every non-GET endpoint must be declared in token-read-posts, a scope or token-never (TokenScopeGuardTest fails the build otherwise). A module adds its own read-only POSTs and scopes in its jar (META-INF/drishti/token-scopes.yaml: read-posts, scopes and never), offered only while it is on. | restart |  | admin |
 | `drishti.security.token-never` | list | empty |  | server | never for a token, whatever its scopes: tokens, users, sign-in, personal and collaboration state | restart |  | admin |
 | `drishti.security.token-write-max-days` | integer | `90` |  | server | a token with a write scope must expire, within this many days (read tokens: 1-366 or never) | restart |  | admin |
 | `drishti.security.roles` | map | `{…}` |  | server | the built-in roles: kinds ("\*" all), raw (see unmasked JSON), author, approve, admin, calc, layout, edit and bi powers; packs add roles of their own | restart |  | admin |
-| `drishti.security.redact` | list | `[trader, TRADER_ID, TRADER_FIRST_NAME, TRADER_LAST_NAME, counterpartyId, pati...` |  | server | Fields masked (•••) for roles without raw: raw JSON, views, search, Impact, type-ahead, alerts. A name masks that field at any depth, in any case and convention (counterpartyId masks COUNTERPARTY\_ID); an entry with dots masks by the end of the path. An entry that names no field of the loaded packs' samples is logged at start-up (DRS-6011) and listed in Admin -&gt; Health. trader, patientName and lifecycle.timeline.description are the camelCase example packs' (examples/packs); counterpartyId masks the core pack's COUNTERPARTY\_ID as it masked banking-core's counterpartyId before its rename. | restart |  | admin |
+| `drishti.security.redact` | list | `[trader, TRADER_ID, TRADER_FIRST_NAME, TRADER_LAST_NAME, counterpartyId, pati...` |  | server | Fields masked (•••) for roles without raw: raw JSON, views, search, Impact, type-ahead, alerts. A name masks that field at any depth, in any case and convention (counterpartyId masks COUNTERPARTY\_ID); an entry with dots masks by the end of the path. An entry that names no field of the loaded packs' samples is logged at start-up (DRS-6011) and listed in Admin -&gt; Health. trader, patientName and lifecycle.timeline.description are the camelCase example packs' (examples/packs); counterpartyId masks the core pack's COUNTERPARTY\_ID as it masked the old camelCase counterpartyId before its rename. | restart |  | admin |
 | `drishti.security.mask-copies` | boolean | `false` | `DRISHTI_MASK_COPIES` | server | Opt-in: also replace exact copies of a masked field's value found in the OTHER text of the same document (best effort: exact, case-sensitive; text of at least min-length characters, numbers of 4+ digits). Documents over max-nodes are not scanned. | restart |  | admin |
 | `drishti.security.mask-copies-min-length` | integer | `3` |  | server | shortest text value scrubbed as a copy (numbers from four digits) | restart |  | admin |
 | `drishti.security.mask-copies-max-nodes` | integer | `50000` |  | server | a document with more nodes is not scanned for copies (its masked fields are still masked) | restart |  | admin |
@@ -3493,7 +3296,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.genui.enabled` | boolean | `false` | `DRISHTI_GENUI_ENABLED` | server | serve /api/v1/genui/\*: the fragment catalogue (search, get), the tables the caller may use and the check of a Sutra, all as the caller sees them; off = the routes do not exist (404) | restart |  | admin |
 | `drishti.genui.contract-words` | boolean | `true` | `DRISHTI_GENUI_CONTRACT_WORDS` | server | true: describe a table with its title, unit and the contract's words (design D14 a); false: names and types only, for strict sites (D14 b) | restart |  | admin |
 | `drishti.genui.check-attempts` | integer | `3` | `DRISHTI_GENUI_CHECK_ATTEMPTS` | server | failed checks per caller and Sutra name before the check says stop and simplify (RGK-140); an ok check clears the count | restart |  | admin |
-| `drishti.genui.risk-packs` | string | `market-risk,counterparty-risk` | `DRISHTI_GENUI_RISK_PACKS` | server | packs whose tables carry risk figures: a generated Sutra may not add up or average a figure of one that no contract calls additive (D7, RGK-114) | restart |  | admin |
+| `drishti.genui.risk-packs` | string | empty | `DRISHTI_GENUI_RISK_PACKS` | server | packs whose tables carry risk figures (none as shipped; an application names its own): a generated Sutra may not add up or average a figure of one that no contract calls additive (D7, RGK-114) | restart |  | admin |
 | `drishti.genui.board-ttl-hours` | integer | `24` | `DRISHTI_GENUI_BOARD_TTL_HOURS` | server | an ephemeral board lives this long after its last version; a kept board never expires (D10) | restart |  | admin |
 | `drishti.genui.board-cap` | integer | `50` | `DRISHTI_GENUI_BOARD_CAP` | server | live boards a user may hold; the next publish answers 429 until one is deleted (D10) | restart |  | admin |
 | `drishti.genui.board-versions` | integer | `10` | `DRISHTI_GENUI_BOARD_VERSIONS` | server | versions kept per board; older ones are removed when a new one is stored | restart |  | admin |
@@ -3870,11 +3673,8 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.homes.roles.platform-admin` | list | `[administrator]` |  | server | the platform administrator's Home | restart |  | admin |
 | `drishti.homes.roles.quant` | list | `[quant]` |  | server | the quant's Home | restart |  | admin |
 | `drishti.homes.roles.analyst` | list | `[quant]` |  | server | an analyst opens the quant's Home | restart |  | admin |
-| `drishti.homes.roles.risk-trading` | list | `[risk-manager, trader]` |  | server | the demo user drishti-dev-risk (demo profile): the risk manager's Home first, the trader's second | restart |  | admin |
+| `drishti.homes.roles.data-analyst` | list | `[market-data, economist]` |  | server | the demo user drishti-dev-analyst (demo profile): the market-data Home first, the economist's second | restart |  | admin |
 | `drishti.homes.roles.economist` | list | `[economist]` |  | server | the economist's Home | restart |  | admin |
-| `drishti.homes.roles.genomicist` | list | `[genomicist]` |  | server | the genomicist's Home (the genomics module) | restart |  | admin |
-| `drishti.homes.roles.geneticist` | list | `[genomicist]` |  | server | a geneticist opens the genomicist's Home | restart |  | admin |
-| `drishti.homes.roles.genomics-reader` | list | `[genomicist]` |  | server | the demo user drishti-dev-genomics (demo profile): the genomicist's Home | restart |  | admin |
 | `drishti.homes.roles.market-data-reader` | list | `[market-data]` |  | server | the demo user drishti-dev-market (demo profile): the market-data Home (Calm layout, the market cards) | restart |  | admin |
 
 #### `drishti.trading`
@@ -3944,7 +3744,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.identity.seed-admin` | boolean | `true` | `DRISHTI_SEED_ADMIN` | server | On first start with no users, create a development admin. Change its password at once; the console warns until you do. Turn off (DRISHTI\_SEED\_ADMIN=false) for production. | restart |  | admin |
 | `drishti.identity.seed-username` | string | `drishti-dev-admin` | `DRISHTI_SEED_USERNAME` | server | With DRISHTI\_SEED\_USERNAME / DRISHTI\_SEED\_PASSWORD set (deploy/docker/compose.yaml requires both) it is the first administrator you chose, not the development admin. | restart |  | admin |
 | `drishti.identity.seed-password` | string | `drishti-dev-admin123` | `DRISHTI_SEED_PASSWORD` | server | the first administrator's password; only this built-in default shows the default password warning (secret) | restart |  | admin |
-| `drishti.identity.seed-demo-users` | string | empty | `DRISHTI_SEED_DEMO_USERS` | server | Under the demo profile three demo users (drishti-dev-risk, drishti-dev-genomics, drishti-dev-market) are created beside the development admin, with the same empty-store rule and the same default-password warning. true: also outside the demo profile; false: not even there. Never in production. | restart |  | admin |
+| `drishti.identity.seed-demo-users` | string | empty | `DRISHTI_SEED_DEMO_USERS` | server | Under the demo profile two demo users (drishti-dev-analyst, drishti-dev-market) are created beside the development admin, with the same empty-store rule and the same default-password warning. true: also outside the demo profile; false: not even there. Never in production. | restart |  | admin |
 | `drishti.identity.seed-roles` | list | `[admin]` |  | server | the first administrator's roles | restart |  | admin |
 | `drishti.identity.seed-display-name` | string | `Drishti dev admin` |  | server | the name shown for the first administrator | restart |  | admin |
 
@@ -4081,7 +3881,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.packs.dir` | string | `<config>/packs` | `DRISHTI_PACKS_DIR` | server | Domain packs (modules/&lt;module&gt;/packs/&lt;name&gt;/pack.yaml): Sutras, mnemonics, links, badges, roles, vocabulary, samples. Site settings below always override what a pack contributes. | restart |  | admin |
-| `drishti.packs.extra-dirs` | string | empty | `DRISHTI_PACKS_EXTRA_DIRS` | server | Further pack folders, comma-separated, looked in after dir: examples/packs holds the retired example packs (finance, genomics, logistics, retail-banking, climate-risk, operational-risk, liquidity-risk); name one in enabled to load it. | restart |  | admin |
+| `drishti.packs.extra-dirs` | string | empty | `DRISHTI_PACKS_EXTRA_DIRS` | server | Further pack folders, comma-separated, looked in after dir: examples/packs holds the retired example packs (finance, logistics and the others there); name one in enabled to load it. | restart |  | admin |
 | `drishti.packs.overlay` | string | `<data>/packs/added.yaml` | `DRISHTI_PACKS_OVERLAY` | server | Packs loaded from Admin → Packs are listed here (drishti.packs.added) and read at every start; see spring.config.import. | restart |  | admin |
 | `drishti.packs.installed-dir` | string | `<data>/packs/installed` | `DRISHTI_PACKS_INSTALLED` | server | Packs installed from a signed registry (Admin → Packs → From the registry); looked in before dir, so they win. | restart |  | admin |
 | `drishti.packs.enabled` | string | `default` | `DRISHTI_PACKS` | server | default: the distribution's packs (drishti.distribution), else the kernel's and every module's (every shipped pack is on by default); a list may hold the word default | restart |  | admin |
@@ -4171,359 +3971,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 
 ### Compute engines: `config/engines/*.yaml`
 
-One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR, FVA, the two cubes, the in-memory lake, the data inbox), `config/engines/<engine>.yaml` (`DRISHTI_ENGINES_DIR`), imported by `application.yaml` after the jar's own copy of the same file: its switch (`drishti.engines.<engine>.enabled`) and every setting of that engine, under its own prefix (`drishti.var.*`), except the few the banking module owns (`drishti.module.banking.*`: the manifest's `settings:`; their old `drishti.var.*` names are retired and a site that sets one anywhere (this file included, the command line, a system property, `application.local.yaml`, or an environment variable Spring binds to the old name and no file names as a placeholder) stops the start, naming the new key). `application.local.yaml`, the environment and the command line still win over a file. Admin → Engines and `drishti.py server engines` write only the switch and `changed`; every other key is edited in the file ([ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md#21-compute-engines-on-or-off), [ARCHITECTURE.md](../architecture/ARCHITECTURE.md#27-compute-engines)). The old switch names are listed last: a site that sets one stops the server at start, which names the new key.
-
-#### `drishti.module`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.module.banking.var.confidence` | number | `0.99` | `DRISHTI_VAR_CONFIDENCE` | server (each node its own) | VaR's confidence: 0.99 or 0.95 (refused at start outside (0.5, 1)) | restart |  | everyday |
-| `drishti.module.banking.var.es-confidence` | number | `0.975` | `DRISHTI_VAR_ES_CONFIDENCE` | server (each node its own) | expected shortfall's | restart |  | everyday |
-| `drishti.module.banking.var.ten-day-method` | string | `sqrt10` | `DRISHTI_VAR_TEN_DAY_METHOD` | server (each node its own) | 10-day VaR when the method is not named: sqrt10 (1-day x sqrt 10) or sum (10 consecutive days) | restart |  | admin |
-| `drishti.module.banking.var.window` | integer | `250` | `DRISHTI_VAR_SCENARIO_WINDOW` | server (each node its own) | the newest N scenarios of each date's set (250: one year, the Basel minimum; at least 20), or all (the whole set, 509 in the demo) | restart |  | everyday |
-| `drishti.module.banking.var.reporting-currency` | string | `USD` | `DRISHTI_VAR_REPORTING_CURRENCY` | server (each node its own) | the reporting currency a request that names none is answered in (owner 2026-11-27): the book is converted to it first, then every figure computed; USD as shipped, set per installation (CAD ...) | restart |  | admin |
-| `drishti.module.banking.var.route` | string | `engine` | `DRISHTI_VAR_ROUTE` | server (each node its own) | R2 (docs/plans/R2\_CUT\_PLAN.md): engine as shipped since i9a (Drishti Risk's market-risk engine in lib/engines, asked through the host; every VaR route answers the shape it answered in-tree), or in-tree (the rollback: the module's own code, DRISHTI\_VAR\_ROUTE=in-tree); a request may name its own (path=; the setting is not called path: a key ending in .path is a folder) | restart |  | admin |
-| `drishti.module.banking.var.consumers.route` | string | `engine` | `DRISHTI_VAR_CONSUMERS_ROUTE` | server (each node its own) | R2: engine as shipped since i9a (what reads VaR figures inside Drishti: the role Homes and the regulatory report runs, asked of the market-risk engine through the host by output name; shapes the engine does not hold, such as the demo's synthetic history, answer in-tree), or in-tree (the rollback, DRISHTI\_VAR\_CONSUMERS\_ROUTE=in-tree); no per-request path | restart |  | admin |
-| `drishti.module.banking.var.rank-rule` | string | `kth-worst` |  | server (each node its own) | kth-worst (k = ceil(N (1 - a)): the 6th worst of 509) or interpolated | restart |  | admin |
-| `drishti.module.banking.var.threads` | integer | `0` | `DRISHTI_VAR_THREADS` | server (each node its own) | cores the vector sums use (0: every core) | restart |  | expert |
-| `drishti.module.banking.var.hot-dates` | integer | `10` | `DRISHTI_VAR_HOT_DATES` | server (each node its own) | business dates kept open: the least recently used leaves first; the date just used, the newest business date and the dates pinned in memory always stay | restart |  | admin |
-| `drishti.module.banking.var.root-name` | string | empty | `DRISHTI_VAR_ROOT_NAME` | server (each node its own) | the top of the VaR tree (every hierarchy's root node); blank keeps the hierarchy's root.name (else its title) | restart |  | admin |
-| `drishti.module.banking.var.hierarchy.empty-label` | string | `(Blank)` | `DRISHTI_VAR_HIERARCHY_EMPTY_LABEL` | server (each node its own) | the node a row with an empty (or unpromoted) level value sits under; a hierarchy's empty-label wins | restart |  | admin |
-| `drishti.module.banking.var.system-baskets.seed` | boolean | `true` | `DRISHTI_VAR_SYSTEM_BASKETS_SEED`, `DRISHTI_DEMO_ENABLED` | server (each node its own) | import a loaded pack's seed (market-risk: seeds/system-baskets.yaml) once into an empty system scope at start | restart |  | admin |
-| `drishti.module.banking.exposure.limit-confidence` | number | `0.95` |  | server (each node its own) | the PFE credit limits are set on; the default q of an answer | restart |  | everyday |
-| `drishti.module.banking.exposure.rank-rule` | string | `kth` |  | server (each node its own) | kth (the ceil(P q)-th smallest exposure) or interpolated | restart |  | admin |
-| `drishti.module.banking.exposure.route` | string | `engine` | `DRISHTI_EXPOSURE_ROUTE` | server (each node its own) | R2 (docs/plans/R2\_CUT\_PLAN.md): engine as shipped since i9a (the exposure routes asked of Drishti Risk's ccr engine through the host), or in-tree (the rollback, DRISHTI\_EXPOSURE\_ROUTE=in-tree); on the engine path a role's access levels (drishti.ccr.exposure.access) are its row rules on exposure-path: figures from the rows the viewer may see (i9a D2); a request may name its own (path=; the setting is not called path: a key ending in .path is a folder) | restart |  | admin |
-| `drishti.module.banking.sensitivities.cache-minutes` | integer | `10` |  | server (each node its own) | how long a date's sensitivities stay in memory after they are read | restart |  | expert |
-| `drishti.module.banking.frtb.parameters-dir` | string | `<module:banking>/packs/market-risk/capital` | `DRISHTI_FRTB_PARAMETERS` | server (each node its own) | frtb-sa-sbm.yaml and frtb-sa-drc-rrao.yaml (else the market-risk pack's capital/) | restart |  | admin |
-| `drishti.module.banking.simm.parameters-dir` | string | `<config>/simm` | `DRISHTI_SIMM_PARAMETERS` | server (each node its own) | the bank's licensed parameter files, one YAML a SIMM version (none ships: ISDA's numbers are licensed) | restart |  | admin |
-| `drishti.module.banking.simm.default-version` | string | `""` |  | server (each node its own) | the version for a CSA naming none and for analytic scopes; blank: the installed one with the latest effective date | restart |  | admin |
-| `drishti.module.banking.simm.route` | string | `engine` | `DRISHTI_SIMM_ROUTE` | server (each node its own) | R2 (docs/plans/R2\_CUT\_PLAN.md): engine as shipped since i9a (GET /api/v1/risk/simm asked of Drishti Risk's ccr engine through the host, the inputs as lake tables), or in-tree (the rollback, DRISHTI\_SIMM\_ROUTE=in-tree); a request may name its own (path=) | restart |  | admin |
-| `drishti.module.banking.mr-cube.sbm-max-cells` | integer | `60` |  | server (each node its own) | the most cells whose FRTB-SA SBM one view computes (a run of the FRTB-SA engine per cell scope) | restart |  | admin |
-
-#### `drishti.engines.var`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.engines.var.enabled` | boolean | `true` | `DRISHTI_VAR_ENABLED` | server (each node its own) | run the VaR engine on this node: /api/v1/var, VAR, SMAT, PLAY VAR, regulatory VaR (live) | live |  | admin |
-
-#### `drishti.risk`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.risk.limit-near` | number | `0.8` |  | server (each node its own) | one rule for every limit the banking module holds a figure to (VaR limits, the pre-deal check's credit limit and buckets, sensitivity limits): near from this share, a breach over 100% | restart |  | admin |
-
-#### `drishti.var`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.confidences` | list | `[0.95, 0.975, 0.99, 0.995]` |  | server (each node its own) | the VaR confidences offered on the VaR page, in commands and the API (the default is always offered) | restart |  | everyday |
-| `drishti.var.es-confidences` | list | `[0.95, 0.975, 0.99]` |  | server (each node its own) | the ES confidences offered the same way (es-confidence is always offered) | restart |  | everyday |
-| `drishti.var.component-window` | integer | `5` |  | server (each node its own) | component VaR averages the scenarios ranked k-2 .. k+2, scaled to add up to the VaR | restart |  | admin |
-| `drishti.var.memory-budget-mb` | integer | `0` | `DRISHTI_VAR_MEMORY_MB` | server (each node its own) | heap tier only: most memory one date's vectors take (0: a quarter of the heap); over it: 503 DRS-5204. The mapped tier is bounded by the disk (hard) and the page cache (advisory) | restart |  | expert |
-| `drishti.var.refusal-ttl-seconds` | integer | `300` |  | server (each node its own) | a date refused for room (capacity, disk) is remembered this long: asked again, 503 at once with Retry-After, no lake read; forgotten sooner when room is freed (0: not remembered) | restart |  | admin |
-| `drishti.var.open-heap-mb` | integer | `0` | `DRISHTI_VAR_OPEN_HEAP_MB` | server (each node its own) | the byte safety net over every open book's heap (0: automatic, 0.4 x heap - 512 MB - load-threads x 1.6 GB, at least a tenth of the heap); over it the least recently used dates' currency, then stress books, then whole dates leave | restart |  | expert |
-| `drishti.var.fiscal-year-end` | string | empty | `DRISHTI_FISCAL_YEAR_END` | server (each node its own) | the bank's fiscal year-end, MM-DD (for example 10-31); blank: none (the fiscal-year-end pin is off) | restart |  | admin |
-| `drishti.var.view-cache-mb` | integer | `64` |  | server (each node its own) | most memory the viewers' views (bitsets per date, version, currency, role set) take; idle 1 h, released with the date | restart |  | expert |
-| `drishti.var.load-threads` | integer | `2` |  | server (each node its own) | threads that load dates (and shard books, currencies) from the lake: their own pool, never the common pool | restart |  | expert |
-| `drishti.var.version-check` | duration | `30s` | `DRISHTI_VAR_VERSION_CHECK` | server (each node its own) | an open date compares its lake version this often on a request; moved: reloaded in the background (0: off) | restart |  | admin |
-| `drishti.var.history-days` | integer | `250` |  | server (each node its own) | history and backtest window | restart |  | admin |
-| `drishti.var.component-scale-to-var` | boolean | `true` |  | server (each node its own) | components scaled to add up to the VaR exactly (false: to the smoothed VaR) | restart |  | admin |
-| `drishti.var.parallel-rows` | integer | `4096` |  | server (each node its own) | the fewest rows a sum splits across threads | restart |  | expert |
-| `drishti.var.rows-per-chunk` | integer | `65536` |  | server (each node its own) | rows per chunk of the in-memory vector store | restart |  | expert |
-| `drishti.var.histogram-bins` | integer | `42` |  | server (each node its own) | bins of the P&amp;L distribution sent to the screen | restart |  | admin |
-| `drishti.var.max-parts` | integer | `5000` |  | server (each node its own) | most rows a contribution table lists (more: the largest by gross size, and said); totals are over all | restart |  | admin |
-| `drishti.var.path-page` | integer | `60` |  | server (each node its own) | rows of the ranked P&amp;L path per page | restart |  | admin |
-| `drishti.var.currencies` | string | `USD,EUR,CAD,JPY,GBP` | `DRISHTI_VAR_CURRENCIES` | server (each node its own) | reporting currencies built ahead after the USD book (background, own hot files; USD always); others on first ask | restart |  | admin |
-| `drishti.var.currency-retention-dates` | integer | `5` | `DRISHTI_VAR_CURRENCY_RETENTION_DATES` | server (each node its own) | newest business dates whose listed currencies are built ahead and kept on disk | restart |  | admin |
-| `drishti.var.preload-previous-date` | boolean | `true` | `DRISHTI_VAR_PRELOAD_PREVIOUS_DATE` | server (each node its own) | at start, open the business date before the newest too (after the newest), so the first Why it moved after a restart compares two open dates; the busy protection may refuse it (then it opens on the first ask) | restart |  | admin |
-| `drishti.var.access` | map | `{}` |  | server (each node its own) | per role, per node: positions \| aggregate (drishti.var.access.&lt;role&gt;\[MGMT~DESK-RATES]=aggregate) | restart |  | admin |
-
-#### `drishti.var.stress`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.stress.enabled` | boolean | `true` | `DRISHTI_VAR_STRESS_ENABLED` | server (each node its own) | offer Normal / Stressed (off: a stressed request is refused; the stress set's rows are still kept apart) | restart |  | admin |
-| `drishti.var.stress.id-prefix` | string | `HS-STRESS-` |  | server (each node its own) | a scenario set is the stress set when its SET\_TYPE is STRESS, or (no SET\_TYPE) its id starts with this | restart |  | admin |
-| `drishti.var.stress.average-weeks` | integer | `12` |  | server (each node its own) | the stressed VaR average over the official records: this many weeks to the date | restart |  | admin |
-
-#### `drishti.var.stress-window`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.stress-window.enabled` | boolean | `true` | `DRISHTI_VAR_STRESS_WINDOW_ENABLED` | server (each node its own) | the tool and its API (off: refused in words) | restart |  | admin |
-| `drishti.var.stress-window.kind` | string | `pnl-history` |  | server (each node its own) | the kind of the long-history P&amp;L rows (one per hierarchy node and date) | restart |  | admin |
-| `drishti.var.stress-window.length` | integer | `250` |  | server (each node its own) | the days of a window (about 12 months); a request may ask for another (at least 20) | restart |  | admin |
-| `drishti.var.stress-window.top` | integer | `5` |  | server (each node its own) | the candidate windows listed, none overlapping another | restart |  | admin |
-| `drishti.var.stress-window.alert-threshold` | number | `0.05` |  | server (each node its own) | alert when the worst window's stressed VaR exceeds the current window's by more than this (5%) | restart |  | admin |
-
-#### `drishti.var.pinned`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.pinned.month-end` | map | `{ back: 0, keep: disk }` |  | server (each node its own) | each month's last business day (for example back: 13) | restart |  | expert |
-| `drishti.var.pinned.quarter-end` | map | `{ back: 0, keep: disk }` |  | server (each node its own) | March, June, September, December (for example back: 8) | restart |  | expert |
-| `drishti.var.pinned.year-end` | map | `{ back: 0, keep: disk }` |  | server (each node its own) | December (for example back: 7) | restart |  | expert |
-| `drishti.var.pinned.fiscal-year-end` | map | `{ back: 0, keep: disk }` |  | server (each node its own) | the fiscal year's last business day (needs fiscal-year-end) | restart |  | expert |
-| `drishti.var.pinned.stress-window` | map | `{ back: 0, keep: disk }` |  | server (each node its own) | 1: the first and last dates of the stress window in use (known once stressed VaR is asked) | restart |  | expert |
-| `drishti.var.pinned.dates` | list | `[]` |  | server (each node its own) | any dates the bank names (yyyy-MM-dd: a crisis day, an audit date) | restart |  | expert |
-| `drishti.var.pinned.dates-keep` | string | `disk` |  | server (each node its own) | how the named dates are kept: disk or memory | restart |  | expert |
-
-#### `drishti.var.read`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.read.threads` | integer | `0` | `DRISHTI_VAR_READ_THREADS` | server (each node its own) | files (or runs of row groups) decoded at once for one load, delivered in file order (0: half the cores, at most 8; 1: on the load's own thread) | restart |  | expert |
-| `drishti.var.read.buffer-mb` | integer | `64` |  | server (each node its own) | most decoded rows waiting for one load, in MB (never above a thirty-second of the heap) | restart |  | expert |
-
-#### `drishti.var.smat`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.smat.max-days` | integer | `60` | `DRISHTI_VAR_SMAT_MAX_DAYS` | server (each node its own) | the most business dates a scenario matrix (SMAT &lt;id&gt; N, GET /api/v1/var/matrix) reads | restart |  | admin |
-
-#### `drishti.var.playground`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.playground.enabled` | boolean | `true` | `DRISHTI_VAR_PLAYGROUND_ENABLED` | server (each node its own) | the screen, the command and the export | restart |  | admin |
-| `drishti.var.playground.max-positions` | integer | `500` |  | server (each node its own) | positions the screen shows as their own columns (the largest by \|component VaR\|; the rest in Rest of scope); at most 500, above is refused at start | restart |  | admin |
-| `drishti.var.playground.incremental-positions` | integer | `50` |  | server (each node its own) | positions that get incremental VaR (the largest by \|component VaR\|): each needs its own re-ranked column | restart |  | admin |
-| `drishti.var.playground.max-ids` | integer | `50` |  | server (each node its own) | ids PLAY VAR &lt;id&gt; &lt;id&gt; ... takes (give a scope for more) | restart |  | admin |
-| `drishti.var.playground.template` | string | `""` |  | server (each node its own) | a bank's own workbook template: a folder with the built-in one's files and style names (blank: the built-in one) | restart |  | admin |
-| `drishti.var.playground.export-choices` | list | `[100, 500, 1000, 10000, 0]` |  | server (each node its own) | the export's drop-down: positions as their own columns (0: All); the rest in Rest of scope | restart |  | admin |
-| `drishti.var.playground.export-default` | integer | `500` |  | server (each node its own) | the choice selected first | restart |  | admin |
-| `drishti.var.playground.export-max-cells` | integer | `20000000` | `DRISHTI_VAR_PLAYGROUND_EXPORT_MAX_CELLS` | server (each node its own) | the most cells one export may hold (about 19,000 positions at 509 scenarios, some 160 MB of server memory while it is written); larger is refused in words | restart |  | admin |
-
-#### `drishti.var.explain`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.explain.enabled` | boolean | `true` | `DRISHTI_VAR_EXPLAIN_ENABLED` | server (each node its own) | the tab, the command, the API and the workbook | restart |  | admin |
-| `drishti.var.explain.order` | list | `[restatement, hierarchy, trades-out, window, market, trades-in]` |  | server (each node its own) | the causes in sequence, each a full VaR state; restatement and trades-out before market, trades-in after, window next to market | restart |  | admin |
-| `drishti.var.explain.window-lines` | string | `two` |  | server (each node its own) | two (oldest scenario dropped, newest added) or one (one window-roll line) | restart |  | admin |
-| `drishti.var.explain.split-amendments` | boolean | `true` |  | server (each node its own) | amended trades as their own steps when the feed marks them (TRADE\_ACTION or TRADE\_STATUS AMEND/AMENDED) | restart |  | admin |
-| `drishti.var.explain.top` | integer | `10` |  | server (each node its own) | contributors listed per step before "the others and the interaction" | restart |  | admin |
-| `drishti.var.explain.drivers-max` | integer | `2000` |  | server (each node its own) | most trades of one step whose incremental VaR is computed (the rest are in "the others") | restart |  | admin |
-| `drishti.var.explain.cache-minutes` | integer | `10` |  | server (each node its own) | answers kept this long, never stored | restart |  | expert |
-| `drishti.var.explain.cache-mb` | integer | `32` |  | server (each node its own) | most memory the kept answers take (weighed in bytes) | restart |  | expert |
-| `drishti.var.explain.matrix-max` | integer | `60` |  | server (each node its own) | most child nodes the Matrix view explains | restart |  | admin |
-
-#### `drishti.var.parametric`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.parametric.enabled` | boolean | `true` | `DRISHTI_VAR_PARAMETRIC_ENABLED` | server (each node its own) | the parametric block on the VaR answers, the PVAR alias, the playground's Parametric tab and pvar(); off: none of them (asked: refused in words) | restart |  | admin |
-| `drishti.var.parametric.weighting` | string | `equal` |  | server (each node its own) | equal (1/N, sigma with N - 1) or ewma (RiskMetrics, lambda below) | restart |  | admin |
-| `drishti.var.parametric.lambda` | number | `0.94` |  | server (each node its own) | EWMA's decay, in (0.5, 1); read only with ewma | restart |  | admin |
-| `drishti.var.parametric.horizon-rule` | string | `lens` |  | server (each node its own) | lens (the lens's own vector: sqrt10 scales mu and sigma by root 10, sum reads the 10-day windows) or square-root-of-time (mu x h, sigma x root h from the 1-day vector) | restart |  | admin |
-| `drishti.var.parametric.curve-points` | integer | `121` |  | server (each node its own) | points of the normal curve the P&amp;L path answer carries (21 to 1001) | restart |  | admin |
-| `drishti.var.parametric.matrix-max-parts` | integer | `60` |  | server (each node its own) | most parts of a correlation matrix (the largest by component VaR beyond, said truncated) | restart |  | admin |
-| `drishti.var.parametric.show-curve` | boolean | `true` |  | server (each node its own) | the Normal curve toggle starts on (each person's choice is then remembered) | restart |  | admin |
-
-#### `drishti.var.intraday`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.intraday.kafka.window` | duration | `5m` | `DRISHTI_VAR_INTRADAY_KAFKA_WINDOW` | server (each node its own) | everything received in a window: one intraday batch in the lake, applied | restart |  | expert |
-| `drishti.var.intraday.kafka.max-trades` | integer | `500` | `DRISHTI_VAR_INTRADAY_KAFKA_MAX_TRADES` | server (each node its own) | a window applied earlier once this many trades wait | restart |  | expert |
-
-#### `drishti.var.sharding`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.sharding.release-after-seconds` | integer | `900` |  | server (each node its own) | a shard book of a date nobody has open (outside the newest hot-dates), unread this long, is released | restart |  | expert |
-
-#### `drishti.var.tier`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.tier.mode` | string | `mapped` | `DRISHTI_VAR_TIER` | server (each node its own) | mapped: each date a float32 hot file, memory-mapped (heap: aggregates, columns, links); heap: float64 rows on the heap | restart |  | admin |
-| `drishti.var.tier.dir` | string | `<data>/var/hot` | `DRISHTI_VAR_HOT_DIR` | server (each node its own) | one folder per business date; never under the repository | restart |  | admin |
-| `drishti.var.tier.disk-dates` | integer | `60` |  | server (each node its own) | hot files kept on disk (least recently used beyond are deleted); a date not open maps its file again, no lake read | restart |  | admin |
-| `drishti.var.tier.max-disk-gb` | integer | `0` | `DRISHTI_VAR_MAX_DISK_GB` | server (each node its own) | most disk all hot files take (dates, currencies, shard books); 0: half the disk; least recently used beyond go | restart |  | admin |
-| `drishti.var.tier.keep-on-shutdown` | boolean | `false` | `DRISHTI_VAR_KEEP_HOT_FILES` | server (each node its own) | false: deleted at shutdown (and any left over at start); the server images set true (PO-10) | restart |  | admin |
-| `drishti.var.tier.close-grace-seconds` | integer | `60` |  | server (each node its own) | an evicted date stays mapped this long for the requests still reading it | restart |  | admin |
-
-#### `drishti.var.kinds`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.kinds.vector` | string | `pnl-vector` |  | server (each node its own) | the kind of the stored P&amp;L vectors | restart |  | admin |
-| `drishti.var.kinds.position` | string | `position` |  | server (each node its own) | the kind the engine's derived positions are served as (the var-positions connector) | restart |  | admin |
-| `drishti.var.kinds.scenario-set` | string | `scenario-set` |  | server (each node its own) | the kind of the scenario sets (the dates of the historical scenarios) | restart |  | admin |
-| `drishti.var.kinds.system-basket` | string | `system-basket` |  | server (each node its own) | the kind the system baskets are served as (the var-system-baskets connector, PORT &lt;id&gt;); they are kept in the basket store | restart |  | admin |
-| `drishti.var.kinds.scenario-pv` | string | `scenario-pv` |  | server (each node its own) | trades sent as scenario PVs in their own currency, converted to USD P&amp;L at load (beside or instead of vectors) | restart |  | admin |
-| `drishti.var.kinds.fx-scenario` | string | `fx-scenario` |  | server (each node its own) | each currency's rate under each scenario, when the batch supplies it (USD per unit) | restart |  | admin |
-| `drishti.var.kinds.fx-spot` | string | `fx-spot` |  | server (each node its own) | the FX history scenario rates are derived from when not supplied (the market-data pack's) | restart |  | admin |
-| `drishti.var.kinds.limit` | string | `var-limit` |  | server (each node its own) | the nodes' VaR limits by hierarchy and node id (USD), for a hierarchy whose limits: names it | restart |  | admin |
-| `drishti.var.kinds.valuation` | string | `trade-valuation` |  | server (each node its own) | the trade valuations a VaR by a trade column the vectors do not carry joins by trade id (by=attribute:TRADER\_ID) | restart |  | admin |
-
-#### `drishti.var.positions`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.positions.live-statuses` | list | `[NEW, VALIDATED, AMENDED]` |  | server (each node its own) | trade statuses that count on their date (a row with no status counts) | restart |  | admin |
-| `drishti.var.positions.rules` | list | `[]` |  | server (each node its own) | first match wins: {name, groups: \[PRODUCT\_GROUP...], types: \[PRODUCT\_TYPE...], key: \[SECURITY\_ID, ISIN...]}; none: one position per trade | restart |  | admin |
-
-#### `drishti.var.official`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.var.official.enabled` | boolean | `true` | `DRISHTI_VAR_OFFICIAL` | server (each node its own) | capture every node of every hierarchy when a date's inputs are complete (after the data-load signal) | restart |  | admin |
-| `drishti.var.official.publish` | boolean | `true` |  | server (each node its own) | also append them to &lt;root&gt;/risk-results/var-official (append-only) for other systems | restart |  | admin |
-| `drishti.var.official.root` | string | `${lake.data.dir}/delta` | `DRISHTI_DELTA_ROOT` | server (each node its own) | a folder or s3://bucket/prefix; lake.var.official.root is also the reader's (modules/banking/lakes/var-official.yaml); production requires it (PRODUCTION\_STANDARD R15) | restart |  | admin |
-| `drishti.var.official.format` | string | `delta` | `DRISHTI_VAR_OFFICIAL_FORMAT` | server (each node its own) | delta or iceberg; BI's var-results connector follows it (generated as plugin iceberg) | restart |  | admin |
-| `drishti.var.official.storage` | map | `{}` |  | server (each node its own) | the s3.\* settings for an s3:// root (s3.region, s3.endpoint, keys; none: the default credential chain) | restart |  | admin |
-| `drishti.var.official.retention-years` | integer | `7` |  | server (each node its own) | the published table keeps its log and removed files (time travel) this long | restart |  | admin |
-| `drishti.var.official.on-start` | boolean | `true` |  | server (each node its own) | at start, capture the newest date when it has no official record yet | restart |  | admin |
-| `drishti.var.official.currencies` | list | `[USD]` |  | server (each node its own) | reporting currencies captured officially (USD always, and the only one published); e.g. \[USD, EUR] | restart |  | admin |
-| `drishti.var.official.jsonl` | boolean | `true` |  | server (each node its own) | also write each published date as JSON Lines: &lt;root&gt;/risk-results/jsonl/var-official/&lt;date&gt;/ | restart |  | admin |
-
-#### `drishti.regulatory`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.regulatory.fiscal-year-end` | string | `10-31` | `DRISHTI_FISCAL_YEAR_END` | server (each node its own) | the last day of the fiscal year, MM-DD: FY2026 is 2025-11-01 to 2026-10-31 with 10-31 | restart |  | admin |
-| `drishti.regulatory.pnl-kind` | string | `desk-pnl` |  | server (each node its own) | the kind with each desk's actual and hypothetical P&amp;L per business date (the backtest's input) | restart |  | admin |
-| `drishti.regulatory.average-days` | integer | `60` |  | server (each node its own) | the business days of the VaR average the capital formula takes | restart |  | admin |
-| `drishti.regulatory.reports-dir` | string | `<config>/reports/banking` | `DRISHTI_REPORTS_DIR` | server (each node its own) | the report definitions, one YAML per report (docs/guides/VAR\_GUIDE.md section 18.14) | restart |  | admin |
-| `drishti.regulatory.synthetic-history` | boolean | `false` | `DRISHTI_SYNTHETIC_HISTORY` | server (each node its own) | a demo server may seed synthetic official records before its oldest one; never on a bank's server | restart |  | admin |
-| `drishti.regulatory.history-kinds.true` | string | `'var-official", "var-official-synthetic'` |  | server (each node its own) | a demo server: the official records and the seeded synthetic history (its own table) | restart |  | admin |
-| `drishti.regulatory.history-kinds.false` | string | `var-official` |  | server (each node its own) | a bank's server: the official records only | restart |  | admin |
-| `drishti.regulatory.backtesting.window` | integer | `250` |  | server (each node its own) | the business days counted | restart |  | admin |
-| `drishti.regulatory.backtesting.confidences` | list | `[0.99, 0.975]` |  | server (each node its own) | the VaR confidences tested; the first sets the zone and the multiplier (each node's record keeps its VaR at the others) | restart |  | admin |
-| `drishti.regulatory.backtesting.green` | integer | `4` |  | server (each node its own) | the most exceptions of the green zone | restart |  | admin |
-| `drishti.regulatory.backtesting.amber` | integer | `9` |  | server (each node its own) | the most exceptions of the amber zone; more is red | restart |  | admin |
-| `drishti.regulatory.backtesting.multipliers` | list | `[3.00, 3.00, 3.00, 3.00, 3.00, 3.40, 3.50, 3.65, 3.75, 3.85, 4.00]` |  | server (each node its own) | the capital multiplier by exceptions, the last for that many or more (US 12 CFR 217.204) | restart |  | admin |
-| `drishti.regulatory.backtesting.count` | string | `actual` |  | server (each node its own) | the count the zone and multiplier read: actual (the US rule), hypothetical, or higher (of the two) | restart |  | admin |
-
-#### `drishti.engines.exposure`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.engines.exposure.enabled` | boolean | `true` | `DRISHTI_EXPOSURE_ENABLED` | server (each node its own) | run the exposure engine on this node: /api/v1/exposure, EXP, the exposure-engine connector (live) | live |  | admin |
-
-#### `drishti.ccr.exposure`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.ccr.exposure.confidence` | list | `[0.95, 0.99]` |  | server (each node its own) | PFE confidences computed for every answer (any q in (0.5, 1) may be asked) | restart |  | everyday |
-| `drishti.ccr.exposure.collateral-model` | string | `lagged` |  | server (each node its own) | lagged (called at the look-back point), current (today's collateral on every path) or none | restart |  | admin |
-| `drishti.ccr.exposure.im-model` | string | `current` |  | server (each node its own) | current (the initial margin held today on every path) or none | restart |  | admin |
-| `drishti.ccr.exposure.alpha` | number | `1.4` |  | server (each node its own) | EAD\_IMM = alpha x EEPE (informational) | restart |  | admin |
-| `drishti.ccr.exposure.contribution-window` | integer | `21` |  | server (each node its own) | paths around the PFE quantile a PFE contribution averages over | restart |  | admin |
-| `drishti.ccr.exposure.hot-dates` | integer | `10` | `DRISHTI_EXPOSURE_HOT_DATES` | server (each node its own) | business dates kept open: the least recently used leaves first; the date just used, the newest business date and the dates pinned in memory always stay (as VaR's) | restart |  | admin |
-| `drishti.ccr.exposure.refusal-ttl-seconds` | integer | `300` |  | server (each node its own) | a date refused for room (capacity, disk) is remembered this long: 503 at once with Retry-After, no lake read (0: not remembered) | restart |  | admin |
-| `drishti.ccr.exposure.open-heap-mb` | integer | `0` | `DRISHTI_EXPOSURE_OPEN_HEAP_MB` | server (each node its own) | the byte safety net over the open dates' heap (0: automatic, as VaR's); over it the least recently used dates leave | restart |  | expert |
-| `drishti.ccr.exposure.fiscal-year-end` | string | empty | `DRISHTI_FISCAL_YEAR_END` | server (each node its own) | the bank's fiscal year-end, MM-DD; blank: none | restart |  | admin |
-| `drishti.ccr.exposure.pinned.month-end` | map | `{ back: 0, keep: disk }` |  | server (each node its own) | each month's last business day (back: how many; 0: off) | restart |  | expert |
-| `drishti.ccr.exposure.pinned.quarter-end` | map | `{ back: 0, keep: disk }` |  | server (each node its own) | March, June, September, December | restart |  | expert |
-| `drishti.ccr.exposure.pinned.year-end` | map | `{ back: 0, keep: disk }` |  | server (each node its own) | December | restart |  | expert |
-| `drishti.ccr.exposure.pinned.fiscal-year-end` | map | `{ back: 0, keep: disk }` |  | server (each node its own) | the fiscal year's last business day (needs fiscal-year-end) | restart |  | expert |
-| `drishti.ccr.exposure.pinned.stress-window` | map | `{ back: 0, keep: disk }` |  | server (each node its own) | exposure has no stress window: unused | restart |  | expert |
-| `drishti.ccr.exposure.pinned.dates` | list | `[]` |  | server (each node its own) | any dates the bank names (yyyy-MM-dd) | restart |  | expert |
-| `drishti.ccr.exposure.pinned.dates-keep` | string | `disk` |  | server (each node its own) | how the named dates are kept: disk or memory | restart |  | expert |
-| `drishti.ccr.exposure.view-cache-mb` | integer | `16` |  | server (each node its own) | most memory the viewers' views take; idle 1 h, released with the date | restart |  | expert |
-| `drishti.ccr.exposure.load-threads` | integer | `2` |  | server (each node its own) | threads that load dates from the lake: their own pool, never the common pool | restart |  | expert |
-| `drishti.ccr.exposure.version-check` | duration | `30s` | `DRISHTI_EXPOSURE_VERSION_CHECK` | server (each node its own) | an open date compares its lake version this often; moved: reloaded in the background (0: off) | restart |  | admin |
-| `drishti.ccr.exposure.memory-budget-gb` | integer | `0` | `DRISHTI_EXPOSURE_MEMORY_GB` | server (each node its own) | most memory one date's netting-set matrices take while it loads (0: a quarter of the heap); over it: 503 DRS-5445 | restart |  | expert |
-| `drishti.ccr.exposure.hot-folder` | string | `<data>/ccr/hot` | `DRISHTI_EXPOSURE_HOT_DIR` | server (each node its own) | the hot files, one folder per business date; never under the repository | restart |  | admin |
-| `drishti.ccr.exposure.tier` | string | `mapped` | `DRISHTI_EXPOSURE_TIER` | server (each node its own) | mapped: each date a float32 hot file, memory-mapped; heap: float64 on the heap | restart |  | admin |
-| `drishti.ccr.exposure.disk-dates` | integer | `60` |  | server (each node its own) | hot files kept on disk (least recently used beyond are deleted, unless the retention keeps them) | restart |  | admin |
-| `drishti.ccr.exposure.max-disk-gb` | integer | `0` | `DRISHTI_EXPOSURE_MAX_DISK_GB` | server (each node its own) | most disk the hot files take; 0: a quarter of the disk; it wins over the retention (PO-3) | restart |  | admin |
-| `drishti.ccr.exposure.keep-on-shutdown` | boolean | `false` | `DRISHTI_EXPOSURE_KEEP_HOT_FILES` | server (each node its own) | false: deleted at shutdown; the server images set true (PO-10) | restart |  | admin |
-| `drishti.ccr.exposure.close-grace-seconds` | integer | `60` |  | server (each node its own) | an evicted date stays mapped this long for the requests still reading it | restart |  | admin |
-| `drishti.ccr.exposure.max-scope-netting-sets` | integer | `20000` |  | server (each node its own) | the most whole netting sets an interactive answer sums (more: 503 DRS-5443; the official capture computes it) | restart |  | admin |
-| `drishti.ccr.exposure.max-parts` | integer | `5000` |  | server (each node its own) | most parts a contribution table computes at once | restart |  | admin |
-| `drishti.ccr.exposure.histogram-bins` | integer | `42` |  | server (each node its own) | bins of an exposure distribution | restart |  | admin |
-| `drishti.ccr.exposure.t0-tolerance` | number | `0.10` |  | server (each node its own) | a trade's paths' mean at the first grid date is listed when it departs from its MtM today by more (or 5% of notional) | restart |  | admin |
-| `drishti.ccr.exposure.kinds.run` | string | `simulation-run` |  | server (each node its own) | the kind of the simulation runs (a data-load signal of it reloads that date) | restart |  | admin |
-| `drishti.ccr.exposure.kinds.paths` | string | `exposure-path` |  | server (each node its own) | the kind of the per-trade exposure paths | restart |  | admin |
-| `drishti.ccr.exposure.kinds.netting-set` | string | `netting-set` |  | server (each node its own) | the kind of the netting sets | restart |  | admin |
-| `drishti.ccr.exposure.kinds.csa` | string | `csa` |  | server (each node its own) | the kind of the credit support annexes | restart |  | admin |
-| `drishti.ccr.exposure.kinds.collateral` | string | `collateral-balance` |  | server (each node its own) | the kind of the collateral balances | restart |  | admin |
-| `drishti.ccr.exposure.kinds.counterparty` | string | `counterparty` |  | server (each node its own) | the kind of the counterparties (the core pack's) | restart |  | admin |
-| `drishti.ccr.exposure.kinds.group` | string | `counterparty-group` |  | server (each node its own) | the kind of the counterparty groups | restart |  | admin |
-| `drishti.ccr.exposure.kinds.limit` | string | `credit-limit` |  | server (each node its own) | the stored credit limits, read as stored (the explorer's limit column; LIM stays parked) | restart |  | admin |
-| `drishti.ccr.exposure.access` | map | `{}` |  | server (each node its own) | per role, per counterparty, group or legal entity: trades \| aggregate \| none (drishti.ccr.exposure.access.&lt;role&gt;\[CP-ALDERSHOT]=aggregate) | restart |  | admin |
-| `drishti.ccr.exposure.official.enabled` | boolean | `true` | `DRISHTI_EXPOSURE_OFFICIAL` | server (each node its own) | capture every netting set, counterparty, group and hierarchy node when a date's run is complete | restart |  | admin |
-| `drishti.ccr.exposure.official.publish` | boolean | `true` |  | server (each node its own) | also append them to &lt;root&gt;/risk-results/exposure-official and exposure-official-cpty (append-only) | restart |  | admin |
-| `drishti.ccr.exposure.official.root` | string | `${lake.data.dir}/delta` | `DRISHTI_DELTA_ROOT` | server (each node its own) | a folder or s3://bucket/prefix; lake.ccr.official.root is also the reader's (modules/banking/lakes/ccr-official.yaml); production requires it (PRODUCTION\_STANDARD R15) | restart |  | admin |
-| `drishti.ccr.exposure.official.format` | string | `delta` | `DRISHTI_EXPOSURE_OFFICIAL_FORMAT` | server (each node its own) | delta or iceberg; BI's exposure-results connector follows it | restart |  | admin |
-| `drishti.ccr.exposure.official.storage` | map | `{}` |  | server (each node its own) | the s3.\* settings for an s3:// root, as drishti.var.official.storage | restart |  | admin |
-| `drishti.ccr.exposure.official.retention-years` | integer | `7` |  | server (each node its own) | the published tables keep their log and removed files (time travel) this long | restart |  | admin |
-| `drishti.ccr.exposure.official.on-start` | boolean | `true` |  | server (each node its own) | at start, capture the newest date when it has no official record yet | restart |  | admin |
-| `drishti.ccr.exposure.official.jsonl` | boolean | `true` |  | server (each node its own) | also write each published date as JSON Lines: &lt;root&gt;/risk-results/jsonl/&lt;table&gt;/&lt;date&gt;/ | restart |  | admin |
-| `drishti.ccr.exposure.retention.trade-paths-days` | integer | `20` |  | server (each node its own) | full trade paths: the last 20 business dates ... | restart |  | admin |
-| `drishti.ccr.exposure.retention.trade-paths-month-end-years` | integer | `1` |  | server (each node its own) | ... and each month-end for a year (the lake's owner applies it; GET /api/v1/exposure/retention lists the dates beyond) | restart |  | admin |
-| `drishti.ccr.exposure.retention.set-matrices-years` | integer | `1` |  | server (each node its own) | netting-set matrices (the hot files): every date for a year ... | restart |  | admin |
-| `drishti.ccr.exposure.retention.set-matrices-month-end-years` | integer | `7` |  | server (each node its own) | ... and each month-end for seven | restart |  | admin |
-| `drishti.ccr.exposure.retention.statistics-years` | integer | `7` |  | server (each node its own) | the official records (statistics per set, counterparty, group and node): every date, seven years | restart |  | admin |
-| `drishti.ccr.exposure.retention.trade-contributions-years` | integer | `7` |  | server (each node its own) | every trade's EE contributions per primary date: every date, seven years | restart |  | admin |
-
-#### `drishti.engines.sensitivities`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.engines.sensitivities.enabled` | boolean | `true` | `DRISHTI_SENSITIVITIES_ENABLED` | server (each node its own) | run position sensitivities on this node: /api/v1/sensitivities, /api/v1/risk-factors; FRTB-SA and SIMM need it (live) | live |  | admin |
-
-#### `drishti.frtb`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.frtb.sensitivity-kind` | string | `position-sensitivity` |  | server (each node its own) | the position sensitivities (SENS) | restart |  | admin |
-| `drishti.frtb.factor-kind` | string | `risk-factor` |  | server (each node its own) | the factor dictionary (RFAC) | restart |  | admin |
-| `drishti.frtb.default-risk-kind` | string | `default-risk` |  | server (each node its own) | the DRC inputs; none served: "DRC not computed", never 0 | restart |  | admin |
-| `drishti.frtb.residual-risk-kind` | string | `residual-risk` |  | server (each node its own) | the RRAO inputs; none served: derived from the positions' product types and notionals | restart |  | admin |
-| `drishti.frtb.rrao-from-positions` | boolean | `true` |  | server (each node its own) | derive the RRAO from PRODUCT\_TYPE (the parameter file's mapping) and the VaR book's notionals | restart |  | admin |
-| `drishti.frtb.max-factors` | integer | `2000` |  | server (each node its own) | the most factors one playground grid and workbook holds | restart |  | admin |
-| `drishti.frtb.recipes-dir` | string | `<data>/frtb/recipes` |  | server (each node its own) | saved playground recipes (PLAY FRTB RUN &lt;id&gt;) | restart |  | admin |
-| `drishti.frtb.playground-template` | string | `""` |  | server (each node its own) | a bank's workbook template folder; blank: the built-in playground/frtb-sa/template/ | restart |  | admin |
-
-#### `drishti.engines.frtb-sa`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.engines.frtb-sa.enabled` | boolean | `true` | `DRISHTI_FRTB_ENABLED` | server (each node its own) | run FRTB-SA on this node: /api/v1/frtb, FRSA, PLAY FRTB; needs var and sensitivities (live) | live |  | admin |
-
-#### `drishti.engines.simm`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.engines.simm.enabled` | boolean | `true` | `DRISHTI_SIMM_ENABLED` | server (each node its own) | run SIMM on this node: /api/v1/simm, SIMM, PLAY SIMM; needs sensitivities (live) | live |  | admin |
-
-#### `drishti.simm`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.simm.netting-set-kind` | string | `netting-set` |  | server (each node its own) | the netting sets and their trades | restart |  | admin |
-| `drishti.simm.csa-kind` | string | `csa` |  | server (each node its own) | the CSAs; their SIMM terms (SIMM\_VERSION, IM\_COLLECT\_REGIMES, IM\_POST\_REGIMES, IM\_CALCULATION\_CURRENCY, add-ons) when present | restart |  | admin |
-| `drishti.simm.add-on-kind` | string | `simm-addon` |  | server (each node its own) | the notional add-on lines; none served: no notional add-on | restart |  | admin |
-| `drishti.simm.external-kind` | string | `crif-external` |  | server (each node its own) | the counterparty's call (HEADER rows) for the comparison; none served: "no call" | restart |  | admin |
-| `drishti.simm.stored-kind` | string | `simm` |  | server (each node its own) | the stored figures shown, labelled "stored, not computed", for netting sets without sensitivities | restart |  | admin |
-| `drishti.simm.default-product-class` | string | `RatesFX` |  | server (each node its own) | the product class of a PRODUCT\_GROUP not in drishti.simm.product-classes (built-in mapping: SIMM\_GUIDE.md section 3.3) | restart |  | admin |
-| `drishti.simm.max-factors` | integer | `1500` |  | server (each node its own) | the most factors one playground grid and workbook holds | restart |  | admin |
-| `drishti.simm.recipes-dir` | string | `<data>/simm/recipes` |  | server (each node its own) | saved playground recipes (PLAY SIMM RUN &lt;id&gt;) | restart |  | admin |
-| `drishti.simm.cache-minutes` | integer | `10` |  | server (each node its own) | how long a date's netting sets and CSAs stay in memory after they are read | restart |  | expert |
-| `drishti.simm.playground-template` | string | `""` |  | server (each node its own) | a bank's workbook template folder; blank: the built-in playground/simm/template/ | restart |  | admin |
-
-#### `drishti.engines.mr-cube`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.engines.mr-cube.enabled` | boolean | `true` | `DRISHTI_MR_CUBE_ENABLED` | server (each node its own) | run the MR cube on this node: MCUBE, /api/v1/pivot/mr, the VaR source's hierarchy levels and MR measures; needs var and pivot | restart |  | admin |
-
-#### `drishti.cube`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.cube.mr.stressed-max-cells` | integer | `100` |  | server (each node its own) | the most cells whose stressed VaR one view computes, scope by scope | restart |  | admin |
-| `drishti.cube.mr.sparkline-dates` | integer | `20` |  | server (each node its own) | the open business dates a sparkline reads (a date not open here is not opened for one) | restart |  | admin |
-| `drishti.cube.mr.sparkline-max-cells` | integer | `600` |  | server (each node its own) | the most cells of a view that get a sparkline | restart |  | admin |
-| `drishti.cube.mr.what-if-rows` | integer | `40` |  | server (each node its own) | the most rows the what-if side by side computes (the total always added) | restart |  | admin |
-| `drishti.cube.mr.risk-classes` | map | `{}` |  | server (each node its own) | RISK\_CLASS: a class to its product groups, in column order; empty: IR, CR, FX, EQ, CM of the demo's groups (bi/README.md section 29.3) | restart |  | admin |
-| `drishti.cube.mr.grids` | map | `{}` |  | server (each node its own) | the ladders' bucket grids, each bucket label: from-to in years ({ BANK-IR-TENOR: { 0-2Y: "0-2", 10Y+: "10-" } }); empty: BANK-IR-TENOR and FRTB-GIRR | restart |  | admin |
-| `drishti.cube.mr.ladder-limits` | map | `{}` |  | server (each node its own) | two-sided DV01 limits per currency and bucket ({ "USD 2-5Y": 1500000 }); empty: no limit bars | restart |  | admin |
+One file per compute engine (the pivot, the query engine, the in-memory lake, the data inbox, Python, Flight and the others a module installs), `config/engines/<engine>.yaml` (`DRISHTI_ENGINES_DIR`), imported by `application.yaml` after the jar's own copy of the same file: its switch (`drishti.engines.<engine>.enabled`) and every setting of that engine, under its own prefix (`drishti.pivot.*`), except the few a module owns (`drishti.module.<module>.*`: the manifest's `settings:`; an engine setting a module took over keeps its old name retired, and a site that sets one anywhere (this file included, the command line, a system property, `application.local.yaml`, or an environment variable Spring binds to the old name and no file names as a placeholder) stops the start, naming the new key). `application.local.yaml`, the environment and the command line still win over a file. Admin → Engines and `drishti.py server engines` write only the switch and `changed`; every other key is edited in the file ([ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md#21-compute-engines-on-or-off), [ARCHITECTURE.md](../architecture/ARCHITECTURE.md#27-compute-engines)). The old switch names are listed last: a site that sets one stops the server at start, which names the new key.
 
 #### `drishti.engines.memory-lake`
 
@@ -4676,58 +4124,6 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | `drishti.engines.capacity.limits.memory-mb` | integer | `16` |  | server (each node its own) | the ceiling with the loan from the engines pool | restart |  | expert |
 | `drishti.engines.capacity.access.visibility` | string | `row-rules` |  | server (each node its own) | who sees which rows: row-rules (it holds no rows) | restart |  | admin |
 
-#### `drishti.engines.ccr`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.engines.ccr.enabled` | boolean | `true` |  | server (each node its own) | run the counterparty engine on this node (Admin -&gt; Engines); false: gone everywhere | restart |  | admin |
-| `drishti.engines.ccr.inputs.simulation-run` | map | `{ kinds: [ simulation-run ] }` |  | server (each node its own) | the kind the simulation runs are read from | restart |  | admin |
-| `drishti.engines.ccr.inputs.exposure-path` | map | `{ kinds: [ exposure-path ] }` |  | server (each node its own) | the kind the simulated exposure paths are read from | restart |  | admin |
-| `drishti.engines.ccr.inputs.netting-set` | map | `{ kinds: [ netting-set ] }` |  | server (each node its own) | the kind the netting sets are read from | restart |  | admin |
-| `drishti.engines.ccr.inputs.netting-set-trade` | map | `{ kinds: [ netting-set ], field: TRADES }` |  | server (each node its own) | each set's stored members and their MtM: today's MtM on a date without trade valuations (as in-tree) | restart |  | admin |
-| `drishti.engines.ccr.inputs.csa` | map | `{ kinds: [ csa ], as-of: on-or-before }` |  | server (each node its own) | a reference kind: each CSA as last loaded on or before the date (in-tree reads it so) | restart |  | admin |
-| `drishti.engines.ccr.inputs.collateral-balance` | map | `{ kinds: [ collateral-balance ] }` |  | server (each node its own) | the kind the collateral balances are read from | restart |  | admin |
-| `drishti.engines.ccr.inputs.trade-valuation` | map | `{ kinds: [ trade-valuation ] }` |  | server (each node its own) | the kind the trade valuations are read from (the market-risk pack) | restart |  | admin |
-| `drishti.engines.ccr.inputs.credit-limit` | map | `{ kinds: [ credit-limit ] }` |  | server (each node its own) | the kind the credit limits are read from | restart |  | admin |
-| `drishti.engines.ccr.inputs.credit-limit-bucket` | map | `{ kinds: [ credit-limit ], as-of: on-or-before, field: BUCKETS }` |  | server (each node its own) | each limit's tenor buckets: the items of its BUCKETS list, under its LIMIT\_ID | restart |  | admin |
-| `drishti.engines.ccr.inputs.sensitivity-element` | map | `{ kinds: [ position-sensitivity ], field: SENSITIVITIES }` |  | server (each node its own) | SIMM (R2): every input a lake table known by its kind; the licensed parameter files are the simm-parameters kind (one row a version, TEXT the file as delivered), never a host folder; the elements are the items of each sensitivity record's SENSITIVITIES list | restart |  | admin |
-| `drishti.engines.ccr.inputs.risk-factor` | map | `{ kinds: [ risk-factor ] }` |  | server (each node its own) | the kind the SIMM risk factors are read from | restart |  | admin |
-| `drishti.engines.ccr.inputs.simm-parameters` | map | `{ kinds: [ simm-parameters ] }` |  | server (each node its own) | the kind the licensed SIMM parameter files are read from (one row a version) | restart |  | admin |
-| `drishti.engines.ccr.inputs.fx-spot` | map | `{ kinds: [ fx-spot ] }` |  | server (each node its own) | the kind the FX spot rates are read from (SIMM's conversion to its currency) | restart |  | admin |
-| `drishti.engines.ccr.options.vector-tier` | string | `mapped` | `DRISHTI_EXPOSURE_TIER` | server (each node its own) | the netting-set matrices as the exposure tier keeps them (drishti.ccr.exposure.tier): mapped = float32 rows as the hot file, so the two paths agree to the bit | restart |  | admin |
-| `drishti.engines.ccr.triggers` | list | empty |  | server (each node its own) | prepared dates (ENGINE\_SPEC 9.3 rules 4 and 5, as market-risk.yaml): the newest date opened and its headline answers cached at start and whenever a load commits a new date or a new version of one, so the first exposure or SIMM ask is not the one that reads the paths and the sensitivities (5 s at 523 trades). Each prepare ask is a request the exposure and SIMM routes make (modules/banking ExposureEnginePath, SimmEnginePath): the tree and the counterparty summary at the limit confidence and the collateral model the routes default to, the bank scope, and every netting set's SIMM total for each side. An ask during the open waits at most limits.open-wait-seconds, then is told "preparing" (ENG-5025); a stale date answers, noted, until its successor is ready. | restart |  | admin |
-| `drishti.engines.ccr.asks.prepare-tree` | map | `{ prepare: true, as: system, snapshot: { date: latest }, outputs: [ exposure-...` |  | server (each node its own) | prepare-tree: the exposure tree and every counterparty of the latest date (the explorer's left column, the Exposure Home) | restart |  | admin |
-| `drishti.engines.ccr.asks.prepare-bank` | map | `{ prepare: true, as: system, snapshot: { date: latest },` |  | server (each node its own) | prepare-bank: the bank scope's figures, profile, flags and netting sets (the explorer's first answer) | restart |  | admin |
-| `drishti.engines.ccr.asks.prepare-simm-collect` | map | `{ prepare: true, as: system, snapshot: { date: latest }, outputs: [ simm-tota...` |  | server (each node its own) | prepare-simm-collect, prepare-simm-post: every netting set's SIMM (no simm-scope: every set of the sensitivities) for each side | restart |  | admin |
-| `drishti.engines.ccr.asks.prepare-simm-post` | map | `{ prepare: true, as: system, snapshot: { date: latest }, outputs: [ simm-tota...` |  | server (each node its own) | the posted side of every netting set's SIMM | restart |  | admin |
-| `drishti.engines.ccr.snapshot` | map | `{ hot: 10, viewers: 2, pinned: { date: [ latest ] } }` |  | server (each node its own) | the newest date pinned (its shared session yields last); at most 10 dates and 2 viewers a date open (each viewer's session holds its own copy of the date's paths on the heap until ZC maps them once), the bytes deciding below those bounds | restart |  | admin |
-| `drishti.engines.ccr.limits.memory-share` | number | `0.12` |  | server (each node its own) | its floor: 12% of the heap, always its own; beyond it, a loan from the engines pool while it has room | restart |  | expert |
-| `drishti.engines.ccr.limits.memory-mb` | integer | `768` |  | server (each node its own) | the ceiling with the loan: the engine declares 16 MB fixed + 2 KB per exposure-path row (10,000 trades over the 24 grid dates: ~500 MB of rows, the matrices on the mapped tier outside it) + ~10 MB for SIMM at 10,000 trades (measured) | restart |  | expert |
-| `drishti.engines.ccr.limits.request-seconds` | integer | `300` |  | server (each node its own) | the longest one request may take | restart |  | admin |
-| `drishti.engines.ccr.limits.open-wait-seconds` | integer | `2` |  | server (each node its own) | an interactive ask waits at most this for an opening date, then "preparing" (ENG-5025) | restart |  | admin |
-| `drishti.engines.ccr.limits.stuck-requests` | integer | `2` |  | server (each node its own) | requests that did not stop after cancel and interrupt (their caller has left) that quarantine the engine, ENG-5026; one stuck for 60 s does too | restart |  | admin |
-| `drishti.engines.ccr.limits.disk-gb` | integer | `20` | `DRISHTI_CCR_KEPT_GB` | server (each node its own) | the paths kept on disk (a number: block style, so the placeholder stays unquoted and reads as a number) | restart |  | admin |
-| `drishti.engines.ccr.access.visibility` | string | `row-rules` |  | server (each node its own) | who sees which rows: row-rules (the row rules of the person) | restart |  | admin |
-
-#### `drishti.engines.genomics-workbench`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.engines.genomics-workbench.enabled` | boolean | `true` |  | server (each node its own) | run the workbench engine on this node (Admin -&gt; Engines); false: gone everywhere | restart |  | admin |
-| `drishti.engines.genomics-workbench.inputs.study-sample` | map | `{ kinds: [ study-sample ] }` |  | server (each node its own) | genomics/study-sample@1: the samples of a study | restart |  | admin |
-| `drishti.engines.genomics-workbench.inputs.variant-call` | map | `{ kinds: [ variant-call ] }` |  | server (each node its own) | genomics/variant-call@1: the variants each sample carries | restart |  | admin |
-| `drishti.engines.genomics-workbench.inputs.study-variant` | map | `{ kinds: [ study-variant ] }` |  | server (each node its own) | genomics/study-variant@1: each variant's gene and consequence | restart |  | admin |
-| `drishti.engines.genomics-workbench.inputs.study-gene` | map | `{ kinds: [ study-gene ] }` |  | server (each node its own) | genomics/study-gene@1: each gene's place on the genome | restart |  | admin |
-| `drishti.engines.genomics-workbench.inputs.cnv-segment` | map | `{ kinds: [ cnv-segment ] }` |  | server (each node its own) | genomics/cnv-segment@1: the copy-number segments | restart |  | admin |
-| `drishti.engines.genomics-workbench.inputs.protein` | map | `{ kinds: [ protein ] }` |  | server (each node its own) | protein/protein@1: the proteins | restart |  | admin |
-| `drishti.engines.genomics-workbench.inputs.design` | map | `{ kinds: [ design ] }` |  | server (each node its own) | protein/design@1: the designs | restart |  | admin |
-| `drishti.engines.genomics-workbench.inputs.design-mutation` | map | `{ kinds: [ design-mutation ] }` |  | server (each node its own) | protein/design-mutation@1: the changes each design makes | restart |  | admin |
-| `drishti.engines.genomics-workbench.inputs.design-round` | map | `{ kinds: [ design-round ] }` |  | server (each node its own) | protein/design-round@1: the rounds of a campaign | restart |  | admin |
-| `drishti.engines.genomics-workbench.triggers` | list | empty |  | server (each node its own) | what makes the engine run: an ask (request) only; no work at start (the engine loads no data) | restart |  | admin |
-| `drishti.engines.genomics-workbench.limits.memory-share` | number | `0.008` |  | server (each node its own) | its floor: 0.8% of the heap, always its own | restart |  | expert |
-| `drishti.engines.genomics-workbench.limits.memory-mb` | integer | `64` |  | server (each node its own) | the ceiling with the loan from the engines pool | restart |  | expert |
-| `drishti.engines.genomics-workbench.access.visibility` | string | `row-rules` |  | server (each node its own) | who sees which rows: row-rules (by SAMPLE\_ID on the samples, variants and segments) | restart |  | admin |
-
 #### `drishti.engines.indicators`
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
@@ -4738,44 +4134,6 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | `drishti.engines.indicators.limits.memory-share` | number | `0.004` |  | server (each node its own) | its floor: 0.4% of the heap, always its own | restart |  | expert |
 | `drishti.engines.indicators.limits.memory-mb` | integer | `32` |  | server (each node its own) | the ceiling with the loan from the engines pool | restart |  | expert |
 | `drishti.engines.indicators.access.visibility` | string | `row-rules` |  | server (each node its own) | who sees which rows: row-rules (the row rules of the person, by ECONOMY) | restart |  | admin |
-
-#### `drishti.engines.market-risk`
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `drishti.engines.market-risk.enabled` | boolean | `true` |  | server (each node its own) | run the market-risk engine on this node (Admin -&gt; Engines); false: gone everywhere | restart |  | admin |
-| `drishti.engines.market-risk.inputs.scenario-pv` | map | `{ kinds: [ scenario-pv ] }` |  | server (each node its own) | the kind the scenario PVs are read from | restart |  | admin |
-| `drishti.engines.market-risk.inputs.pnl-vector` | map | `{ kinds: [ pnl-vector ] }` |  | server (each node its own) | the kind the P&amp;L vectors are read from | restart |  | admin |
-| `drishti.engines.market-risk.inputs.scenario-set` | map | `{ kinds: [ scenario-set ] }` |  | server (each node its own) | the kind the scenario sets are read from | restart |  | admin |
-| `drishti.engines.market-risk.inputs.fx-scenario` | map | `{ kinds: [ fx-scenario ] }` |  | server (each node its own) | the kind the FX scenarios are read from | restart |  | admin |
-| `drishti.engines.market-risk.inputs.var-limit` | map | `{ kinds: [ var-limit ] }` |  | server (each node its own) | the kind the VaR limits are read from | restart |  | admin |
-| `drishti.engines.market-risk.inputs.var-history` | map | `{ kinds: [ "var-official" ] }` |  | server (each node its own) | the kinds the official VaR history is read from: var-official; on a demo server (drishti.regulatory.synthetic-history true) also var-official-synthetic, the seeded demo history in its own table (i9a D1), the line made from the setting by drishti.regulatory.history-kinds.&lt;true\|false&gt; (engines/var.yaml); the production profile refuses the setting | restart |  | admin |
-| `drishti.engines.market-risk.inputs.desk-pnl` | map | `{ kinds: [ desk-pnl ] }` |  | server (each node its own) | the kind the desk P&amp;L is read from | restart |  | admin |
-| `drishti.engines.market-risk.inputs.pnl-history` | map | `{ kinds: [ pnl-history ] }` |  | server (each node its own) | the kind the P&amp;L history is read from | restart |  | admin |
-| `drishti.engines.market-risk.inputs.risk-factor` | map | `{ kinds: [ risk-factor ] }` |  | server (each node its own) | the kind the risk factors are read from | restart |  | admin |
-| `drishti.engines.market-risk.options.pvar-horizon-rule` | string | `lens` |  | server (each node its own) | the parametric cross-check's settings, the host's own (engines/var.yaml, drishti.var.parametric.\*): the engine's scope-pvar and node-pvar apply them lens or square-root-of-time | restart |  | admin |
-| `drishti.engines.market-risk.options.pvar-weighting` | string | `equal` |  | server (each node its own) | equal or ewma | restart |  | admin |
-| `drishti.engines.market-risk.options.pvar-lambda` | number | `0.94` |  | server (each node its own) | EWMA's decay, read only with ewma | restart |  | admin |
-| `drishti.engines.market-risk.options.hierarchies` | list | empty |  | server (each node its own) | the hierarchies a VaR is cut by: id, title, levels (promoted columns), root and id rule | restart |  | admin |
-| `drishti.engines.market-risk.options.live-statuses` | list | `[ NEW, VALIDATED, AMENDED ]` |  | server (each node its own) | the trade statuses that count as live positions | restart |  | admin |
-| `drishti.engines.market-risk.options.position-rules` | list | empty |  | server (each node its own) | how trades roll into positions: the groups and types of each rule and the key a position is told apart by | restart |  | admin |
-| `drishti.engines.market-risk.options.vector-tier` | string | `mapped` | `DRISHTI_VAR_TIER` | server (each node its own) | the rows as the VaR tier keeps them (drishti.var.tier.mode): mapped = float32 position rows as the hot file, so the two paths agree to the bit | restart |  | admin |
-| `drishti.engines.market-risk.options.linear-algebra` | string | `auto` |  | server (each node its own) | auto: the engine's bundled OpenBLAS, Java when it does not load (the card says which); java: Java always | restart |  | admin |
-| `drishti.engines.market-risk.triggers` | list | empty |  | server (each node its own) | prepared dates (ENGINE\_SPEC 9.3 rules 4 and 5): the newest date opened and its headline answers cached at start and whenever a load commits a new date or a new version of one (the lake's data version), so no user waits for an open; an ask during the open waits at most limits.open-wait-seconds, then is told "preparing" (ENG-5025); a stale date answers, noted, until its successor is ready. An answer is kept under its request's stamp, so each prepare ask is a request the VaR pages make (modules/banking VarEnginePath: the date's stamp look, its index, the node figures, the parametric node figures), with its parameters read from the same settings (drishti.module.banking.var.window, all or N, the engine's words; .reporting-currency) | restart |  | admin |
-| `drishti.engines.market-risk.asks.prepare-words` | map | `{ prepare: true, as: system, snapshot: { date: latest }, outputs: [ scope-wor...` |  | server (each node its own) | prepare-words: the scope words of the latest date, made ready at start and on new data | restart |  | admin |
-| `drishti.engines.market-risk.asks.prepare-index` | map | `{ prepare: true, as: system, snapshot: { date: latest },` |  | server (each node its own) | prepare-index: the scope index, positions, position values, nodes, words and limits of the latest date | restart |  | admin |
-| `drishti.engines.market-risk.asks.prepare-nodes` | map | `{ prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-var ],` |  | server (each node its own) | prepare-nodes: every node's VaR of the latest date | restart |  | admin |
-| `drishti.engines.market-risk.asks.prepare-pnodes` | map | `{ prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-pvar ],` |  | server (each node its own) | prepare-pnodes: every node's parametric VaR of the latest date | restart |  | admin |
-| `drishti.engines.market-risk.snapshot.hot` | integer | `10` | `DRISHTI_MARKET_RISK_HOT_DATES` | server (each node its own) | business dates kept open at most; the memory budget closes the least recently used first | restart |  | admin |
-| `drishti.engines.market-risk.snapshot.viewers` | integer | `8` |  | server (each node its own) | every viewer's session of a kept date, at most 8, the least recently used leaving first; another date's answers stay in the host's cache | restart |  | admin |
-| `drishti.engines.market-risk.snapshot.pinned` | map | `{ date: [ latest, previous ] }` |  | server (each node its own) | the dates whose sessions stay open as long as there is room: the newest and the previous one | restart |  | expert |
-| `drishti.engines.market-risk.limits.memory-share` | number | `0.10` |  | server (each node its own) | its floor: a tenth of the heap, always its own; beyond it, a loan from the engines pool while it has room | restart |  | expert |
-| `drishti.engines.market-risk.limits.memory-mb` | integer | `256` | `DRISHTI_MARKET_RISK_MEMORY_MB` | server (each node its own) | the ceiling with the loan: three dates' book skeletons (~6 MB a book at 10,000 positions) and one build's transient (~98 MB), measured | restart |  | expert |
-| `drishti.engines.market-risk.limits.request-seconds` | integer | `30` | `DRISHTI_MARKET_RISK_REQUEST_SECONDS` | server (each node its own) | the longest one request may take (the engine library's default; ccr allows 300) | restart |  | admin |
-| `drishti.engines.market-risk.limits.open-wait-seconds` | integer | `2` |  | server (each node its own) | an interactive ask waits at most this for an opening date, then "preparing" (ENG-5025) | restart |  | admin |
-| `drishti.engines.market-risk.limits.stuck-requests` | integer | `2` |  | server (each node its own) | requests that did not stop after cancel and interrupt (their caller has left) that quarantine the engine, ENG-5026; one stuck for 60 s does too | restart |  | admin |
-| `drishti.engines.market-risk.limits.disk-gb` | integer | `20` | `DRISHTI_MARKET_RISK_KEPT_GB` | server (each node its own) | the kept images of its books (&lt;data&gt;/engines/market-risk/kept), least recently used beyond leave; 0 keeps no limit | restart |  | admin |
-| `drishti.engines.market-risk.access.visibility` | string | `row-rules` |  | server (each node its own) | who sees which rows: row-rules (the row rules of the person) | restart |  | admin |
 
 #### `drishti.engines.python`
 
@@ -4804,15 +4162,11 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.var.enabled` | boolean | none |  | server | The old name of drishti.engines.var.enabled (VaR): refused at start (the server names the new key). The switch is in config/engines/var.yaml or Admin → Engines. | live | 2.9.11 | admin |
-| `drishti.ccr.exposure.enabled` | boolean | none |  | server | The old name of drishti.engines.exposure.enabled (Exposure): refused at start (the server names the new key). The switch is in config/engines/exposure.yaml or Admin → Engines. | live | 2.9.11 | admin |
-| `drishti.frtb.enabled` | boolean | none |  | server | The old name of drishti.engines.frtb-sa.enabled (FRTB-SA): refused at start (the server names the new key). The switch is in config/engines/frtb-sa.yaml or Admin → Engines. | live | 2.9.11 | admin |
-| `drishti.simm.enabled` | boolean | none |  | server | The old name of drishti.engines.simm.enabled (SIMM): refused at start (the server names the new key). The switch is in config/engines/simm.yaml or Admin → Engines. | live | 2.9.11 | admin |
 | `drishti.pivot.enabled` | boolean | none |  | server | The old name of drishti.engines.pivot.enabled (Pivot): refused at start (the server names the new key). The switch is in config/engines/pivot.yaml or Admin → Engines. | live | 2.9.11 | admin |
 
 ### Modules: `config/modules/*.yaml`
 
-One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DIR`): the site's default switch, and for a module in a jar of its own (banking) its name, so a server without the jar knows it and leaves it off as not installed; the module's manifest ships in its jar and the access registry reads both ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md), [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions)). Admin → Modules records a switch in the switch ledger for the whole cluster, which wins over the file (the server never writes it); `drishti.modules.<module>.enabled` (`DRISHTI_MODULES_<MODULE>_ENABLED`) given at launch wins over both, and the same setting in a configuration file sits below the ledger. A module is on when installed, licensed and enabled; a change takes effect at the next start.
+One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DIR`): the site's default switch, and for a module in a jar of its own its name, so a server without the jar knows it and leaves it off as not installed; the module's manifest ships in its jar and the access registry reads both ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md), [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions)). Admin → Modules records a switch in the switch ledger for the whole cluster, which wins over the file (the server never writes it); `drishti.modules.<module>.enabled` (`DRISHTI_MODULES_<MODULE>_ENABLED`) given at launch wins over both, and the same setting in a configuration file sits below the ledger. A module is on when installed, licensed and enabled; a change takes effect at the next start.
 
 #### A module's switch: `config/modules/<module>.yaml` (docs/architecture/KERNEL_AND_MODULES.md)
 
@@ -4820,8 +4174,8 @@ One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DI
 |---|---|---|---|---|---|---|---|---|
 | `enabled` | boolean | `the manifest's (true)` |  | the module, on this server | false: the module is off here, unless the switch ledger has an entry for it (Admin -&gt; Modules and POST /api/v1/admin/modules record one; the server never writes this file); drishti.modules.&lt;id&gt;.enabled given at launch wins over both | restart (a module's beans, engines, jobs and API load at start) |  | admin |
 | `module` | map | `none` |  | the module, on this server | The module named at this site: a server without the module's jar knows it and leaves it off as not installed (its packs, lakes, tables, models and reports in its domain folders are not read); with the jar, the jar's manifest wins and this is ignored | restart (a module's beans, engines, jobs and API load at start) |  | admin |
-| `module.id` | string | `none` |  | the module, on this server | The module's id (banking) | restart (a module's beans, engines, jobs and API load at start) |  | admin |
-| `module.domain` | string | `none` |  | the module, on this server | Its domain: the folder name of its packs, lakes, tables and reports (config/packs/banking/) | restart (a module's beans, engines, jobs and API load at start) |  | admin |
+| `module.id` | string | `none` |  | the module, on this server | The module's id | restart (a module's beans, engines, jobs and API load at start) |  | admin |
+| `module.domain` | string | `none` |  | the module, on this server | Its domain: the folder name of its packs, lakes, tables and reports (config/packs/&lt;domain&gt;/) | restart (a module's beans, engines, jobs and API load at start) |  | admin |
 | `module.title` | string | `none` |  | the module, on this server | Its name in GET /api/v1/admin/modules and in messages | restart (a module's beans, engines, jobs and API load at start) |  | admin |
 
 ### The console: `application.yaml`
@@ -4833,7 +4187,7 @@ One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DI
 | `profile` | string | empty | `DRISHTI_PROFILE` | console | Drishti console configuration. Precedence (low -&gt; high): this file, config/application.local.yaml (git-ignored), environment variables (DRISHTI\_CONSOLE\_\_SERVER\_\_PORT=17481), --server.port=17481 arguments. The profile (docs/admin/PRODUCTION\_STANDARD.md): production refuses to start with sign-in off, a weak secret, an insecure cookie or the console on the network without a proxy that ends TLS; demo and blank (development) are never refused. The server reads the same name (drishti.profile). | restart |  | admin |
 | `tmp_dir` | string | empty | `DRISHTI_CONSOLE_TMP_DIR` | console | base of the console's temp folder drishti-console-&lt;pid&gt; (blank: DRISHTI\_TMP\_DIR, then &lt;data dir&gt;/tmp/console when started by run\_drishti\_web.py); removed on exit; left-over ones are listed on Health, never deleted automatically | restart |  | admin |
 | `external_lib` | string | empty | `DRISHTI_EXTERNAL_LIB` | console | base of the external library folder (blank: external\_lib in the repository root); &lt;base&gt;/python is importable, &lt;base&gt;/java is the server's | restart |  | admin |
-| `distribution` | string | empty | `DRISHTI_DISTRIBUTION` | console | The distribution this console shows (docs/architecture/KERNEL\_AND\_MODULES.md): risk, finance, genomics, all, or a path to a site's own file. Blank: the server's (learned from its about answer), else Drishti All, exactly as before distributions. drishti.py start console --distribution &lt;name&gt; sets it; a stack file's consoles: list gives each console its own (Risk on 17480, Finance on 17481). | restart |  | admin |
+| `distribution` | string | empty | `DRISHTI_DISTRIBUTION` | console | The distribution this console shows (docs/architecture/KERNEL\_AND\_MODULES.md): risk, finance, all, or a path to a site's own file. Blank: the server's (learned from its about answer), else Drishti All, exactly as before distributions. drishti.py start console --distribution &lt;name&gt; sets it; a stack file's consoles: list gives each console its own (Risk on 17480, Finance on 17481). | restart |  | admin |
 
 #### `production`
 
@@ -4904,9 +4258,9 @@ One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DI
 | `ui.landing_examples` | integer | `4` |  | console | The public landing page. Its example commands (the hero animation, "Keyboard first") are the example commands of the packs switched on (each pack's console.examples), so they only name entities that exist; landing\_examples caps them. The showcase is the four screenshots under web/static/img/drishti\_shot-&lt;slug&gt;.png; a caption names its command only when that command is one of the packs' examples (the pictured pack is installed). | restart |  | admin |
 | `ui.showcase` | list | empty |  | console | the landing page's pictures, {slug, title, cmd, sutra} each: web/static/img/drishti\_shot-&lt;slug&gt;.png, its caption naming cmd only when that command is one of the packs' examples | restart |  | admin |
 | `ui.placeholder` | string | `""` |  | console | the command line's placeholder; blank: config/sitemap.yaml's (an edition's menus.placeholder presets it) | restart |  | admin |
-| `ui.logo` | string | `""` |  | console | a logo image (a URL under /static/, or a data: URL) instead of the eye mark, in the top bar and on public pages; blank: the eye | restart |  | admin |
-| `ui.favicon` | string | `""` |  | console | the browser icon (a URL); blank: /favicon.ico (the eye) | restart |  | admin |
-| `ui.apple_touch_icon` | string | `""` |  | console | the home-screen icon (a URL); blank: the eye's | restart |  | admin |
+| `ui.logo` | string | `""` |  | console | a logo image (a URL under /static/, or a data: URL) instead of the framework mark (the orbit), in the top bar and on public pages; blank: the mark | restart |  | admin |
+| `ui.favicon` | string | `""` |  | console | the browser icon (a URL); blank: /favicon.ico (the mark) | restart |  | admin |
+| `ui.apple_touch_icon` | string | `""` |  | console | the home-screen icon (a URL); blank: the mark's | restart |  | admin |
 | `ui.home_cards` | list | empty |  | console | the quick cards under Home's headline, {title, cmd, pack, icon} each; one naming a pack shows only while that pack is on (an edition's home.cards replace them) | restart |  | admin |
 
 #### `ui.phone`
@@ -4916,7 +4270,7 @@ One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DI
 | `ui.phone.enabled` | boolean | `true` | `DRISHTI_UI_PHONE` | console | true: a phone or tablet gets the tiered page; false: every screen gets every panel, as before | restart |  | admin |
 | `ui.phone.kinds` | map | `{}` |  | console | a panel kind's tier over the built-in one, such as { table: more, map: desk } | restart |  | admin |
 | `ui.phone.rules` | list | `[]` |  | console | the site's tiers and caps: \[{ kind: provenance, tier: desk }, { panel: "\*contrib\*", max: more }]; keys panel, kind, title, sutra, entity (globs), tier or max | restart |  | admin |
-| `ui.phone.packs` | map | `{}` |  | console | a pack's rules, for the entity kinds it owns: { market-risk: \[{ panel: "\*contrib\*", tier: more }] } | restart |  | admin |
+| `ui.phone.packs` | map | `{}` |  | console | a pack's rules, for the entity kinds it owns: { market-data: \[{ panel: "\*history\*", tier: more }] } | restart |  | admin |
 | `ui.phone.pages` | map | `{}` |  | console | the VaR and exposure pages: { var: { contrib: glance, tiles: { max: glance } } } | restart |  | admin |
 
 #### `ui.facts`
@@ -5129,7 +4483,7 @@ The console's content files under `drishti-console/config/`: menus, the help cen
 | `menus[].id` | string | none |  | console | The menu's id (what an edition's menus.&lt;id&gt; names) | live |  | admin |
 | `menus[].label` | string | none |  | console | Its name in the top bar | live |  | admin |
 | `menus[].icon` | string | none |  | console | Its Bootstrap icon name | live |  | admin |
-| `menus[].domain` | string | `core` |  | console | The domain module the menu belongs to (banking, external-data; core when not said): the domain split moves its entries | live |  | admin |
+| `menus[].domain` | string | `core` |  | console | The domain module the menu belongs to (external-data, news-and-events, an application's module; core when not said): the domain split moves its entries | live |  | admin |
 | `menus[].also` | list | `[]` |  | console | Items listed in other menus that this menu's strip also draws, by id (the Admin tabs' BI settings and My account, the BI rail's Pivot and Build home), without listing them twice | live |  | admin |
 | `menus[].personal` | boolean | `false` |  | console | The person's own menu (My account): never drawn as a top menu | live |  | admin |
 | `menus[].subject` | boolean | `false` |  | console | A lens's subject menu (Curves, Economies ...): drawn only where an edition's menus.top names it | live |  | admin |
@@ -5206,7 +4560,7 @@ The console's content files under `drishti-console/config/`: menus, the help cen
 | `sections[].groups[].guides[].children[].icon` | string | none |  | console | Its icon | live |  | admin |
 | `sections[].groups[].guides[].children[].summary` | string | none |  | console | The row's summary, also searched | live |  | admin |
 | `sections[].groups[].guides[].children[].until` | string | `none` |  | console | The page runs down to this heading (any level; @end = the document's end), else to the next heading of its level | live |  | admin |
-| `sections[].groups[].guides[].domain` | string | `core` |  | console | The domain module the page belongs to (core, banking, external-data, news-and-events, reference-data): while it is off for the person the page is not listed, searched or served | live |  | admin |
+| `sections[].groups[].guides[].domain` | string | `core` |  | console | The domain module the page belongs to (core, external-data, news-and-events, reference-data, an application's module): while it is off for the person the page is not listed, searched or served | live |  | admin |
 | `sections[].groups[].guides[].lenses` | list | `none` |  | console | The lenses that show the page (none: every lens; the full product shows every page) | live |  | admin |
 | `knowledge` | map | `shipped` |  | console | "What does this mean?" beside a data page: screen or kind -&gt; the Knowledge page or glossary entry that explains it | live |  | admin |
 | `knowledge.<name>` | string | none |  | console | One screen or kind and its Knowledge target | live |  | admin |
@@ -5404,7 +4758,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `domain` | string | none |  | `delta` connectors | The data-domain folder under the root; may not contain `..` or start with `/` | live (the connector restarts) |  | admin |
 | `kinds` | list | none |  | `delta` connectors | Kinds to serve (comma list); not set: every table found under the domain | live (the connector restarts) |  | admin |
 | `mode.*` | string | none |  | `delta` connectors | Per-kind read mode | live (the connector restarts) |  | admin |
-| `layout.*` | string | none |  | `delta` connectors | Per-kind layout: layout.&lt;kind&gt;.columns (promoted document paths), layout.&lt;kind&gt;.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index when layout.&lt;kind&gt;.search says so (true or false), else when it has a type-ahead; a kind with neither is indexed unless some kind of this connector has such a key (then the layout lists exactly what is searched) or it is a bulk kind (pnl-vector, scenario-pv, exposure-path, trade-valuation, frtb-sensitivity, position-sensitivity), so a connector with no layout keys searches every kind except the bulk ones | live (the connector restarts) |  | admin |
+| `layout.*` | string | none |  | `delta` connectors | Per-kind layout: layout.&lt;kind&gt;.columns (promoted document paths), layout.&lt;kind&gt;.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index when layout.&lt;kind&gt;.search says so (true or false), else when it has a type-ahead; a kind with neither is indexed unless some kind of this connector has such a key (then the layout lists exactly what is searched) or it is a bulk kind (result-vector, scenario-values, profile-path, trade-valuation, regulatory capital sensitivity, position-input), so a connector with no layout keys searches every kind except the bulk ones | live (the connector restarts) |  | admin |
 | `table.*` | string | none |  | `delta` connectors | Per-kind table folder under the domain when it is not the kind's name (table.trade: trade\_endur) | live (the connector restarts) |  | admin |
 | `date-column` | string | `business_date` |  | `delta` connectors | Business date column | live (the connector restarts) |  | admin |
 | `id-column` | string | `id` |  | `delta` connectors | Entity id column | live (the connector restarts) |  | admin |
@@ -5425,9 +4779,9 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `doc-disk-cache.zone` | string | `America/New_York` |  | `delta` connectors | Zone of the daily clearing | live (the connector restarts) |  | expert |
 | `id-map-disk.enabled` | boolean | `true` |  | `delta` connectors | Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts | live (the connector restarts) |  | admin |
 | `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` |  | `delta` connectors | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-delta/README.md › The id map of a day) | live (the connector restarts) |  | admin |
-| `id-map-disk.max-gb` | number | `5` |  | `delta` connectors | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in VaR or exposure); a map alone over it is kept and warned about (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
-| `id-map-disk.ttl` | duration | none |  | `delta` connectors | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in VaR or exposure (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
-| `id-map-disk.idle-release` | duration | `30m` |  | `delta` connectors | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in VaR or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
+| `id-map-disk.max-gb` | number | `5` |  | `delta` connectors | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
+| `id-map-disk.ttl` | duration | none |  | `delta` connectors | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
+| `id-map-disk.idle-release` | duration | `30m` |  | `delta` connectors | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
 | `columns-cache-mb` | integer | none |  | `delta` connectors | Memory for days' column sets, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own | live (the connector restarts) |  | expert |
 | `id-map-mb` | integer | none |  | `delta` connectors | Memory for days' id maps, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own | live (the connector restarts) |  | expert |
 | `s3.endpoint` | string | none |  | `delta` connectors | An S3-compatible store (MinIO, Ceph); also sets path-style access and TLS by scheme | live (the connector restarts) |  | admin |
@@ -5533,9 +4887,9 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `doc-disk-cache.zone` | string | `America/New_York` |  | `iceberg` connectors | Zone of the daily clearing | live (the connector restarts) |  | expert |
 | `id-map-disk.enabled` | boolean | `true` |  | `iceberg` connectors | Each business date's id map written once per date's files and memory-mapped: no heap per id, kept across restarts and commits of other dates | live (the connector restarts) |  | admin |
 | `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` |  | `iceberg` connectors | each date's id map written once and memory-mapped, kept across restarts | live (the connector restarts) |  | admin |
-| `id-map-disk.max-gb` | number | `5` |  | `iceberg` connectors | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in VaR or exposure); a map alone over it is kept and warned about (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
-| `id-map-disk.ttl` | duration | none |  | `iceberg` connectors | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in VaR or exposure (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
-| `id-map-disk.idle-release` | duration | `30m` |  | `iceberg` connectors | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in VaR or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
+| `id-map-disk.max-gb` | number | `5` |  | `iceberg` connectors | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
+| `id-map-disk.ttl` | duration | none |  | `iceberg` connectors | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
+| `id-map-disk.idle-release` | duration | `30m` |  | `iceberg` connectors | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS\_GUIDE.md section 12.3) | live (the connector restarts) |  | admin |
 | `id-map-mb` | integer | `1024` |  | `iceberg` connectors | Id maps kept in the heap (MB) | live (the connector restarts) |  | expert |
 | `doc-cache-mb` | integer | `256` |  | `iceberg` connectors | Documents kept in the heap (MB) | live (the connector restarts) |  | expert |
 | `columns-cache-mb` | integer | `1024` |  | `iceberg` connectors | Promoted columns kept in the heap (MB) | live (the connector restarts) |  | expert |
@@ -5551,7 +4905,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `root` | path | none |  | `iceberg` connectors | `hadoop` (path-based catalog): the lake, a folder or `s3://…` (the product reads local disk and S3-compatible storage) | live (the connector restarts) |  | admin |
 | `uri` | string | none |  | `iceberg` connectors | `rest`: the catalog's URI | live (the connector restarts) |  | admin |
 | `catalog` | string | `hadoop` |  | `iceberg` connectors | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) | live (the connector restarts) |  | admin |
-| `table-bucket-arn` | string | none |  | `iceberg` connectors | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`pnl-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only | live (the connector restarts) |  | admin |
+| `table-bucket-arn` | string | none |  | `iceberg` connectors | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only | live (the connector restarts) |  | admin |
 | `namespace` | string | none |  | `iceberg` connectors | `rest`: the namespace (dots separate levels) | live (the connector restarts) |  | admin |
 | `domain` | string | none |  | `iceberg` connectors | Domain | live (the connector restarts) |  | admin |
 | `kinds` | list | none |  | `iceberg` connectors | Comma list of kinds to serve | live (the connector restarts) |  | admin |
@@ -5925,7 +5279,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `pack` | string | none |  | the pack | Required: the pack's name, equal to its folder's name (else the pack is refused) | live |  | admin |
 | `version` | string | `0` |  | the pack | X.Y.Z, shown in About, Admin -&gt; Health and Admin -&gt; Packs and checked by deploys and the registry | live |  | admin |
 | `code` | string | `none` |  | the pack | The pack's short code: typed alone it opens the pack's overview (/p/&lt;pack&gt;); must not equal a mnemonic | live |  | admin |
-| `domain` | string | `core` |  | the pack | The domain it serves (core, banking, external-data, news-and-events, reference-data): a pack of a domain loads only while a module of that domain is on (docs/architecture/KERNEL\_AND\_MODULES.md) | live |  | admin |
+| `domain` | string | `core` |  | the pack | The domain it serves (core, external-data, news-and-events, reference-data, an application's module): a pack of a domain loads only while a module of that domain is on (docs/architecture/KERNEL\_AND\_MODULES.md) | live |  | admin |
 | `title` | string | `the pack's name` |  | the pack | Its name in menus, help and admin pages | live |  | admin |
 | `description` | string | empty |  | the pack | One paragraph for About and the help centre | live |  | admin |
 | `sample` | boolean | `false` |  | the pack | A demonstration pack: drishti.packs.samples can hide it from business users | live |  | admin |
@@ -6040,7 +5394,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `hierarchies.<name>.levels` | string | `none` |  | the pack | The promoted columns, top first: DIVISION &gt; DESK &gt; TT\_BOOK (each in layout.&lt;kind&gt;.columns of every source kind) | live |  | admin |
 | `hierarchies.<name>.level-names` | string | `each column in lower case` |  | the pack | The level of each column's nodes, also the reference kind their names are read from: division &gt; desk &gt; book | live |  | admin |
 | `hierarchies.<name>.root` | map | `{id: BANK, name: <title>}` |  | the pack | The root node's id and name | live |  | admin |
-| `hierarchies.<name>.empty-label` | string | `drishti.module.banking.var.hierarchy.empty-label` |  | the pack | The name of a (Blank) node: rows with an empty level value | live |  | admin |
+| `hierarchies.<name>.empty-label` | string | `(Blank)` |  | the pack | The name of a (Blank) node: rows with an empty level value | live |  | admin |
 | `hierarchies.<name>.ids` | string | `path` |  | the pack | path or leaf: how node ids are made | live |  | admin |
 | `hierarchies.<name>.word` | string | `none` |  | the pack | The scope word naming a node (LL:LL-0003) | live |  | admin |
 | `hierarchies.<name>.limits` | string | `none` |  | the pack | The kind its nodes' VaR limits come from (var-limit) | live |  | admin |
@@ -6069,28 +5423,18 @@ A lens file (`config/lenses/<module>/<lens>.yaml`): a workspace a person opens, 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `edition` | string | `market` |  | a lens (the console) | A lens is a workspace (docs/guides/ADMIN\_GUIDE.md, the three layers of switches; LENSES.md): a person opens it for their own session and it arranges what the distribution has for a role: the starting Home (landings, cards), the menus' order (the ones it names first, nothing left out) and default screens. It never hides anything: what exists is the distribution's (config/distributions/drishti.&lt;name&gt;.yaml), what runs where is the module and engine switches'. | restart |  | admin |
-| `title` | string | `Drishti Risk` |  | a lens (the console) | the lens's name, in the lens menu and on Home | restart |  | admin |
-| `description` | string | `VaR and counterparty exposure, from your own pricing data, in one place` |  | a lens (the console) | one line on what the lens is for (the lens menu) | restart |  | admin |
+| `title` | string | `Drishti Market` |  | a lens (the console) | the lens's name, in the lens menu and on Home | restart |  | admin |
+| `description` | string | `Curves, surfaces, fixings and prices, the market data that feeds risk and val...` |  | a lens (the console) | one line on what the lens is for (the lens menu) | restart |  | admin |
 | `menus.top` | list | `[views, markets, bi, admin, help]` |  | a lens (the console) | the top menus it puts first, in order; the others follow | restart |  | admin |
-| `menus.views` | list | `[terminal, search, functions, datamap, data, reports, workspaces, monitors, a...` |  | a lens (the console) | the Views menu's items by id, in order (drishti-console/config/sitemap.yaml) | restart |  | admin |
+| `menus.views` | list | `[terminal, search, forms, functions, datamap, data, reports, workspaces, moni...` |  | a lens (the console) | the Views menu's items by id, in order (drishti-console/config/sitemap.yaml) | restart |  | admin |
 | `menus.help` | list | `[help-centre, knowledge, install, about]` |  | a lens (the console) | the Help menu's items by id | restart |  | admin |
 | `menus.footer` | list | `[help, about, release-notes]` |  | a lens (the console) | the footer's links by id | restart |  | admin |
-| `menus.placeholder` | string | `"VAR BANK, VAR DESK RATES, EXP CPTY:CP-ALDERSHOT, VRES DESK:RATES …  then <GO>"` |  | a lens (the console) | the command line's placeholder text | restart |  | admin |
+| `menus.placeholder` | string | `"CRV CRV-USD-OIS, FXV FXV-EURUSD, IRV IRV-USD, CDS where SPREAD_5Y > 100 …  t...` |  | a lens (the console) | the command line's placeholder text | restart |  | admin |
 | `home.home` | string | `market-data` |  | a lens (the console) | the role Home this lens opens (docs/architecture/ROLE\_HOME\_SUTRAS.md): Home is the one Home machinery (2026-12-01); its landings are retired | restart |  | admin |
 | `home.sections` | map | `{ stats: off, grammar: off, pipeline: off, capabilities: off, views: off }` |  | a lens (the console) | the product's Home (signed out, or landing=today) | restart |  | admin |
 | `quality.stale-days` | integer | `2` |  | a lens (the console) | stale: data older than the business date by more than this many business days | restart |  | admin |
-| `phone.rules` | list | empty |  | a lens (the console) | tiers and caps by panel, kind, title, Sutra or entity kind (globs): a VaR contribution panel waits under More | restart |  | admin |
-| `phone.pages` | map | `{}` |  | a lens (the console) | the VaR and exposure pages' parts, as ui.phone.pages: { var: { hist: glance } } | restart |  | admin |
-| `menus.risk` | list | `[my-var, vlim, pnlv, var-explorer, var-explain, play-var, smat, var-reports, ...` |  | a lens (the console) | the Risk and Counterparties menus' items by id: the VaR and exposure engines' pages (their switches and status: Admin -&gt; Engines) | restart |  | admin |
-| `menus.counterparties` | list | `[cpty, nset, lim, predeal, exp]` |  | a lens (the console) | the Counterparties menu's items by id | restart |  | admin |
-| `menus.markets` | list | `[crv, repo, fix, irv, cpv, fxv, fx-spot, fxf, cds, bnd, eq, eqx, cmd, cmdc]` |  | a lens (the console) | the one Markets menu: rates, vols, FX, credit, equities and commodities | restart |  | admin |
-| `trading.people.drishti-dev-admin` | map | `{ trader: TRDR-ASHAH }` |  | a lens (the console) | the demo's administrator reads A. Shah's books (the demo data's rates trader) | restart |  | admin |
-| `trading.match-records` | boolean | `true` |  | a lens (the console) | fall back to a matching trader record (TRADER\_ID = TRDR-&lt;USER&gt;, or the same NAME) | restart |  | admin |
-| `trading.live-statuses` | list | `[NEW, VALIDATED, AMENDED]` |  | a lens (the console) | a trade counts in DV01, top lists and the check when its status is one of these | restart |  | admin |
-| `trading.limit-days` | integer | `5` |  | a lens (the console) | the Desk head's limit use by book: this many business dates (the official records) | restart |  | admin |
-| `trading.pnl-var-days` | integer | `60` |  | a lens (the console) | the Desk head's P&amp;L against VaR: this many days of the desk's official history | restart |  | admin |
-| `trading.max-rows` | integer | `20000` |  | a lens (the console) | the most trade valuations read per date for a scope (more: the figures say partial) | restart |  | admin |
 | `offered-by-default` | boolean | `false` |  | a lens (the console) | Drishti Finance's lens (its distribution offers it); the full product offers the Market lens of the same data | restart |  | admin |
+| `menus.markets` | list | `[news, quote, idx]` |  | a lens (the console) | the Markets menu's news and quotes (its market-data columns are for the trading lens) | restart |  | admin |
 
 #### Feature presets: `kernel.yaml` `features:`
 
@@ -6102,10 +5446,6 @@ A lens file (`config/lenses/<module>/<lens>.yaml`): a workspace a person opens, 
 | `pivot` | on or off | none |  | server and console | The feature pivot a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.engines.pivot.enabled on the server | restart |  | admin |
 | `reports` | on or off | none |  | server and console | The feature reports a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.reports.enabled on the server and features.reports in the console | restart |  | admin |
 | `collaboration` | on or off | none |  | server and console | The feature collaboration a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.collab.enabled on the server and features.collaboration in the console | restart |  | admin |
-| `var` | on or off | none |  | server and console | The feature var a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.engines.var.enabled on the server. an engine: off only (it does not exist here); where it runs is its engine switch (config/engines/&lt;id&gt;.yaml) | restart |  | admin |
-| `exposure` | on or off | none |  | server and console | The feature exposure a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.engines.exposure.enabled on the server | restart |  | admin |
-| `frtb-sa` | on or off | none |  | server and console | The feature frtb-sa a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.engines.frtb-sa.enabled on the server | restart |  | admin |
-| `simm` | on or off | none |  | server and console | The feature simm a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.engines.simm.enabled on the server | restart |  | admin |
 | `governance` | on or off | none |  | server and console | The feature governance a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.governance.enabled on the server | restart |  | admin |
 | `ai` | on or off | none |  | server and console | The feature ai a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.ai.enabled on the server. the one AI switch; the console of this release shows no AI page | restart |  | admin |
 | `mcp` | on or off | none |  | server and console | The feature mcp a distribution file names under features: off presets false, on true (an engine: off only, where it runs is its engine switch); presets drishti.mcp.enabled on the server | restart |  | admin |
@@ -6135,11 +5475,10 @@ A profile is a committed settings file of the install (the settings file's forma
 | `drishti.sources.plugins.demo.enabled` | string | `false` |  | server and console | sign-in on (the development administrator is the product default, drishti-dev-admin / drishti-dev-admin123) read the demo lakes (drishti.py lake demo), generate nothing; offline: the captured news and quotes, no internet | restart |  | admin |
 | `drishti.offline.enabled` | string | `true` |  | server and console | sign-in on (the development administrator is the product default, drishti-dev-admin / drishti-dev-admin123) read the demo lakes (drishti.py lake demo), generate nothing; offline: the captured news and quotes, no internet | restart |  | admin |
 | `drishti.packs.enabled` | string | `default` |  | server and console | sign-in on (the development administrator is the product default, drishti-dev-admin / drishti-dev-admin123) read the demo lakes (drishti.py lake demo), generate nothing; offline: the captured news and quotes, no internet the packs of every module that is on (default: every shipped pack is on by default) | restart |  | admin |
-| `DRISHTI_VAR_SYSTEM_BASKETS_SEED` | string | `true` |  | server and console | sign-in on (the development administrator is the product default, drishti-dev-admin / drishti-dev-admin123) read the demo lakes (drishti.py lake demo), generate nothing; offline: the captured news and quotes, no internet the packs of every module that is on (default: every shipped pack is on by default) the demo's system baskets, imported once into an empty store; Studio saves Sutras to the site folder | restart |  | admin |
-| `drishti.rachana.studio-save` | string | `true` |  | server and console | sign-in on (the development administrator is the product default, drishti-dev-admin / drishti-dev-admin123) read the demo lakes (drishti.py lake demo), generate nothing; offline: the captured news and quotes, no internet the packs of every module that is on (default: every shipped pack is on by default) the demo's system baskets, imported once into an empty store; Studio saves Sutras to the site folder | restart |  | admin |
-| `DRISHTI_DATALOAD_ENABLED` | string | `true` |  | server and console | sign-in on (the development administrator is the product default, drishti-dev-admin / drishti-dev-admin123) read the demo lakes (drishti.py lake demo), generate nothing; offline: the captured news and quotes, no internet the packs of every module that is on (default: every shipped pack is on by default) the demo's system baskets, imported once into an empty store; Studio saves Sutras to the site folder the data inbox: files dropped in &lt;data&gt;/dataload/inbox with a .ready marker are loaded into the lake (DATA\_GUIDE.md); this node runs it | restart |  | admin |
-| `DRISHTI_DATALOAD_OWNER` | string | `true` |  | server and console | sign-in on (the development administrator is the product default, drishti-dev-admin / drishti-dev-admin123) read the demo lakes (drishti.py lake demo), generate nothing; offline: the captured news and quotes, no internet the packs of every module that is on (default: every shipped pack is on by default) the demo's system baskets, imported once into an empty store; Studio saves Sutras to the site folder the data inbox: files dropped in &lt;data&gt;/dataload/inbox with a .ready marker are loaded into the lake (DATA\_GUIDE.md); this node runs it | restart |  | admin |
-| `drishti.launch.heap` | string | `4g` |  | server and console | sign-in on (the development administrator is the product default, drishti-dev-admin / drishti-dev-admin123) read the demo lakes (drishti.py lake demo), generate nothing; offline: the captured news and quotes, no internet the packs of every module that is on (default: every shipped pack is on by default) the demo's system baskets, imported once into an empty store; Studio saves Sutras to the site folder the data inbox: files dropped in &lt;data&gt;/dataload/inbox with a .ready marker are loaded into the lake (DATA\_GUIDE.md); this node runs it the server's heap: the launchers and drishti.py start server read it (a JVM option, not a server setting) | restart |  | admin |
+| `drishti.rachana.studio-save` | string | `true` |  | server and console | sign-in on (the development administrator is the product default, drishti-dev-admin / drishti-dev-admin123) read the demo lakes (drishti.py lake demo), generate nothing; offline: the captured news and quotes, no internet the packs of every module that is on (default: every shipped pack is on by default) Studio saves Sutras to the site folder | restart |  | admin |
+| `DRISHTI_DATALOAD_ENABLED` | string | `true` |  | server and console | sign-in on (the development administrator is the product default, drishti-dev-admin / drishti-dev-admin123) read the demo lakes (drishti.py lake demo), generate nothing; offline: the captured news and quotes, no internet the packs of every module that is on (default: every shipped pack is on by default) Studio saves Sutras to the site folder the data inbox: files dropped in &lt;data&gt;/dataload/inbox with a .ready marker are loaded into the lake (DATA\_GUIDE.md); this node runs it | restart |  | admin |
+| `DRISHTI_DATALOAD_OWNER` | string | `true` |  | server and console | sign-in on (the development administrator is the product default, drishti-dev-admin / drishti-dev-admin123) read the demo lakes (drishti.py lake demo), generate nothing; offline: the captured news and quotes, no internet the packs of every module that is on (default: every shipped pack is on by default) Studio saves Sutras to the site folder the data inbox: files dropped in &lt;data&gt;/dataload/inbox with a .ready marker are loaded into the lake (DATA\_GUIDE.md); this node runs it | restart |  | admin |
+| `drishti.launch.heap` | string | `4g` |  | server and console | sign-in on (the development administrator is the product default, drishti-dev-admin / drishti-dev-admin123) read the demo lakes (drishti.py lake demo), generate nothing; offline: the captured news and quotes, no internet the packs of every module that is on (default: every shipped pack is on by default) Studio saves Sutras to the site folder the data inbox: files dropped in &lt;data&gt;/dataload/inbox with a .ready marker are loaded into the lake (DATA\_GUIDE.md); this node runs it the server's heap: the launchers and drishti.py start server read it (a JVM option, not a server setting) | restart |  | admin |
 | `drishti.profile` | string | `demo` |  | server and console | the profile this server runs: /public/about says it (doctor --acceptance signs in as the development administrator only on a demo server) | restart |  | admin |
 | `console.auth.enabled` | string | `true` |  | server and console | Set by the demo profile | restart |  | admin |
 | `console.auth.secure_cookie` | string | `false` |  | server and console | Set by the demo profile | restart |  | admin |
@@ -6502,76 +5841,6 @@ One file per data feed: the source, its datasets and the lake they load, the sch
 | `options.args` | list | `[]` |  | drishti.py feed (each run) | arguments given to the source before the command line's (e.g. \[--scope, "NAME:allianz,CAP:200"]) | live |  | admin |
 | `snapshot.note` | string | `refreshes modules/reference-data/packs/gleif (samples, guide) and data/testda...` |  | drishti.py feed (each run) | a line for the docs | live |  | admin |
 
-### Report definitions: `config/reports/banking/`
-
-One YAML per regulatory report (`drishti.regulatory.reports-dir`), read when a run is made: its rows, columns, checks, outputs and sign-off chain ([VAR_GUIDE.md section 18.14](../../modules/banking/guides/VAR_GUIDE.md#1814-regulatory-reports-definitions-runs-checks-and-sign-off)).
-
-#### A report definition: `config/reports/banking/<report>.yaml` (modules/banking/guides/VAR_GUIDE.md section 18.14)
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `report` | string | none |  | server | The report's id: the file's name without .yaml | live (read when a run is made) |  | admin |
-| `title` | string | `the id` |  | server | Its title on the screens and in the files | live (read when a run is made) |  | admin |
-| `description` | string | empty |  | server | A line in the list of reports | live (read when a run is made) |  | admin |
-| `type` | string | `var-table` |  | server | var-table (rows of official nodes, a diversification row and a total) or backtesting-chart (a node's backtest) | live (read when a run is made) |  | admin |
-| `period` | string | `fiscal-year` |  | server | fiscal-year or fiscal-quarter, on drishti.regulatory.fiscal-year-end | live (read when a run is made) |  | admin |
-| `measure` | string | `var` |  | server | The official record's figure: var, es, svar or ses | live (read when a run is made) |  | admin |
-| `units` | string | `units` |  | server | units or thousands: how the files show the figures | live (read when a run is made) |  | admin |
-| `node` | string | none |  | server | backtesting-chart: the node (MGMT~BANK) | live (read when a run is made) |  | admin |
-| `rows` | list | none |  | server | var-table: the rows, in order | live (read when a run is made) |  | admin |
-| `rows[].label` | string | none |  | server | The row's label | live (read when a run is made) |  | admin |
-| `rows[].code` | string | none |  | server | A short code shown beside it (IR, FX) | live (read when a run is made) |  | admin |
-| `rows[].node` | string | none |  | server | The official node the row reads | live (read when a run is made) |  | admin |
-| `rows[].compute` | string | none |  | server | diversification: the total less the rows (instead of a node) | live (read when a run is made) |  | admin |
-| `rows[].total` | boolean | `false` |  | server | The total row (one per var-table) | live (read when a run is made) |  | admin |
-| `columns` | list | `[period-end, average, high, low, prior-period-end, movement]` |  | server | The period statistics shown | live (read when a run is made) |  | admin |
-| `checks` | list | `[]` |  | server | The checks run before review: total-equals-official, rows-sum-to-total, no-missing-records, same-total-as (report), movement-needs-note (threshold), backtesting-exceptions, window-complete | live (read when a run is made) |  | admin |
-| `checks[].check` | string | none |  | server | The check's name | live (read when a run is made) |  | admin |
-| `checks[].report` | string | none |  | server | same-total-as: the other report | live (read when a run is made) |  | admin |
-| `checks[].threshold` | number | `0.10` |  | server | movement-needs-note: the movement that needs a note | live (read when a run is made) |  | admin |
-| `outputs` | list | `[xlsx, csv, pdf]` |  | server | The files the run gives after its last approval | live (read when a run is made) |  | admin |
-| `sign-off` | list | `[maker, checker, approver]` |  | server | The sign-off steps in order, maker first, one person a step | live (read when a run is made) |  | admin |
-| `step-titles` | map | `{}` |  | server | A step's title on the screens ({approver: CRO}) | live (read when a run is made) |  | admin |
-| `step-titles.*` | string | none |  | server | One step's title | live (read when a run is made) |  | admin |
-
-### SIMM parameter files: `drishti.module.banking.simm.parameters-dir`
-
-One YAML per ISDA SIMM version (`drishti.module.banking.simm.parameters-dir`, default `<config>/simm`), read and checked at start: the bank's licensed numbers, never shipped. The structure is `docs/architecture/capital-parameters/simm.yaml`, every number empty; a version with a number missing is refused with `DRS-5333` ([SIMM_GUIDE.md section 4](../../modules/banking/guides/SIMM_GUIDE.md#4-the-licensed-parameter-file)).
-
-#### A SIMM version's parameter file: `<drishti.module.banking.simm.parameters-dir>/<version>.yaml` (modules/banking/guides/SIMM_GUIDE.md section 4)
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `version` | string | `none (licensed)` |  | server | The SIMM version as the CSA names it (2.8+2512); a netting set's CSA picks its file by it | restart |  | admin |
-| `effective-from` | date | `none (licensed)` |  | server | The version's effective date; the default version is the installed one with the latest | restart |  | admin |
-| `source` | string | empty |  | server | Where the numbers come from (the licensed methodology document) | restart |  | admin |
-| `holding-period-days` | integer | `10` |  | server | SIMM's margin period of risk (a methodology constant) | restart |  | admin |
-| `calculation-currency` | string | `USD` |  | server | The currency the thresholds are set in; converted at the date's FX for another calculation currency | restart |  | admin |
-| `regimes` | list | `none (licensed)` |  | server | The regime codes the version recognises; a CSA's other code is ignored and named (DRS-5334) | restart |  | admin |
-| `product-classes` | list | `[RatesFX, Credit, Equity, Commodity]` |  | server | SIMM's four product classes (added, no correlation between them) | restart |  | admin |
-| `risk-classes` | list | `[InterestRate, CreditQ, CreditNonQ, Equity, Commodity, FX]` |  | server | The six risk classes, the axis of risk-class-correlation | restart |  | admin |
-| `risk-class-correlation` | list | `none (licensed)` |  | server | ψ: the 6 × 6 correlation between risk classes within a product class (symmetric, unit diagonal) | restart |  | admin |
-| `InterestRate` | map | `none (licensed)` |  | server | The InterestRate risk class's numbers (the keys below) | restart |  | admin |
-| `InterestRate.tenors` | list | `none (licensed)` |  | server | The rates vertices (2w to 30y), the axis of the risk weights and the tenor correlation | restart |  | admin |
-| `InterestRate.buckets` | list | `none (licensed)` |  | server | The volatility groups (the dictionary's SIMM\_BUCKET of a rates factor) | restart |  | admin |
-| `InterestRate.delta-risk-weights.*` | list | `none (licensed)` |  | server | Per bucket, one risk weight per tenor (per bp) | restart |  | admin |
-| `InterestRate.inflation-risk-weight` | number | `none (licensed)` |  | server | The inflation delta risk weight (per bp) | restart |  | admin |
-| `InterestRate.cross-currency-basis-risk-weight` | number | `none (licensed)` |  | server | The cross-currency basis risk weight (per bp) | restart |  | admin |
-| `InterestRate.tenor-correlation` | list | `none (licensed)` |  | server | The tenor × tenor correlation (also the vega and, squared, the curvature correlation) | restart |  | admin |
-| `InterestRate.sub-curve-correlation` | number | `none (licensed)` |  | server | φ: two sub-curves of one currency | restart |  | admin |
-| `InterestRate.inflation-correlation` | number | `none (licensed)` |  | server | Inflation to a curve of its currency | restart |  | admin |
-| `InterestRate.cross-currency-basis-correlation` | number | `none (licensed)` |  | server | The basis to anything of its currency | restart |  | admin |
-| `InterestRate.across-currencies` | number | `none (licensed)` |  | server | γ across currencies (with g\_bc from the currencies' concentration factors) | restart |  | admin |
-| `InterestRate.vega-risk-weight` | number | `none (licensed)` |  | server | The rates vega risk weight | restart |  | admin |
-| `InterestRate.historical-volatility-ratio` | number | `none (licensed)` |  | server | HVR\_IR: the rates curvature margin is multiplied by HVR\_IR⁻² | restart |  | admin |
-| `InterestRate.threshold-groups.*` | list | `none (licensed)` |  | server | The currencies of each concentration group (any other currency: other) | restart |  | admin |
-| `InterestRate.concentration-thresholds.*` | map | `none (licensed)` |  | server | delta (per bp) and vega thresholds by group, other included | restart |  | admin |
-| `CreditQ.*` | map | `none (licensed)` |  | server | tenors, buckets, delta-risk-weights (by bucket and Residual, per bp), correlation (same-issuer, different-issuer, residual-same-issuer, residual-different-issuer), across-buckets (bucket × bucket), base-correlation-risk-weight, base-correlation-correlation, vega-risk-weight, concentration-thresholds (delta and vega by bucket) | restart |  | admin |
-| `CreditNonQ.*` | map | `none (licensed)` |  | server | as CreditQ, with across-buckets one number and no base correlation | restart |  | admin |
-| `Equity.*` | map | `none (licensed)` |  | server | buckets, delta-risk-weights (by bucket and Residual, per 1 %), correlation (by bucket), across-buckets (bucket × bucket), vega-risk-weight (one number or by bucket), historical-volatility-ratio, zero-curvature-buckets (volatility indices), concentration-thresholds | restart |  | admin |
-| `Commodity.*` | map | `none (licensed)` |  | server | buckets, delta-risk-weights (by bucket, per 1 %), correlation (by bucket), across-buckets, vega-risk-weight, historical-volatility-ratio, concentration-thresholds | restart |  | admin |
-| `FX.*` | map | `none (licensed)` |  | server | high-volatility-currencies, delta-risk-weights (regular-regular, regular-high, high-regular, high-high), correlation (by the calculation currency's group: regular-regular, regular-high, high-high), vega-correlation, vega-risk-weight, historical-volatility-ratio, threshold-groups, concentration-thresholds | restart |  | admin |
-
 ### The data inbox's routing rules: `config/dataload.yaml`
 
 Where a file dropped in the data inbox goes: a file-name pattern to a pack and kind (`drishti.dataload.rules-file`), read again at every cycle ([DATA_GUIDE.md](../guides/DATA_GUIDE.md#7-the-data-inbox-drop-files-and-they-load), [DATA_LAKE_GUIDE.md](../guides/DATA_LAKE_GUIDE.md)). The inbox's own settings are in `config/engines/dataload.yaml`.
@@ -6721,12 +5990,8 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_BI_STORE` | `drishti.bi.query.store-dir` | `<data>/bi-store` | server | the BI store: typed Parquet layers (columns, rollups) written here; never under the repository |
 | `DRISHTI_BI_TRANSFORM_PREVIEW_ROWS` | `bi.transform.preview_rows` | `1000` | console | rows of each input the step-by-step run starts from (the reader's rows, asked of the server); 10 to 50000 |
 | `DRISHTI_BUSINESS_TODAY` | `drishti.business-date.today` | empty | server | a fixed today (yyyy-MM-dd) for data that ends on a known date (a frozen demo, the test lake); blank: the clock's |
-| `DRISHTI_CACHE_RESET_AT` | trading-stream cache reset | `02:00` | packs | The disk cache's nightly clearing time (New York) |
 | `DRISHTI_CACHE_ROOT` | trading-stream cache root | `<data>/cache` | packs | Disk cache root (one folder per connector) |
 | `DRISHTI_CALENDAR` | `drishti.business-date.calendar` | `USNY` | server | Every read is for a business date. The default is today in `zone`, rolled back to a business day of `calendar` (weekends and holidays roll to the previous business day). Users pick another date in the top bar; dated sources (Delta Lake, dated folders, databases with a date column) then read that date. USNY, GBLO, EUTA, JPTO, CATO or joint, e.g. USNY+GBLO |
-| `DRISHTI_CALYPSO_TOPIC` | trade-calypso-live topic | `drishti.trading.calypso.trades` | packs | The topic of the calypso pack's live trades |
-| `DRISHTI_CCR_DERIVED_ENABLED` | counterparty-risk's derived connector | `true` | packs | The counterparty-risk pack's derived kinds (netting-set and counterparty totals) on or off |
-| `DRISHTI_CCR_KEPT_GB` | `drishti.engines.ccr.limits.disk-gb` (engine) | `20` | engine | the paths kept on disk (a number: block style, so the placeholder stays unquoted and reads as a number) |
 | `DRISHTI_COLLAB_DIR` | `drishti.collab.dir` | `<data>/collab` | server | the file store, and exports |
 | `DRISHTI_COLLAB_ENABLED` | `drishti.collab.enabled` | `true` | server | share with a note, the directory and the inbox (docs/architecture/ARCHITECTURE.md §31) |
 | `DRISHTI_COMPUTE_ENABLED` | `drishti.engines.python.enabled` (engine), `compute.enabled` (compute) | `false` | compute, engine | follows compute.enabled (config/compute/compute.yaml, off as shipped); Admin -&gt; Engines switches it on this node; false: gone everywhere |
@@ -6757,9 +6022,9 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_DATA_DIR` | `drishti.data.dir` | `<home>/data` | server | The umbrella folder every runtime path below defaults under (identity database, caches, loads, collab, designs, reports, the pack overlay and settings, governance, the sample feeds). Each path's own setting still overrides its default. |
 | `DRISHTI_DEBUG` | the tools' tracebacks | `(none)` | tools | 1: tools/drishti.py shows an unexpected error's traceback on the screen instead of one \[FAIL] line naming a log file with it (for a developer) |
 | `DRISHTI_DEFAULT_PACKS` | `drishti.packs.default-for-users` | empty | server | Packs new users get until an admin says otherwise (empty: every installed pack). |
-| `DRISHTI_DELTA_ROOT` | `drishti.var.official.root` (engine), `drishti.ccr.exposure.official.root` (engine), the demo lake's root (config/lakes/demo.yaml) | `${lake.data.dir}/delta` | engine, packs | a folder or s3://bucket/prefix; lake.var.official.root is also the reader's (modules/banking/lakes/var-official.yaml); production requires it (PRODUCTION\_STANDARD R15) |
-| `DRISHTI_DEMO_ENABLED` | `drishti.sources.plugins.demo.enabled`, `drishti.module.banking.var.system-baskets.seed` (engine) | `true` | engine, server | run the demo source (the packs' sample data) |
-| `DRISHTI_DISTRIBUTION` | `drishti.distribution`, `distribution` | empty | console, server | The distribution (docs/architecture/KERNEL\_AND\_MODULES.md): risk, finance, genomics or all, or the path of a site's own file; it names config/distributions/drishti.&lt;name&gt;.yaml (brand, theme, modules, lenses, Home, Help) and is the one way to make the product. Blank: Drishti All, exactly as before. Also --distribution=&lt;name&gt; on the command line (drishti.py start server --distribution &lt;name&gt;). |
+| `DRISHTI_DELTA_ROOT` | the demo lake's root (config/lakes/demo.yaml) | `<data>/delta/demo` | packs | Root of the demo lake, which every pack's Delta connector reads (lake: demo); every lake's own default is &lt;data&gt;/delta/&lt;lake&gt; |
+| `DRISHTI_DEMO_ENABLED` | `drishti.sources.plugins.demo.enabled` | `true` | server | run the demo source (the packs' sample data) |
+| `DRISHTI_DISTRIBUTION` | `drishti.distribution`, `distribution` | empty | console, server | The distribution (docs/architecture/KERNEL\_AND\_MODULES.md): risk, finance or all, or the path of a site's own file; it names config/distributions/drishti.&lt;name&gt;.yaml (brand, theme, modules, lenses, Home, Help) and is the one way to make the product. Blank: Drishti All, exactly as before. Also --distribution=&lt;name&gt; on the command line (drishti.py start server --distribution &lt;name&gt;). |
 | `DRISHTI_DISTRIBUTIONS_DIR` | `drishti.distributions-dir` | `<config>/distributions` | server | the distribution files and kernel.yaml (the kernel's packs and words) |
 | `DRISHTI_DOCTOR_PORTS` | drishti.py doctor | none | tools | The ports doctor checks |
 | `DRISHTI_DRAIN_ON_STOP` | `drishti.node.drain.on-stop` | `true` | server | the server drains itself when stopped (SIGTERM: a service stop, docker stop, Ctrl+C), then shuts down gracefully |
@@ -6775,25 +6040,12 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_EMBED_KEY_FILE` | `drishti.embed.signing-key` | empty | server | PEM with a PKCS#8 EC PRIVATE KEY and a PUBLIC KEY block (ES256); empty = generated at start |
 | `DRISHTI_EMBED_SIGN_IN` | `embed.sign_in.enabled` | `true` | console | needs auth.oidc.enabled; off: the window answers DRS-8003 and pages keep the token exchange |
 | `DRISHTI_EMBED_SIGN_IN_WINDOW` | `drishti.embed.sign-in-window` | `true` | server | the renderer's auth: 'popup' (INTEGRATION\_GUIDE.md 10.1): a registered host's page signs its user in |
-| `DRISHTI_ENDUR_TOPIC` | trade-endur-live topic | `drishti.trading.endur.trades` | packs | The topic of the endur pack's live trades |
 | `DRISHTI_ENGINES_DIR` | `drishti.engines.dir` | `<site>/engines` | server | the folder of the engines' files, read and watched, never written (the imports above name the same folder) |
 | `DRISHTI_ENGINE_JAR` | the sample engine's JAR the drop-in drill uses | `(none)` | tools | A built sample engine JAR for the drop-in drill (tools/drillkit/dropin.py); unset: drishti-engine is cloned at the pinned ref and built |
 | `DRISHTI_ENGINE_LIB_LICENCE` | `drishti.engine-lib.licence` | `<site>/licence.yaml` | server | the products this installation may run (licence.products); no file: every product (development); an engine whose product is not listed is blocked (ENG-1014) |
 | `DRISHTI_ENGINE_LIB_PATH` | `drishti.engine-lib.path` | `<home>/lib/engines` | server | the engine lib folder, kept on an upgrade; adding, replacing or removing a JAR takes effect at the next start; an engine JAR in lib/ext is not loaded from there |
 | `DRISHTI_ENGINE_LIB_TRUST` | `drishti.engine-lib.trust` | `folder` | server | folder (a JAR in the folder may run) or pinned (also engine.version and engine.sha384 in its engine file and the kit's certificate beside the JAR) |
 | `DRISHTI_ENGINE_REPO` | where the drop-in drill reads drishti-engine | `the pinned engine repository` | tools | A local clone of drishti-engine the drop-in drill reads instead of GitHub (tools/drillkit/dropin.py) |
-| `DRISHTI_EXPOSURE_ENABLED` | `drishti.engines.exposure.enabled` (engine) | `true` | engine | run the exposure engine on this node: /api/v1/exposure, EXP, the exposure-engine connector (live) |
-| `DRISHTI_EXPOSURE_HOT_DATES` | `drishti.ccr.exposure.hot-dates` (engine) | `10` | engine | business dates kept open: the least recently used leaves first; the date just used, the newest business date and the dates pinned in memory always stay (as VaR's) |
-| `DRISHTI_EXPOSURE_HOT_DIR` | `drishti.ccr.exposure.hot-folder` (engine) | `<data>/ccr/hot` | engine | the hot files, one folder per business date; never under the repository |
-| `DRISHTI_EXPOSURE_KEEP_HOT_FILES` | `drishti.ccr.exposure.keep-on-shutdown` (engine) | `false` | engine | false: deleted at shutdown; the server images set true (PO-10) |
-| `DRISHTI_EXPOSURE_MAX_DISK_GB` | `drishti.ccr.exposure.max-disk-gb` (engine) | `0` | engine | most disk the hot files take; 0: a quarter of the disk; it wins over the retention (PO-3) |
-| `DRISHTI_EXPOSURE_MEMORY_GB` | `drishti.ccr.exposure.memory-budget-gb` (engine) | `0` | engine | most memory one date's netting-set matrices take while it loads (0: a quarter of the heap); over it: 503 DRS-5445 |
-| `DRISHTI_EXPOSURE_OFFICIAL` | `drishti.ccr.exposure.official.enabled` (engine) | `true` | engine | capture every netting set, counterparty, group and hierarchy node when a date's run is complete |
-| `DRISHTI_EXPOSURE_OFFICIAL_FORMAT` | `drishti.ccr.exposure.official.format` (engine) | `delta` | engine | delta or iceberg; BI's exposure-results connector follows it |
-| `DRISHTI_EXPOSURE_OPEN_HEAP_MB` | `drishti.ccr.exposure.open-heap-mb` (engine) | `0` | engine | the byte safety net over the open dates' heap (0: automatic, as VaR's); over it the least recently used dates leave |
-| `DRISHTI_EXPOSURE_ROUTE` | `drishti.module.banking.exposure.route` (engine) | `engine` | engine | R2 (docs/plans/R2\_CUT\_PLAN.md): engine as shipped since i9a (the exposure routes asked of Drishti Risk's ccr engine through the host), or in-tree (the rollback, DRISHTI\_EXPOSURE\_ROUTE=in-tree); on the engine path a role's access levels (drishti.ccr.exposure.access) are its row rules on exposure-path: figures from the rows the viewer may see (i9a D2); a request may name its own (path=; the setting is not called path: a key ending in .path is a folder) |
-| `DRISHTI_EXPOSURE_TIER` | `drishti.ccr.exposure.tier` (engine), `drishti.engines.ccr.options.vector-tier` (engine) | `mapped` | engine | mapped: each date a float32 hot file, memory-mapped; heap: float64 on the heap |
-| `DRISHTI_EXPOSURE_VERSION_CHECK` | `drishti.ccr.exposure.version-check` (engine) | `30s` | engine | an open date compares its lake version this often; moved: reloaded in the background (0: off) |
 | `DRISHTI_EXTERNAL_LIB` | `external_lib` | empty | console | base of the external library folder (blank: external\_lib in the repository root); &lt;base&gt;/python is importable, &lt;base&gt;/java is the server's |
 | `DRISHTI_FEEDS` | `drishti.sources.plugins.file.settings.root` | `<data>/feeds` | server | the folder the bundled file source reads |
 | `DRISHTI_FEEDS_CONFIG` | `drishti.feeds.config` | `<config>/feeds` | server | the feed files' folder (config/feeds/&lt;feed&gt;.yaml); the run ledger is &lt;data folder&gt;/datafeeds/ledger.jsonl |
@@ -6806,7 +6058,6 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_FEED_NYFED_SOFR` | nyfed-sofr-feed enabled | `false` | packs | The NY Fed SOFR public feed on |
 | `DRISHTI_FEED_US_TREASURY` | us-treasury-feed enabled | `false` | packs | The US Treasury yield curve feed on |
 | `DRISHTI_FILES_ROOT` | files connector file | `<data>/files` | packs | The files connector file's root (&lt;root&gt;/&lt;domain&gt;/&lt;date&gt;/&lt;kind&gt;.jsonl) |
-| `DRISHTI_FISCAL_YEAR_END` | `drishti.var.fiscal-year-end` (engine), `drishti.regulatory.fiscal-year-end` (engine), `drishti.ccr.exposure.fiscal-year-end` (engine) | empty | engine | the bank's fiscal year-end, MM-DD (for example 10-31); blank: none (the fiscal-year-end pin is off) |
 | `DRISHTI_FLIGHT_ADVERTISE` | `drishti.engines.flight.advertise` (engine) | empty | engine | the address clients are given in GetFlightInfo; empty: the node's real address (never localhost or 0.0.0.0) |
 | `DRISHTI_FLIGHT_BIND` | `drishti.engines.flight.bind` (engine) | `0.0.0.0` | engine | the address the port opens on (0.0.0.0: every interface) |
 | `DRISHTI_FLIGHT_ENABLED` | `drishti.engines.flight.enabled` (engine) | `false` | engine | answer Arrow Flight on this node; off as shipped: turning it on needs a restart (the port opens at start) |
@@ -6818,8 +6069,6 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_FORCE_PW_CHANGE_ON_CREATE` | `drishti.identity.force-password-change-on-create` | `false` | server | Nobody is forced to change a password unless configured here (an admin can still tick it per user). |
 | `DRISHTI_FORCE_PW_CHANGE_ON_RESET` | `drishti.identity.force-password-change-on-reset` | `false` | server | after an administrator resets a password, the user must change it at the next sign-in |
 | `DRISHTI_FRED_SERIES` | fred-feed series | `DGS10,DFF` | packs | The FRED series read |
-| `DRISHTI_FRTB_ENABLED` | `drishti.engines.frtb-sa.enabled` (engine) | `true` | engine | run FRTB-SA on this node: /api/v1/frtb, FRSA, PLAY FRTB; needs var and sensitivities (live) |
-| `DRISHTI_FRTB_PARAMETERS` | `drishti.module.banking.frtb.parameters-dir` (engine) | `<module:banking>/packs/market-risk/capital` | engine | frtb-sa-sbm.yaml and frtb-sa-drc-rrao.yaml (else the market-risk pack's capital/) |
 | `DRISHTI_GENUI_ASK_CARD` | `drishti.genui.ask.card` | empty | server | a file with a site's own prompt card (the text between the card markers, or the whole file); empty: the built-in card. Held to the built-in card's checks; a card that fails switches Ask off |
 | `DRISHTI_GENUI_ASK_CHECKS` | `drishti.genui.ask.checks` | `3` | server | Sutra checks one question may spend; the third failure stops the loop and the person gets the plain table |
 | `DRISHTI_GENUI_ASK_MODEL` | `drishti.genui.ask.model` | empty | server | the model Ask uses (provider/model or a name only one provider has); empty: the AI layer's default model |
@@ -6832,7 +6081,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_GENUI_CHECK_ATTEMPTS` | `drishti.genui.check-attempts` | `3` | server | failed checks per caller and Sutra name before the check says stop and simplify (RGK-140); an ok check clears the count |
 | `DRISHTI_GENUI_CONTRACT_WORDS` | `drishti.genui.contract-words` | `true` | server | true: describe a table with its title, unit and the contract's words (design D14 a); false: names and types only, for strict sites (D14 b) |
 | `DRISHTI_GENUI_ENABLED` | `drishti.genui.enabled` | `false` | server | serve /api/v1/genui/\*: the fragment catalogue (search, get), the tables the caller may use and the check of a Sutra, all as the caller sees them; off = the routes do not exist (404) |
-| `DRISHTI_GENUI_RISK_PACKS` | `drishti.genui.risk-packs` | `market-risk,counterparty-risk` | server | packs whose tables carry risk figures: a generated Sutra may not add up or average a figure of one that no contract calls additive (D7, RGK-114) |
+| `DRISHTI_GENUI_RISK_PACKS` | `drishti.genui.risk-packs` | empty | server | packs whose tables carry risk figures (none as shipped; an application names its own): a generated Sutra may not add up or average a figure of one that no contract calls additive (D7, RGK-114) |
 | `DRISHTI_GOVERNANCE_DIR` | `drishti.governance.dir` | `<data>/governance` | server | where proposals are kept with store: file; with content (the default) they are in the content store |
 | `DRISHTI_HAMMER_TOKEN` | the Explain hammer's bearer token | `(none)` | tools | The token tools/drillkit/explain\_hammer.py sends to a server with sign-in on (else its --token) |
 | `DRISHTI_HEARTBEAT_SECONDS` | lake demo-all | `30` | tools | How often a long lake build prints that it is alive |
@@ -6850,12 +6099,12 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_ICEBERG_ROOT` | iceberg connector file | `<data>/iceberg` | packs | The iceberg connector file's root (path-based tables); also the lake tools' Iceberg root |
 | `DRISHTI_ICEBERG_URI` | iceberg connector file | empty | packs | A REST catalog's URI |
 | `DRISHTI_ICEBERG_WAREHOUSE` | iceberg connector file | empty | packs | A REST catalog's warehouse |
-| `DRISHTI_ICI_TOPIC` | trade-ici-live topic | `drishti.trading.ici.trades` | packs | The topic of the ici pack's live trades |
 | `DRISHTI_IDENTITY_DB_PASSWORD` | `drishti.identity.database-password` | empty | server | its password, from the environment |
 | `DRISHTI_IDENTITY_DB_URL` | `drishti.identity.database-url` | `jdbc:sqlite:<data>/identity/drishti.db` | server | Users, roles defined in Admin → Roles, saved workspaces/monitors/settings and the audit trail live in one database (JPA). SQLite by default: a single file, nothing to install. For PostgreSQL: DRISHTI\_IDENTITY\_DB\_URL=jdbc:postgresql://db:5432/drishti DRISHTI\_IDENTITY\_DB\_USER=drishti DRISHTI\_IDENTITY\_DB\_PASSWORD=... The schema is two complete files (drishti-identity: db/schema-sqlite.sql, db/schema-postgres.sql); no migrations. |
 | `DRISHTI_IDENTITY_DB_USER` | `drishti.identity.database-user` | empty | server | the identity database's user (PostgreSQL) |
 | `DRISHTI_IDENTITY_SCHEMA_VERIFY_ONLY` | `drishti.identity.schema-verify-only` | `false` | server | true: the start only compares the identity database with this release's schema file and changes nothing; any difference refuses the start, naming each with the statements for the database administrator. false: the start applies the file and adds missing columns. Production: true, and false is refused. |
 | `DRISHTI_INDEX_DIR` | `drishti.index.dir` | empty | server | Where the connectors' multi-day type-ahead index keeps closed days as block-compressed segment files (one subfolder per connector). Blank: &lt;data dir&gt;/index. Size is capped per connector by its index.max-disk; a day that rolls out of the window, is evicted by the cap or is rebuilt gives its disk back at once. |
+| `DRISHTI_JAVA` | the Java the SDK harness runs | `(none)` | tools | The java executable the SDK harness starts its server with (tools/sdk\_harness.py); unset: the one lookup of the tools (JAVA\_HOME, the PATH) |
 | `DRISHTI_JAVA_HOME` | the JDK every tool runs | `(none)` | tools | The JDK folder every Drishti tool and launcher runs Java from, before JAVA\_HOME and the PATH (--java, --java-home and the settings key drishti.java.home come first: drishti.java.home is the JDK the Python tools run Java from (lake demo, lake build --engine java, start); the server in the IDE uses the project's JDK); older than 21 is refused (tools/javacmd.py find\_java) |
 | `DRISHTI_JDBC_ENABLED` | `drishti.sources.plugins.jdbc.enabled` | `false` | server | run the jdbc source as itself (one instance) |
 | `DRISHTI_JDBC_PASSWORD` | `drishti.sources.plugins.jdbc.settings.password` | empty | server | its database password (from the environment) |
@@ -6871,9 +6120,11 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_LAKE_LOADER_HEAP` | lake load | none | tools | The Java lake loader's heap |
 | `DRISHTI_LAKE_MEMORY_` | one store's cap for the launchers | empty | tools | Prefix: DRISHTI\_LAKE\_MEMORY\_&lt;STORE&gt;\_MAX\_MB overrides one in-memory lake store's max-mb when the launchers compute the direct-memory limit (tools/lake/memory\_caps.py) |
 | `DRISHTI_LAKE_MEMORY_MB` | the launchers' -XX:MaxDirectMemorySize | empty | tools | The in-memory lake stores' caps in MB, summed; when set, the launchers raise the JVM's direct-memory limit by it instead of reading the stores from the configuration (tools/lake/memory\_caps.py) |
+| `DRISHTI_LANE_EVIDENCE_DIR` | where a stopped lane server's evidence is kept | `(none)` | tools | A folder the lane server helper copies a stopped server's heap-evidence.json and server.log into (tools/lane\_servers.py), as &lt;server&gt;/&lt;work folder&gt;.&lt;file&gt;; unset: nothing is kept |
 | `DRISHTI_LANE_HEAP` | the lane test server's heap | `8g` | tools | The heap of the one server a test lane shares (tools/lane\_profile.py); DRILL\_TEST\_SERVER\_HEAP, when set, wins |
+| `DRISHTI_LANE_MODULE` | the application module a lane server profile starts | `(none)` | tools | The id of the application module whose own settings the lane profiles var-all and the system baskets seed name (tools/lane\_profile.py); an application's own drill sets it, the framework alone names none |
 | `DRISHTI_LAYOUTS_ENABLED` | `drishti.layouts.enabled`, `layouts.enabled` | `true` | console, server | also needs a role with layout (every role but viewer, unless configured) |
-| `DRISHTI_LENSES` | `drishti.lenses` | `default` | server | Lenses (LENSES.md): workspaces a person may open ("Open Drishti Risk"), for their own session: each arranges Home and the menus for a role and never hides anything (what exists is the distribution's). default: every lens of the modules that are on (a lens file under config/lenses not marked offered-by-default: false); a list names them (it may hold the word default); DRISHTI\_LENSES= (empty) offers none. A lens named that cannot be offered is left out, with an ERROR in the log and a red line on Admin -&gt; Health; the start goes on. |
+| `DRISHTI_LENSES` | `drishti.lenses` | `default` | server | Lenses (LENSES.md): workspaces a person may open ("Open Markets"), for their own session: each arranges Home and the menus for a role and never hides anything (what exists is the distribution's). default: every lens of the modules that are on (a lens file under config/lenses not marked offered-by-default: false); a list names them (it may hold the word default); DRISHTI\_LENSES= (empty) offers none. A lens named that cannot be offered is left out, with an ERROR in the log and a red line on Admin -&gt; Health; the start goes on. |
 | `DRISHTI_LIB_PATH` | `drishti.lib.path` | `<home>/lib/ext` | server | the SITE's jars (JDBC drivers, connector plugins, a company's own libraries), kept on an upgrade; &lt;home&gt;/lib itself holds Drishti's own jar; seen by connectors and modules, never replacing a kernel class; a change needs a restart; jars in &lt;data&gt;/lib (the previous default) are moved here once |
 | `DRISHTI_LINKS_BASE` | `drishti.links.base` | empty | server | the console's public address as other machines reach it (a real address: localhost, 127.0.0.1 and 0.0.0.0 are refused at start); empty: this machine's primary IPv4 address on drishti.links.console-port |
 | `DRISHTI_LINKS_CONSOLE_PORT` | `drishti.links.console-port` | `17480` | server | the console's port when base is empty |
@@ -6881,14 +6132,10 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_LIVE_MAX_SUBSCRIPTIONS` | `live.max_subscriptions` | `32` | console | Subscriptions one browser's channel carries at most (views across all its tabs and workspace panes, the alerts bell, monitors; a view open in several tabs counts once). Each holds one stream to the server from the backend pool (backend.pool\_size). Beyond it a view says it is not live, and why, instead of silently not ticking. |
 | `DRISHTI_LOADER_HEAP` | drishti.py data load (the store loaders) | `4g` | tools | The heap of the Java store loaders (Iceberg, PostgreSQL, ...) |
 | `DRISHTI_LOADS_DIR` | `drishti.loads.dir` | `<data>/loads` | server | history per pack, and the administrators' expectation overrides (config/&lt;pack&gt;.yaml) |
-| `DRISHTI_LOCAL_MAVEN_REPO` | the local Maven repository the SDK takes the pinned products from | `-Dmaven.repo.local of MAVEN_ARGS or MAVEN_OPTS, else ~/.m2/repository (tests: none = fail)` | tools | The local Maven repository `drishti.py build sdk` copies the pinned jars of drishti-rachana, drishti-lake and drishti-tools from, at the versions the root pom pins; the owner installs a released product there from its tag (tools/launch/sdkbuild.py) |
+| `DRISHTI_LOCAL_MAVEN_REPO` | the local Maven repository the SDK takes the pinned products from | ``-Dmaven.repo.local of MAVEN_ARGS or MAVEN_OPTS, else Maven's default local repository, the `.m2/repository` of the user's folder (tests: none = fail)`` | tools | The local Maven repository `drishti.py build sdk` copies the pinned jars of drishti-rachana, drishti-lake and drishti-tools from, at the versions the root pom pins; the owner installs a released product there from its tag (tools/launch/sdkbuild.py) |
 | `DRISHTI_LOG_FILE` | `drishti.logging.file` | empty | server | empty: standard output only (containers); drishti.py start server sets &lt;data&gt;/logs/server\[-&lt;node&gt;].log |
-| `DRISHTI_M2_VERSION` | drishti.py dev bicompute-unit | none | tools | The installed release in ~/.m2 the pivot engine's quick check compiles against (default: the newest drishti-common there) |
+| `DRISHTI_M2_VERSION` | drishti.py dev bicompute-unit | none | tools | The installed release in the local Maven repository the pivot engine's quick check compiles against (default: the newest drishti-common there) |
 | `DRISHTI_MAIL_FROM` | `drishti.collab.email.from` | `drishti@localhost` | server | the From address of collaboration email |
-| `DRISHTI_MARKET_RISK_HOT_DATES` | `drishti.engines.market-risk.snapshot.hot` (engine) | `10` | engine | business dates kept open at most; the memory budget closes the least recently used first |
-| `DRISHTI_MARKET_RISK_KEPT_GB` | `drishti.engines.market-risk.limits.disk-gb` (engine) | `20` | engine | the kept images of its books (&lt;data&gt;/engines/market-risk/kept), least recently used beyond leave; 0 keeps no limit |
-| `DRISHTI_MARKET_RISK_MEMORY_MB` | `drishti.engines.market-risk.limits.memory-mb` (engine) | `256` | engine | the ceiling with the loan: three dates' book skeletons (~6 MB a book at 10,000 positions) and one build's transient (~98 MB), measured |
-| `DRISHTI_MARKET_RISK_REQUEST_SECONDS` | `drishti.engines.market-risk.limits.request-seconds` (engine) | `30` | engine | the longest one request may take (the engine library's default; ccr allows 300) |
 | `DRISHTI_MASK_COPIES` | `drishti.security.mask-copies` | `false` | server | Opt-in: also replace exact copies of a masked field's value found in the OTHER text of the same document (best effort: exact, case-sensitive; text of at least min-length characters, numbers of 4+ digits). Documents over max-nodes are not scanned. |
 | `DRISHTI_MAX_SWALLOW` | `server.tomcat.max-swallow-size` | `64MB` | server | After a 413 for an oversized body, Tomcat drains up to this much of the rest so the client reads the answer, not a reset. |
 | `DRISHTI_MCP_DIR` | `drishti.mcp.dir` | `<site>/mcp` | server | one YAML per MCP server: transport, url, headers as ${ENV}, allowed-tools |
@@ -6908,9 +6155,6 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_MODULES_HOME` | the modules folder (drishti.modules.home) | `<the install folder>/modules` | tools | The server's modules folder: the .dmod files it boots at start. drishti.py module list and pack new --deploy read it; the server takes drishti.modules.home |
 | `DRISHTI_MONGODB_DATABASE` | mongodb connector file | `drishti` | packs | Its database |
 | `DRISHTI_MONGODB_URI` | mongodb connector file | `mongodb://localhost:27017` | packs | The mongodb connector file's server |
-| `DRISHTI_MR_CUBE_ENABLED` | `drishti.engines.mr-cube.enabled` (engine) | `true` | engine | run the MR cube on this node: MCUBE, /api/v1/pivot/mr, the VaR source's hierarchy levels and MR measures; needs var and pivot |
-| `DRISHTI_MR_DERIVED_ENABLED` | market-risk's derived connector | `true` | packs | The market-risk pack's derived kinds on or off |
-| `DRISHTI_MUREX_TOPIC` | trade-murex-live topic | `drishti.trading.murex.trades` | packs | The topic of the murex pack's live trades |
 | `DRISHTI_NATIVE_BLAS_MODE` | `drishti.native.blas.mode` | `auto` | server | auto: the bundled OpenBLAS (Linux and Windows x86-64), else the Java kernels with a warning, an alert and Health DEGRADED; java: the Java kernels, chosen (no warning) |
 | `DRISHTI_NATIVE_CACHE_DIR` | `drishti.native.cache-dir` | `<data>/native-cache` | server | where the bundled native libraries are unpacked (JavaCPP's cache), under the data folder |
 | `DRISHTI_NET_DIR` | `drishti.net.dir` | `<site>/net` | server | created on first write; ready-made files in config/net.examples/ |
@@ -6930,7 +6174,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_PACKS` | `drishti.packs.enabled` | `default` | server | default: the distribution's packs (drishti.distribution), else the kernel's and every module's (every shipped pack is on by default); a list may hold the word default |
 | `DRISHTI_PACKS_DEPLOY_HISTORY` | `drishti.packs.deploy.history-file` | `<data>/packs/deploy-history.jsonl` | server | the history of archive deployments and rollbacks |
 | `DRISHTI_PACKS_DIR` | `drishti.packs.dir` | `<config>/packs` | server | Domain packs (modules/&lt;module&gt;/packs/&lt;name&gt;/pack.yaml): Sutras, mnemonics, links, badges, roles, vocabulary, samples. Site settings below always override what a pack contributes. |
-| `DRISHTI_PACKS_EXTRA_DIRS` | `drishti.packs.extra-dirs` | empty | server | Further pack folders, comma-separated, looked in after dir: examples/packs holds the retired example packs (finance, genomics, logistics, retail-banking, climate-risk, operational-risk, liquidity-risk); name one in enabled to load it. |
+| `DRISHTI_PACKS_EXTRA_DIRS` | `drishti.packs.extra-dirs` | empty | server | Further pack folders, comma-separated, looked in after dir: examples/packs holds the retired example packs (finance, logistics and the others there); name one in enabled to load it. |
 | `DRISHTI_PACKS_INSTALLED` | `drishti.packs.installed-dir` | `<data>/packs/installed` | server | Packs installed from a signed registry (Admin → Packs → From the registry); looked in before dir, so they win. |
 | `DRISHTI_PACKS_OUT` | pack generators | none | tools | Where the pack generators write |
 | `DRISHTI_PACKS_OVERLAY` | `drishti.packs.overlay` | `<data>/packs/added.yaml` | server | Packs loaded from Admin → Packs are listed here (drishti.packs.added) and read at every start; see spring.config.import. |
@@ -6946,7 +6190,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_PLACEMENT_FILE` | `drishti.placement.file` | empty | server | where config/placement.yaml is; empty: placement.yaml beside the connectors' folder |
 | `DRISHTI_PORT` | `server.port` | `18480` | server | the server's HTTP port |
 | `DRISHTI_PRODUCTION_TLS` | `drishti.production.tls`, `production.tls` | empty | console, server | production only: proxy (a proxy in front ends TLS) or blank with server.ssl enabled; plain HTTP stated nowhere is refused |
-| `DRISHTI_PROFILE` | `drishti.profile`, `profile` | empty | console, server | The profile (docs/admin/PRODUCTION\_STANDARD.md): production (safe defaults; the start is refused while anything unsafe is set), demo (the development administrator and three demo users, never on a shared server), or blank: development, today's open defaults. |
+| `DRISHTI_PROFILE` | `drishti.profile`, `profile` | empty | console, server | The profile (docs/admin/PRODUCTION\_STANDARD.md): production (safe defaults; the start is refused while anything unsafe is set), demo (the development administrator and two demo users, never on a shared server), or blank: development, today's open defaults. |
 | `DRISHTI_PUBLIC_URL` | `drishti.embed.issuer` | empty | server | the iss of embed tokens: this server's public URL |
 | `DRISHTI_PYTHON` | `drishti.python` | empty | server | the ONE Python (the console, the tools and the server's Python work: yours, Drishti makes no virtual environment), as an absolute path (tools/drishti.py setup writes the Python it ran with into the settings file; a value naming a missing file is replaced): used by every worker, job and check (feed runs, library checks, engine workers); DRISHTI\_PYTHON beats the setting; blank: the PATH's Python (python3, python on Windows) (the old drishti.feeds.python and compute.python are retired and stop the start) |
 | `DRISHTI_RABBITMQ_ENABLED` | `drishti.sources.plugins.rabbitmq.enabled` | `false` | server | run the rabbitmq source as itself |
@@ -6954,7 +6198,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_REDIS_PASSWORD` | the Redis loader | none | tools | The Redis loader's password (secret) |
 | `DRISHTI_REDIS_URI` | redis connector file | `redis://localhost:6379` | packs | The redis connector file's server |
 | `DRISHTI_REDIS_USER` | the Redis loader | none | tools | The Redis loader's user |
-| `DRISHTI_REPORTS_DIR` | `drishti.reports.folder`, `drishti.regulatory.reports-dir` (engine) | `<data>/reports` | engine, server | where report files are written |
+| `DRISHTI_REPORTS_DIR` | `drishti.reports.folder` | `<data>/reports` | server | where report files are written |
 | `DRISHTI_REPORTS_ENABLED` | `drishti.reports.enabled` | `true` | server | the scheduler; run it on one server of a group (reports still run by hand) |
 | `DRISHTI_RESOLVED_CACHE` | the resolver answers' cache folder | `<data>/tmp/resolved` | tools | Where tools/resolved.py keeps the Java resolver's answers, by a key of their inputs; the console and tools tests and the drill set it to their own temporary folder, so a test run or a drill writes nothing under data/ |
 | `DRISHTI_REST_ENABLED` | `drishti.sources.plugins.rest.enabled` | `false` | server | run the rest source as itself (one instance) |
@@ -6963,10 +6207,9 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_SECURE_COOKIE` | `auth.secure_cookie` | `true` | console | mark cookies Secure (false only for plain-HTTP development with sign-in on) |
 | `DRISHTI_SECURITY_ENABLED` | `drishti.security.enabled` | `false` | server | Off for local development. Production: enabled: true and DRISHTI\_TOKEN\_SECRET (&gt;= 32 bytes, shared with the console). |
 | `DRISHTI_SEED_ADMIN` | `drishti.identity.seed-admin` | `true` | server | On first start with no users, create a development admin. Change its password at once; the console warns until you do. Turn off (DRISHTI\_SEED\_ADMIN=false) for production. |
-| `DRISHTI_SEED_DEMO_USERS` | `drishti.identity.seed-demo-users` | empty | server | Under the demo profile three demo users (drishti-dev-risk, drishti-dev-genomics, drishti-dev-market) are created beside the development admin, with the same empty-store rule and the same default-password warning. true: also outside the demo profile; false: not even there. Never in production. |
+| `DRISHTI_SEED_DEMO_USERS` | `drishti.identity.seed-demo-users` | empty | server | Under the demo profile two demo users (drishti-dev-analyst, drishti-dev-market) are created beside the development admin, with the same empty-store rule and the same default-password warning. true: also outside the demo profile; false: not even there. Never in production. |
 | `DRISHTI_SEED_PASSWORD` | `drishti.identity.seed-password` | `drishti-dev-admin123` | server | the first administrator's password; only this built-in default shows the default password warning |
 | `DRISHTI_SEED_USERNAME` | `drishti.identity.seed-username` | `drishti-dev-admin` | server | With DRISHTI\_SEED\_USERNAME / DRISHTI\_SEED\_PASSWORD set (deploy/docker/compose.yaml requires both) it is the first administrator you chose, not the development admin. |
-| `DRISHTI_SENSITIVITIES_ENABLED` | `drishti.engines.sensitivities.enabled` (engine) | `true` | engine | run position sensitivities on this node: /api/v1/sensitivities, /api/v1/risk-factors; FRTB-SA and SIMM need it (live) |
 | `DRISHTI_SERVER` | `backend.url`, drishti.py, the console's server | empty | console, tools | where the server is (one server; backend.urls for several). Blank: development and demo use http://127.0.0.1:18480; the production profile refuses to start (no default server) |
 | `DRISHTI_SERVERS` | `backend.urls`, the console's servers | empty | console, tools | Several servers of one Drishti\*net cluster (docs/guides/OPERATIONS\_GUIDE.md, "The console and several servers"): one is enough, the console learns the rest. Empty: backend.url, as before. Each session keeps to one server while it answers and falls over to the next when it does not. e.g. https://drishti-a:8480,https://drishti-b:8480 |
 | `DRISHTI_SESSION_RECHECK_SECONDS` | `auth.recheck_seconds` | `10` | console | How long the console reuses the server's answer to "does this session still stand, and who is the user now?" (enabled, roles, password change due). Disabling, demoting or signing out takes effect within this time (at once on the console an administrator used). 0 asks the server on every request. |
@@ -6982,9 +6225,6 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_SHOTS_SERVER_JAR` | screenshot tools | none | tools | The server jar they run |
 | `DRISHTI_SHOTS_SERVER_PORT` | screenshot tools | none | tools | The port of the server the screenshot tools start |
 | `DRISHTI_SHOTS_WORK` | screenshot tools | none | tools | The screenshot tools' working folder |
-| `DRISHTI_SIMM_ENABLED` | `drishti.engines.simm.enabled` (engine) | `true` | engine | run SIMM on this node: /api/v1/simm, SIMM, PLAY SIMM; needs sensitivities (live) |
-| `DRISHTI_SIMM_PARAMETERS` | `drishti.module.banking.simm.parameters-dir` (engine) | `<config>/simm` | engine | the bank's licensed parameter files, one YAML a SIMM version (none ships: ISDA's numbers are licensed) |
-| `DRISHTI_SIMM_ROUTE` | `drishti.module.banking.simm.route` (engine) | `engine` | engine | R2 (docs/plans/R2\_CUT\_PLAN.md): engine as shipped since i9a (GET /api/v1/risk/simm asked of Drishti Risk's ccr engine through the host, the inputs as lake tables), or in-tree (the rollback, DRISHTI\_SIMM\_ROUTE=in-tree); a request may name its own (path=) |
 | `DRISHTI_SITE_DIR` | the site folder (drishti.site.dir) | `<config> (the developer layout)` | console | The folder of every site file and every Admin change (production: /etc/drishti); the release folder is never written. The console reads its own approved settings from &lt;site&gt;/console/application.local.yaml (core/config.py local\_file); unset: drishti-console/config/application.local.yaml. Set by the settings file key drishti.site.dir, which the console shares with the server |
 | `DRISHTI_SLOT_WAIT_S` | how long a test waits for a lane-server slot | `1800` | tools | Seconds a test waits for one of the lane's own-server slots before failing with the held slots named (tools/lane\_servers.py slot) |
 | `DRISHTI_STOP_KEY` | `drishti.launcher.stop-key` | empty | server | the key `drishti.py start server` makes and keeps in the pid file; `stop server` sends it straight from this machine (loopback, no proxy header) to stop gracefully on every OS; empty: every call refused (403); never logged |
@@ -6993,24 +6233,15 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_STORE_PASSWORD` | `postgres.password` (store) | empty | store | its password, from the environment only |
 | `DRISHTI_STORE_ROOT` | `drishti.store.root` | empty | server | the filesystem backend's root, over the file's filesystem.root (empty: the file's, else &lt;data folder&gt;/fstore) |
 | `DRISHTI_STORE_SECRET_KEY` | `s3.secret-key` (store) | empty | store | its secret key, from the environment only |
-| `DRISHTI_STREAM_CACHE_GB` | trading-stream cache size | `10` | packs | The trading stream's disk cache size, in GB |
-| `DRISHTI_STREAM_CALYPSO` | trade-calypso-live enabled | `false` | packs | Turn on the calypso pack's live Kafka connector (trade-calypso-live) |
-| `DRISHTI_STREAM_DISK_CACHE` | trading-stream disk cache | `true` | packs | The trading stream's disk cache on or off |
-| `DRISHTI_STREAM_ENDUR` | trade-endur-live enabled | `false` | packs | Turn on the endur pack's live Kafka connector (trade-endur-live) |
-| `DRISHTI_STREAM_ICI` | trade-ici-live enabled | `false` | packs | Turn on the ici pack's live Kafka connector (trade-ici-live) |
-| `DRISHTI_STREAM_MUREX` | trade-murex-live enabled | `false` | packs | Turn on the murex pack's live Kafka connector (trade-murex-live) |
-| `DRISHTI_STREAM_STALE_AFTER` | trading-stream stale-after | `15m` | packs | The trading stream is stale after this long without a message |
-| `DRISHTI_STREAM_SWAPONE` | trade-swapone-live enabled | `false` | packs | Turn on the swapone pack's live Kafka connector (trade-swapone-live) |
-| `DRISHTI_STREAM_TRADING` | trading-stream enabled | `false` | packs | Turn on the trading pack's trading-stream Kafka connector |
-| `DRISHTI_STREAM_WSS` | trade-wss-live enabled | `false` | packs | Turn on the wss pack's live Kafka connector (trade-wss-live) |
 | `DRISHTI_STUDIO_SAVE` | `drishti.rachana.studio-save` | `false` | server | Let Sutra Studio save files (authors only). Off by default; turn on in authoring environments. |
 | `DRISHTI_SUGGEST_LIMIT` | `drishti.commands.suggest-limit` | `25` | server | Mnemonics come from the enabled packs; add or override site mnemonics under `mnemonics:`. entries in the command line's dropdown (the list scrolls) |
 | `DRISHTI_SUTRAS` | `drishti.rachana.dirs` | `<home>/sutras` | server | Site Sutra directories, scanned recursively, in addition to the enabled packs' Sutras. |
 | `DRISHTI_SUTRA_FOUR_EYES` | `drishti.governance.four-eyes` | `true` | server | nobody approves their own proposal (when security is on) |
 | `DRISHTI_SUTRA_REVIEW` | `drishti.governance.enabled` | `true` | server | With review on, a Studio save is a proposal; an approver (role flag approve, or an admin) makes it live. |
 | `DRISHTI_SUTRA_WATCH` | `drishti.rachana.watch` | `auto` | server | auto: file events, else polling (inotify limit reached); poll: always poll (network file systems) |
-| `DRISHTI_SWAPONE_TOPIC` | trade-swapone-live topic | `drishti.trading.swapone.trades` | packs | The topic of the swapone pack's live trades |
-| `DRISHTI_SYNTHETIC_HISTORY` | `drishti.regulatory.synthetic-history` (engine) | `false` | engine | a demo server may seed synthetic official records before its oldest one; never on a bank's server |
+| `DRISHTI_SWEEP_EXTRA_ADMIN` | a domain module's Admin pages in the command sweep | `(none)` | tools | Comma-separated Admin pages of a domain module that the command sweep also opens (tools/sweep/command\_sweep.py); the framework's sweep names none |
+| `DRISHTI_SWEEP_EXTRA_WORDS` | a domain module's command words in the command sweep | `(none)` | tools | Comma-separated command words of a domain module that the command sweep also asks (tools/sweep/command\_sweep.py); the framework's sweep names none |
+| `DRISHTI_SWEEP_RETRY` | whether the API sweep asks a timed-out GET once more | `1` | tools | 1: a GET of the API sweep that timed out is asked once more after two seconds and judged on the second answer, the first one named in its row; 0: a timeout fails at once (tools/sweep/api\_sweep.py) |
 | `DRISHTI_T35_PASSWORD` | screenshot tools | none | tools | Tutorial 17's shots: that reader's password |
 | `DRISHTI_T35_TOKEN_FILE` | screenshot tools | none | tools | Tutorial 17's shots: a scratch file the new token is kept in for the later steps |
 | `DRISHTI_T35_USER` | screenshot tools | none | tools | Tutorial 17's shots: the reader who signs in (default the administrator) |
@@ -7027,7 +6258,6 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_TOKEN_SECRET` | `drishti.security.secret`, `auth.token_secret` | empty | console, server | the token signing secret (at least 32 bytes), shared with the console; from the environment only |
 | `DRISHTI_TOOLS_CACHE` | tools | none | tools | Where tools keep downloads (the MinIO binary, ...) |
 | `DRISHTI_TOOLS_HOME` | the Drishti Tools checkout | `the drishti-tools folder next to this repository` | tools | The checkout of Drishti Tools (github.com/drishti-platform/drishti-tools) whose TLS and proxy settings tools/settings\_catalogue.py reads into the settings catalogue |
-| `DRISHTI_TRADING_TOPIC` | trading-stream topic | `drishti.trading.trades` | packs | The trading stream's topic |
 | `DRISHTI_UI_DESIGNER` | `ui.designer` | `false` | console | The Sutra designer (docs/guides/RACHANA\_REFERENCE.md › Screen designer and the Build workbench, section 3.31): Customize on every entity page and Describe under Build -&gt; New screen. A user's changes are their own Design, never the pack's Sutra. Off: pages and the screen designer are exactly as before. |
 | `DRISHTI_UI_KIT_DIR` | `drishti.ui-kit.dir` | `<config>/ui-kit` | server | The Drishti UI kit (docs/guides/RACHANA\_REFERENCE.md, "The Drishti UI kit"): platform UI vocabulary loaded whatever packs are enabled: fragments/ (used by any Sutra as { use: series-line@1 }), assets/ (icons, images, logos) and brand.yaml. |
 | `DRISHTI_UI_KIT_SITE_DIR` | `drishti.ui-kit.site-dir` | `<data>/ui-kit` | server | The site's overrides: brand.yaml (its keys win over the kit's) and assets/ (a file wins over the kit's of the same path). |
@@ -7039,49 +6269,11 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_USERS_FILE` | `drishti.identity.users-file` | `<data>/identity/users.json` | server | The files of the file user store and the file audit log (FileUserStore, FileAuditLog); the server keeps users in the identity database and the audit trail in the content store. |
 | `DRISHTI_US_EQUITIES_BENCHMARK` | us-equities benchmark | `SPY` | packs | The index an equity's beta is measured against |
 | `DRISHTI_US_EQUITIES_PRICES_ENABLED` | us-equities-prices enabled | `false` | packs | The us-equities pack's live prices (internal use only) |
-| `DRISHTI_VAR_CONFIDENCE` | `drishti.module.banking.var.confidence` (engine) | `0.99` | engine | VaR's confidence: 0.99 or 0.95 (refused at start outside (0.5, 1)) |
-| `DRISHTI_VAR_CONSUMERS_ROUTE` | `drishti.module.banking.var.consumers.route` (engine) | `engine` | engine | R2: engine as shipped since i9a (what reads VaR figures inside Drishti: the role Homes and the regulatory report runs, asked of the market-risk engine through the host by output name; shapes the engine does not hold, such as the demo's synthetic history, answer in-tree), or in-tree (the rollback, DRISHTI\_VAR\_CONSUMERS\_ROUTE=in-tree); no per-request path |
-| `DRISHTI_VAR_CURRENCIES` | `drishti.var.currencies` (engine) | `USD,EUR,CAD,JPY,GBP` | engine | reporting currencies built ahead after the USD book (background, own hot files; USD always); others on first ask |
-| `DRISHTI_VAR_CURRENCY_RETENTION_DATES` | `drishti.var.currency-retention-dates` (engine) | `5` | engine | newest business dates whose listed currencies are built ahead and kept on disk |
-| `DRISHTI_VAR_ENABLED` | `drishti.engines.var.enabled` (engine) | `true` | engine | run the VaR engine on this node: /api/v1/var, VAR, SMAT, PLAY VAR, regulatory VaR (live) |
-| `DRISHTI_VAR_ES_CONFIDENCE` | `drishti.module.banking.var.es-confidence` (engine) | `0.975` | engine | expected shortfall's |
-| `DRISHTI_VAR_EXPLAIN_ENABLED` | `drishti.var.explain.enabled` (engine) | `true` | engine | the tab, the command, the API and the workbook |
-| `DRISHTI_VAR_HIERARCHY_EMPTY_LABEL` | `drishti.module.banking.var.hierarchy.empty-label` (engine) | `(Blank)` | engine | the node a row with an empty (or unpromoted) level value sits under; a hierarchy's empty-label wins |
-| `DRISHTI_VAR_HOT_DATES` | `drishti.module.banking.var.hot-dates` (engine) | `10` | engine | business dates kept open: the least recently used leaves first; the date just used, the newest business date and the dates pinned in memory always stay |
-| `DRISHTI_VAR_HOT_DIR` | `drishti.var.tier.dir` (engine) | `<data>/var/hot` | engine | one folder per business date; never under the repository |
-| `DRISHTI_VAR_INTRADAY_KAFKA_MAX_TRADES` | `drishti.var.intraday.kafka.max-trades` (engine) | `500` | engine | a window applied earlier once this many trades wait |
-| `DRISHTI_VAR_INTRADAY_KAFKA_WINDOW` | `drishti.var.intraday.kafka.window` (engine) | `5m` | engine | everything received in a window: one intraday batch in the lake, applied |
-| `DRISHTI_VAR_KEEP_HOT_FILES` | `drishti.var.tier.keep-on-shutdown` (engine) | `false` | engine | false: deleted at shutdown (and any left over at start); the server images set true (PO-10) |
-| `DRISHTI_VAR_MAX_DISK_GB` | `drishti.var.tier.max-disk-gb` (engine) | `0` | engine | most disk all hot files take (dates, currencies, shard books); 0: half the disk; least recently used beyond go |
-| `DRISHTI_VAR_MEMORY_MB` | `drishti.var.memory-budget-mb` (engine) | `0` | engine | heap tier only: most memory one date's vectors take (0: a quarter of the heap); over it: 503 DRS-5204. The mapped tier is bounded by the disk (hard) and the page cache (advisory) |
-| `DRISHTI_VAR_OFFICIAL` | `drishti.var.official.enabled` (engine) | `true` | engine | capture every node of every hierarchy when a date's inputs are complete (after the data-load signal) |
-| `DRISHTI_VAR_OFFICIAL_FORMAT` | `drishti.var.official.format` (engine) | `delta` | engine | delta or iceberg; BI's var-results connector follows it (generated as plugin iceberg) |
-| `DRISHTI_VAR_OPEN_HEAP_MB` | `drishti.var.open-heap-mb` (engine) | `0` | engine | the byte safety net over every open book's heap (0: automatic, 0.4 x heap - 512 MB - load-threads x 1.6 GB, at least a tenth of the heap); over it the least recently used dates' currency, then stress books, then whole dates leave |
-| `DRISHTI_VAR_PARAMETRIC_ENABLED` | `drishti.var.parametric.enabled` (engine) | `true` | engine | the parametric block on the VaR answers, the PVAR alias, the playground's Parametric tab and pvar(); off: none of them (asked: refused in words) |
-| `DRISHTI_VAR_PLAYGROUND_ENABLED` | `drishti.var.playground.enabled` (engine) | `true` | engine | the screen, the command and the export |
-| `DRISHTI_VAR_PLAYGROUND_EXPORT_MAX_CELLS` | `drishti.var.playground.export-max-cells` (engine) | `20000000` | engine | the most cells one export may hold (about 19,000 positions at 509 scenarios, some 160 MB of server memory while it is written); larger is refused in words |
-| `DRISHTI_VAR_PRELOAD_PREVIOUS_DATE` | `drishti.var.preload-previous-date` (engine) | `true` | engine | at start, open the business date before the newest too (after the newest), so the first Why it moved after a restart compares two open dates; the busy protection may refuse it (then it opens on the first ask) |
-| `DRISHTI_VAR_PV_STREAM` | pv-updates enabled | `false` | packs | Turn on the market-risk pack's pv-updates connector: the pricing systems' PV topic, windowed into intraday batches |
-| `DRISHTI_VAR_PV_TOPIC` | pv-updates topic | `drishti.risk.pv-updates` | packs | Its topic: JSON Lines of scenario-pv or pnl-vector records per message |
-| `DRISHTI_VAR_READ_THREADS` | `drishti.var.read.threads` (engine) | `0` | engine | files (or runs of row groups) decoded at once for one load, delivered in file order (0: half the cores, at most 8; 1: on the load's own thread) |
-| `DRISHTI_VAR_REPORTING_CURRENCY` | `drishti.module.banking.var.reporting-currency` (engine) | `USD` | engine | the reporting currency a request that names none is answered in (owner 2026-11-27): the book is converted to it first, then every figure computed; USD as shipped, set per installation (CAD ...) |
-| `DRISHTI_VAR_ROOT_NAME` | `drishti.module.banking.var.root-name` (engine) | empty | engine | the top of the VaR tree (every hierarchy's root node); blank keeps the hierarchy's root.name (else its title) |
-| `DRISHTI_VAR_ROUTE` | `drishti.module.banking.var.route` (engine) | `engine` | engine | R2 (docs/plans/R2\_CUT\_PLAN.md): engine as shipped since i9a (Drishti Risk's market-risk engine in lib/engines, asked through the host; every VaR route answers the shape it answered in-tree), or in-tree (the rollback: the module's own code, DRISHTI\_VAR\_ROUTE=in-tree); a request may name its own (path=; the setting is not called path: a key ending in .path is a folder) |
-| `DRISHTI_VAR_SCENARIO_WINDOW` | `drishti.module.banking.var.window` (engine) | `250` | engine | the newest N scenarios of each date's set (250: one year, the Basel minimum; at least 20), or all (the whole set, 509 in the demo) |
-| `DRISHTI_VAR_SMAT_MAX_DAYS` | `drishti.var.smat.max-days` (engine) | `60` | engine | the most business dates a scenario matrix (SMAT &lt;id&gt; N, GET /api/v1/var/matrix) reads |
-| `DRISHTI_VAR_STRESS_ENABLED` | `drishti.var.stress.enabled` (engine) | `true` | engine | offer Normal / Stressed (off: a stressed request is refused; the stress set's rows are still kept apart) |
-| `DRISHTI_VAR_STRESS_WINDOW_ENABLED` | `drishti.var.stress-window.enabled` (engine) | `true` | engine | the tool and its API (off: refused in words) |
-| `DRISHTI_VAR_SYSTEM_BASKETS_SEED` | `drishti.module.banking.var.system-baskets.seed` (engine) | `true` | engine | import a loaded pack's seed (market-risk: seeds/system-baskets.yaml) once into an empty system scope at start |
-| `DRISHTI_VAR_TEN_DAY_METHOD` | `drishti.module.banking.var.ten-day-method` (engine) | `sqrt10` | engine | 10-day VaR when the method is not named: sqrt10 (1-day x sqrt 10) or sum (10 consecutive days) |
-| `DRISHTI_VAR_THREADS` | `drishti.module.banking.var.threads` (engine) | `0` | engine | cores the vector sums use (0: every core) |
-| `DRISHTI_VAR_TIER` | `drishti.var.tier.mode` (engine), `drishti.engines.market-risk.options.vector-tier` (engine) | `mapped` | engine | mapped: each date a float32 hot file, memory-mapped (heap: aggregates, columns, links); heap: float64 rows on the heap |
-| `DRISHTI_VAR_VERSION_CHECK` | `drishti.var.version-check` (engine) | `30s` | engine | an open date compares its lake version this often on a request; moved: reloaded in the background (0: off) |
 | `DRISHTI_VIEWS_REFRESH_MIN_SECONDS` | `views.refresh_min_seconds` | `5` | console | The fastest any panel refreshes (refresh: in a Sutra, RACHANA\_REFERENCE.md 9), in seconds: a Sutra or a reader asking for faster gets this. |
 | `DRISHTI_WAIT_BUSY` | drishti.py | `false` | tools | 1: every command waits when the server is busy (503 DRS-9501 to DRS-9505, busy protection) for its Retry-After and tries again, three times at most (data get --wait does the same for one download) |
 | `DRISHTI_WATCH_PIDS` | the processes a lane server watches, the lane watchdog's processes | `(none)` | tools | Process ids, comma-separated, that a lane server remembers and stops with its folder (tools/lane\_servers.py); set by the tool, not by hand |
-| `DRISHTI_WEBKIT_LIBS` | the browser tests' WebKit libraries | `~/.cache/drishti-lanes/webkit-libs` | tools | The folder under which tools/browser/webkit\_env.py unpacks the few system libraries Playwright's WebKit needs on a machine that lacks them (a download, no root) |
-| `DRISHTI_WHEELS` | setup's offline wheels | `(none)` | tools | A folder of wheels (a wheel-pack .zip is never unzipped: unzip it into ~/drishti-wheels): drishti.py setup and setup libs check the libraries of the Python running setup and name this folder in the offline pip commands they print (setup installs nothing; you run them) (the same as --wheels; --wheels wins; unset: ~/drishti-wheels when it holds wheels) |
-| `DRISHTI_WSS_TOPIC` | trade-wss-live topic | `drishti.trading.wss.trades` | packs | The topic of the wss pack's live trades |
+| `DRISHTI_WEBKIT_LIBS` | the browser tests' WebKit libraries | `<user cache folder>/drishti-lanes/webkit-libs` | tools | The folder under which tools/browser/webkit\_env.py unpacks the few system libraries Playwright's WebKit needs on a machine that lacks them (a download, no root) |
+| `DRISHTI_WHEELS` | setup's offline wheels | `(none)` | tools | A folder of wheels (a wheel-pack .zip is never unzipped: unzip it into the folder this variable names): drishti.py setup and setup libs check the libraries of the Python running setup and name this folder in the offline pip commands they print (setup installs nothing; you run them) (the same as --wheels; --wheels wins; unset: the drishti-wheels folder of the user's home folder when it holds wheels) |
 | `DRISHTI_XLSX_CAPTURE` | the workbook capture folder | `(none)` | tools | Where the temporary test patch of tools/xlsx\_before\_after/ writes every workbook a test makes, to compare two builds cell by cell (never set in a normal test run) |
 | `DRISHTI_YFINANCE_ENABLED` | yfinance connector enabled | `false` | packs | The news-and-markets pack's yfinance connector on |
 | `DRISHTI_YFINANCE_URL` | yfinance base URL | `https://query1.finance.yahoo.com/v8/finance/chart` | packs | Where the yfinance connector asks |
@@ -7089,8 +6281,10 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `LAKE_ARCHIVE_MAX_MB` | the loaders' archives (lake build, lake load, load\_rows.py, convert; the Java loader's source.archive.max-mb) | `102400` | tools | The most an archive (.zip, .tar.gz, .tgz, .tar) may expand to, in MB: its entries' declared sizes, and what it expands to as it is read (DATA\_GUIDE.md section 2.7) |
 | `LAKE_ARCHIVE_MAX_MEMBERS` | the loaders' archives (source.archive.max-members) | `100000` | tools | The most entries an archive may hold |
 | `LAKE_ARCHIVE_MAX_RATIO` | the loaders' archives (source.archive.max-ratio) | `200` | tools | The most an archive may expand to, as a multiple of its own size (at least 1 MB is always allowed): the zip-bomb guard |
+| `LAKE_BUSINESS_TODAY` | lake.business.today | `(none)` | tools | An ISO date that replaces the business zone's calendar date as the loaders' today (the loader, the data inbox, the in-memory lake's business date; the Python loader reads the same variable). A test and operations pin, never set in production: a process that starts with it set says so once; retention is not pinned; a load file's guard.zone overrides it (Drishti Lake 0.9.4) |
 | `LAKE_CLASSPATH` | every Java lake tool the command line starts (lake load, check, undo, retention, relocate, maintain, lakes) | none | tools | Development: the class path of Drishti Lake (and of drishti-lake-host, for the loader with Drishti's catalog) the tools start their Java mains on, instead of the server's exec jar; the same variable Drishti Lake's own Python tools read |
 | `LAKE_LAKES_DIR` | lake.lakes.dir | `<config>/lakes` | server | The lake folder: one config/lakes/&lt;lake&gt;.yaml per lake, read by the server, the loader, the data inbox and the tools (docs/guides/DATA\_LAKE\_GUIDE.md) |
+| `LAKE_LAKES_FILES` | lake.lakes.files | `(none)` | server | Further lake files or folders, comma separated, read after the lake folder (lake.lakes.dir) in the order given: a module's own lake file is named here (Drishti Lake 0.9.4). A lake defined in two files is refused naming both paths; a lake defined by a listed file is the truth and read-only to the product (the data inbox and lakes add-entry leave it alone) |
 | `LAKE_PARQUET_ROW_GROUP_MB` | lake writer | none | tools | Row-group size of the Java lake writer, in MB |
 | `SAJHA_API_KEY` | `headers.<header>` (AI) | none | AI | a SAJHA API key (Admin &gt; API keys); or Authorization: Bearer ${SAJHA\_TOKEN} |
 | `SPRING_PROFILES_ACTIVE` | spring.profiles.active | none | server | A profile of your own (application-&lt;profile&gt;.yaml); the stores are chosen by connector files, not by a profile |

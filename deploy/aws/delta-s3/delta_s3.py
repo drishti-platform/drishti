@@ -17,7 +17,7 @@
 IAM policy the server and the loaders need, created, checked and removed with boto3 (no AWS CLI, so Windows works).
 
     delta_s3.py create --bucket acme-drishti-lake --prefix delta [--role drishti-server] [--kms-key ARN] [--read-only]
-    delta_s3.py check  --bucket acme-drishti-lake --prefix delta [--table risk/pnl-vector]
+    delta_s3.py check  --bucket acme-drishti-lake --prefix delta [--table market/fx-spot]
     delta_s3.py remove --bucket acme-drishti-lake --prefix delta [--purge] [--delete-bucket] --yes
     delta_s3.py policy --bucket acme-drishti-lake --prefix delta [--read-only]     the IAM policy document, printed (no AWS call)
 
@@ -71,7 +71,7 @@ def policy_name(args) -> str:
 
 
 def connector_yaml(bucket: str, prefix: str, region: str) -> str:
-    return (f"plugin: delta\nkinds: [...]\nsettings:\n  root: s3://{bucket}/{prefix}\n  domain: risk\n"
+    return (f"plugin: delta\nkinds: [...]\nsettings:\n  root: s3://{bucket}/{prefix}\n  domain: market\n"
             f"  s3.region: {region}\n")
 
 

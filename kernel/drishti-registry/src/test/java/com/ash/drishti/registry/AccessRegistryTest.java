@@ -16,7 +16,6 @@
 package com.ash.drishti.registry;
 
 import com.ash.drishti.api.resolution.SwitchSnapshot;
-import com.ash.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
@@ -38,8 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The access model's decisions over the YAML store (KERNEL_AND_MODULES.md sections 19.1 to 19.4): module, licence, lens, permission. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class AccessRegistryTest {
 
     @TempDir

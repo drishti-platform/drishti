@@ -137,7 +137,14 @@ class PlatformEnginesHostedTest {
         double start = hist.get(n - 1 - 5).path("VALUE").asDouble();
         double byHand = (Math.pow(latest / start, 1.0 / 5) - 1) * 100;
 
-        PackagedServer.Answer a = server.send("GET", "/api/v1/engines/indicators/outputs/series?years=5&indicator=" + URLEncoder.encode(indicator, StandardCharsets.UTF_8));
+        String series = "/api/v1/engines/indicators/outputs/series?years=5&indicator=" + URLEncoder.encode(indicator, StandardCharsets.UTF_8);
+        PackagedServer.Answer a = server.send("GET", series);
+        // the engine may still be preparing its inputs on a server that just became ready (ENG-5025, "ask again in a few seconds", retry
+        // true): asked again as a page does, for at most two minutes; any other answer is the one asserted
+        for (int i = 0; i < 60 && a.status() == 503 && a.text().contains("ENG-5025"); i++) {
+            Thread.sleep(2_000);
+            a = server.send("GET", series);
+        }
         assertThat(a.status()).as(a.text()).isEqualTo(200);
         assertThat(a.json().path("status").asText()).as(a.text()).isEqualTo("COMPLETE");
         assertThat(a.json().path("missing").size()).as("nothing missing: " + a.text()).isZero();
@@ -241,10 +248,11 @@ class PlatformEnginesHostedTest {
             files.add(j.path("file").asText());
             System.out.println("P5 jar " + j.path("file").asText() + " engines " + j.path("engines") + " notes " + j.path("notes"));
         }
-        assertThat(files).as("the six JARs of lib/engines (python is ONE jar)").noneMatch(f -> f.startsWith("engines-python-pool-"));
-        assertThat(files).as("the six engines' JARs of lib/engines").anyMatch(f -> f.startsWith("engine-capacity-")).anyMatch(f -> f.startsWith("engine-indicators-"))
-                .anyMatch(f -> f.startsWith("engine-query-")).anyMatch(f -> f.startsWith("engines-python-")).anyMatch(f -> f.startsWith("drishti-risk-market-"))
-                .anyMatch(f -> f.startsWith("drishti-risk-ccr-"));
+        // the framework's four platform engines' JARs (Drishti Risk's market and ccr JARs are installed by the banking application, not here)
+        assertThat(files).as("the four JARs of lib/engines (python is ONE jar)").noneMatch(f -> f.startsWith("engines-python-pool-"));
+        assertThat(files).as("the four engines' JARs of lib/engines").anyMatch(f -> f.startsWith("engine-capacity-")).anyMatch(f -> f.startsWith("engine-indicators-"))
+                .anyMatch(f -> f.startsWith("engine-query-")).anyMatch(f -> f.startsWith("engines-python-"))
+                .noneMatch(f -> f.startsWith("drishti-risk-"));
         for (JsonNode e : host.path("engines")) {
             System.out.println("P5 engine " + e.path("id").asText() + " state " + e.path("state").asText() + " words " + e.path("words").asText());
         }

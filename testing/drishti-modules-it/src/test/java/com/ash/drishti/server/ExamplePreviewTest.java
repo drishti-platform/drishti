@@ -44,11 +44,13 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * Every documented example previews without a panel error, and a pasted document previews its {@code source:} panels with the
- * linked entities' data, with the banking packs that hold those entities enabled.
+ * linked entities' data, with the stock pack that holds those entities enabled (reference-data's core: counterparties and desks). The
+ * pasted document is the documented linked-sources example's counterparty and desk panels; its grouping panel read a kind of the banking
+ * packs (the netting set), which left the framework with the banking module.
  */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
-        "drishti.packs.enabled=market-risk,counterparty-risk",
+        "drishti.packs.enabled=core",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/example-preview-${random.uuid}/identity.db",
         "drishti.builder.designs.dir=${drishti.test.dir}/example-preview-files-${random.uuid}"})
@@ -139,10 +141,35 @@ class ExamplePreviewTest {
         }
     }
 
+    /** The documented linked-sources example's panels that read stock kinds: a counterparty's netting sets and a desk's positions. */
+    static final String LINKED = """
+            rachana: 1.2
+            sutra: linked-sources
+            version: 1
+            match: { kind: trade }
+            title: { pill: "Linked sources · ${$.PRODUCT_TYPE}", id: $.TRADE_ID }
+            panels:
+              - id: sets
+                kind: tabs
+                title: The counterparty's groupings
+                span: 6
+                source: "link($.COUNTERPARTY, 'counterparty')"
+                each: $.NETTING_SETS
+                tabTitle: "@.ID"
+                body:
+                  kind: kv
+                  columns:
+                    - { label: Agreement, bind: "@.AGREEMENT", link: true }
+                    - { label: Trades, bind: "@.TRADES" }
+                    - { label: Net MTM, bind: "@.NET_MTM", fmt: signed0, tone: sign }
+              - { id: grid, kind: pivot, title: "The desk's MTM by book and family (USD)", source: "link($.DESK, 'desk')",
+                  rows: $.POSITIONS, by: BOOK, across: FAMILY, value: MTM, heat: true, fmt: compact, tone: sign }
+            """;
+
     @Test
     void aPastedDocumentInStudioFetchesTheEntitiesItsSourcePanelsLinkTo() throws Exception {
         String who = as("stu", "author");
-        ObjectNode body = JSON.createObjectNode().put("yaml", example("linked-sources", ".sutra.yaml")).put("kind", "trade");
+        ObjectNode body = JSON.createObjectNode().put("yaml", LINKED).put("kind", "trade");
         body.set("document", JSON.readTree(example("linked-sources", ".json")));
         // a linked entity not read within the view's link budget (drishti.graph.link-budget, 40 ms) is "waiting for ..." in that view and
         // is there in the next: the page asks again. The first read of a lane server's demo lake is slower than the budget, so the test

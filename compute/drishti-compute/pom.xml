@@ -28,7 +28,7 @@
   <name>drishti-compute</name>
   <description>Compute next to the data: out-of-process Python worker pools, Arrow transport, fair scheduling and fan-out, locked environments
     and their approval; the in-memory vector store (row-major double[] chunks, ordinal sets, parallel sums under a memory budget), sharding
-    and the reactive connectors. Generic: a domain's maths lives in its own compute module (drishti-compute-banking)</description>
+    and the reactive connectors. Generic: a domain's maths lives in its own compute module</description>
   <dependencies>
     <dependency><groupId>com.ash.tools</groupId><artifactId>tools-codec</artifactId></dependency>
     <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-kernel-api</artifactId></dependency>

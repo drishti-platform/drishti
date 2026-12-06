@@ -98,7 +98,7 @@ The pack's data is served by its Delta connector `funds-store` from the lake, ne
 ### 2. The FUND page: the fact sheet
 
 `FUND QQQ` opens Invesco QQQ. The page is the **fact sheet** (the main view), with two tabs under it: **Look-through holdings** and
-**vs Nasdaq-100** (section 3 and 4), the pattern of the exposure explorer.
+**vs Nasdaq-100** (section 3 and 4).
 
 ![FUND QQQ: the fact sheet, its tiles, the ten largest holdings and the fund's facts](../tutorials/img/t28/02-fund-fact-sheet.jpg)
 
@@ -291,8 +291,7 @@ One document per us-equities index that at least one fund tracks, keyed by `INDE
   months), so a comparison across funds compares reports a month or two apart. The snapshot is the same on every business day of the
   lake (`dated-by: snapshot`).
 - **Checks.** `tools/contracts.py check` fails when a contract and its pack or data disagree; `tools/packgen/funds/make.py --check`
-  fails when the committed snapshot, samples, README, glossary or pack guide differ from what the generator writes;
-  `tools/testdata/test_testdata.py` fails when a committed data file is not gzipped or is over 5 MB.
+  fails when the committed snapshot, samples, README, glossary or pack guide differ from what the generator writes.
 - **Empty values.** An optional column is left out where the fund did not file it: N-CEN facts for a fund whose census is not among
   the four quarters read (7 of 200, among them QQQ, newly reorganised), fees and calendar-year returns for a fund without a
   risk/return summary (the unit investment trusts SPY and DIA), a tile with no value is not shown.
@@ -412,9 +411,7 @@ repository's git-ignored `data/`), each recorded in `cache-index.json` with its 
 
 The committed data is small and gzipped, so a clone (and a Windows checkout) stays light: `data/testdata/funds/fund/fund.tar` holds five
 parts of about 1 MB (`fund/2026-10-26/snapshot.part-01.jsonl.gz` to `part-05`: a tar of date folders, the load rules' form for a date in
-several files), `fund-holder/` and `index-funds/` one file each (`fund-holder.2026-10-26.jsonl.gz`), **5.6 MB in all**.
-`tools/testdata/test_testdata.py` fails if any data file under `data/testdata` is not gzipped JSON Lines (alone or in a tar) or a file of
-rows is over 5 MB. The downloads
+several files), `fund-holder/` and `index-funds/` one file each (`fund-holder.2026-10-26.jsonl.gz`), **5.6 MB in all**. The downloads
 (about 700 MB) never enter git.
 
 Offline, nothing is fetched: `python3 tools/drishti.py lake demo` builds the three tables from the committed snapshot (86 tables in the whole demo lake), and the server reads them with offline mode on. `refresh --offline` rebuilds the pack from the downloads already in
@@ -484,8 +481,8 @@ The third-party sample data in the repository (IMF, Yahoo Finance, Google News),
     Two kinds of external data are for **internal demonstrations only**: the **IMF World Economic Outlook** figures in the
     world-economy pack (the IMF's terms need its permission for commercial reuse) and anything from **Yahoo Finance** (quotes and
     price history: Yahoo's terms forbid redistribution), together with the **Google News** headlines (they belong to their publishers).
-    Their feeds (`world-economy`, `news-and-markets`, `yahoo-prices`) are marked internal only: they load the bank's own lakes, and
-    `--snapshot` never writes them into a committed folder unless you pass `--internal-ok`. Raise it with the owner before any client
+    Their feeds (`world-economy`, `news-and-markets`, `yahoo-prices`) are marked internal only: they load your own lakes, and
+    `--snapshot` never writes them into a committed folder unless you pass `--internal-ok`. Raise it before any client
     or external use, or pull without them (`drishti.py feed run world-economy -- --no-imf`; leave `yahoo-prices` off).
 
 ### Contents
@@ -633,7 +630,7 @@ as the SEC asks of everyone who reads EDGAR; GLEIF and the other sources get the
 production:
 
 ```bash
-export DRISHTI_FEEDS_USER_AGENT="Example Bank market data team marketdata@bank.example"
+export DRISHTI_FEEDS_USER_AGENT="Example Corp data team data@example.com"
 ```
 
 A key (an API key, a token) is only ever an environment variable named in the feed file (`keys:`, section 7); a key written in a file
@@ -719,9 +716,9 @@ python3 tools/drishti.py feed schedule --cron
 
 ```text
 # Drishti data feeds: daily (crontab -e, then paste; the times are this machine's local time)
-# mkdir -p $HOME/drishti-feeds-logs   (one log file per feed; each run appends its one log line and any messages)
+# mkdir -p <log folder>   (one log file per feed; each run appends its one log line and any messages)
 SHELL=/bin/bash
-30 5 * * * /opt/drishti/python tools/drishti.py feed run gleif --trigger schedule >> $HOME/drishti-feeds-logs/gleif.log 2>&1
+30 5 * * * /opt/drishti/python tools/drishti.py feed run gleif --trigger schedule >> <log folder>/gleif.log 2>&1
 ```
 
 **Linux, systemd** (a missed day runs at the next boot):
@@ -935,7 +932,7 @@ A class may also implement `check(run)` (problems with what it wrote, in words: 
 
 Every feed file records its source's licence: its name, its terms' URL, whether the data may be redistributed and whether it is for
 internal use only. It is copied into every date's `manifest.json` and every ledger line, and `feed list` shows it. A feed marked
-`internal-only: true` (Yahoo's prices, the IMF's forecasts, news headlines) loads into the bank's own lakes like any other, which are
+`internal-only: true` (Yahoo's prices, the IMF's forecasts, news headlines) loads into your own lakes like any other, which are
 never committed or shipped; `--snapshot` writes it into the repository only with `--internal-ok`, for internal demos.
 
 A source whose terms do not allow redistribution is never written into a committed folder of the repository unless you pass
@@ -1005,8 +1002,7 @@ python3 -m pytest tools/loaders/common/tests/test_live.py --live -k gleif       
 
 A new pack built on external data adds its rows here and a section of its own in section 15 (the funds pack, SEC N-PORT and N-CEN, came
 this way). The market-data pack's committed samples and test data are synthetic: its official sources are optional and
-always go to the data folder. Every other pack (core, trading, market-risk, counterparty-risk, compute-demo) holds synthetic or
-computed data only, and has no external source.
+always go to the data folder. Every other pack (core, compute-demo) holds synthetic data only, and has no external source.
 
 ### 19.12 A source's own options
 
@@ -1067,7 +1063,7 @@ python3 tools/drishti.py feed run world-economy --dry-run
 python3 tools/drishti.py feed run world-economy --snapshot                    # a full build in <data>/datafeeds/sources/world-economy
 python3 tools/drishti.py feed run world-economy --snapshot --internal-ok      # refresh the committed dataset, pack, glossary, tests and guide tables
 python3 tools/drishti.py feed run world-economy --snapshot -- --no-imf           # no IMF data at all; always the data folder
-python3 tools/drishti.py feed run world-economy --snapshot --internal-ok --offline -- --cache ~/.cache/drishti-realdata   # rebuild from an older realdata cache
+python3 tools/drishti.py feed run world-economy --snapshot --internal-ok --offline -- --cache <user cache folder>/drishti-realdata   # rebuild from an older realdata cache
 ```
 
 Where it writes:
@@ -1097,10 +1093,10 @@ forecasts. **Offline:** `feed run world-economy --offline` rebuilds from the cac
 
 ##### The world-economy data in detail
 
-(This was REAL_DATA.md.) The `world-economy` pack carries **published public data**, not samples: about 213 economies and 216 countries from the World Bank, the IMF, UNDP and
+The `world-economy` pack carries **published public data**, not samples: about 213 economies and 216 countries from the World Bank, the IMF, UNDP and
 the CIA World Factbook. Every number is a published value (a percentage stays a percentage, as the source states it) and every text is as the source publishes it (HTML
-removed). It is not marked `sample: true`. (It was two packs, `economics` and `politics-society`, until they were merged into `world-economy`;
-the two halves keep their names below.)
+removed). It is not marked `sample: true`.
+(The kinds below are grouped as economics and politics.)
 
 The data is fetched and normalised by a repeatable tool, `tools/realdata/`, and committed to git as a small normalised dataset (`tools/realdata/dataset/`, 2.4 MB) plus the
 generated pack documents. The pack's data is its committed snapshot, `data/testdata/world-economy/<kind>/` (listed in `data/testdata/testdata.yaml`; `python3 tools/drishti.py feed run world-economy --snapshot --internal-ok` refreshes it from a live run), built into the lake by `drishti.py lake demo` and read by the pack's Delta connectors `macro-store` and `civic-store`; its `samples/` keep a few reference documents only. The raw downloads are cached outside the repository and are never committed.
@@ -1157,9 +1153,6 @@ credits; the *About this series* panel shows the World Bank code to look it up.
 | politics | `party` | `PARTY` | 282 | a party that won seats in the lower chamber at the most recent election, with the chamber's full result |
 | politics | `region` | `REGN` | 7 | a World Bank region: countries, population, life expectancy, government types |
 | politics | [`social-indicator`](../contracts/packs/world-economy.md#example-world-economy-social-indicator) ([contract](../contracts/packs/world-economy.md#soci-social-indicator-social-indicator)) | `SOCI` | 4,297 | one social or governance statistic of one country with a regional comparison |
-
-Removed because no open, global dataset backs them: central-bank decisions, trade flows (bilateral), price baskets, opinion polls, bills and candidates. The old
-fictional polities (Valdoria, Kestria) and the invented economies are gone.
 
 Identifiers use the ISO 3166 alpha-3 code: `ECON-IND`, `MACRO-BRA-GDP-GROWTH`, `FCST-JPN-WEO`, `LABR-NGA`, `FISC-USA`, `ECG-SAS`, `JUR-USA`, `OFFC-JPN-HOG`,
 `ELEC-BRA-LOW`, `PARTY-IND-01`, `REGN-SSF`, `SOCI-NGA-WGI-LAW`. The link graph is: country ↔ region ↔ income group ↔ indicators ↔ forecast, labour and fiscal documents, and
@@ -1276,7 +1269,7 @@ The definitions and units are in each pack's *About this page* glossary (`config
 
 ![FORM world-economy economy: growth above 6% among economies over USD 100 bn](img/realdata/form-economics.jpg)
 
-`FORM world-economy economy` searches the real data (the picture was taken when the economics half was a pack of its own, `FORM economics`): the form above finds six economies larger than USD 100 bn growing above 6% (Ethiopia, India, Ireland, Kazakhstan,
+`FORM world-economy economy` searches the real data: the form above finds six economies larger than USD 100 bn growing above 6% (Ethiopia, India, Ireland, Kazakhstan,
 Uzbekistan, Viet Nam in the April 2026 data).
 
 ###### The tool: `tools/realdata/`
@@ -1300,7 +1293,7 @@ tests) and compares the guide tables. A run on the committed state prints:
 
 ```
 $ python3 tools/realdata/realdata.py check
-dataset: no raw cache at /home/ci/.cache/drishti-realdata, not re-derived     (with a cache: nothing)
+dataset: no raw cache at <user cache folder>/drishti-realdata, not re-derived     (with a cache: nothing)
 world-economy: <n> files up to date
 ```
 
@@ -1316,8 +1309,8 @@ python3 tools/realdata/realdata.py check --no-imf               # the --no-imf p
 `net_lending` series are gone (so an economy has no `debtToGdp` and no `outlook` link), the `fiscal-position` kind keeps only the World Bank revenue, expense and military
 shares (`debt`, `balance` and the two paths are removed), and the glossary, FORM, examples, guide and provenance never name the IMF as a source. The politics half
 never used IMF data and is unchanged. The one remaining word is the World Bank's definition of *Total reserves* ("... reserve position in the IMF ..."), which describes the
-reserves, not IMF data. The committed dataset, glossary, tests and this guide are never touched: the pack goes to `--out` (default `~/.cache/drishti-realdata/no-imf/packs`) and a
-`--no-imf` dataset to `~/.cache/drishti-realdata/no-imf/dataset`; copy the `world-economy` directory into `config/packs/` of the build you ship.
+reserves, not IMF data. The committed dataset, glossary, tests and this guide are never touched: the pack goes to `--out` (default `<user cache folder>/drishti-realdata/no-imf/packs`) and a
+`--no-imf` dataset to `<user cache folder>/drishti-realdata/no-imf/dataset`; copy the `world-economy` directory into `config/packs/` of the build you ship.
 
 | File | Role |
 |---|---|
@@ -1331,7 +1324,7 @@ reserves, not IMF data. The committed dataset, glossary, tests and this guide ar
 | `packrun.py` | what the pack generator runs: glossary, pack and tests, written or (`--check`) compared |
 | `tests/` | `test_normalise.py` against small recorded fixtures (`tests/fixtures/`), `test_build_docs.py` against the committed dataset, `test_pipeline.py` (reproducibility, drift, `--no-imf`); no network |
 
-The cache defaults to `~/.cache/drishti-realdata` (outside the repository; use `--cache` to move it). A full fetch is about 50 World Bank calls, 8 IMF calls, one UNDP file and
+The cache defaults to `<user cache folder>/drishti-realdata` (outside the repository; use `--cache` to move it). A full fetch is about 50 World Bank calls, 8 IMF calls, one UNDP file and
 about 260 Factbook files, and takes 10 to 20 minutes at the default pause; the World Bank API is sometimes slow. Run it rarely and with the default pause.
 
 ###### Refreshing
@@ -1598,7 +1591,7 @@ snapshot against what it derives. The guide is [WORLD_DATA_GUIDE.md](WORLD_DATA_
 
 #### The public-sector packs
 
-Six public-sector packs of the economy module, each filled every day by its own feed into the bank's own `worldlake` or `newslake`; nothing is
+Six public-sector packs (four of the external-data module, two of news-and-events), each filled every day by its own feed into your own `worldlake` or `newslake`; nothing is
 committed but a few sample documents (from the feeds' recorded fixtures). The guide is [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)
 (the default selection of each source, the licences, changing what is pulled); the worked example is
 [section 21](#21-worked-example-from-a-feed-to-a-screen).
@@ -1629,8 +1622,8 @@ run without the network fails in words and the lake keeps its latest date.
 
 ## 20. Public sector: government data and free news
 
-The **public sector** is government and official data, and free news, from public sources: part of the **economy module**, with a lens
-of its own (Public sector). Six packs, each filled every day by its own feed, show a country's development, a central bank's rates, a national statistic, an OECD
+The **public sector** is government and official data, and free news, from public sources: packs of the **external-data** and **news-and-events** modules,
+offered together by the `drishti.public-sector` distribution. Six packs, each filled every day by its own feed, show a country's development, a central bank's rates, a national statistic, an OECD
 member's cycle, the press releases of central banks, regulators and governments, and what the world's news said about a country yesterday.
 Every source's licence is recorded; what may not be redistributed is marked internal only.
 
@@ -1639,7 +1632,7 @@ feed) is the [External data guide](WORLD_DATA_GUIDE.md); every column of every k
 
 ### Contents
 
-1. [The module, its lens and its functions](#201-the-module-its-lens-and-its-functions)
+1. [The modules and their functions](#201-the-modules-and-their-functions)
 2. [Turn it on, or off](#202-turn-it-on-or-off)
 3. [The screens](#203-the-screens)
 4. [The packs and their data contracts](#204-the-packs-and-their-data-contracts)
@@ -1650,18 +1643,16 @@ feed) is the [External data guide](WORLD_DATA_GUIDE.md); every column of every k
 9. [Troubleshooting](#209-troubleshooting)
 10. [Later sources](#2010-later-sources)
 
-### 20.1 The module, its lens and its functions
+### 20.1 The modules and their functions
 
 | Part | What it is |
 |---|---|
-| Module | `economy`: content only (packs, functions, lenses; no Java of its own), declared by its own manifest (`modules/external-data/module.yaml`, the one source the access registry reads), and switched by `config/modules/external-data.yaml` ([ACCESS_MODEL.md](../architecture/KERNEL_AND_MODULES.md)). One module (the owner, 2026-11-07): the public sector is not licensed or switched apart from the economy |
-| Lens | **Public sector** (`publicsector`, in `META-INF/drishti/lenses.yaml`): the ten functions below; offered while the economy module is on |
-| World lens | carries the free news too: `PRESS`, `PREL` and `GDELT` |
-| Packs | `world-development`, `central-banks`, `national-statistics`, `oecd`, `official-news`, `gdelt-events`, each with `domain: economy` |
+| Modules | `external-data` (`world-development`, `central-banks`, `national-statistics`, `oecd`) and `news-and-events` (`official-news`, `gdelt-events`): content only (packs, functions, lenses; no Java of its own), each declared by its own manifest (`modules/<id>/module.yaml`, the one source the access registry reads) and switched by `config/modules/<id>.yaml` ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md)) |
+| Distribution | `drishti.public-sector` (`config/distributions/drishti.public-sector.yaml`) ships exactly these two modules |
 | Lakes | `worldlake` (development, central banks, statistics, OECD) and `newslake` (official news, GDELT): their lake files ship with exactly these packs' tables |
 | Feeds | one a pack, `config/feeds/<pack>.yaml`, daily, on drishti-feeds (section 5) |
 
-The functions (command words), each owned by the economy module and gated by the access registry:
+The functions (command words), each owned by its module and gated by the access registry:
 
 | Word | Kind | Opens |
 |---|---|---|
@@ -1680,7 +1671,7 @@ The packs' own codes open their overviews: `WDEV`, `CBNK`, `STCAN`, `OECDP`, `ON
 
 ### 20.2 Turn it on, or off
 
-The economy module is **on** as shipped (installed with the core server, licensed by the development licence, `enabled: true`). The
+The modules are **on** as shipped (`enabled: true` in `config/modules/external-data.yaml` and `config/modules/news-and-events.yaml`). The
 public-sector packs are on by default, like every shipped pack (a site switches one off in Admin → Artifacts, or names its own list in
 `DRISHTI_PACKS`):
 
@@ -1688,13 +1679,10 @@ public-sector packs are on by default, like every shipped pack (a site switches 
 java -jar lib/drishti-server-*-exec.jar
 ```
 
-and a person opens the Public sector lens from Views (`drishti.lenses: risk,world,publicsector`).
-
-**Off** is the economy module off (`config/modules/external-data.yaml` `enabled: false`, `POST /api/v1/admin/modules`, or
-`DRISHTI_MODULES_ECONOMY_ENABLED=false`, then a restart): all eight of its packs and their connectors do not load, its functions (these
-ten and the economy's own) are gone everywhere (command line, type-ahead, search, menus, the APIs behind them, `404 DRS-1026`), and the
-World and Public sector lenses are not offered. Banking, capital markets and GLEIF are unaffected. A single function is switched off on
-Admin → Functions. The guarantees are `EconomyModuleOffTest` and `PublicSectorLensTest`.
+**Off** is a module off (`config/modules/<module>.yaml` `enabled: false`, `POST /api/v1/admin/modules`, or
+`DRISHTI_MODULES_EXTERNAL_DATA_ENABLED=false` / `DRISHTI_MODULES_NEWS_AND_EVENTS_ENABLED=false`, then a restart): its packs and their connectors do not load, and its
+functions are gone everywhere (command line, type-ahead, search, menus, the APIs behind them, `404 DRS-1026`). A single function is switched off on
+Admin → Functions.
 
 ### 20.3 The screens
 
@@ -1838,7 +1826,6 @@ date 2026-11-06 with a narrower selection, `selection.yaml`):
 |---|---|
 | `tools/loaders/common/tests/test_publicsector.py` | each feed's documents against their contracts (fields, types, keys, patterns); the files, manifest and the inbox's `.ready`; the second run of the day finds nothing new; the runner and its ledger; no FRED key: the Bank of Canada still loads; one publisher down never fails the others; every source's licence; internal-only releases; the parsers (RSS 2.0, RSS 1.0, Atom, debug text before the XML, SDMX-JSON, GDELT's columns); the samples and READMEs current |
 | `tools/test_empty_lakes.py` | `worldlake` and `newslake` hold exactly these packs' tables, only these packs read them, the other named lakes ship empty |
-| `EconomyModuleOffTest`, `PublicSectorLensTest` (drishti-banking) | the economy module off: its eight packs, connectors, functions and both lenses gone, banking, capital markets and GLEIF unaffected; on: the six packs, their connectors, functions and the lens there |
 | `drishti-console/tests/test_public_sector_browser.py` | the feeds' recorded output loaded into a scratch worldlake and newslake, a real server and console: each screen drawn with its map, chart, table and links |
 | `tools/test_readmes.py`, `tools/test_pack_guides.py`, `tools/contracts.py check` | the READMEs, the pack guides and the contracts against the packs and their data |
 
@@ -1939,7 +1926,7 @@ python3 tools/drishti.py view get economy/ECON-GBR
 ```
 
 If `ECON` is an unknown mnemonic, the world-economy pack is not loaded (add it to `DRISHTI_PACKS` and restart); an empty forecast page
-means the lake was built without the IMF data (`-- --no-imf`), which is expected outside the bank.
+means the lake was built without the IMF data (`-- --no-imf`), which is expected outside the organisation.
 
 ### 21.5 A company, a fund, an entity
 
@@ -2089,7 +2076,7 @@ An entity links to its direct and ultimate parent, its group, its country, its p
 its child, parent and group; a group to its ultimate parent's entity and its country; an identifier to its entity. With the
 `us-equities` pack on, an entity whose LEI is a us-equities company's links to the company (`486` do), and the company's page links
 back to the LEI record (its LEI in the key facts, and F5). A `core` legal entity or counterparty whose LEI matches links too
-(0 today: core's entities are a fictional bank's).
+(0 today: core's entities are fictitious).
 
 ### Data sources and licence
 
@@ -2261,7 +2248,7 @@ README.
 
 A company links to its filings, its financial facts, its SIC sector, its indexes, the United States economy (`world-economy`, for a
 company with a US business address), its market watch page (`news-and-markets`, for the twenty companies there) and to a `core`
-legal entity whose LEI is the company's (0 match today: core's entities are a fictional bank's). A filing and a fact link
+legal entity whose LEI is the company's (0 match today: core's entities are fictitious). A filing and a fact link
 back to their company; an index and a sector to their members. With the `gleif` pack on, the company's LEI (key facts, and F5)
 opens its LEI record, and the record links back to the company.
 
@@ -2326,7 +2313,7 @@ Every kind's data contract and example, where its data comes from (an external s
 
 ## The central-banks pack
 
-**Policy rates and the market series around them**, part of the **economy module**'s public sector (the Public sector lens): FRED (the Federal
+**Policy rates and the market series around them**, a public-sector pack of the **external-data** module: FRED (the Federal
 Reserve Bank of St. Louis) for the Federal Reserve and US markets, the Bank of Canada's Valet API for Canada. The central-banks feed pulls
 them daily into the `worldlake` lake.
 
@@ -2340,7 +2327,7 @@ them daily into the `worldlake` lake.
 **FRED needs a free API key**: register at https://fred.stlouisfed.org/docs/api/api_key.html and set `DRISHTI_FRED_API_KEY` where the feed
 runs (never in a file). Without it the feed exits 3 and says so; the Bank of Canada's series need no key. The series are the feed's
 selection (`config/feeds/central-banks.yaml`); a series of FRED with a third-party copyright needs its own internal-only flag there. The
-domain, the lens, the feeds and their licences: the [Public sector guide](WORLD_DATA_GUIDE.md).
+feeds and their licences: the [Public sector guide](WORLD_DATA_GUIDE.md).
 
 ### Data retrieval
 
@@ -2348,8 +2335,7 @@ Every kind's data contract and example, where its data comes from (an external s
 
 ## The gdelt-events pack
 
-**What the world's news reported about each country**, from the GDELT Project's daily event files, part of the **economy module**'s public sector
-(the Public sector lens; the World lens shows it too). The gdelt-events feed reads each day's file once (about 7 MB zipped, streamed,
+**What the world's news reported about each country**, from the GDELT Project's daily event files, a public-sector pack of the **news-and-events** module. The gdelt-events feed reads each day's file once (about 7 MB zipped, streamed,
 never kept), reduces it to per-country aggregates and loads them into the `newslake` lake.
 
 | Type | Shows |
@@ -2359,7 +2345,7 @@ never kept), reduces it to per-country aggregates and loads them into the `newsl
 
 **Reading it**: tone is GDELT's sentiment of the reporting articles (below zero, negative coverage), weighted by mentions; the Goldstein
 scale rates the event types from -10 (conflict) to +10 (cooperation); a country is the CAMEO country code of the event's first actor. The
-feed keeps 30 days of aggregates (`config/feeds/gdelt-events.yaml`). The domain, the lens, the feeds and their licences: the
+feed keeps 30 days of aggregates (`config/feeds/gdelt-events.yaml`). The feeds and their licences: the
 [Public sector guide](WORLD_DATA_GUIDE.md).
 
 ### Data retrieval
@@ -2368,8 +2354,7 @@ Every kind's data contract and example, where its data comes from (an external s
 
 ## The national-statistics pack
 
-**Statistics Canada's headline statistics** by vector from its Web Data Service, part of the **economy module**'s public sector (the Public sector
-lens). The national-statistics feed pulls them daily (after the 08:30 Eastern releases) into the `worldlake` lake.
+**Statistics Canada's headline statistics** by vector from its Web Data Service, a public-sector pack of the **external-data** module. The national-statistics feed pulls them daily (after the 08:30 Eastern releases) into the `worldlake` lake.
 
 | Type | Shows |
 |---|---|
@@ -2379,7 +2364,7 @@ lens). The national-statistics feed pulls them daily (after the 08:30 Eastern re
 
 A vector is one series of one table; the vectors pulled are the feed's selection (`config/feeds/national-statistics.yaml`), one line each
 with its title, unit and topic. Other national statistical offices (the BLS, the BEA, Eurostat, the ONS) join as later feeds of the same
-pack. The domain, the lens, the feeds and their licences: the [Public sector guide](WORLD_DATA_GUIDE.md).
+pack. The feeds and their licences: the [Public sector guide](WORLD_DATA_GUIDE.md).
 
 ### Data retrieval
 
@@ -2476,7 +2461,7 @@ Finance, Google News and the publishers, and is shown for demonstration only.
 
 | Mnemonic | Opens | Identifiers |
 |---|---|---|
-| `CO` | a listed company | `CO-AAPL`, `CO-MSFT`, `CO-GOOGL`, `CO-AMZN`, `CO-NVDA`, `CO-TSLA`, `CO-META`, `CO-NFLX`, `CO-JPM`, `CO-BAC`, `CO-GS`, `CO-XOM`, `CO-CVX`, `CO-SHEL`, `CO-MRK`, `CO-PFE`, `CO-WMT`, `CO-KO`, `CO-DIS`, `CO-BA` |
+| `CO` | a listed company | `CO-AAPL`, `CO-MSFT`, `CO-GOOGL`, `CO-AMZN`, `CO-NVDA`, `CO-TSLA`, `CO-META`, `CO-NFLX`, `CO-JPM`, `CO-BAC`, `CO-GS`, `CO-XOM`, `CO-CVX`, `CO-SHEL`, `CO-MRK`, `CO-WMT`, `CO-KO`, `CO-DIS`, `CO-BA` (twenty in all) |
 | `QUOTE` | the quote and price history of any ticker | `QUOTE-<symbol>`, for example `QUOTE-AAPL`, `QUOTE-^GSPC` |
 | `NEWS`, `TOPIC` | the news part | see [News](#news) above |
 
@@ -2520,8 +2505,8 @@ Every kind's data contract and example, where its data comes from (an external s
 
 ## The oecd pack
 
-The **OECD members' business cycle, jobs, prices and growth** from the OECD Data Explorer's SDMX API, part of the **public-sector
-module** (the Public sector lens). The oecd feed pulls them daily into the `worldlake` lake.
+The **OECD members' business cycle, jobs, prices and growth** from the OECD Data Explorer's SDMX API, a public-sector pack of the **external-data**
+module. The oecd feed pulls them daily into the `worldlake` lake.
 
 | Type | Shows |
 |---|---|
@@ -2530,7 +2515,7 @@ module** (the Public sector lens). The oecd feed pulls them daily into the `worl
 | `OECDP <GO>` | the pack's overview |
 
 A measure is an SDMX dataflow and key in the feed's selection (`config/feeds/oecd.yaml`); add one with its dataflow, key, field, title and
-unit (the Data Explorer's "Developer API" button gives both). The domain, the lens, the feeds and their licences: the
+unit (the Data Explorer's "Developer API" button gives both). The feeds and their licences: the
 [Public sector guide](WORLD_DATA_GUIDE.md).
 
 ### Data retrieval
@@ -2540,7 +2525,7 @@ Every kind's data contract and example, where its data comes from (an external s
 ## The official-news pack
 
 **Free official news**: the press releases and notices of central banks, regulators and governments from their own RSS, Atom and API
-feeds, part of the **economy module**'s public sector (the Public sector lens; the World lens shows them too). The official-news feed pulls them
+feeds, a public-sector pack of the **news-and-events** module. The official-news feed pulls them
 daily into the `newslake` lake; each release is a link to the original.
 
 | Type | Shows |
@@ -2553,7 +2538,7 @@ daily into the `newslake` lake; each release is a link to the original.
 **Each publisher's terms are recorded** in the feed's YAML (`config/feeds/official-news.yaml`). The Federal Reserve, the SEC and the Federal
 Register publish US government works (public domain); the ECB and the Bank of Canada allow reuse with the source acknowledged. The Bank of
 England, OSFI and the Canada Gazette allow no commercial reuse without permission: their releases carry `INTERNAL_ONLY: true`, stay inside
-the organisation, and Export data refuses them. The domain, the lens, the feeds and their licences: the
+the organisation, and Export data refuses them. The feeds and their licences: the
 [Public sector guide](WORLD_DATA_GUIDE.md).
 
 ### Data retrieval
@@ -2562,7 +2547,7 @@ Every kind's data contract and example, where its data comes from (an external s
 
 ## The world-development pack
 
-World Bank **World Development Indicators** by country and year, part of the **economy module**'s public sector (the Public sector lens). The
+World Bank **World Development Indicators** by country and year, a public-sector pack of the **external-data** module. The
 world-development feed pulls them daily from the World Bank's API into the `worldlake` lake; nothing is read live and nothing large is
 committed.
 
@@ -2574,8 +2559,8 @@ committed.
 
 The indicators pulled are the feed's selection (`config/feeds/world-development.yaml`): population, GDP per head, GDP growth, inflation,
 unemployment, life expectancy, poverty, access to electricity, internet use and central government debt, for every economy over fifteen
-years. Add an indicator with one line there (its World Bank code, the profile field it fills and its unit). The domain, the lens, the
-feeds and their licences: the [Public sector guide](WORLD_DATA_GUIDE.md).
+years. Add an indicator with one line there (its World Bank code, the profile field it fills and its unit). The feeds and their
+licences: the [Public sector guide](WORLD_DATA_GUIDE.md).
 
 ### Data retrieval
 

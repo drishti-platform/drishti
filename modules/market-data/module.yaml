@@ -18,8 +18,8 @@ format: 1
 id: market-data
 version: 1.0.0
 title: Market data
-about: 'Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds: the market data both Drishti Risk and Drishti
-  Finance show'
+about: 'Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds: the market data any domain application
+  shows'
 domain: market-data
 origin: first-party
 publisher:
@@ -79,7 +79,7 @@ console:
   # id adds its columns to that menu (the one Markets menu). The one home of these menus.
   menus:
   - id: curves
-    domain: banking
+    domain: market-data
     label: Curves
     icon: graph-up-arrow
     subject: true
@@ -111,7 +111,7 @@ console:
         desc: Inflation indexes and their curves
         requires: ['cmd:INF']
   - id: volatility
-    domain: banking
+    domain: market-data
     label: Volatility
     icon: activity
     subject: true
@@ -149,7 +149,7 @@ console:
         desc: Commodity volatility surfaces
         requires: ['cmd:CMDV']
   - id: fx
-    domain: banking
+    domain: market-data
     label: FX
     icon: currency-exchange
     subject: true
@@ -169,7 +169,7 @@ console:
         desc: FX forward points by pair and tenor
         requires: ['cmd:FXF']
   - id: credit
-    domain: banking
+    domain: market-data
     label: Credit
     icon: bank
     subject: true
@@ -189,7 +189,7 @@ console:
         desc: Bonds, their prices and yields
         requires: ['cmd:BND']
   - id: markets
-    domain: banking
+    domain: market-data
     label: Markets
     icon: graph-up-arrow
     subject: true
@@ -251,7 +251,6 @@ docs:
   help: docs/help.yaml
   domains: []
   guides:
-  - guides/BANK_DATA_GUIDE.md
   - guides/GROUPINGS_AND_ANALYTICS.md
   tutorials:
   - guides/GROUPINGS_AND_ANALYTICS.md

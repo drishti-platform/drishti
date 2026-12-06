@@ -93,12 +93,13 @@ def phone_console(tmp_path_factory):
 
 @pytest.fixture(scope="session")
 def phone_urls(phone_console):
-    """The sweep's pages with a trade of the shared lake as the view (/history does not exist: it is in the sweep as a 404 page)."""
-    row = lane_rows(phone_console.server, "TRD", 1)[0]
-    trade = row.get("TRADE_ID") or row.get("id")
-    urls = [u for u in _pages([f"trade/{trade}"]) if u != "/history"]
+    """The sweep's pages with a curve of the shared lake as the view (/history does not exist: it is in the sweep as a 404 page)."""
+    row = lane_rows(phone_console.server, "CRV", 1)[0]
+    curve = row.get("CURVE_ID") or row.get("id")
+    urls = [u for u in _pages([f"ir-curve/{curve}"]) if u != "/history"]
     for demo, lake in DAYS.items():
         urls = [u.replace(demo, lake) for u in urls]
+    urls = [u.replace("/admin/packs/trading", "/admin/packs/market-data").replace("/admin/connectors/trade-endur", "/admin/connectors/test-trades") for u in urls]
     return urls
 
 

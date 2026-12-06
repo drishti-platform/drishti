@@ -16,7 +16,7 @@
 
 # The production standard
 
-The short list of rules a change is judged by: lane briefs, the gate review and a bank's reviewer read this page. Each rule names the
+The short list of rules a change is judged by: lane briefs, the gate review and a customer's reviewer read this page. Each rule names the
 check that enforces it. The install, upgrade and backup commands are in
 [OPERATIONS_GUIDE.md, Production deployment (Linux)](../guides/OPERATIONS_GUIDE.md); every setting, default and variable is in
 [CONFIGURATION.md](CONFIGURATION.md). This page repeats neither.
@@ -36,7 +36,7 @@ One setting names the profile of a server and of its console: `drishti.profile` 
 
 | Profile | For | What it does |
 |---|---|---|
-| `production` | a bank's servers | safe defaults (below); **refuses to start** while any rule is broken |
+| `production` | a customer's servers | safe defaults (below); **refuses to start** while any rule is broken |
 | `demo` | a demonstration or a developer's machine, never a shared server | today's open defaults, the development administrator and two demo users (below) |
 | none (blank) | development | the open defaults, no demo users |
 
@@ -76,7 +76,7 @@ Every line names the setting and the fix; the console does the same (`The consol
 | P15 | Node traffic and the shared net key are encrypted | none: you state it | this node is clustered (`node.yaml` `enabled: true`) and advertises an `http://` address while `drishti.production.net-tls=mesh` (a private mesh encrypts it) is not declared | server check; `ProductionProfileTest` |
 | P16 | The data folder is named and outside the release | none: you set `drishti.data.dir` (`DRISHTI_DATA_DIR`, `/srv/drishti/data`) | it is unset (it would be `<home>/data`), relative, or inside the release folder | server check; `ProductionProfileTest` |
 | P17 | No published password signs in | none: a store made under demo or development keeps `drishti-dev-admin` and the demo users | any of them, enabled, still signs in with its published password (checked when the beans are built) | `ProductionAccountsCheck`; `ProductionAccountsCheckTest` |
-| P18 | The engines a module requires are installed, at the version it wants | none: the module's manifest (`compute.engines`, each `{id, required, version}`) says what it needs | a module needs an engine with `required: true` and it is not installed, or its version is outside the range (the line names the engine, the version found and the version wanted); the old ids-only entry refuses under every profile and names the new form. An optional engine that is missing only turns its feature off | `ModuleEnginesCheck` (when the server is ready); `ModuleEnginesTest`, `ProductionProfileStartTest` |
+| P18 | The engines a module requires are installed, at the version it wants | none: the module's manifest (`compute.engines`, each `{id, required, version}`) says what it needs | a module needs an engine with `required: true` and it is not installed, or its version is outside the range (the line names the engine, the version found and the version wanted). An optional engine that is missing only turns its feature off | `ModuleEnginesCheck` (when the server is ready); `ModuleEnginesTest`, `ProductionProfileStartTest` |
 
 The checks run before any bean is built (`kernel/drishti-server`, `com.ash.drishti.server.profile.ProductionProfile`, run by
 `ProductionProfileProcessor`) and before the console's first request (`drishti-console/core/production.py`, called by
@@ -86,18 +86,18 @@ Rules that need a place to look (a licence file, the cluster folder) read the fo
 ### 1.3 The demo profile
 
 `drishti.profile=demo` (the committed `config/profiles/demo.ini` sets it) keeps today's behaviour and, on the start that creates the
-first administrator (an empty user store), also creates two demo users with their roles and packs, each with a published password:
+first administrator (an empty user store), also creates two demo users, each with its role and packs and a published password:
 
 | User | Password | Role (kinds of) | Packs | Home |
 |---|---|---|---|---|
 | `drishti-dev-admin` | `drishti-dev-admin123` | `admin` | all | every Home |
-| `drishti-dev-risk` | `drishti-dev-risk123` | `risk-trading` (trading, market-data, market-risk, counterparty-risk, core) | `core`, `trading`, `market-data`, `market-risk`, `counterparty-risk` | the risk manager's, then the trader's |
-| `drishti-dev-market` | `drishti-dev-market123` | `market-data-reader` (market-data) | `market-data` | none |
+| `drishti-dev-analyst` | `drishti-dev-analyst123` | `data-analyst` (reference data, market data and news) | `core`, `gleif`, `market-data`, `news-and-markets`; and the BI pack `bi` | no Home of its own |
+| `drishti-dev-market` | `drishti-dev-market123` | `market-data-reader` (market-data) | `market-data` | `market-data` (`config/homes/market-data/market-data.home.yaml`) |
 
 Admin shows the same red *default password* warning, naming every account that still signs in with a published password, until each is
 changed. A pack that is not installed is left out of its role and user; a user none of whose packs is installed is not created.
-`DRISHTI_SEED_DEMO_USERS=false` turns the two off under the demo profile; `true` turns them on without it. Never in production (P4).
-How to make the same two users by hand: [ADMIN_GUIDE.md, Two demo users](../guides/ADMIN_GUIDE.md#27-two-demo-users).
+`DRISHTI_SEED_DEMO_USERS=false` turns the demo users off under the demo profile; `true` turns it on without it. Never in production (P4).
+How to make the same users by hand: [ADMIN_GUIDE.md, The demo user](../guides/ADMIN_GUIDE.md#27-the-demo-users).
 
 ### 1.4 Not yet in this section
 
@@ -181,7 +181,7 @@ The console (`drishti-console`) is a deployable of its own.
 
 | # | Rule | How it is met | Enforced by |
 |---|---|---|---|
-| T1 | Every table has an explicit registry entry: its own `uri:`, `format` and contract in its lake file. A table resolved only by the lake's layout (`<root>/<domain>/<table>`) is a development and demo fallback and is refused | `python tools/drishti.py lake entries --write` generates the entries; Admin -> Lakes shows each table as configured or fallback; a bank's external lake is bound as in [TABLE_CATALOGUE.md, Binding a bank's external lake](TABLE_CATALOGUE.md) | the production start check (`TablesRule`, called by `ProductionTablesCheck` when the beans are built, same message form); `TablesRuleTest` |
+| T1 | Every table has an explicit registry entry: its own `uri:`, `format` and contract in its lake file. A table resolved only by the lake's layout (`<root>/<domain>/<table>`) is a development and demo fallback and is refused | `python tools/drishti.py lake entries --write` generates the entries; Admin -> Lakes shows each table as configured or fallback; an external lake is bound as in [TABLE_CATALOGUE.md](TABLE_CATALOGUE.md), the external-lake section | the production start check (`TablesRule`, called by `ProductionTablesCheck` when the beans are built, same message form); `TablesRuleTest` |
 
 ## 7. Targets, names and layout
 
@@ -191,4 +191,3 @@ The console (`drishti-console`) is a deployable of its own.
 | R2 | One name for the server's address: `DRISHTI_SERVER` (a cluster's entry nodes: `DRISHTI_SERVERS`). `DRISHTI_BACKEND_URL`, `DRISHTI_BACKEND_URLS`, `DRISHTI_SERVER_URL`, `DRISHTI_NODE_URL` and `DRISHTI_SIGNAL_URL` are retired: set, they refuse the start and name the replacement; nothing reads them as an alias. | the console and `drishti.py` refuse in every profile (one list, `core/settings_ini.py` `RETIRED_ENV`); the server refuses under `production` (`ProductionProfile.RETIRED_NAMES`, the same list) | `tools/test_no_default_target.py` (including that no tracked file reads a retired name); `test_production_profile.py` (`test_r2_*`); `ProductionProfileTest`, `ProductionProfileStartTest` |
 | R4 | One layout, one unit per service: the units are `deploy/systemd/prod/drishti-server.service` and `drishti-console.service` (`/opt/drishti/current`, `/srv/drishti/data`, `/etc/drishti`). The guide prints each unit exactly as the file. | the guides name only the production units | `tools/test_systemd_units.py` (the guide's blocks equal the files; no other unit, no document names a retired one) |
 | R14 | Tables are bound by name: each table by the `uri:` of its lake file (rule T1). `[pack.<pack>] lake=` is retired under `production` (the start is refused, naming the setting); the lake files are read only under `production` (`lake entries --write` is refused). | `ProductionProfile.packLakeBindings`; `lakeconfig.lake_files_read_only` | `ProductionProfileTest.aPackLakeBindingIsRetired`, `ProductionProfileStartTest.aPackLakeBindingRefusesTheStart`; `tools/test_no_default_target.py` (`test_r14_*`) |
-| R15 | The official results (VaR, exposure) have a root of their own: `lake.var.official.root` and `lake.ccr.official.root`, read by the engine's file and by the reader's lake file alike. Production never falls back to the demo lake's variable (`DRISHTI_DELTA_ROOT`). | refused unset while the capture is on and the banking module is on (switch it off with `DRISHTI_VAR_OFFICIAL=false`, `DRISHTI_EXPOSURE_OFFICIAL=false`, or the module's switch) | `ProductionProfileTest.theOfficialResultsNeedARootOfTheirOwn`, `ProductionProfileStartTest.anUnsetOfficialRootRefusesTheStart` |

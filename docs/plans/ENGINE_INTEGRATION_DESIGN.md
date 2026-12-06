@@ -23,8 +23,8 @@ EN-74) is accepted (owner, 2026-11-22).**
 For the refresh also read: SharedLib (kernel/drishti-common), `kernel/drishti-module-runtime` (`ModuleClassLoader`,
 `ModuleVerifier`, `FirstParty`, `KernelLibraries`), `lib/README.md`. Read from git only: Drishti
 `main` at `9ce7c3170` (the api/compute and kernel/api/engines packages,
-`kernel/drishti-server/.../server/engines`, `compute/drishti-compute/.../compute/reactive`, `config/engines/*.yaml`, the banking
-and sample module manifests, `META-INF/drishti/engines.yaml`); [DRISHTI_RISK_DESIGN](DRISHTI_RISK_DESIGN.md);
+`kernel/drishti-server/.../server/engines`, `compute/drishti-compute/.../compute/reactive`, `config/engines/*.yaml`, the domain
+and sample module manifests, `META-INF/drishti/engines.yaml`); DRISHTI_<APP>_DESIGN;
 the Tools design (branch wip/i7b-products); `drishti-lake` `main` (its READ_API design, the L11 contracts commit);
 `drishti-rachana` `develop` (`spec/1/SPEC.md`, `spec/1/data-protocol/PROTOCOL.md`, the LIBRARIES and LIVE_TABLES designs,
 `conformance/1/`). The normative text an engine author implements is [spec/1/SPEC.md in drishti-engine](https://github.com/drishti-platform/drishti-engine/blob/develop/spec/1/SPEC.md); this
@@ -39,7 +39,7 @@ become aware of an engine, and how does an engine help a pack.
 only on a small JDK-only engine API and, if it wants them, drishti-tools, Drishti Lake and Rachana. Its own test kit runs with
 no server. Deploying is copying its JAR into the server's lib folder: the server discovers it at start, checks API
 compatibility, and binds it from `config/engines/<name>.yaml`. No engine is compiled into Drishti; adding or upgrading one
-needs no Drishti build. Drishti Risk is engine #1 delivered this way. **This is the acceptance test of the design, and
+needs no Drishti build. The domain application is engine #1 delivered this way. **This is the acceptance test of the design, and
 section 0 is built on it.** Text of the first design that it supersedes is marked DELETED where it stood; git keeps it.
 
 **The owner's direction (2026-11-22, second).** "We will expand the engine concept to literally everything where computations
@@ -53,7 +53,7 @@ order in which today's code moves. It reads the code at `origin/wip/g4-rehearsal
 2. [Everything that computes is an engine](#2-everything-that-computes-is-an-engine) · 3. [The engine model](#3-the-engine-model) ·
 4. [Packs and engines](#4-packs-and-engines) · 5. [Drishti's configuration surface](#5-drishtis-configuration-surface) ·
 6. [The engine kit (TCK)](#6-the-engine-kit-tck) · 7. [The generation ladder](#7-the-generation-ladder) ·
-8. [In process or a separate process](#8-in-process-or-a-separate-process) · 9. [Drishti Risk as engine #1](#9-drishti-risk-as-engine-1) ·
+8. [In process or a separate process](#8-in-process-or-a-separate-process) · 9. The domain application as engine #1 ·
 10. [Two paper tests](#10-two-paper-tests) · 11. [What stays in Drishti](#11-what-stays-in-the-kernel-the-minimal-host) ·
 12. [Migration of today's engines](#12-migration-of-todays-engines) · 13. [Repository and coordinates](#13-repository-and-coordinates) ·
 14. [Estimate and the combined i8 plan](#14-estimate-and-the-combined-i8-plan) · 15. [Risks](#15-risks) ·
@@ -75,7 +75,7 @@ one of them is wrong, whatever else it buys.
 | A5 | It checks **API-version compatibility and refuses in words** | the descriptor says what the JAR was built against; one rule; one sentence naming both versions and what to do (0.6) | the kit's delivery group; the drop-in test's too-new JAR |
 | A6 | It **binds from `config/engines/<name>.yaml`** | inputs mapped to lake tables and contracts, parameters, outputs to lake and live tables, schedules, access (sections 4.2, 5) | the Admin card: every input's table and the rule that bound it |
 | A7 | **Never compiled into Drishti**; adding or upgrading an engine needs no Drishti build | no engine class and no engine dependency in Drishti's reactor; the same server jar, by hash, runs engine version N and N+1 (0.8, 0.11) | two guards in Drishti; the drop-in test |
-| A8 | **Drishti Risk** (risk-kernel, market, CCR) is engine #1 delivered this way | one JAR that registers `market-risk` and `ccr` (section 9) | the R2 gate: Drishti's goldens through the dropped JAR |
+| A8 | **the domain application** (risk-kernel, market, counterparty exposure) is engine #1 delivered this way | one JAR that registers `markets-pack` and `counterparty-exposure` (section 9) | the R2 gate: Drishti's goldens through the dropped JAR |
 
 ### 0.1 The shape in three lines
 
@@ -111,7 +111,7 @@ pass by the access rules, so the specification forbids it (8.4) and the kit runs
 | One file, `<name>-<version>.jar`, with the engine's classes **and its private libraries merged in** (no relocation is needed: the loader isolates them) | deploying is copying one file (A3) |
 | No class of the platform packages (`com.ash.engine`, `com.ash.tools`, `com.ash.lake`, `com.ash.rachana`) inside | they are the server's (0.5); the kit refuses a JAR that bundles one |
 | `META-INF/services/com.ash.engine.Engine` lists each engine class; `META-INF/drishti-engine/<id>.engine.yaml` is each engine's descriptor | discovery (0.4); the kit checks the two lists agree |
-| A JAR may register several engines; they share its classes | Drishti Risk: one JAR, `market-risk` and `ccr`, one risk kernel |
+| A JAR may register several engines; they share its classes | The domain application: one JAR, `markets-pack` and `counterparty-exposure`, one risk kernel |
 | Native code only as resources of the JAR, behind a guard that falls back to Java, unpacked under the engine's work folder | no executable is placed on a server (the Windows machine) |
 | The kit's certificate (`<jar name>.certificate.json`) travels beside it when the site asks for evidence (0.7) | never a second file the server needs in order to load it |
 
@@ -131,8 +131,8 @@ pass by the access rules, so the specification forbids it (8.4) and the kit runs
 |---|---|---|
 | JAR and engine file, the checks pass, `enabled: true` | `running` | |
 | the same, `enabled: false` | `off` | who, when, why (as today) |
-| JAR, no engine file | `not configured` | "market-risk 1.0.0 is installed but has no config/engines/market-risk.yaml. the Engines page (Admin) prints one from its descriptor." |
-| engine file, no JAR that registers the id | `not installed` | "config/engines/market-risk.yaml names an engine that no JAR in /opt/drishti/lib/engines provides." |
+| JAR, no engine file | `not configured` | "markets-pack 1.0.0 is installed but has no config/engines/<engine>.yaml. the Engines page (Admin) prints one from its descriptor." |
+| engine file, no JAR that registers the id | `not installed` | "config/engines/<engine>.yaml names an engine that no JAR in /opt/drishti/lib/engines provides." |
 | JAR that fails a check | `blocked` | the sentence of 0.6 |
 
 None of these stops the server, a module or another engine (the optional-externals rule). A JAR whose descriptor cannot be read
@@ -182,7 +182,7 @@ major (the engine API by the specification's section 13; tools by TL-12; Lake an
 | The server provides | The JAR was built for | Result |
 |---|---|---|
 | engine API 1.4 | 1.0 to 1.4 | loads |
-| engine API 1.4 | 1.5 | `blocked`: "market-risk 1.2.0 (drishti-risk-1.2.0.jar) was built for engine API 1.5; this server provides 1.4. Install a Drishti release that provides 1.5 or later, or the engine build for 1.4. Nothing else is affected." |
+| engine API 1.4 | 1.5 | `blocked`: "markets-pack 1.2.0 (drishti-<app>-1.2.0.jar) was built for engine API 1.5; this server provides 1.4. Install a Drishti release that provides 1.5 or later, or the engine build for 1.4. Nothing else is affected." |
 | engine API 1.4 | 2.0, or 0.x | `blocked`, the same sentence |
 | tools 1.2 | `platform.tools: "1.3"` | `blocked`: "…needs drishti-tools 1.3; this server provides 1.2. …" |
 
@@ -225,7 +225,7 @@ two reviewable facts: a new file in the folder and a changed hash in configurati
 | Built | with Drishti, against the kernel API, for a kernel version (and, first-party, one kernel build) | without Drishti, against the engine API |
 | Installed | a file in the modules folder, verified against its hash list | a file in `lib/engines` |
 | Class loader | kernel first | the platform packages only (0.5) |
-| Names the other | its packs say `uses.engines: [ { engine: market-risk, version: ">=1.0 <2", … } ]` | names nothing |
+| Names the other | its packs say `uses.engines: [ { engine: markets-pack, version: ">=1.0 <2", … } ]` | names nothing |
 
 **An engine is a plain JAR in the lib folder that a module refers to by name. It is not a `.dmod` kind, and a `.dmod` never
 carries one.** Reasons: (1) the `.dmod` format, its verifier and its loader are tied to the kernel's version, which is the tie
@@ -276,7 +276,7 @@ needed to pass the acceptance test; the capabilities are added when an engine ha
 The drop-in test records the server jar's hash, then with that one jar: starts with an empty `lib/engines` (the sample engine's
 uses are off, in words); copies `engine-sample-1.0.0.jar` in and restarts (running; an ask answers); replaces it by `1.1.0`
 (the new output is there, the stamp names 1.1.0); adds a JAR built for a newer API (blocked with the sentence, everything else
-up). The server jar's hash is the same at the end. At R2 the same test runs with Drishti Risk and the goldens.
+up). The server jar's hash is the same at the end. At R2 the same test runs with the domain application and the goldens.
 
 ### 0.12 The answer in one page
 
@@ -289,7 +289,7 @@ when it runs, where its outputs go, who may ask.
 
 **Five points where this design departs from the lead's starting notes.**
 
-1. **The lifecycle is not "open, run, cancel": it is engine → session → ask.** The fact that shapes Drishti Risk is a date that
+1. **The lifecycle is not "open, run, cancel": it is engine → session → ask.** The fact that shapes the domain application is a date that
    takes 25 s to open and 3 ms to answer. A run-shaped interface would force every real engine to hide a cache behind it, where
    the host can neither bound its memory nor evict it nor isolate users in it. So the loaded state is a first-class object the
    host owns: a **session** over a **snapshot** of the inputs. A batch engine is a session that answers once. One shape serves
@@ -324,7 +324,7 @@ for one (section 8).
 
 **Size.** About **65 bd** for the i8 scope (about 75 with 15% contingency), of which about 35 bd is in a new small repository
 and needs no Drishti change. The acceptance test adds about 7 bd net to the first estimate (section 14): the JAR loader and the
-delivery proof are small; the larger part is that Drishti's banking adapters may no longer compile against Risk's types.
+delivery proof are small; the larger part is that Drishti's domain adapters may no longer compile against Risk's types.
 Compiled expressions (about 12 bd) and the Flight transport (about 6 bd) are later, each on a measured trigger.
 
 ## 1. What exists today
@@ -386,20 +386,20 @@ above, for the whole home named (not only its arithmetic).
 
 | # | What it computes | Inputs | Outputs | Interaction today | Home today | Kind | Becomes |
 |---|---|---|---|---|---|---|---|
-| 1 | VaR, ES, lenses (1-day, 10-day), contributions, by currency, hierarchies, baskets | positions, scenario P&L or PV vectors, scenario FX, limits | scope figures, contributions, the P&L path | on demand over a date held open; nightly official capture; sharded over the cluster | `banking-compute/var` (25 classes: `VarBook`, `VarCalc`, `VarMath`, `VarLens`, `ScopeResolver`, `ShardAssembly`), `banking-service/var` (103 classes), the vector stores of compute | R + partition | `market-risk` (Risk JAR) |
-| 2 | Parametric VaR | the same vectors | figure and its parts | on demand | `ParametricVar`, `VarParametric` | R | `market-risk` |
-| 3 | Stress windows, stressed VaR | vectors over history, the approved window | figures per window, proposals | on demand; proposals approved by people | `StressWindows`, `VarStressWindow` | R | `market-risk`; the approval stays host workflow |
-| 4 | Backtesting | VaR history, actual desk P&L | exceptions, period statistics | on demand | `Backtest`, `VarBacktesting` | R | `market-risk` |
-| 5 | Intraday VaR | PV rows arriving (files, Kafka) | the date's figures kept current | incremental overlay on the open date | `VarIntraday`, `OverlayVectors`, `VarPvStream` | L | `market-risk`, `Incremental` |
-| 6 | VaR what-if and pre-deal | a booked trade's vector scaled, supplied by the asker | before and after; standalone, incremental, component | on demand; nothing stored | `VarWhatIfMath`, `VarWhatIf` | W | `market-risk`, a `table` parameter |
-| 7 | Why VaR moved; explain of a number | two dates' vectors | steps that add up to the difference | on demand | `VarExplainMath`, `VarNumberExplainer`, why panels | X | `market-risk`: `Explaining`, and an output `why-moved` |
-| 8 | Sensitivities, the MR cube | sensitivities, positions | grids; pivot measures | on demand; offered to the pivot as a provider | `MrSensitivities`, `MrCubeExtras`, `VarPivotProvider` (835), `VarPivotLens` | R, supplier to Q | `market-risk` outputs; the provider classes go (row 16) |
-| 9 | FRTB-SA | sensitivities, default and residual inputs | SBM, DRC, RRAO, total, comparisons | on demand | `banking-compute/frtb` (12), `banking-service/frtb` (8) | R | `market-risk` |
-| 10 | SIMM | sensitivities by netting set | margin by class, comparisons | on demand | `banking-compute/simm` (7), `banking-service/simm` (8) | R | `ccr` |
-| 11 | Exposure: EE, PFE, EPE | supplied exposure paths, netting sets, CSA terms | profiles by counterparty and tenor | on demand over a date held open; official capture | `banking-compute/ccr` (8: `ExposureCalc`, `ExposureGrid`, `ExposureBook`), `banking-service/exposure` (27) | R | `ccr` (Risk JAR) |
-| 12 | Exposure what-if, pre-deal check | a template trade's paths scaled, or an add-on proxy; the credit limit | profile with the trade, fits or not, by bucket | on demand | `ExposureWhatIfMath`, `ExposurePreDeal` | W | `ccr`, a `table` parameter |
+| 1 | Risk measure, ES, lenses (1-day, 10-day), contributions, by currency, hierarchies, baskets | positions, scenario P&L or PV vectors, scenario FX, limits | scope figures, contributions, the P&L path | on demand over a date held open; nightly official capture; sharded over the cluster | `domain-compute/var` (25 classes: `VarBook`, `VarCalc`, `VarMath`, `VarLens`, `ScopeResolver`, `ShardAssembly`), `domain-service/var` (103 classes), the vector stores of compute | R + partition | `markets-pack` (Risk JAR) |
+| 2 | Parametric risk measure | the same vectors | figure and its parts | on demand | `ParametricVar`, `VarParametric` | R | `markets-pack` |
+| 3 | Stress windows, stressed risk measure | vectors over history, the approved window | figures per window, proposals | on demand; proposals approved by people | `StressWindows`, `VarStressWindow` | R | `markets-pack`; the approval stays host workflow |
+| 4 | Backtesting | Risk measure history, actual desk P&L | exceptions, period statistics | on demand | `Backtest`, `VarBacktesting` | R | `markets-pack` |
+| 5 | Intraday risk measure | PV rows arriving (files, Kafka) | the date's figures kept current | incremental overlay on the open date | `VarIntraday`, `OverlayVectors`, `VarPvStream` | L | `markets-pack`, `Incremental` |
+| 6 | Risk measure what-if and pre-trade | a booked trade's vector scaled, supplied by the asker | before and after; standalone, incremental, component | on demand; nothing stored | `VarWhatIfMath`, `VarWhatIf` | W | `markets-pack`, a `table` parameter |
+| 7 | Why risk measure moved; explain of a number | two dates' vectors | steps that add up to the difference | on demand | `VarExplainMath`, `VarNumberExplainer`, why panels | X | `markets-pack`: `Explaining`, and an output `why-moved` |
+| 8 | Sensitivities, the MR cube | sensitivities, positions | grids; pivot measures | on demand; offered to the pivot as a provider | `MrSensitivities`, `MrCubeExtras`, `VarPivotProvider` (835), `VarPivotLens` | R, supplier to Q | `markets-pack` outputs; the provider classes go (row 16) |
+| 9 | Standardised-capital method | sensitivities, default and residual inputs | SBM, DRC, RRAO, total, comparisons | on demand | `domain-compute/regulatory-capital` (12), `domain-service/regulatory-capital` (8) | R | `markets-pack` |
+| 10 | Margin model | sensitivities by grouping | margin by class, comparisons | on demand | `domain-compute/margin-model` (7), `domain-service/margin-model` (8) | R | `counterparty-exposure` |
+| 11 | Exposure: EE, exposure profile | supplied exposure paths, groupings, CSA terms | profiles by counterparty and tenor | on demand over a date held open; official capture | `domain-compute/counterparty-exposure` (8: `ExposureCalc`, `ExposureGrid`, `ExposureBook`), `domain-service/exposure` (27) | R | `counterparty-exposure` (Risk JAR) |
+| 12 | Exposure what-if, pre-trade check | a template trade's paths scaled, or an add-on proxy; the credit limit | profile with the trade, fits or not, by bucket | on demand | `ExposureWhatIfMath`, `ExposurePreDeal` | W | `counterparty-exposure`, a `table` parameter |
 | 13 | Limit use and status (within, near, breach) | a figure and its limit | share and status | with every figure | `RiskLimits` | R | columns of the engines' outputs |
-| 14 | Correlations, betas | price histories | matrix; beta, alpha, R² | reactive kinds, on demand | `CorrelationEngine`, `BetaEngine` (old reactive SPI) | R | `market-risk` outputs (EN-24) |
+| 14 | Correlations, betas | price histories | matrix; beta, alpha, R² | reactive kinds, on demand | `CorrelationEngine`, `BetaEngine` (old reactive SPI) | R | `markets-pack` outputs (EN-24) |
 | 15 | Playground workbooks | a measure's inputs for a scope | a formula workbook that recomputes the figure | on demand download | `PlaygroundWorkbook`, `VarPlaygroundBook`, `FrtbPlaygroundBook` (1,323), `SimmPlaygroundBook`, `PlaygroundSheets` | X | each engine's `workbook`; generated from steps where they translate (7.2) |
 | 16 | The pivot engine: cells, subtotals, totals, top N, show-as, formulas, sketches, custom functions | any table; a view (dimensions, measures, filters); measure providers | cell sets with provenance | interactive; grouping pushed to DuckDB (`GROUP BY GROUPING SETS`); partial states cached and merged in fixed order | `drishti-bicompute` (16,322), `server/pivot` (6,327), `kernel.api.pivot` | Q + partition | `query` |
 | 17 | Pivot at scale: rollups of partial states, progressive answers, cluster gather | the same | the same; a first approximate answer with intervals | rollups refreshed incrementally per data version; two-step answers | `bicompute/rollup`, `scale`, `cluster` | Q, L | `query` |
@@ -408,7 +408,7 @@ above, for the whole home named (not only its arithmetic).
 | 20 | The BI query engine: model queries, joins, measures, `calc`, `share_of`, time windows, calculation groups | datasets and models; a visual's query | rows and totals | interactive; a planner and a second in-process DuckDB; row rules written into the plan (`SecurityRewriter`) | `server/bi/engine` (40), `bi/plan` (14), `bi/sql` (11), `bi/layer` (18) within `server/bi` (62,768 in all) | Q | `query` (EN-51) |
 | 21 | BI live answers | a live table's changed rows | grouped answers kept current | incremental by difference, or touched groups asked again | `LiveAggregate`, `Incremental`, `LiveTables` | L | `query`, `Incremental` |
 | 22 | Tables, models, measures | sources; a table's definition (paths, filter, calculated columns) | the table's rows; "adds up?" facts | per read; materialised on load or live | `drishti-tables` (6,196), `server/tables` | Q | rows by `query`; definitions and stores stay the host's data plane (section 11) |
-| 23 | Derived kinds | members of other kinds | grouped entities per date (a book's P&L from its trades) | computed once per date and refresh; shares gathered across nodes | `engine/source/derived` (2,435); packs `trading`, `market-risk`, `counterparty-risk`, `world-economy`, `us-equities`, `gleif` | R | declarations answered by `query` (EN-51) |
+| 23 | Derived kinds | members of other kinds | grouped entities per date (a book's P&L from its trades) | computed once per date and refresh; shares gathered across nodes | `engine/source/derived` (2,435); packs `trading`, `markets-pack`, `counterparties-pack`, `world-economy`, `us-equities`, `gleif` | R | declarations answered by `query` (EN-51) |
 | 24 | BI runs | a question as its runner | a stored result under a key with the security signature | bounded jobs, queues, schedules | `server/bi/runs` (33) | host | the host's request classes, queue and answer cache: one, for every engine |
 | 25 | Rachana figures in Drishti | a Sutra's `measure(...)`, `cell(...)`, `_once` aggregates, a pivot panel | one figure | at bind, answered by the pivot engine as the person | `bicompute/rachana`, `RachanaFigures`, `DrishtiBinder` | Q | asks of `query`. Rule: a figure over rows the page does not hold in full comes from `query`; Core's list aggregates are for rows it holds |
 | 26 | Reactive compute | declared kinds, parameters, reads | computed kinds | triggers, coalescing, cache; Java or Python | `compute.reactive` (21); `VectorSumEngine`, Python `path-sum`; `market-data` reactive kinds | host | `engine-host` (section 12) |
@@ -561,11 +561,11 @@ already decided is the old reactive form read for one release (section 12).
 
 | Step | Release | What moves | Why here | Its golden and parity proof |
 |---|---|---|---|---|
-| **M1 Risk** | combined i8 (R1, H2, R2; section 14) | the engine platform; `market-risk` and `ccr` from one JAR (rows 1 to 15: VaR, ES, parametric, stress, backtest, intraday, what-if, pre-deal, FRTB-SA, SIMM, exposure, limits, correlations, betas, playgrounds); `engine-sample`; `cohort-stats` (row 29) | decided. It exercises four of the five kinds (R, L, W, X) and shards on the engines whose numbers matter most | `VarGoldenMatrixTest`, `SystemBasketGoldenTest`, `HierarchyGolden`, `PackagedVarGoldenTest` with expected values unedited; raw bits against the recorder (RK-18); the what-if parity files (`var/whatif-parity.json`, `ccr/whatif-parity.json`); the drop-in test |
+| **M1 Risk** | combined i8 (R1, H2, R2; section 14) | the engine platform; `markets-pack` and `counterparty-exposure` from one JAR (rows 1 to 15: risk measure, ES, parametric, stress, backtest, intraday, what-if, pre-trade, standardised-capital method, margin model, exposure, limits, correlations, betas, playgrounds); `engine-sample`; `cohort-stats` (row 29) | decided. It exercises four of the five kinds (R, L, W, X) and shards on the engines whose numbers matter most | `VarGoldenMatrixTest`, `SystemBasketGoldenTest`, `HierarchyGolden`, `PackagedVarGoldenTest` with expected values unedited; raw bits against the recorder (RK-18); the what-if parity files (`var/whatif-parity.json`, `counterparty-exposure/whatif-parity.json`); the drop-in test |
 | **M2 Calculators** | the same release if R2 is green with time left, else the next | `capacity` (row 28); `indicators` when the economy module asks for derived series (row 29) | small and pure. They prove a module's own engine is cheap to add, use the generated workbook, and delete three evaluators of one file | the planner's shared test vectors, unedited, become kit cases; the committed sizing workbook recalculates to the same figures |
 | **M3 Query** | its own release, with two drills (a performance release) | `query` (rows 16 to 23, 25): pivot and BI query as **one** engine; rollups; live answers; pivot what-if; pivot explain; tables' rows; derived kinds; the measure-provider port | the largest step (homes of about 94,000 lines, a good part of which is not arithmetic and stays) and every screen depends on it, so it waits until the host has run Risk in production. It needs the grouped scan, which M1 does not | a parity corpus recorded first: every pivot view and BI visual of the packs' Sutras and reports, the pivot and BI test suites' expected values, the reports' expected-value checks (`ExpectedValueRunner`), each under three visibilities; the `pushdown` law; the pivot figures of `BENCHMARK.md` |
 | **M4 Python** | the release after M3 | `python` (row 27): items, Python tables and models, transforms, notebooks, custom aggregate functions; the three pools become the one process binding | it needs the process binding proven by M1's sample twin, and custom functions are reached from `query` through a supplier port, so it follows M3 | recorded outputs of the compute demo and the BI Python tests; the `binding` law; the isolation tests of the pools, unedited |
-| **M5 New domains** | as each is scheduled | liquidity, climate, CVA, collateral, a funds engine | never in-tree: each is born as a descriptor with cases | its own kit cases; no parity (nothing to replace) |
+| **M5 New domains** | as each is scheduled | liquidity, climate, valuation adjustment, collateral, a funds engine | never in-tree: each is born as a descriptor with cases | its own kit cases; no parity (nothing to replace) |
 
 - **The API freeze.** EN-27 freezes `engine-api` 1.0 at R2 after three engines. The query kind is the one that stretches the
   API, and it arrives after the freeze. So its descriptor (`query.engine.yaml`) and the grouped-scan signature are written and
@@ -573,7 +573,7 @@ already decided is the old reactive form read for one release (section 12).
   major one.
 - **Where first-party engines are built.** Not in Drishti's reactor (A7) and not in a product's repository. Recommended (EN-52):
   one repository `drishti-engines`, one Maven module and one JAR per engine (`query`, `python`, `capacity`, `indicators`), each
-  with its descriptor and cases. Drishti Risk stays its own product repository. A default distribution copies `query` into
+  with its descriptor and cases. The domain application stays its own product repository. A default distribution copies `query` into
   `lib/engines`; a kernel with an empty folder still starts, serves documents, search and screens, and says in words which
   figures need which engine.
 - **First paper sizes, to be redone at each step's design:** M2 about 8 bd; M3 about 50 to 60 bd; M4 about 15 bd. Nothing was
@@ -754,24 +754,24 @@ Nobody names anybody's code. Each side declares against **contracts**, and the h
 
 | Who | Declares | Where |
 |---|---|---|
-| The engine | the contracts it **needs** (`position@1`, `pnl-vector@1`) and the outputs it **offers** (`var`, `contributions`) | its descriptor |
+| The engine | the contracts it **needs** (`position@1`, `result-vector@1`) and the outputs it **offers** (`var`, `contributions`) | its descriptor |
 | The pack | the contracts its kinds **conform to**, and the engine outputs its screens **use**, with a version range and whether the use is optional | `pack.yaml` (`kinds.<kind>.conforms`, `uses.engines`) and, summed, `module.yaml` |
 | The site | which engines are on, any binding the contracts leave open, options, schedules, where outputs go, who may ask (and, under trust `pinned`, the exact version and hash) | `config/engines/<name>.yaml` |
 
 ```yaml
-# pack.yaml (market-risk), the additions only
+# pack.yaml (markets-pack), the additions only
 kinds:
   position:     { conforms: [ risk/position@1 ] }
-  scenario-pv:  { conforms: [ risk/scenario-pv@1 ] }
-  var-limit:    { conforms: [ risk/var-limit@1 ] }
+  scenario-values:  { conforms: [ risk/scenario-values@1 ] }
+  measure-limit:    { conforms: [ risk/measure-limit@1 ] }
 uses:
   engines:
-    - engine: market-risk
+    - engine: markets-pack
       version: ">=1.0 <2"
       outputs: [ var, contributions, path, backtest ]
       optional: false                 # false: the pack's risk screens are off without it, in words
       as:                             # the names the pack gives the outputs in its own world
-        var: { kind: var-result, mnemonic: VRES }
+        var: { kind: measure-result, mnemonic: MEASURE }
 ```
 
 `conforms` is the **contract profile** of the Lake and Risk designs: the product owns the contract, the pack's kind adds its
@@ -786,14 +786,14 @@ the reason.
 | # | Rule | Example |
 |---|---|---|
 | 1 | The site's file names it: a lake table, or a kind | `inputs.positions.kind: position` |
-| 2 | Exactly one kind of the modules that are **on** conforms to the contract at that major | `risk/position@1` is met only by `market-risk`'s `position` |
-| 3 | Several conform: the engine is **blocked** with the candidates listed. The host never guesses | "market-risk needs positions (risk/position@1): `position` (market-risk) and `fund-position` (funds) both conform; name one in config/engines/market-risk.yaml" |
+| 2 | Exactly one kind of the modules that are **on** conforms to the contract at that major | `risk/position@1` is met only by `markets-pack`'s `position` |
+| 3 | Several conform: the engine is **blocked** with the candidates listed. The host never guesses | "markets-pack needs positions (risk/position@1): `position` (markets-pack) and `fund-position` (funds) both conform; name one in config/engines/<engine>.yaml" |
 | 4 | None conforms, the input is required: the engine is **blocked**: "no kind conforms to risk/position@1; modules on: …" | |
-| 5 | None conforms, the input is optional: the engine runs; the outputs that need it answer `NOT_FOUND` naming it | stressed VaR without a stress set |
+| 5 | None conforms, the input is optional: the engine runs; the outputs that need it answer `NOT_FOUND` naming it | stressed risk measure without a stress set |
 
 - **Several packs and modules feed one engine** without any of them knowing: positions from `trading`, scenario PVs from
-  `market-risk`, FX from `market-data`. The engine sees three inputs.
-- **Several kinds into one input** (positions from Endur and from Murex, kept as separate Delta sources): the site lists them
+  `markets-pack`, FX from `market-data`. The engine sees three inputs.
+- **Several kinds into one input** (positions from each trading system, kept as separate Delta sources): the site lists them
   under one input; the host presents their union with a source column. The engine sees one table.
 - **Column names that differ** are mapped in the site's file (`columns: { DESK: TT_DESK }`); a row filter is one Rachana-EL
   expression. Nothing else is allowed there.
@@ -805,10 +805,10 @@ the reason.
 | Situation | What the pack's user sees | What starts |
 |---|---|---|
 | The engine's JAR is in `lib/engines` but there is no engine file | as below, "…is installed but not configured" | everything else |
-| The engine's jar is not installed | screens and words that use it are hidden; opened by link: "VaR needs the market-risk engine, which is not installed on this server" | everything else |
+| The engine's jar is not installed | screens and words that use it are hidden; opened by link: "risk measure needs the markets-pack engine, which is not installed on this server" | everything else |
 | Installed, switched off | the same, "…is off (turned off by a.smith on 2026-11-20: maintenance)" | everything else |
 | On another node only | the request is routed there (as engine switches do today) | |
-| Version outside the pack's range | the pack's uses of it are off: "needs market-risk >=1.0 <2; 2.1.0 is installed" | the engine itself runs for others |
+| Version outside the pack's range | the pack's uses of it are off: "needs markets-pack >=1.0 <2; 2.1.0 is installed" | the engine itself runs for others |
 | An optional use | the panel shows its empty state with the reason; the rest of the screen renders | |
 
 This is the optional-externals rule applied to engines: absence switches a feature off, calmly, and is never a start failure.
@@ -821,10 +821,10 @@ An output is published once by the host and then is an ordinary table everywhere
 
 | Consumer | How it sees the output |
 |---|---|
-| Data Protocol | a table `engine.<id>.<output>` with the schema from the descriptor (types, key, formats); a parameterised answer is addressed by its normalised parameters, as a reactive kind's id is today (`VRES DESK:RATES~ccy=EUR`) |
+| Data Protocol | a table `engine.<id>.<output>` with the schema from the descriptor (types, key, formats); a parameterised answer is addressed by its normalised parameters, as a reactive kind's id is today (`MEASURE DESK:RATES~ccy=EUR`) |
 | A Sutra | a `data:` entry naming the output and its parameters; panels bind to it like any table. In Rachana Core it is a table name; the parameter form is the `drishti` profile's source form |
-| Fragments | a fragment's table parameter is a contract; an output whose columns meet it fits. `finance/var-tiles@1`, `finance/var-histogram@1` and `finance/limit-gauge@1` take the market-risk outputs because Risk publishes them under the columns the `finance` library declares (RK-14). The misfit message is Rachana's (`RCH-2116`) |
-| Kinds and mnemonics | the pack's `as:` gives an output a kind and a mnemonic in its own vocabulary (`var-result`, `VRES`): a **virtual kind**, computed, never stored. This is what the reactive connector declaration does today, in four lines instead of forty |
+| Fragments | a fragment's table parameter is a contract; an output whose columns meet it fits. `finance/var-tiles@1`, `finance/var-histogram@1` and `finance/limit-gauge@1` take the markets-pack outputs because Risk publishes them under the columns the `finance` library declares (RK-14). The misfit message is Rachana's (`RCH-2116`) |
+| Kinds and mnemonics | the pack's `as:` gives an output a kind and a mnemonic in its own vocabulary (`measure-result`, `MEASURE`): a **virtual kind**, computed, never stored. This is what the reactive connector declaration does today, in four lines instead of forty |
 | Live tables | an output with a key and a `changes` trigger is declared as a live table; the host feeds it differences by key and version; grids update in place |
 | The lake | an output with a `store:` is written as a contract table (the official record, a nightly ladder); then it is a kind like any loaded one, with history |
 | Pivot and BI (the `query` engine from M3) | a stored output is a table; an output with the partition capability is bound to the query engine's measure-provider port and offered as a measure over any grouping (2.3) |
@@ -846,24 +846,24 @@ An output is published once by the host and then is an ordinary table everywhere
 **So a pack is data, contracts and screens.** The guard that follows: a pack or module that ships a formula for a figure an
 engine offers fails the build (today's "server computes risk" check, made general: "the engine computes it").
 
-### 4.6 Worked example 1: the market-risk pack and Drishti Risk
+### 4.6 Worked example 1: the markets-pack pack and the domain application
 
-1. Drishti Risk ships `market-risk.engine.yaml`: inputs `positions` (`risk/position@1`), `vectors` (`risk/pnl-vector@1` or
-   `risk/scenario-pv@1`), `scenario-sets`, `fx-scenarios` (optional), `limits` (optional), `actual-pnl` (optional); snapshot
+1. The domain application ships `markets-pack.engine.yaml`: inputs `positions` (`risk/position@1`), `vectors` (`risk/result-vector@1` or
+   `risk/scenario-values@1`), `scenario-sets`, `fx-scenarios` (optional), `limits` (optional), `actual-pnl` (optional); snapshot
    `date`; outputs `var`, `contributions`, `path`, `history`, `backtest`, `parametric`, `stress-window`, `sensitivities`,
    `cube`; capabilities explain, workbook, incremental (the intraday overlay), partition (shards).
-2. The `market-risk` pack's kinds declare `conforms` (4.1). `trading` and `market-data` declare theirs.
-3. `drishti-risk-1.0.0.jar` is copied into `lib/engines`; the site's `config/engines/market-risk.yaml` names no artifact (under
+2. The `markets-pack` pack's kinds declare `conforms` (4.1). `trading` and `market-data` declare theirs.
+3. `drishti-<app>-1.0.0.jar` is copied into `lib/engines`; the site's `config/engines/<engine>.yaml` names no artifact (under
    trust `pinned` it carries the version and the hash). Binding rule 2 resolves
    every input; nothing is written by hand. The site adds only what is its own: `hot` snapshots, memory, the nightly official
    capture, who opens it.
-4. The pack's Sutras use `finance/var-tiles@1` and `finance/var-histogram@1` over `engine.market-risk.var` and `…path`. `VRES`
-   stays the pack's mnemonic for the virtual kind `var-result`.
-5. A load of `scenario-pv` for a date moves that table's stamp; the `data-version` trigger reopens the date; subscribed screens
+4. The pack's Sutras use `finance/var-tiles@1` and `finance/var-histogram@1` over `engine.markets-pack.var` and `…path`. `MEASURE`
+   stays the pack's mnemonic for the virtual kind `measure-result`.
+5. A load of `scenario-values` for a date moves that table's stamp; the `data-version` trigger reopens the date; subscribed screens
    are re-asked. An intraday PV row from Kafka reaches the live table; the `changes` trigger applies it to the open session.
-6. The engine is switched off on a node: `VRES`, the VaR menu, the playground and the AI tool disappear there; requests route
+6. The engine is switched off on a node: `MEASURE`, the risk measure menu, the playground and the AI tool disappear there; requests route
    to a node that runs it; with none, the words of 4.3.
-7. What leaves the pack and the banking module: the reactive connector blocks for `var-engine` and `exposure-engine`
+7. What leaves the pack and the domain module: the reactive connector blocks for `var-engine` and `exposure-engine`
    (kinds, params, result rules, triggers), `VarResultEngine`, `ExposureResultEngine`, the catalogue entries.
 
 ### 4.7 Worked example 2: the sample pack and a statistics engine
@@ -894,7 +894,7 @@ names a JAR or a class. DELETED: `engine.artifact` (Maven coordinates or a jar p
 ```yaml
 drishti:
   engines:
-    market-risk:
+    markets-pack:
       enabled: ${DRISHTI_MARKET_RISK_ENABLED:true}
       changed: { by: "", at: "", reason: "" }          # written by the server from Admin, as today
       engine:                                          # optional: the file's name is the engine id, the JAR is found in lib/engines
@@ -908,16 +908,16 @@ drishti:
       triggers:
         - { on: request }
         - { on: data-version }
-        - { on: changes, input: vectors, from: live:scenario-pv.intraday }
+        - { on: changes, input: vectors, from: live:scenario-values.intraday }
         - { on: schedule, cron: "0 30 18 * * MON-FRI", zone: America/Toronto, ask: official-capture }
       asks:
         official-capture: { outputs: [ var ], params: { scope: "BANK" }, as: system }
       outputs:
         var:  { serve: [ protocol, flight ], live: true }
-        official: { store: { lake: "${lake.root}/risk", table: var-official, mode: by-snapshot } }
+        official: { store: { lake: "${lake.root}/risk", table: official-results, mode: by-snapshot } }
       access:
-        opens: [ role:market-risk, pack:market-risk ]
-        visibility: banking.var-access                 # a named host rule that turns a principal into a visibility
+        opens: [ role:markets-pack, pack:markets-pack ]
+        visibility: domain.var-access                 # a named host rule that turns a principal into a visibility
         isolation: shared                              # or per-viewer: a session per visibility signature (2.4)
       limits: { memory-mb: 0, threads: 0, request-seconds: 30, concurrent: { interactive: 16, batch: 2 } }
       placement: { roles: [ risk ], shards: { count: 3 } }      # the shard unit is the descriptor's
@@ -1054,7 +1054,7 @@ still generated, because people and tools read it.
    `SUMPRODUCT`, the distribution functions Excel has). The kit already recalculates the workbook, so a wrong translation
    cannot ship. Measures outside the subset keep a hand-written template.
 3. **Typed surface without hand-written types.** `engine gen` writes `VarParams`, `VarRow` and `interface MarketRisk` from the
-   descriptor; at run time `host.engine("market-risk").as(MarketRisk.class)` is a proxy over the generic call. An embedder
+   descriptor; at run time `host.engine("markets-pack").as(MarketRisk.class)` is a proxy over the generic call. An embedder
    gets compile-time names; the wire stays one shape.
 4. **AI tools for free.** Each output's parameter schema is a tool's input schema; descriptions are the descriptor's words.
 5. **Compiled expressions with a shadow oracle (G3).** A compiled filter runs beside the interpreter on a sample of batches for
@@ -1117,14 +1117,14 @@ RK-10 stands and is made general: **in process by default; a separate process on
   rest as canonical JSON), so the seam costs nothing to reserve.
 - K11's measurement is kept and reads on the generic host, so the figures are valid for every engine.
 
-## 9. Drishti Risk as engine #1
+## 9. The domain application as engine #1
 
 ### 9.1 The layering
 
 ```
-drishti-risk-<version>.jar            ONE file in lib/engines, built in the drishti-risk repository; registers two engines
-   risk-engine-market, risk-engine-ccr     thin: a descriptor each (market-risk, ccr), and an Engine over the product's runtime
-   risk-market, risk-ccr ──▶ risk-kernel   the product: RiskModule, Measure, Explainer, Playground (its inner SPI)
+drishti-<app>-<version>.jar            ONE file in lib/engines, built in the drishti-<app> repository; registers two engines
+   risk-engine-market, risk-engine-counterparty-exposure     thin: a descriptor each (markets-pack, counterparty exposure), and an Engine over the product's runtime
+   risk-market, risk-counterparty-exposure ──▶ risk-kernel   the product: RiskModule, Measure, Explainer, Playground (its inner SPI)
    private libraries, merged in            Arrow, the OpenBLAS binding (Java fallback), a YAML reader
 compiles against, provided                 engine-api · tools-xlsx · lake-contracts · Rachana core (explanation formulas)
 ```
@@ -1149,9 +1149,9 @@ only thing a Drishti install receives.
 | `Principal` out, visibility in (RK-9) | the engine API's `Visibility` |
 | `RSK-` codes (RK-2) | declared in the descriptors; mapped to `DRS-` by the generic host once |
 | 7 `risk-tck` | the engine kit plus Risk's cases; the reference recorder and the raw-bit rule are unchanged (RK-18) |
-| 5.3 `drishti-risk-host` | **DELETED.** There is no Risk adapter module in Drishti: the generic host and `config/engines/market-risk.yaml`, `ccr.yaml` do its work; the visibility rules stay in the banking module as host rules |
+| 5.3 `drishti-<app>-host` | **DELETED.** There is no Risk adapter module in Drishti: the generic host and `config/engines/<engine>.yaml`, `counterparty-exposure.yaml` do its work; the visibility rules stay in the domain module as host rules |
 | 5.2 the 14 controllers and 12 properties classes that stay | properties become `options` (old keys as aliases). A route that is a plain ask becomes an alias of the generic endpoint; a controller with a host workflow (sign-off, saved views, basket edits) stays and asks through the generic host (9.3) |
-| 8 repository layout, RK-19 the pin | adds `risk-engine-market`, `risk-engine-ccr` and the merged engine JAR; `risk-api` depends on `engine-api`. Drishti has **no Maven dependency** on any Risk artifact: a distribution lists the JAR's version and hash, and packaging copies the file into `lib/engines` |
+| 8 repository layout, RK-19 the pin | adds `risk-engine-market`, `risk-engine-counterparty-exposure` and the merged engine JAR; `risk-api` depends on `engine-api`. Drishti has **no Maven dependency** on any Risk artifact: a distribution lists the JAR's version and hash, and packaging copies the file into `lib/engines` |
 | 9.1 guard "names no host" | unchanged: `com.ash.engine` is not a host |
 | 9.1 Drishti guard "public API only" | replaced by "no source imports `com.ash.risk`" (0.11) |
 | RK-7 the OpenBLAS switch | `config/engines/openblas.yaml` becomes the option `linear-algebra: native or java` of the two engines (old key as alias); the Health line comes from `Engine.notes()` |
@@ -1160,19 +1160,19 @@ only thing a Drishti install receives.
 | K15 (liquidity, climate) | each design delivered as a descriptor with cases |
 
 **Order matters.** `engine-api` 0.1 must exist before Risk's K4. It is frozen as 1.0 only after three engines pass the kit
-(market risk, CCR, and the non-risk one), which is the rule-of-three check against shaping it to VaR.
+(market risk, counterparty exposure, and the non-risk one), which is the rule-of-three check against shaping it to risk measure.
 
 ### 9.3 What Drishti keeps of risk, and what it compiles against
 
-After R2 no Drishti source names a Risk type. What stays in the banking module works through the engine API's values (tables,
+After R2 no Drishti source names a Risk type. What stays in the domain module works through the engine API's values (tables,
 requests, visibilities) and output names:
 
-| Stays in the banking module | Works through |
+| Stays in the domain module | Works through |
 |---|---|
 | Access rules (`VarAccess`, `ExposureAccess`) | they produce a `Visibility`: data of the engine API |
 | Routes that are a plain ask | the generic endpoints; the old paths are aliases in the module's route table |
 | Sign-off, approvals, saved views, basket edits | host workflow over stored outputs and inputs; they ask through the generic host by output name |
-| Pivot (`VarPivotProvider`, `VarPivotLens`, `MrCubeExtras`) | `partial` and `ask` by output name; tables only. Still banking's own code in i8; at M3 they go, replaced by the query engine's measure-provider port (2.3) |
+| Pivot (`VarPivotProvider`, `VarPivotLens`, `MrCubeExtras`) | `partial` and `ask` by output name; tables only. Still domain's own code in i8; at M3 they go, replaced by the query engine's measure-provider port (2.3) |
 | Flight form, the intraday stream | outputs served by the host; the `changes` trigger |
 | Explain and why panels | the generic `…/explain` and `…/workbook` |
 | The goldens (`VarGoldenMatrixTest`, `SystemBasketGoldenTest`, `HierarchyGolden`, `PackagedVarGoldenTest`) | **expected values unedited**; the calling code asks through the generic host with the Risk JAR copied into a temporary lib folder |
@@ -1185,7 +1185,7 @@ a pack or a module uses is checked against the installed descriptor, and a misma
 
 ### 10.1 A second risk engine: a liquidity ladder
 
-Cash-flow ladder and survival horizon over supplied cash flows (from Risk K15's scope; chosen because its shape is unlike VaR).
+Cash-flow ladder and survival horizon over supplied cash flows (from Risk K15's scope; chosen because its shape is unlike risk measure).
 
 | Aspect | Fits? | Note |
 |---|---|---|
@@ -1250,12 +1250,12 @@ This section is step M1 (combined i8) in detail. The order of the later steps, a
 | `compute.reactive` (`ReactiveSpec`, `ParamSpec`, `Triggers`, `Coalescer`, `ResultCache`, `Watermark`, runners) | the host runtime in `engine-host` (moved to the engine repository, host types cut at ports) | R1 beside H1, adopted H2 |
 | Reactive connector blocks in `pack.yaml` (`plugin: reactive`, kinds, params, result, engine, triggers) | the pack's `uses.engines` and the site's engine file; the connector plugin stays one release as a reader of the old form, then goes | H2, deleted at R2 |
 | `META-INF/drishti/engines.yaml` | generated from descriptors and `uses`; services keep a short hand-written entry | H2 |
-| `VarResultEngine`, `ExposureResultEngine` | deleted: `market-risk` and `ccr` answer directly from `drishti-risk-<version>.jar` in `lib/engines` | R2 |
-| `CorrelationEngine`, `BetaEngine` | outputs of the market-risk engine: they move with `banking-compute/analytics` (RK-5) into the Risk JAR. If K0's file review keeps them out of Risk, they become one small engine JAR of their own (`market-analytics`), built outside Drishti like any other (EN-24) | R2 |
+| `VarResultEngine`, `ExposureResultEngine` | deleted: `markets-pack` and `counterparty-exposure` answer directly from `drishti-<app>-<version>.jar` in `lib/engines` | R2 |
+| `CorrelationEngine`, `BetaEngine` | outputs of the markets-pack engine: they move with `domain-compute/analytics` (RK-5) into the Risk JAR. If K0's file review keeps them out of Risk, they become one small engine JAR of their own (`market-analytics`), built outside Drishti like any other (EN-24) | R2 |
 | `VectorSumEngine` (the compute demo) | `engine-sample-<version>.jar`, built in `drishti-engine`: the specification's sample, the kit's own subject and the drop-in test's JAR. A distribution with the demo on copies it into `lib/engines` | R1 (built), H2 (dropped in) |
 | Python `path-sum` and the reactive `python` runner | stay one release behind the old reactive form (the row above it), for the compute demo only; a non-Java engine as a JAR is the process binding's later step (section 8, EN-44) | deleted with that step |
-| `var.yaml`, `exposure.yaml`, `frtb-sa.yaml`, `simm.yaml`, `sensitivities.yaml`, `mr-cube.yaml`, `openblas.yaml` | `market-risk.yaml`, `ccr.yaml` with `options`; each old file's switch becomes an output switch inside its engine, so "FRTB off" still works; `openblas` becomes the engines' option `linear-algebra`; old keys are aliases | R2 |
-| `module.yaml` `compute.engines:` (banking lists six) and `java.jars: drishti-compute-banking.jar` | gone: the module carries no engine and no compute jar; its packs' `uses.engines` say what it needs | R2 |
+| `var.yaml`, `exposure.yaml`, `regulatory-capital-sa.yaml`, `margin-model.yaml`, `sensitivities.yaml`, `cube.yaml`, `openblas.yaml` | `markets-pack.yaml`, `counterparty-exposure.yaml` with `options`; each old file's switch becomes an output switch inside its engine, so "regulatory capital off" still works; `openblas` becomes the engines' option `linear-algebra`; old keys are aliases | R2 |
+| `module.yaml` `compute.engines:` (domain lists six) and `java.jars: drishti-compute-<domain>.jar` | gone: the module carries no engine and no compute jar; its packs' `uses.engines` say what it needs | R2 |
 | `VarPivotProvider`, `VarPivotLens`, `MrCubeExtras`; `PivotProvider`, `PivotSourceProvider`, `FigureSource` | the query engine's measure-provider port, bound in configuration (2.3) | M3 |
 
 **The rule after R2, kept by a guard (0.11):** no main class in Drishti's reactor implements `com.ash.engine.Engine`; no pom
@@ -1264,14 +1264,14 @@ depends on an engine artifact; a test that needs an engine copies its JAR into a
 and the capacity planner stay in-tree **until their step** of 2.6, on the shrink-only list; they are not exceptions to the rule,
 only later.
 
-The freeze of RK-20 covers the banking paths; the reactive package joins the freeze list from the day `engine-host` is cut
+The freeze of RK-20 covers the domain paths; the reactive package joins the freeze list from the day `engine-host` is cut
 from it.
 
 ## 13. Repository and coordinates
 
 | | Recommended | Alternatives considered |
 |---|---|---|
-| Home | a new small private repository **`drishti-engine`**, pinned from `~/.m2` like Rachana, Lake, tools | in `drishti-risk` (wrong: non-risk engines would depend on risk); in Drishti's `kernel-api` (wrong: an outside author would compile against the host, and Risk's "names no host" guard would fail); in `drishti-tools` (wrong: tools are domain-free utilities with no contract to certify) |
+| Home | a new small private repository **`drishti-engine`**, pinned from `$DRISHTI_LOCAL_MAVEN_REPO` like Rachana, Lake, tools | in `drishti-<app>` (wrong: non-risk engines would depend on risk); in Drishti's `kernel-api` (wrong: an outside author would compile against the host, and Risk's "names no host" guard would fail); in `drishti-tools` (wrong: tools are domain-free utilities with no contract to certify) |
 | groupId, package | `com.ash.engine` | |
 | Artifacts | `engine-api` (JDK only; the interfaces, values, descriptor model, schemas) · `engine-host` (`EngineJarLoader`, discovery, the compatibility check, descriptor reader, binder, sessions, limits, triggers behind ports; depends on `lake-contracts`, a YAML reader, Rachana core for EL) · `engine-tck` (the kit and the JUnit harness) · `engine-gen` · `engine-inputs-files`, `-lake` · `engine-cli` (a day of files in, tables and workbooks out, for any engine; `risk-cli` becomes a thin name over it) · `engine-sample` (delivered as a JAR, like any engine) · `engine-bom`. Later, each on a need (EN-44): `engine-inputs-jdbc`, `engine-arrow` | |
 | Error codes | `ENG-` | engines declare their own prefix |
@@ -1295,13 +1295,13 @@ Grades: F Fable, O Opus, S Sonnet, H Haiku.
 | E6 | `engine-gen`, first cut | Help page, contract pages, config template and `CONFIGURATION.md` entries, OpenAPI, kit stubs, AI tool definitions | S | 3.5 | H2 |
 | E7 | `engine-gen`, screens | Sutra page and fragment per output from `core` fragments; mock-ups first (2 to 3 for the owner to pick) | F 0.5, S 4 | 4.5 | H2 |
 | E8 | Drishti host | `config/engines` schema and loader; binding by contract and its Admin view; generic endpoints; Data Protocol tables; live feed; stores; `EngineLifecycle` adapter; catalogue generated; pack `conforms` and `uses`; gating of words, menus, Help, tools; the reactive plugin reading the old form | O 6, S 6 | 12 | H2 |
-| E9 | Risk as engine #1 | `risk-engine-market`, `risk-engine-ccr`, descriptors, option aliases; Drishti's two engine files; delete the result engines | O 3, S 2 | 5 | R1 (adapters), R2 (Drishti) |
+| E9 | Risk as engine #1 | `risk-engine-market`, `risk-engine-counterparty-exposure`, descriptors, option aliases; Drishti's two engine files; delete the result engines | O 3, S 2 | 5 | R1 (adapters), R2 (Drishti) |
 | E10 | Workbook from explanations | EL-to-formula subset, used by the sample engine and offered to Risk's new measures only | O 2, S 1.5 | 3.5 | R2 (cut line) |
 | E11 | Non-risk engine built | `cohort-stats` in the `sample` module, its cases, its generated screen | S | 3 | R2 |
 | E12 | Docs | the specification kept current, author's guide, Admin and configuration pages, deck | S 2, H 1 | 3 | R2 |
 | E13 | **The lib folder** | `EngineJarLoader`, discovery, the compatibility check and its sentences in `engine-host`; in Drishti: `lib/engines` read at start, the states `not configured` and `blocked`, the JAR list in Admin and Health, `engine template`, the two settings | O 1.5, S 1.5 | 3 | R1 (loader), H2 (Drishti) |
 | E14 | **The delivery proof** | the kit's delivery group and JUnit harness; the drop-in test and the two reactor guards in Drishti | O 1, S 1 | 2 | R1 (kit), H2 (test) |
-| E15 | **Risk as one JAR, Drishti off Risk's types** | the merged JAR and its registrations; banking's controllers, pivot adapter, sign-off and explain panels on engine API values only; the goldens' calling code through the generic host, expected values unedited | O 4, S 2.5 | 6.5 | R2 |
+| E15 | **Risk as one JAR, Drishti off Risk's types** | the merged JAR and its registrations; domain's controllers, pivot adapter, sign-off and explain panels on engine API values only; the goldens' calling code through the generic host, expected values unedited | O 4, S 2.5 | 6.5 | R2 |
 | | less: run-time artifact resolution and certificate gating (E8, about 1); `engine-inputs-jdbc` and `engine-arrow` moved later (E5, about 1.5); Risk's pin and scripted import rewrite, D1 and D3 (about 2) | | | about −4.5 | |
 | | **i8 scope** | | | **about 74** | |
 | | less Risk work this replaces (K10's adapters 2, ports designed once in K4 to K7 about 4, D4's adapter about 3) | | | **about −9** | |
@@ -1334,20 +1334,20 @@ ship with the sample engine and the analytics engines.
 
 | Risk | Effect | Mitigation |
 |---|---|---|
-| The API is shaped by VaR | the second customer's engine does not fit | three descriptors written before the interfaces are frozen (E0); 1.0 only after three engines pass; the paper tests already moved the model four times |
-| A second set of ports grows in Risk beside the engine API | two ways, drift | section 9.2 lands in the Risk design before K4; a guard in `drishti-risk`: no port interface outside `com.ash.engine` |
+| The API is shaped by risk measure | the second customer's engine does not fit | three descriptors written before the interfaces are frozen (E0); 1.0 only after three engines pass; the paper tests already moved the model four times |
+| A second set of ports grows in Risk beside the engine API | two ways, drift | section 9.2 lands in the Risk design before K4; a guard in `drishti-<app>`: no port interface outside `com.ash.engine` |
 | The engine API slips and holds Risk's K4 | R1 late | `engine-api` 0.1 is E2's first two days (inputs, context, values); Risk needs only that slice first |
 | A number moves when Risk's intake goes through generic inputs | the product's claim | unchanged rule: raw bits against the recorder at the step (RK-18); the vector sink has Lake's exact shape |
 | The speed of a generic binder on the 3 ms path | a visible share | method handles bound once; no map per row; the 5% benchmark gate (Risk section 7) applies to the engine path |
 | Generated screens look generic | adoption | they are defaults and are mocked up first; real screens use the `finance` and other domain libraries |
 | EL-to-Excel translation is wrong for a function | a wrong workbook | the kit recalculates every generated workbook; subset only; outside it, hand-written |
 | The static scan is taken for a sandbox | an untrusted jar in process | stated in the specification and on the Admin card; a JAR a site will not trust in its process runs in a separate one |
-| Folding the reactive connector breaks the compute demo or VRES | a regression | the old form is read for one release; the equivalence run of old and new answers on the demo before the old form is deleted |
+| Folding the reactive connector breaks the compute demo or MEASURE | a regression | the old form is read for one release; the equivalence run of old and new answers on the demo before the old form is deleted |
 | Binding by contract surprises an operator | the wrong table feeds an engine | never a guess: ambiguity blocks with the candidates; the bound tables and stamps are on the Admin card and in every answer's stamp |
 | Scope: about 65 bd on top of a large combined release | the release slides | cut lines of 14; E0 to E5 need no Drishti change and run beside H1 |
 | A private library inside an engine JAR misbehaves when a second copy lives in the server (Arrow's allocator, a native library) | a start failure or a crash in one engine | child-only loading keeps the copies apart; native code is unpacked under each engine's own work folder, so two loaders never load one file; the drop-in test runs Risk beside Drishti's own Arrow |
 | Merging private libraries drops a `META-INF/services` file or a resource | a library inside the engine fails at its first use | the build file from `engine gen stubs` merges service files; the kit's link check and cases run from the merged JAR, not from the class folders |
-| Banking's adapters lose compile-time checking against Risk (names as text) | a wrong output or column name found late | uses are checked against the installed descriptor at start, in words; the banking browser files and the goldens run in the drill through the dropped JAR |
+| Domain's adapters lose compile-time checking against Risk (names as text) | a wrong output or column name found late | uses are checked against the installed descriptor at start, in words; the domain browser files and the goldens run in the drill through the dropped JAR |
 | The shared platform libraries tie an engine to a server after all | an engine needs tools 1.3 and a site's server has 1.2 | additive-only libraries, the built-against rule, the refusal sentence; an engine that wants independence uses only the API and merges what else it needs under its own package names |
 | The folder is taken for a security boundary | an untrusted JAR runs with the server's rights | stated in 0.7, in the deployment guide and on the Admin page; `pinned` for production; the process binding for a JAR a site will not trust |
 | Token cost | the owner's budget | Fable for 2.5 bd; grade on every lane |
@@ -1365,7 +1365,7 @@ ship with the sample engine and the analytics engines.
 | # | Decision | Recommendation |
 |---|---|---|
 | EN-1 | What an engine is | **A pure, deterministic, explained function from contract tables to tables**, tests T1 to T4; loaders, feeds, live tables and services are not engines. Amended 2026-11-22 (EN-45): T4 is "its answer is data", and the pivot and BI query engine **is** an engine |
-| EN-2 | Home of the API | **New repository `drishti-engine`, `com.ash.engine`**, pinned from `~/.m2`; not in Risk, not in the kernel, not in tools |
+| EN-2 | Home of the API | **New repository `drishti-engine`, `com.ash.engine`**, pinned from `$DRISHTI_LOCAL_MAVEN_REPO`; not in Risk, not in the kernel, not in tools |
 | EN-3 | API dependencies | **`engine-api` is JDK-only**; Arrow is an adapter and a wire format, not a public type |
 | EN-4 | Lifecycle | **engine → session over a snapshot → ask**; no separate batch type |
 | EN-5 | Snapshot | **Declared dimensions** (often `date`, possibly none), not a business date in the API |
@@ -1387,10 +1387,10 @@ ship with the sample engine and the analytics engines.
 | EN-21 | Generation | **G0 interpret and G2 bind now; G1 generate documents, screens, stubs, typed records, tools now; G3 compiled expressions later on a measured trigger; G4 with GenAI** |
 | EN-22 | What is never generated or compiled | **No Java in configuration, no run-time `javac`, no generated engine logic, no per-engine controllers** |
 | EN-23 | Services | **Keep `dataload`, `flight`, `memory-lake` as switched services** in the same registry and page, without descriptors. Amended 2026-11-22 (EN-45): `pivot` becomes the `query` engine at M3; `openblas` is an engine option |
-| EN-24 | Small analytics (`CorrelationEngine`, `BetaEngine`) | **Follow RK-5 into the market-risk engine** as outputs; a module-local engine only if RK-5's file-by-file review keeps them in Drishti |
+| EN-24 | Small analytics (`CorrelationEngine`, `BetaEngine`) | **Follow RK-5 into the markets-pack engine** as outputs; a module-local engine only if RK-5's file-by-file review keeps them in Drishti |
 | EN-25 | Today's two `ComputeEngine` interfaces and the reactive package | **Fold into one**: the reactive SPI is replaced by `com.ash.engine`; the lifecycle one is renamed `EngineLifecycle`; the reactive runtime becomes `engine-host` |
 | EN-26 | Risk design | **Amend as section 9.2 before K4**: ports are the engine API's; `ResultSink` and `PartitionTransport` go; `risk-tck` is the engine kit plus cases |
-| EN-27 | Freezing the API | **`0.x` through R1 and H2; `1.0.0` at R2 after market risk, CCR and one non-risk engine pass** |
+| EN-27 | Freezing the API | **`0.x` through R1 and H2; `1.0.0` at R2 after market risk, counterparty exposure and one non-risk engine pass** |
 | EN-28 | Scope in combined i8 | **E0 to E12** with the cut lines E10, E11, E7 in that order; G3 and Flight later. The size is restated by EN-44 |
 
 
@@ -1411,8 +1411,8 @@ ship with the sample engine and the analytics engines.
 | EN-39 | The kit's contents | **Section 6 plus a delivery group** (loads the JAR as a server does: loader, registration, no bundled platform class, closed-world link check, built-against versions) **and a JUnit harness for the author's own tests, in the same artifact.** The certificate is evidence, required only under `pinned` | the certificate as a condition of loading everywhere (a second file to deploy) |
 | EN-40 | Data inside a host | **Only through `Inputs`**, bound by configuration with row rules and masks applied. Lake's read API and loader are for the standalone path, and are what Drishti implements `Inputs` over | an engine opens lake tables itself inside the server (passes by access rules and binding) |
 | EN-41 | How a pack learns of an engine | **By name and contract, as EN-16**: `pack.yaml` `uses.engines` (id, version range, outputs, `as:` kind and mnemonic); the registry answers at start; only `config/engines/<id>.yaml` names tables. Outputs and columns a pack uses are checked against the installed descriptor at start | a pack or module that carries or names a JAR |
-| EN-42 | Migration of the in-tree engines | **Section 12: after R2 no engine class is left in Drishti's reactor.** VaR and exposure arrive in the Risk JAR; `VectorSumEngine` becomes `engine-sample`; correlation and beta follow RK-5 into the Risk JAR; the old reactive form is read for one release | keep small engines in-tree behind the old SPI (two ways) |
-| EN-43 | Drishti Risk's delivery | **One JAR, `drishti-risk-<version>.jar`, registering `market-risk` and `ccr`; Drishti has no Maven dependency on Risk**; the banking module keeps only code over engine API values; goldens keep their expected values and ask through the generic host (section 9) | Risk as compile-time jars pinned from `~/.m2` (the first design; fails A7) |
+| EN-42 | Migration of the in-tree engines | **Section 12: after R2 no engine class is left in Drishti's reactor.** risk measure and exposure arrive in the Risk JAR; `VectorSumEngine` becomes `engine-sample`; correlation and beta follow RK-5 into the Risk JAR; the old reactive form is read for one release | keep small engines in-tree behind the old SPI (two ways) |
+| EN-43 | The domain application's delivery | **One JAR, `drishti-<app>-<version>.jar`, registering `markets-pack` and `counterparty-exposure`; Drishti has no Maven dependency on Risk**; the domain module keeps only code over engine API values; goldens keep their expected values and ask through the generic host (section 9) | Risk as compile-time jars pinned from `$DRISHTI_LOCAL_MAVEN_REPO` (the first design; fails A7) |
 | EN-44 | Scope and cut lines | **About 65 bd net** (section 14). Moved later, each on a need: `engine-inputs-jdbc`, `engine-arrow`, non-Java engines as JARs. Cut lines unchanged: E10, E11, E7 | keep the first estimate's adapters in i8 |
 
 EN-29 to EN-44 change three accepted decisions in the parts shown: EN-15 (the pinned artifact and hash are now an optional pin,
@@ -1447,7 +1447,7 @@ EN-35), EN-18 (the certificate is evidence, EN-39) and EN-19 (in process means t
 | EN-62 | Concurrency | **Snapshots are immutable and versioned by the store (the input stamp)**: a change is a new version or an overlay on an unchanged base; readers of a version never wait and never see it change; bytes are released when its last lease ends (17.7) | update in place under locks |
 | EN-63 | Access | **The host chooses the `RowSet`**: row rules and scope are resolved by the host to row ordinals over the one shared set of bytes; masked columns are absent from the view; `per-viewer` gives no whole-segment access. An engine cannot widen what it is given (17.8). Sharpens EN-47 | the engine applies the visibility filter itself; or a physical copy per visibility |
 | EN-64 | The kit | **A zero-copy group in `engine-tck`: an engine that copies bulk data fails** (allocation per ask independent of input size, backing identity, the poison law, the heap ceiling at 1,000,000 positions, scan additions) (17.9) | trust the benchmark gate alone (finds a slow engine, not a copying one) |
-| EN-65 | Scope and order | **Every engine: market risk, CCR, query, python, indicators, capacity and each later one** (17.10). The views enter `engine-api` 0.x and the host's `Inputs` before the market-risk intake is rewritten (R2 cut plan MC-12) and are part of the 1.0 freeze (EN-27, EN-53) | risk only, the others when they migrate (a second handover to retire later) |
+| EN-65 | Scope and order | **Every engine: market risk, counterparty exposure, query, python, indicators, capacity and each later one** (17.10). The views enter `engine-api` 0.x and the host's `Inputs` before the markets-pack intake is rewritten (R2 cut plan MC-12) and are part of the 1.0 freeze (EN-27, EN-53) | risk only, the others when they migrate (a second handover to retire later) |
 
 ### EN-66: declared engine functions: ACCEPTED by the owner 2026-11-22
 
@@ -1462,7 +1462,7 @@ EN-35), EN-18 (the certificate is evidence, EN-39) and EN-19 (in process means t
 | EN-67 | The shape of an engine's computation | **Three primitives: the host's scope, a mergeable aggregate, measures as functions of an aggregate** (section 18). An output is declared as a measure over an aggregate, never coded as a route of its own: scope expressions, ad-hoc and personal baskets, the P&L path, tree, matrix, compare, what-if, sharding and intraday need no engine code of their own | one bespoke engine output per screen (most of R2 step 4b as first counted) |
 | EN-68 | Scope | **The host resolves every scope kind** (hierarchy node, system basket, scope expression, ad-hoc or personal basket) with the caller's row rules **to a `RowSet`**; the engine never learns the kind (18.1). The resolver, the expression grammar and the baskets stay in Drishti | the engine parses scopes (each engine its own grammar and its own access check) |
 | EN-69 | The aggregate | **`aggregate(view, rows, groups)` gives a partial; `merge(partials)` gives the aggregate** (18.2), carried by the API's `Partial`, `Partitioned`, `Assembling` and `Incremental`. One pass with group ids serves tree, matrix and many scopes at once; shards and intraday are merges | separate code paths for single scope, cube, shard and intraday |
-| EN-70 | Measures | **A measure is a pure function of one or more aggregates** (VaR, ES, parametric, stressed, 10-day, component, marginal, incremental, correlation, beta; exposure the same over time buckets), declared in the descriptor with its explanation (18.3) | measures that read rows themselves |
+| EN-70 | Measures | **A measure is a pure function of one or more aggregates** (risk measure, ES, parametric, stressed, 10-day, component, marginal, incremental, correlation, beta; exposure the same over time buckets), declared in the descriptor with its explanation (18.3) | measures that read rows themselves |
 | EN-71 | Bits | **One canonical reduction order, fixed by the snapshot and the row set, never by threads, shards or arrival; a partial is keyed by its place in that order and merge is exact only between whole units** (18.4). A unit split between parties is chained or re-summed from rows; a folded vector is never patched | exact (order-free) summation: other bits than every recorded answer; or "close enough" merges |
 | EN-72 | What is not the engine's | **Captures and history are host sinks of answers (EN-12); compare is the same ask on two versions; the MR cube is the `query` engine grouping the risk engine's measures** (18.5) | capture, compare and cube routes inside each engine |
 | EN-73 | Query and OLAP | **The same contract**: cells are group ids, aggregate states merge by their function, measures are functions of states; sums of doubles follow the canonical order or carry their exactness class when pushed to a source (18.6) | a second aggregation model for the query engine |
@@ -1595,8 +1595,8 @@ with the speed gate of 2.5, and its figures go to `BENCHMARK.md`.
 
 | Engine | Zero copy means |
 |---|---|
-| `market-risk` | `FloatVectors` over the hot file's position rows, `DoubleVectors` over node aggregates; a scope, a node and a visibility are `RowSet`s; no vector is copied into the book (MC-12) |
-| `ccr` | the same over exposure paths (`ExposureHotFile`'s rows); netting sets and counterparties are `RowSet`s |
+| `markets-pack` | `FloatVectors` over the hot file's position rows, `DoubleVectors` over node aggregates; a scope, a node and a visibility are `RowSet`s; no vector is copied into the book (MC-12) |
+| `counterparty-exposure` | the same over exposure paths (`ExposureHotFile`'s rows); groupings and counterparties are `RowSet`s |
 | `query` (pivot, OLAP, BI) | grouping at the source first (nothing crosses); otherwise `Columns` with dictionary-coded text; result sets through `TableWriter` straight to the Data Protocol and Flight |
 | `python` | approved code gets the mapped Arrow files as NumPy or Polars frames without a load step; its result is one Arrow file |
 | `indicators` | series as `DoubleBuffer` columns; a rolling window is a slice of the column, never a copied window |
@@ -1639,13 +1639,13 @@ a use of the two:
 
 ### 18.3 Measures are functions of an aggregate
 
-VaR and ES (a quantile and a tail mean of the aggregate), parametric VaR (its mean and variance), stressed and 10-day (the
+Risk measure and ES (a quantile and a tail mean of the aggregate), parametric risk measure (its mean and variance), stressed and 10-day (the
 same functions over the stress window's or the 10-day vectors' aggregate), component, marginal and incremental (a function of
 a part's aggregate and the whole's), correlation and beta (a function of two aggregates). A measure reads no row and no scope;
 it is declared in the descriptor with its explanation (EN-11), so a new measure is a function and a declaration.
 
-**Exposure** is the same with time buckets: the aggregate is a netting set's summed value per scenario and bucket (the
-netting set is the group id, because netting is linear only inside it); positive part, collateral, EE and PFE are measures on
+**Exposure** is the same with time buckets: the aggregate is a grouping's summed value per scenario and bucket (the
+grouping is the group id, because netting is linear only inside it); positive part, collateral, EE and exposure profile are measures on
 it; totals over counterparties are sums of those measures, mergeable in turn.
 
 ### 18.4 Bits: one reduction order
@@ -1687,7 +1687,7 @@ the order as written here against the in-tree code before anything is deleted.
 A pivot or BI query is `aggregate` with the cells as group ids and `merge` across pieces, shards and the grouped scan's
 streams: the states (`SUM`, `COUNT`, `MIN`, `MAX`, and later sketches) merge by their function, and averages, ratios and
 shares are measures on states. Integer and decimal states are exact in any order; a double `SUM` follows 18.4, or carries its
-exactness class when the source computed it. One aggregation model, one set of laws, for a VaR vector and a pivot cell.
+exactness class when the source computed it. One aggregation model, one set of laws, for a risk measure vector and a pivot cell.
 
 ### 18.7 What the kit proves
 
@@ -1733,7 +1733,7 @@ public double tailConcentration(FloatVectors pnl, RowSet rows, double level) { .
 
 **2026-11-21.** EN-1 to EN-28 are **accepted as recommended** (owner). The two Drishti interfaces named `ComputeEngine` are folded into one in i7b G4 (owner: fix known duplicates now); the full engine model (drishti-engine repository, engine-api, kit, ladder) is built in the combined i8 as planned.
 
-**2026-11-22.** EN-29 to EN-44 are **accepted as recommended** (owner): the acceptance test A1 to A8 as release gates, one JAR per product in `lib/engines`, a loader per JAR with the four platform libraries shared, `ServiceLoader` discovery, the built-against compatibility rule, trust `folder` and `pinned`, an engine never a `.dmod`, at start only, the two-interface minimum, the kit's delivery group and harness, data only through `Inputs`, packs by name and contract, no engine class in the reactor after R2, Drishti Risk as one JAR, and the i8 scope.
+**2026-11-22.** EN-29 to EN-44 are **accepted as recommended** (owner): the acceptance test A1 to A8 as release gates, one JAR per product in `lib/engines`, a loader per JAR with the four platform libraries shared, `ServiceLoader` discovery, the built-against compatibility rule, trust `folder` and `pinned`, an engine never a `.dmod`, at start only, the two-interface minimum, the kit's delivery group and harness, data only through `Inputs`, packs by name and contract, no engine class in the reactor after R2, the domain application as one JAR, and the i8 scope.
 
 **2026-11-22, zero copy and functions.** EN-56 to EN-65 (zero-copy data access, section 17) are **accepted as written** (owner).
 EN-66 (declared engine functions, 18.8) is **accepted** (owner).
@@ -1742,5 +1742,5 @@ EN-66 (declared engine functions, 18.8) is **accepted** (owner).
 
 ## Owner direction (2026-11-22): platform engines, business engines, licensing
 
-- **Two families, one contract.** *Platform engines* ship with Drishti as part of its base: the `query` engine (pivot and OLAP/BI, EN-51), `python`, `capacity`, `indicators`. *Business engines* are written by Drishti developers or customers for a line of business: market risk, CCR, liquidity, climate, non-financial risk, and others. Both kinds implement the same `engine-api`, pass the same kit, and are separate JARs in `<home>/lib/engines`; none is compiled into Drishti. The base distribution simply includes the platform engines' JARs.
+- **Two families, one contract.** *Platform engines* ship with Drishti as part of its base: the `query` engine (pivot and OLAP/BI, EN-51), `python`, `capacity`, `indicators`. *Business engines* are written by Drishti developers or customers for a line of business: market risk, counterparty exposure, liquidity, climate, non-financial risk, and others. Both kinds implement the same `engine-api`, pass the same kit, and are separate JARs in `<home>/lib/engines`; none is compiled into Drishti. The base distribution simply includes the platform engines' JARs.
 - **Licence control.** Whether an engine may start is decided by the host from the installation's licence: an engine JAR names its product id in its descriptor, the licence lists the product ids (and optional limits) it grants, and an engine the licence does not grant is not started, with one sentence naming the missing product. The check sits beside the version check at start (EN-34); the licence format and signing are designed with module licensing (the domain-modules licensing step), so modules and engines share one licence file.

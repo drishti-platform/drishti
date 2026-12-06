@@ -126,6 +126,53 @@ class FullContainerSuite(unittest.TestCase):
         self.assertEqual(C.full_reasons(["drishti-console/web/static/js/drishti_x.js", "docs/guides/X.md"]), [])
 
 
+class KernelSmoke(unittest.TestCase):
+    """B2 (i9e): the smoke boots the FRAMEWORK image and asks the kernel's public answers, never a module's API."""
+
+    def test_the_smoke_asks_no_modules_api_and_sets_no_modules_setting(self):
+        text = (Path(__file__).resolve().parent / "container_smoke.py").read_text(encoding="utf-8")
+        for word in ("/api/v1/risk", "DRISHTI_MODULE_", "/var?", "scope=BANK"):
+            self.assertNotIn(word, text)
+        self.assertTrue(all(not p.startswith("/m/") for p in C.PAGES))
+
+    def test_the_golden_is_the_kernels_answers(self):
+        import json
+        want = json.loads(C.GOLDEN.read_text(encoding="utf-8"))
+        self.assertEqual(set(want), {"modules", "manifests"})
+        self.assertEqual(want["modules"], sorted(want["modules"]))
+        stock = sorted(p.parent.name for p in (ROOT / "modules").glob("*/module.yaml"))
+        self.assertEqual(want["modules"], stock, "the framework image loads the stock modules of this tree")
+
+    def test_the_answers_are_read_from_the_two_public_routes(self):
+        import http.server
+        import json
+        import threading
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                body = {C.ABOUT: {"product": "Drishti", "modules": ["b", "core", "a"]},
+                        C.MANIFESTS: {"modules": [{"id": "b"}, {"id": "a"}, {"id": "core"}]}}.get(self.path)
+                data = json.dumps(body).encode()
+                self.send_response(200 if body else 404)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            base = f"http://127.0.0.1:{srv.server_port}"
+            self.assertTrue(C.modules_up(base))
+            self.assertEqual(C.answers(base), {"modules": ["a", "b"], "manifests": ["a", "b"]})
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
 if __name__ == "__main__":
     unittest.main()
 

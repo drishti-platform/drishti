@@ -14,7 +14,7 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 
-  Mock-up g2 of Drishti Elements (2.9.11.e): drishti-chart and drishti-risk's chart kinds, two options in one page (switcher at the top).
+  Mock-up g2 of Drishti Elements (2.9.11.e): drishti-chart and drishti-<app>'s chart kinds, two options in one page (switcher at the top).
   Self-contained: system fonts, everything inline (charts drawn as SVG here to stand in for ECharts), nothing from a CDN.
   Dark by default; the toggle (or #light) gives light; #B opens option B (#B-light both). The design: Drishti Elements' docs/DESIGN.md.
   The figures are invented.
@@ -147,7 +147,7 @@ body.terminal{font-family:var(--mono);font-size:12px} body.terminal .card{border
 </head>
 <body>
 <div class="top">
-  <span class="brand">DRISHTI<small>Elements · g2 · drishti-chart and drishti-risk's kinds</small></span>
+  <span class="brand">DRISHTI<small>Elements · g2 · drishti-chart and drishti-<app>'s kinds</small></span>
   <div class="seg" id="opts"><button data-o="A" class="on">A · Board of cards</button><button data-o="B">B · Kind studio</button></div>
   <span class="sp"></span>
   <button class="ghost" id="dense">Density: comfortable</button>
@@ -177,9 +177,9 @@ var DESKS=['Rates','Credit','FX','Equities','Commodities','EM Macro'];
 var VTODAY=[9.82,6.41,3.12,7.66,2.48,4.05].map(function(x){return x*1e6;}),VYEST=[9.10,6.85,3.30,7.02,2.61,3.62].map(function(x){return x*1e6;});
 var TENORS=['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y','15Y','20Y','30Y'];
 var HM=DESKS.map(function(dk,r){return TENORS.map(function(t,c){var base=[[-3,-5,-8,-12,-20,-24,-30,-22,-18,-9,-6,-4],[1,2,-3,-6,-9,-14,-18,-12,-8,-3,-2,-1],[4,6,5,3,2,1,0,0,0,0,0,0],[0,0,1,2,2,1,1,0,0,0,0,0],[2,3,4,3,2,1,1,0,0,0,0,0],[-2,-3,-5,-7,-6,-4,3,5,4,2,1,0]][r][c];return Math.round((base+gauss()*1.4)*1e3)*10;});});
-var EXT=[0.08,0.25,0.5,1,2,3,5,7,10,15,20,30],EE=EXT.map(function(t){return 1e6*(18*Math.sqrt(t)*Math.exp(-t/9)+3);}),PFE=EE.map(function(v,i){return v*(1.75+0.04*i);}),LIMIT=42e6;
+var EXT=[0.08,0.25,0.5,1,2,3,5,7,10,15,20,30],EE=EXT.map(function(t){return 1e6*(18*Math.sqrt(t)*Math.exp(-t/9)+3);}),exposure profile=EE.map(function(v,i){return v*(1.75+0.04*i);}),LIMIT=42e6;
 var EEPE=EE.slice(0,4).reduce(function(a,b){return a+b;},0)/4;
-var WF=[['VaR 2026-11-05',22.4e6,'total'],['New trades',1.2e6],['Market moves',2.1e6],['Positions closed',-0.8e6],['Window roll (scenario out)',-0.6e6],['VaR 2026-11-06',24.3e6,'total']];
+var WF=[['risk measure 2026-11-05',22.4e6,'total'],['New trades',1.2e6],['Market moves',2.1e6],['Positions closed',-0.8e6],['Window roll (scenario out)',-0.6e6],['risk measure 2026-11-06',24.3e6,'total']];
 /* ---------- formats and helpers (drishti-core's formats in the real thing) ---------- */
 function money(v){if(v===null||isNaN(v))return '';var a=Math.abs(v),s=v<0?'−':'';if(a>=1e9)return s+(a/1e9).toFixed(2)+'bn';if(a>=1e6)return s+(a/1e6).toFixed(2)+'m';if(a>=1e3)return s+(a/1e3).toFixed(0)+'k';return s+a.toFixed(0);}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -193,7 +193,7 @@ K.line=function(id,w){
   var W=w||760,H=215,L=56,R=10,T=12,B=26,O=30,a=S.win[0],b=S.win[1];
   var xs=sc(a,b-1,L,W-R),all=[];for(var i=a;i<b;i++){if(!S.hidden[id+'hyp'])all.push(HYP[i]);if(!S.hidden[id+'act'])all.push(ACT[i]);all.push(-VAR[i]);}
   var lo=Math.min.apply(null,all)*1.1,hi=Math.max.apply(null,all.concat([0]))*1.1,y=sc(lo,hi,H-B,T),t=ticks(lo,hi,5);
-  var s='<svg class="c" viewBox="0 0 '+W+' '+(H+O+8)+'" role="img" aria-label="Daily P&amp;L, hypothetical and actual, with minus VaR">'+axisY(t,y,W-R,L);
+  var s='<svg class="c" viewBox="0 0 '+W+' '+(H+O+8)+'" role="img" aria-label="Daily P&amp;L, hypothetical and actual, with minus risk measure">'+axisY(t,y,W-R,L);
   function path(arr){var p='';for(var i=a;i<b;i++)p+=(i===a?'M':'L')+xs(i).toFixed(1)+','+y(arr[i]).toFixed(1);return p;}
   s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--axis)"/>';
   var nl=Math.max(1,Math.floor((b-a)/6));for(var j=a;j<b;j+=nl)s+='<text x="'+xs(j)+'" y="'+(H-8)+'" text-anchor="middle">'+iso(DAYS[j]).slice(5)+'</text>';
@@ -208,13 +208,13 @@ K.line=function(id,w){
   var ox=sc(0,249,L,W-R),omin=Math.min.apply(null,HYP),omax=Math.max.apply(null,HYP),oy=sc(omin,omax,H+O,H+6),op='';HYP.forEach(function(v,i){op+=(i?'L':'M')+ox(i).toFixed(1)+','+oy(v).toFixed(1);});
   s+='<rect x="'+L+'" y="'+(H+4)+'" width="'+(W-R-L)+'" height="'+(O-2)+'" fill="var(--panel2)" stroke="var(--line)"/><path d="'+op+'" fill="none" stroke="var(--faint)" stroke-width="1"/>';
   s+='<rect class="win" x="'+ox(a)+'" y="'+(H+4)+'" width="'+(ox(b-1)-ox(a))+'" height="'+(O-2)+'" fill="var(--amber-t)" stroke="var(--amber)" style="cursor:grab"/></svg>';
-  return {svg:s,legend:[['hyp','Hypothetical P&L','var(--s1)','ln'],['act','Actual P&L','var(--s2)','ln'],['var','−VaR 99% (day before)','var(--bad)','dash'],['exc','Exception ('+EXC.length+')','var(--bad)','dot']],
-    table:{cols:['Date','Hypothetical','Actual','−VaR 99%'],rows:DAYS.slice(a,b).map(function(x,i){return [iso(x),money(HYP[a+i]),money(ACT[a+i]),money(-VAR[a+i])];})},
+  return {svg:s,legend:[['hyp','Hypothetical P&L','var(--s1)','ln'],['act','Actual P&L','var(--s2)','ln'],['var','−risk measure 99% (day before)','var(--bad)','dash'],['exc','Exception ('+EXC.length+')','var(--bad)','dot']],
+    table:{cols:['Date','Hypothetical','Actual','−risk measure 99%'],rows:DAYS.slice(a,b).map(function(x,i){return [iso(x),money(HYP[a+i]),money(ACT[a+i]),money(-VAR[a+i])];})},
     meta:{L:L,R:R,W:W,a:a,b:b,xs:xs,y:y,ox:ox}};
 };
 K.bar=function(id,w){
   var W=w||520,H=260,L=86,R=50,T=8,B=22,rows=DESKS.map(function(dk,i){return {k:dk,t:VTODAY[i],y:VYEST[i]};}).sort(function(p,q){return q.t-p.t;});
-  var x=sc(0,11e6,L,W-R),bh=(H-T-B)/rows.length,s='<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="VaR by desk, today and yesterday">';
+  var x=sc(0,11e6,L,W-R),bh=(H-T-B)/rows.length,s='<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="risk measure by desk, today and yesterday">';
   ticks(0,11e6,5).forEach(function(v){s+='<line x1="'+x(v)+'" x2="'+x(v)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--grid)"/><text x="'+x(v)+'" y="'+(H-6)+'" text-anchor="middle">'+money(v)+'</text>';});
   rows.forEach(function(r,i){var y0=T+i*bh;s+='<text class="lab" x="'+(L-8)+'" y="'+(y0+bh/2+4)+'" text-anchor="end">'+r.k+'</text>';
     if(!S.hidden[id+'y'])s+='<rect class="mark" data-k="bar" data-i="'+DESKS.indexOf(r.k)+'" data-s="y" x="'+L+'" y="'+(y0+bh*0.52)+'" width="'+(x(r.y)-L)+'" height="'+(bh*0.3)+'" rx="2" fill="var(--faint)" opacity=".55"/>';
@@ -236,7 +236,7 @@ K.heat=function(id,w){
   return {svg:s+'</svg>',legend:[],table:{cols:['Desk'].concat(TENORS),rows:DESKS.map(function(dk,r){return [dk].concat(HM[r].map(money));})}};
 };
 K.waterfall=function(id,w){
-  var W=w||520,H=260,L=56,R=10,T=14,B=46,n=WF.length,bw=(W-L-R)/n,y=sc(20e6,26.5e6,H-B,T),run=0,s='<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="What moved VaR, 2026-11-05 to 2026-11-06">'+axisY(ticks(20e6,26.5e6,5),y,W-R,L);
+  var W=w||520,H=260,L=56,R=10,T=14,B=46,n=WF.length,bw=(W-L-R)/n,y=sc(20e6,26.5e6,H-B,T),run=0,s='<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="What moved risk measure, 2026-11-05 to 2026-11-06">'+axisY(ticks(20e6,26.5e6,5),y,W-R,L);
   WF.forEach(function(r,i){var x0=L+i*bw+bw*0.18,ww=bw*0.64,top,bot,col;
     if(r[2]==='total'){top=y(r[1]);bot=y(20e6);col='var(--s1)';run=r[1];}else{var nr=run+r[1];top=y(Math.max(run,nr));bot=y(Math.min(run,nr));col=r[1]>0?'var(--neg)':'var(--ok)';run=nr;}
     s+='<rect class="mark" data-k="wf" data-i="'+i+'" x="'+x0+'" y="'+top+'" width="'+ww+'" height="'+Math.max(1,bot-top)+'" rx="2" fill="'+col+'"/>';
@@ -245,18 +245,18 @@ K.waterfall=function(id,w){
     if(i<n-1)s+='<line x1="'+(x0+ww)+'" x2="'+(x0+bw)+'" y1="'+y(run)+'" y2="'+y(run)+'" stroke="var(--faint)" stroke-dasharray="2 2"/>';});
   return {svg:s+'</svg>',legend:[['up','Increase','var(--neg)'],['dn','Decrease','var(--ok)'],['tot','Total','var(--s1)']],table:{cols:['Step','Change'],rows:WF.map(function(r){return [r[0],money(r[1])];})}};
 };
-/* risk kinds (drishti-risk) */
+/* risk kinds (drishti-<app>) */
 K.dist=function(id,w){
   var W=w||760,H=270,L=46,R=12,T=26,B=30,lo=SS[0]*1.02,hi=SS[SS.length-1]*1.02,nb=36,bw=(hi-lo)/nb,cnt=[];for(var i=0;i<nb;i++)cnt.push(0);
   SCEN.forEach(function(v){cnt[Math.min(nb-1,Math.floor((v-lo)/bw))]++;});
-  var x=sc(lo,hi,L,W-R),mx=Math.max.apply(null,cnt),y=sc(0,mx*1.1,H-B,T),s='<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Scenario P&amp;L distribution with VaR and ES">';
+  var x=sc(lo,hi,L,W-R),mx=Math.max.apply(null,cnt),y=sc(0,mx*1.1,H-B,T),s='<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Scenario P&amp;L distribution with risk measure and ES">';
   ticks(0,mx*1.1,4).forEach(function(v){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--grid)"/><text x="'+(L-6)+'" y="'+(y(v)+3.5)+'" text-anchor="end">'+v+'</text>';});
   ticks(lo,hi,8).forEach(function(v){s+='<text x="'+x(v)+'" y="'+(H-10)+'" text-anchor="middle">'+money(v)+'</text>';});
   cnt.forEach(function(c,i){var a=lo+i*bw,tail=a+bw<=-VAR99+1;s+='<rect class="mark" data-k="bin" data-i="'+i+'" x="'+(x(a)+0.5)+'" y="'+y(c)+'" width="'+Math.max(1,x(a+bw)-x(a)-1)+'" height="'+(y(0)-y(c))+'" fill="'+(tail?'var(--bad)':'var(--s1)')+'" opacity="'+(tail?.9:.75)+'"/>';});
-  [[-VAR99,'VaR 99% '+money(VAR99),'var(--bad)','5 3'],[-ES975,'ES 97.5% '+money(ES975),'var(--s4)','2 3']].forEach(function(l,i){if(S.hidden[id+(i?'es':'var')])return;
+  [[-VAR99,'risk measure 99% '+money(VAR99),'var(--bad)','5 3'],[-ES975,'ES 97.5% '+money(ES975),'var(--s4)','2 3']].forEach(function(l,i){if(S.hidden[id+(i?'es':'var')])return;
     s+='<line class="mark" data-k="'+(i?'es':'var')+'" x1="'+x(l[0])+'" x2="'+x(l[0])+'" y1="'+(T-6)+'" y2="'+(H-B)+'" stroke="'+l[2]+'" stroke-width="2" stroke-dasharray="'+l[3]+'"/><text x="'+(x(l[0])+(i?-4:4))+'" y="'+(T+4+i*14)+'" text-anchor="'+(i?'end':'start')+'" style="fill:'+l[2]+';font-weight:600">'+l[1]+'</text>';});
   s+='<line x1="'+x(0)+'" x2="'+x(0)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--axis)"/><text x="'+(W-R)+'" y="'+(T-10)+'" text-anchor="end">509 scenarios · 1 day · as of 2026-11-06</text>';
-  return {svg:s+'</svg>',legend:[['bins','Scenario P&L (count)','var(--s1)'],['tail','Beyond VaR','var(--bad)'],['var','VaR 99%','var(--bad)','dash'],['es','ES 97.5%','var(--s4)','dash']],
+  return {svg:s+'</svg>',legend:[['bins','Scenario P&L (count)','var(--s1)'],['tail','Beyond risk measure','var(--bad)'],['var','risk measure 99%','var(--bad)','dash'],['es','ES 97.5%','var(--s4)','dash']],
     table:{cols:['From','To','Scenarios'],rows:cnt.map(function(c,i){return [money(lo+i*bw),money(lo+(i+1)*bw),c];}).filter(function(r){return r[2];})}};
 };
 K.backtest=function(id,w){
@@ -269,32 +269,32 @@ K.backtest=function(id,w){
   var z=EXC.length<=4?['g','Green']:EXC.length<=9?['a','Amber']:['r','Red'],gx=L,gw=260;
   [['var(--ok)',0,5],['var(--warn)',5,10],['var(--bad)',10,14]].forEach(function(b){s+='<rect x="'+(gx+gw*b[1]/14)+'" y="8" width="'+(gw*(b[2]-b[1])/14-1)+'" height="10" fill="'+b[0]+'" opacity=".75"/>';});
   s+='<path d="M'+(gx+gw*(EXC.length+0.5)/14)+',20 l-5,8 h10 z" fill="var(--ink)"/><text x="'+(gx+gw+8)+'" y="17" class="lab">'+EXC.length+' exceptions in 250 days · '+z[1]+' zone · plus factor '+(z[0]==='g'?'0.00':z[0]==='a'?'0.'+[40,50,65,75,85][Math.min(4,EXC.length-5)]:'1.00')+'</text>';
-  return {svg:s+'</svg>',zone:z,legend:[['pnl','Hypothetical P&L','var(--s1)'],['exc','Exception','var(--bad)'],['var','−VaR 99% (day before)','var(--bad)','dash']],
-    table:{cols:['#','Date','Hypothetical P&L','−VaR 99%','Excess'],rows:EXC.map(function(e,k){return [k+1,iso(DAYS[e]),money(HYP[e]),money(-VAR[e]),money(HYP[e]+VAR[e])];})}};
+  return {svg:s+'</svg>',zone:z,legend:[['pnl','Hypothetical P&L','var(--s1)'],['exc','Exception','var(--bad)'],['var','−risk measure 99% (day before)','var(--bad)','dash']],
+    table:{cols:['#','Date','Hypothetical P&L','−risk measure 99%','Excess'],rows:EXC.map(function(e,k){return [k+1,iso(DAYS[e]),money(HYP[e]),money(-VAR[e]),money(HYP[e]+VAR[e])];})}};
 };
 K.exposure=function(id,w){
   var W=w||760,H=270,L=56,R=14,T=16,B=28,lg=S.opt2.log,xf=function(t){return lg?Math.log(t/0.05):t;},x=sc(xf(EXT[0]),xf(30),L,W-R),y=sc(0,62e6,H-B,T);
-  var s='<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Exposure profile: EE, PFE and EEPE against the limit">'+axisY(ticks(0,62e6,5),y,W-R,L);
+  var s='<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Exposure profile: EE, exposure profile and EEPE against the limit">'+axisY(ticks(0,62e6,5),y,W-R,L);
   EXT.forEach(function(t,i){s+='<text x="'+x(xf(t))+'" y="'+(H-10)+'" text-anchor="middle">'+['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y','15Y','20Y','30Y'][i]+'</text>';});
   function p(a){return a.map(function(v,i){return (i?'L':'M')+x(xf(EXT[i])).toFixed(1)+','+y(v).toFixed(1);}).join('');}
-  if(!S.hidden[id+'pfe'])s+='<path d="'+p(PFE)+'L'+x(xf(30))+','+y(0)+'L'+x(xf(EXT[0]))+','+y(0)+'Z" fill="var(--area2)"/><path d="'+p(PFE)+'" fill="none" stroke="var(--s4)" stroke-width="2"/>';
+  if(!S.hidden[id+'exposure profile'])s+='<path d="'+p(exposure profile)+'L'+x(xf(30))+','+y(0)+'L'+x(xf(EXT[0]))+','+y(0)+'Z" fill="var(--area2)"/><path d="'+p(exposure profile)+'" fill="none" stroke="var(--s4)" stroke-width="2"/>';
   if(!S.hidden[id+'ee'])s+='<path d="'+p(EE)+'L'+x(xf(30))+','+y(0)+'L'+x(xf(EXT[0]))+','+y(0)+'Z" fill="var(--area)"/><path d="'+p(EE)+'" fill="none" stroke="var(--s1)" stroke-width="2"/>';
-  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(LIMIT)+'" y2="'+y(LIMIT)+'" stroke="var(--bad)" stroke-dasharray="6 3" stroke-width="1.5"/><text x="'+(W-R)+'" y="'+(y(LIMIT)-5)+'" text-anchor="end" style="fill:var(--bad);font-weight:600">PFE limit '+money(LIMIT)+'</text>';
+  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(LIMIT)+'" y2="'+y(LIMIT)+'" stroke="var(--bad)" stroke-dasharray="6 3" stroke-width="1.5"/><text x="'+(W-R)+'" y="'+(y(LIMIT)-5)+'" text-anchor="end" style="fill:var(--bad);font-weight:600">Exposure profile limit '+money(LIMIT)+'</text>';
   s+='<line x1="'+x(xf(EXT[0]))+'" x2="'+x(xf(1))+'" y1="'+y(EEPE)+'" y2="'+y(EEPE)+'" stroke="var(--s3)" stroke-width="2.5"/><text x="'+(x(xf(1))+5)+'" y="'+(y(EEPE)+4)+'" style="fill:var(--s3)">EEPE '+money(EEPE)+'</text>';
-  var pk=PFE.indexOf(Math.max.apply(null,PFE));
-  EXT.forEach(function(t,i){if(!S.hidden[id+'pfe'])s+='<circle class="mark" data-k="pfe" data-i="'+i+'" cx="'+x(xf(t))+'" cy="'+y(PFE[i])+'" r="'+(i===pk?5:3.2)+'" fill="var(--s4)" stroke="var(--panel)"/>';if(!S.hidden[id+'ee'])s+='<circle class="mark" data-k="ee" data-i="'+i+'" cx="'+x(xf(t))+'" cy="'+y(EE[i])+'" r="3.2" fill="var(--s1)" stroke="var(--panel)"/>';});
-  s+='<text x="'+x(xf(EXT[pk]))+'" y="'+(y(PFE[pk])-10)+'" text-anchor="middle" class="lab">peak PFE '+money(PFE[pk])+' at '+['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y','15Y','20Y','30Y'][pk]+' ('+(100*PFE[pk]/LIMIT).toFixed(0)+'% of limit)</text>';
-  return {svg:s+'</svg>',legend:[['ee','EE','var(--s1)'],['pfe','PFE 95%','var(--s4)'],['eepe','EEPE (first year)','var(--s3)','ln'],['lim','Limit','var(--bad)','dash']],
-    table:{cols:['Tenor','EE','PFE 95%','% of limit'],rows:EXT.map(function(t,i){return [['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y','15Y','20Y','30Y'][i],money(EE[i]),money(PFE[i]),(100*PFE[i]/LIMIT).toFixed(0)+'%'];})}};
+  var pk=exposure-profile.indexOf(Math.max.apply(null,exposure profile));
+  EXT.forEach(function(t,i){if(!S.hidden[id+'exposure profile'])s+='<circle class="mark" data-k="exposure profile" data-i="'+i+'" cx="'+x(xf(t))+'" cy="'+y(exposure profile[i])+'" r="'+(i===pk?5:3.2)+'" fill="var(--s4)" stroke="var(--panel)"/>';if(!S.hidden[id+'ee'])s+='<circle class="mark" data-k="ee" data-i="'+i+'" cx="'+x(xf(t))+'" cy="'+y(EE[i])+'" r="3.2" fill="var(--s1)" stroke="var(--panel)"/>';});
+  s+='<text x="'+x(xf(EXT[pk]))+'" y="'+(y(exposure profile[pk])-10)+'" text-anchor="middle" class="lab">peak exposure profile '+money(exposure profile[pk])+' at '+['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y','15Y','20Y','30Y'][pk]+' ('+(100*exposure profile[pk]/LIMIT).toFixed(0)+'% of limit)</text>';
+  return {svg:s+'</svg>',legend:[['ee','EE','var(--s1)'],['exposure profile','exposure profile 95%','var(--s4)'],['eepe','EEPE (first year)','var(--s3)','ln'],['lim','Limit','var(--bad)','dash']],
+    table:{cols:['Tenor','EE','exposure profile 95%','% of limit'],rows:EXT.map(function(t,i){return [['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y','15Y','20Y','30Y'][i],money(EE[i]),money(exposure profile[i]),(100*exposure profile[i]/LIMIT).toFixed(0)+'%'];})}};
 };
 var KINDS=[
-  {id:'line',t:'Daily P&L, hypothetical and actual',kind:'line',sub:'with −VaR and a zoom window',risk:false},
-  {id:'bar',t:'VaR by desk',kind:'bar',sub:'today against yesterday',risk:false},
+  {id:'line',t:'Daily P&L, hypothetical and actual',kind:'line',sub:'with −risk measure and a zoom window',risk:false},
+  {id:'bar',t:'risk measure by desk',kind:'bar',sub:'today against yesterday',risk:false},
   {id:'heat',t:'DV01 by desk and tenor',kind:'heatmap',sub:'diverging scale',risk:false},
-  {id:'waterfall',t:'What moved VaR',kind:'waterfall',sub:'2026-11-05 → 2026-11-06',risk:false},
-  {id:'dist',t:'P&L distribution',kind:'risk.pnl-distribution',sub:'VaR 99% and ES 97.5% lines',risk:true},
+  {id:'waterfall',t:'What moved risk measure',kind:'waterfall',sub:'2026-11-05 → 2026-11-06',risk:false},
+  {id:'dist',t:'P&L distribution',kind:'risk.pnl-distribution',sub:'risk measure 99% and ES 97.5% lines',risk:true},
   {id:'backtest',t:'Backtest, 250 days',kind:'risk.backtest',sub:'traffic light',risk:true},
-  {id:'exposure',t:'Exposure profile · Counterparty ACME Bank',kind:'risk.exposure-profile',sub:'EE, PFE 95%, EEPE, limit',risk:true}];
+  {id:'exposure',t:'Exposure profile · Counterparty ACME Bank',kind:'risk.exposure-profile',sub:'EE, exposure profile 95%, EEPE, limit',risk:true}];
 function KD(id){for(var i=0;i<KINDS.length;i++)if(KINDS[i].id===id)return KINDS[i];}
 /* ---------- a chart card: header, tools, body, legend ---------- */
 function cardHTML(id,cls,w){
@@ -310,20 +310,20 @@ function cardHTML(id,cls,w){
 /* ---------- the engine-neutral spec (what drishti-chart takes; ECharts draws it) ---------- */
 function spec(id){
   var k=KD(id),o={kind:k.kind,title:k.t};
-  if(id==='line')o=Object.assign(o,{data:{source:'var/backtest?scope=BANK&days=250'},x:{field:'date',type:'time'},y:{format:'money'},series:[{field:'hypothetical',name:'Hypothetical P&L'},{field:'actual',name:'Actual P&L'},{field:'var99',name:'−VaR 99%',negate:true,style:'dashed',tone:'bad'}],marks:[{when:'hypothetical < -var99',as:'point',tone:'bad'}],zoom:{window:[S.win[0],S.win[1]]}});
+  if(id==='line')o=Object.assign(o,{data:{source:'var/backtest?scope=BANK&days=250'},x:{field:'date',type:'time'},y:{format:'money'},series:[{field:'hypothetical',name:'Hypothetical P&L'},{field:'actual',name:'Actual P&L'},{field:'var99',name:'−risk measure 99%',negate:true,style:'dashed',tone:'bad'}],marks:[{when:'hypothetical < -var99',as:'point',tone:'bad'}],zoom:{window:[S.win[0],S.win[1]]}});
   if(id==='bar')o=Object.assign(o,{data:{source:'var?scope=BANK&by=desk&dates=2026-11-06,2026-11-05'},category:'desk',orient:'horizontal',sort:'value desc',series:[{field:'var_2026_11_06',name:'2026-11-06'},{field:'var_2026_11_05',name:'2026-11-05',tone:'muted'}],labels:S.opt2.labels});
   if(id==='heat')o=Object.assign(o,{data:{source:'sensitivities?measure=DV01&by=desk,tenor'},x:{field:'tenor',order:TENORS.slice(0,4).concat(['…'])},y:{field:'desk'},value:{field:'dv01',format:'money'},scale:{type:'diverging',mid:0},labels:S.opt2.labels});
   if(id==='waterfall')o=Object.assign(o,{data:{source:'var/explain?from=2026-11-05&to=2026-11-06'},category:'step',value:{field:'change',format:'money'},totals:['first','last']});
   if(id==='dist')o=Object.assign(o,{data:{source:'var/distribution?scope=BANK&bins=36'},value:{field:'pnl',format:'money'},lines:[{measure:'var',confidence:0.99,tone:'bad'},{measure:'es',confidence:0.975,tone:'accent'}],tail:{beyond:'var',tone:'bad'}});
   if(id==='backtest')o=Object.assign(o,{data:{source:'var/backtest?scope=BANK&days=250'},pnl:'hypothetical',var:{confidence:0.99,lag:1},trafficLight:{green:[0,4],amber:[5,9],red:[10,null]}});
-  if(id==='exposure')o=Object.assign(o,{data:{source:'exposure/profile?counterparty=ACME-BANK'},x:{field:'tenor',scale:S.opt2.log?'log':'linear'},series:[{field:'ee',name:'EE',area:true},{field:'pfe95',name:'PFE 95%',area:true}],reference:[{field:'eepe',span:'1Y'},{value:LIMIT,name:'PFE limit',tone:'bad'}]});
+  if(id==='exposure')o=Object.assign(o,{data:{source:'exposure/profile?counterparty=ACME-BANK'},x:{field:'tenor',scale:S.opt2.log?'log':'linear'},series:[{field:'ee',name:'EE',area:true},{field:'pfe95',name:'exposure profile 95%',area:true}],reference:[{field:'eepe',span:'1Y'},{value:LIMIT,name:'exposure profile limit',tone:'bad'}]});
   o.legend=S.opt2.legend;o.theme='drishti-'+(document.documentElement.classList.contains('light')?'light':'dark');o.onClick='explain';o.export=['png','svg','csv'];o.a11y={table:true,describe:'auto'};
   return o;
 }
 function pretty(o){return JSON.stringify(o,null,2).replace(/("[^"]+")(\s*:)/g,'<span class="k">$1</span>$2').replace(/: ("[^"]*")/g,': <span class="s">$1</span>').replace(/: (-?\d[\d.e+-]*|true|false)/g,': <span class="n">$1</span>');}
 /* ---------- layouts ---------- */
 var INTRO={
- A:'<b>A · Board of cards.</b> Every chart is a card with one toolbar (data table, export, Explain, full screen) and one legend style; the general kinds (line, bar, heatmap, waterfall) and the risk kinds of drishti-risk (P&amp;L distribution, backtest traffic light, exposure profile) look like one family because they share the theme, the formats and the frame. A click on any mark opens the same Explain. Recommended: it is how charts appear on Drishti screens and reports.',
+ A:'<b>A · Board of cards.</b> Every chart is a card with one toolbar (data table, export, Explain, full screen) and one legend style; the general kinds (line, bar, heatmap, waterfall) and the risk kinds of drishti-<app> (P&amp;L distribution, backtest traffic light, exposure profile) look like one family because they share the theme, the formats and the frame. A click on any mark opens the same Explain. Recommended: it is how charts appear on Drishti screens and reports.',
  B:'<b>B · Kind studio.</b> The kinds in a rail (general and risk), one chart large with its data table under it, and the <b>engine-neutral spec</b> on the right: what a developer writes (or a Sutra, a report or the AI produces), with options that change both. Best as the gallery\'s chart page and for people who author charts.'};
 function render(){
   document.getElementById('intro').innerHTML=INTRO[S.opt];
@@ -333,7 +333,7 @@ function render(){
       cardHTML('line','wide',760)+cardHTML('dist','',520)+cardHTML('bar','',520)+cardHTML('heat','',520)+cardHTML('waterfall','',520)+cardHTML('backtest','wide',760)+cardHTML('exposure','',520)+'</div>';
   }else{
     var rail='<div class="g">General · drishti-chart</div>';
-    KINDS.forEach(function(k,i){if(i===4)rail+='<div class="g">Risk · drishti-risk</div>';rail+='<div class="k'+(S.kind===k.id?' on':'')+'" data-kind="'+k.id+'">'+icon(k.id)+'<span>'+esc(k.kind.replace('risk.',''))+'</span></div>';});
+    KINDS.forEach(function(k,i){if(i===4)rail+='<div class="g">Risk · drishti-<app></div>';rail+='<div class="k'+(S.kind===k.id?' on':'')+'" data-kind="'+k.id+'">'+icon(k.id)+'<span>'+esc(k.kind.replace('risk.',''))+'</span></div>';});
     rail+='<div class="g">More kinds</div>'+['scatter','candlestick','treemap','sankey','graph','map (g3)','gauge','sparkline'].map(function(x){return '<div class="k" style="opacity:.6">'+icon('x')+'<span>'+x+'</span></div>';}).join('');
     var r=K[S.kind](S.kind,820),t=r.table;
     st.innerHTML='<div class="B"><div class="rail">'+rail+'</div><div class="mid">'+cardHTML(S.kind,'',820)+
@@ -358,21 +358,21 @@ function tipFor(k,el,e){
   if(k==='heat'){var r=+el.dataset.r,c=+el.dataset.c;return '<div class="h">'+DESKS[r]+' · '+TENORS[c]+'</div><div class="r"><span>DV01</span><b>'+money(HM[r][c])+' per bp</b></div>';}
   if(k==='wf')return '<div class="h">'+esc(WF[i][0])+'</div><b>'+money(WF[i][1])+'</b>';
   if(k==='bin'){var lo=SS[0]*1.02,bw=(SS[SS.length-1]*1.02-lo)/36,n=SCEN.filter(function(v){return v>=lo+i*bw&&v<lo+(i+1)*bw;}).length;return '<div class="h">P&amp;L '+money(lo+i*bw)+' to '+money(lo+(i+1)*bw)+'</div><div class="r"><span>scenarios</span><b>'+n+' of 509</b></div>';}
-  if(k==='var')return '<b>VaR 99% '+money(VAR99)+'</b><div class="h">the 6th worst of 509 scenarios</div>';
+  if(k==='var')return '<b>Risk measure 99% '+money(VAR99)+'</b><div class="h">the 6th worst of 509 scenarios</div>';
   if(k==='es')return '<b>ES 97.5% '+money(ES975)+'</b><div class="h">the mean of the 13 worst</div>';
-  if(k==='bt'||k==='exc')return '<div class="h">'+iso(DAYS[i])+'</div><div class="r"><span>Hypothetical</span><b>'+money(HYP[i])+'</b></div><div class="r"><span>−VaR 99%</span><b>'+money(-VAR[i])+'</b></div>'+(EXC.indexOf(i)>=0?'<div style="color:var(--bad);font-weight:600">Exception</div>':'');
-  if(k==='pfe'||k==='ee')return '<div class="h">'+['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y','15Y','20Y','30Y'][i]+'</div><div class="r"><span><i style="background:var(--s1)"></i>EE</span><b>'+money(EE[i])+'</b></div><div class="r"><span><i style="background:var(--s4)"></i>PFE 95%</span><b>'+money(PFE[i])+'</b></div><div class="r"><span>of limit</span><b>'+(100*PFE[i]/LIMIT).toFixed(0)+'%</b></div>';
+  if(k==='bt'||k==='exc')return '<div class="h">'+iso(DAYS[i])+'</div><div class="r"><span>Hypothetical</span><b>'+money(HYP[i])+'</b></div><div class="r"><span>−risk measure 99%</span><b>'+money(-VAR[i])+'</b></div>'+(EXC.indexOf(i)>=0?'<div style="color:var(--bad);font-weight:600">Exception</div>':'');
+  if(k==='exposure profile'||k==='ee')return '<div class="h">'+['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y','15Y','20Y','30Y'][i]+'</div><div class="r"><span><i style="background:var(--s1)"></i>EE</span><b>'+money(EE[i])+'</b></div><div class="r"><span><i style="background:var(--s4)"></i>Exposure profile 95%</span><b>'+money(exposure profile[i])+'</b></div><div class="r"><span>of limit</span><b>'+(100*exposure profile[i]/LIMIT).toFixed(0)+'%</b></div>';
   return '';
 }
 var sheet=document.getElementById('sheet');
 function explain(k,i,el){
   var t='',big='',sc='',steps=[];
-  if(k==='bar'){t='VaR 99% 1d · '+DESKS[i];big=money(VTODAY[i]);sc='Desk = '+DESKS[i]+' · 2026-11-06 · 509 scenarios';steps=[['The desk\'s positions\' scenario P&amp;L added scenario by scenario',''],['The 99th percentile loss',money(VTODAY[i])],['Yesterday',money(VYEST[i])],['Change',money(VTODAY[i]-VYEST[i])]];}
+  if(k==='bar'){t='risk measure 99% 1d · '+DESKS[i];big=money(VTODAY[i]);sc='Desk = '+DESKS[i]+' · 2026-11-06 · 509 scenarios';steps=[['The desk\'s positions\' scenario P&amp;L added scenario by scenario',''],['The 99th percentile loss',money(VTODAY[i])],['Yesterday',money(VYEST[i])],['Change',money(VTODAY[i]-VYEST[i])]];}
   else if(k==='heat'){var r=+el.dataset.r,c=+el.dataset.c;t='DV01 · '+DESKS[r]+' · '+TENORS[c];big=money(HM[r][c]);sc='USD per basis point · curves bumped one tenor at a time';steps=[['Positions with '+TENORS[c]+' sensitivity','214'],['Largest: 10Y UST future (short)',money(HM[r][c]*0.42)],['Sum',money(HM[r][c])]];}
-  else if(k==='wf'){t='What moved VaR · '+WF[i][0];big=money(WF[i][1]);sc='2026-11-05 → 2026-11-06, sequential replacement, steps add up to the change';steps=WF.map(function(w){return [esc(w[0]),money(w[1])];});}
-  else if(k==='bin'||k==='var'||k==='es'){t=k==='es'?'ES 97.5% 1d':'VaR 99% 1d';big=money(k==='es'?ES975:VAR99);sc='Scope BANK · 2026-11-06 · historical, 509 scenarios';steps=[['Scenario P&amp;L of every position added per scenario','509'],['Sorted worst first',''],k==='es'?['Mean of the 13 worst (2.5%)',money(ES975)]:['The 6th worst (1% of 509, rounded up)',money(VAR99)],['Worst scenario: '+iso(new Date(2020,2,16)),money(SS[0])]];}
-  else if(k==='bt'||k==='exc'){t='Backtest · '+iso(DAYS[i]);big=money(HYP[i]);sc='Hypothetical P&amp;L against the VaR of the day before';steps=[['−VaR 99% of '+iso(DAYS[Math.max(0,i-1)]),money(-VAR[i])],['Hypothetical P&amp;L',money(HYP[i])],['Exception',EXC.indexOf(i)>=0?'yes':'no'],['Exceptions in the window',''+EXC.length]];}
-  else if(k==='pfe'||k==='ee'){var tn=['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y','15Y','20Y','30Y'][i];t=(k==='pfe'?'PFE 95%':'EE')+' · '+tn;big=money(k==='pfe'?PFE[i]:EE[i]);sc='Counterparty ACME Bank · netting set NS-1 · 2,000 paths';steps=[['Simulated paths','2,000'],['Netting and collateral (CSA, threshold 5m)',''],k==='pfe'?['95th percentile of exposure at '+tn,money(PFE[i])]:['Mean of positive exposure at '+tn,money(EE[i])],['Limit',money(LIMIT)]];}
+  else if(k==='wf'){t='What moved risk measure · '+WF[i][0];big=money(WF[i][1]);sc='2026-11-05 → 2026-11-06, sequential replacement, steps add up to the change';steps=WF.map(function(w){return [esc(w[0]),money(w[1])];});}
+  else if(k==='bin'||k==='var'||k==='es'){t=k==='es'?'ES 97.5% 1d':'risk measure 99% 1d';big=money(k==='es'?ES975:VAR99);sc='Scope BANK · 2026-11-06 · historical, 509 scenarios';steps=[['Scenario P&amp;L of every position added per scenario','509'],['Sorted worst first',''],k==='es'?['Mean of the 13 worst (2.5%)',money(ES975)]:['The 6th worst (1% of 509, rounded up)',money(VAR99)],['Worst scenario: '+iso(new Date(2020,2,16)),money(SS[0])]];}
+  else if(k==='bt'||k==='exc'){t='Backtest · '+iso(DAYS[i]);big=money(HYP[i]);sc='Hypothetical P&amp;L against the risk measure of the day before';steps=[['−risk measure 99% of '+iso(DAYS[Math.max(0,i-1)]),money(-VAR[i])],['Hypothetical P&amp;L',money(HYP[i])],['Exception',EXC.indexOf(i)>=0?'yes':'no'],['Exceptions in the window',''+EXC.length]];}
+  else if(k==='exposure profile'||k==='ee'){var tn=['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y','15Y','20Y','30Y'][i];t=(k==='exposure profile'?'exposure profile 95%':'EE')+' · '+tn;big=money(k==='exposure profile'?Exposure profile[i]:EE[i]);sc='Counterparty ACME Bank · grouping NS-1 · 2,000 paths';steps=[['Simulated paths','2,000'],['Netting and collateral (CSA, threshold 5m)',''],k==='exposure profile'?['95th percentile of exposure at '+tn,money(exposure profile[i])]:['Mean of positive exposure at '+tn,money(EE[i])],['Limit',money(LIMIT)]];}
   else return;
   sheet.innerHTML='<span class="x" data-sx>×</span><h3>Explain · '+t+'</h3><div class="big">'+big+'</div><div class="sc">'+sc+'</div><div style="margin-top:10px">'+steps.map(function(s,j){return '<div class="step"><i>'+(j+1)+'</i><span>'+s[0]+'</span><span>'+s[1]+'</span></div>';}).join('')+'</div><div class="links"><a href="#">Open the source screen</a><a href="#">Show the rows</a><a href="#">Why did it move?</a><a href="#">Workbook</a></div><p class="sc" style="margin-top:12px">The same Explain answers a cell of the grid, a mark of a chart and a figure of a report (drishti-insight).</p>';
   sheet.classList.add('open');
@@ -404,7 +404,7 @@ st.addEventListener('click',function(e){
   if(tool){e.stopPropagation();var tl=tool.dataset.tool;
     if(tl==='table'){S.table[id]=!S.table[id];render();}
     else if(tl==='export'){var b=tool.getBoundingClientRect();showMenu(b.left-180,b.bottom+4,[['PNG image (2×)',function(){exportChart(id,'png');}],['SVG (vector)',function(){exportChart(id,'svg');}],['CSV of the data',function(){exportChart(id,'csv');}],['Copy the spec',function(){toast('Spec copied: paste it into a Sutra or new DrishtiChart(el, spec)');}]]);}
-    else if(tl==='explain'){explain({bar:'bar',heat:'heat',waterfall:'wf',dist:'var',backtest:'exc',exposure:'pfe',line:'exc'}[id],id==='backtest'||id==='line'?EXC[EXC.length-1]:id==='exposure'?4:id==='heat'?0:5,{dataset:{r:0,c:6}});}
+    else if(tl==='explain'){explain({bar:'bar',heat:'heat',waterfall:'wf',dist:'var',backtest:'exc',exposure:'exposure profile',line:'exc'}[id],id==='backtest'||id==='line'?EXC[EXC.length-1]:id==='exposure'?4:id==='heat'?0:5,{dataset:{r:0,c:6}});}
     else if(tl==='full'){S.opt='B';S.kind=id;[].forEach.call(document.getElementById('opts').children,function(x){x.classList.toggle('on',x.dataset.o==='B');});render();}
     return;}
   var lg=t.closest('[data-lg]');if(lg){S.hidden[lg.dataset.lg]=!S.hidden[lg.dataset.lg];render();return;}
@@ -421,7 +421,7 @@ st.addEventListener('mousemove',function(e){
   if(hv){var svg=hv.ownerSVGElement,m=K.line('line').meta,pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var p=pt.matrixTransform(svg.getScreenCTM().inverse());
     var i=Math.round(m.a+(p.x-m.L)/(m.W-m.R-m.L)*(m.b-1-m.a));i=Math.max(m.a,Math.min(m.b-1,i));
     var xh=svg.querySelector('.xh');xh.setAttribute('x1',m.xs(i));xh.setAttribute('x2',m.xs(i));xh.setAttribute('visibility','visible');
-    showTip('<div class="h">'+iso(DAYS[i])+'</div><div class="r"><span><i style="background:var(--s1)"></i>Hypothetical</span><b>'+money(HYP[i])+'</b></div><div class="r"><span><i style="background:var(--s2)"></i>Actual</span><b>'+money(ACT[i])+'</b></div><div class="r"><span><i style="background:var(--bad)"></i>−VaR 99%</span><b>'+money(-VAR[i])+'</b></div>',e);return;}
+    showTip('<div class="h">'+iso(DAYS[i])+'</div><div class="r"><span><i style="background:var(--s1)"></i>Hypothetical</span><b>'+money(HYP[i])+'</b></div><div class="r"><span><i style="background:var(--s2)"></i>Actual</span><b>'+money(ACT[i])+'</b></div><div class="r"><span><i style="background:var(--bad)"></i>−risk measure 99%</span><b>'+money(-VAR[i])+'</b></div>',e);return;}
   var x0=st.querySelector('.xh');if(x0)x0.setAttribute('visibility','hidden');hideTip();
 });
 st.addEventListener('mouseleave',hideTip);

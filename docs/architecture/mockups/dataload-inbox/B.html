@@ -166,8 +166,8 @@ summary{cursor:pointer;font-size:12.5px;color:var(--link)}
 <div class="ev g"><div class="evc"><div class="evh"><span class="tm">14:40</span><span class="pill g">loaded</span><a class="rid" href="#">20261103T144000Z-drishti-main</a><span class="rt">1 min 12 s</span></div>
 <div class="wrap" style="margin-top:6px"><table><tr><th class="l">file</th><th class="l">table</th><th class="l">date</th><th>version</th><th>rows</th><th>rejects</th></tr>
 <tr><td class="lm">trades-endur-2026-11-03-am.jsonl.gz</td><td class="l">trading / trade</td><td class="lm">2026-11-03</td><td>416</td><td>48,213</td><td>0</td></tr>
-<tr><td class="lm">scenario-pv-2026-11-02.jsonl.gz</td><td class="l">market-risk / scenario-pv</td><td class="lm">2026-11-02</td><td>88</td><td>618,169</td><td>0</td></tr>
-<tr><td class="lm">scenario-pv-2026-11-03-a.jsonl.gz</td><td class="l">market-risk / scenario-pv</td><td class="lm">2026-11-03</td><td>89</td><td>618,169</td><td>0</td></tr></table></div>
+<tr><td class="lm">scenario-values-2026-11-02.jsonl.gz</td><td class="l">markets-pack / scenario-values</td><td class="lm">2026-11-02</td><td>88</td><td>618,169</td><td>0</td></tr>
+<tr><td class="lm">scenario-values-2026-11-03-a.jsonl.gz</td><td class="l">markets-pack / scenario-values</td><td class="lm">2026-11-03</td><td>89</td><td>618,169</td><td>0</td></tr></table></div>
 <div class="links" style="margin-top:6px"><a href="#">outbox/2026-11-03/20261103T144000Z-drishti-main/</a><a href="#" style="font-family:var(--sans)">3 loads on the Loads tab</a></div></div></div>
 <div class="ev n"><div class="thin"><span class="tm">14:30</span>nothing ready</div></div>
 <div class="ev g"><div class="evc"><div class="evh"><span class="tm">14:20</span><span class="pill b">duplicate</span><a class="rid" href="#">20261103T142000Z-drishti-main</a><span class="rt">2 s</span></div>
@@ -177,14 +177,14 @@ summary{cursor:pointer;font-size:12.5px;color:var(--link)}
 <div class="ev n"><div class="thin"><span class="tm">14:00</span>nothing ready · <span class="tm">13:50</span>nothing ready</div></div>
 <a href="#" class="sub">Earlier today (ledger) ▸</a></div></div><div class="side"><div class="card"><h3>Waiting <span>inbox/ · 3 files</span></h3>
 <div class="wf"><div class="t"><span class="fn">trades-endur-2026-11-03.jsonl.gz</span><span class="sz">412 MB</span></div><span><span class="pill g">ready</span> <span class="sub">stable 4 min → trading / trade · taken 14:50</span></span></div>
-<div class="wf"><div class="t"><span class="fn">scenario-pv-2026-11-03-b.jsonl.gz</span><span class="sz">1.8 GB</span></div><span><span class="pill a">not yet stable</span> <span class="sub">grew 9 s ago; needs 30 s unchanged</span></span></div>
+<div class="wf"><div class="t"><span class="fn">scenario-values-2026-11-03-b.jsonl.gz</span><span class="sz">1.8 GB</span></div><span><span class="pill a">not yet stable</span> <span class="sub">grew 9 s ago; needs 30 s unchanged</span></span></div>
 <div class="wf"><div class="t"><span class="fn">positions-2026-11-03.jsonl</span><span class="sz">22 MB</span></div><span><span class="pill n">no marker</span> <span class="sub">never taken without .ready or ready.all · no rule</span></span></div></div><div class="card"><h3>Failed <span>none in 30 days</span></h3><p class="note" style="margin:0">A failed file shows here with its reason and Retry.</p></div><div class="card"><h3>Engine</h3><div class="kv">
 <span class="k">Switch</span><span class="sw on"><i></i>on <a href="#" style="margin-left:6px">Admin → Engines</a></span>
 <span class="k">Owner node</span><span><b>drishti-main</b> <span class="muted">(this node)</span></span>
 <span class="k">Lock</span><span>free</span>
 <span class="k">Folder</span><span class="mono" style="font-size:12px">data/dataload</span></div>
 <details open><summary>Routing rules (config/dataload.yaml)</summary>
-<div class="rule" style="margin-top:6px;line-height:1.7">1 trades-endur-*.jsonl.gz → trading/trade · trade-endur · date from name<br>2 scenario-pv-*.jsonl.gz → market-risk/scenario-pv · BUSINESS_DATE<br>3 scenario-pv-*.tar.gz → market-risk/scenario-pv · BUSINESS_DATE<br><span class="faint">unmatched: fail</span></div></details>
+<div class="rule" style="margin-top:6px;line-height:1.7">1 trades-endur-*.jsonl.gz → trading/trade · trade-endur · date from name<br>2 scenario-values-*.jsonl.gz → markets-pack/scenario-values · BUSINESS_DATE<br>3 scenario-values-*.tar.gz → markets-pack/scenario-values · BUSINESS_DATE<br><span class="faint">unmatched: fail</span></div></details>
 <details><summary>Settings</summary><p class="note"><span class="mono">interval 10m · stable-seconds 30 · loader-heap 4g · load-timeout 2h · reject-max-percent 0 · max-files off · max-gb off · reload-duplicates false · keep-outbox-days 30</span></p></details>
 <details><summary>Folders and reports</summary><div style="margin-top:6px"><div class="links"><span class="muted">Folders and reports:</span><a href="#">outbox/2026-11-03/20261103T144000Z-drishti-main/</a><a href="#">failed/2026-11-03/</a><a href="#">ledger/ledger-2026-11.jsonl</a><a href="#" style="font-family:var(--sans)">Loads tab: source inbox:</a><a href="#" style="font-family:var(--sans)">Admin → Engines → Data inbox</a></div></div></details></div></div></div></div>
 <div class="scene"><p class="lbl"><b>2</b>A busy afternoon, 15:23: a long run, two skipped cycles, Load now answered skipped, one failed file</p>
@@ -201,23 +201,23 @@ summary{cursor:pointer;font-size:12.5px;color:var(--link)}
 <div class="wrap"><table><tr><th class="l">file in inprocess/20261103T150000Z-drishti-main/</th><th class="l">table</th><th class="l">state</th><th>dates</th><th>rows</th><th>time</th></tr>
 <tr><td class="lm">trades-endur-2026-11-03.jsonl.gz</td><td class="l" rowspan="2">trading / trade</td><td class="l" rowspan="2"><span class="pill g">committed v418</span></td><td rowspan="2">2026-11-03</td><td rowspan="2">96,410</td><td rowspan="2">2 min 40 s</td></tr>
 <tr><td class="lm">trades-endur-2026-11-03-noon.jsonl.gz</td></tr>
-<tr><td class="lm">scenario-pv-2026-11-03.tar.gz <span class="faint">6.2 GB</span></td><td class="l" rowspan="2">market-risk / scenario-pv</td><td class="l" rowspan="2"><span class="pill a">loading</span> <span class="sub">2026-11-02 v90 committed, 2026-11-03 writing</span></td><td rowspan="2">2026-11-02<br>2026-11-03</td><td rowspan="2">618,169 +</td><td rowspan="2">20 min 30 s</td></tr>
-<tr><td class="lm">scenario-pv-2026-11-02-rerun.jsonl.gz <span class="faint">410 MB</span></td></tr></table></div>
+<tr><td class="lm">scenario-values-2026-11-03.tar.gz <span class="faint">6.2 GB</span></td><td class="l" rowspan="2">markets-pack / scenario-values</td><td class="l" rowspan="2"><span class="pill a">loading</span> <span class="sub">2026-11-02 v90 committed, 2026-11-03 writing</span></td><td rowspan="2">2026-11-02<br>2026-11-03</td><td rowspan="2">618,169 +</td><td rowspan="2">20 min 30 s</td></tr>
+<tr><td class="lm">scenario-values-2026-11-02-rerun.jsonl.gz <span class="faint">410 MB</span></td></tr></table></div>
 <div class="sub" style="margin-top:6px">loader process pid 48211 · heap 4g · nice · <a href="#">load-2.log</a> · started by the 15:00 cycle</div></div></div>
 <div class="ev r"><div class="evc"><div class="evh"><span class="tm">14:50</span><span class="pill r">1 failed</span><a class="rid" href="#">20261103T145000Z-drishti-main</a><span class="rt">46 s</span></div>
 <div class="wrap" style="margin-top:6px"><table><tr><th class="l">file</th><th class="l">outcome</th><th class="l">table · date</th><th>rows</th></tr>
 <tr><td class="lm">trades-endur-2026-11-03-1445.jsonl.gz</td><td class="l"><span class="pill g">loaded</span></td><td class="l">trading / trade · 2026-11-03 · v417</td><td>48,213</td></tr>
 <tr><td class="lm">trades-endur-2026-11-02.jsonl.gz</td><td class="l wr"><span class="pill b">duplicate</span> already loaded in run <span class="mono">20261102T221000Z-drishti-main</span> on 2026-11-02 22:10</td><td class="l faint">not loaded again</td><td>–</td></tr>
-<tr><td class="lm">scenario-pv-2026-11-02-eod.jsonl.gz</td><td class="l"><span class="pill r">failed</span> <a href="#">reason ▸</a></td><td class="l">market-risk / scenario-pv</td><td class="bad">3,212 rejected</td></tr></table></div></div></div>
+<tr><td class="lm">scenario-values-2026-11-02-eod.jsonl.gz</td><td class="l"><span class="pill r">failed</span> <a href="#">reason ▸</a></td><td class="l">markets-pack / scenario-values</td><td class="bad">3,212 rejected</td></tr></table></div></div></div>
 <div class="ev g"><div class="evc"><div class="evh"><span class="tm">14:40</span><span class="pill g">loaded</span><a class="rid" href="#">20261103T144000Z-drishti-main</a><span class="rt">1 min 12 s</span></div>
 <div class="sub" style="margin-top:4px">3 files · 2 tables · 2026-11-02, 2026-11-03 · 1,284,551 rows · 0 rejects</div></div></div>
 <a href="#" class="sub">Earlier today (ledger) ▸</a></div></div><div class="side"><div class="card"><h3>Waiting <span>inbox/ · 3 files</span></h3>
 <div class="msg calm" style="margin-bottom:6px"><b class="mono">ready.all</b> since 15:12: every file below goes at the next cycle once stable, marker or not.</div>
 <div class="wf"><div class="t"><span class="fn">trades-endur-2026-11-03-1505.jsonl.gz</span><span class="sz">388 MB</span></div><span><span class="pill g">ready</span> <span class="sub">stable 16 min → trading / trade</span></span></div>
-<div class="wf"><div class="t"><span class="fn">scenario-pv-2026-11-03-c.jsonl.gz</span><span class="sz">2.4 GB</span></div><span><span class="pill a">not yet stable</span> <span class="sub">grew 4 s ago → market-risk / scenario-pv</span></span></div>
+<div class="wf"><div class="t"><span class="fn">scenario-values-2026-11-03-c.jsonl.gz</span><span class="sz">2.4 GB</span></div><span><span class="pill a">not yet stable</span> <span class="sub">grew 4 s ago → markets-pack / scenario-values</span></span></div>
 <div class="wf"><div class="t"><span class="fn">positions-2026-11-03.jsonl</span><span class="sz">22 MB</span></div><span><span class="pill b">via ready.all</span> <span class="sub bad">no rule: will go to failed/</span></span></div></div><div class="card" style="border-left:3px solid var(--bad)"><h3>Failed <span>1, needs a person</span></h3>
-<div class="wf"><span class="fn" style="font-size:12px">scenario-pv-2026-11-02-eod.jsonl.gz</span>
-<span class="sub">run 20261103T145000Z-drishti-main · market-risk / scenario-pv</span>
+<div class="wf"><span class="fn" style="font-size:12px">scenario-values-2026-11-02-eod.jsonl.gz</span>
+<span class="sub">run 20261103T145000Z-drishti-main · markets-pack / scenario-values</span>
 <span style="font-size:12.5px">3,212 of 229,400 rows (1.4 %) rejected (no BUSINESS_DATE), over reject-max-percent 0; nothing committed (loader exit 1).</span>
 <span class="links" style="margin-top:4px"><a class="btn s" href="#" style="font-family:var(--sans)">Retry</a><a href="#">.failed.json</a><a href="#">rejects</a></span></div></div><div class="card"><h3>Engine</h3><div class="kv">
 <span class="k">Switch</span><span class="sw on"><i></i>on <a href="#" style="margin-left:6px">Admin → Engines</a></span>
@@ -225,7 +225,7 @@ summary{cursor:pointer;font-size:12.5px;color:var(--link)}
 <span class="k">Lock</span><span>held by drishti-main · heartbeat 4 s ago</span>
 <span class="k">Folder</span><span class="mono" style="font-size:12px">data/dataload</span></div>
 <details><summary>Routing rules (config/dataload.yaml)</summary>
-<div class="rule" style="margin-top:6px;line-height:1.7">1 trades-endur-*.jsonl.gz → trading/trade · trade-endur · date from name<br>2 scenario-pv-*.jsonl.gz → market-risk/scenario-pv · BUSINESS_DATE<br>3 scenario-pv-*.tar.gz → market-risk/scenario-pv · BUSINESS_DATE<br><span class="faint">unmatched: fail</span></div></details>
+<div class="rule" style="margin-top:6px;line-height:1.7">1 trades-endur-*.jsonl.gz → trading/trade · trade-endur · date from name<br>2 scenario-values-*.jsonl.gz → markets-pack/scenario-values · BUSINESS_DATE<br>3 scenario-values-*.tar.gz → markets-pack/scenario-values · BUSINESS_DATE<br><span class="faint">unmatched: fail</span></div></details>
 <details><summary>Settings</summary><p class="note"><span class="mono">interval 10m · stable-seconds 30 · loader-heap 4g · load-timeout 2h · reject-max-percent 0 · max-files off · max-gb off · reload-duplicates false · keep-outbox-days 30</span></p></details>
 <details><summary>Folders and reports</summary><div style="margin-top:6px"><div class="links"><span class="muted">Folders and reports:</span><a href="#">outbox/2026-11-03/20261103T150000Z-drishti-main/</a><a href="#">failed/2026-11-03/</a><a href="#">ledger/ledger-2026-11.jsonl</a><a href="#" style="font-family:var(--sans)">Loads tab: source inbox:</a><a href="#" style="font-family:var(--sans)">Admin → Engines → Data inbox</a></div></div></details></div></div></div></div>
 

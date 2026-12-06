@@ -60,7 +60,7 @@ HOST = f"http://127.0.0.1:{HOST_PORT}"            # registered at the server as 
 STRANGER = f"http://localhost:{HOST_PORT}"        # the same files on an origin nobody registered
 SECRET = "sign-in-window-scratch-secret-0123456789abcdef"
 USER = "pat"
-TRADE = "1000008"
+ENTITY = "CP-ALDERSHOT"                               # a counterparty of the shared lake (the reference-data module)
 APP = "intranet"
 LIB = CONSOLE / "web" / "static"            # a host that copied the renderer's version folder and the Elements release tree beside it (vendor/)
 
@@ -161,11 +161,11 @@ window.__ev = [];
 const el = document.getElementById('risk');
 for (const n of ['auth-required', 'signed-in', 'signed-out', 'loaded', 'error']) { el.addEventListener('drishti:' + n, (e) => window.__ev.push([n, e.detail])); }
 const mode = new URLSearchParams(location.search).get('mode') || 'auto';
-window.h = render(el, { kind: 'trade', id: '%(trade)s' }, { auth: 'popup', server: '%(console)s', signInWindow: mode });
+window.h = render(el, { kind: 'counterparty', id: '%(trade)s' }, { auth: 'popup', server: '%(console)s', signInWindow: mode });
 </script></body></html>"""
 ELEMENT_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>Intranet elements</title></head><body>
 <script type="module" src="%(console)s/embed/v2/elements/2/drishti-elements.js"></script>
-<drishti-view id="main" auth="popup" server="%(console)s" kind="trade" entity="%(trade)s"></drishti-view>
+<drishti-view id="main" auth="popup" server="%(console)s" kind="counterparty" entity="%(trade)s"></drishti-view>
 <script>window.__ev = []; for (const n of ['auth-required', 'signed-in', 'loaded', 'state']) { document.addEventListener('drishti:' + n, (e) => window.__ev.push([n, e.detail]), true); }</script>
 </body></html>"""
 
@@ -179,11 +179,11 @@ class Host:
             def do_GET(self):
                 path = urllib.parse.urlsplit(self.path).path
                 if path == "/page.html":
-                    body, kind = (PAGE % {"lib": CONSOLE_URL + f"/embed/v2/render/{rd.VERSION}/drishti-render.js", "console": CONSOLE_URL, "trade": TRADE}).encode(), "text/html"
+                    body, kind = (PAGE % {"lib": CONSOLE_URL + f"/embed/v2/render/{rd.VERSION}/drishti-render.js", "console": CONSOLE_URL, "trade": ENTITY}).encode(), "text/html"
                 elif path == "/bundled.html":                # the library bundled with the page (the npm package's files), on any origin
-                    body, kind = (PAGE % {"lib": f"/lib/render/{rd.VERSION}/drishti-render.js", "console": CONSOLE_URL, "trade": TRADE}).encode(), "text/html"
+                    body, kind = (PAGE % {"lib": f"/lib/render/{rd.VERSION}/drishti-render.js", "console": CONSOLE_URL, "trade": ENTITY}).encode(), "text/html"
                 elif path == "/elements.html":
-                    body, kind = (ELEMENT_PAGE % {"console": CONSOLE_URL, "trade": TRADE}).encode(), "text/html"
+                    body, kind = (ELEMENT_PAGE % {"console": CONSOLE_URL, "trade": ENTITY}).encode(), "text/html"
                 elif path.startswith(("/lib/render/", "/lib/elements/", "/lib/vendor/drishti-elements/")) and (LIB / path[5:]).resolve().is_file() and LIB in (LIB / path[5:]).resolve().parents:
                     f = (LIB / path[5:]).resolve()
                     body, kind = f.read_bytes(), {".js": "text/javascript", ".css": "text/css"}.get(f.suffix, "application/octet-stream")
@@ -362,7 +362,7 @@ def test_no_window_without_a_click_then_one_window_and_the_screen_in_place(stack
     assert len(v.windows) == 1 and stack.authorized == before + 1
     v.until(lambda: v.events("loaded"), what="the screen")
     assert v.events("signed-in")[0][1]["user"] == USER
-    assert TRADE in v.page.locator("#risk").evaluate("e => e.shadowRoot.querySelector('.dv-view').innerText")
+    assert "Aldershot Pension Trust" in v.page.locator("#risk").evaluate("e => e.shadowRoot.querySelector('.dv-view').innerText")
     assert v.page.url == HOST + "/page.html", "the page itself never navigated"
     assert not v.errors, v.errors
 
@@ -380,7 +380,7 @@ def test_the_token_lives_in_memory_only_and_nothing_leaves_for_other_hosts(stack
     allowed = {HOST, CONSOLE_URL, IDP}
     off = [u for u in v.requests if not any(u.startswith(o + "/") or u == o for o in allowed) and not u.startswith(("data:", "blob:"))]
     assert off == [], off
-    views = [u for u in v.requests if "/embed/v2/views/trade/" in u]
+    views = [u for u in v.requests if "/embed/v2/views/counterparty/" in u]
     assert views, "the view comes from the embed API v2 with the token"
 
 
@@ -438,7 +438,7 @@ def test_elements_2_signs_in_through_the_window_too(stack, visit):
     assert v.page.evaluate("window.DrishtiElements.version") == rd.VERSION     # the one Elements version
     v.sign_in("#main")
     v.until(lambda: v.page.evaluate("document.querySelector('#main').state") in ("live", "static"), what="the element drawn")
-    assert TRADE in v.page.evaluate("document.querySelector('#main').shadowRoot.querySelector('.dv-view').innerText")
+    assert "Aldershot Pension Trust" in v.page.evaluate("document.querySelector('#main').shadowRoot.querySelector('.dv-view').innerText")
 
 
 # --- test tags (tools/test_tags.py) ---

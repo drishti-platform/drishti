@@ -22,13 +22,13 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 from fastapi.responses import FileResponse, JSONResponse
 
+from core import brand_assets
 from core.backend import BackendError
 from core.nextpath import safe_next
 from core.packs import samples
 from routes import edition_routes
 from routes.common import library, packs, render
 
-ICONS = Path(__file__).resolve().parent.parent / "web" / "static" / "img" / "icons"
 
 router = APIRouter(include_in_schema=False)
 
@@ -124,10 +124,7 @@ def manifest(request: Request):
     ed = edition_routes.edition_of(request)
     name = (ed.branding("product") if ed.lens else "") or str(g.get("PRODUCT") or "")
     tagline = (ed.branding("tagline") if ed.lens else "") or str(g.get("TAGLINE") or "")
-    icons = [{"src": "/static/img/icons/drishti_icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-             {"src": "/static/img/icons/drishti_icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-             {"src": "/static/img/icons/drishti_icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
-             {"src": "/static/img/icons/drishti_favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+    icons = [dict(i) for i in brand_assets.APP_ICONS]
     if g.get("APPLE_TOUCH_ICON") or g.get("FAVICON"):
         icons = [{"src": str(g.get("APPLE_TOUCH_ICON") or g.get("FAVICON")), "sizes": "any", "purpose": "any"}]
     from core import base_path
@@ -141,7 +138,7 @@ def manifest(request: Request):
 @router.get("/favicon.ico", include_in_schema=False)
 def favicon():
     """Browsers ask for /favicon.ico on their own (feeds, error pages, bookmarks); it is the logo mark, built by tools/make_icons.py."""
-    return FileResponse(ICONS / "drishti_favicon.ico", media_type="image/x-icon", headers={"Cache-Control": "public, max-age=86400"})
+    return FileResponse(brand_assets.FAVICON_ICO_FILE, media_type="image/x-icon", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @router.get("/healthz")

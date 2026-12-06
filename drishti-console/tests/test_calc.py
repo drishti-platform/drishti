@@ -55,7 +55,7 @@ def _deny(client, backend):
 def test_a_view_of_a_kind_whose_pack_enables_calc_has_the_panel_and_its_key(client, calc_on):
     html = client.get("/v/trade/IRS-48213").text
     assert 'id="calcDrawer"' in html and "data-calc-open" in html and "<b>Alt+C</b> Calc" in html
-    assert "/static/vendor/drishti-elements/3.6.0-dev/elements/drishti-inputs/drishti_inputs.js" in html and "/static/js/drishti_calc.js" in html   # the code editor (Python on first use)
+    assert "/static/vendor/drishti-elements/3.6.0/elements/drishti-inputs/drishti_inputs.js" in html and "/static/js/drishti_calc.js" in html   # the code editor (Python on first use)
     assert 'data-worker="/static/js/drishti_calc-worker.js' in html and 'data-module="/static/calc/drishti.py' in html
 
 
@@ -308,6 +308,6 @@ def test_administrators_give_a_role_calc_in_admin_roles(client, backend):
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -1,0 +1,96 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+# The BI browser tests' live fixture (drishti-console/tests/bi_live_stack.py copies it into its scratch server): read-only test content over the
+# stock market-data pack's live samples (the demo source ticks them), never shipped.
+
+# A wall of live tiles from two reports over two live tables, for a screen on the wall: the kiosk button (or ?kiosk=1) fills the screen, hides the menus and turns
+# the pages every 20 seconds. A tile changes colour when its number crosses a threshold. A board holds no data and no query: each tile names a report and one of
+# its visuals, and the board asks that report for the data, as the person looking.
+
+rachana: 1
+report: market-wall
+board: { rotate: "20s" }
+version: 1
+title: Market wall
+description: The bonds and the FX pairs on one live wall. Tiles turn amber and red as the numbers cross their thresholds.
+tags: [live, streaming]
+pages:
+  - id: desk
+    title: Bond desk
+    layout: board
+    visuals:
+      - id: avg-price
+        type: tile
+        title: Average price
+        from: { report: live-bond-desk, visual: avg-price }
+        at: { x: 0, y: 0, w: 3, h: 3 }
+        alert: { on: Avg price, warn: { op: lt, value: 100 }, crit: { op: lt, value: 90 }, hysteresis: 0.5 }
+      - id: below-par
+        type: tile
+        title: Below par
+        from: { report: live-bond-desk, visual: below-par }
+        at: { x: 3, y: 0, w: 3, h: 3 }
+        alert: { on: Below par, warn: { op: gt, value: 0 }, crit: { op: gt, value: 1000 } }
+      - id: bonds
+        type: tile
+        title: Bonds
+        from: { report: live-bond-desk, visual: bonds }
+        at: { x: 6, y: 0, w: 2, h: 3 }
+      - id: rolling
+        type: tile
+        from: { report: live-bond-desk, visual: rolling }
+        at: { x: 8, y: 0, w: 4, h: 6 }
+      - id: by-rating
+        type: tile
+        from: { report: live-bond-desk, visual: by-rating }
+        at: { x: 0, y: 3, w: 8, h: 6 }
+      - id: movers
+        type: tile
+        from: { report: live-bond-desk, visual: movers }
+        at: { x: 8, y: 6, w: 4, h: 6 }
+      - id: latest
+        type: tile
+        from: { report: live-bond-desk, visual: latest }
+        at: { x: 0, y: 9, w: 8, h: 4 }
+  - id: fx
+    title: FX pairs
+    layout: board
+    visuals:
+      - id: pairs
+        type: tile
+        from: { report: live-fx-pairs, visual: pairs }
+        at: { x: 0, y: 0, w: 3, h: 3 }
+      - id: net
+        type: tile
+        from: { report: live-fx-pairs, visual: net }
+        at: { x: 3, y: 0, w: 3, h: 3 }
+        alert: { on: Net change, warn: { op: lt, value: 0 }, crit: { op: lt, value: -1 } }
+      - id: rise
+        type: tile
+        from: { report: live-fx-pairs, visual: rise }
+        at: { x: 6, y: 0, w: 3, h: 3 }
+      - id: fall
+        type: tile
+        from: { report: live-fx-pairs, visual: fall }
+        at: { x: 9, y: 0, w: 3, h: 3 }
+      - id: worst
+        type: tile
+        from: { report: live-fx-pairs, visual: worst }
+        at: { x: 0, y: 3, w: 6, h: 7 }
+      - id: spreads
+        type: tile
+        from: { report: live-fx-pairs, visual: spreads }
+        at: { x: 6, y: 3, w: 6, h: 7 }

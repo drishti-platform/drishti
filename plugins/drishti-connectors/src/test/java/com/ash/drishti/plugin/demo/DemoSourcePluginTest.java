@@ -32,8 +32,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class DemoSourcePluginTest {
 
     static final DemoSourcePlugin PLUGIN = new DemoSourcePlugin();

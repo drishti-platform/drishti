@@ -41,8 +41,8 @@ def test_the_fingerprint_is_the_java_formula(tmp_path):
     want = hashlib.sha256(f"banking 1.0.0 {content}\n".encode()).hexdigest()
     assert resolved.modules_fingerprint(tmp_path) == want
     # the vector ModuleHomesTest.theFingerprintIsTheSha256OfTheIdentityLines holds: one package, one development folder
-    lines = "banking 1.0.0 " + "a" * 64 + "\ndemo-module 0.1.0 development\n"
-    assert hashlib.sha256(lines.encode()).hexdigest() == "f7339103d32cab19ed228794976e07e9be7eb28dc4f104c10dceaba7d2cf2f29"
+    lines = "banking 1.0.0 " + "a" * 64 + "\nsample 0.1.0 development\n"
+    assert hashlib.sha256(lines.encode()).hexdigest() == "b44aeeb14e6c267e690058cf3357984fa312c56b1bb4e882696374b2a2ed94b5"
 
 
 def test_source_folders_count_when_there_is_no_package(tmp_path):

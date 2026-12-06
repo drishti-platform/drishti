@@ -17,7 +17,8 @@ tools/lane_profile.py, sign-in on, compute on, every shipped BI sample over the 
 names: the profile's fixtures are what a test computes its figures from (the connectors ``test-trades`` and ``test-valuations``: 60 trades on
 each of two business days; the model ``test-trades-basic`` and the report ``test-trades-overview``: the shipped trades-basic and
 trades-overview over those valuations). ``OwnReportStack`` is the stack of its own a file keeps only for a setting fixed at start (an SMTP or
-webhook host: dist_stack, alerts_stack; the opt-in Arrow benchmark; the documentation pictures), listed in own-browser-servers.txt.
+webhook host: dist_stack, alerts_stack; the opt-in Arrow benchmark; the documentation pictures), listed in own-browser-servers.txt: the stock core and
+market-data packs plus the lane fixture's own pack (``test-trades``: the kinds of the fixture connectors), the same fixture lake and content.
 
 Users (password ``long-enough-pass-1``, the lane's cast): wes writes (bi, bi-author), rita is risk (bi, raw), hana is a desk head (bi, raw,
 desk DESK-FX), ann is an analyst (bi, no raw: masked columns read the mask), nobi has no BI power; the built-in admin ``drishti-dev-admin``
@@ -40,7 +41,6 @@ import lane_profile  # noqa: E402 - tools/: the lane's one configuration
 from lane_profile import BOOKS, DESKS, trade, valuation, write_lake  # noqa: E402,F401 - the fixtures' data, one definition
 from java_launch import java_cmd, server_jars
 from scratch_ports import worker_port
-from pack_views import with_source_packs  # noqa: E402  (kind trade's routes are the source-system packs')
 
 ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"
@@ -57,35 +57,9 @@ PASSWORD = lane_profile.PASSWORD
 REPORT = "file:report:" + lane_profile.FIXTURE_REPORT
 MODEL = lane_profile.FIXTURE_MODEL
 TABLE = lane_profile.FIXTURE_TABLE
-
-
-def make_lake(target: Path, days: int = 3) -> str | None:
-    """A small Delta lake (a few thousand rows, never millions) made with ``tools/packgen/banking/make_data.py --lake``, which the cross-pack and the cashflow samples
-    read. ``DRISHTI_BI_DELTA_ROOT`` names one that exists; else it is made with this Python (needs deltalake, pyarrow, pyyaml); None when neither works.
-    A lake of its own: the BI tests make it under their own mktemp folder; the docs' screenshots (bi_report_shots.py) still use it."""
-    have = os.environ.get("DRISHTI_BI_DELTA_ROOT")
-    if have:
-        return have
-    py = sys.executable
-    try:
-        import deltalake, pyarrow, yaml  # noqa: F401
-    except ImportError:
-        return None
-    # generate, then load (docs/guides/DATA_GUIDE.md): the history as JSONL rows beside the lake, then those rows into Delta
-    rows = target.parent / "build" / "lake-rows"
-    done = subprocess.run([py, str(ROOT / "tools/packgen/banking/make_data.py"), "--lake", str(target),
-                           "--days", str(days), "--rows", str(rows), "--no-load", "--data-dir", str(target.parent)],
-                          capture_output=True, text=True, timeout=600, cwd=ROOT)
-    if done.returncode == 0:
-        done = subprocess.run([py, str(ROOT / "tools/samplegen/load_rows.py"),
-                               "--root", str(target), "--rows", str(rows / "banking-history.tar"), "--restated", str(rows / "banking-restated.tar")],
-                              capture_output=True, text=True, timeout=600, cwd=ROOT)
-    if done.returncode != 0 or not (target / "trading").exists():
-        return None
-    # the published official exposure the BI samples read since 2.9.0 (the lake has netting sets but no exposure paths): tests/bi_exposure_fixture.py
-    pub = subprocess.run([py, str(CONSOLE / "tests" / "bi_exposure_fixture.py"), str(target)],
-                         capture_output=True, text=True, timeout=300, cwd=ROOT)
-    return str(target) if pub.returncode == 0 else None
+#: the packs an own stack enables (and its people see): the stock ones and the fixture's own (lane_profile.FIXTURE_PACK)
+PACKS = ["core", "market-data", lane_profile.FIXTURE_PACK]
+PACKS_ENV = ",".join(PACKS)
 
 
 def api(method: str, path: str, user: str, roles: list, body=None):
@@ -111,27 +85,8 @@ def admin(method: str, path: str, body=None):
     return api(method, path, "drishti-dev-admin", ["admin"], body)
 
 
-# the market-risk pack's risk-store (a Delta lake) replaced by this file connector of the same name: a site file replaces the pack's template
-CONNECTOR = """plugin: file
-kinds: [trade-valuation]
-settings:
-  root: {root}
-  rescan-seconds: 3600
-  layout:
-    trade-valuation:
-      columns: [VALUATION_ID, TRADE_ID, SOURCE_SYSTEM, DESK, PORTFOLIO, PRODUCT_TYPE, CURRENCY, TRADE_STATUS, NOTIONAL, MTM, PNL_1D, TRADE_DATE]
-"""
-
-# the trades under the test's own names, for a dataset a test writes for itself (source: { connector: trading-store, kind: trade })
-TRADE_CONNECTOR = """plugin: file
-kinds: [trade]
-settings:
-  root: {root}
-  rescan-seconds: 3600
-  layout:
-    trade:
-      columns: [tradeId, desk, book, productType, currency, status, notional, mtm, pnl1d, tradeDate]
-"""
+CONNECTOR = lane_profile.VALUATION_CONNECTOR       # the fixture connectors (test-valuations, test-trades): the valuations and the trades, as the lane's own server serves them
+TRADE_CONNECTOR = lane_profile.TRADE_CONNECTOR
 
 
 def seed(packs: list) -> None:
@@ -207,14 +162,15 @@ class ReportStack:
 class OwnReportStack:
     """A report stack of its own (its own server and console on this worker's scratch ports): only for a setting fixed at start (an SMTP
     or webhook host, the Arrow benchmark's row limit, the documentation pictures); every such file is listed in own-browser-servers.txt.
-    The data: a Delta lake (``delta_root``) or the fixture lake of JSON lines behind ``risk-store``, ``trading-store`` and ``trade-endur``."""
+    The data: the fixture lake of JSON lines behind the connectors ``test-valuations`` and ``test-trades`` (tools/lane_profile.py), served as
+    the kinds of the lane fixture's own pack ``test-trades``, beside the stock ``core`` and ``market-data`` packs."""
 
-    def __init__(self, tmp: Path, delta_root: str | None = None):
-        self.tmp, self.procs, self.delta_root = tmp, {}, delta_root or os.environ.get("DRISHTI_BI_DELTA_ROOT")
+    def __init__(self, tmp: Path):
+        self.tmp, self.procs = tmp, {}
         self.server_args: list = []                               # extra command-line settings for the server (a test adds its SMTP host here)
 
     def prepare(self, work: Path) -> None:
-        """Called with the server's scratch directory after the sample content is copied in and before the server starts: a test changes the content here."""
+        """Called with the server's scratch directory after the fixture content is copied in and before the server starts: a test changes the content here."""
 
     def start(self) -> "OwnReportStack":
         global SERVER, CONSOLE_URL
@@ -233,37 +189,25 @@ class OwnReportStack:
         if not jars or not Path(java).exists():
             raise FileNotFoundError("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
         work = self.tmp / "server"
-        from bi_samples import copy_samples, shipped
-        (work / "config" / "bi" / "datasets").mkdir(parents=True)
-        copy_samples(work / "config" / "bi", ["trades-basic"] if not self.delta_root else ["trades-basic", "trading-risk", "trading-cashflows"])   # each model and its datasets
-        reports = work / "config" / "bi" / "reports"
-        reports.mkdir(parents=True)
-        for name in ["trades-overview"] if not self.delta_root else ["trades-overview", "counterparty-risk", "cashflow-ladder"]:
-            shutil.copy(shipped("reports", f"{name}.report.yaml"), reports)
-        shutil.copytree(ROOT / "config" / "bi" / "themes", work / "config" / "bi" / "themes")          # the shipped themes (2.4.0): Corporate and Print
+        config = work / "config"
+        (config / "bi").mkdir(parents=True)
+        lane_profile.fixture_content(config)                       # the model, its table and the report over test-valuations (tools/lanefixture)
+        lane_profile.fixture_pack(config)                          # the pack of the fixture connectors' kinds
+        shutil.copytree(ROOT / "config" / "bi" / "themes", config / "bi" / "themes")          # the shipped themes (2.4.0): Corporate and Print
         self.prepare(work)
-        env = clean_env(DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
-                   DRISHTI_BI_DIR=str(work / "config" / "bi"), DRISHTI_DATA_DIR=str(work / "data"),
+        env = clean_env(DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_PACKS=PACKS_ENV,
+                   DRISHTI_BI_DIR=str(config / "bi"), DRISHTI_DATA_DIR=str(work / "data"),
                    # Python (a Python item's check, its tests, Python measures) runs on the server's compute pool, in the interpreter running this test
                    DRISHTI_COMPUTE_ENABLED="true", DRISHTI_PYTHON=os.environ.get("DRISHTI_PYTHON") or sys.executable, DRISHTI_COMPUTE_FILE=str(ROOT / "config" / "compute" / "compute.yaml"))
-        if self.delta_root:
-            env["DRISHTI_PACKS"] = with_source_packs("trading,counterparty-risk,market-risk")
-            env["DRISHTI_DELTA_ROOT"] = self.delta_root
-        else:
-            env["DRISHTI_PACKS"] = with_source_packs("trading,market-risk")                    # the valuations are market-risk's kind (2.3.0)
-            lake = self.tmp / "lake"
-            write_lake(lake)
-            (work / "config" / "connectors").mkdir(parents=True, exist_ok=True)
-            (work / "config" / "connectors" / "risk-store.yaml").write_text(CONNECTOR.format(root=lake / "risk"))
-            (work / "config" / "connectors" / "trading-store.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"))
-            # the trading pack's trade-endur (2.3.0: kind trade's route, a Delta lake) replaced by the same trades, so what is made from the kind
-            # (the dataset wizard, the pack's dataset pack.trading.trade) reads the test's own trades
-            if not (work / "config" / "connectors" / "trade-endur.yaml").exists():           # a stack's prepare() may name its own
-                (work / "config" / "connectors" / "trade-endur.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"))
+        lake = self.tmp / "lake"
+        write_lake(lake)
+        (config / "connectors").mkdir(parents=True, exist_ok=True)
+        (config / "connectors" / "test-valuations.yaml").write_text(CONNECTOR.format(root=lake / "risk"))
+        (config / "connectors" / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",
                                                  f"--drishti.bi.query.store-dir={self.tmp / 'store'}", *self.server_args], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
-        wait_ready(SERVER, proc=self.procs["server"])           # the modules loaded: their engines and lakes (ccr-official, var-official) are in
-        seed(['trading', 'counterparty-risk', 'market-risk'] if self.delta_root else ['trading', 'market-risk'])
+        wait_ready(SERVER, proc=self.procs["server"])           # the modules loaded: their engines and lakes are in
+        seed(PACKS)
         cenv = clean_env(DRISHTI_AUTH_ENABLED="true", DRISHTI_SESSION_SECRET="s" * 40, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_SECURE_COOKIE="false",
                     DRISHTI_SESSION_RECHECK_SECONDS="1")
         self.procs["console"] = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}", f"--backend.url={SERVER}"], env=cenv,

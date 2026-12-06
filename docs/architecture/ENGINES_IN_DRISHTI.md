@@ -129,9 +129,7 @@ someone asks:
   or a new version of it lands (the lake's commit: a load, a publish), after the trigger's `quiet` period and at most its `max-wait`.
   A trigger's `ask` may be a list, run in order; consecutive prepare asks of one date are one preparation (the date shows "preparing"
   until the last is cached). An answer is kept under its request's stamp, so each prepare ask is a request a page makes: the same outputs,
-  its parameters read from the same settings as the page's (`config/engines/market-risk.yaml`: the VaR pages' index, node figures and
-  parametric node figures, `window` from `drishti.module.banking.var.window`, whose `all` is the engine's word for 0, the currency from
-  `.reporting-currency`).
+  its parameters read from the same settings as the page's (`config/engines/<engine>.yaml`, and the module's own setting `drishti.module.<module>.<setting>`).
   The data-version look is the one way the host learns that inputs changed, run for every engine whether or not its file has a
   `data-version` trigger (the trigger only adds the asks it runs): it polls every `drishti.engine-lib.poll-seconds`, and a
   module that writes a kind an engine reads (a capture's publish) tells the host at once (`Engines.inputsChanged(kind)`), which looks
@@ -143,7 +141,7 @@ someone asks:
   `snapshot.hot` is an upper bound on open dates, `snapshot.grace-seconds` (default 120) keeps a date just used from being closed for `hot` alone (memory wins) and `snapshot.pinned` names the dates kept longest. An explicit `memory-mb` that does not fit
   the pool leaves the engine off with `ENG-1016`. The pool, the order in which room is made and what Admin shows are in
   [MEMORY_AND_STATE.md](MEMORY_AND_STATE.md) section 3.1.
-- Sessions kept open (`snapshot.hot`, set by `DRISHTI_MARKET_RISK_HOT_DATES` for the market-risk engine, default 10: an upper bound; below it the engine's memory slice decides, the newest and previous dates pinned, the least recently used others closed first when room is needed) count business dates, not viewers: every viewer's session of a hot date stays open, at most
+- Sessions kept open (`snapshot.hot`, set by the engine's own setting, default 10: an upper bound; below it the engine's memory slice decides, the newest and previous dates pinned, the least recently used others closed first when room is needed) count business dates, not viewers: every viewer's session of a hot date stays open, at most
   `snapshot.viewers` (8) per date, the least recently used viewer's leaving first. A preparation (start, data version) prepares the
   date as its `as` identity and then as each viewer with a session open, so a viewer reading before a load finds the new version ready;
   a viewer's very first ask of a date opens its own book (per-viewer isolation).
@@ -155,7 +153,7 @@ someone asks:
   Every page shows it as the console's one busy message (the countdown, asked again by itself); no page has code of its own for it.
 - Admin → Engines lists each session of an engine: `opening` with the stage, `ready`, or `stale` while its successor opens.
 
-**Kept images** (engine specification 18 rule 8). What an engine builds from a date's inputs and reads many times (the market-risk engine's
+**Kept images** (engine specification 18 rule 8). What an engine builds from a date's inputs and reads many times (the markets-pack engine's
 book: the float32 position rows, the float64 node aggregates and the skeleton) is written once into a file the host owns,
 `<data>/engines/<id>/kept/<snapshot>/<name>-<digest>.kept`, mapped read-only through the kernel's `FileMaps` and leased to the sessions that
 read it. The host keys it by the engine, its version, descriptor and options, the snapshot, the stamps of the inputs and the visibility;
@@ -174,12 +172,11 @@ new data version is a new key, and the older image is deleted once no session le
 5. None conforms and the input is optional. The input reads as absent, and the outputs that need it answer not found.
 
 **How a bound kind is read.** By default an input holds the snapshot date's rows. An input the engine declares `per: []` (not read
-per date: an official-records history, the desk P&L of every day, a parameter file by version) holds the rows of every date its kind
-holds, oldest first; the engine selects by date (the market-risk engine's `var-history` and `desk-pnl`). Two binding keys change that, each said in the
+per date: an official-records history, a parameter file by version) holds the rows of every date its kind
+holds, oldest first; the engine selects by date. Two binding keys change that, each said in the
 binding's words on Admin -> Engines: `as-of: on-or-before` reads each record's latest version on or before the date (a reference kind
-loaded once and not every day, such as `csa`: the read the in-tree loaders make of documents as of a date), and `field: <list field>`
-makes the items of each record's list-of-records field the input's rows, each with its record's fields beside its own (a credit limit's
-`BUCKETS` under its `LIMIT_ID`): `buckets: { kinds: [ credit-limit ], as-of: on-or-before, field: BUCKETS }`.
+loaded once and not every day: the read the in-tree loaders make of documents as of a date), and `field: <list field>`
+makes the items of each record's list-of-records field the input's rows, each with its record's fields beside its own: `buckets: { kinds: [ <kind> ], as-of: on-or-before, field: BUCKETS }`.
 
 Admin shows each input's tables and the rule that bound it.
 
@@ -217,9 +214,9 @@ Every ask, transition and refusal is a line in the audit log.
 
 ```yaml
 licence:
-  customer: Example Bank
-  products: [ drishti-risk, drishti-engine-samples ]
-  limits: { drishti-risk: { nodes: 3 } }       # shown, enforced with module licensing
+  customer: Example Customer
+  products: [ drishti-<app>, drishti-engine-samples ]
+  limits: { drishti-<app>: { nodes: 3 } }       # shown, enforced with module licensing
 ```
 
 An engine whose descriptor's `product` is not listed is blocked (`ENG-1014`). The words name the engine, its version, its JAR and the
@@ -292,9 +289,9 @@ host refused before the engine). A pack whose `uses.engines` names an engine tha
 
 ## 8. The engines the build ships
 
-`<home>/lib/engines` of a build holds Drishti Risk's two engine JARs and the four platform engines of drishti-engines (`packaging/dist`: the executions
-`install-risk-engines` and `install-platform-engines`; the engines checkout is `drishti.engines.home`, default `../drishti-engines`). Each has its engine file in
-`config/engines/<id>.yaml`, one switch in Admin → Engines, a floor in the engines pool (the six floors together are 0.238 of the heap, inside the
+`<home>/lib/engines` of a build holds the four platform engines of drishti-engines (`packaging/dist`: the execution
+`install-platform-engines`; the engines checkout is `drishti.engines.home`, default `<platform folder>/drishti-engines`). A module that brings its own engines installs them beside these; see that application's guide. Each has its engine file in
+`config/engines/<id>.yaml`, one switch in Admin → Engines, a floor in the engines pool (the four floors together are 0.018 of the heap, inside the
 pool's quarter at 1024m and 1536m, so the host never scales them) and a kit that proves it against this host. They are hosted: shipped, switchable, healthy and
 asked through the engine routes. Moving a consumer onto its engine is a lane of its own with a parity test first.
 

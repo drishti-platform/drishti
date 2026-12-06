@@ -106,7 +106,7 @@ public final class BiFolder implements AutoCloseable {
     private volatile java.util.function.Predicate<String> domainOn = d -> true;
 
     /**
-     * Reads a domain folder ({@code reports/banking/}, {@code tables/banking/}: docs/architecture/KERNEL_AND_MODULES.md section 8) only while
+     * Reads a domain folder ({@code reports/sample/}, {@code tables/sample/}: docs/architecture/KERNEL_AND_MODULES.md section 8) only while
      * {@code on} says its domain is on: a module that is off brings no BI file.
      */
     public BiFolder withDefaults(Path biDefaults, Path tablesDefaults) {
@@ -339,7 +339,7 @@ public final class BiFolder implements AutoCloseable {
                 }
                 try (Stream<Path> files = Files.list(folder)) {
                     for (Path f : files.sorted().toList()) {
-                        if (Files.isDirectory(f)) {                            // a domain folder: reports/banking/x.report.yaml
+                        if (Files.isDirectory(f)) {                            // a domain folder: reports/sample/x.report.yaml
                             if (!domainOn.test(f.getFileName().toString())) {
                                 continue;
                             }
@@ -382,8 +382,8 @@ public final class BiFolder implements AutoCloseable {
             cands.forEach((key, kf) -> next.put(key, read((String) kf[0], (Path) kf[1], entries.get(key))));
             entries.keySet().stream().filter(x -> !next.containsKey(x)).forEach(x -> LOG.info("BI folder: {} removed", x));
             entries = Map.copyOf(next);
-            // one id, one file: two files of one id (a report in reports/ and in reports/banking/, a model in tables/bi/ and in
-            // tables/banking/) are BOTH refused and listed, never one picked: the other's readers would get it without their rules and masks
+            // one id, one file: two files of one id (a report in reports/ and in reports/sample/, a model in tables/bi/ and in
+            // tables/sample/) are BOTH refused and listed, never one picked: the other's readers would get it without their rules and masks
             Map<String, List<String>> filesOf = new java.util.LinkedHashMap<>();
             next.forEach((key, e) -> {
                 if (e.item() != null && !key.startsWith("boards/")) {

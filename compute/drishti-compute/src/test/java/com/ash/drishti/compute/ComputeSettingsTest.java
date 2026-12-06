@@ -34,8 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The settings file, lock files, {@code requires:} and the SDK's file list. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class ComputeSettingsTest {
 
     @TempDir

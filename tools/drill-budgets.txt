@@ -16,6 +16,4 @@
 # tools/drillkit/drill_plan.py budget; docs/architecture/TEST_HARNESS.md, "Per-file budgets"). One file per line, then # and its reason.
 # A file not listed here that runs over the budget is flagged in the drill's summary: split it into small spread tests, or list it
 # here with why it cannot be split yet. A file whose tests are spread one by one has no file budget.
-drishti-console/tests/test_mr_cube_browser.py  # six tests on one server over the cached VaR demo lake: the cube computes every desk by risk class for each
-drishti-console/tests/test_var_currency_browser.py  # four tests (under 15 s together) on one server over the shared VaR demo lake: the file's time is the lake it waits for under a busy lane and its server's start; a split part would wait for the same lake and start its own server (TEST_HARNESS.md 3.12)
 drishti-console/tests/test_page_walk_browser.py  # the page walk (every sitemap page and top-bar link, each lens, each distribution) and the layout checks on one server over the walk's cached lake: the walk opens every page in turn, so it cannot be spread

@@ -110,6 +110,19 @@ class Parts(unittest.TestCase):
         self.assertEqual((e.workers, e.threads, e.gb), (3, 3.0, 3.0))
         self.assertEqual(n.gb, 7.5)
 
+    def test_the_browser_workers_ceiling_caps_browser_parts_only(self):
+        with mock.patch.dict(os.environ, {"DRILL_BROWSER_WORKERS": "2"}):
+            e, pr, n = D.part("E-console"), D.part("E-pristine"), D.part("N-java")
+            self.assertEqual((e.workers, e.threads, e.gb), (2, 2.0, 2.0))
+            self.assertEqual(pr.workers, 2)
+            self.assertEqual(n.workers, D.BY_NAME["N-java"].workers)              # a Java part is no browser part
+            self.assertEqual(D.part("P-console").workers, 2)                      # already at the ceiling: unchanged
+        with mock.patch.dict(os.environ, {"DRILL_BROWSER_WORKERS": "5"}):
+            self.assertEqual(D.part("E-pristine").workers, 4)                     # a part below the ceiling keeps its width
+            self.assertEqual(D.part("E-console").workers, 5)
+        with mock.patch.dict(os.environ, {"DRILL_BROWSER_WORKERS": "2", "DRILL_PART_E_CONSOLE_WORKERS": "3"}):
+            self.assertEqual(D.part("E-console").workers, 3)                      # the part's own override wins
+
 
 def _write(root: Path, rel: str, text: str = "") -> None:
     p = root / rel

@@ -38,26 +38,30 @@ import org.springframework.test.web.servlet.MockMvc;
  * The search grammar compiled to the Data Protocol ({@link SearchFilter}) answers what the search answers, on the demo lake's trades: for
  * every form of search a FORM writes (equality ignoring case, {@code in} as {@code or}, amounts, ranges, {@code startswith},
  * {@code contains}, {@code not}, a regular expression, an id pattern, orders and limits), the live table's rows are the search's matches,
- * counted the same and in the same order. As of a past business date the table is a static snapshot of that day.
+ * counted the same and in the same order. As of a past business date the table is a static snapshot of that day. The trades are the
+ * finance example pack's (examples/packs/finance, served by the demo source from its samples: 16 trades, camelCase fields); the trading
+ * pack's trades the test read before went with the banking application.
  */
 @Tag("kernel")
-@SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading",
+@SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=finance",
+        "drishti.search.columns.trade=tradeId,productType,product,contract",   // the key fields, as a pack declares them (a kind without them shows its documents' first fields in a search, which a form's live table cannot know)
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.security.roles.searcher.kinds[0]=trade", "drishti.security.roles.searcher.raw=true"})
+@Tag("kernel")
 @AutoConfigureMockMvc
 class FormResultsParityTest {
 
     static final List<String> SEARCHES = List.of(
-            "TRD where CURRENCY = 'EUR'",
+            "TRD where currency = 'EUR'",
             "TRD where currency = usd",
-            "TRD where (CURRENCY = 'EUR' or CURRENCY = 'USD') and QUANTITY >= 100m order by QUANTITY desc limit 25",
-            "TRD where SOURCE_SYSTEM = 'ENDUR' and PRODUCT_TYPE = 'ComSwap'",
-            "TRD where PRODUCT_TYPE startswith 'irs' order by TRADE_ID limit 50",
-            "TRD where COUNTERPARTY contains 'meridian'",
-            "TRD where not TRADE_STATUS = 'CANCELLED' and QUANTITY < 5m order by QUANTITY limit 40",
-            "TRD where matches(PRODUCT_TYPE, '^REVOL')",
-            "TRD where PRICE > 0 and PRICE <= 100 order by PRICE desc limit 30",
-            "TRD order by QUANTITY desc limit 10");
+            "TRD where (currency = 'EUR' or currency = 'USD') and notional >= 20m order by notional desc limit 25",
+            "TRD where book = 'RATES-NY-3' and productType = 'IRS'",
+            "TRD where productType startswith 'irs' order by tradeId limit 50",
+            "TRD where desk contains 'swaps'",
+            "TRD where not direction = 'PAY_FIXED' and notional < 30m order by notional limit 40",
+            "TRD where matches(productType, '^SWP')",
+            "TRD where mtm > 0 and mtm <= 100000 order by mtm desc limit 30",
+            "TRD order by notional desc limit 10");
 
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;
@@ -121,18 +125,18 @@ class FormResultsParityTest {
 
     @Test
     void aConditionInTheTreesSubsetTravelsAsAFilterAndOneOutsideStaysInTheTable() throws Exception {
-        SearchFilter eur = SearchFilter.compile(search, "TRD where currency = eur and QUANTITY >= 1.5m");
+        SearchFilter eur = SearchFilter.compile(search, "TRD where currency = eur and notional >= 1.5m");
         assertThat(eur.pushed()).isTrue();
-        assertThat(json.writeValueAsString(eur.tree())).contains("\"col\":\"CURRENCY\"").contains("\"lit\":\"eur\"").contains("1500000");
-        assertThat(eur.columns()).contains("id", "CURRENCY", "QUANTITY");
-        SearchFilter regex = SearchFilter.compile(search, "TRD where matches(PRODUCT_TYPE, '^REVOL')");
+        assertThat(json.writeValueAsString(eur.tree())).contains("\"col\":\"currency\"").contains("\"lit\":\"eur\"").contains("1500000");
+        assertThat(eur.columns()).contains("id", "currency", "notional");
+        SearchFilter regex = SearchFilter.compile(search, "TRD where matches(productType, '^SWP')");
         assertThat(regex.pushed()).isFalse();
-        assertThat(regex.condition()).contains("@.PRODUCT_TYPE");
-        SearchFilter ids = SearchFilter.compile(search, "TRD MX-2*");
-        assertThat(ids.condition()).contains("starts_with(@.id, 'mx-2')");
+        assertThat(regex.condition()).contains("@.productType");
+        SearchFilter ids = SearchFilter.compile(search, "TRD IRS-4*");
+        assertThat(ids.condition()).contains("starts_with(@.id, 'irs-4')");
         assertThat(ids.pushed()).isTrue();
-        // the table answers further pages through the protocol with the same filter
-        JsonNode live = read("/api/v1/rdp/searches", "TRD where currency = eur limit 5");
+        // the table answers further pages through the protocol with the same filter (13 USD trades: a second page of 5 exists)
+        JsonNode live = read("/api/v1/rdp/searches", "TRD where currency = usd limit 5");
         var r = mvc.perform(post("/api/v1/rdp/tables/" + live.path("table").asText() + "/query").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"filter\":" + live.path("query").path("filter") + ",\"sort\":[{\"col\":\"id\"}],\"offset\":5,\"limit\":5}")
                 .header("Authorization", as())).andReturn().getResponse();
@@ -143,7 +147,7 @@ class FormResultsParityTest {
     @Test
     void aPastBusinessDateIsAStaticSnapshotOfThatDay() throws Exception {
         JsonNode dates = json.readTree(mvc.perform(get("/api/v1/business-date").header("Authorization", as())).andReturn().getResponse().getContentAsString());
-        String q = "TRD where CURRENCY = 'EUR'";
+        String q = "TRD where currency = 'USD'";
         JsonNode live = read("/api/v1/rdp/searches", q);
         assertThat(live.path("live").asBoolean()).isTrue();
         String day = java.time.LocalDate.parse(dates.path("current").asText()).minusDays(3).toString();   // a past day: static

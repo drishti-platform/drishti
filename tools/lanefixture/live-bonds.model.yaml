@@ -1,0 +1,37 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+# The BI browser tests' live fixture (drishti-console/tests/bi_live_stack.py copies it into its scratch server): read-only test content over the
+# stock market-data pack's live samples (the demo source ticks them), never shipped.
+
+rachana: 3
+model: live-bonds
+version: 1.0.0
+title: Live bonds
+description: "The bonds as they tick: counts, prices, spreads and the bonds below par by rating and benchmark curve, kept up to date by the live feed. Issuer names are masked for readers without the raw power."
+tags: [live, streaming]
+tables:
+  bond: { table: bi.live_bonds_bond, role: fact }
+measures:
+  Bonds:       { expr: count(bond), description: Number of bonds followed. }
+  Avg price:   { expr: avg(bond.PRICE), format: price2, description: Average clean price. }
+  Spread:      { expr: sum(bond.Z_SPREAD), format: amount0, description: Total Z-spread in basis points. }
+  Below par:   { expr: "calc(count(bond), where = bond.PRICE < 100)", description: The bonds priced under 100. }
+  Lowest:      { expr: min(bond.PRICE), format: price2 }
+  Highest:     { expr: max(bond.PRICE), format: price2 }
+hierarchies:
+  Rating and curve: [bond.RATING, bond.CURVE]
+history: { every: "10s", keep: 360, measures: [Avg price, Below par, Bonds] }
+rollups: [{ name: byRatingCurve, table: bond, by: [RATING, CURVE], measures: [Bonds, Spread, Avg price, Lowest, Highest] }]

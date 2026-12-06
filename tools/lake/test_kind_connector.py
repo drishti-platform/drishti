@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""A kind loads into the table of the connector that serves it (netting-set: credit/netting-set), not the pack's first Delta connector."""
+"""A kind loads into the table of the connector that serves it (jurisdiction: civic/jurisdiction), not the pack's first Delta connector (macro-store)."""
 import pathlib
 import sys
 
@@ -22,22 +22,22 @@ import build  # noqa: E402
 
 from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer)
 
-PACK = pack_dir("counterparty-risk")
+PACK = pack_dir("world-economy")
 
 
 def test_each_kind_goes_to_its_own_connectors_domain():
-    assert build.pack_defaults(PACK, "agreement")["lake_domain"] == "legal"
-    for kind in ("netting-set", "credit-limit"):
-        assert build.pack_defaults(PACK, kind)["lake_domain"] == "credit", kind
+    assert build.pack_defaults(PACK, "economy")["lake_domain"] == "macro"
+    for kind in ("jurisdiction", "party"):
+        assert build.pack_defaults(PACK, kind)["lake_domain"] == "civic", kind
 
 
 def test_the_demo_lake_file_has_the_entries_those_tables_need():
     text = (ROOT / "config" / "lakes" / "demo.yaml").read_text(encoding="utf-8")
-    assert "credit.netting-set:" in text and "credit.credit-limit:" in text
+    assert "civic.jurisdiction:" in text and "civic.party:" in text
 
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -35,7 +35,7 @@ import java.util.stream.Stream;
 
 /**
  * Where every module resource is (KERNEL_AND_MODULES.md section 18.3, "Module resources"): the definition and settings files of the kinds
- * {@code module-layout.yaml} declares ({@code resources:}: lenses, homes, feeds, tables, bi, reports, lakes, engines), resolved with the
+ * {@code module-layout.yaml} declares ({@code resources:}: lenses, homes, feeds, tables, bi, reports, lakes, engines, acceptance), resolved with the
  * packs' waterfall. Three layers:
  * <ol>
  *   <li><b>the site</b>: the kind's site folder ({@code config/lenses}, its setting, e.g. {@code drishti.lenses-dir});</li>
@@ -84,7 +84,7 @@ public final class ModuleResources {
      */
     public record Kind(String name, String module, Folder site, Folder kernel, List<String> files, Rule rule) {
 
-        /** Whether a path under a layer's folder ({@code banking/risk.yaml}) is one of this kind's files. */
+        /** Whether a path under a layer's folder ({@code sample/main.yaml}) is one of this kind's files. */
         public boolean matches(String rel) {
             Path p = Path.of(rel);
             return matchers().stream().anyMatch(m -> m.matches(p));
@@ -120,11 +120,11 @@ public final class ModuleResources {
      * @param layer  the layer it came from
      * @param module its module (null for the site and the kernel)
      * @param path   the file (absolute)
-     * @param rel    its path under the layer's folder ({@code banking/risk.yaml})
+     * @param rel    its path under the layer's folder ({@code sample/main.yaml})
      */
     public record Located(String kind, String name, Layer layer, String module, Path path, String rel) {
 
-        /** In words for Admin: {@code site}, {@code module:banking}, {@code kernel}. */
+        /** In words for Admin: {@code site}, {@code module:sample}, {@code kernel}. */
         public String origin() {
             return layer == Layer.MODULE ? "module:" + module : layer.name().toLowerCase(Locale.ROOT);
         }

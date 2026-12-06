@@ -247,7 +247,9 @@ class ConsoleAnswersServerTest {
         JsonNode all = ok(get("/api/v1/admin/distributions").header("Authorization", admin));
         List<String> ids = new ArrayList<>();
         all.path("distributions").forEach(r -> ids.add(r.path("id").asText()));
-        assertThat(ids).contains("drishti.all", "drishti.finance", "drishti.risk");
+        // drishti.risk left the framework with the banking module (it ships in the banking application); the kernel's own
+        // distributions are listed instead
+        assertThat(ids).contains("drishti.all", "drishti.finance", "drishti.kernel", "drishti.public-sector");
     }
 
     @Test

@@ -53,8 +53,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * <p>Roles: writer (bi, bi-author), signoff (bi, bi-author, approve), reader (bi), steward (bi, bi-steward), plain (no BI power).
  * Users: ann writer, bob approver, cat reader, sue steward, nobi plain.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance,logistics",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/bi-api-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/bi-api-overlay/added.yaml",

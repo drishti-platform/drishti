@@ -27,7 +27,7 @@ from pathlib import Path
 STATIC = Path(__file__).resolve().parent.parent / "web" / "static"
 VENDOR = STATIC / "vendor" / "drishti-elements"
 
-#: the ten libraries Drishti Elements holds (drishti-insight and drishti-risk are Drishti's own)
+#: the ten libraries Drishti Elements holds (drishti-insight and the domain libraries are Drishti's own)
 LIBRARIES = ("drishti-core", "drishti-inputs", "drishti-grid", "drishti-chart", "drishti-data", "drishti-tree", "drishti-graph", "drishti-designer", "drishti-events", "drishti-views")
 #: drishti-core's sheets, in css/ of the release tree
 CORE_SHEETS = ("drishti_tokens.css", "drishti_resize.css", "drishti_chips.css", "drishti_states.css", "drishti_command-palette.css", "drishti_dock.css")

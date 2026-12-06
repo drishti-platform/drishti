@@ -46,8 +46,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * date (before, on and after each day), type-ahead, a day's documents, reverse lookups, the inventory and the latest day,
  * and a day's columns equal the values in Delta's documents. Skipped where Docker is not reachable.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @Testcontainers(disabledWithoutDocker = true)
 class CassandraDeltaEqualityTest {
 

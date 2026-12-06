@@ -75,7 +75,7 @@ and the drain, counts the stats (`StatsRecorder`), and raises one `LifecycleEven
 |---|---|
 | `INITIALISED` | `pack.yaml`, its about, formats and semantics files read and checked together with the running packs (what a load checks). Nothing registered. |
 | `RUNNING` | Its kinds, mnemonics, Sutras, routes, roles, connector templates and settings registered through the pack reloader, the same path a pack folder change takes. |
-| `SUSPENDED` | Its kinds and mnemonics answer `503 DRS-1037` ("pack market-risk is suspended (by ops at ...)"). The connectors that only it uses stop pulling, so its live tables pause. Everything registered and every cache is kept. |
+| `SUSPENDED` | Its kinds and mnemonics answer `503 DRS-1037` ("pack world-economy is suspended (by ops at ...)"). The connectors that only it uses stop pulling, so its live tables pause. Everything registered and every cache is kept. |
 | `SHUTDOWN` | Unregistered: no kind, mnemonic, Sutra, route or template of it remains. The connectors only it used stop. An open view of its kinds says the pack was removed. |
 
 - **The gate.** Every request for a kind passes `Entitlements.requireActive(kind)`: views, records, mnemonics, forms, calc, alerts, exports.
@@ -88,7 +88,7 @@ and the drain, counts the stats (`StatsRecorder`), and raises one `LifecycleEven
 - **Shutdown of a pack the site lists.** A pack named in `drishti.packs.enabled` is left out of every reload on this node until it is
   started again. The site's list wins at the next server start.
 - **Resume serves the same answers.** Nothing is reloaded and the connectors' instances are the same objects. The packaged test proves this
-  with VaR: VaR 167,372,692 and ES 210,131,972, the whole scenario P&L vector compared bit for bit before the suspend and after the resume.
+  by comparing a pack's answers bit for bit before the suspend and after the resume.
 
 ## 4. Connectors
 
@@ -263,7 +263,7 @@ connector restarted by its file. Those changes have their own audit entries alre
 **Events.** Every `LifecycleEvent` is published as a kernel application event.
 
 **Cluster.** The state is per node. Each node's capability digest carries the service `lifecycle`, listing only the parts that are not
-running (`pack:market-risk:suspended,connector:trades-kafka:suspended`), and a transition announces the digest at once. Peers see it within
+running (`pack:world-economy:suspended`), and a transition announces the digest at once. Peers see it within
 a gossip round, in `GET /api/v1/admin/lifecycle` under `peers`. A request forwarded to the owner node of a suspended pack gets that node's
 own `503 DRS-1037`, which names the pack. The forwarding node passes it on.
 
@@ -272,5 +272,5 @@ own `503 DRS-1037`, which names the pack. The forwarding node passes it on.
 - Suspend and shutdown are in memory, per node. A restart starts what the site's configuration names.
 - A live table pauses because its connectors stop pulling. It is not paused separately.
 - Only the Kafka plugin implements `suspend`/`resume`. Other live plugins are gated by the stand-in, but they keep pulling.
-- A module's API routes, such as `/api/v1/risk/var/*`, belong to the module, not to a pack. A pack's suspend does not close them; a module
+- A module's API routes belong to the module, not to a pack. A pack's suspend does not close them; a module
   suspend or shutdown does.

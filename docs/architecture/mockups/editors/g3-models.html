@@ -37,18 +37,18 @@
 
 <div class="v" id="B"><div class="hdr"><div><div class="crumb">Build › Semantic models</div><h1>risk-by-desk</h1></div><span class="pill draft">Draft v4</span><span class="sp"></span><span class="btn p">Propose for review</span></div>
 <div class="grp">
-<div class="card"><h3>1 · What is it about?</h3>Trades with their VaR limits, by desk and book. <span class="mu">Tables: trades-with-limits, desk</span></div>
+<div class="card"><h3>1 · What is it about?</h3>Trades with their risk measure limits, by desk and book. <span class="mu">Tables: trades-with-limits, desk</span></div>
 <div class="card"><h3>2 · What do people look at it by?</h3><span class="chip">DESK</span><span class="chip">BOOK</span><span class="chip">CCY</span><span class="chip">AS_OF</span> · hierarchy <span class="chip">Bank › Division › Desk › Book</span></div>
-<div class="card"><h3>3 · What numbers does it give?</h3>MTM (sum) · Notional (sum) · VaR 99 (computed per total) · Limit used % (ratio)</div>
+<div class="card"><h3>3 · What numbers does it give?</h3>MTM (sum) · Notional (sum) · risk measure 99 (computed per total) · Limit used % (ratio)</div>
 <div class="card"><h3>4 · Who may see what?</h3>Traders: own desk's rows only (<code>DESK = me.desk</code>) · COUNTERPARTY masked unless raw power · Risk managers: everything</div></div>
 <div class="note"><b>B, business questions.</b> The model described as four plain questions, each opening its editor. Best for a business owner reviewing or creating; less direct for fast editing.</div></div>
 
 <div class="v" id="C"><div class="hdr"><div><div class="crumb">Build › Semantic models</div><h1>risk-by-desk · measures</h1></div><span class="pill draft">Draft v4</span><span class="sp"></span><span class="btn p">Propose for review</span></div>
 <div class="grid2" style="grid-template-columns:1fr 1fr">
-<div class="mc"><h4>Limit used %</h4><div class="f">VaR99 / sum(LIMIT)</div><p class="mu">VaR at 99% of the scope divided by the sum of its desks' limits. Not additive: each total is computed from its members.</p><div>Test: DESK RATES → 7,463,368 / 90,000,000 = <b>8.3%</b> <span class="ok">✓</span></div><div class="mu" style="margin-top:4px">Used by: 2 reports · 1 board · approved v3 by J. Patel</div></div>
+<div class="mc"><h4>Limit used %</h4><div class="f">VaR99 / sum(LIMIT)</div><p class="mu">Risk measure at 99% of the scope divided by the sum of its desks' limits. Not additive: each total is computed from its members.</p><div>Test: DESK RATES → 7,463,368 / 90,000,000 = <b>8.3%</b> <span class="ok">✓</span></div><div class="mu" style="margin-top:4px">Used by: 2 reports · 1 board · approved v3 by J. Patel</div></div>
 <div class="card mx"><h3>Access at a glance</h3><table><tr><th></th><th>Rows</th><th>COUNTERPARTY</th><th>MTM</th><th>Edit</th></tr><tr><td>trader</td><td class="m">own desk</td><td class="n">masked</td><td class="y">✓</td><td class="n">—</td></tr><tr><td>risk-manager</td><td class="y">all</td><td class="y">✓</td><td class="y">✓</td><td class="n">—</td></tr><tr><td>bi-author</td><td class="y">all</td><td class="n">masked</td><td class="y">✓</td><td class="y">propose</td></tr></table></div></div>
 <div class="note"><b>C, measure cards.</b> Each measure as a card with its formula, a plain explanation, a <b>test value worked out</b>, and its usage; plus an access matrix (roles × rows/columns/edit). The most explainable; slower to scan many measures.</div></div>
 
-<div style="padding:0 16px 20px" class="mu"><b style="color:var(--ink)">In every option:</b> formulas in Rachana with the function catalogue; "adds up?" decided by the engine (VaR and ratios computed per total); row rules and masks enforced on the server for every reader (BI, Pivot, Flight, API); Propose for review; impact before change.</div>
+<div style="padding:0 16px 20px" class="mu"><b style="color:var(--ink)">In every option:</b> formulas in Rachana with the function catalogue; "adds up?" decided by the engine (risk measure and ratios computed per total); row rules and masks enforced on the server for every reader (BI, Pivot, Flight, API); Propose for review; impact before change.</div>
 <script>document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v))});</script>
 </body></html>

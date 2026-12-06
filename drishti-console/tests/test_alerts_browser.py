@@ -12,12 +12,12 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Alerts on numbers in Chromium, over the real server and console (tests/alerts_stack.py: the sample report "Trades overview", a masked column, a local fake SMTP; no mail
+"""Alerts on numbers in Chromium, over the real server and console (tests/alerts_stack.py: the fixture report "Test trades overview", a masked column, a local fake SMTP; no mail
 leaves the machine). Run with the ports of this stack set by the environment, never with pytest -n:
 
     DRISHTI_BI_REPORT_SERVER_PORT=18951 DRISHTI_BI_REPORT_CONSOLE_PORT=17951 pytest tests/test_alerts_browser.py
 
-rita (who sees every desk and MTM) presses *Alert me* on the MTM card of "Trades overview", asks for an alert when the total falls below -300,000 after a data load, and
+rita (who sees every desk and MTM) presses *Alert me* on the MTM card of "Test trades overview", asks for an alert when the total falls below -300,000 after a data load, and
 checks the number it reads today (-225,000: inside the limit). The ETL adds losing trades and announces the load; a second later the alert fires and the row is in her inbox
 (Alerts tab) with the number she is allowed to see; the Alerts page and the history say what was sent. ann, whose MTM is masked, makes the same alert: it never judges the
 number and never shows it. On a phone (390 px) the Alerts page, the form, the history and the inbox do not scroll sideways and their targets are 44 px.
@@ -157,7 +157,7 @@ def test_the_prefilled_name_is_inside_the_allowed_characters_and_the_form_shows_
     page.locator('[data-visual="mtm"] [data-act="alert-me"]').click()
     page.wait_for_url("**/alerts/new**")
     name = page.input_value('input[name="name"]')
-    assert ":" not in name and name[0].isalnum(), name                                                       # "Trades overview: MTM" became "Trades overview - MTM"
+    assert ":" not in name and name[0].isalnum(), name                                                       # "Test trades overview: MTM" became "Test trades overview - MTM"
     expect(page.locator("[data-name-rule]")).to_contain_text("Letters, digits")
     expect(page.locator("[data-visual-titles]")).to_contain_text("Report: ", timeout=15000)                  # titles beside the ids
     assert page.evaluate("document.querySelector('input[name=name]').checkValidity()") is True

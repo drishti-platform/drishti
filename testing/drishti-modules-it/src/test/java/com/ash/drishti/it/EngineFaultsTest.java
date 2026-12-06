@@ -139,7 +139,7 @@ class EngineFaultsTest {
     static void start() throws Exception {
         Path lake = PackagedServer.sharedLake();
         Path work = FOLDER.resolve("hang");
-        RiskSideBySideTest.deleteTree(work);
+        PackagedServer.deleteTree(work);
         home(work, 5);
         readyMinutesBefore = System.getProperty("sbs.ready.minutes");
         System.setProperty("sbs.ready.minutes", "3");                   // a start that never gets ready says so in 3 minutes, not 10
@@ -306,7 +306,7 @@ class EngineFaultsTest {
     private static synchronized PackagedServer stuck() throws Exception {
         if (stuck == null) {
             Path work = FOLDER.resolve("stuck");
-            RiskSideBySideTest.deleteTree(work);
+            PackagedServer.deleteTree(work);
             home(work, 30, "request-seconds: 1", "stuck-requests: 2");
             stuck = PackagedServer.start(work, PackagedServer.sharedLake(), "2026-09-30", Map.of(), null, false);
         }
@@ -322,7 +322,7 @@ class EngineFaultsTest {
     private static synchronized PackagedServer small() throws Exception {
         if (small == null) {
             Path work = FOLDER.resolve("small-heap");
-            RiskSideBySideTest.deleteTree(work);
+            PackagedServer.deleteTree(work);
             home(work, 30, false);
             String before = System.getProperty("sbs.xmx");
             System.setProperty("sbs.xmx", "256m");

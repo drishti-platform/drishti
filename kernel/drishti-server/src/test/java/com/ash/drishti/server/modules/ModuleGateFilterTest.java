@@ -30,8 +30,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /** A function waiting for data answers 409 DRS-1035 with what it needs; a function switched off still answers 404 DRS-1026. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class ModuleGateFilterTest {
 
     @Test

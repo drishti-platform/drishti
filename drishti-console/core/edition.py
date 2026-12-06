@@ -16,7 +16,7 @@
 
 What exists is the *distribution's*, compiled by the server and sent in its installation answer (THIN_CONSOLE_DESIGN.md 3.2): its filter
 is the instance's :class:`Edition`, and its feature presets are a layer under the site's own configuration (:meth:`core.config.Settings.layer`),
-so the site still wins key by key. A *lens* ("Open Drishti Risk", its arrangement in the same answer) is a workspace one person works in, kept in
+so the site still wins key by key. A *lens* ("Open Drishti World", its arrangement in the same answer) is a workspace one person works in, kept in
 their settings (``lens``): it arranges (the starting Home, menu emphasis, default screens) and never hides anything; every "is this
 shown?" question inside a lens is the distribution's answer.
 
@@ -56,7 +56,7 @@ FEATURE_PATHS = {"bi": ("/bi", "/admin/bi"), "forms": ("/forms", "/form/"), "dat
 
 
 # The landings' page (LENSES.md › The design): each edition names its own (home.template, home.titles); a file that names none keeps
-# Drishti Risk's, as before 2.9.7. Only templates under home/ named *_landing.html are taken.
+# the first edition's, as before 2.9.7. Only templates under home/ named *_landing.html are taken.
 _LANDING_TEMPLATE = re.compile(r"(?:home/|[a-z0-9-]+:)[a-z0-9_]+_landing\.html")
 DEFAULT_LANDING_TEMPLATE = "landing.html"       # the product's Home: the Risk and Trading landings are retired (role Homes, 2026-12-01)
 DEFAULT_LANDING_TITLES = {"desk": "Risk desk", "command": "Command first", "map": "Risk map"}
@@ -210,7 +210,7 @@ class Edition:
         command (EXP is both: the word decides)."""
         if _engines.typed_engine(text) is not None:               # PLAY FRTB with FRTB-SA running nowhere
             return False
-        if _modules.typed_refusal(text) is not None:              # PLAY VAR with banking off; VRES switched off or not granted
+        if _modules.typed_refusal(text) is not None:              # a module's command with its module off; VRES switched off or not granted
             return False
         head = str(text or "").split()[0].upper() if str(text or "").split() else ""
         return self.word_on(head) if head in words() else self.command_shown(head)
@@ -303,12 +303,12 @@ class Edition:
     def landing_template(self) -> str:
         """The page that draws the edition's landings (``home.template``: the console's ``home/<name>_landing.html``, or a hosted module's
         ``<module>:<name>_landing.html``, e.g. ``external-data:world_landing.html``; it names its own script and style). Anything else, or a file
-        that names none (written before 2.9.7), keeps the Drishti Risk page."""
+        that names none (written before 2.9.7), keeps the first edition's page."""
         t = str(self._get("home.template") or "") if self.active else ""
         return t if _LANDING_TEMPLATE.fullmatch(t) else DEFAULT_LANDING_TEMPLATE
 
     def landing_titles(self) -> dict[str, str]:
-        """Each offered landing's title on Home's switch (``home.titles``); a landing the file does not title: the Drishti Risk titles
+        """Each offered landing's title on Home's switch (``home.titles``); a landing the file does not title: the first edition's titles
         of before, else its id."""
         named = self._get("home.titles") if self.active else None
         named = {str(k): str(v) for k, v in named.items()} if isinstance(named, dict) else {}
@@ -357,7 +357,7 @@ Edition.NONE = Edition()
 
 
 def by_module(packs) -> list[str]:
-    """A pack list by module (``{core: [core], banking: [trading, ...]}``, in order) or plain, flattened; each pack once."""
+    """A pack list by module (``{core: [core], sample: [alpha, ...]}``, in order) or plain, flattened; each pack once."""
     groups = packs.values() if isinstance(packs, dict) else [packs or []]
     out: list[str] = []
     for g in groups:

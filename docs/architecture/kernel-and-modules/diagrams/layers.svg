@@ -9,7 +9,7 @@
 <rect x="24" y="102" width="348" height="92" rx="8" fill="#fbefd9" stroke="#e8a33a" stroke-width="1.5"/>
 <text x="36" y="124" font-size="15" font-weight="700" fill="#e8a33a" text-anchor="start">drishti.finance</text>
 <text x="36" y="144" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">brand · theme · lenses · Home · Help</text>
-<text x="36" y="163" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">modules: banking, capitalmarkets, economy</text>
+<text x="36" y="163" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">modules: domain, capitalmarkets, economy</text>
 <rect x="388" y="102" width="348" height="92" rx="8" fill="#dcf3f0" stroke="#2bb3a3" stroke-width="1.5"/>
 <text x="400" y="124" font-size="15" font-weight="700" fill="#2bb3a3" text-anchor="start">drishti.sample</text>
 <text x="400" y="144" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">brand · theme · lenses · Home · Help</text>
@@ -18,9 +18,9 @@
 <path d="M562,194 L562,222" fill="none" stroke="#2bb3a3" stroke-width="1.8" marker-end="url(#a2bb3a3)"/>
 <text x="24" y="240" font-size="12" font-weight="700" fill="#5c6a80" text-anchor="start">MODULES · signed .dmod packages, loaded from drishti.modules.path</text>
 <rect x="24" y="250" width="168" height="86" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="36" y="272" font-size="13" font-weight="700" fill="#1f5fbf" text-anchor="start">banking</text>
+<text x="36" y="272" font-size="13" font-weight="700" fill="#1f5fbf" text-anchor="start">domain</text>
 <text x="36" y="290" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Java · Python · packs</text>
-<text x="36" y="307" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">VaR · exposure · SIMM</text>
+<text x="36" y="307" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Its measures and models</text>
 <rect x="204" y="250" width="168" height="86" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
 <text x="216" y="272" font-size="13" font-weight="700" fill="#1f5fbf" text-anchor="start">capitalmarkets</text>
 <text x="216" y="290" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Java · Python · packs</text>

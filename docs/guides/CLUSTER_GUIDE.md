@@ -16,8 +16,8 @@
 # Clusters and scale
 
 For operators who run Drishti on more than one server, or on one large one. It covers Drishti\*net (several servers acting as one),
-a cluster of three from the first seed to production, Admin → Cluster, the roles of a larger estate and how many of each, VaR sharding from
-the operator's side, high availability, load balancing, zero-downtime upgrades and loads, security zones, operations and disaster
+a cluster of three from the first seed to production, Admin → Cluster, the roles of a larger estate and how many of each, sharding,
+high availability, load balancing, zero-downtime upgrades and loads, security zones, operations and disaster
 recovery, Drishti on AWS (ECS, EFS, S3), the Delta lake in S3 at scale, the scale strategy for one server, sizing memory, CPU and disk,
 and tuning. Installing and running one server is the [operations guide](OPERATIONS_GUIDE.md); every setting named here is in
 [CONFIGURATION.md](../admin/CONFIGURATION.md); every measured figure is in [BENCHMARK.md](../admin/BENCHMARK.md); how the cluster works
@@ -140,8 +140,8 @@ drishti:
 # config/net/node.yaml
 enabled: true
 advertise-url: https://10.20.1.33:18480
-tags: [region:emea, tier:risk]
-peer-only-packs: [market-risk]
+tags: [region:emea, tier:data]
+peer-only-packs: [us-equities]
 gossip-port: 7946
 secret: ${DRISHTI_NET_SECRET}
 ```
@@ -200,13 +200,13 @@ hash changes (and once a minute for the load). A pack switched on at one node is
 | `load` | requests a second and average latency over the last minute, for choosing between peers |
 | `calendar` | the business calendar (`DRISHTI_CALENDAR`): an as-of date must mean the same day on both nodes |
 | `tags`, `redact`, `access` | the node's tags, masked fields and nodes per role, so Admin → Cluster can show where nodes differ |
-| `services` | the compute engines running here (a request for an engine's API reaching a node that does not run it goes to the least loaded node that does; none: `404 DRS-1020`) and the VaR shard state |
+| `services` | the compute engines running here (a request for an engine's API reaching a node that does not run it goes to the least loaded node that does; none: `404 DRS-1020`) and the shard state |
 
 **Replicas and shards.** A source names where its data lives, the same on every server that reads the same data: a Delta table by the id
 in its log (else its location; a local path counts only on its own machine); a `file` connector by its folder and a fingerprint of the
 kind's files. Two nodes whose sources name the same table are **replicas** for that kind: a search asks one, and a read of one entity goes
-to the same replica each time (a stable hash of its id), so its caches stay warm. Different tables of the same kind (ENDUR's trades on one
-node, CALYPSO's on another) are **shards**: a search asks every one. A source that cannot say where its data lives is a shard of its node,
+to the same replica each time (a stable hash of its id), so its caches stay warm. Different tables of the same kind (one source's table on one
+node, another source's on another) are **shards**: a search asks every one. A source that cannot say where its data lives is a shard of its node,
 which is always safe; a source that holds nothing of a kind never makes its node a holder of it. A shared lake needs no forwarding between
 nodes that both read it; separate lakes are joined by forwarding and scatter-gather.
 
@@ -252,9 +252,9 @@ or with no nodes, reaches every node; a person reaches a node when any of their 
 ```yaml
 # config/net/access.yaml
 roles:
-  trader:
+  economist:
     nodes: [region:emea]        # the EMEA nodes only
-  risk:
+  analyst:
     nodes: []                   # every node
 ```
 
@@ -307,7 +307,7 @@ node (`r-<node id>-…`) and its result and actions are answered from any node; 
 node's unfinished runs adopted, give the cluster one identity database (PostgreSQL); the lease is `config/runs/runs.yaml` `lease.renew`
 (10 s) and `lease.ttl` (45 s). With a database per node, re-run them on another node.
 
-**Grouped pages are gathered** (a counterparty's trades, a book's P&L, a netting set over several systems) from every node that holds the
+**Grouped pages are gathered** (a page that lists the members of a group, over several sources) from every node that holds the
 kind they group, as a search is. When every node lists all its members of the group (up to the connector's `max-members`, 1,000), the page
 equals what one node holding every member builds; in a larger group each node's totals are combined and a member two nodes hold is counted
 on each, so keep overlapping systems on one node or in a shared lake. A missing node makes the page partial, with a **Partial** banner
@@ -333,7 +333,7 @@ missing.
 
 **HTTP/2 between nodes.** The server's port speaks HTTP/2 as well as HTTP/1.1 (`server.http2.enabled: true`, `DRISHTI_HTTP2`); with
 routing.yaml's `peer-protocol: http2` (the default) a node keeps one multiplexed connection per peer (measured: one connection instead of
-hundreds, and a p99 a third of HTTP/1.1's: [BENCHMARK.md](../admin/BENCHMARK.md#21-measuring-one-installation)); `http1` switches back,
+hundreds, and a p99 a third of HTTP/1.1's: [BENCHMARK.md](../admin/BENCHMARK.md#8-measuring-one-installation)); `http1` switches back,
 live. A peer without HTTP/2 is answered in HTTP/1.1.
 
 ### 1.8 The console and several servers
@@ -411,7 +411,7 @@ modules:
   member or its labels, a module, the placement) is refused with `DRS-1031`: plan again. The apply writes the file (the old one kept as
   `.bak`), takes effect at once without a restart and is sent to every member; a member that was away adopts it from the version in the
   digest. Audited as `placement-planned`, `placement-applied`, `placement-rejected`, `placement-withdrawn`, `placement-adopted`.
-- **Today's built-in modules** (banking and the others still inside the server) count as placed on every node, unguarded, until each
+- **Built-in modules** (those still inside the server) count as placed on every node, unguarded, until each
   becomes a module: their behaviour is unchanged, and a placement that names one is refused.
 
 ### 1.10 Installing a module on a cluster
@@ -421,7 +421,7 @@ Nothing deploys, upgrades or removes a module while a server runs, and nothing p
 
 - **Every node needs the same files.** The nodes of a cluster each boot the packages of their own modules folder. When the nodes share
   one checkout (the ready-made local cluster), they share the folder; on separate machines copy the same `.dmod` to each. Two packages of
-  one module in a folder are refused (`banking: two packages in <folder> (1.0.0, 1.1.0); remove one and restart`).
+  one module in a folder are refused (`market-data: two packages in <folder> (1.0.0, 1.1.0); remove one and restart`).
 - **Placement stays the cluster's.** Place the module's parts first (section 1.9): a placed node runs them, a node where no part is
   placed forwards the module's requests to a placed node that is up. A module placed on no node runs nowhere (`503 DRS-1032`).
 - **A restart is node by node.** Install or replace the file on one node, restart it, check Health, go on to the next; the other nodes
@@ -459,8 +459,8 @@ python tools/drishti.py stop cluster        # stop everything the cluster file s
 
 It starts each node and the console through `tools/drishti.py start` (2.0), so their pid files and logs are in `data/run/` and `data/logs/`.
 
-`drishti-main` (18480) serves the demo profile's packs (the packs of every module that is on and the demo's extras), the demo lakes and live news; `drishti-b` (18791) synthetic ENDUR and CALYPSO
-trades; `drishti-c` (18792) synthetic MUREX trades with `counterparty-risk` and `market-risk`; the console (17480) is given `drishti-main`
+`drishti-main` (18480) serves the demo profile's packs (the packs of every module that is on and the demo's extras), the demo lakes and live news; `drishti-b` (18791) and `drishti-c` (18792) are members
+that each read a synthetic lake of their own (`lakes:` in the file); the console (17480) is given `drishti-main`
 alone, learns the others and fails over to them. Every node and the console start with the cluster file's profile (`profile: demo`, the
 file the IDE's **Drishti: run server (demo)** and `start server --demo` read), then `stack.ini` (live news) and, for the members,
 `member.ini` (no data inbox); the business day is the newest date of the demo lake.
@@ -484,7 +484,7 @@ one machine (ports 18783, 18784, 18785) at its address, `192.168.1.20`; on three
 # config/net/node.yaml on node b
 enabled: true
 advertise-url: http://192.168.1.20:18784  # left out: this machine's address
-tags: [region:emea, tier:risk]
+tags: [region:emea, tier:data]
 secret: ${DRISHTI_NET_SECRET}
 ```
 
@@ -495,9 +495,9 @@ $ drishti.py net set node.enabled true
 drishti: node.yaml was not written: enabled: true needs the cluster key: secret: ${DRISHTI_NET_SECRET} with the variable set (at least 32 bytes)
 (exit 1)
 $ drishti.py net set node.secret '${DRISHTI_NET_SECRET}'
-wrote ~/drishti/config/net/node.yaml
+wrote <your folder>/config/net/node.yaml
 $ drishti.py net set node.advertise-url http://192.168.1.20:18784
-$ drishti.py net set node.tags region:emea,tier:risk
+$ drishti.py net set node.tags region:emea,tier:data
 $ drishti.py net set node.enabled true
 ```
 
@@ -507,10 +507,10 @@ In the UI: **Admin → Cluster → Files**, open `node.yaml`, type the settings,
 
 ```text
 $ drishti.py net add-peer drishti-a 192.168.1.20:18783 --tags region:emea
-wrote ~/drishti/config/net/peers/drishti-a.yaml
+wrote <your folder>/config/net/peers/drishti-a.yaml
 $ drishti.py net list
-config/net at ~/drishti/config/net: Drishti*net is ON
-  node (generated)  at http://192.168.1.20:18784  tags region:emea,tier:risk  key set
+config/net at <your folder>/config/net: Drishti*net is ON
+  node (generated)  at http://192.168.1.20:18784  tags region:emea,tier:data  key set
   seed drishti-a  http://192.168.1.20:18783
   node.yaml             in force
   gossip.yaml           absent (defaults)
@@ -545,34 +545,28 @@ Stop `a`: the console moves to another server and the open page carries on witho
 
 ### 2.3 Three machines in production
 
-The smallest highly available Drishti is **three identical machines**, each running one server (shard owner and coordinator at once) and
-one console, with the lake, the database and the load balancer shared and highly available outside them.
+The smallest highly available Drishti is **three identical machines**, each running one server and one console, with the lake, the
+database and the load balancer shared and highly available outside them.
 
-**Why three.** With `replicas: 2` every shard is on two members; when one machine fails the other holder answers at once and the survivors
-rebuild the second copy from the lake. Each of three holds about two thirds of the shards on average (smaller shards even it out). One
-machine drained for an upgrade still leaves two copies of everything, so a second, unplanned failure during the upgrade costs no answer. Two
-machines work for pilots and UAT but leave no spare: a failure leaves one copy and no machine to rebuild a second. More than three is
+**Why three.** When one machine fails the other two answer at once. One machine drained for an upgrade still leaves two, so a second,
+unplanned failure during the upgrade costs no answer. Two machines work for pilots and UAT but leave no spare. More than three is
 section 4's estate.
-
-![Three machines in production: users over HTTPS 443 to a load balancer (a pair + VIP, or an ALB; health /readyz; no stickiness), three machines in zones a, b and c each running a console with 4 workers and a server that is owner and coordinator (about 2/3 of the shards, every node's aggregate, hot files on NVMe/EBS), joined by Drishti*net gossip and signed member calls, over a shared lake (S3, S3-compatible or NAS/SAN) and PostgreSQL primary + standby (Patroni) or RDS Multi-AZ](img/cluster/three-machines.svg)
 
 | Piece | On premises | On AWS | Why it must be shared |
 |---|---|---|---|
-| **The lake** | an S3-compatible object store with conditional writes (`s3.endpoint` and a private CA: [the Delta connector](../../plugins/drishti-plugin-delta/README.md#security-tls-and-credentials)), or a NAS/SAN mounted at the same path on every machine | S3 (Delta or Iceberg), gateway endpoint | every member builds its shards and opens dates from the same data at the same version; a lost shard is rebuilt from it |
-| **The Drishti database** | PostgreSQL primary + streaming standby (Patroni or the bank's operator) | RDS PostgreSQL **Multi-AZ** | users, sessions, edits, run leases on every member; never SQLite in a cluster |
+| **The lake** | an S3-compatible object store with conditional writes (`s3.endpoint` and a private CA: [the Delta connector](../../plugins/drishti-plugin-delta/README.md#security-tls-and-credentials)), or a NAS/SAN mounted at the same path on every machine | S3 (Delta or Iceberg), gateway endpoint | every member opens dates from the same data at the same version; a lost cache is rebuilt from it |
+| **The Drishti database** | PostgreSQL primary + streaming standby (Patroni or your database operator) | RDS PostgreSQL **Multi-AZ** | users, sessions, edits, run leases on every member; never SQLite in a cluster |
 | **The load balancer** | a pair (HAProxy + keepalived VIP, or F5) | an ALB across three zones | routes on readiness (`GET /readyz` on the consoles) |
 | **Consoles** | one on each machine behind the balancer, the relay across hosts on | the same, or a Fargate console service | each lists all three servers and moves after two failures |
-| **Secrets** | the bank's vault | Secrets Manager | one `DRISHTI_TOKEN_SECRET`, `DRISHTI_NET_SECRET`, session and embed key on all three |
+| **Secrets** | your vault | Secrets Manager | one `DRISHTI_TOKEN_SECRET`, `DRISHTI_NET_SECRET`, session and embed key on all three |
 
-What is **not** shared: each machine's hot files and caches (local NVMe, or EBS), rebuilt from the lake when lost.
+What is **not** shared: each machine's caches (local NVMe, or EBS), rebuilt from the lake when lost.
 
-**Failover and maintenance with three.** Readiness routes, liveness restarts (section 7.1): a member is ready only when it has joined, its
-newest dates are open and the shards it owns are ready. An upgrade drains one machine first (section 8.1). When one machine fails, the other
-holder of each of its shards answers at once; after 35–40 s the survivors build the missing copies; its console drops out of the balancer
-and its users' pages reload on another. Every member keeps every node's aggregate, so hierarchy figures answer on any machine while shards
-move. A network split leaves each side reading the same lake at the same versions, so read answers are identical; a scope needing a shard
-held only across the split is refused (`DRS-5215`) until this side builds it, never answered in part; sign-in, edits and run leases go to the
-one PostgreSQL primary. Sizing one of the three machines is section 15.3; what to buy is section 4.7; on AWS, section 12.11.
+**Failover and maintenance with three.** Readiness routes, liveness restarts (section 7.1): a member is ready only when it has joined and
+its newest dates are open. An upgrade drains one machine first (section 8.1). When one machine fails, the others answer at once; its
+console drops out of the balancer and its users' pages reload on another. A network split leaves each side reading the same lake at the
+same versions, so read answers are identical; sign-in, edits and run leases go to the one PostgreSQL primary. Sizing one of the three
+machines is section 15; the estate is section 4.7; on AWS, section 12.11.
 
 ---
 
@@ -594,7 +588,7 @@ data for; clicking an arc selects its row and back. Actions:
 | **Add a seed** | `host:port` or an address, saved as `peers/<host>-<port>.yaml` and tried at once | `POST /api/v1/net/seeds` | `net-seed-added` |
 | **Remove** (a dead or left member) | takes it out of the table; an alive one is refused (the next round would bring it back) | `DELETE /api/v1/net/members/{id}` | `net-member-removed` |
 | **Drain** / **Undrain** | this node takes no forwarded work and tells its peers; its own users are served | `POST /api/v1/net/drain`, `/undrain` | `net-drain`, `net-undrain` |
-| **Drain for a stop** / **Undrain** | before stopping or upgrading this server: forwarded work **and** its VaR shards go to other members, readiness turns `OUT_OF_SERVICE`; the card says **Handing work over**, then **Safe to stop**; beside it this node's **Readiness** and what it waits for. Shown on a single server too | `POST /api/v1/admin/node/drain` `{"on": true\|false}`, `GET /api/v1/admin/node` | `node-drain`, `node-undrain` |
+| **Drain for a stop** / **Undrain** | before stopping or upgrading this server: forwarded work **and** any shards it owns go to other members, readiness turns `OUT_OF_SERVICE`; the card says **Handing work over**, then **Safe to stop**; beside it this node's **Readiness** and what it waits for. Shown on a single server too | `POST /api/v1/admin/node/drain` `{"on": true\|false}`, `GET /api/v1/admin/node` | `node-drain`, `node-undrain` |
 | **Leave** / **Rejoin** | gossips `left` and serves its peers nothing, without switching the cluster off; Rejoin comes back with a higher incarnation | `POST /api/v1/net/leave`, `/rejoin` | `net-leave`, `net-rejoin` |
 
 **Capability map.** For each kind: mnemonic and pack (with the newest version in the cluster), the nodes that render it (**newest** or
@@ -633,112 +627,83 @@ Every action and every save is in the audit log with the node it was made on. Th
 
 ### 4.1 The estate in one picture
 
-![The estate: users over HTTPS 443 with SSO to the edge load balancer pair, three consoles (N+1), the app tier of one Drishti*net (coordinators, VaR shard owners, the exposure server, BI and reporting servers, data-serving servers, Python compute pools) reaching the lake by Parquet reads, the Drishti database by JDBC, Kafka for the PV topic and the content store; loaders write one commit a date to the lake and send the data-load signal to one member, forwarded to all](img/cluster/estate.svg)
-
 All servers are members of one Drishti\*net and any of them answers any request: a request reaching the "wrong" server is forwarded or
-scattered to shard owners. Roles exist to size and isolate work (a whole-bank BI run must never slow a VaR answer), not for correctness.
+scattered to the members that hold the data. Roles exist to size and isolate work (a heavy BI run must never slow a page), not for correctness.
 
 ### 4.2 The roles at a glance
 
-| Role | Runs | Key settings | Count: pilot / 2.3M / 10M | Must not share a host with |
+| Role | Runs | Key settings | Count: pilot / production | Must not share a host with |
 |---|---|---|---|---|
-| **Edge** | load balancer pair, TLS, optional OIDC pre-auth | no stickiness; health `GET /readyz` on the console | 2 / 2 / 2 | app servers |
-| **Console** | `drishti-console`, 4 workers | `DRISHTI_CONSOLE_WORKERS=4`, `backend.urls`, `discover: true`, the same `DRISHTI_SESSION_SECRET`, token secret and relay key | 2 / 3 / 4–6 | shard owners, loaders |
-| **VaR coordinator** | full packs or the `risk` edition; sharding on, `coordinator-only: true` | `drishti.module.banking.var.threads` half the cores when BI also runs | 0 (all-in-one) / 2 / 3 | loaders |
-| **VaR shard owner** | `market-risk` (and what it needs); `peer-only-packs: [market-risk]` optional | the sharding block, `zone-tag: az`, `drishti.module.banking.var.threads: 0` (every core), BI off | 3 / 6 / 16 | BI, loaders, consoles |
-| **Exposure server** | `counterparty-risk` | `drishti.ccr.exposure.*` | 1 / 1 / 1 (exposure runs on one server) | VaR owners (page cache) |
-| **BI and reporting** | Rūpaka, BI runs, scheduled reports | `config/runs/runs.yaml` workers, `drishti.bi.query.*` | 0 / 2 / 3 | VaR owners |
-| **Data-serving** | entity pages, search, type-ahead, data map, World, Market | connector caches, `index.max-disk` | 0 / 2 / 3 | VaR owners |
-| **Loader** | `lake-load` jobs, `lake maintain` | `memory.budget-mb`, `parallel.writers`, spill on NVMe | 1 / 1 + standby / 2 + standby | any server, during the load window |
-| **Python compute** | `config/compute/compute.yaml` pools (`risk`, `exposure`) | `workers`, `memory` per worker | on servers / on the exposure server / hosts of their own | VaR owners |
-| **Database** | PostgreSQL (identity, sessions, edit log, run leases) | `DRISHTI_IDENTITY_DB_URL`; pools per `drishti.db.pool.size` | 1 (SQLite allowed) / 1 + standby / 1 + standby | app servers |
-| **Lake** | S3 (Delta or Iceberg) or a shared file system | `DRISHTI_DELTA_ROOT` | managed | — |
-| **Kafka** | the PV topic for intraday | `[broker.default] bootstrap-servers`, `DRISHTI_VAR_PV_STREAM` | optional / 3 brokers / 3 brokers | — |
+| **Edge** | load balancer pair, TLS, optional OIDC pre-auth | no stickiness; health `GET /readyz` on the console | 2 / 2 | app servers |
+| **Console** | `drishti-console`, 4 workers | `DRISHTI_CONSOLE_WORKERS=4`, `backend.urls`, `discover: true`, the same `DRISHTI_SESSION_SECRET`, token secret and relay key | 2 / 3 | loaders |
+| **All-in-one server** | the distribution's packs | `config/net/`, `peer-only-packs` where a node serves others only | 3 / none | loaders |
+| **BI and reporting** | Rūpaka, BI runs, scheduled reports | `config/runs/runs.yaml` workers, `drishti.bi.query.*` | 0 / 2 | data-serving |
+| **Data-serving** | entity pages, search, type-ahead, data map, World, Market | connector caches, `index.max-disk` | 0 / 2 | BI |
+| **Loader** | `lake-load` jobs, `lake maintain` | `memory.budget-mb`, `parallel.writers`, spill on NVMe | 1 / 1 + standby | any server, during the load window |
+| **Python compute** | `config/compute/compute.yaml` pools | `workers`, `memory` per worker | on servers / hosts of their own | data-serving |
+| **Database** | PostgreSQL (identity, sessions, edit log, run leases) | `DRISHTI_IDENTITY_DB_URL`; pools per `drishti.db.pool.size` | 1 (SQLite allowed) / 1 + standby | app servers |
+| **Lake** | S3 (Delta or Iceberg) or a shared file system | `DRISHTI_DELTA_ROOT` | managed | none |
 
-Pilot means about 200,000 positions and 1,500 portfolios with up to 50 active people: three all-in-one servers (each owner and
-coordinator) and two consoles. A pilot console may share a host with a coordinator.
+A pilot is three all-in-one servers and two consoles; a pilot console may share a host with a server.
 
 ### 4.3 Sizing per role
 
-The VaR rows hold 1,518 values a position (1-day, 10-day and stressed), two dates open, four listed currencies; the skeleton of each date
-(everything but the positions' numbers) is on the heap of every member, so sharding divides a member's page cache and disk but not its heap.
-Estimates from the capacity model (section 15.4) unless marked.
+| Role | `-Xmx` | RAM | vCPU | Local disk |
+|---|---|---|---|---|
+| All-in-one server (pilot) | 8g | 32 GB | 8 | 200 GB NVMe |
+| BI and reporting | 16g | 64 GB | 16 | 500 GB SSD (`bi-store`, `bi-runs` 20 GB) |
+| Data-serving | 24g | 64 GB | 16 | 1 TB NVMe (id maps, index, documents) |
+| Loader (a large daily load) | 40g | 64 GB | 32 | 50 GB NVMe spill |
+| Console (300–500 people) | none | 8 GB | 4 | 20 GB |
+| PostgreSQL | none | 32 GB | 8 | 500 GB SSD |
 
-| Role | Scale | `-Xmx` | RAM | vCPU | Local disk |
-|---|---|---|---|---|---|
-| All-in-one server | pilot (200K) | 8g (12g for 1,518 values) | 32 GB | 8 | 200 GB NVMe |
-| VaR shard owner (of 6, replicas 2) | 2.3M | 36g | 128 GB (need 69) | 16 | ~650 GB NVMe (need 394) |
-| VaR shard owner (of 16, replicas 2) | 10M | 118g: impractical; 10M needs the skeleton off the heap | 256 GB (need 146) | 16–24 | ~1 TB NVMe (need 643) |
-| VaR coordinator | 2.3M | 36g (the whole skeleton, no rows) | 64 GB | 8–16 | 50 GB |
-| BI and reporting | any | 16g | 64 GB | 16 | 500 GB SSD (`bi-store`, `bi-runs` 20 GB) |
-| Data-serving | any | 24g | 64 GB | 16 | 1 TB NVMe (id maps, index, documents) |
-| Loader | 2.3M in 10 minutes | 40g | 64 GB | 32 | 50 GB NVMe spill |
-| Console | 300–500 people | — | 8 GB | 4 | 20 GB |
-| PostgreSQL | any | — | 32 GB | 8 | 500 GB SSD |
-
-RAM is the need ÷ 0.61 (39% headroom) rounded up to a machine size. The loader's figure: `-Xmx40g`, `memory.budget-mb` 32768, 16 writers,
-about 1 to 2 minutes for 2.3M positions on 32 vCPU ([BENCHMARK.md section 7.3](../admin/BENCHMARK.md#73-loading-23m-positions-extrapolated)).
-A console serves about 40 pages a second a worker (measured).
+RAM is the need ÷ 0.61 (39% headroom) rounded up to a machine size. A console serves about 40 pages a second a worker (measured).
 
 ### 4.4 JVM flags per role
 
 | Role | Java 21 | Java 25 |
 |---|---|---|
-| VaR owner, coordinator, large single server (heap ≥ 16 GB) | `-XX:+UseZGC -XX:+ZGenerational -XX:SoftMaxHeapSize=<0.8 × Xmx>` | `-XX:+UseZGC -XX:+UseCompactObjectHeaders` |
-| BI, data-serving (heap 16–24 GB) | the same | the same |
+| Large single server (heap ≥ 16 GB), BI, data-serving (heap 16–24 GB) | `-XX:+UseZGC -XX:+ZGenerational -XX:SoftMaxHeapSize=<0.8 × Xmx>` | `-XX:+UseZGC -XX:+UseCompactObjectHeaders` |
 | Small server, pilot, stack node (≤ 8 GB) | G1 (the default), `-XX:G1PeriodicGCInterval=60000` | G1, plus `-XX:+UseCompactObjectHeaders` |
 | Loader, batch tools | G1 or `-XX:+UseParallelGC` (throughput) | the same |
 | Every role | `-XX:MaxDirectMemorySize=256m -Djdk.nio.maxCachedBufferSize=262144 -XX:TrimNativeHeapInterval=60000`, `MALLOC_ARENA_MAX=2`, heap dumps to a capped folder | the same |
 
 The server images (`deploy/docker/server.Dockerfile`, `deploy/docker/ecs/server-entrypoint.sh`) run ZGC and add `-XX:+ZGenerational` on 21
 and `-XX:+UseCompactObjectHeaders` on 25 by themselves; every tool that starts a JVM through `tools/javacmd.py` (the stack, the loaders)
-adds `-XX:+UseCompactObjectHeaders` on 25, never on 21. Why each flag: section 15.6.
+adds `-XX:+UseCompactObjectHeaders` on 25, never on 21. Why each flag: section 16.2 and 16.3.
 
 ### 4.5 Disk and cache budgets per role
 
-| Role | `var/hot` | `ccr/hot` | connector caches | `bi-store`, `bi-runs` |
-|---|---|---|---|---|
-| VaR owner | about 60% of the disk (`drishti.var.tier.max-disk-gb` set explicitly) | 0 (exposure off) | small (hierarchies, scenario sets) | off |
-| Exposure server | 0 | about 60% | small | off |
-| Coordinator | aggregates only | 0 | small | optional |
-| BI, data-serving | 0 | 0 | 50–70% (id maps 5 GB a connector, index 2 GB, documents 1 GB) | 50 GB, 20 GB |
-
-Keep hot files across restarts in production (`DRISHTI_VAR_KEEP_HOT_FILES=true`, `DRISHTI_EXPOSURE_KEEP_HOT_FILES=true`; the server images
-set both). The free-space guard and every cap: section 15.8.
+BI and data-serving servers give 50–70% of the disk to connector caches (id maps 5 GB a connector, index 2 GB, documents 1 GB), and BI
+servers 50 GB to `bi-store` and 20 GB to `bi-runs`. The other roles keep small caches. The free-space guard and every cap: section 15.8.
 
 ### 4.6 How each role scales
 
 | Role | Scales by | Limit that binds first |
 |---|---|---|
 | Console | adding processes behind the LB | CPU (about 40 pages a second a worker, measured) |
-| VaR owner | adding owners: each holds replicas ÷ owners of the rows | the skeleton heap, copied to every member |
-| VaR coordinator | adding coordinators | the skeleton heap; CPU for many ad-hoc scopes |
-| Exposure | one server | its heap while a date loads (`memory-budget-gb`) and the page cache of the set matrices |
 | BI | more BI servers; heavy runs go to the model's owner | DuckDB memory and threads |
 | Data-serving | more servers; same-table replicas are asked once | page cache for id maps and segments |
 | Loader | more writer threads, then a second loader per kind | spill disk speed |
 
-### 4.7 Two concrete targets and the bill of materials
+### 4.7 A concrete layout
 
-**On-premises VMs, 2.3M positions:**
+**On-premises VMs:**
 
 | Node | Count | vCPU / RAM / disk | Key settings |
 |---|---|---|---|
 | `lb-1`, `lb-2` | 2 | 4 / 8 GB | HAProxy + keepalived VIP, TLS, health `GET /readyz` on 17480, no stickiness |
-| `con-1..3` | 3 | 4 / 8 GB / 20 GB | `DRISHTI_CONSOLE_WORKERS=4`, `DRISHTI_SERVERS=https://coord-1:18480,https://coord-2:18480`, `DRISHTI_CONSOLE_RELAY_ACROSS_HOSTS=true`, one `DRISHTI_CONSOLE_RELAY_KEY`, ports 17490–17493 open between the consoles |
-| `coord-1..2` | 2 | 16 / 64 GB / 100 GB | `-Xmx36g`, `drishti.var.sharding.coordinator-only=true`, tags `az:dc1-a` / `az:dc1-b` |
-| `var-1..6` | 6 | 16 / 128 GB / 800 GB NVMe | `-Xmx36g`, `drishti.module.banking.var.threads=0`, tags split over two racks or halls |
-| `exp-1` | 1 | 16 / 128 GB / 2 TB NVMe | counterparty-risk |
+| `con-1..3` | 3 | 4 / 8 GB / 20 GB | `DRISHTI_CONSOLE_WORKERS=4`, `DRISHTI_SERVERS=https://data-1:18480,https://data-2:18480`, `DRISHTI_CONSOLE_RELAY_ACROSS_HOSTS=true`, one `DRISHTI_CONSOLE_RELAY_KEY`, ports 17490–17493 open between the consoles |
 | `bi-1..2` | 2 | 16 / 64 GB / 500 GB | Rūpaka, `config/runs/runs.yaml` workers 2–4 |
 | `data-1..2` | 2 | 16 / 64 GB / 1 TB NVMe | entity pages, search, World, Market |
-| `load-1` (+ standby) | 1 + 1 | 32 / 64 GB / 100 GB NVMe | `lake-load`, cron or the bank's scheduler |
+| `load-1` (+ standby) | 1 + 1 | 32 / 64 GB / 100 GB NVMe | `lake-load`, cron or your scheduler |
 | `pg-1`, `pg-2` | 2 | 8 / 32 GB / 500 GB SSD | PostgreSQL 16, streaming replication, Patroni |
 
 ```yaml
-# config/net/node.yaml on var-3 (every member: its own advertise-url and tags)
+# config/net/node.yaml on data-2 (every member: its own advertise-url and tags)
 enabled: true
 advertise-url: https://10.20.1.33:18480
-tags: [az:hall-b, role:var-owner]
+tags: [az:hall-b, role:data]
 gossip-port: 7946
 secret: ${DRISHTI_NET_SECRET}
 previous-secret: ${DRISHTI_NET_PREVIOUS_SECRET}
@@ -747,135 +712,32 @@ previous-secret: ${DRISHTI_NET_PREVIOUS_SECRET}
 ```ini
 # /etc/systemd/system/drishti-server.service (excerpt; the full unit is in the operations guide)
 Environment=MALLOC_ARENA_MAX=2
-ExecStart=/usr/bin/java -Xmx36g -XX:+UseZGC -XX:+ZGenerational -XX:MaxDirectMemorySize=256m \
+ExecStart=/usr/bin/java -Xmx24g -XX:+UseZGC -XX:+ZGenerational -XX:MaxDirectMemorySize=256m \
   -Djdk.nio.maxCachedBufferSize=262144 -XX:TrimNativeHeapInterval=60000 -jar /opt/drishti/lib/drishti-server-<version>-exec.jar
 Environment=DRISHTI_DRAIN_WAIT=840
 # no ExecStop: on SIGTERM the server drains itself (drishti.node.drain.on-stop), waits for safeToStop (at most DRISHTI_DRAIN_WAIT), then stops
 TimeoutStopSec=900
 ```
 
-**AWS for 2.3M** is section 12.11.
-
-**The bill of materials:**
-
-| Role | Pilot (200K) | 2.3M, 15K portfolios | 10M |
-|---|---|---|---|
-| Load balancers | 2 × (4 vCPU, 8 GB) or ALB | 2 or ALB | 2 or ALB |
-| Consoles | 2 × (4, 8 GB) | 3 × (4, 8 GB) | 4–6 × (4, 8 GB) |
-| Coordinators | in the servers | 2 × (16, 64 GB, `-Xmx36g`) | 3; heap per section 15.4 |
-| VaR owners | 3 all-in-one × (8, 32 GB, 200 GB NVMe) | 6 × (16, 128 GB, 800 GB NVMe) | 16 × (24, 192–256 GB, 1 TB NVMe) |
-| Exposure | on the all-in-one servers | 1 × (16, 128 GB, 2 TB) | 1, sized by its sets |
-| BI and reporting | — | 2 × (16, 64 GB, 500 GB) | 3 |
-| Data-serving | — | 2 × (16, 64 GB, 1 TB) | 3 |
-| Loaders | 1 × (8, 32 GB) | 1 + standby × (32, 64 GB, 100 GB NVMe) | 2 + standby |
-| Python compute | on the servers | on the exposure server | 4 × (16, 64 GB) |
-| PostgreSQL | SQLite or 1 | 2 × (8, 32 GB, 500 GB) | 2 × (16, 64 GB) |
-| Kafka | optional | 3 brokers (bank's or MSK) | 3 |
-| **Drishti servers** | **3** | **13 + loader** | **about 30** |
-
-Request capacity (estimated): 140 requests a second measured on 24 cores, so about 93 a 16-vCPU and 47 an 8-vCPU server; 6 owners and 2
-coordinators about 650 a second at peak, about 330 sustained with half kept free. At 10M the skeleton on every member's heap is the limit
-(section 15.4): plan 10M with the measured heap of your own run, not the table alone.
+**AWS** is section 12.11.
 
 ---
 
 ## 5. Sharding
 
-VaR sharding spreads each business date's position rows over the members, so adding a server lowers each member's disk and page cache.
-It is built and **off by default**. The full measure-side description (what is sharded, the partial and the combine, horizons, intraday,
-official records) is in the [VaR guide](../../modules/banking/guides/VAR_GUIDE.md); the operator's facts are also in
-[DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md); how placement works inside is
-[ARCHITECTURE.md](../architecture/ARCHITECTURE.md). Exposure runs on one server.
+Sharding spreads one measure's rows over the members, so adding a server lowers each member's disk and page cache. The kernel supplies
+the scatter-gather (`ShardGather`, in the kernel API): each shard asked is answered exactly once, by this member or by one owner, the
+partials are combined in shard order, and a shard that gives no answer fails the whole gather, never a figure from the other shards
+alone. What is sharded, the key, what a partial is and how two combine, and the settings belong to the module that brings the measure:
+see that application's guide. A member that owns shards is not ready (readiness `DOWN`, section 7.1) until the shards it owns are built,
+and **Drain for a stop** (section 8.1) hands them over.
 
-### 5.1 What is sharded and what is copied
-
-| Data | Placement | Size at 2.3M (1,518 values) |
-|---|---|---|
-| trade and position rows ([`scenario-pv`](../contracts/packs/market-risk.md#example-market-risk-scenario-pv) ([contract](../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv)), [`pnl-vector`](../contracts/packs/market-risk.md#example-market-risk-pnl-vector) ([contract](../contracts/packs/market-risk.md#pnlv-pl-vector-one-pl-per-scenario-pnl-vector)), a trade never split from its PVs) | **sharded** by `[LEGAL_ENTITY, DESK]`, a desk never split; `replicas` 2 | 16.3 GB a date hot; 5.4 GB an owner of 6 |
-| the **skeleton** (ids, columns, positions, books, nodes and their aggregates) | **copied to every member**, owners and coordinators | 2.23 GB a date on the heap |
-| hierarchies, scenario sets, FX scenarios; the system baskets (from the basket store) | read whole by every member | MB |
-| the intraday layer | every member, from the lake on its own signal | thousands of rows |
-
-**Every member answers every VaR scope**; only the rows are spread. A node's figures come from its aggregate on any member (under a
-millisecond); any other scope gathers one partial a shard and equals one server's answer. **Never a partial VaR**: a shard nobody can
-answer fails the scope with `503 DRS-5215` naming it.
-
-### 5.2 Which roles own shards, and switching it on
-
-- **Owners** are members with sharding on that are not `coordinator-only`: every member of a three-machine cluster; the `var-*` servers
-  of a larger estate.
-- **Coordinators** set `drishti.var.sharding.coordinator-only: true`: they take questions, gather partials and hold the skeleton, never
-  rows. Point the consoles at the coordinators (`backend.urls`), never at owners; owners are never behind the load balancer.
-- **Every member must set the same sharding block**: a member reading another cut, or another version of the lake, refuses partials
-  (`409 DRS-5216`). The settings are read at start: a change is a rolling restart.
-
-```yaml
-# modules/banking/packs/market-risk/pack.yaml (or drishti.var.sharding.* in application.yaml, which wins)
-sharding:
-  enabled: true
-  key: [LEGAL_ENTITY, DESK]
-  kinds: [scenario-pv, pnl-vector]
-  target-shard-mb: 512          # 2.3M; 1024 at 10M (section 5.5)
-  replicas: 2
-```
-
-```yaml
-# application.yaml of an owner (environment variables work as for any setting)
-drishti:
-  var:
-    threads: 0                  # every core
-    tier: { mode: mapped, max-disk-gb: 600, keep-on-shutdown: true }
-    sharding: { zone-tag: az, stable-seconds: 30, grace-seconds: 30, call-timeout-seconds: 30, rebalance-seconds: 2 }
-# a coordinator: the same, plus  drishti.var.sharding.coordinator-only: true  and  drishti.module.banking.var.threads: <half the cores>
-```
-
-Every key: [CONFIGURATION.md](../admin/CONFIGURATION.md#drishtivarsharding--var-sharding-across-drishtinet).
-
-### 5.3 Placement, replicas and zones
-
-Each shard ranks the eligible members by a hash of the member and the shard, and takes the top `replicas`; every member computes the same
-owners with nothing to agree on. **Zones:** with `zone-tag: az` and a tag `az:<zone>` on every member, a shard's second owner is in another
-zone whenever one exists, so a zone outage leaves every shard a ready replica. Members without the tag are chosen only when no zoned
-candidate remains: tag all members or none. **Pins** (`pins`: a shard owned first by a named member) keep one large desk on a bigger machine
-or serve tests; not an everyday placement tool. Keep `replicas: 2` or more in production; `replicas: 3` for many owners and frequent
-maintenance costs 50% more disk and page cache.
-
-### 5.4 Adding and removing shard owners
-
-**Adding an owner.** Start it with the same sharding block and its zone tag. Once the membership has been the same for `stable-seconds` (30),
-the new member wins about R × S ÷ (N + 1) of the R × S owner slots (S shards, R replicas, N members before it) and every other member gives
-up about 1 ÷ (N + 1) of its share; it builds only those shards from the lake (only their files are read) and announces them; the old owners
-keep serving until it has been ready for `grace-seconds` (30), then release them. Nothing else moves. *Worked example* (estimate): 6 → 7
-owners at 2.3M, 1,518 values, `target-shard-mb: 512`: 27 shards of about 0.52 GB, 54 slots, 9 an owner; the seventh takes about 7.7 slots,
-builds about 4 GB of shard books; each owner's page cache falls from 26.1 to 22.4 GB and its NVMe need from 394 to 338 GB.
-
-**Removing an owner.** **Drain for a stop** first (section 8.1): its shards' next owners build them and it reports `safeToStop`; then stop
-it. A member removed without a drain is handled as a failure: its shards' other holders answer at once and new owners build the copies after
-35–40 s. A member started with `drishti.var.sharding.drain: true` takes no shard. `drishti.py var shards --drain` drains the shards alone
-(`POST /api/v1/risk/var/shards/drain`; the flag is in memory, so a restart takes shards again).
-
-**Commands.** `drishti.py var shards --date D` lists the date's shards, their owners and the members ready for each; `GET
-/api/v1/risk/var/shards` the same as JSON, with `safeToStop`. A member that owns shards is not ready (readiness `DOWN`) until the shards it owns
-of the dates in use are built. Disk: each member keeps its shards' hot files under `<data folder>/var/hot/<date>-shard-<i>/` (and
-`<date>-<CCY>-shard-<i>/`); a book of a date nobody has open for `release-after-seconds` (900) is unmapped and left to the disk cap.
-
-### 5.5 Shard sizes
-
-The default `target-shard-mb` is 2048. At 2.3M and 1,518 values that is 7 shards: 14 owner slots over 6 members, a 50% imbalance and a 2 GB
-rebuild a shard after a failure. Use **512 at 2.3M** (about 27 shards, 9 slots an owner) and **1024 at 10M** (about 60 shards, 120 slots over
-16 owners): smaller shards balance better and rebuild faster, at the price of more partial calls a whole-bank scope (one a shard, 4 KB to
-12 KB each). A desk larger than the target is a shard of its own.
-
-### 5.6 Other aggregations in a cluster
+### 5.1 Other aggregations in a cluster
 
 | Aggregation | Where it runs | How it scales |
 |---|---|---|
-| Stress P&L, sensitivities, P&L explain | on the server holding the pack | small (desks × scenarios, books) |
-| Exposure | one server | its heap and page cache; size it as a VaR owner of the whole bank |
 | BI rollups and caches | on DuckDB layers per server; a heavy run on the model's owner | add BI servers; runs spread by model |
-| Official VaR captures | every member that receives a full-run signal runs the capture; it is idempotent by its inputs | — |
 | Scheduled reports, alerts | each server's scheduler | run them on one member (the BI servers) so a cluster sends one email, not one a member |
-| Intraday PV stream (Kafka) | the member that reads it; one reader, every partition | run it on one member only |
 
 ---
 
@@ -887,51 +749,32 @@ rebuild a shard after a failure. Use **512 at 2.3M** (about 27 shards, 9 slots a
 |---|---|---|---|---|
 | Edge | one LB node | nothing (pair, VIP or ALB across zones) | yes | replace |
 | Console | a console process or host | a page reload; live tabs reconnect to another console | LB health `GET /readyz` takes it out | restart |
-| Coordinator | process or host | the console fails over in ≤ 10 s; reads retried once | yes | restart |
-| VaR owner | one | nothing for nodes; one slower call | the replica answers; rebuilt after 35–40 s + the build | restart |
-| VaR owner | both of a shard | `DRS-5215` on scopes needing it for 35–40 s + the build | rebuilt from the lake | restore; tag zones |
-| Exposure server | the server | exposure unavailable until restart; hot files reopened (kept) | ECS or systemd restarts it | restart |
+| Server | process or host | the console fails over in ≤ 10 s; reads retried once | yes | restart |
 | BI server | one | runs on it fail; new runs go elsewhere; unfinished runs adopted after the lease lapses | yes, with PostgreSQL | none |
 | Data-serving | one | forwarded reads go to the other replica of the same table | yes | restart |
 | Loader | a job | the date stays as it was (one commit a date: whole or nothing) | the scheduler re-runs; a re-run replaces the date | re-run if the scheduler did not |
-| PV stream | the member reading it | updates wait | the restarted reader skips what it already wrote | restart it |
-| Kafka | a broker | nothing (replication factor 3) | yes | — |
 | Database | primary | sign-in and writes fail until the standby is promoted | RDS Multi-AZ, Patroni | promote |
 | Lake | S3 region or the file system | open dates answer; new dates do not | S3: managed | restore |
-| Content store | its backend | Designs unavailable | with PostgreSQL or S3 behind it | — |
-| Secrets | the vault | nothing while running (read at start) | — | restore before restarts |
+| Content store | its backend | Designs unavailable | with PostgreSQL or S3 behind it | none |
+| Secrets | the vault | nothing while running (read at start) | none | restore before restarts |
 
 ### 6.2 Every failure, its timing and what people see
 
-Defaults throughout (gossip 1 s / 5 s / 30 s; `stable-seconds` 30, `grace-seconds` 30, `call-timeout-seconds` 30; the console's
-`check_every` 5 s, `fail_after` 2). *T_b* is the time to build a shard book from the lake (minutes at 2.3M).
+Defaults throughout (gossip 1 s / 5 s / 30 s; the console's `check_every` 5 s, `fail_after` 2).
 
 | Failure | Detected after | Automatic recovery | What users see | Operator |
 |---|---|---|---|---|
-| **One VaR owner down** | 5–8 s (suspect) | its replica answers its shards; at 35–40 s new owners build the shards (T_b) | node figures never stop; at most one slow call (a black-holed host waits up to `call-timeout-seconds` before the replica) | replace or restart |
-| **Both owners of a shard down** | 5–8 s | node aggregates keep answering; new owners build from the lake | `503 DRS-5215` naming the shard for 35–40 s + T_b | restore one owner; zones prevent it |
-| **A slow owner** | per call | after `call-timeout-seconds` the next member is asked | one slow answer | Admin → Cluster latency |
-| **A flapping node** | each flap 5–8 s | a flap shorter than `stable-seconds` moves no shard | nothing, or one retried call | find the cause (GC pauses, network); raise `stable-seconds` if flaps come near 30 s |
-| **Network partition** | 5–8 s each side | each side builds the shards it lacks from the lake; both answer correctly | brief `DRS-5215`; searches partial, naming missing nodes | heal the network; both sides may run singleton jobs meanwhile |
-| **Partition heals** | ≤ 30 s | tables merge; extra shard copies released after `grace-seconds` | nothing | put a seed in every zone |
-| **A coordinator down** | console: 2 failures in a row (≤ 10 s) | the console moves to the next healthy server; reads retried once | a page may reload; screen selections reset (`DRS-5052` with words) | restart; writes in flight are never retried |
-| **Seed nodes down** | — | running members keep gossiping; restarting members rejoin from `peers.json` | nothing | name 2–3 seeds in different zones |
-| **A bad data version on one node** | per call | partials at another version refused (`409 DRS-5216`); dates put together again at the new version | brief 409s | announce the load (forwarded to every member) |
-| **A stale shard book** | the version watch (30 s) or the signal | owners build the newer version; the old goes after the grace | old figures with a warning until swapped | `drishti.py var reload --date D` |
-| **Disk full** | before the write | least recently used hot files freed first; else the build refused `503 DRS-5218` naming free and needed space | the new date refused with the reason | free disk or raise the cap; Health → Disk is red |
+| **A flapping node** | each flap 5–8 s | the membership follows what is heard | nothing, or one retried call | find the cause (GC pauses, network) |
+| **Network partition** | 5–8 s each side | each side keeps serving what it holds from the lake; both answer correctly | searches partial, naming missing nodes | heal the network; both sides may run singleton jobs meanwhile |
+| **Partition heals** | ≤ 30 s | tables merge | nothing | put a seed in every zone |
+| **A server down** | console: 2 failures in a row (≤ 10 s) | the console moves to the next healthy server; reads retried once | a page may reload; screen selections reset (`DRS-5052` with words) | restart; writes in flight are never retried |
+| **Seed nodes down** | none | running members keep gossiping; restarting members rejoin from `peers.json` | nothing | name 2–3 seeds in different zones |
+| **Disk full** | before the write | least recently used cache files freed first; else the write refused `503 DRS-5218` naming free and needed space | the new date refused with the reason | free disk or raise the cap; Health → Disk is red |
 | **Clock skew** | at the first signed call | none: calls outside 60 s refused; the skewed member becomes suspect, then dead | as one node down | NTP everywhere; Admin → Cluster → Security lists refusals |
-| **Lake outage** | at the next read | open dates answer from hot files; new loads and rebuilds fail | figures of open dates only | restore the lake |
-| **Database primary down** | at the next query | reconnects once the standby is promoted (RDS Multi-AZ about a minute) | sign-in, user and session writes, edits, BI run leases fail meanwhile; VaR and exposure reads with a valid token continue | promote the standby |
+| **Lake outage** | at the next read | open dates answer from the caches; new loads fail | open dates only | restore the lake |
+| **Database primary down** | at the next query | reconnects once the standby is promoted (RDS Multi-AZ about a minute) | sign-in, user and session writes, edits, BI run leases fail meanwhile; reads with a valid token continue | promote the standby |
 
-### 6.3 Timelines
-
-**A node failure** (owner A of shards S2 and S5, replicas B and C; T_b = 2 min for illustration):
-
-![Timeline of a node failure: A crashes at t=0; calls for S2 and S5 go to B and C at once (no gap for users); A is suspect at 5-8 s and dead at 35-38 s, when S2 moves to B and D and S5 to C and E; D and E build from the lake and are ready at about 160 s (replica count restored); A restarting at 10 min joins, owns S2 and S5 again, builds, is ready, and after 30 s grace D and E release them](img/cluster/node-failure-timeline.svg)
-
-A rolling upgrade of one node is section 8.2.
-
-### 6.4 The database
+### 6.3 The database
 
 The identity database is SQLite by default (`jdbc:sqlite:${drishti.data.dir}/identity/drishti.db`); a cluster needs PostgreSQL
 (`DRISHTI_IDENTITY_DB_URL`) so users, sessions, edit lanes and run leases are shared and failover works
@@ -955,31 +798,25 @@ standby switchover. The schema files are complete, with no migrations.
 | `GET /api/v1/admin/node` | server | readiness with what it waits for, and the drain (`drained`, `safeToStop`, each part) | stop hooks, the runner, Admin → Cluster |
 
 **Readiness that means ready.** `/actuator/health/readiness` answers `OUT_OF_SERVICE` (503) when the node is drained; `DOWN` (503) while it is
-**joining** Drishti\*net, while an enabled engine's (VaR, exposure) **newest business date is not open** here (the check starts opening it; a
-date that cannot open is not waited for), or while a **VaR shard this member owns** of a date in use is not ready (including until the shard
+**joining** Drishti\*net, while an enabled engine's **newest business date is not open** here (the check starts opening it; a
+date that cannot open is not waited for), or while a **shard this member owns** of a date in use is not ready (including until the shard
 view has been stable once); `UP` (200) otherwise. Each gate can be switched off (`drishti.node.readiness.joining`, `.engines`, `.shards`;
 `.enabled: false` is Spring's readiness alone). Liveness never includes these gates, so a node that waits for a date or is drained is never
-restarted for it: container health checks use liveness, routing uses readiness. `GET /api/v1/admin/node` lists what it waits for:
-
-```text
-"readiness":{"status":"DOWN","enabled":true,"waitingFor":{"var":["var: the newest business date 2026-10-30 is opening"],
-  "var-shards":["var-shards: S3 of 2026-10-30 is owned here and not ready yet"]}}
-```
+restarted for it: container health checks use liveness, routing uses readiness. `GET /api/v1/admin/node` lists what it waits for under
+`readiness.waitingFor`.
 
 ### 7.2 Routing per role
 
 - **Users → consoles:** the LB, round robin over healthy consoles (`/readyz`), no stickiness (section 7.4).
 - **Consoles → servers:** each console holds the whole cluster's list and sends a session to one healthy server, configured first then
-  nearest; point `backend.urls` at the coordinators.
-- **Coordinators → owners:** never through the LB: signed member calls to advertised addresses. Shard owners are never behind the LB;
-  `peer-only-packs: [market-risk]` hides their kinds from users of that node.
+  nearest; point `backend.urls` at the servers that take users' requests.
+- **Server → server:** never through the LB: signed member calls to advertised addresses. A member that serves only other members is never
+  behind the LB; `peer-only-packs: [us-equities]` hides their kinds from users of that node.
 
 ### 7.3 Spreading heavy work
 
-A shard's partial goes to its first ready owner; the replica serves when the first refuses or fails, so the first owners carry the partial
-load. Ad-hoc whole-bank scopes ("the bank without desk X") from many people at once share every owner's memory bandwidth: about 10 to 25
-such scopes a second over 6 owners (estimate). Give coordinators that also serve BI half the cores for VaR (`drishti.module.banking.var.threads`), and keep
-BI off the owners. BI queries are bounded on their own (`drishti.bi.query.max-concurrent`, `max-concurrent-per-user`).
+Keep BI off the servers that answer interactive pages. BI queries are bounded on their own (`drishti.bi.query.max-concurrent`,
+`max-concurrent-per-user`).
 
 ### 7.4 No sticky sessions: the console relay
 
@@ -1012,15 +849,14 @@ Settings: `live.relay.*` ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
 
 One action drains a node for a stop: `POST /api/v1/admin/node/drain {"on": true}` (Admin → Cluster → **Drain for a stop**;
 `python tools/drishti.py node drain`; administrators, or a personal API token with the `node:drain` scope). It stops Drishti\*net forwarding to
-the node (a forwarded request that reaches it is answered `503` so the caller tries the next peer), hands its VaR shards to their next owners
+the node (a forwarded request that reaches it is answered `503` so the caller tries the next peer), hands any shards it owns to their next owners
 and turns readiness `OUT_OF_SERVICE`; `GET /api/v1/admin/node` reports `safeToStop` once every part has handed its work over (the forwarding
 after `drishti.node.drain.settle-seconds`, 5 s; the shards once it holds none). `{"on": false}` takes it back; a restart does too.
 
 ```text
 POST /api/v1/admin/node/drain {"on":true}
-{"node":"var-3","drained":true,"since":"2026-10-31T09:12:03Z","safeToStop":false,
- "parts":[{"name":"net","draining":true,"detail":"drained: peers forward nothing here","safeToStop":true},
-          {"name":"var-shards","draining":true,"detail":"drained: 2 shard book(s) still held until their next owners are ready","safeToStop":false}],
+{"node":"data-3","drained":true,"since":"2026-10-31T09:12:03Z","safeToStop":true,
+ "parts":[{"name":"net","draining":true,"detail":"drained: peers forward nothing here","safeToStop":true}],
  "readiness":{"status":"OUT_OF_SERVICE","enabled":true,"waitingFor":{}}}
 ```
 
@@ -1031,19 +867,19 @@ the drain:**
 |---|---|---|
 | systemd (`deploy/systemd/prod/drishti-server.service`) | the server's own drain on SIGTERM (`drishti.node.drain.on-stop`) | `DRISHTI_DRAIN_WAIT` (240 s), within `TimeoutStopSec` (300 s) |
 | Docker (`deploy/docker/server.Dockerfile`) | the server's own drain on `docker stop` | 90 s; `stop_grace_period: 120s` in `compose.yaml` (or `docker stop -t 120`) |
-| ECS (`deploy/docker/ecs/`) | the same entry point, on the task's SIGTERM | 90 s within `stopTimeout` of **120 s, Fargate's most**: a shard rebuild can take longer, so drain before the stop (the rolling runner does) |
+| ECS (`deploy/docker/ecs/`) | the same entry point, on the task's SIGTERM | 90 s within `stopTimeout` of **120 s, Fargate's most**: a hand-over can take longer, so drain before the stop (the rolling runner does) |
 | Windows | the server's own drain on a stop, or `py -3.13 tools\drishti.py node drain` first (the same REST call: `POST /api/v1/admin/node/drain` with `{"on":true}` (an administrator's token with the `node:drain` scope, as `Authorization: Bearer`), then `GET /api/v1/admin/node` until it says `safeToStop` | your own wait |
 
 The token: `DRISHTI_DRAIN_TOKEN` (or `DRISHTI_DRAIN_TOKEN_FILE`); with sign-in off none is needed. A drain that is refused, or not safe in
-time, never holds the stop: the replicas answer and the next owners build the shards, as after a crash. On ECS with EC2 capacity raise the
+time, never holds the stop: the replicas answer, as after a crash. On ECS with EC2 capacity raise the
 agent's `ECS_CONTAINER_STOP_TIMEOUT`, `stopTimeout` and `DRISHTI_DRAIN_WAIT` together. A clean stop with live views open takes up to 30
 seconds (graceful shutdown waits for open streams); the console moves at once. **Taking a node out for a while:** **Leave**, then **Rejoin**.
 For good: `enabled: false` in its node.yaml (it leaves cleanly), then **Remove** it or let `forget-after` pass.
 
 ### 8.2 Rolling upgrades
 
-One node at a time, in this order: **BI and data-serving**, then **coordinators**, then **owners one zone at a time**, then the
-**consoles** last (a console newer than its servers cannot sign anyone in, so every server is on the new release first).
+One node at a time, in this order: **BI and data-serving**, then the servers that gather (`coordinator`), then the servers that hold
+shards (`owner`) one zone at a time, then the **consoles** last (a console newer than its servers cannot sign anyone in, so every server is on the new release first).
 For each: drain (a console: deregister from the LB and wait for connections to close) → `safeToStop` → stop → upgrade → start → readiness →
 next. **The rolling upgrade runner**, `python tools/drishti.py cluster roll`, does exactly this from an
 inventory (`deploy/rolling.example.yaml`):
@@ -1052,7 +888,7 @@ inventory (`deploy/rolling.example.yaml`):
 export DRISHTI_DRAIN_TOKEN=drk_...                    # an administrator's personal API token with the node:drain scope
 python tools/drishti.py cluster roll --inventory my-cluster.yaml --version <version> --dry-run    # every step printed, nothing called
 python tools/drishti.py cluster roll --inventory my-cluster.yaml --version <version>              # the upgrade
-python tools/drishti.py cluster roll --inventory my-cluster.yaml --version <version> --from var-3 # resume after a stop
+python tools/drishti.py cluster roll --inventory my-cluster.yaml --version <version> --from data-3 # resume after a stop
 ```
 
 - **Order:** `bi` and `data`, then `coordinator`, then `owner` nodes zone by zone (`zones:` gives the order; owners without a zone after
@@ -1070,7 +906,7 @@ python tools/drishti.py cluster roll --inventory my-cluster.yaml --version <vers
 ### 8.3 Versions side by side
 
 During a rolling upgrade a release runs beside the previous one: gossip ignores unknown fields and lists a member of another protocol
-without routing to it; partials and skeletons are labelled with their map and data digests and refused when they differ; hot files of the
+without routing to it; partials are labelled with their data digests and refused when they differ; cache files of the
 previous format stay readable; an older node without a gossip port is gossiped with on its server port, and one without HTTP/2 is answered
 in HTTP/1.1. A release that needs every node on it at once says so in its release notes and is deployed by stopping every node first.
 
@@ -1078,16 +914,14 @@ in HTTP/1.1. A release that needs every node on it at once says so in its releas
 
 **A new date** is committed whole by the loader (one Delta commit or one Iceberg overwrite a date), then announced (`POST
 /api/v1/packs/{pack}/loads`, or Admin → Packs → Data loads → **Announce a load**) to one member, which forwards it once to every live member;
-each builds the date in the background and swaps it in when complete, the previous date answering meanwhile. A **restatement** is a re-load:
-a new data version, rebuilt and swapped the same way; without a signal the **version watch** notices within `version-check` (30 s,
-`drishti.var.version-check`, `drishti.ccr.exposure.version-check`; 0 off) and answers meanwhile with the warning "the lake's data of D
-changed at T; a new version is loading". Official records keep every result version.
+each swaps the date in when complete, the previous date answering meanwhile. A **restatement** is a re-load: a new data version, swapped
+the same way; without a signal servers see the new version at their next refresh (`refresh-seconds`, 10).
 
 | Change | Applies |
 |---|---|
 | packs, Sutras, connector files, BI files, AI and MCP files, admin switches | live on each member |
 | `config/net/*.yaml` (gossip, routing, access, peers) | live (watched) |
-| `application.yaml`, the environment (ports, TLS, token secret, OIDC, database URL, `drishti.packs.enabled`, the edition, VaR and exposure settings, sharding) | rolling restart |
+| `application.yaml`, the environment (ports, TLS, token secret, OIDC, database URL, `drishti.packs.enabled`) | rolling restart |
 | the cluster key | the three rolling steps of section 1.6 |
 
 Which setting needs what: [CONFIGURATION.md](../admin/CONFIGURATION.md). Packs, Sutras and data ship by copying a versioned bundle to each node
@@ -1099,9 +933,9 @@ retention above the longest open date's age.
 
 ## 9. The daily cycle across the cluster
 
-![The daily cycle: overnight runs land 04:00-07:00, the loader commits at 07:00, the data-load signal at 07:10 is forwarded to every member, owners build their shard books 07:10-07:20 and every member swaps the date in, the official end-of-day capture at 07:20, intraday updates after, the version watch at any time, and hot files kept across restarts](img/cluster/daily-cycle.svg)
-
-Timing (estimate): the loader's 2.3M load 1 to 5 minutes; shard books in parallel across owners, each about 1/6 of a single server's build.
+The sources land their data; the loader commits one version a date to the lake, whole or not at all, and announces it (the data-load
+signal) to one member, which forwards it to every live member; each member swaps the date in when it is complete while the previous date
+answers. Caches rebuild from the lake, so a restart at any time of day loses nothing but warmth. Details: section 8.4.
 
 ---
 
@@ -1114,20 +948,20 @@ Timing (estimate): the loader's 2.3M load 1 to 5 minutes; shard books in paralle
   the cluster, so every member accepts every token; one `DRISHTI_SESSION_SECRET` for every console.
 - **Embedding:** the embed signing key (`DRISHTI_EMBED_KEY_FILE`) must be the same file on every member; an empty setting makes a key at
   start that a second server cannot verify.
-- **Lenses** are per person and session; **editions** per member, equal on all.
+- **Lenses** are per person and session; every member runs the same distribution.
 
 ![Security zones and ports: users to the edge on 443, the edge to the consoles on 17480, the consoles to the app servers on 18480 with TLS; app servers talk member to member on 18480 and the gossip port and reach the data (lake, PostgreSQL 5432, Kafka 9092/9094, content store); the admin host reaches everything, audited; loaders reach the data only](img/cluster/security-zones.svg)
 
 | Control | Production rule |
 |---|---|
 | TLS at the edge | required (ALB with ACM, or a reverse proxy) |
-| TLS console → server and member ↔ member | required in a bank: `server.ssl.*`, `https://` advertise URLs, mutual TLS with `tls.*` in node.yaml; the gossip port follows the server's TLS |
+| TLS console → server and member ↔ member | required in production: `server.ssl.*`, `https://` advertise URLs, mutual TLS with `tls.*` in node.yaml; the gossip port follows the server's TLS |
 | Member calls | signed with `DRISHTI_NET_SECRET`, 60 s window, on-behalf-of tokens 30 s; rotate with `previous-secret` |
-| Segmentation | three zones (edge, app, data): LB → consoles; members → members; members → data; owners unreachable from users |
+| Segmentation | three zones (edge, app, data): LB → consoles; members → members; members → data; member-only servers unreachable from users |
 | Gossip port | a fixed port (`gossip-port: <n>`) for firewalls |
 | Secrets | a vault or Secrets Manager, never on disk; `${DRISHTI_NET_SECRET}` in node.yaml |
 | The token secret | `DRISHTI_TOKEN_SECRET` is a master key: the same on every member, rotated with a rolling restart |
-| Audit | every member's audit log (forwarded requests record both nodes), shipped to the bank's SIEM |
+| Audit | every member's audit log (forwarded requests record both nodes), shipped to your SIEM |
 
 ---
 
@@ -1135,21 +969,19 @@ Timing (estimate): the loader's 2.3M load 1 to 5 minutes; shard books in paralle
 
 ### 11.1 Start-up order
 
-1. Database (primary, then standby), Kafka, the lake reachable.
-2. Seeds (two or three members named in every node's `peers/`), then the other owners, then coordinators, BI, data-serving.
+1. Database (primary, then standby), the lake reachable.
+2. Seeds (two or three members named in every node's `peers/`), then the other servers, then BI and data-serving.
 3. Consoles last (they wait for `/readyz`).
 
 Each with `drishti.py start server --node …` and `drishti.py start console --server …` ([2.0](#20-starting-the-nodes)).
 
-A cold start of the whole cluster: owners build the open dates' shard books (or map kept hot files); coordinators put dates together once
-skeletons are available. A whole-cluster stop: in reverse.
+A cold start of the whole cluster: each member opens the dates in use from the lake or its kept caches. A whole-cluster stop: in reverse.
 
 ### 11.2 Monitoring per role
 
 | Role | Look at | Alert |
 |---|---|---|
 | every server | Admin → Health (net, disk, direct memory), Admin → Caches, `/actuator/prometheus` | heap after GC > 85% for 10 min; disk red; direct > 80% |
-| owners | `drishti.py var shards` (shards held and ready, refusals) | any `DRS-5215` in 5 min; a shard with one ready owner for more than 10 min |
 | cluster | Admin → Cluster; `drishti_net_members{state}`, `drishti_net_gossip_rounds_total`, `drishti_net_forwarded_total{peer,kind,outcome}`, `drishti_net_peer_latency_seconds{peer}` | `drishti_net_members{state="suspect"} > 0` for 5 min; `dead` > 0; the share of `outcome!="ok"` among forwarded requests |
 | consoles | `/readyz`, CPU, pages a second | p95 page > 300 ms |
 | loader | job exit code, the manifest | missed expectation (Data loads page) |
@@ -1166,7 +998,7 @@ platform metrics and alert rules: [the operations guide](OPERATIONS_GUIDE.md#135
 |---|---|---|
 | Lake | S3 versioning + cross-region replication, or the file system's snapshots | minutes |
 | Database | PostgreSQL base backup + WAL archive (or RDS automated backups) | seconds to minutes |
-| Members' data folders | only configuration and small state matter (`config/`, `data/net/`, `data/identity` on SQLite): nightly; hot files and caches rebuild from the lake | a day |
+| Members' data folders | only configuration and small state matter (`config/`, `data/net/`, `data/identity` on SQLite): nightly; caches rebuild from the lake | a day |
 | Content store | with its backend | as the backend |
 
 **A second site** is a warm standby cluster of its own, never part of the first site's Drishti\*net (WAN gossip only slows failover):
@@ -1176,8 +1008,8 @@ platform metrics and alert rules: [the operations guide](OPERATIONS_GUIDE.md#135
 | Lake | S3 CRR or storage replication | minutes | none (read in place) |
 | PostgreSQL | asynchronous streaming replica | seconds | minutes (promote) |
 | Configuration, packs, Sutras | the same artefacts deployed to both | none | none |
-| Servers | the second cluster at minimum size, or stopped (desired count 0 on ECS) | — | 10–30 min: start, join, build the newest dates |
-| Consoles, LB | DNS (Route 53 or the bank's GSLB) | — | the DNS TTL |
+| Servers | the second cluster at minimum size, or stopped (desired count 0 on ECS) | — | 10–30 min: start, join, open the newest dates |
+| Consoles, LB | DNS (Route 53 or your GSLB) | — | the DNS TTL |
 
 Exercise the failover twice a year. On AWS: section 12.10.
 
@@ -1199,11 +1031,9 @@ Exercise the failover twice a year. On AWS: section 12.10.
 | The console moves between servers often | Admin → Health, *Console servers*; the console's log | the server it leaves; raise `backend.fail_after` on a flaky network |
 | Links say *pending* on one node and not another | the holding peer's latency on Admin → Cluster | the peer's health; raise routing.yaml's `link-budget` |
 | A view is answered by an older pack | Admin → Cluster → Capability map | the newest is served only from reachable, undrained nodes |
-| `503 DRS-5215` naming a shard | `drishti.py var shards --date D` | restore an owner; the shard is rebuilt after `stable-seconds` |
-| `409 DRS-5216` | members reading different lake versions | announce the load; every member reads the same lake |
 
 More in [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2112-drishtinet). The measured soak of a three-node cluster on real processes (kills, failover
-times, zero wrong answers) and how to run a long soak: [BENCHMARK.md](../admin/BENCHMARK.md#21-measuring-one-installation).
+times, zero wrong answers) and how to run a long soak: [BENCHMARK.md](../admin/BENCHMARK.md#85-drishtinet).
 
 ---
 
@@ -1260,7 +1090,7 @@ construction (every path setting defaults to the data folder or `./config`).
 |---|---|---|
 | Type | **Regional** (Multi-AZ) | a task restarted in another zone finds its files |
 | Performance, throughput | General Purpose, **Elastic** | lowest latency; throughput follows the load |
-| Encryption | at rest with a customer-managed KMS key; TLS on every mount (`transitEncryption: ENABLED`) | bank policy |
+| Encryption | at rest with a customer-managed KMS key; TLS on every mount (`transitEncryption: ENABLED`) | organisation policy |
 | Lifecycle (Infrequent Access) | **off** | caches are read rarely but must be fast when they are |
 | Mount targets | one per private subnet, security group `drishti-efs` | section 12.6 |
 | File system policy | deny access without TLS; mounts only through the access points, only by the task role | section 12.7 |
@@ -1315,14 +1145,11 @@ bucket's policy allows only that endpoint and the Drishti roles, TLS only. The n
 every shipped Delta connector reads the lake in S3 with no edit:
 
 ```yaml
-# /opt/drishti/config/connectors/trade-endur.yaml
+# /opt/drishti/config/connectors/market-store.yaml
 plugin: delta
-kinds: [trade]
 settings:
   root: s3://acme-drishti-prod-lake/lake        # DRISHTI_DELTA_ROOT
-  domain: trading
-  union: true
-  table: {trade: trade_endur}
+  domain: market
   s3.region: eu-west-2
 ```
 
@@ -1351,7 +1178,7 @@ between nodes and are also kept on each node's EFS folders, so a whole-cluster r
 
 A VPC with private subnets in three zones; endpoints for S3 (gateway) and Secrets Manager, ECR (api, dkr), CloudWatch Logs and STS
 (interface); no internet route from the private subnets (a NAT gateway only if a connector needs the internet, such as news or market data).
-Only the load balancer is reachable from users. TLS at the balancer with an ACM certificate; a bank that requires TLS inside the VPC runs the
+Only the load balancer is reachable from users. TLS at the balancer with an ACM certificate; a site that requires TLS inside the VPC runs the
 servers with their own certificate and `https://` advertise URLs. Sign-in: the console's own, or OIDC (the ALB can authenticate first).
 
 ### 12.7 Roles and secrets
@@ -1388,10 +1215,6 @@ rotating the token secret signs everyone out.
 | `console` container | 2 vCPU, 4 GB, `readonlyRootFilesystem`, `stopTimeout: 30`, `dependsOn` the server `HEALTHY`, port 17480, the three mounts; `DRISHTI_AUTH_ENABLED=true` (the console asks the server which packs a person has); secrets token, session; health `/healthz` |
 | service | `desiredCount: 1`, `maximumPercent: 100`, `minimumHealthyPercent: 0` (never two tasks on one node's folders), the deployment circuit breaker with rollback, private subnets, no public IP, the consoles' target group, the node's Cloud Map registry, `healthCheckGracePeriodSeconds: 240`, `enableExecuteCommand: false` (no shell into production: logs, metrics and Admin) |
 
-For a VaR owner add `DRISHTI_HEAP` (`36g`), `DRISHTI_VAR_HOT_DIR=/opt/drishti/nvme/var/hot`, `DRISHTI_VAR_MAX_DISK_GB` and
-`DRISHTI_VAR_KEEP_HOT_FILES=true`: by default the hot files sit under the data folder, which on ECS is EFS; at bank scale put them on the
-instance's NVMe (`register.sh --cache nvme` on EC2 mounts the host's `/mnt/nvme/drishti/<node>` at `/opt/drishti/nvme`).
-
 ### 12.9 Everyday operations on ECS
 
 **A new version**, one node at a time in the rolling order of section 8.2: register task definition revisions with the new image tags
@@ -1401,11 +1224,11 @@ folders), wait for readiness. `python tools/drishti.py cluster roll --inventory 
 ```bash
 python tools/drishti.py cluster roll --inventory prod-ecs.yaml --version <version> --dry-run
 python tools/drishti.py cluster roll --inventory prod-ecs.yaml --version <version>
-# one owner by hand, the same steps
-DRISHTI_SERVER=http://var-3.drishti.local:18480 DRISHTI_DRAIN_WAIT=1800 python tools/drishti.py node drain
-aws ecs update-service --cluster "$ECS_CLUSTER" --service var-3 --task-definition "drishti-$ENV-var-3:$REV" --force-new-deployment
-aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services var-3
-DRISHTI_SERVER=http://var-3.drishti.local:18480 python tools/drishti.py node wait-ready --wait 1800
+# one node by hand, the same steps
+DRISHTI_SERVER=http://node-3.drishti.local:18480 DRISHTI_DRAIN_WAIT=1800 python tools/drishti.py node drain
+aws ecs update-service --cluster "$ECS_CLUSTER" --service node-3 --task-definition "drishti-$ENV-node-3:$REV" --force-new-deployment
+aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services node-3
+DRISHTI_SERVER=http://node-3.drishti.local:18480 python tools/drishti.py node wait-ready --wait 1800
 ```
 
 | Event | What happens, what to do |
@@ -1440,74 +1263,41 @@ The recovery Region holds S3 Cross-Region Replication of the lake bucket, an EFS
 replication, and the same task and service definitions at desired count 0. Failover: make the EFS replica writable, set the recovery services'
 desired count to 1, point Route 53 at the recovery Region. RPO: the replication lag (minutes); RTO: start and warm the nodes (tens of minutes).
 
-### 12.11 EC2, ECS or Fargate; disks; the three-machine reference and its cost
+### 12.11 EC2, ECS or Fargate; disks
 
 | | Plain EC2 | ECS with EC2 capacity (or ECS Managed Instances) | ECS on Fargate |
 |---|---|---|---|
-| Hosts | yours: AMI, patching, the systemd unit | yours through a capacity provider; Managed Instances: AWS patches them, for a fee (about 12% of `m7i`) | none |
+| Hosts | yours: AMI, patching, the systemd unit | yours through a capacity provider; Managed Instances: AWS patches them, for a fee | none |
 | Largest member | any instance type | any, one task a host | 32 vCPU with 60, 120 or 244 GiB (16-vCPU tasks: 32–120 GiB) |
 | Local disk | instance-store NVMe | instance-store NVMe mounted into the task | none: ephemeral storage at most 200 GiB; an EBS volume at launch |
 | Stop time | `TimeoutStopSec` | `stopTimeout` up to `ECS_CONTAINER_STOP_TIMEOUT` | at most 120 s: the 90 s drain plus 30 s of shutdown fit |
-| A replacement | the same disk unless the instance moved | a new host's NVMe is empty | always a cold member: shards handed over, hot files rebuilt on first open |
-| Suits | any role; simplest for three machines | **VaR members**, coordinators, BI, data-serving | consoles; scheduled loads and maintenance; roles with no NVMe need |
+| A replacement | the same disk unless the instance moved | a new host's NVMe is empty | always a cold member: caches rebuilt on first open |
+| Suits | any role; simplest for three machines | servers with large local caches, BI, data-serving | consoles; scheduled loads and maintenance; roles with no NVMe need |
 
-**Recommendation.** VaR members on **ECS with EC2 capacity** (or Managed Instances) on NVMe instances, one task a host; consoles and the
-scheduled loads and maintenance on **Fargate**; for three machines, plain EC2 with the systemd unit is as good and simpler. A Fargate member
-is possible when hot files on EBS are acceptable (a 32 vCPU, 244 GiB task carries a three-machine member for 1-day VaR to 10 million
-positions; ephemeral storage alone holds hot files only to about 1 million); a 16-vCPU, 128 GB owner needs a 32-vCPU task.
+**Recommendation.** Servers with large local caches on **ECS with EC2 capacity** (or Managed Instances) on NVMe instances, one task a host;
+consoles and the scheduled loads and maintenance on **Fargate**; for three machines, plain EC2 with the systemd unit is as good and simpler.
 
-**Disks.** Hot files are memory-mapped and read at random when a date opens; the lake is read in large sequential ranges.
+**Disks.** Cache files are memory-mapped and read at random when a date opens; the lake is read in large sequential ranges.
 
 | Disk | Speed | Durability | For Drishti |
 |---|---|---|---|
-| **Instance-store NVMe** (`m8id`, `m7gd`, `r7gd`, `r6id`, `i4i`, `i7ie`) | about 100 µs, hundreds of thousands of IOPS | survives a reboot; wiped on stop or replacement | **the hot files**: a rebuildable cache (a date at 1 million positions rebuilds in about 20 s, measured) |
-| **EBS gp3** | 3,000 IOPS and 125 MB/s included; up to 80,000 IOPS and 2,000 MiB/s | survives stop and start | hot files that must survive a stop; the database |
+| **Instance-store NVMe** (`m8id`, `m7gd`, `r7gd`, `r6id`, `i4i`, `i7ie`) | about 100 µs, hundreds of thousands of IOPS | survives a reboot; wiped on stop or replacement | **the caches**: rebuildable from the lake |
+| **EBS gp3** | 3,000 IOPS and 125 MB/s included; up to 80,000 IOPS and 2,000 MiB/s | survives stop and start | caches that must survive a stop; the database |
 | **EBS io2 Block Express** | up to 256,000 IOPS | 99.999% | not worth it for a rebuildable cache (about seven times gp3) |
-| **FSx for Lustre** | shared, hundreds of GB/s | | not needed: each member keeps its own hot files |
+| **FSx for Lustre** | shared, hundreds of GB/s | | not needed: each member keeps its own caches |
 | **S3 Express One Zone** | single-digit ms | one zone | optional for the newest dates |
 | **S3 Standard** | 10–100 ms to the first byte, high throughput | 11 nines | **the lake** |
 
-**The three-machine reference** (section 2.3):
+Price the machines, volumes, RDS, balancer, endpoints and logs for your own sizing in the AWS Pricing Calculator; the sizing is section 15.
 
-| Piece | Choice |
-|---|---|
-| Machines | 1-day VaR to 2M: 3 × **m7i.4xlarge** (16 vCPU, 64 GB); every horizon to 1M: 3 × **m7i.8xlarge** (32 vCPU, 128 GB); `r7i.8xlarge` (256 GB) for 2M with every horizon; one per zone |
-| Hot files | EBS gp3, 500 GB or 1 TB a machine, 6,000 IOPS, 500 MiB/s; or the NVMe variant `m8id.8xlarge` (1.9 TB NVMe) |
-| Lake, database, balancer | S3 with a gateway endpoint; RDS PostgreSQL Multi-AZ; an ALB across the three zones on the consoles' `/readyz` |
-| Cheaper | Graviton (`m7g`, `r7g`) once the native libraries Drishti loads (RocksDB, DuckDB, zstd, lz4) are confirmed on ARM |
+### 12.12 Iceberg on AWS
 
-Monthly cost, Canada (Central), on-demand list prices read 2026-10-27, 730 hours (estimates: check every price in the AWS Pricing
-Calculator before quoting):
-
-| Item | 1-day VaR to 2M (3 × m7i.4xlarge) | every horizon to 1M (3 × m7i.8xlarge) |
-|---|---|---|
-| 3 machines | 1,968 | 3,937 |
-| EBS gp3 (3 × 500 GB / 3 × 1 TB, raised IOPS and throughput) | 231 | 363 |
-| S3 lake, 2 TB Standard | 60 | 60 |
-| RDS PostgreSQL Multi-AZ (an assumption: db.m7g.xlarge to 2xlarge) | 600–1,300 | 600–1,300 |
-| ALB, data between zones, loads and maintenance on Fargate | 82 | 82 |
-| NAT gateways, interface endpoints | 173 | 173 |
-| CloudWatch logs and metrics, Secrets Manager, KMS | 221 | 221 |
-| **Total, USD a month on demand** | **about 3,300–4,000** | **about 5,400–6,100** |
-| with a 1-year / 3-year Compute Savings Plan (EC2 −26.9% / −49.5%) | about 2,800–3,500 / 2,350–3,050 | about 4,400–5,100 / 3,500–4,200 |
-
-Not included: Kafka (only for intraday PV streaming), a recovery copy, support plans and taxes. The NVMe variant costs about USD 800 a
-month more than gp3; Graviton would save about USD 750 a month. AWS offers far larger machines and volumes (m7i to 768 GB, r7i to 1.5 TB, a
-gp3 volume to 64 TiB) if a member must grow.
-
-**For 2.3M with separate roles:** VaR owners on ECS with EC2 capacity (`r7gd`/`r6id`-class 16 vCPU, 128 GB, local NVMe, one task a host,
-tags `az:<zone>`); coordinators, BI and data-serving on EC2 (`m7i`/`r7i`) or Fargate; a Fargate `consoles` service of 3 tasks, the relay
-across hosts on; RDS PostgreSQL Multi-AZ; MSK with 3 brokers over 3 zones; the loader as an ECS scheduled task on EC2 with NVMe for the spill;
-Secrets Manager for every secret.
-
-### 12.12 Iceberg on AWS and official results in S3
-
-Delta Lake stays the default. A deployment that keeps some tables in Apache Iceberg (the risk domain, a source's trades) lists them in
+Delta Lake stays the default. A deployment that keeps some tables in Apache Iceberg (the tables of a domain) lists them in
 `ICEBERG_TABLES_FILE` and runs [`deploy/aws/iceberg/`](#deployawsiceberg-iceberg-tables-in-s3), the Iceberg twins of the Delta scripts (its README
 lists each file): `setup-iam.sh`, `check-conditional-writes.sh`, `load-day.sh --date D`, `backfill.sh --from D1 --to D2`, `maintain.sh`,
 `setup-lifecycle.sh`, `setup-alarms.sh`, `report.sh` and `check-glue.sh`. Settings in `deploy/aws/env`: `ICEBERG_PREFIX`, `ICEBERG_CATALOG`
 (`hadoop`: path-based tables in S3; `glue`: the AWS Glue Iceberg REST catalog, the domain being the Glue database), `GLUE_CATALOG_ID`,
-`ICEBERG_TABLES_FILE`, `ICEBERG_KEEP_BUSINESS_DAYS`, `ICEBERG_EXPIRE_HOURS` (the vacuum window; `ICEBERG_ORPHAN_HOURS` is retired and refused). A path-based table commits by a
+`ICEBERG_TABLES_FILE`, `ICEBERG_KEEP_BUSINESS_DAYS`, `ICEBERG_EXPIRE_HOURS` (the vacuum window; `ICEBERG_ORPHAN_HOURS` is refused). A path-based table commits by a
 conditional create of its next metadata file (two writers are safe when `check-conditional-writes.sh` passes; the scripts also lock per table
 on EFS); with Glue the catalog commits and Athena and Spark see the same tables. The connector side:
 [the Iceberg connector](../../plugins/drishti-plugin-iceberg/README.md#aws-glue) and [S3 Tables](../../plugins/drishti-plugin-iceberg/README.md#aws-s3-tables).
@@ -1515,27 +1305,9 @@ on EFS); with Glue the catalog commits and Athena and Spark see the same tables.
 **Proving Glue in a sandbox account:** `cp deploy/aws/env.example deploy/aws/env` and fill in `AWS_REGION`, `AWS_ACCOUNT_ID`, `LAKE_BUCKET`
 and `ICEBERG_PREFIX`; credentials in the default chain allowed what `iam/loader-policy.json` allows plus `glue:DeleteTable`,
 `glue:DeleteDatabase` and `s3:DeleteObject` under `<ICEBERG_PREFIX>/_drishti-glue-check/`; then `deploy/aws/iceberg/check-glue.sh --dry-run`
-and `check-glue.sh`: it creates a Glue database and a table of 25 P&L vectors written by Drishti's loader, reads it back bit for bit and drops
+and `check-glue.sh`: it creates a Glue database and a table written by Drishti's loader, reads it back bit for bit and drops
 it (`--keep` keeps it); exit 0 means Glue works end to end. S3 Tables: `deploy/aws/s3-tables/s3-tables.sh create --bucket <name> --namespace
-risk`, then `check-glue.sh --s3-tables arn:aws:s3tables:<region>:<account>:bucket/<name>`.
-
-**Official results to S3.** The official VaR and exposure tables can be written straight to the bucket, in Delta (the default) or Iceberg:
-
-```yaml
-drishti:
-  var:
-    official:
-      root: s3://LAKE_BUCKET/risk          # tables at s3://LAKE_BUCKET/risk/risk-results/<table>
-      format: delta                        # or iceberg
-      storage: { s3.region: us-east-1 }    # no keys: the task role through the default chain
-  ccr:
-    exposure:
-      official: { root: s3://LAKE_BUCKET/risk, format: delta, storage: { s3.region: us-east-1 } }
-```
-
-The task role needs `s3:GetObject`, `s3:PutObject` and `s3:ListBucket` on that prefix (no delete: the tables are append-only). Two servers
-publishing at once both land (exclusive create of each commit file); the lifecycle rules never touch `_delta_log/` or `metadata/`, and
-nothing expires inside the 7 years.
+market`, then `check-glue.sh --s3-tables arn:aws:s3tables:<region>:<account>:bucket/<name>`.
 
 ---
 
@@ -1552,7 +1324,7 @@ nothing expires inside the 7 years.
 | | Amazon S3 | Amazon EFS |
 |---|---|---|
 | **200 TB a month** (list prices) | about USD 1,400 tiered by business date; 4,600 all Standard | USD 60,000 in Standard; 3,200 in IA plus a charge on every byte read |
-| **Request rate** | at least 3,500 writes and 5,500 reads a second **per prefix**; every `business_date=…/PRODUCT_TYPE=…/` folder is a prefix | one file system's limits, shared by every node, loader and job |
+| **Request rate** | at least 3,500 writes and 5,500 reads a second **per prefix**; every `business_date=…/<partition column>=…/` folder is a prefix | one file system's limits, shared by every node, loader and job |
 | **One read** | 10–30 ms to the first byte; Drishti reads one row group | about 1 ms in Standard |
 | **Tiers** | by business date, still read in milliseconds | by last access only |
 | **Other readers** | Athena, Trino, Spark, EMR and Glue read the same Delta tables | only what mounts it |
@@ -1585,7 +1357,7 @@ deploy/aws/env`. The tables file has one line per table: folder, kind, pack, the
 business date), the business-date field (`-` for the day being loaded) and the partition column:
 
 ```text
-trading/trade_endur      trade   modules/trading-systems/packs/trading   trade-endur     {date}/endur/           -      PRODUCT_TYPE
+market/ir-curve           ir-curve   modules/market-data/packs/market-data   market-store    {date}/curves/          -      <PARTITION_COLUMN>
 ```
 
 **Step 2 · the buckets.** `deploy/aws/delta-lake/setup-buckets.sh --dry-run`, then without. **You should see** each call, ending
@@ -1624,15 +1396,15 @@ and three schedules (`drishti-prod-load-day`, `-maintain`, `-report`), then `reg
 **Step 10 · the first load.**
 
 ```bash
-deploy/aws/delta-lake/load-day.sh --dry-run --date 2026-10-20 --tables trading/trade_endur
-deploy/aws/delta-lake/load-day.sh --date 2026-10-20 --tables trading/trade_endur
+deploy/aws/delta-lake/load-day.sh --dry-run --date 2026-10-20 --tables market/ir-curve
+deploy/aws/delta-lake/load-day.sh --date 2026-10-20 --tables market/ir-curve
 ```
 
 **You should see** the five steps, then `lake publish: ok exit=0 published <n> file(s), <bytes> bytes, dates 2026-10-20 to
-s3://…/lake/trading/trade_endur version=0 (new table)` and `load-day.sh: business date 2026-10-20: exit 0`. On ECS the same runs as the
+s3://…/lake/market/ir-curve version=0 (new table)` and `load-day.sh: business date 2026-10-20: exit 0`. On ECS the same runs as the
 `loader` task (`aws ecs run-task --task-definition drishti-prod-loader --overrides
 '{"containerOverrides":[{"name":"loader","command":["deploy/aws/delta-lake/load-day.sh","--date","2026-10-20"]}]}' …`). In the console:
-`TRD <id>` on 2026-10-20 opens the trade; Admin → Health shows `trade-endur` `UP (engine: native)`.
+`CRV <id>` on 2026-10-20 opens the curve; Admin → Health shows `market-store` `UP (engine: native)`.
 
 **Step 11 · alarms and the report.** `setup-alarms.sh` (**you should see** `17 alarms put`: four a table, two for the bucket and EFS, one a
 node), then `report.sh` (section 13.7).
@@ -1650,20 +1422,19 @@ bundles and release artifacts in S3 adds its own `-artifacts` bucket.
 
 ```text
 s3://acme-drishti-prod-lake/lake/                 LAKE_PREFIX: DRISHTI_DELTA_ROOT = s3://acme-drishti-prod-lake/lake
-├── trading/                                      the domain (the connector's domain)
-│   ├── trade_endur/                              one table per source system and kind
+├── market/                                       the domain (the connector's domain)
+│   ├── ir-curve/                                 one table per source and kind
 │   │   ├── _delta_log/                           commits, a checkpoint every 10 commits   (S3 Standard, always)
-│   │   └── business_date=2026-10-20/PRODUCT_TYPE=IRS_FIXFLOAT/part-00000-<uuid>.c000.snappy.parquet …
-│   ├── trade_calypso/ …   trade_murex/ …
-├── counterparty/ …                               reference data: small tables
-└── market/ …
+│   │   └── business_date=2026-10-20/<partition column>=<value>/part-00000-<uuid>.c000.snappy.parquet …
+│   └── … one folder a table
+└── core/ …                                       reference data: small tables
 ```
 
-- **One table per source system and kind** (`trade_endur`, `trade_calypso`, `trade_murex`, read as a union): each source loads, restates and
-  fails on its own, and each log stays a third the size.
+- **One table per source and kind** (read as a union when a kind has several): each source loads, restates and
+  fails on its own, and each log stays small.
 - **Partitions:** `business_date` always first (every interactive read names a date; a load, restatement and retention work on whole days;
-  tiers follow the folder's date); `PRODUCT_TYPE` second for trades (spreads a day over S3 prefixes, keeps each partition small enough to
-  sort, lets a source restate one product type); nothing finer (two keys for trades, one for everything else). A `503 Slow Down` is retried
+  tiers follow the folder's date); a partition column second for large kinds (spreads a day over S3 prefixes, keeps each partition small enough to
+  sort, lets a source restate one partition); nothing finer. A `503 Slow Down` is retried
   with back-off and counted in Health; the alarm `lake-s3-5xx` fires on a sustained rate.
 - **Columns:** `id`, `doc` (the whole JSON document), `business_date`, the partition columns, and **promoted columns** (copies of every
   field searches, lists, links and BI read: the pack's `layout.<kind>.columns` and `ingest.<kind>.flatten`). A search on a field that is not
@@ -1684,7 +1455,7 @@ s3://acme-drishti-prod-lake/lake/                 LAKE_PREFIX: DRISHTI_DELTA_ROO
 **Sorted by id.** A file holds a contiguous id range and each row group a smaller one, so one id skips every other row group. `lake build`
 sorts each partition that fits a batch (`LAKE_BATCH_ROWS`, 250,000) and warns for each it writes in the dumps' order. Remedies, best first:
 ask the source to export sorted by id; partition finer; raise `LAKE_BATCH_ROWS` with the loader's memory (about rows × document size × 3:
-250,000 trades of 10 KB need about 8 GB). A table written by Spark sorts with `repartitionByRange(…, "id").sortWithinPartitions("id")`.
+250,000 documents of 10 KB need about 8 GB). A table written by Spark sorts with `repartitionByRange(…, "id").sortWithinPartitions("id")`.
 **One commit a day a table:** `lake build` writes the day into a fresh scratch table, `aws s3 sync` copies the files (new names: nothing is
 overwritten), `lake publish` commits them and removes the day's previous files in one commit: a reader sees the old day or the new, never a
 mixture.
@@ -1696,11 +1467,11 @@ mixture.
    for each table of LAKE_TABLES_FILE:
      flock  /opt/drishti/data/lake-locks/<domain>--<table>.lock     (another load, backfill or maintenance: exit 3)
      aws s3 sync   s3://landing/<date>/<source>/  →  scratch/in/<table>/
-     drishti.py lake build   --from scratch/in/<table> -r --kind trade --pack modules/trading-systems/packs/trading --connector trade-endur
-                             --lake scratch/lake --domain trading --table trade_endur --mode overwrite-dates
-                             --batch-rows 250000 --as-of <date> --partition-by PRODUCT_TYPE --no-stamp --summary …
-     aws s3 sync   scratch/lake/trading/trade_endur/  →  s3://lake/lake/trading/trade_endur/   --exclude "_delta_log/*"
-     drishti.py lake publish --from scratch/lake/trading/trade_endur --to s3://…/lake/trading/trade_endur
+     drishti.py lake build   --from scratch/in/<table> -r --kind ir-curve --pack modules/market-data/packs/market-data --connector market-store
+                             --lake scratch/lake --domain market --table ir-curve --mode overwrite-dates
+                             --batch-rows 250000 --as-of <date> --partition-by <PARTITION_COLUMN> --no-stamp --summary …
+     aws s3 sync   scratch/lake/market/ir-curve/  →  s3://lake/lake/market/ir-curve/   --exclude "_delta_log/*"
+     drishti.py lake publish --from scratch/lake/market/ir-curve --to s3://…/lake/market/ir-curve
                              --dates <date> --mode overwrite-dates --storage-option AWS_REGION=<region> [--signal …]
      CloudWatch Drishti/Lake: LoadSucceeded, PublishedBusinessDate, LoadSeconds
    scratch removed (always)
@@ -1725,14 +1496,14 @@ deploy/aws/delta-lake/backfill.sh --from 2025-01-02 --to 2025-12-31 --from-dir /
 
 **Backfill:** oldest date first, one `load-day.sh` a date; it stops at the first failure and prints the command that resumes; re-running a date
 replaces it. For a large backfill run several loader tasks side by side on different tables (`--tables`). **Restatement:** whole days with
-`backfill.sh --dates 2026-10-14,2026-10-15`; one product type with `load-day.sh --date 2026-10-15 --tables trading/trade_endur --mode
+`backfill.sh --dates 2026-10-14,2026-10-15`; one partition with `load-day.sh --date 2026-10-15 --tables market/ir-curve --mode
 overwrite-partitions`. Readers switch at the commit; *known at* before it still shows the day as it was for `LAKE_VACUUM_HOURS`; a restated
 old day's files move to its date's tier at the next lifecycle run.
 
 ### 13.5 Maintenance and storage tiers
 
 `maintain.sh` runs nightly (`MAINTAIN_SCHEDULE`, Tuesday to Saturday 02:30) as the `maintenance` task, per table under its lock:
-`drishti.py lake maintain --config <lake-maintenance.s3.yaml rendered> --once --force-foreign --tables trading/trade_endur`, then
+`drishti.py lake maintain --config <lake-maintenance.s3.yaml rendered> --once --force-foreign --tables market/ir-curve`, then
 `setup-lifecycle.sh`. The settings ([`deploy/aws/delta-lake/lake-maintenance.s3.yaml`](../../deploy/aws/delta-lake/lake-maintenance.s3.yaml)):
 `keep-business-days` = `LAKE_KEEP_BUSINESS_DAYS` (1800, about seven years; a delete by partition, refused over `max-drop-share` 0.5 of a
 table); `checkpoint: true`; `vacuum-hours` = `LAKE_VACUUM_HOURS` (168; S3 keeps vacuumed files 14 more days as noncurrent versions);
@@ -1747,8 +1518,8 @@ per table one rule a business month with **dates** (a month's files move when it
 already past two years is one rule), three months ahead, rewritten nightly:
 
 ```json
-{"ID": "tier-trading-trade_endur-2026-03", "Status": "Enabled",
- "Filter": {"And": {"Prefix": "lake/trading/trade_endur/business_date=2026-03", "ObjectSizeGreaterThan": 131072}},
+{"ID": "tier-market-ir-curve-2026-03", "Status": "Enabled",
+ "Filter": {"And": {"Prefix": "lake/market/ir-curve/business_date=2026-03", "ObjectSizeGreaterThan": 131072}},
  "Transitions": [{"Date": "2026-06-29T00:00:00Z", "StorageClass": "STANDARD_IA"},
                  {"Date": "2028-03-30T00:00:00Z", "StorageClass": "GLACIER_IR"}]}
 ```
@@ -1774,8 +1545,8 @@ move (rebuilt as users read). The caches are rebuildable from the lake, so they 
 
 ```yaml
 # register.sh --nodes --cache nvme, then in the connector file (on EFS), settings:
-  id-map-disk.dir: /opt/drishti/nvme/cache/trade-endur/idmaps
-  doc-disk-cache.dir: /opt/drishti/nvme/cache/trade-endur/docs
+  id-map-disk.dir: /opt/drishti/nvme/cache/market-store/idmaps
+  doc-disk-cache.dir: /opt/drishti/nvme/cache/market-store/docs
   doc-disk-cache.max-gb: "50"
 ```
 
@@ -1793,8 +1564,8 @@ Start on EFS; move the document cache to NVMe if Admin → Caches shows cold rea
 | vacuum (weekly is enough) | a listing of the table's prefix | with the file count |
 | questions over all of history | not interactive: Athena, Trino or Spark on the same tables | — |
 
-**Spread the work over Drishti\*net:** give each node (or pair) its own tables (`drishti-a`, `drishti-b` read `trade_endur`; `drishti-c`,
-`drishti-d` read `trade_calypso` and `trade_murex`): different tables are shards, so each node caches only its tables; nodes reading the same
+**Spread the work over Drishti\*net:** give each node (or pair) its own tables (`drishti-a`, `drishti-b` read one source's table; `drishti-c`,
+`drishti-d` read the others): different tables are shards, so each node caches only its tables; nodes reading the same
 table are replicas, and an entity goes to the same replica each time. Every node can read every table from S3, so a failed node costs speed,
 never answers.
 
@@ -1806,7 +1577,7 @@ bucket acme-drishti-prod-lake (CloudWatch daily storage metrics):
   StandardIAStorage                       46120.8 GB
   GlacierInstantRetrievalStorage         143998.1 GB
 table                        version  checkpoint  behind   dates       newest   files GB(newest)    <32MB
-trading/trade_endur             4512        4510       2    1764   2026-10-20     128      41.37        0
+market/ir-curve                 4512        4510       2    1764   2026-10-20     128      41.37        0
 ```
 
 | Number | Healthy | If not |
@@ -1826,8 +1597,8 @@ minutes).
 
 ### 13.8 Sizing, cost and runbooks
 
-Estimates for 200 TB of Parquet kept seven years: about 113 GB of Parquet a business day (about 100 million trade documents at 1.1 KB
-compressed), about 350 files a day, about 620,000 live files after seven years (200,000 a trade table: split tables before the seventh year),
+Estimates for 200 TB of Parquet kept seven years: about 113 GB of Parquet a business day (about 100 million documents at 1.1 KB
+compressed), about 350 files a day, about 620,000 live files after seven years (200,000 a table: split tables before the seventh year),
 one commit a table a day. The deployment: 3 to 6 server tasks sharded by table (6 vCPU, 16 GB with the console; larger nodes for larger
 volumes), a loader task per table at load time (4 vCPU, 30 GB, 21 GB ephemeral), nightly maintenance and report tasks, EFS of 50–300 GB a node.
 Monthly (list prices, one Region): S3 200 TB tiered about USD 1,400 (4,600 all Standard); requests USD 500–700; retrievals tens to a few
@@ -1836,10 +1607,10 @@ Manager, Cloud Map, endpoints, balancer USD 200–400.
 
 | Runbook | Steps |
 |---|---|
-| **The daily load** | it ran: CloudWatch Logs stream prefix `loader`, `LoadSucceeded` 1 a table; it published: `report.sh --tables <t>` shows today as `newest`, `TRD <id>` opens; exit 2: the summary names the rejects, fix the source and restate; exit 1: `lake build failed` or `lake publish failed` says why, the table is unchanged, rerun `load-day.sh --date <d> --tables <t>`; exit 3: another job held the lock, rerun after |
+| **The daily load** | it ran: CloudWatch Logs stream prefix `loader`, `LoadSucceeded` 1 a table; it published: `report.sh --tables <t>` shows today as `newest`, `CRV <id>` opens; exit 2: the summary names the rejects, fix the source and restate; exit 1: `lake build failed` or `lake publish failed` says why, the table is unchanged, rerun `load-day.sh --date <d> --tables <t>`; exit 3: another job held the lock, rerun after |
 | **A backfill** | `backfill.sh --dry-run --from … --to … --tables <t>`; run it as a loader task per table (`aws ecs run-task … --overrides` with the command); fix and resume at a failing date; `setup-lifecycle.sh` tiers the backfilled years |
 | **A restatement** | the source re-sends the day's dumps; `backfill.sh --dates <d>` or `load-day.sh --date <d> --tables <t> --mode overwrite-partitions`; readers switch at the commit, the signal refreshes servers at once |
-| **A slow table** | first read of a day slow then fast: normal (`warm-dates`, 3, warms the newest at start); every read slow: the day not sorted by id or large row groups, restate after fixing the order; searches slow or `partial`: promote the field, write the new layout into a new table folder (`trade_endur_v2`) with `backfill.sh` and switch the connector's `table.trade`; snapshot refresh slow: `report.sh`, `maintain.sh`, split the table; `503 Slow Down`: partition finer |
+| **A slow table** | first read of a day slow then fast: normal (`warm-dates`, 3, warms the newest at start); every read slow: the day not sorted by id or large row groups, restate after fixing the order; searches slow or `partial`: promote the field, write the new layout into a new table folder (`ir-curve-v2`) with `backfill.sh` and switch the connector's `table.ir-curve`; snapshot refresh slow: `report.sh`, `maintain.sh`, split the table; `503 Slow Down`: partition finer |
 | **Disaster recovery** | a wrong commit: time travel to the previous version, restate from landing (30 days); files deleted by mistake: restore noncurrent versions within 14 days (`aws s3api list-object-versions`, `copy-object`); a Region lost: Cross-Region Replication with Replication Time Control, EFS and ECR replication; replication copies objects one by one, so fail over once `ReplicationLatency` and `OperationsPendingReplication` are empty (a commit arriving before its data file makes that day read `DEGRADED … a truncated or missing Parquet file` until it lands); node state lost: AWS Backup of EFS, caches rebuild |
 
 ### 13.9 The scripts and their limits
@@ -1870,11 +1641,9 @@ fleet, slices owned across servers) is in [ARCHITECTURE.md](../architecture/ARCH
 
 ## 14. Scale strategy for one server
 
-One server carries millions of trades a day, with a year or more of history, fast, in a bounded heap: ENDUR, CALYPSO and MUREX at 300,000
-to 600,000 trades a day each, every day a full dump, 10,000 counterparties and 30,000 netting sets a day, a trade, a form search and a
-counterparty page in under a second on any date, with an 8 GB heap whatever the volume. Measured: 8.2 million trades over seven days
-(1.16 million on the latest) in 1.2 to 1.8 GB of heap with 50 users, and 35.7 million over 30 days
-([BENCHMARK.md section 8](../admin/BENCHMARK.md#8-trades-at-scale)).
+One server carries millions of documents a day, with a year or more of history, fast, in a bounded heap: every day a full dump, an entity
+page, a form search and a grouped page in under a second on any date, with an 8 GB heap whatever the volume. The measured figures are in
+[BENCHMARK.md section 8](../admin/BENCHMARK.md#85-drishtinet).
 
 ### 14.1 The rules that make it scale
 
@@ -1884,7 +1653,7 @@ counterparty page in under a second on any date, with an 8 GB heap whatever the 
    speed. A full partition a day (`mode: snapshot`), because the dumps change too many fields to store only changes.
 3. **The heap holds ids and numbers, never documents in bulk.** A document is decoded for the one entity on the screen, then dropped.
 4. **Read columns for everything that is not one entity's page.** Searches, forms, lists, grouped pages and BI read promoted columns,
-   including values flattened from arrays at load time (the first leg's notional as `NOTIONAL`).
+   including values flattened from arrays at load time.
 5. **Compute in one pass or when loading, never one entity at a time in bulk.**
 6. **Interactive work never waits behind background work** (warm-up and rebuilds read on their own threads and slots).
 7. **Freshness follows the table version**, never a timer.
@@ -1894,11 +1663,11 @@ counterparty page in under a second on any date, with an 8 GB heap whatever the 
 
 ### 14.2 How a read works
 
-- **One trade on a date:** the date picks one partition folder; the connector's **id map** for that table and date (every id → its file,
+- **One entity on a date:** the date picks one partition folder; the connector's **id map** for that table and date (every id → its file,
   memory-mapped from disk) points at one file sorted by id; the reader skips to the row group (and page) that can hold the id. About 15 to
-  50 ms at a million trades a day.
+  50 ms at a million documents a day.
 - **A form search over one day:** the day's promoted columns, held in memory once read, are filtered; no document is read.
-- **Grouped pages** (counterparty, portfolio, legal-entity and index trades: the `derived` connector `trade-pages`) are built in one pass
+- **Grouped pages** (a page that lists the members of a group: the `derived` connector) are built in one pass
   over each source's day when its data version changes. With `store: disk` (the default) each member's row goes to a sorted
   store on disk (`<data dir>/derived/<connector>/<build>`) and the heap keeps only each group's totals; a page is assembled when asked, its
   first 1,000 members listed (`<kind>.max-members`), its counts and totals over all. Kept across restarts (`pages.json`): served at once
@@ -1913,11 +1682,11 @@ counterparty page in under a second on any date, with an 8 GB heap whatever the 
 
 | Holder | Grows with | Bounded by |
 |---|---|---|
-| id map (table × date) | trades of a date (~60 B an id) | memory-mapped from disk (`id-map-disk`); the heap budget's id-map share |
-| columns of a date | trades × promoted columns | the heap budget's column share |
+| id map (table × date) | documents of a date (~60 B an id) | memory-mapped from disk (`id-map-disk`); the heap budget's id-map share |
+| columns of a date | documents × promoted columns | the heap budget's column share |
 | recent documents | documents read | heap (`doc-cache-mb` share) and the RocksDB document cache on disk |
 | type-ahead | ids of the kept days (~40 B an id) | `index.max-memory` (600 MB), then segment files |
-| whole days for reverse links | trades of a day | `cache-mb` and `max-load-rows` (200,000); only for tables without promoted link columns |
+| whole days for reverse links | documents of a day | `cache-mb` and `max-load-rows` (200,000); only for tables without promoted link columns |
 | grouped pages | groups (`store: disk`) | the number of groups (about 1 KB a group) |
 | BI store reads | rows of a query | DuckDB, spilling to `<data dir>/tmp` |
 
@@ -1945,129 +1714,70 @@ write-ahead log, kept across restarts). Admin → Caches shows every one with it
   load signal or let the server pick the version up (10 s).
 - **Watch:** Admin → Health (connector p50/p99, errors, DOWN with a reason; Pages per kind; Activity), Admin → Caches, and the log lines `…
   loaded, N ids in F files (T ms)`, `derived pages … built in … s` and any `WARN … has more than … documents`.
-- **Disk:** the lake (about 1.5 KB a trade a day), `<data dir>/tmp` (DuckDB spill), the BI store, type-ahead segments (`index.max-disk`),
-  `<data dir>/cache/<connector>` (id maps about 15 bytes a trade a date; documents at most `doc-disk-cache.max-gb`), `<data dir>/derived`
-  (about 0.55 KB a trade a cached date).
+- **Disk:** the lake (about 1.5 KB a document a day), `<data dir>/tmp` (DuckDB spill), the BI store, type-ahead segments (`index.max-disk`),
+  `<data dir>/cache/<connector>` (id maps about 15 bytes a document a date; documents at most `doc-disk-cache.max-gb`), `<data dir>/derived`
+  (about 0.55 KB a document a cached date).
 - **Limits on a read:** single-entity reads take one of `max-concurrent-reads` (16) a connector; a single read is cut at
   `drishti.sources.fetch-timeout` (10 s, `DRS-1004`; keep the console's `backend.timeout_seconds`, 15, longer); searches and column reads at
   20 s (`drishti.search.budget`, `columns-budget`).
-- **Provision for 1.5 million trades a day, a year kept:** 8–16 cores, 32 GB RAM (8 GB heap), about 1 TB of SSD
-  ([BENCHMARK.md section 8.4](../admin/BENCHMARK.md#84-sizing-for-millions-of-trades-a-day)). The connector settings: [CONFIGURATION.md](../admin/CONFIGURATION.md#the-delta-and-iceberg-disk-caches)
+- **Provision for 1.5 million documents a day, a year kept:** 8–16 cores, 32 GB RAM (8 GB heap), about 1 TB of SSD
+  ([BENCHMARK.md section 8](../admin/BENCHMARK.md#8-measuring-one-installation)). The connector settings: [CONFIGURATION.md](../admin/CONFIGURATION.md#the-delta-and-iceberg-disk-caches)
   and [the Delta connector](../../plugins/drishti-plugin-delta/README.md#memory).
 
 ---
 
 ## 15. Sizing: memory, CPU and disk
 
-A bank runs Drishti for weeks without a restart on hardware sized from this section, and an administrator can see at any moment where every
-gigabyte of memory and disk went. The principles: compute on demand and never store derived figures (official records are records, not
-caches); every cache bounded by size and age and keyed by data version, so it is never stale, only cold; bulk off the heap (vectors and paths
-in memory-mapped files and the page cache), maps on the heap; shard what grows with the bank; everything visible in Admin → Caches and Admin
+Drishti runs for weeks without a restart on hardware sized from this section, and an administrator can see at any moment where every
+gigabyte of memory and disk went. The principles: compute on demand and never store derived figures; every cache bounded by size and age and keyed by data version, so it is never stale, only cold; bulk off the heap (vectors and paths
+in memory-mapped files and the page cache), maps on the heap; shard what grows with the data; everything visible in Admin → Caches and Admin
 → Health → Disk. There is no distributed answer cache: each server's caches are local and disposable, and the cluster shares data only through
 the lake and Drishti\*net.
 
 ### 15.1 Where each kind of data lives
 
-![Where each kind of data lives in one server: the lake is decoded by the connectors into the Java heap (skeletons, statistics, answer and connector caches, layouts, live topics, identity); off-heap mapped files hold VaR and exposure hot files, id maps and type-ahead segments; direct memory holds I/O buffers; native memory RocksDB, DuckDB and the JVM; below, the local disk under the data folder and the operating system's page cache](img/cluster/memory-tiers.svg)
-
 | Tier | Holds | Bounded by | Survives a restart |
 |---|---|---|---|
-| **Heap** | maps and small arrays: the skeleton, statistics, answers, connector caches | `-Xmx`; one cache budget; the open dates' safety net | no |
-| **Off-heap, mapped** | the bulk: vectors, paths, id maps, type-ahead segments | the files' sizes; resident pages are the OS's choice | the files, when kept |
+| **Heap** | maps and small arrays: statistics, answers, connector caches | `-Xmx`; one cache budget | no |
+| **Off-heap, mapped** | the bulk: id maps, type-ahead segments, mapped data files | the files' sizes; resident pages are the OS's choice | the files, when kept |
 | **Direct** | I/O buffers | `-XX:MaxDirectMemorySize=256m` (plus the in-memory lake stores' caps) | no |
 | **Native** | RocksDB, DuckDB, the JVM | RocksDB per cache, DuckDB `memory-limit`; `MALLOC_ARENA_MAX=2` | no |
 | **Page cache** | pages of mapped and read files | the machine's free RAM | no |
-| **Local disk** | hot files, caches, spills, BI layers | a cap per folder and the free-space guard (section 15.8) | yes |
+| **Local disk** | caches, spills, BI layers | a cap per folder and the free-space guard (section 15.8) | yes |
 | **The lake** | everything authoritative | the lake's own retention | yes |
 
-A VaR node question reads one float64 aggregate from the heap (under 1 ms). An ad-hoc scope resolves its positions on the heap skeleton,
-then sums float32 rows from the mapped hot file: page-cache hits at memory bandwidth, page faults at disk speed the first time. A trade page
-reads the mapped id map, one Parquet row group, then caches the document on the heap and in RocksDB. A BI visual reads a Parquet layer
-through DuckDB (native memory).
+An entity page reads the mapped id map and one Parquet row group, then caches the document on the heap and in RocksDB. A BI visual reads a
+Parquet layer through DuckDB (native memory).
 
-### 15.2 Sizes at bank scale
+### 15.2 Sizes
 
-The reference bank: **2.3 million positions**, **1,518 values a position** (509 for 1-day VaR, 509 for 10-day, 250 each for stressed 1-day
-and 10-day), **15,000 portfolios**, 5,700 nodes, two dates open, four listed currencies, 60 hot dates on disk; the constants scaled from the
-measured 100,000-trade benchmark (estimates).
-
-| Item | Per position | At 2.3M, 1-day (509) | At 2.3M, 1,518 values | Where |
-|---|---|---|---|---|
-| vectors in the lake, float64 | 4,072 B (509) | 9.37 GB a date | 27.9 GB a date | the lake |
-| the hot file (float32 rows and the rest) | 2,377 B (509) | 5.47 GB a date | 16.3 GB a date | local disk, page cache |
-| **the skeleton** (ids, columns, links, aggregates) | about 800 B | 1.84 GB a date | 2.23 GB a date | **heap, on every member** |
-| a listed currency's book | 2,500 B | 5.75 GB a date | 17.1 GB a date | local disk, page cache |
-| a load's spill and new file | | 14.8 GB transient | 44.2 GB transient | local disk |
-| 15,000 portfolios' memberships | 16 B a member id | 31 MB | the same | heap |
-
-One server at 2.3M with 1,518 values: live heap 2 × 2.23 + 2 × 1.84 + 2 (a load's sort) + 4 (the server) = 14.1 GB, × 1.5 for the collector
-= 21.2 GB, ÷ 0.61 = `-Xmx36g`; page cache 78.4 GB; RAM 151 GB; NVMe 1,183 GB (60 hot dates, five currency dates, a load). A shard owner of 6
-holds a third of the page cache, the load and the disk; its heap is not divided.
+The heap is sized from the live data: take the heap after a collection with the dates and users you expect, multiply by 1.5 for the
+collector, divide by 0.61 (39% headroom for everything else), and that is `-Xmx`. RAM is that heap need plus the page cache, a load's
+working set and about 7 GB for the operating system, native memory and the console. **Keep `-Xmx` below 32 GB with G1**, where the JVM
+compresses object pointers: just above the line a heap holds no more than one of 31 GB; ZGC never compresses them, so the line does not
+apply but the same data takes more heap. The disk is the folders of section 15.8.
 
 ### 15.3 A machine of three
 
-Per member of three (section 2.3), replicas 2, two dates open, about 15,000 portfolios. The 1M heap is measured (`-Xmx6g` held two dates and
-200 users); the rest extrapolated from it ([BENCHMARK.md section 12](../admin/BENCHMARK.md#12-scaling-fits-and-extrapolation-to-23m-and-10m-positions)).
-The first block is 1-day VaR (509 values, the USD book); the second adds 10-day and stressed VaR and four currency books (1,518 values), the
-conservative case.
-
-| A machine of three | 200K positions | 1M | 2M | 10M |
-|---|---|---|---|---|
-| heap a date, on every member | 0.14 GB | 0.72 GB | 1.44 GB | 7.2 GB |
-| heap after GC, two dates open | 0.54 GB | 2.2 GB (measured) | 4.3 GB | 21.0 GB |
-| `-Xmx`: need 2.7 × that → setting | 1.5 → 4g | 6.0 → **6g** (measured) | 11.7 → 12g | 56.9: over the 32 GB line |
-| hot file a date, whole bank (2,783 B a position) | 0.56 GB | 2.8 GB | 5.6 GB | 27.8 GB |
-| page cache: two thirds of two open dates | 0.7 GB | 3.7 GB | 7.4 GB | 37.1 GB |
-| RAM: need → provisioned (÷ 0.61) | 9 → 16 GB | 18 → 32 GB | 28 → 48 GB | 111 → 192 GB |
-| local NVMe: 60 dates + a load → provisioned | 23 → 200 GB | 116 → 200 GB | 232 → 500 GB | 1,159 GB → 2 TB |
-| **every horizon, four currencies:** `-Xmx` need | 12.0 → 16g | 20.7 → 24g | 31.5: at the line | 118: not practical |
-| RAM need → provisioned | 21 → 48 GB | 55 → 96 GB | 97 → 192 GB | 435: not three machines |
-| local NVMe need → provisioned | 69 → 200 GB | 343 GB → 1 TB | 686 GB → 2 TB | 3.4 TB → 8 TB |
-| lake: vectors a date, shared (1,362 B a position) | 0.27 GB | 1.4 GB | 2.7 GB | 13.6 GB |
-| lake: a year of 252 dates, measured / design compression | 0.07 / 0.15 TB | 0.34 / 0.77 TB | 0.69 / 1.54 TB | 3.4 / 7.7 TB |
-
-The heap is H₀ + 2 × h × P (128 MB + 641 B a position at start, 722 B a position a date, measured at 1,000,000 positions with 27,024 nodes);
-it is not divided by members. RAM is heap need + page cache + a load + 7 GB for the OS, native memory and the console. **Keep `-Xmx` below 32
-GB with G1**, where the JVM compresses object pointers: just above the line a heap holds no more than one of 31 GB; ZGC never compresses them,
-so the line does not apply but the same data takes more heap. **Reading it:** 16 cores, 64 GB and 500 GB of NVMe carry 1-day VaR to 2 million
-positions; 24–32 cores, 128 GB and 1–2 TB of NVMe carry every horizon to about 1 million (192 GB or more at 2 million). At 10 million, every
-horizon needs separate roles (section 4). The lake is not tens of terabytes: at 1–2 million positions with 1-day vectors, about 1–3 TB covers
-several years.
+Each member of three (section 2.3) is sized as an all-in-one server (section 4.3) with the caches of its own reads; the lake and the
+database are shared, so a lost machine's caches rebuild from the lake.
 
 ### 15.4 Capacity per server
 
-From the capacity model, 1,518 values, two dates open, four currencies (estimates, except the first row):
-
-| | Heap need | `-Xmx` (÷ 0.61) | Page cache | A load | RAM need | Local NVMe need |
-|---|---|---|---|---|---|---|
-| 1M, one server, 509 values, USD only (**measured**) | 2.2 GB (0.72 GB a date) | 6 GB | 6.3 GB | | 11.2 GB RSS | 6.3 GB |
-| 2.3M, one server | 21.2 GB | 36 GB | 78.4 GB | 44.2 GB | 151 GB | 1,183 GB |
-| 2.3M, a shard owner of 6 (replicas 2) | 21.2 GB | 36 GB | 26.1 GB | 14.7 GB | 69 GB | 394 GB |
-| 10M, one server | 72.2 GB | 118 GB | 341 GB | 192 GB | 612 GB | 5,144 GB |
-| 10M, a shard owner of 16 (replicas 2) | 72.2 GB | 118 GB | 42.6 GB | 24.0 GB | 146 GB | 643 GB |
-
-At 2.3M sharding makes the disk and page cache affordable; the heap stays the skeleton's, on every member. With the default `hot-dates`
-of 10 at 1,000,000 positions (USD only) the books would take about 7.2 GB: the byte safety net (`drishti.var.open-heap-mb`, automatic: 0.4 ×
-the heap − 512 MB − `load-threads` × 1.6 GB, at least a tenth of it) closes the least recently used dates' currency and stress books, then
-dates, never one read in the last two minutes.
+**Admin → Capacity** plans one server from your expected loads and compares it with the running one: heap, RAM, disk and cores each with
+a state and a headroom bar, and what breaks first in words with the fix ([the operations guide](OPERATIONS_GUIDE.md#146-admin--capacity-today-against-the-plan)).
 
 ### 15.5 The sizing planner
 
-**[`Drishti-Sizing-Planner.xlsx`](../architecture/Drishti-Sizing-Planner.xlsx)** plans one server before a large deployment. Type the
-expected loads into the yellow cells of **Inputs** (positions, trades, portfolios, nodes, scenarios, dates in memory and pinned, reporting
-currencies and the stress set, intraday batches, exposure, trade rows a day, users and requests a second, Java 21 or 25, load threads).
-**Results** gives, each line with its formula and why: the heap of one VaR book term by term, the dates in memory, exposure, every cache at its
-budget, loads and users; the recommended `-Xmx` (with the compressed-oops line); page cache, resident memory and RAM; the disk by folder with
-the free-space guard's margin; cores; every setting with its exact key in its three forms (YAML for `./application.local.yaml`, the
-environment variable, the `--key=value` argument) and one YAML block to paste; every JVM argument and the whole command line; warnings in
-words. **Coefficients** lists every constant with its unit, source and status (measured, formula, calibrated to the 1,000,000-position
-benchmark, or estimate); **Explain** says it in plain words with examples; the **Calibration check** reproduces the benchmark.
+**[`Drishti-Sizing-Planner.xlsx`](../architecture/Drishti-Sizing-Planner.xlsx)** plans one server before a large deployment: type the
+expected loads into the yellow cells of **Inputs**; **Results** gives, each line with its formula and why, the recommended `-Xmx`, page
+cache, resident memory and RAM, the disk by folder, cores, every setting with its exact key (YAML, environment variable and `--key=value`
+argument), every JVM argument and warnings in words; **Coefficients** lists every constant with its unit, source and status.
 
 The same planner is **Admin → Capacity** in the console (it evaluates as you type and offers **Download the working (.xlsx)** with every
-formula live; [the operations guide](OPERATIONS_GUIDE.md#146-admin--capacity-today-against-the-plan)) and `drishti.py admin capacity`.
-All three read one file, `kernel/drishti-server/src/main/resources/capacity/planner.yaml`; to calibrate to your servers change a coefficient there
-and run `python3 tools/drishti.py admin capacity-workbook` (`--check` exits 1 when the workbook, its template or the test vectors are stale). It plans one
-server: a sharded cluster divides the hot files, page cache and loads among members but copies each date's skeleton to every member.
+formula live) and `drishti.py admin capacity`. All three read one file,
+`kernel/drishti-server/src/main/resources/capacity/planner.yaml`; to calibrate to your servers change a coefficient there and run
+`python3 tools/drishti.py admin capacity-workbook` (`--check` exits 1 when the workbook, its template or the test vectors are stale).
 
 ### 15.6 Memory
 
@@ -2079,35 +1789,28 @@ server: a sharded cluster divides the hot files, page cache and loads among memb
   more. Admin → Caches shows the budget, its use and each pool. Still outside a pool, each with its own bound: Iceberg connectors' caches,
   other connectors' column caches (1 GB each), Parquet footers, Iceberg manifests and deletes, history answers, BI plan answers. Settings:
   [CONFIGURATION.md](../admin/CONFIGURATION.md#logs-the-cache-budget-heap-dumps-and-the-disk-guard-drishtilogging-drishtimemory-drishtidisk).
-- **Open dates.** VaR and exposure keep `hot-dates` dates open, bounded in bytes by the safety net (section 15.4); a date over
-  `memory-budget-mb` is refused. Date loads run on pools of their own (`drishti.var.load-threads`, `drishti.ccr.exposure.load-threads`, 2).
-- **Busy protection.** One gate refuses new heavy work politely before the heap runs out: new sign-ins, VaR and exposure date loads,
+- **Busy protection.** One gate refuses new heavy work politely before the heap runs out: new sign-ins, engine date loads,
   exports, BI runs and bulk loads, judged on the heap after the last collection, loads in flight, open dates, requests in flight and free
   disk. Past a wait level new heavy work is answered `503` with `Retry-After` (`DRS-9501` to `DRS-9505`); past the highest level new sign-ins
-  wait too; reads of open dates are never gated. Under pressure, in order: the cache budget squeezes, the safety net closes least recently
-  used dates, then new heavy work waits. Levels, the console's message and the override: [the operations guide](OPERATIONS_GUIDE.md#147-busy-protection-refuse-politely-never-fall-over).
+  wait too; reads of open dates are never gated. Under pressure, in order: the cache budget squeezes, then new heavy work waits. Levels, the
+  console's message and the override: [the operations guide](OPERATIONS_GUIDE.md#147-busy-protection-refuse-politely-never-fall-over).
 - **Direct memory.** `-XX:MaxDirectMemorySize=256m` and `-Djdk.nio.maxCachedBufferSize=262144` on every launcher; I/O goes through a pool of at
   most 64 reusable 128 KB buffers; Kafka fetches are capped. Admin → Health shows direct memory against its limit (amber from 80%). Mapped
   files do not count against it. Memory-only (in-memory lake) stores are direct memory too, each its own hard cap, and the launchers raise
   the limit by their caps ([the operations guide](OPERATIONS_GUIDE.md#143-direct-memory-and-the-diagnostics-of-a-long-run)).
 - **Resident memory.** RSS levels off at about `-Xmx` plus 0.9 to 1 GB with glibc's default allocator, and about `-Xmx` plus 0.4 GB with
-  `MALLOC_ARENA_MAX=2` (measured: [BENCHMARK.md](../admin/BENCHMARK.md#21-measuring-one-installation)). A server with VaR or exposure dates
-  open also counts the page cache of its mapped hot files in RSS (at 1,000,000 positions and `-Xmx6g`: 6.9 GB with two dates open, 11.2 GB after
-  200 users); the OS takes those pages back when it needs them. Budget the machine or container for that (section 16.3).
-- **The collector per role** (section 4.4): generational ZGC on owners, coordinators and large single servers (pauses under a millisecond
+  `MALLOC_ARENA_MAX=2` (measured: [BENCHMARK.md](../admin/BENCHMARK.md#84-resident-and-native-memory)). Mapped files count in RSS as the
+  OS holds their pages; the OS takes those pages back when it needs them. Budget the machine or container for that (section 16.3).
+- **The collector per role** (section 4.4): generational ZGC on large servers (pauses under a millisecond
   whatever the heap; it needs headroom, hence the 1.5 ×); G1 on small servers (less overhead on a small heap; the periodic collection returns
-  memory); G1 or ParallelGC for one-shot loaders. Java 25's compact object headers save about 10% of heap on many small objects (5% on the VaR
-  heap, mostly arrays): on Java 21 give the server a little more `-Xmx`. `-XX:+AlwaysPreTouch` is not recommended.
+  memory); G1 or ParallelGC for one-shot loaders. Java 25's compact object headers save about 10% of heap on many small objects : on Java 21 give the server a little more `-Xmx`. `-XX:+AlwaysPreTouch` is not recommended.
 
 ### 15.7 CPU
 
 - **The console is the first limit.** One worker process serves about 40 pages a second; one console of 4 workers 69–70 pages a second at
   50 users, against 140–150 requests a second for one server. Two consoles of 4 vCPU carry 300 to 500 active people.
-- **VaR sums** run on `drishti.module.banking.var.threads` (0: every core), split above `drishti.var.parallel-rows`; the whole bank from float32 rows runs at
-  memory bandwidth (about 55 to 70 GB/s on 24 threads). Any scope's bits are the same whatever the core count. On a shard owner give VaR every
-  core and turn BI off; on a coordinator that serves BI, half the cores.
-- **A date's first open** decodes its files on `drishti.var.read.threads` (half the cores, at most 8), bounded by `drishti.var.read.buffer-mb`
-  (64 MB); the date is the same to the bit ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md)).
+- **Sums over many rows** run on every core by default and give the same bits whatever the core count; where the server shares its cores,
+  limit the threads of the engine that runs them (its file in `config/engines/`).
 - **Pools and read slots:** requests and fetches on virtual threads (a fetch cut at `drishti.sources.fetch-timeout`); panel binding on
   `drishti.engine.bind-parallelism` (0: a thread a core); Delta reads `max-concurrent-reads` 16 and `max-queued-reads` 4,096; BI queries
   `drishti.bi.query.max-concurrent` 8 and `max-concurrent-per-user` 3, DuckDB `drishti.bi.query.threads` 2 and `memory-limit` 768 MB; BI runs
@@ -2116,28 +1819,25 @@ server: a sharded cluster divides the hot files, page cache and loads among memb
 
 ### 15.8 Disk
 
-| Folder (under the data folder) | Bound | At 2.3M positions (estimate) |
+| Folder (under the data folder) | Bound | Size |
 |---|---|---|
-| `var/hot` (VaR hot files, currencies, shard books, spills) | `drishti.var.tier.max-disk-gb` (0: half the disk); `disk-dates` 60 as a second bound | 1-day 443 GB, 1,518 values 1,183 GB on one server; 394 GB a shard owner |
-| `ccr/hot` (exposure hot files) | `drishti.ccr.exposure.max-disk-gb` (0: a quarter of the disk); the cap wins over the retention (a retained date beyond it is read from the lake) | 60 to 80 GB a date at 100,000 sets |
-| `cache/<connector>/idmaps` | `id-map-disk.max-gb` (5) a connector, idle release, optional TTL | about 15 bytes a trade a date |
+| `cache/<connector>/idmaps` | `id-map-disk.max-gb` (5) a connector, idle release, optional TTL | about 15 bytes a document a date |
 | `cache/<connector>/docs` (RocksDB) | `doc-disk-cache.max-gb` (1), 12 h, daily clear | 1 GB a connector |
 | `index` (type-ahead) | `index.max-disk` (2 GB) a connector | 2 GB a connector |
-| `derived/<connector>` (grouped pages) | 16 dates | about 0.55 KB a trade a date |
+| `derived/<connector>` (grouped pages) | 16 dates | about 0.55 KB a document a date |
 | `bi-store` (layers) | `drishti.bi.query.store-max-gb` (50) and `store-max-dates` (260) | grows with datasets × dates |
 | `bi-runs` | 20 GB, 2 GB a user | 20 GB |
-| `tmp/server`, `tmp/console` | per use; the console removes crash leftovers at start | a load's spill: 9.4 to 27.9 GB while a date builds |
-| logs, dumps | rotated logs (`drishti.logging.max-file-mb` 100, `max-total-mb` 1024, 30 days); `drishti.disk.max-dumps` (2) | a heap dump of an owner up to 36 GB |
+| `tmp/server`, `tmp/console` | per use; the console removes crash leftovers at start | a load's spill while a date builds |
+| logs, dumps | rotated logs (`drishti.logging.max-file-mb` 100, `max-total-mb` 1024, 30 days); `drishti.disk.max-dumps` (2) | a heap dump up to the heap's size |
 
-**The free-space guard** (`drishti.disk.min-free-percent` 10 and `min-free-gb` 20, both must hold). Before anything large is written (a hot
-file and its spill, a shard book), the writer reserves room: the folder first frees its least recently used items down under its cap; if the
+**The free-space guard** (`drishti.disk.min-free-percent` 10 and `min-free-gb` 20, both must hold). Before anything large is written (a cache
+file and its spill), the writer reserves room: the folder first frees its least recently used items down under its cap; if the
 disk's free space would still fall under the guard, every folder frees down to 90% of its cap; if it still does not fit, the write is
 **refused** before anything is written (`503 DRS-5218` "not enough free disk to build …: X free, Y needed, guard Z"). A date already open
 keeps answering, the lake is never touched, Health turns red. A folder near its cap is amber at 80%, red at the cap. Folders are checked every
 `drishti.disk.check-interval` (60 s). With a restatement storm or intraday versions, at most the current and previous id-map version of a
 date are kept; a crash's `.part` files are deleted at the next start; a write that finds the disk filled by another process fails with an I/O
-error. **The lake's own retention** is the lake's (official results 7 years, `retention-years`; VaR input vectors as the bank's loaders keep
-them: about 12.4 TB of Parquet at 2.3M over 7 years at 1-day, 37 TB at 1,518 values). Sizing caches and disk per connector:
+error. **The lake's own retention** is the lake's. Sizing caches and disk per connector:
 [the operations guide](OPERATIONS_GUIDE.md#145-disk-caches-per-connector).
 
 ### 15.9 Seeing it: Admin → Caches, Health → Disk, metrics and alerts
@@ -2148,8 +1848,7 @@ holds, how it learns of new data, the last purge (when, by whom, which date). A 
 size, data versions and digest, built, last used). Actions: **Purge**, **Purge a date**, **Dates**, and the **whole cluster** switch (by
 default a purge acts on this server; with the switch it is forwarded once to every live member). Every purge is audited (`cache-purged`).
 API `GET /api/v1/admin/caches`, `GET …/{name}/dates`, `POST …/{name}/purge[?date=D][&scope=cluster]`; CLI `drishti.py server caches [--dates
-NAME] [purge NAME [--date D] [--cluster]]`. **Reload one date:** `drishti.py var reload --date D`, `drishti.py exposure reload --date D`
-(`POST /api/v1/risk/var/reload?date=D`). The console's own caches are per worker and not on the page.
+NAME] [purge NAME [--date D] [--cluster]]`. The console's own caches are per worker and not on the page.
 
 **Admin → Health → Disk** lists every folder with its size, cap and oldest item, and free space against the guard (amber, red; red makes the
 server `DEGRADED`; the alert goes to the `admin` role).
@@ -2165,7 +1864,7 @@ near its limit, heap after GC over 85% for 10 minutes, direct memory over 80%, a
 
 ## 16. Tuning
 
-Change one thing at a time and measure again ([BENCHMARK.md section 21](../admin/BENCHMARK.md#21-measuring-one-installation): the `timings`
+Change one thing at a time and measure again ([BENCHMARK.md section 8](../admin/BENCHMARK.md#8-measuring-one-installation): the `timings`
 of a view, a `curl` latency loop, Prometheus, live latency, search, type-ahead). Set any key in `application.local.yaml` next to the server
 jar, as an environment variable, or as a `--key=value` argument ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
 
@@ -2188,7 +1887,7 @@ jar, as an environment variable, or as a `--key=value` argument ([CONFIGURATION.
 Which stage is slow tells you which knob: `fetch` (the source: a disk cache or a larger cache helps lake and stream connectors), `layout`
 (the layout cache), `links` (the link budget), `bind` (a Sutra with very large tables or heavy expressions).
 
-**Example 1, a slow database behind a pack** (views fail with `DRS-1004 … timed out`, counterparty links *pending*):
+**Example 1, a slow database behind a pack** (views fail with `DRS-1004 … timed out`, links *pending*):
 
 ```yaml
 # application.local.yaml
@@ -2218,16 +1917,16 @@ Each busy entity now costs at most ten frames a second instead of twenty; `p99Ms
 | `delta` | `cache-mb`, `id-map-mb`, `columns-cache-mb`, `doc-cache-mb` | the shared budget: 5%, 20%, 20%, 5% of the heap | whole days of small tables, id maps, promoted columns, recent documents; set one and the connector keeps its own |
 | `delta` | `id-map-disk.enabled`, `doc-disk-cache.enabled`, `doc-disk-cache.max-gb` | `true`, `true`, `1` | id maps mapped from `<data dir>/cache/<connector>/idmaps`; documents in RocksDB under `…/docs` (12 h, cleared daily at 02:00) |
 | `derived` | `store`, `max-stream` | `disk`, `100000` | grouped pages |
-| `kafka` | `cache-mb`; `disk-cache.enabled`, `disk-cache.max-gb` | `256`; `false` (the trading pack turns it on), `10` | latest documents; a RocksDB disk cache (root `DRISHTI_CACHE_ROOT`) cleared nightly |
+| `kafka` | `cache-mb`; `disk-cache.enabled`, `disk-cache.max-gb` | `256`; `false`, `10` | latest documents; a RocksDB disk cache (root `DRISHTI_CACHE_ROOT`) cleared nightly |
 | `s3` | `cache-entries`, `cache-seconds` | `10000`, `30` | documents read from S3, and for how long |
 
 ```yaml
 drishti:
   sources:
     connectors:
-      trade-endur:
+      market-store:
         settings:
-          columns-cache-mb: 2048        # the ENDUR connector's own 2 GB of columns, outside the shared budget
+          columns-cache-mb: 2048        # this connector's own 2 GB of columns, outside the shared budget
 ```
 
 **About this page** (the explain drawer) is derived again for the caller and cached per user, page, date and generation for
@@ -2276,11 +1975,9 @@ not see and that `jcmd <pid> System.trim_native_heap` gives back is the allocato
 
 | Situation | Change | Trade-off |
 |---|---|---|
-| **Larger clusters** (30+ members) | `suspect-after` 8–10 s; `fanout` 4; `target-shard-mb` 512–1024 | slower detection; more gossip bytes (still under 1 MB/s at 100 members) |
-| **WAN or multi-site in one cluster** (not recommended: use a standby cluster per site) | `interval` 2 s, `suspect-after` 15 s, `dead-after` 60 s, `stable-seconds` 120, `call-timeout-seconds` 10; zones = sites | minutes to fail over; cross-site partials pay the round trip |
-| **Faster failover** (one data centre, low latency) | `suspect-after` 3 s, `dead-after` 10 s, `stable-seconds` 10, `grace-seconds` 15 | a GC pause or network blip can move shards: only with generational ZGC and a quiet network |
-| **Many owners, frequent maintenance** | `replicas: 3` | 50% more disk and page cache across the cluster |
-| **Large shards slow to rebuild** | lower `target-shard-mb` | more partial calls a whole-bank scope |
+| **Larger clusters** (30+ members) | `suspect-after` 8–10 s; `fanout` 4 | slower detection; more gossip bytes (still under 1 MB/s at 100 members) |
+| **WAN or multi-site in one cluster** (not recommended: use a standby cluster per site) | `interval` 2 s, `suspect-after` 15 s, `dead-after` 60 s; zones = sites | minutes to fail over; cross-site calls pay the round trip |
+| **Faster failover** (one data centre, low latency) | `suspect-after` 3 s, `dead-after` 10 s | a GC pause or network blip can look like a failure: only with generational ZGC and a quiet network |
 | **Firewalls** | `gossip-port: 7946` (a number) on every member | one more port to open |
 | **A crashed node should drop sooner** | lower `dead-after` | a node that paused (a long collection) is declared dead and has to refute |
 
@@ -2301,14 +1998,9 @@ cluster over a slow network. Gossip timings are applied on the next round, routi
 | **seed** | a member a new one contacts first to learn the rest |
 | **capability digest** | what a node serves: its packs, kinds, sources and their dates, load and calendar |
 | **replica, shard (of a kind)** | two nodes reading the same table; nodes reading different tables of one kind |
-| **shard (of VaR)** | a slice of the positions (a range of legal entities and desks) held and summed by its owners |
-| **owner, coordinator** | a member holding a shard; the member that takes a question, asks each shard for its part, adds them and computes the figure |
-| **partial** | one shard's sum for a question: a vector of scenarios |
-| **skeleton** | everything about a VaR date but its numbers, copied to every member |
+| **shard owner** | a member that holds a slice of a sharded measure's rows (section 5) |
 | **drain** | asking a member to hand its work to others before it stops |
-| **stable seconds, grace seconds** | how long the membership must stay still before shards move; how long a new holder must be ready before the old lets go |
 | **readiness, liveness** | "send me work now"; "the process answers" |
-| **hot file** | a file on the server's own disk holding one date's VaR or exposure numbers laid out for fast sums; a copy of lake data |
 | **page cache** | free memory where the operating system keeps recently read file pages |
 | **memory-mapped, off-heap** | a file read as if it were memory; memory outside the Java heap, never scanned by the collector |
 | **data version, digest** | a stamp that changes when the data changes; a short fingerprint of a list of inputs |
@@ -2328,7 +2020,7 @@ python3 tools/drishti.py status --cluster deploy/stack/stack.yaml      # the pro
 python3 tools/drishti.py stop cluster        # stop everything start cluster started (by process id, never by name)
 ```
 
-Windows: `py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini start cluster`, `py -3.13 tools\drishti.py status --cluster deploy\stack\stack.yaml`,
+Windows: `py -3.13 tools\drishti.py --settings <settings folder>\dev.ini start cluster`, `py -3.13 tools\drishti.py status --cluster deploy\stack\stack.yaml`,
 `py -3.13 tools\drishti.py stop cluster` (Java and Python only). The JDK is the one lookup of every tool: `drishti.java.home` of the settings
 file, then `DRISHTI_JAVA_HOME`, `JAVA_HOME`, the `PATH`; the cluster file names none.
 
@@ -2351,8 +2043,8 @@ Open the console at `http://<this machine's address>:17480` (`start cluster` pri
 | Process | Address | What it serves | Its data |
 |---|---|---|---|
 | `drishti-main` | `http://<this machine's address>:18480` (`start cluster` prints it) | your own stack: the demo profile's packs (every module's that is on, plus us-equities, gleif and funds), the demo lake, live news, the data inbox | the repository's `data/` (as from the IDE); its connectors are the modules' templates, with any override of yours in `config/connectors/` |
-| `drishti-b` | `http://<this machine's address>:18791` (`start cluster` prints it) | synthetic ENDUR and CALYPSO trades (ids `10000000`+, `CLY-30000000`+), pack `trading` | `data/stack/nodes/drishti-b/`, lake `data/stack/lakes/shared/` |
-| `drishti-c` | `http://<this machine's address>:18792` (`start cluster` prints it) | synthetic MUREX trades (`MX-50000000`+), packs `trading`, `counterparty-risk`, `market-risk` | `data/stack/nodes/drishti-c/`, lake `data/stack/lakes/murex/` |
+| `drishti-b` | `http://<this machine's address>:18791` (`start cluster` prints it) | a member with a synthetic lake of its own (the first `lakes:` entry of `stack.yaml`) | `data/stack/nodes/drishti-b/`, lake `data/stack/lakes/<name>/` |
+| `drishti-c` | `http://<this machine's address>:18792` (`start cluster` prints it) | a member with a second synthetic lake (the second `lakes:` entry) | `data/stack/nodes/drishti-c/`, lake `data/stack/lakes/<name>/` |
 | console | `http://<this machine's address>:17480` (`start cluster` prints it) | the console, given `drishti-main` alone; it learns `drishti-b` and `drishti-c` and fails over to them | the repository's `data/console/` |
 
 **The nodes advertise this machine's real address, never 127.0.0.1** (members never advertise localhost, a loopback or a wildcard address:
@@ -2362,7 +2054,7 @@ so the files stay the same on every machine; the console is given `drishti-main`
 cluster advertises. On a machine with several interfaces, set `host:` in `stack.yaml`. `drishti.py status` shows each member's advertised address.
 The local addresses in the table above still open the pages from this machine.
 
-Open `/v/trade/10000001` on the console: the trade is held by `drishti-b` only, and `drishti-main` forwards the read to it
+Open an entity that only `drishti-b` holds on the console: `drishti-main` forwards the read to it
 (**How this view was built** names the node that answered, for an administrator).
 
 ### The files
@@ -2380,15 +2072,14 @@ Open `/v/trade/10000001` on the console: the trade is held by `drishti-b` only, 
 On the first start `start cluster` makes what is missing: the secrets, `data/stack/server.jar` (a copy of THE
 `lib/drishti-server-*-exec.jar`; with no jar in `lib/` the start stops and tells you to run `python3 tools/drishti.py build jar`, whatever
 copy is left), `data/stack/modules/` (the module packages: a copy of THE `modules/*.dmod` and `first-party.yaml`, see below), a node's net folder, and the two synthetic
-lakes (`tools/bench/trades.py`, as `lakes:` in `stack.yaml` says: 1,500 trades a day per system for sixty business days, 300
-counterparties). The servers run the copy, so a
+lakes (built by a bench tool, as `lakes:` in `stack.yaml` says). The servers run the copy, so a
 rebuild never replaces the jar under a running server: every `start cluster` compares the copy with `lib/`'s jar by name, size and
 SHA-256 (`data/stack/server-jar.source`), never by time, and copies it when they differ; a restarted node runs it.
 
 The modules are pinned the same way. A module is a package (`modules/<id>-<version>.dmod`, made by `python3 tools/drishti.py build modules`; the server jar holds none), and every node is given `data/stack/modules/` as its modules folder (`DRISHTI_MODULES_HOME`), a copy of the `.dmod` files and `first-party.yaml` of `modules/`, refreshed at every `start cluster` when they differ by name, size and SHA-256 (`data/stack/modules.source`). A rebuild of the modules never changes the files under a running node, and a node restarted alone gets the same jar and the same packages, so the kernel build stamped into a package always matches the jar it runs. In a checkout `start cluster` refuses packages that are older than their module folders or stamped for another jar, naming the module and the command (`python3 tools/drishti.py build all`). Upgrading from an earlier release: stop the stack, `git pull`, `python3 tools/drishti.py build all`, start the stack.
 
 The synthetic lakes are laid out as the demo lake's file says (`config/lakes/demo.yaml`, [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)):
-`trades.py` writes through it (`lake build --lake demo --lake-root data/stack/lakes/<name>`), and a node with `lake:` reads the same file
+the bench tool writes through it (`lake build --lake demo --lake-root data/stack/lakes/<name>`), and a node with `lake:` reads the same file
 (`LAKE_LAKES_DIR`) with its root, `${DRISHTI_DELTA_ROOT}`, set to its synthetic lake. One description of the tables for every node; only
 the root differs.
 
@@ -2396,11 +2087,11 @@ A synthetic lake **ends on the cluster's business today**: the lake entry's `end
 else the newest business date of the demo lake `data/delta/demo`, which `start cluster` finds and gives every server), else this machine's
 date, rolled back to a business day. A lake that ends on another day (built before the cluster's today was fixed, or on an
 earlier day) is built again beside the old one (`data/stack/lakes/<name>-next`) and swapped in on the next `start cluster` of a node
-that reads it; the node must be stopped. Otherwise the node holds no trade of the day its servers ask for, and the cluster's grouped pages
-(a counterparty's trades) miss its trades.
+that reads it; the node must be stopped. Otherwise the node holds no data of the day its servers ask for, and the cluster's grouped pages
+miss its rows.
 
 A node with `lake:` **switches off every connector whose tables its lake does not hold**: of the connectors it may run (the modules'
-templates, its packs' connectors and its own connector files) each that reads the demo lake or an official results lake (a lake rooted at
+templates, its packs' connectors and its own connector files) each that reads the demo lake (a lake rooted at
 `${DRISHTI_DELTA_ROOT}`) with none of its tables in the synthetic lake, with the node's `off:` list (each becomes an `enabled: false` override file in the node's own connectors folder; at run time a connector is switched off in Admin → Connectors, a ledger entry for the cluster; a `home: repo` node takes no `off:`: put `enabled: false` in `config/connectors/` instead). Those kinds are served by the nodes
 that hold them ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md), "Is the pack here but not the data?"), never reported DOWN, and a
 new module's connector needs no new line here. `start cluster` names them.
@@ -2429,7 +2120,7 @@ python3 tools/drishti.py start cluster drishti-b
 ```
 
 The others see it `suspect` after 3 s and `dead` after 10 s (`gossip.yaml`), and `alive` again a second after it is back. A request for its
-trades meanwhile answers "the node that holds it is down", never "not found". `console` is a name too: `drishti.py stop cluster console`, `drishti.py start cluster console`.
+data meanwhile answers "the node that holds it is down", never "not found". `console` is a name too: `drishti.py stop cluster console`, `drishti.py start cluster console`.
 
 ### Upgrade
 
@@ -2447,8 +2138,8 @@ Add one entry under `nodes:` in `stack.yaml`, for example:
     port: 18793
     heap: 1536m
     lake: shared            # a lake of stack.yaml's lakes (built when missing), or a new one you add there
-    packs: trading
-    off: [trade-murex]      # connectors this node switches off (a file with enabled: false in its connectors folder; at run time: Admin, a ledger entry for the cluster) besides those whose tables its lake does not hold
+    packs: market-data
+    off: []                 # connectors this node switches off (a file with enabled: false in its connectors folder; at run time: Admin, a ledger entry for the cluster) besides those whose tables its lake does not hold
     args: [--drishti.security.registered-users-only=false]
 ```
 
@@ -2525,7 +2216,7 @@ Run these from the Drishti folder (the repository root, or the install folder of
 ```bash
 deploy/aws/delta-s3/delta-s3.sh create --bucket acme-drishti-lake --prefix delta --role drishti-server --dry-run
 deploy/aws/delta-s3/delta-s3.sh create --bucket acme-drishti-lake --prefix delta --role drishti-server
-deploy/aws/delta-s3/delta-s3.sh check --bucket acme-drishti-lake --prefix delta --table risk/pnl-vector
+deploy/aws/delta-s3/delta-s3.sh check --bucket acme-drishti-lake --prefix delta --table market/ir-curve
 deploy/aws/delta-s3/delta-s3.sh check --env deploy/aws/env --skip-policy        # the production lake's bucket and prefix
 deploy/aws/delta-s3/delta-s3.sh remove --bucket acme-drishti-lake --prefix delta --yes
 ```
@@ -2546,14 +2237,14 @@ waits for an AWS sandbox account. With one, `DRISHTI_DELTA_S3_LIVE=1 python -m p
 
 The Iceberg twins of `deploy/aws/delta-lake/`, for the tables a deployment chooses to keep in Apache Iceberg. **Delta Lake stays the
 default**; a table is here only when `tables.example` (your copy: `ICEBERG_TABLES_FILE`) lists it. The guide, with the variables, the
-order to run them in and the IAM: [CLUSTER_GUIDE.md › Drishti on AWS: ECS, EFS and S3, section 22](CLUSTER_GUIDE.md#1212-iceberg-on-aws-and-official-results-in-s3).
+order to run them in and the IAM: [CLUSTER_GUIDE.md › Drishti on AWS: ECS, EFS and S3, section 12.12](CLUSTER_GUIDE.md#1212-iceberg-on-aws).
 The connector side: [ICEBERG_CONNECTOR.md section 19](../../plugins/drishti-plugin-iceberg/README.md#aws-glue).
 
 | File | What it does |
 |---|---|
 | `load-day.sh` | one business day of every listed table: the landing dumps synced locally, `lake build --format iceberg` stages them and Drishti's Iceberg loader commits (no publish step: an Iceberg commit is atomic), its CloudWatch metrics sent |
 | `backfill.sh` | `load-day.sh` for each date of a range or a list, oldest first; each date replaces itself, so a stopped backfill can be run again |
-| `maintain.sh` | nightly: retention (never inside the 7-year floor of `risk` and `risk-results`), relayout, snapshot expiry and orphan files, by `drishti.py lake maintain`, one table at a time under its lock; then `setup-lifecycle.sh` |
+| `maintain.sh` | nightly: retention (never inside the retention floor of the maintenance file), relayout, snapshot expiry and orphan files, by `drishti.py lake maintain`, one table at a time under its lock; then `setup-lifecycle.sh` |
 | `lake-maintenance.s3.yaml` | the maintenance file `maintain.sh` uses (`format: iceberg`, the S3 root or a REST catalog) |
 | `setup-lifecycle.sh` | storage tiers by business date for `data/`, beside the Delta rules (kept), never `metadata/`, no expiry |
 | `setup-alarms.sh` | the CloudWatch alarms of the Iceberg tables (idempotent) |
@@ -2564,8 +2255,7 @@ The connector side: [ICEBERG_CONNECTOR.md section 19](../../plugins/drishti-plug
 | `tables.example` | the tables, one a line |
 
 **Status.** Every script is tested with `--help` and `--dry-run` (`tools/test_deploy_aws.py`). **Not run against AWS**: the
-Glue and S3 Tables live runs (`check-glue.sh`) need an AWS account and are the product owner's to run; the format guard of an `s3://`
-official root is tested on S3Mock only; shellcheck was not run on this machine.
+Glue and S3 Tables live runs (`check-glue.sh`) need an AWS account and are the product owner's to run; shellcheck was not run on this machine.
 
 Every script takes `--help` and `--dry-run`, and reads `deploy/aws/env` (`--env FILE` or `DRISHTI_AWS_ENV`; copy it from `deploy/aws/env.example`).
 
@@ -2587,7 +2277,7 @@ with: `drishti.python` of the settings file, else `DRISHTI_PYTHON`, else `python
 
 | Command | What it does |
 |---|---|
-| `create --bucket B --namespace NS [--role R] [--read-only] [--policy-name P]` | creates the table bucket, the namespace (the domain as an S3 Tables name: `risk-results` is `risk_results`) and the managed policy `drishti-s3tables-<bucket>`, and attaches it to the role; what exists is kept (a policy gets a new default version). Prints the ARN and the connector settings to paste |
+| `create --bucket B --namespace NS [--role R] [--read-only] [--policy-name P]` | creates the table bucket, the namespace (the domain as an S3 Tables name: `market-data` is `market_data`) and the managed policy `drishti-s3tables-<bucket>`, and attaches it to the role; what exists is kept (a policy gets a new default version). Prints the ARN and the connector settings to paste |
 | `check --bucket B --namespace NS [--table T] [--arn A] [--skip-policy]` | the bucket, the namespace, its tables and the policy; then one table read end to end the way Drishti reads it: `GetTableMetadataLocation`, the Iceberg REST endpoint (`/v1/config`, then `loadTable`, both signed with SigV4 for `s3tables` exactly as Drishti's Java client signs them), the metadata file, the manifest list, a manifest, and the first live data file's Parquet footer and first row group (ranged GETs); its row count must equal the manifest's |
 | `remove --bucket B --namespace NS --yes [--delete-tables] [--delete-bucket]` | detaches and deletes the policy and deletes the namespace; a namespace that holds tables is refused unless `--delete-tables`; the bucket only with `--delete-bucket`, and only when no other namespace is in it |
 | `policy --bucket B [--read-only]` | prints the policy document, with no AWS call (for a security review) |
@@ -2595,7 +2285,7 @@ with: `drishti.python` of the settings file, else `DRISHTI_PYTHON`, else `python
 Every command takes `--region` and `--profile` (else `AWS_REGION` and `AWS_PROFILE`), `--env FILE` (a `KEY=VALUE` file such as
 `deploy/aws/env`; variables already set win) and `--dry-run` (prints each call that would change something, makes none; without
 credentials it plans as if nothing existed). `--bucket` defaults to `DRISHTI_S3TABLES_BUCKET`, `--namespace` to
-`DRISHTI_S3TABLES_NAMESPACE`, else `risk`. Exit codes: 0 done or the check passed, 1 a step failed (it is named), 2 usage.
+`DRISHTI_S3TABLES_NAMESPACE`. Exit codes: 0 done or the check passed, 1 a step failed (it is named), 2 usage.
 
 **Secrets.** Credentials come from the AWS default chain (a profile, environment variables, an instance or task role) and stay in the
 session: nothing prints them, a printed call masks every key that looks secret, and the only identity shown is the caller's ARN.
@@ -2616,14 +2306,14 @@ snapshots itself, so Drishti's lake maintenance is not run on them.
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-deploy/aws/s3-tables/s3-tables.sh create --bucket drishti-risk --namespace risk --role drishti-server --dry-run
-deploy/aws/s3-tables/s3-tables.sh create --bucket drishti-risk --namespace risk --role drishti-server
-deploy/aws/s3-tables/s3-tables.sh check --bucket drishti-risk --namespace risk --table pnl-vector
-deploy/aws/s3-tables/s3-tables.sh remove --bucket drishti-risk --namespace risk --delete-tables --delete-bucket --yes
+deploy/aws/s3-tables/s3-tables.sh create --bucket drishti-<app> --namespace market --role drishti-server --dry-run
+deploy/aws/s3-tables/s3-tables.sh create --bucket drishti-<app> --namespace market --role drishti-server
+deploy/aws/s3-tables/s3-tables.sh check --bucket drishti-<app> --namespace market --table ir-curve
+deploy/aws/s3-tables/s3-tables.sh remove --bucket drishti-<app> --namespace market --delete-tables --delete-bucket --yes
 ```
 
 ```powershell
-.\deploy\aws\s3-tables\s3-tables.ps1 check --bucket drishti-risk --namespace risk --profile drishti --region eu-west-2
+.\deploy\aws\s3-tables\s3-tables.ps1 check --bucket drishti-<app> --namespace market --profile drishti --region eu-west-2
 ```
 
 ### Status

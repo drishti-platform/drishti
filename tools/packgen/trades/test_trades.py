@@ -88,64 +88,6 @@ class CommonSchemaTest(unittest.TestCase):
                 self.assertEqual(S.problems(h[-1]), [])
         self.assertGreater(changed, 20)
 
-    def test_the_packs_trade_samples_have_the_common_schema(self):
-        samples = ROOT / "modules" / "trading-systems" / "packs" / "trading" / "samples"
-        systems = set()
-        docs = [(f.name, json.loads(f.read_text(encoding="utf-8"))) for f in (samples / "trade").glob("*.json")]        # one file per deal (before 2.3)
-        docs += [(f"trade.jsonl:{n}", json.loads(line)) for f in samples.glob("trade*.jsonl")                          # samples/<kind>.jsonl (2.3)
-                 for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1) if line.strip()]
-        for name, d in docs:
-            d.pop("_meta", None)
-            self.assertEqual(S.problems(d), [], name)
-            systems.add(d["SOURCE_SYSTEM"])
-        self.assertEqual(systems, set(S.SYSTEMS))
-
-    def test_every_product_and_sub_type_of_the_generators_has_exactly_one_sutra(self):
-        """Each (source system, product type) the generators book is matched by one Sutra file of the pack, and each Endur sub type
-        shows its own panel (when:) inside its product's one Sutra: no inferred trade, no catch-all, no two Sutras for one."""
-        import re
-        packs = ROOT / "modules" / "trading-systems" / "packs"         # each source system's own pack holds its trade pages (packs/<system>/sutras)
-        matches: dict[tuple[str, str], list[str]] = {}
-        whens: dict[str, set[str]] = {}
-        for f in sorted(packs.glob("*/sutras/**/*.sutra.yaml")):
-            text = f.read_text(encoding="utf-8")
-            if not re.search(r"^match:.*kind: trade,", text, re.M):     # a trade page, not a screen that reads trades (book-desk)
-                continue
-            m = re.search(r"\$\.SOURCE_SYSTEM == '([A-Z]+)' && \$\.PRODUCT_TYPE == '([^']+)'", text)
-            self.assertIsNotNone(m, f"{f.name} matches trades without naming a system and a product type")
-            matches.setdefault((m.group(1), m.group(2)), []).append(f.name)
-            whens[m.group(2)] = set(re.findall(r"when: \"\$\.PRODUCT_SUB_TYPE == '([^']+)'\"", text))
-        for system, trades in self.books.items():
-            for t in trades + (Endur().samples(2) if system == "ENDUR" else []):
-                key = (t["SOURCE_SYSTEM"], t["PRODUCT_TYPE"])
-                self.assertEqual(len(matches.get(key, [])), 1, f"{key}: {matches.get(key)}")
-                if system == "ENDUR":
-                    self.assertIn(t["PRODUCT_SUB_TYPE"], whens[t["PRODUCT_TYPE"]], f"{key} {t['PRODUCT_SUB_TYPE']} has no panel of its own")
-        from endur import SUB_TYPES
-        for product, subs in SUB_TYPES.items():
-            self.assertEqual(set(subs), whens[product], product)
-        self.assertEqual(len(matches), 130)                    # 125 products of the taxonomy and Endur's five, one Sutra each
-
-    def test_every_trade_connector_carries_its_own_layout(self):
-        """A layout shared as a YAML anchor reached only the first connector (the others read no columns, so drop-downs and pivots
-        saw one system): each source system's pack spells out its own. The trade connector and its layout live in the system's pack
-        (modules/trading-systems/packs/<system>/pack.yaml: connectors: trade-<system>, lake: tables:), one table a system."""
-        import yaml
-        packs = ROOT / "modules" / "trading-systems" / "packs"
-        found = 0
-        for d in sorted(packs.iterdir()):
-            f = d / "pack.yaml"
-            text = f.read_text(encoding="utf-8")
-            self.assertNotRegex(text, r"[&*]id\d", d.name)
-            doc = yaml.safe_load(text)
-            for name, conn in (doc.get("connectors") or {}).items():
-                if not name.startswith("trade-") or conn.get("plugin") != "delta" or "lake-tables" not in (conn.get("settings") or {}):   # the -live connectors read Kafka
-                    continue
-                found += 1
-                entry = conn["settings"]["lake-tables"]
-                self.assertIn("SOURCE_SYSTEM", doc["lake"]["tables"][entry]["promote"], name)
-        self.assertGreaterEqual(found, len(S.SYSTEMS))
-
 
 if __name__ == "__main__":
     unittest.main()
@@ -153,6 +95,6 @@ if __name__ == "__main__":
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_trading_systems']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -8,12 +8,12 @@
 <text x="24" y="60" font-size="13" font-weight="400" fill="#5c6a80" text-anchor="start">A module names kinds; the site decides what serves them. First hit wins.</text>
 <rect x="24" y="84" width="190" height="200" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
 <text x="36" y="106" font-size="14" font-weight="700" fill="#1f5fbf" text-anchor="start">THE MODULE NEEDS</text>
-<text x="36" y="124.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">banking:</text>
+<text x="36" y="124.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">domain:</text>
 <text x="36" y="142.0" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start" xml:space="preserve" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace">  trade</text>
 <text x="36" y="159.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start" xml:space="preserve" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace">  scenario-set</text>
-<text x="36" y="177.0" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start" xml:space="preserve" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace">  pnl-vector or</text>
-<text x="36" y="194.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start" xml:space="preserve" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace">  scenario-pv</text>
-<text x="36" y="212.0" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start" xml:space="preserve" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace">  var-limit …</text>
+<text x="36" y="177.0" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start" xml:space="preserve" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace">  result-vector or</text>
+<text x="36" y="194.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start" xml:space="preserve" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace">  scenario-values</text>
+<text x="36" y="212.0" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start" xml:space="preserve" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace">  measure-limit …</text>
 <text x="36" y="229.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">(data/needs.yaml)</text>
 <rect x="244" y="84" width="300" height="52" rx="8" fill="#fbefd9" stroke="#c27a12" stroke-width="1.5"/>
 <text x="256" y="106" font-size="13" font-weight="700" fill="#c27a12" text-anchor="start">1  the site&#x27;s binding</text>
@@ -48,7 +48,7 @@
 <path d="M620,110 L636,110" fill="none" stroke="#1e8a55" stroke-width="1.8" marker-end="url(#a1e8a55)"/>
 <rect x="24" y="400" width="712" height="124" rx="8" fill="#ffffff" stroke="#5c6a80" stroke-width="1.5"/>
 <text x="36" y="422" font-size="14" font-weight="700" fill="#5c6a80" text-anchor="start">When a required kind is UNBOUND</text>
-<text x="36" y="440.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">the function explains itself: &quot;Exposure needs data: exposure-path is not bound&quot;</text>
+<text x="36" y="440.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">the function explains itself: &quot;Exposure needs data: profile-path is not bound&quot;</text>
 <text x="36" y="458.0" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">with links to Admin → Data bindings and Help; the API answers 409 DRS-1035 with the need</text>
 <text x="36" y="475.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">and the command line says the same words</text>
 <text x="36" y="493.0" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">everything else in the module keeps working; a binding change takes two administrators and no restart</text>

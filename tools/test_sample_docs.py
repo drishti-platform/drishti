@@ -49,7 +49,7 @@ def test_every_test_data_folder_has_its_example():
     native |= {d["folder"] for d in S.manifest().get("datasets") or [] if d.get("folder") and d.get("pack") not in commanded}
     folders = sorted(str(d.relative_to(S.TESTDATA)) for d in S.TESTDATA.glob("*/*/")          # its feed files: dated .jsonl.gz, or tars
                      if (any(d.glob("*.jsonl.gz")) or any(d.glob("*.tar"))) and str(d.relative_to(S.TESTDATA)) not in native)
-    assert len(folders) >= 69
+    assert len(folders) >= 67
     text = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "docs" / "contracts" / "packs").glob("*.md"))
     missing = [f for f in folders if f'<a id="example-{f.replace("/", "-")}"></a>' not in text]
     assert not missing, f"no example on a contract page for {missing}: run python3 tools/contracts.py docs"
@@ -62,13 +62,13 @@ def test_every_contract_matches_all_its_test_data():
 
 def test_an_example_names_no_release_and_folds_long_arrays():
     ex = S.examples()
-    assert len(ex) >= 69
-    pnl = ex["market-risk/pnl-vector"]["record"]
-    assert any(isinstance(v, list) and v and isinstance(v[-1], str) and v[-1].startswith("… ") for v in pnl.values()), "a long vector is folded"
+    assert len(ex) >= 67
+    fx = ex["market-data/fx-spot"]["record"]
+    assert any(isinstance(v, list) and v and isinstance(v[-1], str) and v[-1].startswith("… ") for v in fx.values()), "a long series is folded"
 
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

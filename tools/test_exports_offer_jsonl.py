@@ -30,7 +30,6 @@ pytestmark = pytest.mark.static   # a quick file check: the drill's gate runs it
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = ROOT / "kernel/drishti-server" / "src" / "main" / "java" / "com" / "ash" / "drishti" / "server"
-BANKING = ROOT / "modules" / "banking" / "java" / "banking-service" / "src" / "main" / "java" / "com" / "ash" / "drishti" / "banking"   # the banking module's (KERNEL_AND_MODULES.md)
 CONSOLE = ROOT / "drishti-console"
 
 
@@ -47,15 +46,12 @@ class Server(unittest.TestCase):
             "dist/StatementController.java": 'format.equals("jsonl")',
             "dist/SubscriptionService.java": '"html", "pdf", "xlsx", "jsonl"',
             "reports/ReportService.java": 'format.equals("jsonl")',
-            "banking:exposure/ExposureController.java": '"/captures/{id}/jsonl"',
-            "banking:var/VarController.java": '"/captures/{id}/jsonl"',
             "net/ViewForwardFilter.java": 'Set.of("csv", "jsonl", "compare")'}
 
     def test_every_server_export_offers_jsonl(self):
         for rel, proof in self.WANT.items():
             with self.subTest(rel):
-                self.assertIn(proof, text(BANKING / rel[8:] if rel.startswith("banking:") else SERVER / rel))
-        self.assertIn('"jsonl".equalsIgnoreCase(format)', text(BANKING / "exposure/ExposureController.java"))      # the profile's format=
+                self.assertIn(proof, text(SERVER / rel))
         self.assertIn('"jsonl".equalsIgnoreCase(format)', text(SERVER / "bi/runs/RunsController.java"))           # a stored result
 
     def test_the_compliance_export_is_jsonl(self):
@@ -77,8 +73,6 @@ class Console(unittest.TestCase):
                 self.assertIn(r[:-4] + ".jsonl", routes, f"{r} has no .jsonl twin")
         self.assertIn("/export/search.{fmt}", routes)                         # one route for both
         self.assertIn('FORMATS = ("pdf", "png", "xlsx", "csv", "jsonl")', text(CONSOLE / "routes" / "dist_routes.py"))
-        self.assertIn('"/csv", "/jsonl"', text(CONSOLE / "plugins" / "banking" / "routes" / "var_routes.py"))
-        self.assertIn('("/csv", "/jsonl")', text(CONSOLE / "plugins" / "banking" / "routes" / "exposure_routes.py"))
         self.assertIn("def to_jsonl(", text(CONSOLE / "core" / "export.py"))
 
     #: every UI menu or button that offers CSV or Excel: the file and what proves JSON Lines is offered beside it
@@ -93,10 +87,6 @@ class Console(unittest.TestCase):
           "web/templates/terminal/history.html": 'data-hx-export="jsonl"',
           "web/templates/terminal/search.html": "/export/search.jsonl",
           "web/templates/terminal/form.html": "/export/search.jsonl",
-          "plugins/banking/static/js/drishti_exposure-explorer.js": 'format: "jsonl"',
-          "plugins/banking/templates/terminal/exposure.html": "data-xx-jsonl",
-          "plugins/banking/static/js/drishti_var-explorer.js": '"/jsonl"',
-          "plugins/banking/templates/terminal/var.html": "data-vx-jsonl-path",
           "web/templates/subscribe.html": 'value="jsonl"',
           "web/templates/reports.html": 'value="jsonl"'}
 
@@ -110,7 +100,6 @@ class CommandLine(unittest.TestCase):
     def test_every_cli_export_offers_jsonl(self):
         tools = ROOT / "tools"
         self.assertIn('p.add_argument("--jsonl"', text(tools / "historycmd.py"))
-        self.assertIn('pf.add_argument("--jsonl"', text(ROOT / "modules" / "banking" / "tools" / "expcli.py"))
         self.assertIn('choices=("csv", "json", "jsonl", "arrow", "parquet")', text(tools / "biruns.py"))
         self.assertIn('choices=("csv", "xlsx", "jsonl")', text(tools / "biruns.py"))
         self.assertIn('choices=["table", "json", "csv", "jsonl"]', text(tools / "bilang.py"))

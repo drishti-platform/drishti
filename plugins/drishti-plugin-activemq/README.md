@@ -56,9 +56,9 @@ local disk, with views that tick on every message.
 | Use it for | Prefer another connector for |
 |---|---|
 | a system that already publishes each change of an entity to an ActiveMQ Classic queue or topic | history by business date (Delta Lake, PostgreSQL, Aerospike, files): this connector is undated |
-| live views of a modest set of entities (orders, limits, quotes, alerts) that tick on every message | a topic that is the system of record and can be replayed ([Kafka](../drishti-plugin-kafka/README.md)) |
+| live views of a modest set of entities (quotes, alerts, status events) that tick on every message | a topic that is the system of record and can be replayed ([Kafka](../drishti-plugin-kafka/README.md)) |
 | state that should start empty each day (`state.reset-at`) | reverse lookups (*Linked entities*, impact with F8): not supported |
-| a desk that cannot run Kafka but has a broker | searches over promoted fields of millions of entities a day (it has no columns) |
+| a site that cannot run Kafka but has a broker | searches over promoted fields of millions of entities a day (it has no columns) |
 
 ## Build and use
 
@@ -74,9 +74,9 @@ acknowledges it. Reads never touch the broker. The store is the **only copy** of
 no reverse lookups; the client speaks OpenWire only (not Artemis AMQP).
 
 ```
- producer ──► queue://limits ─┐                                    ┌─► memory cache (cache-mb, 128)
+ producer ──► queue://quotes ─┐                                    ┌─► memory cache (cache-mb, 128)
                                ├─► one session, CLIENT_ACKNOWLEDGE ─┤
- producer ──► topic://quotes ─┘   (durable subscriber for topics)   ├─► state store: RocksDB, <state.root>/<connector>
+ producer ──► topic://alerts ─┘   (durable subscriber for topics)   ├─► state store: RocksDB, <state.root>/<connector>
                                                                     ├─► type-ahead index (every id received)
                                                                     └─► open live views of that entity
                                     message.acknowledge()  ◄── after the steps above
@@ -133,17 +133,17 @@ priority, expiry) are ignored.
 
 - **A destination with a kind** (`kind.<destination>`, or `kind`; the name without `queue:`/`topic:`): the body is the document.
   **Id rule:** the `id` property, else the body's top-level field `id-field.<destination>` (else `id-field`, default `id`). The id
-  field is read at the top level only (`counterparty.id` is a field of that name, not a path); a numeric id is read as its text.
+  field is read at the top level only (`region.name` is a field of that name, not a path); a numeric id is read as its text.
 
   ```text
-  destination: queue://limits     (kind.limits: credit-limit, id-field.limits: LIMIT_ID)
-  property id: LIM-ALDERSHOT      (optional: else the body's LIMIT_ID)
-  body: {"LIMIT_ID": "LIM-ALDERSHOT", "COUNTERPARTY": "CP-ALDERSHOT", "CURRENCY": "USD", "LIMIT": 338000000.0, "USED": 241900000,
-         "UTILISATION": 0.7157, "STATUS": "Within limit", "AS_OF": "2026-09-30T16:05:12Z"}
+  destination: queue://quotes     (kind.quotes: quote, id-field.quotes: QUOTE_ID)
+  property id: LIM-ALDERSHOT      (optional: else the body's QUOTE_ID)
+  body: {"QUOTE_ID": "QUOTE-AAPL", "SYMBOL": "AAPL", "CURRENCY": "USD", "PRICE": 227.5, "CHANGE_PCT": 0.42,
+         "MARKET_STATE": "REGULAR", "AS_OF": "2026-09-30T16:05:12Z"}
   ```
 
 - **Without a kind**, the body is an envelope; one destination can carry several kinds, and the kinds served grow as new ones arrive:
-  `{"kind": "netting-set", "id": "NS-MERIDIAN-RE-ISDA", "doc": {"NETTING_SET_ID": "NS-MERIDIAN-RE-ISDA", "NET_MTM": 18450210.55, …}}`.
+  `{"kind": "news-topic", "id": "TOPIC-FED", "doc": {"TOPIC_ID": "TOPIC-FED", "NAME": "Federal Reserve", …}}`.
   The `id` property stands in for a missing `"id"`.
 - **Deletes:** property `deleted=true` on a message whose entity can be named; an envelope with `"doc": null` or no `doc`; an empty
   body with an `id` property on a destination with a kind. A body that is present must still be JSON. A delete removes the entity
@@ -159,23 +159,23 @@ priority, expiry) are ignored.
 ## Examples
 
 ```yaml
-# config/connectors/limits-mq.yaml
+# config/connectors/quotes-mq.yaml
 plugin: activemq
-enabled: ${DRISHTI_LIMITS_MQ:false}
-kinds: [credit-limit, netting-set]
-description: Credit limits and netting sets from ActiveMQ
+enabled: ${DRISHTI_QUOTES_MQ:false}
+kinds: [quote, news-topic]
+description: Quotes and news topics from ActiveMQ
 settings:
   stale-after: 15m                                  # warn when nothing arrives for 15 minutes
   broker-url: ${AMQ_URL:failover:(tcp://localhost:61616)}
   user: ${AMQ_USER:}
   password: ${AMQ_PASSWORD}
-  destinations: queue:limits,topic:limit-breaches,queue:risk.entities
-  kind.limits: credit-limit
-  id-field.limits: LIMIT_ID
-  kind.limit-breaches: credit-limit
-  id-field.limit-breaches: LIMIT_ID
-  # risk.entities has no kind: its messages are envelopes {"kind", "id", "doc"}
-  client-id: ${AMQ_CLIENT_ID:drishti-limits-mq}     # unique per server
+  destinations: queue:quotes,topic:quote-alerts,queue:entities
+  kind.quotes: quote
+  id-field.quotes: QUOTE_ID
+  kind.quote-alerts: quote
+  id-field.quote-alerts: QUOTE_ID
+  # entities has no kind: its messages are envelopes {"kind", "id", "doc"}
+  client-id: ${AMQ_CLIENT_ID:drishti-quotes-mq}     # unique per server
   state.max-gb: '20'
   state.when-full: evict-oldest                     # the default; warn keeps everything
 ```
@@ -184,17 +184,17 @@ A production variant over TLS with a broker pair, its own state folder and the d
 
 ```yaml
 plugin: activemq
-kinds: [credit-limit]
+kinds: [quote]
 settings:
-  broker-url: failover:(ssl://mq1.bank.example:61617,ssl://mq2.bank.example:61617)?initialReconnectDelay=1000&maxReconnectDelay=30000
+  broker-url: failover:(ssl://mq1.example.net:61617,ssl://mq2.example.net:61617)?initialReconnectDelay=1000&maxReconnectDelay=30000
   user: ${AMQ_USER}
   password: ${AMQ_PASSWORD}
-  destinations: queue:limits
-  kind.limits: credit-limit
-  id-field.limits: LIMIT_ID
-  client-id: drishti-prod-1-limits-mq
+  destinations: queue:quotes
+  kind.quotes: quote
+  id-field.quotes: QUOTE_ID
+  client-id: drishti-prod-1-quotes-mq
   cache-mb: '256'
-  state.root: /var/lib/drishti/state     # the store goes to /var/lib/drishti/state/limits-mq
+  state.root: /var/lib/drishti/state     # the store goes to /var/lib/drishti/state/quotes-mq
   state.max-gb: '20'
   tls.ca-file: /etc/drishti/tls/ca.pem
 ```
@@ -206,24 +206,24 @@ at the first start, and the file is then the site's and replaces the template wh
 There is no loader: producers publish messages.
 
 **Try it.** Start a broker and the server, then send a message with an `id` property, for example over STOMP (ActiveMQ turns STOMP
-headers into message properties), or from the web console (`http://localhost:8161/admin`, Queues → `limits` → Send To):
+headers into message properties), or from the web console (`http://localhost:8161/admin`, Queues → `quotes` → Send To):
 
 ```bash
 docker run -d --name amq -p 61616:61616 -p 61613:61613 -p 8161:8161 apache/activemq-classic
-DRISHTI_LIMITS_MQ=true java -jar lib/drishti-server-*-exec.jar
+DRISHTI_QUOTES_MQ=true java -jar lib/drishti-server-*-exec.jar
 ```
 
 ```python
-# python3 send_limit.py   # needs stomp.py in the Python you run Drishti with
+# python3 send_quote.py   # needs stomp.py in the Python you run Drishti with
 import json, stomp
 c = stomp.Connection([("localhost", 61613)]); c.connect("admin", "admin", wait=True)
-c.send("/queue/limits", json.dumps({"LIMIT_ID": "LIM-ALDERSHOT", "LIMIT": 338000000.0, "USED": 241900000,
-                                    "UTILISATION": 0.7157, "STATUS": "Within limit"}), headers={"id": "LIM-ALDERSHOT"})
+c.send("/queue/quotes", json.dumps({"QUOTE_ID": "QUOTE-AAPL", "SYMBOL": "AAPL", "PRICE": 227.5,
+                                   "MARKET_STATE": "REGULAR"}), headers={"id": "QUOTE-AAPL"})
 c.disconnect()
 ```
 
-`LIM LIM-ALDERSHOT <GO>` shows provenance `limits-mq`, live; send another message and the view repaints. An id only the queue holds
-has the type-ahead subtitle `credit-limit · limits-mq`.
+`QUOTE QUOTE-AAPL <GO>` shows provenance `quotes-mq`, live; send another message and the view repaints. An id only the queue holds
+has the type-ahead subtitle `quote · quotes-mq`.
 
 ## Troubleshooting
 
@@ -281,7 +281,7 @@ and budget; two connectors must never share `state.dir`.
 
 - **Written** with LZ4 compression and level compaction, a 32 MB write buffer and a write-ahead log capped at 64 MB. Compaction keeps
   only the **latest value of each entity**, so the size follows the number of live entities times their compressed size, not the
-  number of messages: a hundred updates of one limit cost one document once compacted (overwritten values not yet compacted typically
+  number of messages: a hundred updates of one quote cost one document once compacted (overwritten values not yet compacted typically
   add around a tenth).
 - **`stateMb`** in the cache figures is the table files plus the write buffers; the log, RocksDB's `LOG`/`MANIFEST` files and a
   running compaction's room are not counted.
@@ -323,7 +323,7 @@ with it, and `state.when-full` decides:
 
 | `state.when-full` | Past the budget |
 |---|---|
-| `evict-oldest` (default) | the entities **written longest ago** are removed until the store is estimated under 90% of the budget, then it is compacted to give the disk back; logged at WARN (`limits-mq: state store over its budget (20500 MB of 20480 MB): evicted the 41250 entities written longest ago (now 18300 MB)`), counted in `evicted`. Health: `UP (state store over its budget: X of Y GB; the oldest entities are being evicted)` |
+| `evict-oldest` (default) | the entities **written longest ago** are removed until the store is estimated under 90% of the budget, then it is compacted to give the disk back; logged at WARN (`quotes-mq: state store over its budget (20500 MB of 20480 MB): evicted the 41250 entities written longest ago (now 18300 MB)`), counted in `evicted`. Health: `UP (state store over its budget: X of Y GB; the oldest entities are being evicted)` |
 | `warn` | nothing removed. Health: `UP (state store over its budget: X of Y GB; nothing is dropped: raise state.max-gb or add disk)`; size it before the disk fills, since a full disk makes writes fail |
 
 "Written longest ago" is the entity's last message in this run; entities found at start count as older, in key order. An evicted
@@ -343,7 +343,7 @@ has delivered answers "not held".
 
 | Read | How |
 |---|---|
-| one entity (`LIM LIM-ALDERSHOT <GO>`, `GET /api/v1/views/{kind}/{id}`) | the memory cache; on a miss one RocksDB `get` of `<kind>/<id>` and a parse, then cached |
+| one entity (`QUOTE QUOTE-AAPL <GO>`, `GET /api/v1/views/{kind}/{id}`) | the memory cache; on a miss one RocksDB `get` of `<kind>/<id>` and a parse, then cached |
 | type-ahead | the in-memory index of every id received (prefix, then substring); subtitle `<kind> · <source-name>` |
 | a picked business date | dated connectors serving the kind are asked first; this one returns the current document under *No data held for <date>: the current data of …, a source that keeps no dates* |
 | structured search and pick lists, derived kinds, impact (F8) | no columns: ids from the type-ahead index, documents read one by one, at most `drishti.search.max-scan` within its budget, then `partial: true` ([drishti.search](../../docs/admin/CONFIGURATION.md#drishtisearch--structured-search)) |
@@ -365,7 +365,7 @@ outage leaves the last document and stops ticking. A view on a picked date is st
   MB of heap for a million entities, plus `cache-mb`.
 - **A million entities** work: start reads the whole store once (seconds to minutes); a structured search reads at most 20,000
   documents; a million **new** entities a day grow the store until `state.max-gb` (then eviction) unless `state.reset-at` clears it.
-  For a book that size with searches and history, keep the data in a dated store and use the broker only for live ticks, or use
+  For a kind that size with searches and history, keep the data in a dated store and use the broker only for live ticks, or use
   Kafka in `ticks` mode.
 
 ## History from a lake
@@ -374,19 +374,19 @@ The connector is undated. Serve the same kind from a dated connector as well and
 ([Combining connectors](../../docs/guides/DATA_GUIDE.md#84-combining-connectors)):
 
 ```yaml
-# modules/banking/packs/counterparty-risk/pack.yaml (sketch)
+# a pack's pack.yaml (sketch)
 connectors:
-  credit-store:  { plugin: delta, settings: { root: "${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta/demo}", domain: credit } }
-  limits-mq:     { plugin: activemq, kinds: [credit-limit], settings: { destinations: queue:limits,
-                   kind.limits: credit-limit, id-field.limits: LIMIT_ID } }
+  quote-store:   { plugin: delta, settings: { root: "${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta/demo}", domain: quotes } }
+  quotes-mq:     { plugin: activemq, kinds: [quote], settings: { destinations: queue:quotes,
+                   kind.quotes: quote, id-field.quotes: QUOTE_ID } }
 routes:
-  credit-limit: credit-store
+  quote: quote-store
 ```
 
 | The user asks for | Order tried | Who answers |
 |---|---|---|
-| Live | `limits-mq` (live first) → `credit-store` | the queue's latest document, ticking; an entity the queue has not delivered falls through to the lake's newest date |
-| a picked date | `credit-store` (dated first) → `limits-mq` | the lake, for that date; static |
+| Live | `quotes-mq` (live first) → `quote-store` | the queue's latest document, ticking; an entity the queue has not delivered falls through to the lake's newest date |
+| a picked date | `quote-store` (dated first) → `quotes-mq` | the lake, for that date; static |
 | a date the lake does not hold | as above | the queue's current document, with the *No data held for <date>* banner |
 
 ## Failure and health
@@ -410,7 +410,7 @@ With `stale-after` set, a connector that has received nothing (rejected messages
 overall status `DEGRADED`. The cache figures (`GET /api/v1/admin/caches`, or `cache` in `GET /api/v1/admin/health`):
 
 ```json
-{"name": "limits-mq", "health": "UP", "cache": {"entities": 4210, "memoryEntries": 4210, "stateMb": 3.1, "durability": "sync",
+{"name": "quotes-mq", "health": "UP", "cache": {"entities": 4210, "memoryEntries": 4210, "stateMb": 3.1, "durability": "sync",
   "budgetMb": 20480, "evicted": 0, "received": 18942, "rejected": 0}}
 ```
 
@@ -438,7 +438,7 @@ client takes protocols and suites from the JVM (`jdk.tls.client.protocols`, `jdk
 AMQP to ActiveMQ (`amqp+ssl://`) is a different client and not part of this connector.
 
 ```yaml
-  broker-url: "failover:(ssl://mq1.bank.example:61617)"
+  broker-url: "failover:(ssl://mq1.example.net:61617)"
   tls.ca-file: /etc/drishti/tls/ca.pem                 # or tls.truststore + tls.truststore-password
   tls.cert-file: /etc/drishti/tls/client.pem           # mutual TLS: certificate, then intermediates
   tls.key-file: /etc/drishti/tls/client.key            # PKCS#8, PKCS#1 RSA, SEC1 EC, or encrypted PKCS#8 (+ tls.key-password)
@@ -451,8 +451,8 @@ unless the broker's `jaasCertificateAuthenticationPlugin` maps the certificate t
 as `ssl://0.0.0.0:61617?needClientAuth=true`. Check from the Drishti host first:
 
 ```
-$ openssl s_client -connect mq1.bank.example:61617 -servername mq1.bank.example -CAfile ca.pem \
-    -cert client.pem -key client-pkcs8.key -verify_hostname mq1.bank.example -verify_return_error </dev/null
+$ openssl s_client -connect mq1.example.net:61617 -servername mq1.example.net -CAfile ca.pem \
+    -cert client.pem -key client-pkcs8.key -verify_hostname mq1.example.net -verify_return_error </dev/null
 Verify return code: 0 (ok)
 ```
 
@@ -465,7 +465,7 @@ connector at one plain `ssl://host:61617` URL for a minute.
 |---|---|---|
 | `tls.enabled is true but broker-url has no ssl:// endpoint` | TLS wanted, URL is `tcp://` | `ssl://host:61617` |
 | `…caused by SSLHandshakeException: PKIX path building failed` | the broker's certificate is not trusted | add its CA: `tls.ca-file` / `tls.truststore` |
-| `…No subject alternative DNS name matching mq1.bank.example found` | hostname mismatch | re-issue the broker certificate with the name, or `tls.verify-hostname: false` (a short-term bridge) |
+| `…No subject alternative DNS name matching mq1.example.net found` | hostname mismatch | re-issue the broker certificate with the name, or `tls.verify-hostname: false` (a short-term bridge) |
 | `Could not connect to broker URL … Connection or outbound has closed` (no other cause) | the broker wants a client certificate, or does not trust yours | `tls.cert-file` + `tls.key-file` (or `tls.keystore`); its CA in the broker's `trustStore` |
 | `Connection reset` / `Unsupported or unrecognized SSL message` | TLS sent to the plain `tcp://` port (61616) | the `ssl://` connector's port |
 | `User name [x] or password is invalid` | credentials | `user` / `password` |

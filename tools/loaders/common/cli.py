@@ -232,7 +232,7 @@ def register(groups, add=None) -> argparse.ArgumentParser:
     m.add_argument("--cron", action="store_true", help="crontab lines (Linux, macOS)")
     m.add_argument("--systemd", action="store_true", help="a service and a timer per feed")
     m.add_argument("--windows", action="store_true", help="schtasks commands (Windows Task Scheduler)")
-    p.add_argument("--log-dir", help="--cron: the folder of the feeds' log files (default $HOME/drishti-feeds-logs)")
+    p.add_argument("--log-dir", help="--cron: the folder of the feeds' log files (default: the feeds' log folder under the data folder)")
     p.add_argument("--root", help="the Drishti folder on the machine that runs them (default this one; C:\\drishti for a Windows machine)")
     p.set_defaults(func=cmd_schedule)
     return g

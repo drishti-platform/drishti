@@ -4,7 +4,7 @@
 <defs><marker id="a1a2333" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1a2333"/></marker><marker id="a1f5fbf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f5fbf"/></marker><marker id="a1e8a55" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1e8a55"/></marker><marker id="ac62828" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#c62828"/></marker><marker id="ae8a33a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#e8a33a"/></marker><marker id="a2bb3a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#2bb3a3"/></marker><marker id="a5c6a80" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#5c6a80"/></marker><marker id="a12324f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#12324f"/></marker><marker id="a6a4fb3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#6a4fb3"/></marker></defs>
 <rect x="0.5" y="0.5" width="759" height="661" rx="14" fill="#f7f9fc" stroke="#cdd6e3"/>
 <text x="24" y="38" font-size="20" font-weight="700" fill="#12324f">A module page, request to data</text>
-<text x="24" y="60" font-size="13" fill="#5c6a80">Routes are looked up per request; templates render (Jinjava) in the console&#x27;s shell; data goes through the proxy to the kernel.</text>
+<text x="24" y="60" font-size="12" fill="#5c6a80">Routes are looked up per request; templates render (Jinjava) in the console&#x27;s shell; data goes through the proxy to the kernel.</text>
 <rect x="24" y="84" width="180" height="92" rx="8" fill="#e3eaf3" stroke="#12324f" stroke-width="1.5"/>
 <text x="36" y="106" font-size="14" font-weight="700" fill="#12324f" text-anchor="start">Browser</text>
 <text x="36" y="125" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">GET /m/sample/</text>
@@ -24,7 +24,7 @@
 <text x="528" y="106" font-size="13" font-weight="700" fill="#6a4fb3" text-anchor="start">Live route table</text>
 <text x="528" y="124" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">/m/sample/items/{set}</text>
 <text x="528" y="141" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">  → sample:explorer.html</text>
-<text x="528" y="158" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">/m/banking/var  (alias /var)</text>
+<text x="528" y="158" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">/m/domain/var  (alias /var)</text>
 <text x="528" y="175" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">/m/oldmod/…  → TOMBSTONE (410)</text>
 <rect x="516" y="220" width="220" height="50" rx="8" fill="#ffffff" stroke="#5c6a80" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="528" y="242" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">rebuilt on module.* events</text>

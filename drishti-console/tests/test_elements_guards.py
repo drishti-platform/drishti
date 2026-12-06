@@ -71,21 +71,8 @@ ALLOWED = {
     "static/js/drishti_bi-runs-admin.js": {"numbers": BI},
     "static/js/drishti_bi-runs.js": {"numbers": BI},
     "static/js/drishti_bi-transform.js": {"numbers": BI},
-    "plugins/banking/static/js/drishti_mr-lens.js": {"numbers": BI},
     "static/js/drishti_pivot-engine.js": {"numbers": BI},
     "static/js/drishti_pivot-functions.js": {"numbers": BI},
-    # VaR, exposure and the risk screens (wip/e-migrate-var)
-    "plugins/banking/static/js/drishti_exposure-explorer.js": {"numbers": VAR},
-    "plugins/banking/static/js/drishti_frtb-sa.js": {"numbers": VAR},
-    "plugins/banking/static/js/drishti_scenario-matrix.js": {"numbers": VAR},
-    "plugins/banking/static/js/drishti_simm.js": {"numbers": VAR},
-    "plugins/banking/static/js/drishti_stress-window.js": {"numbers": VAR},
-    "plugins/banking/static/js/drishti_var-backtesting.js": {"numbers": VAR},
-    "plugins/banking/static/js/drishti_var-basket.js": {"numbers": VAR},
-    "plugins/banking/static/js/drishti_var-explorer.js": {"numbers": VAR},
-    "plugins/banking/static/js/drishti_var-parametric.js": {"numbers": VAR},
-    "plugins/banking/static/js/drishti_var-playground.js": {"numbers": VAR},
-    "plugins/banking/static/js/drishti_var-reports.js": {"numbers": VAR},
 }
 
 COMMENT = re.compile(r"/\*.*?\*/|(?<![:\\'\"])//[^\n]*|\{#.*?#\}|<!--.*?-->", re.S)

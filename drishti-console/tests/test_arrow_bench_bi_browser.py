@@ -40,7 +40,7 @@ GRID = """rachana: 2
 report: arrow-bench-{n}
 version: 1
 title: Arrow bench {n}
-model: trades-basic@1
+model: test-trades-basic@1
 pages:
   - id: grid
     title: Grid
@@ -93,7 +93,7 @@ def stack(tmp_path_factory):
             pytest.skip(f"port {port} is in use: stop whatever listens there")
     orig = bi_report_stack.write_lake
     bi_report_stack.write_lake = lambda root: realistic_lake(root)
-    s = BenchStack(tmp_path_factory.mktemp("arrowbench"), delta_root="")
+    s = BenchStack(tmp_path_factory.mktemp("arrowbench"))
     s.server_args = ["--drishti.bi.query.json-max-rows=100000"]
     try:
         s.start()
@@ -123,7 +123,7 @@ def test_a_trade_grid_both_ways(stack, browser, n):
     rid = f"file:report:arrow-bench-{n}"
     page.goto(f"{CONSOLE_URL}/bi/r/{rid}")
     painted(page, n)
-    page.add_script_tag(url="/static/vendor/drishti-elements/3.6.0-dev/vendor/apache-arrow/21.1.0/Arrow.es2015.min.js")
+    page.add_script_tag(url="/static/vendor/drishti-elements/3.6.0/vendor/apache-arrow/21.1.0/Arrow.es2015.min.js")
     page.add_script_tag(url="/static/js/drishti_table.js")
     result = arrow_bench.measure(page, f"/bi/api/reports/{rid.replace(':', '%3A')}/query", "POST", {"page": "grid", "visual": "rows", "state": {}})
     assert result["arrowIsArrow"], result
@@ -140,6 +140,6 @@ def test_a_trade_grid_both_ways(stack, browser, n):
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

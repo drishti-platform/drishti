@@ -1,6 +1,6 @@
 {
   "tradeId": "MX-20000001",
-  "sourceSystem": "Murex",
+  "sourceSystem": "trading system",
   "sourceTradeId": "20000001",
   "productType": "IRS_FIXFLOAT",
   "productName": "Interest rate swap (fixed/float)",
@@ -1094,7 +1094,7 @@
         "date": "2025-07-25",
         "event": "Booked",
         "status": "Done",
-        "description": "Captured in Murex by TRDR-ASHAH: receive fixed Interest rate swap (fixed/float)"
+        "description": "Captured in trading system by TRDR-ASHAH: receive fixed Interest rate swap (fixed/float)"
       },
       {
         "date": "2025-07-25",

@@ -1,15 +1,5 @@
 {
   "commands" : {
-    "AGR" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
-    },
-    "ASSOC" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
-    },
     "BND" : {
       "loaded" : true,
       "module" : "market-data",
@@ -45,11 +35,6 @@
       "module" : "reference-data",
       "pack" : "core"
     },
-    "CCR" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
-    },
     "CDS" : {
       "loaded" : true,
       "module" : "market-data",
@@ -59,11 +44,6 @@
       "loaded" : true,
       "module" : "reference-data",
       "pack" : "core"
-    },
-    "CLYP" : {
-      "loaded" : false,
-      "module" : "trading-systems",
-      "pack" : "calypso"
     },
     "CMD" : {
       "loaded" : true,
@@ -80,25 +60,10 @@
       "module" : "market-data",
       "pack" : "market-data"
     },
-    "CNV" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
-    },
     "CO" : {
       "loaded" : true,
       "module" : "news-and-events",
       "pack" : "news-and-markets"
-    },
-    "COLL" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
-    },
-    "CONTACT" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
     },
     "CORE" : {
       "loaded" : true,
@@ -115,11 +80,6 @@
       "module" : "market-data",
       "pack" : "market-data"
     },
-    "CPMTM" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
-    },
     "CPTY" : {
       "loaded" : true,
       "module" : "reference-data",
@@ -135,26 +95,6 @@
       "module" : "market-data",
       "pack" : "market-data"
     },
-    "CSA" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
-    },
-    "CTRD" : {
-      "loaded" : false,
-      "module" : "trading-systems",
-      "pack" : "trading"
-    },
-    "CVA" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
-    },
-    "DESIGN" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
-    },
     "DESK" : {
       "loaded" : true,
       "module" : "reference-data",
@@ -164,26 +104,6 @@
       "loaded" : true,
       "module" : "market-data",
       "pack" : "market-data"
-    },
-    "DMS" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
-    },
-    "DMUT" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
-    },
-    "DPNL" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "DROUND" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
     },
     "ECG" : {
       "loaded" : true,
@@ -205,11 +125,6 @@
       "module" : "external-data",
       "pack" : "world-economy"
     },
-    "ENDR" : {
-      "loaded" : false,
-      "module" : "trading-systems",
-      "pack" : "endur"
-    },
     "EQ" : {
       "loaded" : true,
       "module" : "market-data",
@@ -229,11 +144,6 @@
       "loaded" : true,
       "module" : "market-data",
       "pack" : "market-data"
-    },
-    "EXP" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
     },
     "FACT" : {
       "loaded" : true,
@@ -260,11 +170,6 @@
       "module" : "market-data",
       "pack" : "market-data"
     },
-    "FRTB" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
     "FUND" : {
       "loaded" : true,
       "module" : "external-data",
@@ -285,11 +190,6 @@
       "module" : "market-data",
       "pack" : "market-data"
     },
-    "FXS" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
     "FXV" : {
       "loaded" : true,
       "module" : "market-data",
@@ -305,11 +205,6 @@
       "module" : "news-and-events",
       "pack" : "gdelt-events"
     },
-    "GENOMICS" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics"
-    },
     "GLEIF" : {
       "loaded" : true,
       "module" : "reference-data",
@@ -324,11 +219,6 @@
       "loaded" : true,
       "module" : "external-data",
       "pack" : "funds"
-    },
-    "ICIX" : {
-      "loaded" : false,
-      "module" : "trading-systems",
-      "pack" : "ici"
     },
     "IDX" : {
       "loaded" : true,
@@ -354,11 +244,6 @@
       "loaded" : true,
       "module" : "reference-data",
       "pack" : "core"
-    },
-    "ITRD" : {
-      "loaded" : false,
-      "module" : "trading-systems",
-      "pack" : "trading"
     },
     "JUR" : {
       "loaded" : true,
@@ -400,55 +285,20 @@
       "module" : "reference-data",
       "pack" : "gleif"
     },
-    "LIM" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
-    },
-    "LTRD" : {
-      "loaded" : false,
-      "module" : "trading-systems",
-      "pack" : "trading"
-    },
     "MACRO" : {
       "loaded" : true,
       "module" : "external-data",
       "pack" : "world-economy"
-    },
-    "MC" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
     },
     "MKT" : {
       "loaded" : true,
       "module" : "market-data",
       "pack" : "market-data"
     },
-    "MRSK" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "MURX" : {
-      "loaded" : false,
-      "module" : "trading-systems",
-      "pack" : "murex"
-    },
     "NEWS" : {
       "loaded" : true,
       "module" : "news-and-events",
       "pack" : "news-and-markets"
-    },
-    "NSET" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
-    },
-    "NSMTM" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
     },
     "NSTAT" : {
       "loaded" : true,
@@ -490,36 +340,6 @@
       "module" : "external-data",
       "pack" : "world-economy"
     },
-    "PATHWAY" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
-    },
-    "PNL" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "PNLH" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "PNLV" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "PORT" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "POS" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
     "PREL" : {
       "loaded" : true,
       "module" : "news-and-events",
@@ -529,21 +349,6 @@
       "loaded" : true,
       "module" : "news-and-events",
       "pack" : "official-news"
-    },
-    "PROT" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
-    },
-    "PROTENG" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
-    },
-    "PTRD" : {
-      "loaded" : false,
-      "module" : "trading-systems",
-      "pack" : "trading"
     },
     "PXH" : {
       "loaded" : true,
@@ -570,95 +375,20 @@
       "module" : "market-data",
       "pack" : "market-data"
     },
-    "RESIDUE" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
-    },
-    "RFAC" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "SACCR" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
-    },
-    "SCN" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "SENS" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "SGENE" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
-    },
     "SIC" : {
       "loaded" : true,
       "module" : "external-data",
       "pack" : "us-equities"
-    },
-    "SIMM" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
-    },
-    "SIMMP" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
     },
     "SOCI" : {
       "loaded" : true,
       "module" : "external-data",
       "pack" : "world-economy"
     },
-    "SPV" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "SSAMPLE" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
-    },
-    "SSET" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "SSPNL" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
     "STCAN" : {
       "loaded" : true,
       "module" : "external-data",
       "pack" : "national-statistics"
-    },
-    "STR" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "SVARIANT" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
-    },
-    "SWPO" : {
-      "loaded" : false,
-      "module" : "trading-systems",
-      "pack" : "swapone"
     },
     "TOPIC" : {
       "loaded" : true,
@@ -670,25 +400,10 @@
       "module" : "external-data",
       "pack" : "funds"
     },
-    "TRD" : {
-      "loaded" : false,
-      "module" : "trading-systems",
-      "pack" : "trading"
-    },
     "TRDR" : {
       "loaded" : true,
       "module" : "reference-data",
       "pack" : "core"
-    },
-    "TRDS" : {
-      "loaded" : false,
-      "module" : "trading-systems",
-      "pack" : "trading"
-    },
-    "TVAL" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
     },
     "USEQ" : {
       "loaded" : true,
@@ -699,31 +414,6 @@
       "loaded" : true,
       "module" : "external-data",
       "pack" : "us-equities"
-    },
-    "VCALL" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
-    },
-    "VLIM" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "VOFF" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "VOFS" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
-    },
-    "VRES" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "market-risk"
     },
     "WDEV" : {
       "loaded" : true,
@@ -744,26 +434,6 @@
       "loaded" : true,
       "module" : "external-data",
       "pack" : "world-economy"
-    },
-    "WSSX" : {
-      "loaded" : false,
-      "module" : "trading-systems",
-      "pack" : "wss"
-    },
-    "XOFC" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
-    },
-    "XPATH" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
-    },
-    "XRUN" : {
-      "loaded" : false,
-      "module" : "banking",
-      "pack" : "counterparty-risk"
     }
   },
   "distribution" : {
@@ -793,10 +463,8 @@
       "datamap" : [ "features.datamap" ],
       "designer" : [ "ui.designer" ],
       "embed" : [ "embed.enabled" ],
-      "exposure" : [ ],
       "facts" : [ "ui.facts.enabled" ],
       "forms" : [ "features.forms" ],
-      "frtb-sa" : [ ],
       "governance" : [ ],
       "internal-only-data" : [ ],
       "lakes" : [ "features.lakes" ],
@@ -806,8 +474,6 @@
       "pivot" : [ ],
       "python" : [ ],
       "reports" : [ "features.reports" ],
-      "simm" : [ ],
-      "var" : [ ],
       "workspaces" : [ "features.workspaces" ]
     },
     "filter" : {
@@ -817,78 +483,16 @@
       },
       "commands" : {
         "allow" : [ "WRLD", "ECON", "MACRO", "FCST", "LABR", "FISC", "ECG", "REGE", "JUR", "PARTY", "OFFC", "ELEC", "REGN", "SOCI", "WDEV", "WDI", "WDIS", "CBNK", "CBANK", "CBSER", "STCAN", "NSTAT", "OECDP", "OECD", "OECDS", "USEQS", "USEQ", "IDX", "SIC", "EDGAR", "FILING", "FACT", "PXH", "FUNDS", "FUND", "HELD", "TRACK", "NWMK", "TOPIC", "NEWS", "CO", "QUOTE", "ONEWS", "PRESS", "PREL", "GDLT", "GDELT", "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR", "CORRC", "EQB", "CORE", "CPTY", "GRP", "ISS", "CCP", "LE", "BOOK", "DESK", "TRDR", "CAL", "CLR", "GLEIF", "LEI", "LEIG", "LEIR", "LEIC", "LEIM" ],
-        "words" : {
-          "AGR" : "off",
-          "CCUBE" : "off",
-          "COHORT" : "off",
-          "COLL" : "off",
-          "CPMTM" : "off",
-          "CSA" : "off",
-          "CTRD" : "off",
-          "CVA" : "off",
-          "DESIGNS" : "off",
-          "DPNL" : "off",
-          "EXP" : "off",
-          "FRSA" : "off",
-          "FRTB" : "off",
-          "FXS" : "off",
-          "GENE" : "off",
-          "GWAS" : "off",
-          "ITRD" : "off",
-          "LIM" : "off",
-          "LTRD" : "off",
-          "MC" : "off",
-          "MCUBE" : "off",
-          "NSET" : "off",
-          "NSMTM" : "off",
-          "PLAY" : "off",
-          "PNL" : "off",
-          "PNLH" : "off",
-          "PNLV" : "off",
-          "PORT" : "off",
-          "POS" : "off",
-          "PREDEAL" : "off",
-          "PROTEIN" : "off",
-          "PTRD" : "off",
-          "PVAR" : "off",
-          "RFAC" : "off",
-          "SACCR" : "off",
-          "SCN" : "off",
-          "SENS" : "off",
-          "SIMM" : "off",
-          "SMAT" : "off",
-          "SPV" : "off",
-          "SSET" : "off",
-          "SSPNL" : "off",
-          "STR" : "off",
-          "SWIN" : "off",
-          "TRD" : "off",
-          "TVAL" : "off",
-          "VAR" : "off",
-          "VARIANT" : "off",
-          "VLIM" : "off",
-          "VOFF" : "off",
-          "VOFS" : "off",
-          "VRES" : "off",
-          "XOFC" : "off",
-          "XPATH" : "off",
-          "XRUN" : "off"
-        }
+        "words" : { }
       },
       "distribution" : true,
       "edition" : "drishti.finance",
       "features" : {
-        "exposure" : "off",
-        "frtb-sa" : "off",
-        "internal-only-data" : "false",
-        "mr-cube" : "off",
-        "sensitivities" : "off",
-        "simm" : "off",
-        "var" : "off"
+        "internal-only-data" : "false"
       },
       "help" : {
         "domains" : [ "external-data", "news-and-events", "reference-data" ],
-        "knowledge" : [ "core", "gleif", "market-data", "world-economy", "world-development", "national-statistics", "oecd", "central-banks", "funds", "us-equities", "news-and-markets", "official-news", "gdelt-events" ],
+        "knowledge" : [ "world-economy", "world-development", "national-statistics", "oecd", "central-banks", "funds", "us-equities", "core", "gleif", "market-data", "news-and-markets", "official-news", "gdelt-events" ],
         "title" : "Drishti Finance Help"
       },
       "home" : {
@@ -899,7 +503,7 @@
         "top" : [ "views", "domains", "create", "admin", "help" ]
       },
       "packs" : {
-        "enabled" : [ "core", "gleif", "market-data", "world-economy", "world-development", "national-statistics", "oecd", "central-banks", "funds", "us-equities", "news-and-markets", "official-news", "gdelt-events" ]
+        "enabled" : [ "world-economy", "world-development", "national-statistics", "oecd", "central-banks", "funds", "us-equities", "core", "gleif", "market-data", "news-and-markets", "official-news", "gdelt-events" ]
       },
       "title" : "Drishti Finance"
     },
@@ -947,85 +551,6 @@
           "offered-by-default" : false,
           "title" : "Drishti Markets"
         },
-        "research" : {
-          "description" : "Variants, genes, samples and cohorts from VCF files, with BI on top",
-          "edition" : "research",
-          "menus" : {
-            "footer" : [ "help", "about", "release-notes" ],
-            "help" : [ "help-centre", "install", "about" ],
-            "placeholder" : "GENE TP53, COHORT COH-A, VARIANT HX-A001 …  then <GO>",
-            "top" : [ "genomics", "views", "bi", "admin", "help" ],
-            "views" : [ "terminal", "search", "forms", "functions", "datamap", "data", "reports", "workspaces", "monitors", "alerts" ]
-          },
-          "title" : "Drishti Research"
-        },
-        "risk" : {
-          "description" : "VaR and counterparty exposure, from your own pricing data, in one place",
-          "edition" : "risk",
-          "home" : {
-            "home" : "risk-manager",
-            "sections" : {
-              "capabilities" : false,
-              "grammar" : false,
-              "pipeline" : false,
-              "stats" : false,
-              "views" : false
-            }
-          },
-          "menus" : {
-            "counterparties" : [ "cpty", "nset", "lim", "predeal", "exp" ],
-            "footer" : [ "help", "about", "release-notes" ],
-            "help" : [ "help-centre", "knowledge", "install", "about" ],
-            "placeholder" : "VAR BANK, VAR DESK RATES, EXP CPTY:CP-ALDERSHOT, VRES DESK:RATES …  then <GO>",
-            "risk" : [ "my-var", "vlim", "pnlv", "var-explorer", "var-explain", "play-var", "smat", "var-reports", "backtesting", "stress-window", "var-results", "var-official", "exp-explorer", "exp-cpty", "exp-nset" ],
-            "top" : [ "views", "risk", "counterparties", "bi", "admin", "help" ],
-            "views" : [ "terminal", "search", "functions", "datamap", "data", "reports", "workspaces", "monitors", "alerts" ]
-          },
-          "phone" : {
-            "pages" : { },
-            "rules" : [ {
-              "tier" : "more",
-              "title" : "*contribution*"
-            } ]
-          },
-          "title" : "Drishti Risk"
-        },
-        "trading" : {
-          "description" : "Your books, P&L, VaR and limits, today's trades and your counterparties, for traders and desk heads",
-          "edition" : "trading",
-          "home" : {
-            "home" : "trader",
-            "sections" : {
-              "capabilities" : false,
-              "grammar" : false,
-              "pipeline" : false,
-              "stats" : false,
-              "views" : false
-            }
-          },
-          "menus" : {
-            "footer" : [ "help", "about", "release-notes" ],
-            "help" : [ "help-centre", "knowledge", "install", "about" ],
-            "markets" : [ "crv", "repo", "fix", "irv", "cpv", "fxv", "fx-spot", "fxf", "cds", "bnd", "eq", "eqx", "cmd", "cmdc" ],
-            "placeholder" : "TRD 1000001, BOOK BOOK-RATES-1, VAR BOOK BOOK-RATES-1, EXP CPTY:CP-ALDERSHOT, CTRD CP-ALDERSHOT …  then <GO>",
-            "risk" : [ "my-var", "vlim", "tval", "pnlv", "dpnl", "pnl", "sens", "var-explorer", "var-explain", "play-var", "smat", "var-reports", "backtesting", "stress-window", "var-results", "exp-explorer", "exp-cpty", "exp-nset", "frsa", "play-frtb", "simm", "play-simm" ],
-            "top" : [ "views", "markets", "blotter", "positions", "risk", "counterparties", "help" ],
-            "views" : [ "terminal", "search", "functions", "data", "reports", "workspaces", "monitors", "alerts" ]
-          },
-          "title" : "Drishti Trading",
-          "trading" : {
-            "limit-days" : 5,
-            "live-statuses" : [ "NEW", "VALIDATED", "AMENDED" ],
-            "match-records" : true,
-            "max-rows" : 20000,
-            "people" : {
-              "drishti-dev-admin" : {
-                "trader" : "TRDR-ASHAH"
-              }
-            },
-            "pnl-var-days" : 60
-          }
-        },
         "world" : {
           "description" : "Economies, markets, companies, legal entities and funds, from public data, in one place",
           "edition" : "world",
@@ -1053,7 +578,7 @@
     },
     "modules" : [ "external-data", "news-and-events", "market-data", "reference-data" ],
     "name" : "finance",
-    "packs" : [ "core", "gleif", "market-data", "world-economy", "world-development", "national-statistics", "oecd", "central-banks", "funds", "us-equities", "news-and-markets", "official-news", "gdelt-events" ],
+    "packs" : [ "world-economy", "world-development", "national-statistics", "oecd", "central-banks", "funds", "us-equities", "core", "gleif", "market-data", "news-and-markets", "official-news", "gdelt-events" ],
     "settings" : {
       "layer" : {
         "ui" : {
@@ -1090,96 +615,6 @@
     "title" : "Drishti Finance"
   },
   "engines" : [ {
-    "api" : [ "/api/v1/risk/var" ],
-    "cluster" : true,
-    "console" : [ "/var", "/smat", "/api/smat/", "=/play", "/api/play/", "/admin/scopes" ],
-    "help" : [ "docs-guides-var-guide", "docs-tutorials-02-var-from-the-bank-to-a-trade", "docs-guides-regulatory-var-reporting" ],
-    "here" : true,
-    "id" : "var",
-    "landings" : [ ],
-    "lenses" : [ ],
-    "menus" : [ "var-explorer", "var-parametric", "smat", "play-var", "play-pvar", "backtesting", "stress-window" ],
-    "opens" : [ "role:market-risk", "pack:market-risk" ],
-    "playgrounds" : [ "var", "pvar" ],
-    "tiles" : [ "VaR of the bank", "VaR of the rates desk" ],
-    "title" : "VaR",
-    "words" : [ "VAR", "VAR EXPLAIN", "PVAR", "SMAT", "PLAY VAR", "SWIN" ]
-  }, {
-    "api" : [ "/api/v1/risk/exposure" ],
-    "cluster" : true,
-    "console" : [ "/exposure", "/predeal" ],
-    "help" : [ "docs-guides-exposure-guide" ],
-    "here" : true,
-    "id" : "exposure",
-    "landings" : [ ],
-    "lenses" : [ ],
-    "menus" : [ "exp-explorer", "exp-cpty", "exp-nset", "predeal" ],
-    "opens" : [ "role:credit-risk", "pack:counterparty-risk" ],
-    "playgrounds" : [ "exposure" ],
-    "tiles" : [ ],
-    "title" : "Exposure",
-    "words" : [ "EXP", "PLAY EXP", "PREDEAL" ]
-  }, {
-    "api" : [ "/api/v1/risk/sensitivities", "/api/v1/risk/risk-factors" ],
-    "cluster" : true,
-    "console" : [ ],
-    "help" : [ ],
-    "here" : true,
-    "id" : "sensitivities",
-    "landings" : [ ],
-    "lenses" : [ ],
-    "menus" : [ ],
-    "opens" : [ ],
-    "playgrounds" : [ ],
-    "tiles" : [ ],
-    "title" : "Sensitivities",
-    "words" : [ ]
-  }, {
-    "api" : [ "/api/v1/risk/frtb" ],
-    "cluster" : true,
-    "console" : [ "/frtb", "/play/frtb" ],
-    "help" : [ "docs-guides-frtb-sa-guide", "docs-tutorials-04-frtb-sa" ],
-    "here" : true,
-    "id" : "frtb-sa",
-    "landings" : [ ],
-    "lenses" : [ ],
-    "menus" : [ "frsa", "play-frtb" ],
-    "opens" : [ "role:market-risk", "pack:market-risk" ],
-    "playgrounds" : [ "frtb" ],
-    "tiles" : [ ],
-    "title" : "FRTB-SA",
-    "words" : [ "FRSA", "PLAY FRTB" ]
-  }, {
-    "api" : [ "/api/v1/risk/simm" ],
-    "cluster" : true,
-    "console" : [ "/simm", "/play/simm" ],
-    "help" : [ "docs-guides-simm-guide", "docs-tutorials-05-simm" ],
-    "here" : true,
-    "id" : "simm",
-    "landings" : [ ],
-    "lenses" : [ ],
-    "menus" : [ "simm", "play-simm" ],
-    "opens" : [ "role:credit-risk", "role:market-risk", "pack:counterparty-risk", "pack:market-risk" ],
-    "playgrounds" : [ "simm" ],
-    "tiles" : [ ],
-    "title" : "SIMM",
-    "words" : [ "SIMM", "PLAY SIMM" ]
-  }, {
-    "api" : [ "/api/v1/risk/mr" ],
-    "cluster" : true,
-    "console" : [ "/mcube" ],
-    "help" : [ ],
-    "here" : true,
-    "id" : "mr-cube",
-    "landings" : [ "mr-cube" ],
-    "lenses" : [ "mr-cube" ],
-    "menus" : [ "mcube" ],
-    "opens" : [ ],
-    "playgrounds" : [ ],
-    "tiles" : [ ],
-    "title" : "MR cube",
-    "words" : [ "MCUBE" ]
-  }, {
     "api" : [ "/api/v1/admin/lakes/memory" ],
     "cluster" : true,
     "console" : [ "/admin/api/lakes/memory" ],
@@ -1271,573 +706,6 @@
     }
   },
   "modules" : [ {
-    "console-menus" : [ ],
-    "docs" : [ "reference-data" ],
-    "domain" : "reference-data",
-    "domain-label" : "",
-    "features" : [ ],
-    "id" : "reference-data",
-    "loaded" : true,
-    "menus" : [ ],
-    "packs" : [ "core", "gleif" ],
-    "requires" : [ ],
-    "state" : null,
-    "title" : "Reference data",
-    "version" : null,
-    "words" : [ "CORE", "CPTY", "GRP", "ISS", "CCP", "LE", "BOOK", "DESK", "TRDR", "CAL", "CLR", "GLEIF", "LEI", "LEIG", "LEIR", "LEIC", "LEIM" ]
-  }, {
-    "console-menus" : [ {
-      "columns" : [ {
-        "items" : [ {
-          "cmd" : "CRV",
-          "desc" : "Yield and discount curves, point by point",
-          "icon" : "graph-up-arrow",
-          "id" : "crv",
-          "label" : "Curves",
-          "requires" : [ "cmd:CRV" ]
-        }, {
-          "cmd" : "REPO",
-          "desc" : "Repo rates by collateral and term",
-          "icon" : "arrow-left-right",
-          "id" : "repo",
-          "label" : "Repo",
-          "requires" : [ "cmd:REPO" ]
-        }, {
-          "cmd" : "FIX",
-          "desc" : "The published fixings of each index",
-          "icon" : "pin-angle",
-          "id" : "fix",
-          "label" : "Fixings",
-          "requires" : [ "cmd:FIX" ]
-        }, {
-          "cmd" : "INF",
-          "desc" : "Inflation indexes and their curves",
-          "icon" : "thermometer-half",
-          "id" : "inf",
-          "label" : "Inflation",
-          "requires" : [ "cmd:INF" ]
-        } ],
-        "title" : "Rates"
-      } ],
-      "domain" : "banking",
-      "icon" : "graph-up-arrow",
-      "id" : "curves",
-      "label" : "Curves",
-      "subject" : true
-    }, {
-      "columns" : [ {
-        "items" : [ {
-          "cmd" : "IRV",
-          "desc" : "Swaption volatility cubes",
-          "icon" : "activity",
-          "id" : "irv",
-          "label" : "Swaption volatility",
-          "requires" : [ "cmd:IRV" ]
-        }, {
-          "cmd" : "CPV",
-          "desc" : "Cap and floor volatilities",
-          "icon" : "activity",
-          "id" : "cpv",
-          "label" : "Cap volatility",
-          "requires" : [ "cmd:CPV" ]
-        }, {
-          "cmd" : "FXV",
-          "desc" : "FX volatility surfaces by pair",
-          "icon" : "activity",
-          "id" : "fxv",
-          "label" : "FX volatility",
-          "requires" : [ "cmd:FXV" ]
-        }, {
-          "cmd" : "EQV",
-          "desc" : "Equity volatility surfaces",
-          "icon" : "activity",
-          "id" : "eqv",
-          "label" : "Equity volatility",
-          "requires" : [ "cmd:EQV" ]
-        }, {
-          "cmd" : "CMDV",
-          "desc" : "Commodity volatility surfaces",
-          "icon" : "activity",
-          "id" : "cmdv",
-          "label" : "Commodity volatility",
-          "requires" : [ "cmd:CMDV" ]
-        } ],
-        "title" : "Volatility surfaces"
-      } ],
-      "domain" : "banking",
-      "icon" : "activity",
-      "id" : "volatility",
-      "label" : "Volatility",
-      "subject" : true
-    }, {
-      "columns" : [ {
-        "items" : [ {
-          "cmd" : "FX",
-          "desc" : "FX spot rates by pair",
-          "icon" : "currency-exchange",
-          "id" : "fx-spot",
-          "label" : "Spot",
-          "requires" : [ "cmd:FX" ]
-        }, {
-          "cmd" : "FXF",
-          "desc" : "FX forward points by pair and tenor",
-          "icon" : "calendar-event",
-          "id" : "fxf",
-          "label" : "Forwards",
-          "requires" : [ "cmd:FXF" ]
-        } ],
-        "title" : "Foreign exchange"
-      } ],
-      "domain" : "banking",
-      "icon" : "currency-exchange",
-      "id" : "fx",
-      "label" : "FX",
-      "subject" : true
-    }, {
-      "columns" : [ {
-        "items" : [ {
-          "cmd" : "CDS",
-          "desc" : "Credit default swap spreads by issuer and tenor",
-          "icon" : "graph-down",
-          "id" : "cds",
-          "label" : "CDS curves",
-          "requires" : [ "cmd:CDS" ]
-        }, {
-          "cmd" : "BND",
-          "desc" : "Bonds, their prices and yields",
-          "icon" : "bank",
-          "id" : "bnd",
-          "label" : "Bonds",
-          "requires" : [ "cmd:BND" ]
-        } ],
-        "title" : "Credit"
-      } ],
-      "domain" : "banking",
-      "icon" : "bank",
-      "id" : "credit",
-      "label" : "Credit",
-      "subject" : true
-    }, {
-      "columns" : [ {
-        "items" : [ {
-          "cmd" : "EQ",
-          "desc" : "Listed equities, their prices and dividends",
-          "icon" : "building",
-          "id" : "eq",
-          "label" : "Equities",
-          "requires" : [ "cmd:EQ" ]
-        }, {
-          "cmd" : "EQX",
-          "desc" : "Equity indices and their levels",
-          "icon" : "list-ol",
-          "id" : "eqx",
-          "label" : "Equity indices",
-          "requires" : [ "cmd:EQX" ]
-        }, {
-          "cmd" : "CMD",
-          "desc" : "Commodities and their spot prices",
-          "icon" : "droplet",
-          "id" : "cmd",
-          "label" : "Commodities",
-          "requires" : [ "cmd:CMD" ]
-        }, {
-          "cmd" : "CMDC",
-          "desc" : "Commodity forward curves",
-          "icon" : "graph-up",
-          "id" : "cmdc",
-          "label" : "Commodity curves",
-          "requires" : [ "cmd:CMDC" ]
-        } ],
-        "title" : "Equities and commodities"
-      } ],
-      "domain" : "banking",
-      "gather" : [ "curves", "volatility", "fx", "credit" ],
-      "icon" : "graph-up-arrow",
-      "id" : "markets",
-      "label" : "Markets",
-      "subject" : true
-    } ],
-    "docs" : [ ],
-    "domain" : "market-data",
-    "domain-label" : "",
-    "features" : [ ],
-    "id" : "market-data",
-    "loaded" : true,
-    "menus" : [ "curves", "volatility", "fx", "credit", "markets" ],
-    "packs" : [ "market-data" ],
-    "requires" : [ "reference-data" ],
-    "state" : null,
-    "title" : "Market data",
-    "version" : null,
-    "words" : [ "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR", "CORRC", "EQB" ]
-  }, {
-    "console-menus" : [ {
-      "columns" : [ {
-        "items" : [ {
-          "cmd" : "TRD",
-          "desc" : "Every trade: pick one or filter",
-          "icon" : "journal-text",
-          "id" : "trd",
-          "label" : "Trades",
-          "requires" : [ "cmd:TRD" ]
-        }, {
-          "cmd" : "CTRD",
-          "desc" : "The trades of a counterparty",
-          "icon" : "building",
-          "id" : "ctrd",
-          "label" : "By counterparty",
-          "requires" : [ "cmd:CTRD" ]
-        }, {
-          "cmd" : "PTRD",
-          "desc" : "The trades of a portfolio",
-          "icon" : "folder2",
-          "id" : "ptrd",
-          "label" : "By portfolio",
-          "requires" : [ "cmd:PTRD" ]
-        }, {
-          "cmd" : "LTRD",
-          "desc" : "The trades of a legal entity",
-          "icon" : "bank",
-          "id" : "ltrd",
-          "label" : "By legal entity",
-          "requires" : [ "cmd:LTRD" ]
-        } ],
-        "title" : "Trades"
-      } ],
-      "domain" : "banking",
-      "icon" : "journal-text",
-      "id" : "blotter",
-      "label" : "Blotter",
-      "subject" : true
-    } ],
-    "docs" : [ ],
-    "domain" : "trading",
-    "domain-label" : "",
-    "features" : [ ],
-    "id" : "trading-systems",
-    "loaded" : true,
-    "menus" : [ "blotter" ],
-    "packs" : [ "trading", "endur", "calypso", "murex", "wss", "swapone", "ici" ],
-    "requires" : [ "market-data", "reference-data" ],
-    "state" : null,
-    "title" : "Trading systems",
-    "version" : null,
-    "words" : [ "TRD", "CTRD", "PTRD", "LTRD", "ITRD" ]
-  }, {
-    "console-menus" : [ {
-      "columns" : [ {
-        "items" : [ {
-          "cmd" : "BOOK",
-          "desc" : "Every book, its trades and risk",
-          "icon" : "book",
-          "id" : "book",
-          "label" : "Books",
-          "requires" : [ "cmd:BOOK" ]
-        }, {
-          "cmd" : "DESK",
-          "desc" : "Every desk and its books",
-          "icon" : "people",
-          "id" : "desk",
-          "label" : "Desks",
-          "requires" : [ "cmd:DESK" ]
-        }, {
-          "cmd" : "TRDR",
-          "desc" : "Every trader and their books",
-          "icon" : "person-badge",
-          "id" : "trdr",
-          "label" : "Traders",
-          "requires" : [ "cmd:TRDR" ]
-        }, {
-          "cmd" : "POS",
-          "desc" : "The positions of a book",
-          "icon" : "stack",
-          "id" : "pos",
-          "label" : "Positions",
-          "requires" : [ "cmd:POS" ]
-        } ],
-        "title" : "Books and positions"
-      } ],
-      "domain" : "banking",
-      "icon" : "stack",
-      "id" : "positions",
-      "label" : "Positions",
-      "subject" : true
-    }, {
-      "columns" : [ {
-        "items" : [ {
-          "cmd" : "VAR",
-          "desc" : "The VaR of the books you trade",
-          "icon" : "shield-check",
-          "id" : "my-var",
-          "label" : "My VaR",
-          "match" : "/var",
-          "requires" : [ "word:VAR" ]
-        }, {
-          "cmd" : "VLIM",
-          "desc" : "Each limit and how much of it is used",
-          "icon" : "speedometer2",
-          "id" : "vlim",
-          "label" : "VaR limits",
-          "requires" : [ "cmd:VLIM" ]
-        }, {
-          "cmd" : "TVAL",
-          "desc" : "Each trade's value and its sensitivities",
-          "icon" : "currency-exchange",
-          "id" : "tval",
-          "label" : "Trade valuations",
-          "requires" : [ "cmd:TVAL" ]
-        }, {
-          "cmd" : "PNLV",
-          "desc" : "Each position's P&L under every scenario",
-          "icon" : "bar-chart",
-          "id" : "pnlv",
-          "label" : "P&L vectors",
-          "requires" : [ "cmd:PNLV" ]
-        }, {
-          "cmd" : "DPNL",
-          "desc" : "Each desk's actual and hypothetical P&L, day by day",
-          "icon" : "cash-coin",
-          "id" : "dpnl",
-          "label" : "Desk P&L",
-          "requires" : [ "cmd:DPNL" ]
-        }, {
-          "cmd" : "PNL",
-          "desc" : "A day's P&L by risk factor, new trades and residual",
-          "icon" : "bar-chart-steps",
-          "id" : "pnl",
-          "label" : "P&L explain",
-          "requires" : [ "cmd:PNL" ]
-        }, {
-          "cmd" : "SENS",
-          "desc" : "Delta, vega and curvature of each position by risk factor",
-          "icon" : "speedometer",
-          "id" : "sens",
-          "label" : "Sensitivities",
-          "requires" : [ "cmd:SENS" ]
-        } ],
-        "title" : "Risk on my book"
-      }, {
-        "items" : [ {
-          "cmd" : "VAR BANK",
-          "desc" : "The bank's VaR, then any desk, book or set of trades",
-          "href" : "/var",
-          "icon" : "shield-check",
-          "id" : "var-explorer",
-          "label" : "VaR explorer",
-          "match" : "/var",
-          "requires" : [ "engine:var", "word:VAR" ]
-        }, {
-          "cmd" : "VAR BANK EXPLAIN",
-          "desc" : "Day on day: the trades, factors and scenarios that moved it",
-          "icon" : "arrow-left-right",
-          "id" : "var-explain",
-          "label" : "Why it moved",
-          "requires" : [ "engine:var", "word:VAR" ]
-        }, {
-          "cmd" : "PLAY VAR",
-          "desc" : "Every figure worked in a grid and a workbook of formulas",
-          "icon" : "calculator",
-          "id" : "play-var",
-          "label" : "VaR Playground",
-          "match" : "/play",
-          "requires" : [ "engine:var", "word:VAR", "word:PLAY", "route:/play" ]
-        }, {
-          "cmd" : "SMAT",
-          "desc" : "Each scenario's P&L of a trade, position or scope",
-          "href" : "/smat",
-          "icon" : "grid-3x3",
-          "id" : "smat",
-          "label" : "Scenario matrix",
-          "match" : "/smat",
-          "requires" : [ "engine:var", "word:SMAT" ]
-        }, {
-          "cmd" : "VAR REPORTS",
-          "desc" : "Canada and the US, to the cell, signed runs",
-          "href" : "/var/reports",
-          "icon" : "bank",
-          "id" : "var-reports",
-          "label" : "Regulatory reports",
-          "match" : "/var/reports",
-          "requires" : [ "engine:var", "word:VAR", "route:/var/reports" ]
-        }, {
-          "cmd" : "VAR BANK BACKTEST",
-          "desc" : "VaR against the P&L, with the traffic light",
-          "icon" : "activity",
-          "id" : "backtesting",
-          "label" : "Backtesting",
-          "match" : "/var/backtesting",
-          "requires" : [ "engine:var", "word:VAR", "route:/var/backtesting" ]
-        }, {
-          "cmd" : "SWIN BANK",
-          "desc" : "The most stressful year of history for stressed VaR",
-          "icon" : "calendar-range",
-          "id" : "stress-window",
-          "label" : "Stress window",
-          "match" : "/var/stress-window",
-          "requires" : [ "engine:var", "word:VAR" ]
-        }, {
-          "cmd" : "VRES",
-          "desc" : "The stored results of every hierarchy node",
-          "icon" : "table",
-          "id" : "var-results",
-          "label" : "VaR results",
-          "requires" : [ "engine:var", "cmd:VRES" ]
-        }, {
-          "cmd" : "MCUBE",
-          "desc" : "The Pivot's market-risk preset: desks by risk class with the right totals, the tail, why it moved, the DV01 ladder and a what-if · also MCUBE <GO>",
-          "href" : "/pivot?preset=mr",
-          "icon" : "grid-3x3-gap",
-          "id" : "mcube",
-          "label" : "Market-risk cube",
-          "requires" : [ "engine:var", "word:VAR", "word:PIVOT", "word:MCUBE" ]
-        }, {
-          "cmd" : "VOFF",
-          "desc" : "The signed-off VaR of each business date",
-          "icon" : "patch-check",
-          "id" : "var-official",
-          "label" : "Official records",
-          "requires" : [ "engine:var", "cmd:VOFF" ]
-        } ],
-        "title" : "VaR"
-      }, {
-        "items" : [ {
-          "cmd" : "EXP",
-          "desc" : "EE, PFE and EPE of the bank, then any counterparty",
-          "href" : "/exposure",
-          "icon" : "graph-up",
-          "id" : "exp-explorer",
-          "label" : "Exposure explorer",
-          "match" : "/exposure",
-          "requires" : [ "engine:exposure", "word:EXP" ]
-        }, {
-          "desc" : "Type the counterparty's id after the words",
-          "fill" : "EXP CPTY",
-          "icon" : "building",
-          "id" : "exp-cpty",
-          "label" : "A counterparty",
-          "requires" : [ "engine:exposure", "word:EXP" ]
-        }, {
-          "desc" : "Type the netting set's id after the words",
-          "fill" : "EXP NSET",
-          "icon" : "diagram-2",
-          "id" : "exp-nset",
-          "label" : "A netting set",
-          "requires" : [ "engine:exposure", "word:EXP" ]
-        } ],
-        "title" : "Exposure"
-      }, {
-        "items" : [ {
-          "cmd" : "FRSA BANK",
-          "desc" : "Standardised market-risk capital for any scope",
-          "icon" : "bank2",
-          "id" : "frsa",
-          "label" : "FRTB-SA capital",
-          "match" : "/frtb",
-          "requires" : [ "engine:frtb-sa", "word:VAR", "route:/frtb" ]
-        }, {
-          "cmd" : "PLAY FRTB EXAMPLE",
-          "desc" : "Every method choice a switch, compared",
-          "icon" : "calculator",
-          "id" : "play-frtb",
-          "label" : "FRTB-SA Playground",
-          "match" : "/play/frtb",
-          "requires" : [ "engine:frtb-sa", "word:VAR", "word:PLAY", "route:/play/frtb" ]
-        }, {
-          "cmd" : "SIMM",
-          "desc" : "Initial margin per netting set, collect and post",
-          "icon" : "shield-lock",
-          "id" : "simm",
-          "label" : "SIMM by netting set",
-          "match" : "/simm",
-          "requires" : [ "engine:simm", "word:SIMM", "route:/simm" ]
-        }, {
-          "cmd" : "PLAY SIMM EXAMPLE",
-          "desc" : "Every SIMM figure worked in a grid and a workbook of formulas",
-          "icon" : "calculator",
-          "id" : "play-simm",
-          "label" : "SIMM Playground",
-          "match" : "/play/simm",
-          "requires" : [ "engine:simm", "word:PLAY", "route:/play/simm" ]
-        } ],
-        "title" : "Capital and margin"
-      } ],
-      "domain" : "banking",
-      "icon" : "shield-check",
-      "id" : "risk",
-      "label" : "Risk",
-      "subject" : true,
-      "without-lens" : true
-    }, {
-      "columns" : [ {
-        "items" : [ {
-          "cmd" : "CPTY",
-          "desc" : "Every counterparty, its trades and exposure",
-          "icon" : "building",
-          "id" : "cpty",
-          "label" : "Counterparties",
-          "requires" : [ "cmd:CPTY" ]
-        }, {
-          "cmd" : "NSET",
-          "desc" : "Every netting set and its agreement",
-          "icon" : "diagram-2",
-          "id" : "nset",
-          "label" : "Netting sets",
-          "requires" : [ "cmd:NSET" ]
-        }, {
-          "cmd" : "LIM",
-          "desc" : "Each credit limit and how much of it is used",
-          "icon" : "speedometer2",
-          "id" : "lim",
-          "label" : "Credit limits",
-          "requires" : [ "cmd:LIM" ]
-        }, {
-          "cmd" : "PREDEAL",
-          "desc" : "Does a new trade fit the counterparty's credit limit? within, near or over it per limit and bucket; approve, refer or decline · PREDEAL <counterparty> LIKE <trade> <notional>",
-          "href" : "/predeal",
-          "icon" : "sliders",
-          "id" : "predeal",
-          "label" : "Pre-deal check",
-          "match" : "/predeal",
-          "requires" : [ "word:EXP" ]
-        }, {
-          "cmd" : "EXP",
-          "desc" : "EE, PFE and EPE of a counterparty or netting set",
-          "icon" : "graph-up",
-          "id" : "exp",
-          "label" : "Exposure",
-          "match" : "/exposure",
-          "requires" : [ "word:EXP" ]
-        }, {
-          "cmd" : "CCUBE",
-          "desc" : "The Pivot's counterparty preset: exposure by counterparty and tenor against limits, with the right totals · also CCUBE <GO>",
-          "href" : "/pivot?preset=ccr",
-          "icon" : "grid-3x3-gap",
-          "id" : "ccr-cube",
-          "label" : "Counterparty-risk cube",
-          "requires" : [ "word:EXP", "word:PIVOT" ]
-        } ],
-        "title" : "Counterparties"
-      } ],
-      "domain" : "banking",
-      "icon" : "building",
-      "id" : "counterparties",
-      "label" : "Counterparties",
-      "subject" : true
-    } ],
-    "docs" : [ "banking" ],
-    "domain" : "banking",
-    "domain-label" : "Risk",
-    "features" : [ "var", "exposure", "sensitivities", "frtb-sa", "simm", "mr-cube" ],
-    "id" : "banking",
-    "loaded" : true,
-    "menus" : [ "positions", "risk", "counterparties" ],
-    "packs" : [ "market-risk", "counterparty-risk" ],
-    "requires" : [ "market-data", "reference-data", "trading-systems" ],
-    "state" : null,
-    "title" : "Risk",
-    "version" : null,
-    "words" : [ "VAR", "PVAR", "SMAT", "SWIN", "PREDEAL", "EXP", "FRSA", "SIMM", "MCUBE", "SENS", "RFAC", "PLAY", "CCUBE", "SCN", "STR", "FRTB", "PNL", "TVAL", "POS", "PORT", "PNLV", "SPV", "FXS", "SSET", "VLIM", "DPNL", "PNLH", "VRES", "VOFF", "VOFS", "SSPNL", "AGR", "CSA", "NSET", "LIM", "CVA", "SACCR", "COLL", "MC", "XRUN", "XPATH", "XOFC", "NSMTM", "CPMTM" ]
-  }, {
     "console-menus" : [ {
       "columns" : [ {
         "items" : [ {
@@ -1922,7 +790,7 @@
         } ],
         "title" : "Companies"
       } ],
-      "domain" : "banking",
+      "domain" : "external-data",
       "icon" : "building",
       "id" : "companies",
       "label" : "Companies",
@@ -1943,19 +811,204 @@
     "words" : [ "WRLD", "ECON", "MACRO", "FCST", "LABR", "FISC", "ECG", "REGE", "JUR", "PARTY", "OFFC", "ELEC", "REGN", "SOCI", "WDEV", "WDI", "WDIS", "CBNK", "CBANK", "CBSER", "STCAN", "NSTAT", "OECDP", "OECD", "OECDS", "USEQS", "USEQ", "IDX", "SIC", "EDGAR", "FILING", "FACT", "PXH", "FUNDS", "FUND", "HELD", "TRACK" ]
   }, {
     "console-menus" : [ ],
-    "docs" : [ "genomics" ],
-    "domain" : "genomics",
+    "docs" : [ "reference-data" ],
+    "domain" : "reference-data",
     "domain-label" : "",
     "features" : [ ],
-    "id" : "genomics",
+    "id" : "reference-data",
     "loaded" : true,
-    "menus" : [ "genomics" ],
-    "packs" : [ "genomics", "genomics-showcase", "protein-engineering" ],
+    "menus" : [ ],
+    "packs" : [ "core", "gleif" ],
     "requires" : [ ],
     "state" : null,
-    "title" : "Genomics",
+    "title" : "Reference data",
     "version" : null,
-    "words" : [ "VARIANT", "GENE", "COHORT", "GWAS", "PROTEIN", "DESIGNS" ]
+    "words" : [ "CORE", "CPTY", "GRP", "ISS", "CCP", "LE", "BOOK", "DESK", "TRDR", "CAL", "CLR", "GLEIF", "LEI", "LEIG", "LEIR", "LEIC", "LEIM" ]
+  }, {
+    "console-menus" : [ {
+      "columns" : [ {
+        "items" : [ {
+          "cmd" : "CRV",
+          "desc" : "Yield and discount curves, point by point",
+          "icon" : "graph-up-arrow",
+          "id" : "crv",
+          "label" : "Curves",
+          "requires" : [ "cmd:CRV" ]
+        }, {
+          "cmd" : "REPO",
+          "desc" : "Repo rates by collateral and term",
+          "icon" : "arrow-left-right",
+          "id" : "repo",
+          "label" : "Repo",
+          "requires" : [ "cmd:REPO" ]
+        }, {
+          "cmd" : "FIX",
+          "desc" : "The published fixings of each index",
+          "icon" : "pin-angle",
+          "id" : "fix",
+          "label" : "Fixings",
+          "requires" : [ "cmd:FIX" ]
+        }, {
+          "cmd" : "INF",
+          "desc" : "Inflation indexes and their curves",
+          "icon" : "thermometer-half",
+          "id" : "inf",
+          "label" : "Inflation",
+          "requires" : [ "cmd:INF" ]
+        } ],
+        "title" : "Rates"
+      } ],
+      "domain" : "market-data",
+      "icon" : "graph-up-arrow",
+      "id" : "curves",
+      "label" : "Curves",
+      "subject" : true
+    }, {
+      "columns" : [ {
+        "items" : [ {
+          "cmd" : "IRV",
+          "desc" : "Swaption volatility cubes",
+          "icon" : "activity",
+          "id" : "irv",
+          "label" : "Swaption volatility",
+          "requires" : [ "cmd:IRV" ]
+        }, {
+          "cmd" : "CPV",
+          "desc" : "Cap and floor volatilities",
+          "icon" : "activity",
+          "id" : "cpv",
+          "label" : "Cap volatility",
+          "requires" : [ "cmd:CPV" ]
+        }, {
+          "cmd" : "FXV",
+          "desc" : "FX volatility surfaces by pair",
+          "icon" : "activity",
+          "id" : "fxv",
+          "label" : "FX volatility",
+          "requires" : [ "cmd:FXV" ]
+        }, {
+          "cmd" : "EQV",
+          "desc" : "Equity volatility surfaces",
+          "icon" : "activity",
+          "id" : "eqv",
+          "label" : "Equity volatility",
+          "requires" : [ "cmd:EQV" ]
+        }, {
+          "cmd" : "CMDV",
+          "desc" : "Commodity volatility surfaces",
+          "icon" : "activity",
+          "id" : "cmdv",
+          "label" : "Commodity volatility",
+          "requires" : [ "cmd:CMDV" ]
+        } ],
+        "title" : "Volatility surfaces"
+      } ],
+      "domain" : "market-data",
+      "icon" : "activity",
+      "id" : "volatility",
+      "label" : "Volatility",
+      "subject" : true
+    }, {
+      "columns" : [ {
+        "items" : [ {
+          "cmd" : "FX",
+          "desc" : "FX spot rates by pair",
+          "icon" : "currency-exchange",
+          "id" : "fx-spot",
+          "label" : "Spot",
+          "requires" : [ "cmd:FX" ]
+        }, {
+          "cmd" : "FXF",
+          "desc" : "FX forward points by pair and tenor",
+          "icon" : "calendar-event",
+          "id" : "fxf",
+          "label" : "Forwards",
+          "requires" : [ "cmd:FXF" ]
+        } ],
+        "title" : "Foreign exchange"
+      } ],
+      "domain" : "market-data",
+      "icon" : "currency-exchange",
+      "id" : "fx",
+      "label" : "FX",
+      "subject" : true
+    }, {
+      "columns" : [ {
+        "items" : [ {
+          "cmd" : "CDS",
+          "desc" : "Credit default swap spreads by issuer and tenor",
+          "icon" : "graph-down",
+          "id" : "cds",
+          "label" : "CDS curves",
+          "requires" : [ "cmd:CDS" ]
+        }, {
+          "cmd" : "BND",
+          "desc" : "Bonds, their prices and yields",
+          "icon" : "bank",
+          "id" : "bnd",
+          "label" : "Bonds",
+          "requires" : [ "cmd:BND" ]
+        } ],
+        "title" : "Credit"
+      } ],
+      "domain" : "market-data",
+      "icon" : "bank",
+      "id" : "credit",
+      "label" : "Credit",
+      "subject" : true
+    }, {
+      "columns" : [ {
+        "items" : [ {
+          "cmd" : "EQ",
+          "desc" : "Listed equities, their prices and dividends",
+          "icon" : "building",
+          "id" : "eq",
+          "label" : "Equities",
+          "requires" : [ "cmd:EQ" ]
+        }, {
+          "cmd" : "EQX",
+          "desc" : "Equity indices and their levels",
+          "icon" : "list-ol",
+          "id" : "eqx",
+          "label" : "Equity indices",
+          "requires" : [ "cmd:EQX" ]
+        }, {
+          "cmd" : "CMD",
+          "desc" : "Commodities and their spot prices",
+          "icon" : "droplet",
+          "id" : "cmd",
+          "label" : "Commodities",
+          "requires" : [ "cmd:CMD" ]
+        }, {
+          "cmd" : "CMDC",
+          "desc" : "Commodity forward curves",
+          "icon" : "graph-up",
+          "id" : "cmdc",
+          "label" : "Commodity curves",
+          "requires" : [ "cmd:CMDC" ]
+        } ],
+        "title" : "Equities and commodities"
+      } ],
+      "domain" : "market-data",
+      "gather" : [ "curves", "volatility", "fx", "credit" ],
+      "icon" : "graph-up-arrow",
+      "id" : "markets",
+      "label" : "Markets",
+      "subject" : true
+    } ],
+    "docs" : [ ],
+    "domain" : "market-data",
+    "domain-label" : "",
+    "features" : [ ],
+    "id" : "market-data",
+    "loaded" : true,
+    "menus" : [ "curves", "volatility", "fx", "credit", "markets" ],
+    "packs" : [ "market-data" ],
+    "requires" : [ "reference-data" ],
+    "state" : null,
+    "title" : "Market data",
+    "version" : null,
+    "words" : [ "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR", "CORRC", "EQB" ]
   }, {
     "console-menus" : [ {
       "columns" : [ {
@@ -1994,59 +1047,14 @@
   } ],
   "schema" : 1,
   "under-construction" : [ {
-    "help" : [ "docs-plans-contracts-saccr" ],
-    "id" : "sa-ccr-figures",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ "docs-plans-contracts-cva" ],
-    "id" : "cva-figures",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "credit-limit-usage",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
     "help" : [ ],
     "id" : "counterparty-stored-net-mtm",
     "menus" : [ ],
     "treatment" : "under-construction"
   }, {
     "help" : [ ],
-    "id" : "pre-deal-limit-decision",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "pnl-explain-waterfall",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ "docs-plans-contracts-wwr" ],
-    "id" : "wwr-contract",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ "docs-plans-contracts-coll" ],
-    "id" : "collateral-contract",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ "docs-plans-contracts-mc" ],
-    "id" : "margin-call-contract",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
     "id" : "flight-cluster-end-to-end",
     "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "ccr-cube-preset",
-    "menus" : [ "ccr-cube" ],
     "treatment" : "under-construction"
   }, {
     "help" : [ ],
@@ -2061,26 +1069,6 @@
   }, {
     "help" : [ ],
     "id" : "platform-alert-lifecycle-shared",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "explain-why-es-parametric",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "explain-official-check",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "explain-exposure-why",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "explain-exposure-workbook",
     "menus" : [ ],
     "treatment" : "under-construction"
   }, {

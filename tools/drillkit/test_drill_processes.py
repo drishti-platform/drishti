@@ -19,6 +19,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -67,8 +68,16 @@ class AdmissionLoop(unittest.TestCase):
     def test_drill_dry_run_prints_the_pre_check_verdicts_and_finishes_in_seconds(self):
         import time
         t = time.time()
+        d = Path(tempfile.mkdtemp(prefix="drill-dry-env-"))
+        self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
+        # the drill takes every folder from the environment only (tools/drill-i9b.env names none): give it folders of its own
+        env = {"DRISHTI_RISK_HOME": "risk", "DRISHTI_ENGINES_HOME": "engines", "DRISHTI_LOCAL_MAVEN_REPO": "m2", "DRISHTI_TOOLS_HOME": "tools",
+               "DRISHTI_ENGINE_REPO": "engine", "DRISHTI_LAKE_CACHE": "lakecache", "PLAYWRIGHT_BROWSERS_PATH": "browsers", "DRILL_PYOVERLAY": "pyoverlay"}
+        for k, v in env.items():
+            (d / v).mkdir()
+            env[k] = str(d / v)
         r = subprocess.run(["bash", "tools/drill.sh", "--dry-run", "--lanes=tools"], cwd=ROOT, capture_output=True, text=True, timeout=120,
-                           env={**os.environ, "DRILL_DRY_SCALE": "3000"})
+                           env={**os.environ, **env, "DRILL_PORT_LOCK": str(d / "port.lock"), "DRILL_DRY_SCALE": "3000"})
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
         for what in ("maven.config revision", "maven repository", "lake cache", "wheel on PYTHONPATH", "risk home"):
             self.assertIn("dry pre-check: " + what, r.stdout)
@@ -100,7 +109,15 @@ class StopRulesKeepTheirFolder(unittest.TestCase):
         self.addCleanup(lambda: (setattr(M, "reap_idle_servers", saved[0]), setattr(M, "reap_orphans", saved[1]), setattr(M.time, "sleep", saved[2])))
         M.reap_idle_servers = lambda procs, reap=None: [server]
         M.reap_orphans = lambda procs: []
-        M.time.sleep = lambda s: (drill.kill(), drill.wait())
+        me = threading.get_ident()   # M.time is the process-wide time module: under xdist other threads sleep too, and must not end the fake drill early
+
+        def nap(s):
+            if threading.get_ident() == me:
+                drill.kill()
+                drill.wait()
+            else:
+                saved[2](s)
+        M.time.sleep = nap
         a = argparse.Namespace(dir=str(d / "parts"), out=str(d / "m.csv"), drill_pid=drill.pid, roots="", every=0.01, jvm_limit=10,
                                owner_ports="1")
         M.cmd_guard(a)
@@ -126,6 +143,33 @@ class StopGroupReachesTimeoutChild(unittest.TestCase):
         for p in left:
             os.kill(int(p), 9)
         self.assertEqual([], left)
+
+
+class OnlyTheServerIsAServerJvm(unittest.TestCase):
+    """Loader, reader and CLI JVMs run from the same exec jar; the one-server-per-lane guard must not count them."""
+    JAR = "kernel/drishti-server/target/drishti-server-2.9.11-exec.jar"
+    JAVA = "/usr/lib/jvm/java-21/bin/java"
+
+    def kind(self, tail: str) -> str:
+        return M.classify(f"{self.JAVA} {tail}")
+
+    def test_a_real_server_counts(self):
+        self.assertEqual("server_jvm", self.kind(f"-Xmx768m -jar {self.JAR} --server.port=18480 --drishti.data.dir=/x"))
+        self.assertEqual("server_jvm", self.kind(f"-jar {self.JAR}"))
+
+    def test_a_loader_jvm_does_not(self):
+        self.assertEqual("other_jvm", self.kind(f"-Xmx4g -Dloader.main=io.x.DrishtiLakeCli -jar {self.JAR} load"))
+
+    def test_a_reader_jvm_does_not(self):
+        self.assertEqual("other_jvm", self.kind(f"-Dloader.path=/c -Dloader.main=DeltaInteropRead -jar {self.JAR} /t"))
+
+    def test_a_cli_jvm_does_not(self):
+        for sub in ("sutra gen /x", "module verify /x.dmod", "tables list", "resolve --json"):
+            self.assertEqual("other_jvm", self.kind(f"-jar {self.JAR} {sub}"), sub)
+
+    def test_the_rule_blames_only_servers(self):
+        procs = {1: (0, "x", 0, 7, 0, 1), 2: (0, "x", 0, 7, 0, 2)}
+        self.assertEqual({"P": 2}, M.jvm_rule(procs, [1, 2], {7: "P"}, limit=1))
 
 
 # --- test tags (tools/test_tags.py) ---

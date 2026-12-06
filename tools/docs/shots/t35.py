@@ -13,14 +13,13 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Pictures of tutorial 17, data out with Arrow Flight (docs/tutorials/17-data-out-with-arrow-flight.md), written to
-docs/tutorials/img/t35/, in the light theme. Start a scratch stack on the VaR pictures' lake (tools/docs/shots/_var.py) with sign-in on
+docs/tutorials/img/t35/, in the light theme. Start a scratch stack on the demo lake with sign-in on
 (_tut.SERVER_ENV), the Flight port's certificate and key as PEM files (DRISHTI_FLIGHT_TLS_CERT, DRISHTI_FLIGHT_TLS_KEY: a test PKI) and
 Flight switched on (Admin -> Engines, then a restart), then point this at its console:
 
     DRISHTI_SHOTS_SERVER_PORT=<port> DRISHTI_SHOTS_CONSOLE_PORT=<port> python3 tools/docs/screenshots.py --guide t35
 
-The pictures, in the tutorial's order: Admin -> Engines with Arrow Flight on, My account -> API tokens after making the token "risk
-notebook" with data:read, and Admin -> Data out (take that one while a stream reads: step 7 of the tutorial)."""
+The pictures, in the tutorial's order: Admin -> Engines with Arrow Flight on, My account -> API tokens after making the token "notebook" with data:read, and Admin -> Data out ."""
 from __future__ import annotations
 
 import os
@@ -52,10 +51,10 @@ def flight_on(c: Ctx):
 
 @shot("02-token.jpg")
 def token(c: Ctx):
-    """Makes the token "risk notebook" (30 days, data:read) as the tutorial does, then reloads: the list shows it, never its secret."""
+    """Makes the token "notebook" (30 days, data:read) as the tutorial does, then reloads: the list shows it, never its secret."""
     c.page.goto(c.base + "/account#tokens")
     c.page.wait_for_timeout(1500)
-    c.page.fill("[data-token-new] input[name=name]", "risk notebook")
+    c.page.fill("[data-token-new] input[name=name]", "notebook")
     c.page.fill("[data-token-new] input[name=days]", "30")
     c.page.check("[data-token-new] input[name=scope][value='data:read']")
     c.page.locator("[data-token-new] button[type=submit]").click()
@@ -77,24 +76,3 @@ def data_out(c: Ctx):
     c.page.goto(c.base + "/admin/data-out")
     c.page.wait_for_timeout(3000)
     c.save("03-data-out.jpg")
-
-
-@shot("04-data-out-map.jpg")
-def data_out_map(c: Ctx):
-    """Step 8: the same reads as a map (nodes, clients and their lines); take it while a stream reads."""
-    c.page.goto(c.base + "/admin/data-out")
-    c.page.wait_for_timeout(2000)
-    c.page.locator('[data-dout-switch="map"]').click()
-    c.page.wait_for_timeout(2500)
-    c.save("04-data-out-map.jpg")
-
-
-@shot("05-readers.jpg")
-def readers(c: Ctx):
-    """Step 8, after Stop: the last day's readers, the stopped stream among them."""
-    c.page.goto(c.base + "/admin/data-out")
-    c.page.wait_for_timeout(3000)
-    y = c.page.evaluate("""() => { const h = Array.from(document.querySelectorAll('*')).find(x => Array.from(x.childNodes).some(n =>
-        n.nodeType === 3 && n.textContent.trim() === 'Readers')); return h ? h.getBoundingClientRect().top + window.scrollY : 0; }""")
-    c.page.screenshot(path=str(OUT / "t35" / "05-readers.jpg"), type="jpeg", quality=84, full_page=True,
-                      clip={"x": 0, "y": max(0, y - 20), "width": WIDE, "height": 520})

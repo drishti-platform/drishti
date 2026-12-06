@@ -15,6 +15,8 @@
  */
 package com.ash.drishti.it;
 
+import com.ash.drishti.server.ExpectedModules;
+
 import com.ash.lake.tck.TestRoots;
 import com.ash.tools.codec.Hashes;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -61,7 +63,7 @@ final class PackagedServer implements AutoCloseable {
     private final SharedDates dates;
     /** The {@code Authorization} header of every request (a server with sign-in on: the speed check's tokens); null: none. */
     private volatile String authorization;
-    private volatile boolean riskAnswers = true;
+    private volatile boolean withEngines = true;
 
     /** The own-server slot this server holds ({@link #ownSlot}), let go when it stops; null for a lane server. */
     private volatile AutoCloseable slot;
@@ -174,7 +176,7 @@ final class PackagedServer implements AutoCloseable {
 
     /**
      * The heap in use after a full collection, in MB ({@code jcmd <pid> GC.run}, then {@code GC.heap_info}'s first {@code used}), or the
-     * reason it was not read (i9a: the market-risk engine's two warm dates measured on the heap, never estimated).
+     * reason it was not read (measured on the heap, never estimated).
      */
     Object heapAfterGcMb() {
         if (!handle.isAlive()) {
@@ -308,7 +310,7 @@ final class PackagedServer implements AutoCloseable {
     static final String DATA_AS_OF = "2026-09-30";
     /**
      * The ONE shared lake's last date and options: every dataset of the test data moved to end on this date, exactly as
-     * {@code tools/lane_profile.py} names it ({@code AS_OF}, {@code EXTRA}, var_stack's {@code SHARED_AS_OF} / {@code SHARED_EXTRA}; OwnTestServersTest holds them equal),
+     * {@code tools/lane_profile.py} names it ({@code AS_OF}, {@code EXTRA}, OwnTestServersTest holds them equal),
      * so the Java and the browser lanes read one lake.
      */
     static final String SHARED_AS_OF = "2026-11-06";
@@ -332,7 +334,7 @@ final class PackagedServer implements AutoCloseable {
 
     /**
      * The ONE shared lake (its cache folder: {@code delta/}, {@code connectors/}), read only: every server's lake but the speed checks'.
-     * Asked of {@code var_stack.shared_cache_folder()}, the browser lanes' one way to it (built once per hash, at the drill's gate).
+     * Asked of {@code tools/drillkit/lake_cache.py}, as the browser lanes ask it (built once per hash, at the drill's gate).
      */
     static Path sharedLake() throws IOException, InterruptedException {
         Path lake = cachedLake("", SHARED_AS_OF, SHARED_EXTRA).toAbsolutePath().normalize();
@@ -386,15 +388,9 @@ final class PackagedServer implements AutoCloseable {
     }
 
     private static Path lookUp(Path lane, String only, String asOf, List<String> extra) throws IOException, InterruptedException {
-        boolean shared = only.isEmpty() && asOf.equals(SHARED_AS_OF) && extra.equals(SHARED_EXTRA);
-        List<String> cmd = new ArrayList<>(shared
-                ? List.of(lakePython(), "-c", "import sys; sys.path[:0] = sys.argv[1:3]; import var_stack; print(var_stack.shared_cache_folder())",
-                        REPO.resolve("drishti-console/tests").toString(), REPO.resolve("tools").toString())
-                : List.of(lakePython(), "-c", "import sys; sys.path.insert(0, sys.argv[1]); import lake_cache; "
-                        + "print(lake_cache.demo_lake(sys.argv[2], sys.argv[3], tuple(sys.argv[4:])))", REPO.resolve("tools/drillkit").toString(), only, asOf));
-        if (!shared) {
-            cmd.addAll(extra);
-        }
+        List<String> cmd = new ArrayList<>(List.of(lakePython(), "-c", "import sys; sys.path.insert(0, sys.argv[1]); import lake_cache; "
+                + "print(lake_cache.demo_lake(sys.argv[2], sys.argv[3], tuple(sys.argv[4:])))", REPO.resolve("tools/drillkit").toString(), only, asOf));
+        cmd.addAll(extra);
         Path log = lane.resolve("lake-" + Hashes.sha256Hex(only + "|" + asOf + "|" + extra).substring(0, 12) + ".log");
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(REPO.toFile()).redirectError(log.toFile());
         // the lake build boots the modules (the resolver): into the lane's own scratch folders, never the checkout's data/ or the home folder
@@ -494,39 +490,13 @@ final class PackagedServer implements AutoCloseable {
 
     /**
      * A lane server's configuration: a name and the settings beside the common ones (the shared lake, demo off, offline, the lake's
-     * business today, system baskets, the whole scenario window, the SIMM parameters of the test data, its official-result roots in its
-     * own folder, the role Homes every side by side reads). The Java profiles of the drill's servers (I9B_DRILL_DESIGN, S1 and S2):
-     * {@link #ENGINE} (sign-in off, the release default routes: every risk route and the VaR consumers on the engine) and {@link #IN_TREE}
-     * (all four routes in-tree); a pair class asks both and compares (engine against in-tree), never a server of its own. The registry keys a
-     * server by the profile, the exec jar's digest and the lake's hash ({@code lane_servers.profile_key}).
+     * business today). The registry keys a server by the profile, the exec jar's digest and the lake's hash ({@code lane_servers.profile_key}).
      */
     record Profile(String name, Map<String, String> env) {
 
+        /** The release defaults: the drill's S1 server. */
         static final Profile ENGINE = new Profile("engine", Map.of());
-        static final Profile IN_TREE = new Profile("in-tree", routes("in-tree", "in-tree", "in-tree", "in-tree"));
-
-        /**
-         * This profile on the tier {@code -Dsbs.tier} names (the side-by-side classes' switch: the VaR and exposure tiers, with the heap tier's
-         * memory settings of RiskSideBySideTest), or this profile itself when none is named.
-         */
-        Profile onTier() {
-            String tier = System.getProperty("sbs.tier", "");
-            if (tier.isBlank()) {
-                return this;
-            }
-            Map<String, String> m = new java.util.TreeMap<>(env);
-            m.put("DRISHTI_VAR_TIER", tier);
-            m.put("DRISHTI_EXPOSURE_TIER", tier);
-            if (tier.equals("heap")) {      // the heap tier's books are float64: the in-tree side keeps the leaf nodes' position vectors too
-                m.put("DRISHTI_VAR_MEMORY_MB", "900");
-                m.put("DRISHTI_VAR_OPEN_HEAP_MB", "700");
-            }
-            return new Profile(name + "-" + tier, m);
-        }
     }
-
-    /** The role Homes every lane server opens to any caller (the VaR Homes of HomesSideBySideTest, the credit officer's of the exposure pair). */
-    static final List<String> HOMES = List.of("risk-manager", "risk-officer", "quant", "trader", "credit-officer");
 
     /** The lane servers this JVM attached to, by key: every class and test of the JVM asks the same one. */
     private static final Map<String, PackagedServer> LANE = new java.util.concurrent.ConcurrentHashMap<>();
@@ -579,6 +549,7 @@ final class PackagedServer implements AutoCloseable {
         server.watchHeap();                                             // i9a heap A0: the evidence at the first squeeze line
         System.out.println("lane server " + state.path("key").asText(key) + ": " + server.base + " (pid " + pid + ", started by " + state.path("started_by").asLong()
                 + (state.path("started_by").asLong() == p.pid() ? ", this JVM's ask" : "") + "), work " + work);
+        ExpectedModules.check(work);                                    // a refused module of the install fails the run, with its reason
         LANE.put(key, server);
         return server;
     }
@@ -628,7 +599,7 @@ final class PackagedServer implements AutoCloseable {
                 copies.add(List.of("modules/" + p.getFileName(), p.toString()));       // the install's packages, as built
             }
         }
-        Path engines = Path.of(SideBySide.riskJars());                            // Drishti Risk's engines, as an install has them in lib/engines
+        Path engines = REPO.resolve("lib").resolve("engines");                    // the platform engines, as an install has them in lib/engines
         if (Files.isDirectory(engines)) {
             try (Stream<Path> s = Files.list(engines)) {
                 for (Path j : s.filter(x -> x.getFileName().toString().endsWith(".jar")).sorted().toList()) {
@@ -636,8 +607,6 @@ final class PackagedServer implements AutoCloseable {
                 }
             }
         }
-        // the in-tree SIMM's parameter folder: the same TOY file the lake's simm-parameters row holds (data/testdata/counterparty-risk/simm-parameters)
-        copies.add(List.of("simm-parameters/simm-toy.yaml", REPO.resolve("modules/banking/java/banking-compute/src/test/resources/simm/simm-toy.yaml").toString()));
         Map<String, String> env = new java.util.TreeMap<>(System.getenv());
         isolate(env, Path.of("{work}", "home"), Set.of());
         env.put("HOME", "{work}/home");
@@ -646,19 +615,7 @@ final class PackagedServer implements AutoCloseable {
         env.put("DRISHTI_DELTA_ROOT", lake.resolve("delta").toString());
         env.put("DRISHTI_DEMO_ENABLED", "false");
         env.put("DRISHTI_OFFLINE", "true");
-        env.put("DRISHTI_VAR_SYSTEM_BASKETS_SEED", "true");
         env.put("DRISHTI_BUSINESS_TODAY", SHARED_AS_OF);                           // the lake's last date
-        env.put("DRISHTI_VAR_SCENARIO_WINDOW", "all");                             // the whole scenario set (509 in the test data)
-        env.put("DRISHTI_VAR_HOT_DIR", "{work}/var-hot");
-        env.put("DRISHTI_VAR_OFFICIAL_ROOT", "{work}/var-official");               // the official results in the server's own folder: the lake is read only
-        env.put("LAKE_VAR_OFFICIAL_ROOT", "{work}/var-official");
-        env.put("DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", "{work}/ccr-official");
-        env.put("LAKE_CCR_OFFICIAL_ROOT", "{work}/ccr-official");
-        env.put("DRISHTI_MARKET_RISK_REQUEST_SECONDS", "300");
-        env.put("DRISHTI_SIMM_PARAMETERS", "{work}/simm-parameters");
-        // the role Homes the pair classes read (HomesSideBySideTest, ExposureHomesSideBySide): a caller of any role opens them (homes.roles is
-        // the site's map of role to Homes, read at the start; it changes which Homes a person is offered, never a figure)
-        env.put("DRISHTI_HOMES_ROLES_*", String.join(",", HOMES));
         if (!System.getProperty("sbs.blas", "").isBlank()) {
             env.put("DRISHTI_NATIVE_BLAS_MODE", System.getProperty("sbs.blas"));
         }
@@ -668,23 +625,13 @@ final class PackagedServer implements AutoCloseable {
                 "-Djava.io.tmpdir={work}/jvm-tmp", "-Ddrishti.home={work}", "-Ddrishti.data.dir={work}/data", "-Ddrishti.modules.home={work}/modules",
                 "-jar", execJar().toString()));
         spec.put("env", env);
-        spec.put("dirs", List.of("jvm-tmp", "home", "config/connectors", "modules", "simm-parameters"));
+        spec.put("dirs", List.of("jvm-tmp", "home", "config/connectors", "modules"));
         spec.put("links", links);
         spec.put("copies", copies);
         spec.put("log", "server.log");
-        spec.put("health", List.of("/actuator/health/readiness", "/api/v1/risk/var/status"));
-        // the official VaR records of the three golden dates are the profile's server-wide state, made once by the start before any test
-        // asks (a capture is idempotent, so a test's own capture of these dates changes nothing): the engine reads var-history once per
-        // session, so its first read must find all three; ready once the published records' reader (var-results, refresh 10 s) serves each
-        List<String> setup = new ArrayList<>();
-        List<String> ready = new ArrayList<>();
-        for (String d : SharedDates.GOLDEN_DATES) {
-            String day = SharedDates.TO_LAKE.get(d);
-            setup.add("/api/v1/risk/var/official?asOf=" + day);
-            ready.add("/api/v1/views/var-official/MGMT~BANK%40" + day + "%23v1?asOf=" + day);
-        }
-        spec.put("setup", setup);
-        spec.put("ready", ready);
+        spec.put("health", List.of("/actuator/health/readiness"));
+        spec.put("setup", List.of());
+        spec.put("ready", List.of());
         spec.put("ready_seconds", 600);
         return spec;
     }
@@ -699,7 +646,7 @@ final class PackagedServer implements AutoCloseable {
      */
     static final class SharedDates {
 
-        /** The golden's dates, oldest first: the official records every lane server holds ({@link #spec}). */
+        /** The test data's last three dates, oldest first. */
         static final List<String> GOLDEN_DATES = List.of("2026-09-28", "2026-09-29", DATA_AS_OF);
         static final Map<String, String> TO_LAKE = Map.of("2026-09-28", "2026-11-04", "2026-09-29", "2026-11-05", DATA_AS_OF, SHARED_AS_OF,
                 "FY2026Q4", "FY2027Q1");
@@ -737,10 +684,10 @@ final class PackagedServer implements AutoCloseable {
         return start(work, lake, today, overrides, authorization, true);
     }
 
-    /** As the five-argument start; {@code riskAnswers} false waits for readiness only (a server without the Risk engines: the VaR status route does not answer 200). */
-    static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides, String authorization, boolean riskAnswers)
+    /** As the five-argument start; {@code withEngines} false starts it without the platform engines of {@code <repo>/lib/engines}. */
+    static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides, String authorization, boolean withEngines)
             throws IOException, InterruptedException {
-        return start(work, lake, today, overrides, authorization, riskAnswers, false);
+        return start(work, lake, today, overrides, authorization, withEngines, false);
     }
 
     /**
@@ -764,7 +711,7 @@ final class PackagedServer implements AutoCloseable {
         }
         StringBuilder y = new StringBuilder("format: 1\ndistribution: drishti.lean\nversion: 1.0.0\nkernel: \">=2.9.11 <2.10\"\n"
                 + "brand: { product: Drishti Lean, owner: test }\nmodules: []\nkernel-packs: []\nfeatures:\n");
-        for (String f : List.of("bi", "calc", "layouts", "pivot", "reports", "collaboration", "var", "exposure", "frtb-sa", "simm", "governance", "ai", "mcp",
+        for (String f : List.of("bi", "calc", "layouts", "pivot", "reports", "collaboration", "governance", "ai", "mcp",
                 "embed", "python", "data")) {
             y.append("  ").append(f).append(": off\n");
         }
@@ -772,7 +719,7 @@ final class PackagedServer implements AutoCloseable {
         Files.writeString(dir.resolve("drishti." + LEAN + ".yaml"), y.toString());
     }
 
-    private static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides, String authorization, boolean riskAnswers,
+    private static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides, String authorization, boolean withEngines,
                                         boolean lean) throws IOException, InterruptedException {
         SharedDates dates = lake.toAbsolutePath().normalize().equals(SHARED) ? new SharedDates() : null;   // the shared lake: its dates
         Files.createDirectories(work);
@@ -800,7 +747,7 @@ final class PackagedServer implements AutoCloseable {
                 Files.copy(p, modules.resolve(p.getFileName()), StandardCopyOption.REPLACE_EXISTING);   // the install's packages, as built
             }
         }
-        if (riskAnswers) {          // the engines the build placed in <repo>/lib/engines, as an install has them (links; a JAR a test dropped there stays)
+        if (withEngines) {          // the platform engines the build placed in <repo>/lib/engines, as an install has them (links; a JAR a test dropped there stays)
             Path built = REPO.resolve("lib").resolve("engines");
             if (Files.isDirectory(built)) {
                 Path engines = Files.createDirectories(work.resolve("lib").resolve("engines"));
@@ -830,15 +777,7 @@ final class PackagedServer implements AutoCloseable {
         env.put("DRISHTI_DELTA_ROOT", lake.resolve("delta").toString());
         env.put("DRISHTI_DEMO_ENABLED", "false");
         env.put("DRISHTI_OFFLINE", "true");
-        env.put("DRISHTI_VAR_SYSTEM_BASKETS_SEED", "true");
         env.put("DRISHTI_BUSINESS_TODAY", dates == null ? today : dates.toLake(today));
-        env.put("DRISHTI_VAR_SCENARIO_WINDOW", "all");                                  // the whole scenario set (509 in the test data), not the 250-day default
-        env.put("DRISHTI_VAR_HOT_DIR", work.resolve("var-hot").toString());
-        env.put("DRISHTI_VAR_OFFICIAL_ROOT", work.resolve("var-official").toString());
-        env.put("LAKE_VAR_OFFICIAL_ROOT", work.resolve("var-official").toString());     // its reader (var-results: BI, the engine's var-history) reads where it publishes
-        env.put("DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", work.resolve("ccr-official").toString());
-        env.put("LAKE_CCR_OFFICIAL_ROOT", work.resolve("ccr-official").toString());     // the exposure-results reader reads where the cpty table is published
-        env.put("DRISHTI_MARKET_RISK_REQUEST_SECONDS", "300");           // the engine's deadline (30 s by default) is the load's, not the test's: a caller's override below wins
         if (!System.getProperty("sbs.blas", "").isBlank()) {            // -Dsbs.blas=java|auto: the linear algebra of both paths (one setting)
             env.put("DRISHTI_NATIVE_BLAS_MODE", System.getProperty("sbs.blas"));
         }
@@ -860,7 +799,7 @@ final class PackagedServer implements AutoCloseable {
         server.slot = slot;
         com.ash.drishti.testkit.LiveFailures.registerLog(work.resolve("server.log"));   // a failing test's live block carries its tail
         server.authorization = authorization;
-        server.riskAnswers = riskAnswers;
+        server.withEngines = withEngines;
         server.watchHeap();                                             // i9a heap A0: the evidence at the first squeeze line
         try {
             server.awaitReady(Duration.ofMinutes(Long.getLong("sbs.ready.minutes", 10L)));   // a test of a start that may hang says a shorter bound
@@ -868,6 +807,14 @@ final class PackagedServer implements AutoCloseable {
             server.writeEvidence(server.evidence("the server did not become ready: " + e.getMessage()));
             server.close();
             throw e;
+        }
+        if (!lean) {
+            try {
+                ExpectedModules.check(work);                            // a refused module of the install fails the run, with its reason
+            } catch (RuntimeException e) {
+                server.close();
+                throw e;
+            }
         }
         return server;
     }
@@ -879,7 +826,7 @@ final class PackagedServer implements AutoCloseable {
                 throw new IllegalStateException("the server ended (" + process.exitValue() + "): " + tail(work.resolve("server.log")));
             }
             try {
-                if (status("/actuator/health/readiness") == 200 && (!riskAnswers || status("/api/v1/risk/var/status") == 200)) {
+                if (status("/actuator/health/readiness") == 200) {
                     return;
                 }
             } catch (IOException e) {
@@ -1005,27 +952,6 @@ final class PackagedServer implements AutoCloseable {
         return new Answer(r.statusCode(), body, text(r));
     }
 
-    /**
-     * The route switches of a server (T13, i9a): {@code engine} or {@code in-tree} for each family, as the settings the shipped
-     * {@code config/engines/*.yaml} read ({@code null}: the shipped default stays). For {@link #start(Path, Path, String, Map)}'s overrides.
-     */
-    static Map<String, String> routes(String var, String consumers, String exposure, String simm) {
-        Map<String, String> m = new java.util.LinkedHashMap<>();
-        if (var != null) {
-            m.put("DRISHTI_VAR_ROUTE", var);
-        }
-        if (consumers != null) {
-            m.put("DRISHTI_VAR_CONSUMERS_ROUTE", consumers);
-        }
-        if (exposure != null) {
-            m.put("DRISHTI_EXPOSURE_ROUTE", exposure);
-        }
-        if (simm != null) {
-            m.put("DRISHTI_SIMM_ROUTE", simm);
-        }
-        return m;
-    }
-
     /** A request's body in the lake's dates (a lane server), as given otherwise. */
     private String body(String json) {
         return dates == null ? json : dates.toLake(json);
@@ -1108,6 +1034,31 @@ final class PackagedServer implements AutoCloseable {
             return s.length() <= 20_000 ? s : s.substring(0, 6_000) + "\n...\n" + s.substring(s.length() - 6_000);   // the reason is often at the top, the summary at the end
         } catch (IOException e) {
             return "(no log " + log + ")";
+        }
+    }
+
+    /**
+     * A precondition that must not pass in silence: false skips the test with {@code why} for a developer's run, and fails it in a drill
+     * ({@code DRILL_REQUIRE_ENGINES} set by {@code tools/drill.sh}), so a lane that ran none of these is never green.
+     */
+    static void need(boolean condition, String why) {
+        if (condition) {
+            return;
+        }
+        if (System.getenv("DRILL_REQUIRE_ENGINES") != null) {
+            org.junit.jupiter.api.Assertions.fail(why + ": the drill needs it, this test would be skipped");
+        }
+        org.junit.jupiter.api.Assumptions.assumeTrue(false, why);
+    }
+
+    /** Removes a folder and everything in it (nothing when it is not there). */
+    static void deleteTree(Path p) throws IOException {
+        if (Files.isDirectory(p)) {
+            try (Stream<Path> s = Files.walk(p)) {
+                for (Path x : s.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.delete(x);
+                }
+            }
         }
     }
 }

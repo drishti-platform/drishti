@@ -29,13 +29,6 @@
 tiers:
   everyday:
     - server:drishti.lenses
-    - engines:drishti.module.banking.var.confidence
-    - engines:drishti.module.banking.var.es-confidence
-    - engines:drishti.var.confidences
-    - engines:drishti.var.es-confidences
-    - engines:drishti.module.banking.var.window
-    - engines:drishti.ccr.exposure.confidence
-    - engines:drishti.module.banking.exposure.limit-confidence
     - console:features.build
     - console:features.forms
     - console:features.datamap
@@ -46,14 +39,14 @@ tiers:
     - console:features.lakes
     - console:features.reports
     - console:features.collaboration
-  expert: ["*pool*", "*cache*", "*buffer*", "*timeout*", "*shard*", "*native*", "*admission*", "*.threads", "*-threads",
+  expert: ["*pool*", "*cache*", "*timeout*", "*shard*", "*native*", "*admission*", "*.threads", "*-threads",
            "*threads.virtual*", "*worker*", "*batch*", "*queue*", "*concurren*", "*memory*", "*heap*", "*prefetch*", "*chunk*",
            "*parallel*", "*spill*", "*retry*", "*backoff*", "*blas*", "*-ms", "*latency*",
-           "*warm*", "*squeeze*", "*pinned*", "*page-size*", "*bytes*", "*-mb", "*_mb", "*max-rows*", "*interval*",
+           "*warm*", "*squeeze*", "*page-size*", "*bytes*", "*-mb", "*_mb", "*max-rows*", "*interval*",
            "*poll*", "*debounce*", "*coalesce*", "*jvm*", "*duckdb*", "*kafka.*"]
   expert-in: [server, engines, console, connectors, store, runs, edit, compute, net, ai, dataload]
   areas: { server: admin, engines: admin, modules: admin, console: admin, console-files: admin, connectors: admin, packs: admin, editions: admin,
-           store: admin, runs: admin, edit: admin, compute: admin, net: admin, alerts: admin, reports: admin, simm: admin,
+           store: admin, runs: admin, edit: admin, compute: admin, net: admin, alerts: admin,
            dataload: admin, feeds: admin, ui-kit: admin, ai: admin, modules: admin, profiles: admin }
 schemas:
   sitemap:
@@ -68,7 +61,7 @@ schemas:
       - { key: "menus[].id", type: string, meaning: "The menu's id (what an edition's menus.<id> names)" }
       - { key: "menus[].label", type: string, meaning: "Its name in the top bar" }
       - { key: "menus[].icon", type: string, meaning: "Its Bootstrap icon name" }
-      - { key: "menus[].domain", type: string, default: core, meaning: "The domain module the menu belongs to (banking, external-data; core when not said): the domain split moves its entries" }
+      - { key: "menus[].domain", type: string, default: core, meaning: "The domain module the menu belongs to (external-data, news-and-events, an application's module; core when not said): the domain split moves its entries" }
       - { key: "menus[].also", type: list, default: "[]", meaning: "Items listed in other menus that this menu's strip also draws, by id (the Admin tabs' BI settings and My account, the BI rail's Pivot and Build home), without listing them twice" }
       - { key: "menus[].personal", type: boolean, default: "false", meaning: "The person's own menu (My account): never drawn as a top menu" }
       - { key: "menus[].subject", type: boolean, default: "false", meaning: "A lens's subject menu (Curves, Economies ...): drawn only where an edition's menus.top names it" }
@@ -148,7 +141,7 @@ schemas:
       - { key: "sections[].groups[].guides[].children[].icon", type: string, meaning: "Its icon" }
       - { key: "sections[].groups[].guides[].children[].summary", type: string, meaning: "The row's summary, also searched" }
       - { key: "sections[].groups[].guides[].children[].until", type: string, default: none, meaning: "The page runs down to this heading (any level; @end = the document's end), else to the next heading of its level" }
-      - { key: "sections[].groups[].guides[].domain", type: string, default: core, meaning: "The domain module the page belongs to (core, banking, external-data, news-and-events, reference-data): while it is off for the person the page is not listed, searched or served" }
+      - { key: "sections[].groups[].guides[].domain", type: string, default: core, meaning: "The domain module the page belongs to (core, external-data, news-and-events, reference-data, an application's module): while it is off for the person the page is not listed, searched or served" }
       - { key: "sections[].groups[].guides[].lenses", type: list, default: none, meaning: "The lenses that show the page (none: every lens; the full product shows every page)" }
       - { key: knowledge, type: map, default: shipped, meaning: "\"What does this mean?\" beside a data page: screen or kind -> the Knowledge page or glossary entry that explains it" }
       - { key: "knowledge.<name>", type: string, meaning: "One screen or kind and its Knowledge target" }
@@ -205,74 +198,6 @@ schemas:
       - { key: "snippets[].params[].default", type: string, meaning: "Its value until changed" }
       - { key: "snippets[].params[].options", type: list, meaning: "The choices of a choice parameter" }
       - { key: "snippets[].example.*", type: map, meaning: "A worked example the tests run: inputs (tables), params and the expected output" }
-  report-definition:
-    area: reports
-    title: "A report definition: `modules/banking/reports/<report>.yaml` (modules/banking/guides/VAR_GUIDE.md section 18.14)"
-    file: "modules/banking/reports/*.yaml"
-    files: ["modules/banking/reports/*.yaml"]
-    applies: server
-    change: live (read when a run is made)
-    keys:
-      - { key: report, type: string, meaning: "The report's id: the file's name without .yaml" }
-      - { key: title, type: string, default: "the id", meaning: "Its title on the screens and in the files" }
-      - { key: description, type: string, default: "", meaning: "A line in the list of reports" }
-      - { key: type, type: string, default: var-table, meaning: "var-table (rows of official nodes, a diversification row and a total) or backtesting-chart (a node's backtest)" }
-      - { key: period, type: string, default: fiscal-year, meaning: "fiscal-year or fiscal-quarter, on drishti.regulatory.fiscal-year-end" }
-      - { key: measure, type: string, default: var, meaning: "The official record's figure: var, es, svar or ses" }
-      - { key: units, type: string, default: units, meaning: "units or thousands: how the files show the figures" }
-      - { key: node, type: string, meaning: "backtesting-chart: the node (MGMT~BANK)" }
-      - { key: rows, type: list, meaning: "var-table: the rows, in order" }
-      - { key: "rows[].label", type: string, meaning: "The row's label" }
-      - { key: "rows[].code", type: string, meaning: "A short code shown beside it (IR, FX)" }
-      - { key: "rows[].node", type: string, meaning: "The official node the row reads" }
-      - { key: "rows[].compute", type: string, meaning: "diversification: the total less the rows (instead of a node)" }
-      - { key: "rows[].total", type: boolean, default: "false", meaning: "The total row (one per var-table)" }
-      - { key: columns, type: list, default: "[period-end, average, high, low, prior-period-end, movement]", meaning: "The period statistics shown" }
-      - { key: checks, type: list, default: "[]", meaning: "The checks run before review: total-equals-official, rows-sum-to-total, no-missing-records, same-total-as (report), movement-needs-note (threshold), backtesting-exceptions, window-complete" }
-      - { key: "checks[].check", type: string, meaning: "The check's name" }
-      - { key: "checks[].report", type: string, meaning: "same-total-as: the other report" }
-      - { key: "checks[].threshold", type: number, default: "0.10", meaning: "movement-needs-note: the movement that needs a note" }
-      - { key: outputs, type: list, default: "[xlsx, csv, pdf]", meaning: "The files the run gives after its last approval" }
-      - { key: sign-off, type: list, default: "[maker, checker, approver]", meaning: "The sign-off steps in order, maker first, one person a step" }
-      - { key: step-titles, type: map, default: "{}", meaning: "A step's title on the screens ({approver: CRO})" }
-      - { key: "step-titles.*", type: string, meaning: "One step's title" }
-  simm-parameters:
-    area: simm
-    title: "A SIMM version's parameter file: `<drishti.module.banking.simm.parameters-dir>/<version>.yaml` (modules/banking/guides/SIMM_GUIDE.md section 4)"
-    file: docs/architecture/capital-parameters/simm.yaml
-    applies: server
-    change: restart
-    no-default: "none (licensed)"
-    keys:
-      - { key: version, type: string, meaning: "The SIMM version as the CSA names it (2.8+2512); a netting set's CSA picks its file by it" }
-      - { key: effective-from, type: date, meaning: "The version's effective date; the default version is the installed one with the latest" }
-      - { key: source, type: string, default: "", meaning: "Where the numbers come from (the licensed methodology document)" }
-      - { key: holding-period-days, type: integer, default: "10", meaning: "SIMM's margin period of risk (a methodology constant)" }
-      - { key: calculation-currency, type: string, default: USD, meaning: "The currency the thresholds are set in; converted at the date's FX for another calculation currency" }
-      - { key: regimes, type: list, meaning: "The regime codes the version recognises; a CSA's other code is ignored and named (DRS-5334)" }
-      - { key: product-classes, type: list, default: "[RatesFX, Credit, Equity, Commodity]", meaning: "SIMM's four product classes (added, no correlation between them)" }
-      - { key: risk-classes, type: list, default: "[InterestRate, CreditQ, CreditNonQ, Equity, Commodity, FX]", meaning: "The six risk classes, the axis of risk-class-correlation" }
-      - { key: risk-class-correlation, type: list, meaning: "ψ: the 6 × 6 correlation between risk classes within a product class (symmetric, unit diagonal)" }
-      - { key: InterestRate, type: map, meaning: "The InterestRate risk class's numbers (the keys below)" }
-      - { key: InterestRate.tenors, type: list, meaning: "The rates vertices (2w to 30y), the axis of the risk weights and the tenor correlation" }
-      - { key: InterestRate.buckets, type: list, meaning: "The volatility groups (the dictionary's SIMM_BUCKET of a rates factor)" }
-      - { key: "InterestRate.delta-risk-weights.*", type: list, meaning: "Per bucket, one risk weight per tenor (per bp)" }
-      - { key: InterestRate.inflation-risk-weight, type: number, meaning: "The inflation delta risk weight (per bp)" }
-      - { key: InterestRate.cross-currency-basis-risk-weight, type: number, meaning: "The cross-currency basis risk weight (per bp)" }
-      - { key: InterestRate.tenor-correlation, type: list, meaning: "The tenor × tenor correlation (also the vega and, squared, the curvature correlation)" }
-      - { key: InterestRate.sub-curve-correlation, type: number, meaning: "φ: two sub-curves of one currency" }
-      - { key: InterestRate.inflation-correlation, type: number, meaning: "Inflation to a curve of its currency" }
-      - { key: InterestRate.cross-currency-basis-correlation, type: number, meaning: "The basis to anything of its currency" }
-      - { key: InterestRate.across-currencies, type: number, meaning: "γ across currencies (with g_bc from the currencies' concentration factors)" }
-      - { key: InterestRate.vega-risk-weight, type: number, meaning: "The rates vega risk weight" }
-      - { key: InterestRate.historical-volatility-ratio, type: number, meaning: "HVR_IR: the rates curvature margin is multiplied by HVR_IR⁻²" }
-      - { key: "InterestRate.threshold-groups.*", type: list, meaning: "The currencies of each concentration group (any other currency: other)" }
-      - { key: "InterestRate.concentration-thresholds.*", type: map, meaning: "delta (per bp) and vega thresholds by group, other included" }
-      - { key: "CreditQ.*", type: map, meaning: "tenors, buckets, delta-risk-weights (by bucket and Residual, per bp), correlation (same-issuer, different-issuer, residual-same-issuer, residual-different-issuer), across-buckets (bucket × bucket), base-correlation-risk-weight, base-correlation-correlation, vega-risk-weight, concentration-thresholds (delta and vega by bucket)" }
-      - { key: "CreditNonQ.*", type: map, meaning: "as CreditQ, with across-buckets one number and no base correlation" }
-      - { key: "Equity.*", type: map, meaning: "buckets, delta-risk-weights (by bucket and Residual, per 1 %), correlation (by bucket), across-buckets (bucket × bucket), vega-risk-weight (one number or by bucket), historical-volatility-ratio, zero-curvature-buckets (volatility indices), concentration-thresholds" }
-      - { key: "Commodity.*", type: map, meaning: "buckets, delta-risk-weights (by bucket, per 1 %), correlation (by bucket), across-buckets, vega-risk-weight, historical-volatility-ratio, concentration-thresholds" }
-      - { key: "FX.*", type: map, meaning: "high-volatility-currencies, delta-risk-weights (regular-regular, regular-high, high-regular, high-high), correlation (by the calculation currency's group: regular-regular, regular-high, high-high), vega-correlation, vega-risk-weight, historical-volatility-ratio, threshold-groups, concentration-thresholds" }
   connector-file:
     area: connectors
     title: "A connector file: `config/connectors/<name>.yaml`"
@@ -302,8 +227,8 @@ schemas:
     keys:
       - { key: enabled, type: boolean, default: "the manifest's (true)", meaning: "false: the module is off here, unless the switch ledger has an entry for it (Admin -> Modules and POST /api/v1/admin/modules record one; the server never writes this file); drishti.modules.<id>.enabled given at launch wins over both" }
       - { key: module, type: map, default: "none", meaning: "The module named at this site: a server without the module's jar knows it and leaves it off as not installed (its packs, lakes, tables, models and reports in its domain folders are not read); with the jar, the jar's manifest wins and this is ignored" }
-      - { key: module.id, type: string, default: "none", meaning: "The module's id (banking)" }
-      - { key: module.domain, type: string, default: "none", meaning: "Its domain: the folder name of its packs, lakes, tables and reports (config/packs/banking/)" }
+      - { key: module.id, type: string, default: "none", meaning: "The module's id" }
+      - { key: module.domain, type: string, default: "none", meaning: "Its domain: the folder name of its packs, lakes, tables and reports (config/packs/<domain>/)" }
       - { key: module.title, type: string, default: "none", meaning: "Its name in GET /api/v1/admin/modules and in messages" }
   lake-file:
     area: connectors
@@ -340,7 +265,7 @@ schemas:
       - { key: pack, type: string, meaning: "Required: the pack's name, equal to its folder's name (else the pack is refused)" }
       - { key: version, type: string, default: "0", meaning: "X.Y.Z, shown in About, Admin -> Health and Admin -> Packs and checked by deploys and the registry" }
       - { key: code, type: string, default: none, meaning: "The pack's short code: typed alone it opens the pack's overview (/p/<pack>); must not equal a mnemonic" }
-      - { key: domain, type: string, default: core, meaning: "The domain it serves (core, banking, external-data, news-and-events, reference-data): a pack of a domain loads only while a module of that domain is on (docs/architecture/KERNEL_AND_MODULES.md)" }
+      - { key: domain, type: string, default: core, meaning: "The domain it serves (core, external-data, news-and-events, reference-data, an application's module): a pack of a domain loads only while a module of that domain is on (docs/architecture/KERNEL_AND_MODULES.md)" }
       - { key: title, type: string, default: "the pack's name", meaning: "Its name in menus, help and admin pages" }
       - { key: description, type: string, default: "", meaning: "One paragraph for About and the help centre" }
       - { key: sample, type: boolean, default: "false", meaning: "A demonstration pack: drishti.packs.samples can hide it from business users" }
@@ -455,7 +380,7 @@ schemas:
       - { key: "hierarchies.<name>.levels", type: string, default: none, meaning: "The promoted columns, top first: DIVISION > DESK > TT_BOOK (each in layout.<kind>.columns of every source kind)" }
       - { key: "hierarchies.<name>.level-names", type: string, default: "each column in lower case", meaning: "The level of each column's nodes, also the reference kind their names are read from: division > desk > book" }
       - { key: "hierarchies.<name>.root", type: map, default: "{id: BANK, name: <title>}", meaning: "The root node's id and name" }
-      - { key: "hierarchies.<name>.empty-label", type: string, default: "drishti.module.banking.var.hierarchy.empty-label", meaning: "The name of a (Blank) node: rows with an empty level value" }
+      - { key: "hierarchies.<name>.empty-label", type: string, default: "(Blank)", meaning: "The name of a (Blank) node: rows with an empty level value" }
       - { key: "hierarchies.<name>.ids", type: string, default: path, meaning: "path or leaf: how node ids are made" }
       - { key: "hierarchies.<name>.word", type: string, default: none, meaning: "The scope word naming a node (LL:LL-0003)" }
       - { key: "hierarchies.<name>.limits", type: string, default: none, meaning: "The kind its nodes' VaR limits come from (var-limit)" }
@@ -479,60 +404,46 @@ schemas:
 # by: server, console, packs, tools.
 env:
   - { name: DRISHTI_SITE_DIR, by: console, default: "<config> (the developer layout)", sets: "the site folder (drishti.site.dir)", meaning: "The folder of every site file and every Admin change (production: /etc/drishti); the release folder is never written. The console reads its own approved settings from <site>/console/application.local.yaml (core/config.py local_file); unset: drishti-console/config/application.local.yaml. Set by the settings file key drishti.site.dir, which the console shares with the server" }
+  - { name: DRISHTI_JAVA, by: tools, default: "(none)", sets: "the Java the SDK harness runs", meaning: "The java executable the SDK harness starts its server with (tools/sdk_harness.py); unset: the one lookup of the tools (JAVA_HOME, the PATH)" }
   - { name: DRISHTI_SLOT_WAIT_S, by: tools, default: "1800", sets: "how long a test waits for a lane-server slot", meaning: "Seconds a test waits for one of the lane's own-server slots before failing with the held slots named (tools/lane_servers.py slot)" }
   - { name: DRISHTI_TEST_TIMEOUT_S, by: tools, default: "600", sets: "the per-test time limit of the console tests", meaning: "Seconds one console test body may run before it fails (drishti-console/tests/harness_plugin.py); no effect on Windows" }
   - { name: DRISHTI_SETUP_TIMEOUT_S, by: tools, default: "900", sets: "the per-test set-up time limit of the console tests", meaning: "Seconds one console test's set-up may run before it fails (drishti-console/tests/harness_plugin.py); no effect on Windows" }
   - { name: DRISHTI_TEST_RACHANA_HOME, by: tools, default: "(none)", sets: "the Rachana checkout the shadow tests compile with", meaning: "A Rachana checkout the page-shadow tests use when DRISHTI_RACHANA_HOME is cleared by the test session (drishti-console/tests shadow_sutra.home)" }
+  - { name: DRISHTI_SWEEP_RETRY, by: tools, default: "1", sets: "whether the API sweep asks a timed-out GET once more", meaning: "1: a GET of the API sweep that timed out is asked once more after two seconds and judged on the second answer, the first one named in its row; 0: a timeout fails at once (tools/sweep/api_sweep.py)" }
   - { name: DRISHTI_ENGINE_JAR, by: tools, default: "(none)", sets: "the sample engine's JAR the drop-in drill uses", meaning: "A built sample engine JAR for the drop-in drill (tools/drillkit/dropin.py); unset: drishti-engine is cloned at the pinned ref and built" }
   - { name: DRISHTI_ENGINE_REPO, by: tools, default: "the pinned engine repository", sets: "where the drop-in drill reads drishti-engine", meaning: "A local clone of drishti-engine the drop-in drill reads instead of GitHub (tools/drillkit/dropin.py)" }
   - { name: DRISHTI_DRILL_TMP, by: tools, default: "<home>/data/tmp", sets: "the drop-in drill's temporary folder", meaning: "The folder the drop-in drill works in (tools/drillkit/dropin.py); removed when the drill ends" }
   - { name: DRISHTI_KERNEL_JAR, by: tools, default: "lib/drishti-server-*-exec.jar", sets: "the server jar `module run` starts", meaning: "The server jar `drishti.py module run` starts, before the one in <home>/lib (tools/modulecli.py)" }
   - { name: DRISHTI_HOME, by: tools, default: "the folder holding tools/drishti.py", sets: "the install folder (drishti.home)", meaning: "THE install root of drishti.py setup, build, start, stop and status (read only; Drishti's own jars in <home>/lib): --home, else drishti.home of --settings, else DRISHTI_HOME, else the tools' own folder (the Java order: the settings file beats the environment); --home naming another folder is refused, a settings file or DRISHTI_HOME naming one is a WARNING and not used (tools/javacmd.py find_home)" }
   - { name: DRISHTI_MODULES_HOME, by: tools, default: "<the install folder>/modules", sets: "the modules folder (drishti.modules.home)", meaning: "The server's modules folder: the .dmod files it boots at start. drishti.py module list and pack new --deploy read it; the server takes drishti.modules.home" }
-  - { name: DRISHTI_WHEELS, by: tools, default: "(none)", sets: "setup's offline wheels", meaning: "A folder of wheels (a wheel-pack .zip is never unzipped: unzip it into ~/drishti-wheels): drishti.py setup and setup libs check the libraries of the Python running setup and name this folder in the offline pip commands they print (setup installs nothing; you run them) (the same as --wheels; --wheels wins; unset: ~/drishti-wheels when it holds wheels)" }
+  - { name: DRISHTI_WHEELS, by: tools, default: "(none)", sets: "setup's offline wheels", meaning: "A folder of wheels (a wheel-pack .zip is never unzipped: unzip it into the folder this variable names): drishti.py setup and setup libs check the libraries of the Python running setup and name this folder in the offline pip commands they print (setup installs nothing; you run them) (the same as --wheels; --wheels wins; unset: the drishti-wheels folder of the user's home folder when it holds wheels)" }
   - { name: DRISHTI_DEBUG, by: tools, default: "(none)", sets: "the tools' tracebacks", meaning: "1: tools/drishti.py shows an unexpected error's traceback on the screen instead of one [FAIL] line naming a log file with it (for a developer)" }
   - { name: DRISHTI_JAVA_HOME, by: tools, default: "(none)", sets: "the JDK every tool runs", meaning: "The JDK folder every Drishti tool and launcher runs Java from, before JAVA_HOME and the PATH (--java, --java-home and the settings key drishti.java.home come first: drishti.java.home is the JDK the Python tools run Java from (lake demo, lake build --engine java, start); the server in the IDE uses the project's JDK); older than 21 is refused (tools/javacmd.py find_java)" }
   - { name: DRISHTI_SERVER, by: tools, default: ~, sets: "drishti.py, the console's server", meaning: "THE address of the server: every command of drishti.py (including node drain and start console) and the console's backend.url read it; with --server absent and nothing in the settings file the command stops under the production profile (no default server). Retired names DRISHTI_BACKEND_URL, DRISHTI_SERVER_URL, DRISHTI_NODE_URL and DRISHTI_SIGNAL_URL refuse the start" }
   - { name: DRISHTI_SERVERS, by: tools, default: ~, sets: "the console's servers", meaning: "A cluster's entry nodes, comma-separated, that the console reads (backend.urls); drishti.py start console sets it from --server. Retired name: DRISHTI_BACKEND_URLS" }
   - { name: DRISHTI_HAMMER_TOKEN, by: tools, default: "(none)", sets: "the Explain hammer's bearer token", meaning: "The token tools/drillkit/explain_hammer.py sends to a server with sign-in on (else its --token)" }
   - { name: DRISHTI_LAKE_CACHE, by: tools, default: "<data>/tmp/lake-cache", sets: "the cached demo lakes' folder", meaning: "Where tools/drillkit/lake_cache.py keeps the demo lakes the test stacks and checks reuse, one per hash of the test data, generators and lake code; an absolute folder shared by every checkout, worktree and drill keeps ONE copy of the shared test lake (the drill honours it when set)" }
+  - { name: DRISHTI_LANE_MODULE, by: tools, default: "(none)", sets: "the application module a lane server profile starts", meaning: "The id of the application module whose own settings the lane profiles var-all and the system baskets seed name (tools/lane_profile.py); an application's own drill sets it, the framework alone names none" }
   - { name: DRISHTI_LANE_HEAP, by: tools, default: "8g", sets: "the lane test server's heap", meaning: "The heap of the one server a test lane shares (tools/lane_profile.py); DRILL_TEST_SERVER_HEAP, when set, wins" }
+  - { name: DRISHTI_LANE_EVIDENCE_DIR, by: tools, default: "(none)", sets: "where a stopped lane server's evidence is kept", meaning: "A folder the lane server helper copies a stopped server's heap-evidence.json and server.log into (tools/lane_servers.py), as <server>/<work folder>.<file>; unset: nothing is kept" }
+  - { name: DRISHTI_SWEEP_EXTRA_WORDS, by: tools, default: "(none)", sets: "a domain module's command words in the command sweep", meaning: "Comma-separated command words of a domain module that the command sweep also asks (tools/sweep/command_sweep.py); the framework's sweep names none" }
+  - { name: DRISHTI_SWEEP_EXTRA_ADMIN, by: tools, default: "(none)", sets: "a domain module's Admin pages in the command sweep", meaning: "Comma-separated Admin pages of a domain module that the command sweep also opens (tools/sweep/command_sweep.py); the framework's sweep names none" }
   - { name: DRISHTI_LAKE_BUILD_THREADS, by: tools, default: "the machine's cores", sets: "the lake builder's threads", meaning: "How many threads a lake build uses; the tools' tests set 1 (tools/conftest.py), so parallel test workers never multiply the build's threads" }
   - { name: DRISHTI_RESOLVED_CACHE, by: tools, default: "<data>/tmp/resolved", sets: "the resolver answers' cache folder", meaning: "Where tools/resolved.py keeps the Java resolver's answers, by a key of their inputs; the console and tools tests and the drill set it to their own temporary folder, so a test run or a drill writes nothing under data/" }
-  - { name: DRISHTI_LOCAL_MAVEN_REPO, by: tools, default: "-Dmaven.repo.local of MAVEN_ARGS or MAVEN_OPTS, else ~/.m2/repository (tests: none = fail)", sets: "the local Maven repository the SDK takes the pinned products from", meaning: "The local Maven repository `drishti.py build sdk` copies the pinned jars of drishti-rachana, drishti-lake and drishti-tools from, at the versions the root pom pins; the owner installs a released product there from its tag (tools/launch/sdkbuild.py)" }
+  - { name: DRISHTI_LOCAL_MAVEN_REPO, by: tools, default: "-Dmaven.repo.local of MAVEN_ARGS or MAVEN_OPTS, else Maven's default local repository, the `.m2/repository` of the user's folder (tests: none = fail)", sets: "the local Maven repository the SDK takes the pinned products from", meaning: "The local Maven repository `drishti.py build sdk` copies the pinned jars of drishti-rachana, drishti-lake and drishti-tools from, at the versions the root pom pins; the owner installs a released product there from its tag (tools/launch/sdkbuild.py)" }
   - { name: DRISHTI_TOOLS_HOME, by: tools, default: "the drishti-tools folder next to this repository", sets: "the Drishti Tools checkout", meaning: "The checkout of Drishti Tools (github.com/drishti-platform/drishti-tools) whose TLS and proxy settings tools/settings_catalogue.py reads into the settings catalogue" }
   - { name: DRISHTI_XLSX_CAPTURE, by: tools, default: "(none)", sets: "the workbook capture folder", meaning: "Where the temporary test patch of tools/xlsx_before_after/ writes every workbook a test makes, to compare two builds cell by cell (never set in a normal test run)" }
   # the packs' connectors (modules/<module>/packs/<pack>/pack.yaml)
   - { name: DRISHTI_DELTA_ROOT, by: packs, default: "<data>/delta/demo", sets: "the demo lake's root (config/lakes/demo.yaml)", meaning: "Root of the demo lake, which every pack's Delta connector reads (lake: demo); every lake's own default is <data>/delta/<lake>" }
   - { name: LAKE_LAKES_DIR, by: server, default: "<config>/lakes", sets: "lake.lakes.dir", meaning: "The lake folder: one config/lakes/<lake>.yaml per lake, read by the server, the loader, the data inbox and the tools (docs/guides/DATA_LAKE_GUIDE.md)" }
+  - { name: LAKE_LAKES_FILES, by: server, default: "(none)", sets: "lake.lakes.files", meaning: "Further lake files or folders, comma separated, read after the lake folder (lake.lakes.dir) in the order given: a module's own lake file is named here (Drishti Lake 0.9.4). A lake defined in two files is refused naming both paths; a lake defined by a listed file is the truth and read-only to the product (the data inbox and lakes add-entry leave it alone)" }
+  - { name: LAKE_BUSINESS_TODAY, by: tools, default: "(none)", sets: "lake.business.today", meaning: "An ISO date that replaces the business zone's calendar date as the loaders' today (the loader, the data inbox, the in-memory lake's business date; the Python loader reads the same variable). A test and operations pin, never set in production: a process that starts with it set says so once; retention is not pinned; a load file's guard.zone overrides it (Drishti Lake 0.9.4)" }
   - { name: DRISHTI_DATALOAD_LAKE, by: server, default: demo, sets: "drishti.dataload.lake", meaning: "The lake (config/lakes/<lake>.yaml) the data inbox writes to; a folder is the older form" }
   - { name: DRISHTI_LAKE_ENABLED, by: packs, default: "true", sets: "the packs' data connectors", meaning: "false switches every pack's data connector off (the demo samples still answer)" }
   - { name: DRISHTI_CONSOLE_RELAY_KEY, by: console, default: ~, sets: "the live-channel relay key", meaning: "Signs the relay messages between the console's workers and, with live.relay.across_hosts, between consoles: the same secret on every console (the launcher makes one for its own workers when it is not set; CLUSTER_GUIDE.md section 9.4)" }
   - { name: DRISHTI_CONSOLE_RELAY_KEY_MADE, by: console, default: ~, sets: "(set by the launcher)", meaning: "Set by run_drishti_web.py when it made the relay key itself: the relay then stays on this host" }
   - { name: DRISHTI_ALLOW_INSECURE_TLS, by: server, default: ~, sets: "tls.insecure-trust-all", meaning: "Must be true for a connector to run with tls.insecure-trust-all: true (development only)" }
-  - { name: DRISHTI_CCR_DERIVED_ENABLED, by: packs, default: "true", sets: "counterparty-risk's derived connector", meaning: "The counterparty-risk pack's derived kinds (netting-set and counterparty totals) on or off" }
-  - { name: DRISHTI_MR_DERIVED_ENABLED, by: packs, default: "true", sets: "market-risk's derived connector", meaning: "The market-risk pack's derived kinds on or off" }
-  - { name: DRISHTI_STREAM_TRADING, by: packs, default: "false", sets: "trading-stream enabled", meaning: "Turn on the trading pack's trading-stream Kafka connector" }
-  - { name: DRISHTI_TRADING_TOPIC, by: packs, default: drishti.trading.trades, sets: "trading-stream topic", meaning: "The trading stream's topic" }
-  - { name: DRISHTI_STREAM_ENDUR, by: packs, default: "false", sets: "trade-endur-live enabled", meaning: "Turn on the endur pack's live Kafka connector (trade-endur-live)" }
-  - { name: DRISHTI_ENDUR_TOPIC, by: packs, default: drishti.trading.endur.trades, sets: "trade-endur-live topic", meaning: "The topic of the endur pack's live trades" }
-  - { name: DRISHTI_STREAM_CALYPSO, by: packs, default: "false", sets: "trade-calypso-live enabled", meaning: "Turn on the calypso pack's live Kafka connector (trade-calypso-live)" }
-  - { name: DRISHTI_CALYPSO_TOPIC, by: packs, default: drishti.trading.calypso.trades, sets: "trade-calypso-live topic", meaning: "The topic of the calypso pack's live trades" }
-  - { name: DRISHTI_STREAM_MUREX, by: packs, default: "false", sets: "trade-murex-live enabled", meaning: "Turn on the murex pack's live Kafka connector (trade-murex-live)" }
-  - { name: DRISHTI_MUREX_TOPIC, by: packs, default: drishti.trading.murex.trades, sets: "trade-murex-live topic", meaning: "The topic of the murex pack's live trades" }
-  - { name: DRISHTI_STREAM_WSS, by: packs, default: "false", sets: "trade-wss-live enabled", meaning: "Turn on the wss pack's live Kafka connector (trade-wss-live)" }
-  - { name: DRISHTI_WSS_TOPIC, by: packs, default: drishti.trading.wss.trades, sets: "trade-wss-live topic", meaning: "The topic of the wss pack's live trades" }
-  - { name: DRISHTI_STREAM_SWAPONE, by: packs, default: "false", sets: "trade-swapone-live enabled", meaning: "Turn on the swapone pack's live Kafka connector (trade-swapone-live)" }
-  - { name: DRISHTI_SWAPONE_TOPIC, by: packs, default: drishti.trading.swapone.trades, sets: "trade-swapone-live topic", meaning: "The topic of the swapone pack's live trades" }
-  - { name: DRISHTI_STREAM_ICI, by: packs, default: "false", sets: "trade-ici-live enabled", meaning: "Turn on the ici pack's live Kafka connector (trade-ici-live)" }
-  - { name: DRISHTI_ICI_TOPIC, by: packs, default: drishti.trading.ici.trades, sets: "trade-ici-live topic", meaning: "The topic of the ici pack's live trades" }
-  - { name: DRISHTI_STREAM_STALE_AFTER, by: packs, default: 15m, sets: "trading-stream stale-after", meaning: "The trading stream is stale after this long without a message" }
-  - { name: DRISHTI_STREAM_DISK_CACHE, by: packs, default: "true", sets: "trading-stream disk cache", meaning: "The trading stream's disk cache on or off" }
   - { name: DRISHTI_CACHE_ROOT, by: packs, default: "<data>/cache", sets: "trading-stream cache root", meaning: "Disk cache root (one folder per connector)" }
-  - { name: DRISHTI_STREAM_CACHE_GB, by: packs, default: "10", sets: "trading-stream cache size", meaning: "The trading stream's disk cache size, in GB" }
-  - { name: DRISHTI_CACHE_RESET_AT, by: packs, default: "02:00", sets: "trading-stream cache reset", meaning: "The disk cache's nightly clearing time (New York)" }
-  - { name: DRISHTI_VAR_PV_STREAM, by: packs, default: "false", sets: "pv-updates enabled", meaning: "Turn on the market-risk pack's pv-updates connector: the pricing systems' PV topic, windowed into intraday batches" }
-  - { name: DRISHTI_VAR_PV_TOPIC, by: packs, default: drishti.risk.pv-updates, sets: "pv-updates topic", meaning: "Its topic: JSON Lines of scenario-pv or pnl-vector records per message" }
   - { name: DRISHTI_FEED_NYFED_SOFR, by: packs, default: "false", sets: "nyfed-sofr-feed enabled", meaning: "The NY Fed SOFR public feed on" }
   - { name: DRISHTI_FEED_ECB_ESTR, by: packs, default: "false", sets: "ecb-estr-feed enabled", meaning: "The ECB euro short-term rate feed on" }
   - { name: DRISHTI_FEED_ECB_FX, by: packs, default: "false", sets: "ecb-fx-feed enabled", meaning: "The ECB reference FX rates feed on" }
@@ -570,7 +481,7 @@ env:
   - { name: DRISHTI_WATCH_PIDS, by: tools, default: "(none)", sets: "the processes a lane server watches", meaning: "Process ids, comma-separated, that a lane server remembers and stops with its folder (tools/lane_servers.py); set by the tool, not by hand" }
   - { name: DRISHTI_TMP_DIR, by: "server, console, tools", default: "<data dir>/tmp", sets: "java.io.tmpdir, the console's tmp_dir", meaning: "The base of every temporary folder Drishti makes" }
   - { name: DRISHTI_TMP_STRICT, by: tools, default: "(off)", sets: "the tools' temp guard", meaning: "1: a Python or browser session that leaves a path of its own in the machine's temp folder fails (tools/tmpguard.py)" }
-  - { name: DRISHTI_WEBKIT_LIBS, by: tools, default: "~/.cache/drishti-lanes/webkit-libs", sets: "the browser tests' WebKit libraries", meaning: "The folder under which tools/browser/webkit_env.py unpacks the few system libraries Playwright's WebKit needs on a machine that lacks them (a download, no root)" }
+  - { name: DRISHTI_WEBKIT_LIBS, by: tools, default: "<user cache folder>/drishti-lanes/webkit-libs", sets: "the browser tests' WebKit libraries", meaning: "The folder under which tools/browser/webkit_env.py unpacks the few system libraries Playwright's WebKit needs on a machine that lacks them (a download, no root)" }
   - { name: LAKE_PARQUET_ROW_GROUP_MB, by: tools, default: ~, sets: "lake writer", meaning: "Row-group size of the Java lake writer, in MB" }
   - { name: DRISHTI_REDIS_USER, by: tools, default: ~, sets: "the Redis loader", meaning: "The Redis loader's user" }
   - { name: DRISHTI_REDIS_PASSWORD, by: tools, default: ~, sets: "the Redis loader", meaning: "The Redis loader's password (secret)" }
@@ -593,7 +504,7 @@ env:
   - { name: LAKE_ARCHIVE_MAX_RATIO, by: tools, default: "200", sets: "the loaders' archives (source.archive.max-ratio)", meaning: "The most an archive may expand to, as a multiple of its own size (at least 1 MB is always allowed): the zip-bomb guard" }
   - { name: LAKE_ARCHIVE_MAX_MEMBERS, by: tools, default: "100000", sets: "the loaders' archives (source.archive.max-members)", meaning: "The most entries an archive may hold" }
   - { name: DRISHTI_LOADER_HEAP, by: tools, default: 4g, sets: "drishti.py data load (the store loaders)", meaning: "The heap of the Java store loaders (Iceberg, PostgreSQL, ...)" }
-  - { name: DRISHTI_M2_VERSION, by: tools, default: ~, sets: "drishti.py dev bicompute-unit", meaning: "The installed release in ~/.m2 the pivot engine's quick check compiles against (default: the newest drishti-common there)" }
+  - { name: DRISHTI_M2_VERSION, by: tools, default: ~, sets: "drishti.py dev bicompute-unit", meaning: "The installed release in the local Maven repository the pivot engine's quick check compiles against (default: the newest drishti-common there)" }
   - { name: DRISHTI_TOOLS_CACHE, by: tools, default: ~, sets: "tools", meaning: "Where tools keep downloads (the MinIO binary, ...)" }
   - { name: DRISHTI_MINIO_BIN, by: tools, default: ~, sets: "S3 simulator tests", meaning: "A MinIO server binary for the lake tools' S3 tests" }
   - { name: DRISHTI_MINIO_URL, by: tools, default: ~, sets: "S3 simulator tests", meaning: "Where that binary is downloaded from" }

@@ -1,15 +1,1 @@
-# Framework poms and main sources naming an application (FrameworkNamesNoApplicationGuardTest): file count. Only shrinks; empty after i9e's removal.
-compute/drishti-compute/pom.xml 1
-kernel/drishti-api/src/main/java/com/ash/drishti/api/PackFolders.java 1
-kernel/drishti-api/src/main/java/com/ash/drishti/api/resolution/ModuleLayout.java 2
-kernel/drishti-packs/src/main/java/com/ash/drishti/packs/OfficialReaders.java 1
-kernel/drishti-packs/src/main/java/com/ash/drishti/packs/module/RetiredModules.java 7
-kernel/drishti-registry/src/main/java/com/ash/drishti/registry/ModuleState.java 1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/cli/SutraCli.java 2
-kernel/drishti-server/src/main/java/com/ash/drishti/server/playground/ExportSizing.java 1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/playground/PlaygroundTemplate.java 1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/playground/PlaygroundWorkbook.java 1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/playground/SeriesLayout.java 1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/sources/SourceSystemsWiring.java 1
-packaging/dist/pom.xml 11
-pom.xml 2
+# Framework poms and main sources naming an application (FrameworkNamesNoApplicationGuardTest): file count. Only shrinks; empty since i9e's removal.

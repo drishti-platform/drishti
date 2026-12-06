@@ -23,7 +23,7 @@
 the ordinary pipeline. This guide is the one home of GenUI on Drishti: how to turn it on, how to use it, what it refuses and why, and how to run
 it. The routes are in [API_REFERENCE.md section 41](API_REFERENCE.md#41-genui-for-outside-agents-apiv1genui); the outside-agent kit (the
 Rachana plugin for sajhamcpserver, its two backends) is in the
-[Rachana GenUI guide](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/GENUI_GUIDE.md) (section 5a, the Drishti backend).
+[Rachana GenUI guide](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/tools/sajha/docs/GENUI_GUIDE.md) (section 5a, the Drishti backend).
 
 ## Contents
 
@@ -47,7 +47,7 @@ Rachana plugin for sajhamcpserver, its two backends) is in the
   offers, checks and draws. Nothing the person could not see by hand becomes visible. A fragment or table they may not see is absent, as if unknown.
 - **A generated view is a board**: the Sutra text, private to its author, expiring after 24 hours unless kept. A second person sees a generated
   layout only after it is saved as a Sutra and approved by someone else (four eyes).
-- **Drishti does not price or compute risk here.** A generated view shows the figures the data and the packs already hold; it may not add up a
+- **Drishti does not compute figures here.** A generated view shows the figures the data and the packs already hold; it may not add up a
   figure that no contract calls additive ([section 6](#6-rights-masks-and-what-is-refused-and-why)).
 - **Off by default, and absent when off.** With the switches off there are no routes, no menu entry, no `ask` command, and every other part of
   Drishti works as before.
@@ -81,19 +81,19 @@ curl -s -o /dev/null -w '%{http_code}\n' $B/genui/tables -H "Authorization: Bear
 curl -s $B/genui/ask -H "Authorization: Bearer $TOKEN"                                         # {"available":true,"max_question":400} when Ask is here
 ```
 
-In the console, the Views menu now offers **My boards**. If the server answers `/genui/tables` with a server error (500) the console keeps GenUI on and logs a warning; the cause is in the server log, never "GenUI is off" (only a 404 means off). The other GenUI settings (board lifetime, cap, versions, risk packs, the card, rounds and
+In the console, the Views menu now offers **My boards**. If the server answers `/genui/tables` with a server error (500) the console keeps GenUI on and logs a warning; the cause is in the server log, never "GenUI is off" (only a 404 means off). The other GenUI settings (board lifetime, cap, versions, non-additive packs, the card, rounds and
 checks) are listed with their meaning in [CONFIGURATION.md](../admin/CONFIGURATION.md); [section 9](#9-administration-audit-limits-cost-cap-the-card)
 says when to change them.
 
 ## 3. Connecting a model
 
-Ask uses one OpenAI-compatible service: the bank's own endpoint, a vLLM or LM Studio server, or a gateway in front of any model. The provider
+Ask uses one OpenAI-compatible service: the organisation's own endpoint, a vLLM or LM Studio server, or a gateway in front of any model. The provider
 file is `config/ai/ask_model.yaml.example`; copy it without `.example`:
 
 ```yaml
 type: openai_compatible
 enabled: true
-base-url: https://llm.example.bank/v1
+base-url: https://llm.example.com/v1
 api-key: ${ASK_LLM_API_KEY}        # read from the environment only; a literal key is refused and never printed
 timeout: 60s
 default-model: ask
@@ -127,7 +127,7 @@ either switch is off, or your AI policy does not allow feature `genui`, there is
 
 ```bash
 curl -s -X POST $B/genui/ask -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" \
-  -d '{"question":"VaR by desk for the last 10 days vs limit"}'
+  -d '{"question":"GDP growth by country for the last 10 years"}'
 ```
 
 A question is at most 400 characters; a token needs the scope `genui:use`. You have **one question in flight at a time** (on a node): a second one answers `refused` until the first ends.
@@ -139,8 +139,8 @@ per question; the third failed check stops the loop.
 **Step 3: read the answer.** The reply is `{outcome, message, rounds, checks, board?, version?, tables?, url?}`:
 
 ```json
-{"outcome":"published","message":"VaR by desk, last 10 days, with each desk's limit.","rounds":4,"checks":1,
- "board":"b_5d1f...","version":1,"tables":["var_by_desk","limits"],"url":"https://console.example.bank/genui/boards/b_5d1f..."}
+{"outcome":"published","message":"GDP growth by country, last 10 years.","rounds":4,"checks":1,
+ "board":"b_5d1f...","version":1,"tables":["macro-indicator"],"url":"https://console.example.com/genui/boards/b_5d1f..."}
 ```
 
 In the console the view opens **in place of the page you were on** (Back returns to it), under the banner **Generated; not reviewed**: the
@@ -159,10 +159,9 @@ The board's YAML is the Sutra itself, an ordinary one, for example:
 
 ```yaml
 rachana: 1.4
-sutra: var-by-desk
+sutra: growth-by-country
 version: 1
-doc: {summary: VaR by desk against limit}
-libraries: [finance@1]
+doc: {summary: GDP growth by country}
 ...
 ```
 
@@ -182,7 +181,7 @@ libraries: [finance@1]
 | Delete | **Delete**, confirm (every version goes) | `DELETE $B/genui/boards/{id}` |
 
 ```bash
-curl -s -X POST $B/genui/boards/$BOARD/save -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"note":"weekly desk view"}'
+curl -s -X POST $B/genui/boards/$BOARD/save -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"note":"weekly growth view"}'
 ```
 
 Rules worth knowing:
@@ -202,13 +201,13 @@ Rules worth knowing:
 |---|---|---|
 | A table or fragment is "not offered" / "not in the catalogue" | It is not yours: its pack is off for you, hidden, or none of its kinds is open to your roles. It answers exactly as an unknown name | ask your administrator for the role or pack |
 | `RCH-9161`, a filter, sort or group on a masked column | A column you see masked has no value to the model and cannot steer a result | choose another column |
-| `RGK-114`, an aggregate over a risk figure | Sums and averages of VaR, exposure and similar are wrong unless a contract says additive. Only `count`, `count_distinct`, `distinct`, `nmiss`, `min`, `max`, `first`, `last` and `mode` are allowed; every other aggregate is refused, also over a panel's own `source: {table}`. A fragment that adds up a figure itself is refused alike (its doc `aggregates:`) | show the table; use the engine's own aggregation |
+| `RGK-114`, an aggregate over a non-additive figure | Sums and averages of a ratio, a rate or a balance are wrong unless a contract says additive. Only `count`, `count_distinct`, `distinct`, `nmiss`, `min`, `max`, `first`, `last` and `mode` are allowed; every other aggregate is refused, also over a panel's own `source: {table}`. A fragment that adds up a figure itself is refused alike (its doc `aggregates:`) | show the table; use the engine's own aggregation |
 | `RGK-110`, a data source a model may not write | Rows and records written by a model, or an address, would put model-made numbers on a screen | name a table; every figure comes from Drishti |
 | `RGK-171`, the server's own check failed at publish | Publishing compiles again as you; a check token is trusted for nothing | read `problems`, correct, publish again |
 
 A column you may never see is not in its table; a masked one is named with `masked: true` and has no sample value (no route returns one). With
-`drishti.genui.contract-words: false` (strict sites) tables are described by names and types only. The packs whose tables count as risk tables are
-`drishti.genui.risk-packs`. Every refusal code and its fix is in the [error code table](API_REFERENCE.md#error-code-table) and the check's codes are
+`drishti.genui.contract-words: false` (strict sites) tables are described by names and types only. The packs whose tables carry figures that are not additive are
+named by `drishti.genui.risk-packs`. Every refusal code and its fix is in the [error code table](API_REFERENCE.md#error-code-table) and the check's codes are
 listed in [API_REFERENCE.md section 41](API_REFERENCE.md#41-genui-for-outside-agents-apiv1genui).
 
 ## 7. When Ask answers something other than a board
@@ -285,7 +284,7 @@ form fields of 1.4, `requires` and `brand.name`, beside the ordinary panels and 
 The refusals do not depend on the level the Sutra declares, and a fragment it uses is checked the same way after it is expanded. A refused Sutra gets the
 code with its place in the text, and the model corrects it as it corrects any problem ([section 6](#6-rights-masks-and-what-is-refused-and-why)).
 
-**Links.** A trade id, a counterparty, a book or a desk on a generated screen opens its Drishti page when its column names a kind, and nobody writes the link:
+**Links.** A country, an issuer or any other id of a known kind on a generated screen opens its Drishti page when its column names a kind, and nobody writes the link:
 
 1. **The data names the kind.** A table's description (`GET $B/genui/tables/{name}`, or `GET $B/rdp/tables/{name}`) carries `ref: {kind}` on the columns that
    hold ids of a kind the reader may open (the fields `drishti.graph.fields` names; for a label column, `ref: {kind, id}` names the sibling column that holds

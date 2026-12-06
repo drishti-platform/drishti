@@ -17,11 +17,11 @@
 
 Status: design, not built. Requested by the product owner on 2026-11-02 ("put IFRS 9 expected credit loss on the roadmap; design
 first"); proposed for release 2.9.20, placement to confirm ([the release notes](../../RELEASE_NOTES.md)).
-It follows the engine pattern of [SENSITIVITIES_AND_FRTB_SA.md](../../modules/banking/guides/FRTB_SA_GUIDE.md): the method with its formulas, the data
+It follows the engine pattern of the sensitivities guide: the method with its formulas, the data
 contracts, the API, command line and screens, the playground with its critique-and-reproduce switches, hand-built cases, parameters as
 configuration and the decisions.
 
-Drishti computes the IFRS 9 impairment allowance the way it computes VaR: **from facility-grain inputs, when asked, for any scope, never
+Drishti computes the IFRS 9 impairment allowance the way it computes risk measure: **from facility-grain inputs, when asked, for any scope, never
 stored as a figure** except as an official month-end capture. The bank delivers its facilities, their staging attributes, its PD term
 structures (or migration matrices), its LGD parameters, its collateral and its macro scenarios; Drishti stages every facility, computes
 12-month or lifetime ECL under each scenario, weights the scenarios, applies the approved overlays, aggregates to any scope and explains
@@ -47,7 +47,7 @@ every move of the provision between two dates in exact steps. Every number is co
 - [16. Hand-built cases](#16-hand-built-cases)
 - [17. Parameters as configuration](#17-parameters-as-configuration)
 - [18. Sizing](#18-sizing)
-- [19. Regulatory interaction: OSFI and Basel](#19-regulatory-interaction-osfi-and-basel)
+- [19. Regulatory interaction: OSFI and regulatory](#19-regulatory-interaction-osfi-and-regulatory)
 - [20. Decisions](#20-decisions)
 - [21. Build checklist](#21-build-checklist)
 - [22. Sources](#22-sources)
@@ -66,7 +66,7 @@ every move of the provision between two dates in exact steps. Every number is co
 **Principles.**
 
 1. **Computed, never stored.** An allowance is computed for the scope asked (a portfolio, a segment, a legal entity, a branch, one
-   facility, an ad-hoc set) on a business date, and kept only as an official capture (month end, quarter end, year end), as VaR is.
+   facility, an ad-hoc set) on a business date, and kept only as an official capture (month end, quarter end, year end), as risk measure is.
 2. **One method, every switch visible.** Each choice the method makes (the SICR thresholds, the discounting convention, the weighting
    of scenarios, overlays on or off) is a named switch with a decided default, shown on the screen and in the workbook
    ([section 15.2](#152-critique-and-reproduce-the-method-choices-as-switches)).
@@ -233,24 +233,24 @@ facilities' allowances.
 ## 10. Scopes and aggregation
 
 **Any scope.** A scope is a filter over facilities (portfolio, segment, product, legal entity, branch, region, stage, rating, industry,
-any column of the facility record) or an ad-hoc set of facility ids. Unlike VaR, **ECL is additive**: a scope's ECL is the sum of its
+any column of the facility record) or an ad-hoc set of facility ids. Unlike risk measure, **ECL is additive**: a scope's ECL is the sum of its
 facilities' ECL (each facility staged and computed on its own), so any cut adds up to the total exactly, and contributions need no Euler
 step. Collective staging overlays and amount overlays are allocated to facilities before the sum, so they add up too.
 
 **Currencies.** Each facility is computed in its own currency and converted at the business date's closing rate into the reporting
-currency of the request (default the legal entity's functional currency), as VaR converts.
+currency of the request (default the legal entity's functional currency), as risk measure converts.
 
 **The standard cuts:** by stage (1, 2, 3, POCI), by segment and rating, by days past due bucket, by product, by geography and industry;
 the coverage ratio (allowance ÷ gross carrying amount) for each; the stage-2 share; and the IFRS 7.35M table of gross carrying amount by
 credit risk grade and stage.
 
 **Cluster.** Facilities are sharded by facility id; each owner computes its shard's facility ECLs and partial sums per requested cut; the
-coordinator adds the partials in shard order (the same equality rule as the VaR sums, [DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built)).
+coordinator adds the partials in shard order (the same equality rule as the risk measure sums, DATA_ARCHITECTURE.md section 13).
 
 ## 11. Why the provision moved
 
-The change of a scope's allowance from date *t−1* to *t* is explained in exact steps, in the manner of the VaR change explained
-([VAR_GUIDE.md section 3.11](../../modules/banking/guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained)): states S0 to S10, each replacing one
+The change of a scope's allowance from date *t−1* to *t* is explained in exact steps, in the manner of the risk measure change explained
+(VAR_GUIDE.md section 3.11): states S0 to S10, each replacing one
 group of inputs from *t−1* with its value at *t*, so the steps telescope exactly to `ECL(t) − ECL(t−1)`.
 
 | Step | State after the step | Replaces | Reported as |
@@ -380,7 +380,7 @@ negative; a collateral allocation over the collateral's value; a stage-3 facilit
 | `ecl-overlay` | Drishti-owned | section 8 |
 
 Every answer carries a provenance record (the input tables' versions and batches, the parameter files and their checksum, the switches,
-refusals counted), as the VaR answers do. Official captures (`drishti.py ecl capture`) freeze the month-end figure with its recipe, for the
+refusals counted), as the risk measure answers do. Official captures (`drishti.py ecl capture`) freeze the month-end figure with its recipe, for the
 ledger posting and the IFRS 7 notes; the ledger posting itself stays with the bank's general ledger.
 
 ## 14. API, command line and screens
@@ -408,7 +408,7 @@ ledger posting and the IFRS 7 notes; the ledger posting itself stays with the ba
 ## 15. The playground and its workbook
 
 Every calculation ships with its playground and an Excel workbook of live formulas equal to the engine to the cent
-([VAR_PLAYGROUND.md section 13](../../modules/banking/guides/VAR_GUIDE.md#314-the-playground-frame-every-metrics-playground)). `PLAY ECL` opens the VaR Playground's frame
+(VAR_PLAYGROUND.md section 13). `PLAY ECL` opens the risk measure Playground's frame
 (the grid, the tall explanation panel, the formula bar, the export) on up to a configurable number of facilities (default 50) or one
 segment summarised.
 
@@ -430,7 +430,7 @@ segment summarised.
 
 ### 15.2 Critique and reproduce: the method choices as switches
 
-As [SENSITIVITIES_AND_FRTB_SA.md section 12.1a](../../modules/banking/guides/FRTB_SA_GUIDE.md#81-critique-the-choices-panel):
+As the sensitivities guide section 12.1a:
 every choice is a named switch on the *Choices* panel and on the Config tab, the alternative computed side by side with the difference
 explained per facility and step.
 
@@ -571,19 +571,19 @@ rating × scenario (thousands, not millions) and shared; schedules are derived p
 period); staging is one pass. The movement explain recomputes only the facilities whose input group changed at each step (a typical month:
 under 10 % of facilities for PD, all for ageing), so it costs about two to four full runs, not eleven.
 
-## 19. Regulatory interaction: OSFI and Basel
+## 19. Regulatory interaction: OSFI and regulatory
 
 - **IFRS 9 is the accounting standard**; Canadian banks apply it under OSFI's guideline *IFRS 9 Financial Instruments and Disclosures*,
-  which sets OSFI's expectations for impairment (the Basel Committee's ECL guidance applied, a limited use of the 30-days-past-due
+  which sets OSFI's expectations for impairment (the regulatory Committee's ECL guidance applied, a limited use of the 30-days-past-due
   rebuttal and of the low-credit-risk exemption, forward-looking information incorporated, sound credit risk practices and governance).
   The engine's defaults follow it: the exemption off, rebuttals only with a reason, scenarios required.
-- **The Basel Committee's** *Guidance on credit risk and accounting for expected credit losses* (December 2015) sets the supervisory
+- **The regulatory Committee's** *Guidance on credit risk and accounting for expected credit losses* (December 2015) sets the supervisory
   principles for ECL governance, validation and the use of experienced credit judgement; overlays with approvals and evidence (section 8)
   and the recipe (section 15.2) are how Drishti supports them.
 - **Capital interaction.** Under the standardised approach, stage 1 and 2 allowances are general allowances eligible for Tier 2 capital up
-  to 1.25 % of credit risk-weighted assets, and stage 3 allowances (with partial write-offs) are specific allowances (Basel CAP10.18; OSFI
+  to 1.25 % of credit risk-weighted assets, and stage 3 allowances (with partial write-offs) are specific allowances (regulatory CAP10.18; OSFI
   CAR chapters 2 and 4). Under the IRB approach the total eligible allowances are compared with the regulatory expected loss: a shortfall
-  is deducted from CET1, an excess added to Tier 2 up to 0.6 % of credit RWA (Basel CRE35). Regulatory EL uses through-the-cycle one-year
+  is deducted from CET1, an excess added to Tier 2 up to 0.6 % of credit RWA (regulatory CRE35). Regulatory EL uses through-the-cycle one-year
   PD and downturn LGD, not IFRS 9's point-in-time, forward-looking lifetime figures, so **the engine keeps the two apart**: the IFRS 9
   allowance by stage is an output that a capital engine may read, never a substitute for IRB parameters.
 - US banks follow CECL (ASC 326: lifetime losses for every asset, no staging); the same engine runs CECL with `staging: off, horizon:
@@ -630,9 +630,9 @@ Two large items (E2, E6), as the release rules allow.
   [osfi-bsif.gc.ca](https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/ifrs-9-financial-instruments-disclosures)
 - OSFI, *Capital Adequacy Requirements*, chapter 4 (credit risk, standardised approach, the treatment of allowances):
   [osfi-bsif.gc.ca](https://www.osfi-bsif.gc.ca/en/guidance/guidance-library)
-- Basel Committee, *Guidance on credit risk and accounting for expected credit losses* (December 2015):
+- Regulatory Committee, *Guidance on credit risk and accounting for expected credit losses* (December 2015):
   [bis.org](https://www.bis.org/bcbs/publ/d350.htm)
-- Basel Committee, *Regulatory treatment of accounting provisions: interim approach and transitional arrangements* (March 2017):
+- Regulatory Committee, *Regulatory treatment of accounting provisions: interim approach and transitional arrangements* (March 2017):
   [bis.org](https://www.bis.org/bcbs/publ/d401.htm)
-- Basel Framework CAP10 (definition of capital, general provisions in Tier 2) and CRE35 (IRB treatment of expected losses and provisions):
-  [bis.org CAP10](https://www.bis.org/basel_framework/chapter/CAP/10.htm), [bis.org CRE35](https://www.bis.org/basel_framework/chapter/CRE/35.htm)
+- Regulatory Framework CAP10 (definition of capital, general provisions in Tier 2) and CRE35 (IRB treatment of expected losses and provisions):
+  [bis.org CAP10](https://www.bis.org/regulatory_framework/chapter/CAP/10.htm), [bis.org CRE35](https://www.bis.org/regulatory_framework/chapter/CRE/35.htm)

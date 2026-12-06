@@ -140,7 +140,7 @@
     while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
     return (i ? Math.round(v * 10) / 10 : v) + ' ' + u[i];
   };
-  /** A name from an id when the server gave no title (BIR-10): file:report:counterparty-risk is "Counterparty risk". */
+  /** A name from an id when the server gave no title (BIR-10): file:report:fund-flows is "Fund flows". */
   R.nameOfId = function (id) {
     const last = String(id || '').split(':').pop().replace(/[-_]+/g, ' ').trim();
     return last ? last.charAt(0).toUpperCase() + last.slice(1) : '';
@@ -149,7 +149,7 @@
   R.reportName = (s) => (s && (s.title || R.nameOfId(s.id))) || '';
   /**
    * A run's title as people read it (BIR-10): the server's title, unless it is only the source's id (a report visual's run titled
-   * file:report:counterparty-risk), then the visual and the report by name.
+   * file:report:fund-flows), then the visual and the report by name.
    */
   R.titleOf = function (run) {
     const r = run || {}, s = r.source || {};

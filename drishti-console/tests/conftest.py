@@ -732,7 +732,7 @@ class FakeBackend:
             return server_answers.admin_modules()
         if path == "/distributions":                         # the server's compiled distributions (recorded, tests/answers)
             rows = []
-            for name in ("all", "finance", "risk"):
+            for name in ("all", "finance", "public-sector"):
                 d = dict(server_answers.bootstrap(name)["distribution"])
                 rows.append({**d, "start": name, "running": d["id"] == "drishti.all"})
             return {"distributions": rows, "problems": []}
@@ -943,13 +943,13 @@ class FakeBackend:
                 "holidays": ["2026-10-12", "2026-11-11", "2026-11-26"]}
 
     async def modules(self, ident=None):
-        """``GET /api/v1/modules`` as a server with every module on answers it: the shipped lenses (the core's and the banking module's
-        ``META-INF/drishti/lenses.yaml``), each with its modules, functions and Home cards; nothing off."""
+        """``GET /api/v1/modules`` as a server with every module on answers it: the shipped lenses (the kernel's
+        ``META-INF/drishti/lenses.yaml``), each with its modules, functions and Home cards; the stock modules, nothing off."""
         import yaml
-        lenses = []
-        for f in ("kernel/drishti-server/src/main/resources/META-INF/drishti/lenses.yaml", "modules/banking/java/banking-service/src/main/resources/META-INF/drishti/lenses.yaml"):
-            lenses += (yaml.safe_load((CONSOLE.parent / f).read_text(encoding="utf-8")) or {}).get("lenses") or []
-        return {"modules": [{"id": m, "title": m, "domain": m} for m in ("core", "banking", "economy", "capitalmarkets")], "off": [],
+        f = CONSOLE.parent / "kernel/drishti-server/src/main/resources/META-INF/drishti/lenses.yaml"
+        lenses = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("lenses") or []
+        return {"modules": [{"id": m, "title": m, "domain": m} for m in ("core", "reference-data", "market-data", "external-data", "news-and-events")],
+                "off": [],
                 "lenses": lenses, "functions": {"off": []}}
 
     async def about(self, ident=None):
@@ -1480,8 +1480,7 @@ def open_studio(client, url, **params):
 # another device. A browser test that is not about the phone display reads the whole page at any width, as a person who chose *Show
 # everything* does (the drishti-phone-all cookie, set before the first navigation, so no reload happens under the test); the phone
 # display's own tests keep it.
-PHONE_DISPLAY_TESTS = {"test_phone_browser.py", "test_var_explain_browser.py", "test_page_widths_browser.py", "test_lens_menus_browser.py",
-                      "test_capacity_browser.py"}
+PHONE_DISPLAY_TESTS = {"test_phone_browser.py", "test_page_widths_browser.py", "test_capacity_browser.py"}
 _SHOW_EVERYTHING = {"on": True}
 
 

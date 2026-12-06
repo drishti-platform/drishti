@@ -87,7 +87,7 @@ def test_new_page_offers_the_five_ways_to_bring_data_and_the_start_choices(app_c
     assert 'value="auto" checked' in page and 'value="existing"' in page and 'value="empty"' in page
     assert "drishti_build-new.js" in page and "drishti_build-files.js" in page and 'aria-live="polite"' in page
     names = sorted(p.name[: -len(".sutra.yaml")] for p in EXAMPLES.glob("*.sutra.yaml"))
-    assert len(names) >= 10 and all(f'data-example="{n}"' in page for n in names)       # every example is a card
+    assert len(names) >= 5 and all(f'data-example="{n}"' in page for n in names)       # every example is a card
     assert "irs-vanilla@3" in page                                                       # the registry's Sutras
 
 
@@ -376,7 +376,7 @@ def _digest(directory: Path) -> str:
 def test_every_example_opens_as_a_design_copy_and_previews_and_the_example_files_are_unchanged(app_client, backend):
     before = _digest(EXAMPLES)
     names = sorted(p.name[: -len(".sutra.yaml")] for p in EXAMPLES.glob("*.sutra.yaml"))
-    assert len(names) >= 10
+    assert len(names) >= 5
     for name in names:
         opened = app_client.post(f"/build/examples/{name}/open")
         assert opened.status_code == 201, name

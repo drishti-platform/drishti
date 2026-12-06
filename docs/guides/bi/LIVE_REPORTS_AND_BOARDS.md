@@ -139,7 +139,7 @@ Drishti's own grid of the rows the server sends; for a pivot change the type to 
 A **board** is a wall of tiles for a screen on the wall of a trading desk, a risk team or an operations room. A board is a **report page** with
 `layout: board`: it holds **tiles** (visuals of other reports, with their alert colours) beside the report's **own visuals**, which take the
 report's filters, slicers, cross-filter and drill as on any page. It keeps them up to date as the data ticks, turns its pages by itself in
-**kiosk** mode, and colours a tile amber or red when its number crosses a threshold. The samples are `modules/banking/bi/reports/desk-wall.report.yaml`
+**kiosk** mode, and colours a tile amber or red when its number crosses a threshold. The samples are `modules/<domain>/bi/reports/desk-wall.report.yaml`
 and `python-wall.report.yaml`; the walk-through is [the reports tutorial, Part F](#part-f--live-bi-and-boards).
 
 #### 2.1 What a board is
@@ -681,7 +681,7 @@ settings:
 ### Step 46 · A live table
 
 Open **Datasets** and **Live trading desk** (a version 1 dataset: its page is the 2.1 one, with **Layers**). Its trade table is declared with `mode: live`
-over the `market-risk` pack's **trade valuations** (`modules/banking/bi/tables/live_trading_trade.table.yaml` and its model `modules/banking/bi/tables/live-trading.model.yaml`):
+over the `markets-pack` pack's **trade valuations** (`modules/<domain>/bi/tables/live_trading_trade.table.yaml` and its model `modules/<domain>/bi/tables/live-trading.model.yaml`):
 
 ```yaml
 tables:
@@ -842,7 +842,7 @@ $ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: ap
  "live":{"generation":36,"state":"live","tables":[{"table":"trade","kind":"trade-valuation","state":"live","rows":2000,"applied":18829,...}]}}
 ```
 
-**The YAML** of the two live visuals of the page (the report is `modules/banking/bi/reports/live-trading-desk.report.yaml`): a bar is any bar, the rolling line is
+**The YAML** of the two live visuals of the page (the report is `modules/<domain>/bi/reports/live-trading-desk.report.yaml`): a bar is any bar, the rolling line is
 its own type, and nothing says "live" because the dataset does:
 
 ```yaml
@@ -884,17 +884,17 @@ the live net MTM here (`-310,188,982`) is below 0 but above -1 billion, hence am
 
 ![The second page: Counterparty exposure tiles](../../tutorials/img/t12/09-board-exposure.jpg)
 
-You should see the tab **Counterparty exposure** with tiles from the report *Live exposure*: netting sets, net MTM (red: below -300 million), collateral and the trade count, then the most negative netting sets and those with the largest net MTM. (The EE and PFE peaks are not live tiles: exposure is computed once a day by the exposure engine; the report *Counterparty risk* shows it.) Pages are tabs; a board can hold as many as you like.
+You should see the tab **Counterparty exposure** with tiles from the report *Live exposure*: groupings, net MTM (red: below -300 million), collateral and the trade count, then the most negative groupings and those with the largest net MTM. (The EE and exposure profile peaks are not live tiles: exposure is computed once a day by the exposure engine; the report *Counterparty risk* shows it.) Pages are tabs; a board can hold as many as you like.
 **On the command line** the board is a report of the catalogue like any other:
 
 ```text
 $ python3 tools/drishti.py bi catalogue get file:report:desk-wall
 file:report:desk-wall report    promoted  published v1   Desk wall  (Shipped content, shipped)
   The trading desk and the counterparty exposure on one live wall. Tiles turn amber and red as the numbers cross their thresholds.
-  tags: sample, trading, counterparty-risk, live, streaming, tutorial   views: 0   audience: {'roles': [], 'users': [], 'packs': []}
+  tags: sample, trading, counterparties-pack, live, streaming, tutorial   views: 0   audience: {'roles': [], 'users': [], 'packs': []}
 ```
 
-(`--body` prints its YAML: [modules/banking/bi/reports/desk-wall.report.yaml](../../../modules/banking/bi/reports/desk-wall.report.yaml).) A board file of 2.3 (`board:` with `tiles:`) is read as such a report; `POST /api/v1/bi/boards/convert` shows the report it becomes, to save as `config/bi/reports/<name>.report.yaml` ([BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 12](#26-designing-a-board)).
+(`--body` prints its YAML: modules/<domain>/bi/reports/desk-wall.report.yaml.) A board file of 2.3 (`board:` with `tiles:`) is read as such a report; `POST /api/v1/bi/boards/convert` shows the report it becomes, to save as `config/bi/reports/<name>.report.yaml` ([BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 12](#26-designing-a-board)).
 
 ### Step 49 · Kiosk mode
 

@@ -56,6 +56,14 @@ BASELINE = HERE / "domain_boundary.baseline"
 CEILINGS = HERE / "domain_boundary.ceilings"
 GUARDS = ("G14", "G15", "G16", "G17", "G18", "G19")
 WORDS = HERE / "domain_foreign_words.yaml"
+#: The named exceptions of G20 tier 1 in shipped files, each with its reason: a file here is not counted under G20.tier1.shipped (the
+#: ceiling stays 0; never a raised ceiling). Each goes when its reason is done (i9f). A glob matches repository-relative paths.
+G20_TIER1_ALLOW: dict[str, str] = {
+    "config/lakes/demo.yaml": "i9f: M2 Lake per-module tables / F2 planner",
+    "docs/admin/TABLE_CATALOGUE.md": "i9f: M2 Lake per-module tables / F2 planner",
+    "kernel/drishti-server/src/main/resources/capacity/**": "i9f: M2 Lake per-module tables / F2 planner",
+}
+
 SKIP_DIRS = {"node_modules", "target", "__pycache__", ".pytest_cache", "vendor"}
 MARK = ds.MARK
 
@@ -267,8 +275,12 @@ def _words() -> dict:
 
 
 FOREIGN = re.compile("|".join(re.escape(w) for w in _words()["foreign"]["any_case"]), re.IGNORECASE)
-FOREIGN_EXEMPT = {"CHANGELOG.md", "RELEASE_NOTES.md", "tools/domain_boundary.py", "tools/test_domain_boundary.py",
-                 "tools/domain_foreign_words.yaml"}
+FOREIGN_EXEMPT_REASONS = {p: "verbatim copy of the Rachana v1.5.0 tag; the product's own docs, not the framework's" for p in (
+    "docs/products/rachana/v1.5.0/docs/FRAGMENT_LIBRARIES.md", "docs/products/rachana/v1.5.0/docs/ROADMAP.md")}
+FOREIGN_EXEMPT_REASONS["drishti-console/web/static/vendor/drishti-elements/3.6.0/gallery/drishti_gallery-demos-shell.js"] = "verbatim vendored Elements v3.6.0 file"
+FOREIGN_EXEMPT = {*FOREIGN_EXEMPT_REASONS, "CHANGELOG.md", "RELEASE_NOTES.md", "tools/domain_boundary.py", "tools/test_domain_boundary.py",
+                 "tools/domain_foreign_words.yaml",
+                 "tools/docs/merge_log_N_I9E.txt"}   # history, as the change log: the merged headings that left with the domain applications
 
 
 def _tracked() -> list[Path]:
@@ -362,13 +374,14 @@ def g20_scan() -> list[tuple[str, str, str, int]]:
         scope = _g20_scope(rel)
         if scope is None or not p.is_file() or p.stat().st_size > 5_000_000:
             continue
+        allowed = scope == "shipped" and any(_glob_match(rel, pt) for pt in G20_TIER1_ALLOW)
         raw = p.read_bytes()
         if b"\0" in raw[:4096]:
             continue
         text = raw.decode("utf-8", "ignore")
         data = any(_glob_match(rel, pt) for pt in _words().get("data_files") or [])
         for tier, n in g20_hits(text, data).items():
-            if n:
+            if n and not (allowed and tier == "tier1"):
                 rows.append((tier, scope, rel, n))
     return rows
 

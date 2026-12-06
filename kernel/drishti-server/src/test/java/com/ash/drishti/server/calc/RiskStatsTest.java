@@ -34,8 +34,7 @@ import org.junit.jupiter.api.Test;
  * returned. Kupiec is not here: it waits with the VaR functions for the engine's Backtest (one Kupiec, not a third).
  * {@code riskstats-vectors.json}: 50 cases per function, generated once from drishti_quant.py at commit b23f3b95df.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class RiskStatsTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

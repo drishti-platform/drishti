@@ -146,17 +146,15 @@ public final class TestRun {
             context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("drishti-test-run", java.util.Map.of(PROPERTY, ROOT.toString())));
             CONTEXTS.removeIf(ConfigurableApplicationContext::isClosed);      // evicted from Spring's cache: nothing left to wait for
             CONTEXTS.add(context);
+            context.addApplicationListener(new org.springframework.context.ApplicationListener<org.springframework.boot.availability.AvailabilityChangeEvent<?>>() {
+                @Override
+                public void onApplicationEvent(org.springframework.boot.availability.AvailabilityChangeEvent<?> e) {
+                    // the modules load on ApplicationReadyEvent; the readiness change follows it, so the refusals are known here
+                    if (e.getState() == org.springframework.boot.availability.ReadinessState.ACCEPTING_TRAFFIC && e.getSource() == context) {
+                        ExpectedModules.check(context);     // i9d: a refused module of the install fails the run, with its reason
+                    }
+                }
+            });
         }
-    }
-
-    /**
-     * A shipped banking BI or table file by the path it had under {@code config/bi} ({@code ../tables/banking/x.table.yaml},
-     * {@code reports/banking/x.report.yaml}, {@code python/banking/x.python.yaml}): the file in the banking module's folders
-     * ({@code modules/banking/bi/tables|reports|python}).
-     */
-    public static Path shippedBanking(String legacy) {
-        String name = legacy.substring(legacy.lastIndexOf('/') + 1);
-        String kind = legacy.startsWith("../tables/") ? "tables" : legacy.substring(0, legacy.indexOf('/'));
-        return Path.of(TestRoots.repo(), "modules", "banking", "bi", kind, name);
     }
 }

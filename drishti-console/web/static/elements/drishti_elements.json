@@ -1,5 +1,5 @@
 {
-  "about": "Drishti's own Elements libraries (drishti-insight, drishti-risk), built against the vendored Drishti Elements (static/vendor/drishti-elements/<version>/, its version the pin: docs/architecture/THIN_CONSOLE_DESIGN.md) by its tools/elements/build.py --root drishti-console/web/static --manifest this file. css paths are relative to the console's static root; module: the module a library belongs to.",
+  "about": "Drishti's own Elements libraries (drishti-insight), built against the vendored Drishti Elements (static/vendor/drishti-elements/<version>/, its version the pin: docs/architecture/THIN_CONSOLE_DESIGN.md) by its tools/elements/build.py --root drishti-console/web/static --manifest this file. css paths are relative to the console's static root; module: the module a library belongs to.",
   "libraries": {
     "drishti-insight": {
       "title": "Insight on a Drishti server: the one Explain (preview, drawer, full page, keys), the one search box (command line, Help, Alt+K), the one Approvals queue and the workbook export",
@@ -12,17 +12,6 @@
         "css/drishti_approvals.css",
         "css/drishti_generated.css"
       ]
-    },
-    "drishti-risk": {
-      "title": "The banking module's library (licensed with the module): chart kinds on drishti-chart (the P&L distribution with VaR and ES from the server's bins, the fitted normal, the backtest with its traffic light, the exposure profile with EE, PFE, EEPE and the limit, what moved VaR) and the risk grid preset on drishti-grid (terminal layout, figures never summed in the browser), and the presets for drishti-graph and drishti-tree (the counterparty structure graph; the VaR hierarchy tree): options only, so a page loads the graph or the tree library itself",
-      "entry": "src/drishti_index.js",
-      "requires": [
-        "drishti-core",
-        "drishti-grid",
-        "drishti-chart"
-      ],
-      "css": [],
-      "module": "banking"
     }
   }
 }

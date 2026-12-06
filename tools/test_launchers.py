@@ -30,6 +30,7 @@ pytestmark = pytest.mark.static
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "launch")]
+import ide_launch  # noqa: E402,F401
 import javacmd  # noqa: E402
 import resolved  # noqa: E402
 import launchcli  # noqa: E402
@@ -89,63 +90,28 @@ def _flags_of(argfile: Path) -> list[str]:
     return [w for line in argfile.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#") for w in shlex.split(line)]
 
 
-def test_lg6_start_server_demo_and_the_demo_launcher_start_the_same_server(tmp_path, monkeypatch):
-    """drishti.py start server --demo and Drishti: run server (demo): the same JVM flags (from serverstart.jvm_flags), the same settings
-    files (dev.ini, then config/profiles/demo.ini), the same environment the launcher sets; nothing apart but the pid file and the log."""
-    envs = tmp_path / "drishti-envs"
+def test_lg6_the_server_launcher_runs_start_server_with_the_settings_folder_of_the_environment(tmp_path):
+    """Drishti: run server (demo) is tools/ide_launch.py: drishti.py start server on the demo profile with the dev.ini of DRISHTI_ENVS and a
+    debug port; the IntelliJ launcher of the same profile attaches to that port. Nothing is started here."""
+    import ide_launch
+    envs = tmp_path / "my envs"                                          # a space, as C:\Users\First Last
     envs.mkdir()
-    data = tmp_path / "data dir"                                         # a space, as C:\Users\First Last
-    dev = envs / "dev.ini"
-    dev.write_text(f"drishti.home={ROOT.as_posix()}\ndrishti.data.dir={data.as_posix()}\ndrishti.modules.home={(ROOT / 'modules').as_posix()}\n",
-                   encoding="utf-8")
-    monkeypatch.delenv("DRISHTI_DATA_DIR", raising=False)
-    launchers.machine(ROOT, envs, dev)
-    ide, ide_env = launchers.argv(ROOT / "run-configs" / "Drishti run server (demo).run.xml", ROOT, tmp_path)
-    vm = ide[1:ide.index("-jar")]
-    assert vm[0] == f"@{envs.as_posix()}/jvm-demo.args"
-    ide_flags = _flags_of(Path(vm[0][1:])) + vm[1:]
-
-    seen = {}
-
-    class Proc:
-        pid = 4242
-
-        def poll(self):
-            return 0
-    monkeypatch.setattr(javacmd, "find_java", lambda *a, **k: "java")
-    monkeypatch.setattr(javacmd, "locate_java", lambda *a, **k: ("java", "test"))
-    monkeypatch.setattr(javacmd, "java_version", lambda j: 21)
-    monkeypatch.setattr(javacmd, "java_cmd", lambda java, args, **k: [java] + list(args))
-    monkeypatch.setattr(javacmd, "server_jar", lambda given=None, home=None, required=True: ROOT / "lib" / "drishti-server-exec.jar")
-    monkeypatch.setattr(serverstart, "check_modules", lambda a, m, j: "modules: test")
-    monkeypatch.setattr(procs, "port_in_use", lambda p: False)
-    (data / "run").mkdir(parents=True)                                   # setup made the data folder (start makes no root)
-    monkeypatch.setattr(serverstart, "demo_lake_ready", lambda *a, **k: None)
-    monkeypatch.setattr(procs, "spawn", lambda cmd, cwd, env, **k: seen.update(cmd=cmd, env=env) or Proc())
-    monkeypatch.setattr(procs, "write_pid", lambda *a, **k: None)
-    monkeypatch.setattr(procs, "run_foreground", lambda proc, pid_file, up: 0)
-    javacmd.set_settings(str(dev), settingsfile.read_all(str(dev)))
-    try:
-        p = argparse.ArgumentParser()
-        launchcli.add_options(p, "start", "server")
-        a = p.parse_args(["--demo"])
-        env = {k: v for k, v in __import__("os").environ.items() if not k.startswith("DRISHTI_")}
-        assert serverstart.start(a, env) == 0
-    finally:
-        javacmd.set_settings(None)
-    cmd = seen["cmd"]
-    term = cmd[1:cmd.index("-jar")]
-    settings = f"-Ddrishti.settings.file={dev},{ROOT / 'config' / 'profiles' / 'demo.ini'}"
-    assert settings in term
-    assert f"-Ddrishti.settings.file={dev.as_posix()},{ROOT.as_posix()}/config/profiles/demo.ini" in ide_flags
-    # the JVM flags: the same list, the terminal's own -Ddrishti.data.dir (the IDE's comes from dev.ini) apart
-    norm = lambda xs: sorted(x.replace("\\", "/") for x in xs if not x.startswith(("-Ddrishti.settings.file=", "-Ddrishti.data.dir=", "-Ddrishti.home=")))
-    assert norm(term) == norm(ide_flags)
-    assert f"-Djava.io.tmpdir={(data / 'tmp' / 'server').as_posix()}" in [x.replace("\\", "/") for x in term]
-    assert "-Xmx4g" in term                                                  # the demo profile's drishti.launch.heap
-    for k, v in ide_env.items():                                             # what the launcher sets, the terminal sets the same
-        assert seen["env"].get(k) == v, k
-    assert seen["env"]["DRISHTI_DATA_DIR"] == str(data.resolve())             # the data folder of dev.ini, as the IDE's server reads it
+    (envs / "dev.ini").write_text("drishti.home=x\n", encoding="utf-8")
+    cmd, _ = ide_launch.command(["server", "--profile", "demo", "--debug-port", "5005"], {"DRISHTI_ENVS": str(envs)})
+    assert Path(cmd[1]) == ROOT / "tools" / "drishti.py"
+    assert cmd[2:8] == ["--settings", str(envs / "dev.ini"), "--profile", "demo", "start", "server"]
+    assert cmd[8] == "--java-opt=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005"
+    run = conf(ROOT / "drishti-console" / "run-configs" / "Drishti run server (demo).run.xml")
+    attach = conf(ROOT / "run-configs" / "Drishti debug server (demo).run.xml")
+    assert {x.get("name"): x.get("value") for x in run.findall("option")}["PARAMETERS"] == "server --profile demo --debug-port 5005"
+    ports = {x.get("name"): x.get("value") for x in attach.findall("option")}
+    assert attach.get("type") == "Remote" and ports["PORT"] == "5005" and ports["HOST"] == "localhost"
+    for e in run.iter("env"):                                            # the development secrets the server of a profile needs
+        if e.get("name") in serverstart.DEV:
+            assert e.get("value") == serverstart.DEV[e.get("name")]
+    p = argparse.ArgumentParser()
+    launchcli.add_options(p, "start", "server")
+    assert p.parse_args([cmd[8]]).java_opt == [cmd[8].split("=", 1)[1]]
 
 
 def test_lg7_paths_follow_the_data_folder_and_are_quoted():
@@ -168,8 +134,8 @@ def test_lg7_paths_follow_the_data_folder_and_are_quoted():
 
 def test_the_argv_helper_turns_a_python_launcher_into_its_command_line(tmp_path):
     cmd, env = launchers.argv(ROOT / "drishti-console" / "run-configs" / "Drishti run console (QA, port 17580).run.xml", ROOT, tmp_path)
-    assert Path(cmd[1]).resolve() == (ROOT / "drishti-console" / "run_drishti_web.py").resolve()
-    assert cmd[2:] == ["--settings", f"{tmp_path.as_posix()}/drishti-envs/dev.ini", "--profile", "qa"]
+    assert Path(cmd[1]).resolve() == (ROOT / "tools" / "ide_launch.py").resolve()
+    assert cmd[2:] == ["console", "--profile", "qa"]
     assert env["PYTHONUNBUFFERED"] == "1"
 
 
@@ -217,17 +183,22 @@ def test_lg3_every_pycharm_launcher_parses_with_the_real_command_line():
     import yaml
     console_keys = yaml.safe_load((ROOT / "drishti-console" / "config" / "application.yaml").read_text(encoding="utf-8"))
     for f in sorted(p for p in LAUNCHERS if "PythonConfigurationType" in p.read_text(encoding="utf-8")):
-        words = shlex.split(_params(f))
-        if words[:1] == ["setup"]:      # setup makes dev.ini: it names none (--settings would refuse a file that is not there yet)
-            assert "--settings" not in words, f.name
-        else:
-            assert words[:2] == ["--settings", "$USER_HOME$/drishti-envs/dev.ini"], f.name
-            words = words[2:]
+        words = shlex.split(_params(f))                         # tools/ide_launch.py: KIND [--profile P] [--no-settings] [--debug-port N] [-- REST...]
+        kind, words = words[0], words[1:]
+        profile = None
         if words[:1] == ["--profile"]:
-            assert (ROOT / "config" / "profiles" / f"{words[1]}.ini").is_file(), f.name
+            profile = words[1]
+            assert (ROOT / "config" / "profiles" / f"{profile}.ini").is_file(), f.name
             words = words[2:]
         script = {x.get("name"): x.get("value") for x in conf(f).findall("option")}["SCRIPT_NAME"]
-        if script.endswith("run_drishti_web.py"):
+        assert script.endswith("tools/ide_launch.py"), f.name
+        if kind == "server":
+            assert profile and words[0] == "--debug-port" and words[1].isdigit() and len(words) == 2, f.name
+            continue
+        if words[:1] == ["--no-settings"]:                      # setup makes dev.ini: it names none (--settings would refuse a file that is not there yet)
+            assert words[1:2] == ["--"] and words[2:3] == ["setup"], f.name
+        words = [w for w in words if w not in ("--", "--no-settings")]
+        if kind == "console":
             for w in words:                                          # --a.b=v: a key of the console's application.yaml
                 node = console_keys
                 for part in w[2:].split("=", 1)[0].split("."):
@@ -268,7 +239,7 @@ def test_lg5_every_pack_named_is_a_pack_and_no_tool_or_launcher_holds_a_pack_lis
     stack = yaml.safe_load((ROOT / "deploy" / "stack" / "stack.yaml").read_text(encoding="utf-8"))
     for n in stack.get("nodes") or []:
         named += [p.strip() for p in str(n.get("packs") or "").split(",") if p.strip()]
-    assert named and not [p for p in named if p not in known], [p for p in named if p not in known]
+    assert not [p for p in named if p not in known], [p for p in named if p not in known]   # the stock stack names none: the modules' manifests are the home
     lists = __import__("re").compile(r"core,market-data,trading")
     launch_tools = [*sorted((ROOT / "tools" / "launch").glob("*.py")), *sorted((ROOT / "tools" / "lake").glob("*.py")),
                     ROOT / "tools" / "drishti.py", ROOT / "tools" / "drishti_parser.py", ROOT / "tools" / "javacmd.py", ROOT / "tools" / "settingsfile.py"]
@@ -324,11 +295,11 @@ def test_workspace_setup_tasks_name_no_settings_file():
     text = (ROOT / "drishti.code-workspace").read_text(encoding="utf-8")
     body = json.loads("".join(l for l in text.splitlines(True) if not l.lstrip().startswith("//")))
     tasks = {t["label"]: t for t in body["tasks"]["tasks"]}
-    setups = [t for t in tasks.values() if t["command"].split()[2:3] == ["setup"] or " setup" in t["command"]]
+    setups = [t for t in tasks.values() if t["command"].endswith(" setup") or " setup " in t["command"] or t["command"].endswith(" setup --check")]
     assert len(setups) >= 2
     for t in setups:
-        assert "--settings" not in t["command"] and "--settings" not in t["windows"]["command"], t["label"]
-    assert any("--settings" in t["command"] for n, t in tasks.items() if t not in setups and t["command"].startswith("python3 tools/drishti.py"))
+        assert "--no-settings" in t["command"] and "--no-settings" in t["windows"]["command"], t["label"]
+    assert any("--no-settings" not in t["command"] for n, t in tasks.items() if t not in setups and t["command"].startswith("python3 tools/ide_launch.py drishti"))
 
 
 def test_workspace_is_portable():

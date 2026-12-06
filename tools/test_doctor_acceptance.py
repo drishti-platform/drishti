@@ -13,7 +13,8 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """``drishti.py doctor --acceptance`` (docs/plans/FIRST_RUN_ROBUSTNESS.md D9, matrix row 01): the server's health, the console and its way
-to the server, the development administrator's sign-in ONLY under the demo profile, VAR BANK through the console with both figures exact;
+to the server, the development administrator's sign-in ONLY under the demo profile, then every DECLARED check (the release's
+config/acceptance/*.acceptance.yaml and each loaded module's tests/<id>.acceptance.yaml, found by the one resolver) with its figures exact;
 one PASS line or one ``[FAIL] ... Fix: <command>`` per problem; exit 0 or 1.
 
 The unit tests run against a small stand-in server and console on free loopback ports (never the owner's 18480/17480/18791/18792).
@@ -46,6 +47,13 @@ import matrix_oracles as mo  # noqa: E402
 
 DEMO = "/home/x/dev.ini,/install/drishti/config/profiles/demo.ini"
 PASSWORD = devsecrets.DEV["DRISHTI_SEED_PASSWORD"]
+FIGURE, OTHER = 1_234_567, 7_654_321
+#: a module's declared check (as a module's tests/sample.acceptance.yaml holds it) and the release's own
+MODULE_CHECK = {"name": "FIG ALL", "open": ["/go?q=FIG%20ALL"], "get": "/m/sample/api/figures?scope=ALL", "timeout": 30,
+                "fix": "lake demo --engine java", "source": "sample.acceptance.yaml", "module": "sample",
+                "expect": [{"label": "first", "field": "figure", "equals": FIGURE}, {"label": "second", "field": "other", "equals": OTHER}]}
+KERNEL_CHECKS = [{"name": "about", "via": "server", "get": "/public/about", "expect": [{"field": "product"}], "source": "kernel.acceptance.yaml"},
+                 {"name": "home", "get": "/t", "source": "kernel.acceptance.yaml"}]
 
 
 def free_port() -> int:
@@ -57,9 +65,9 @@ def free_port() -> int:
 
 
 class Stand:
-    """A stand-in server (/actuator/health) and console (/healthz, /readyz, /login, /go, /m/banking/api/var/scope) on two loopback ports."""
+    """A stand-in server (/actuator/health, /public/about) and console (/healthz, /readyz, /login, /go, /m/sample/api/figures) on two loopback ports."""
 
-    def __init__(self, var=doctor.ACCEPT_VAR, es=doctor.ACCEPT_ES, server_up=True, ready=True, password=PASSWORD, var_status=200, profile=None):
+    def __init__(self, var=FIGURE, es=OTHER, server_up=True, ready=True, password=PASSWORD, var_status=200, profile=None):
         self.profile = profile
         self.var, self.es, self.server_up, self.ready, self.password, self.var_status = var, es, server_up, ready, password, var_status
         self.seen = []
@@ -83,7 +91,7 @@ class Stand:
                 stand.seen.append(("GET", self.server.server_port, u.path))
                 signed = "session=ok" in (self.headers.get("Cookie") or "")
                 if self.server.server_port == stand.sport and u.path == "/public/about":
-                    return self.send(200, json.dumps({"product": "Drishti", **({"profile": stand.profile} if stand.profile else {})}).encode())
+                    return self.send(200, json.dumps({"product": "Drishti", "modules": ["sample"], **({"profile": stand.profile} if stand.profile else {})}).encode())
                 if self.server.server_port == stand.sport:
                     return self.send(200 if stand.server_up else 503, json.dumps({"status": "UP" if stand.server_up else "DOWN"}).encode())
                 if u.path == "/healthz":
@@ -95,11 +103,11 @@ class Stand:
                 if not signed:
                     return self.send(303, b"", headers=[("Location", "/login")])
                 if u.path == "/go":
-                    return self.send(200, b"<html>VaR</html>", "text/html")
-                if u.path == "/m/banking/api/var/scope" and parse_qs(u.query).get("scope") == ["BANK"]:
+                    return self.send(200, b"<html>figures</html>", "text/html")
+                if u.path == "/m/sample/api/figures" and parse_qs(u.query).get("scope") == ["ALL"]:
                     if stand.var_status != 200:
                         return self.send(stand.var_status, b'{"code":"DRS-1","detail":"no demo lake"}')
-                    return self.send(200, json.dumps({"scope": "BANK", "var": stand.var, "es": stand.es}).encode())
+                    return self.send(200, json.dumps({"scope": "ALL", "figure": stand.var, "other": stand.es}).encode())
                 return self.send(404)
 
             def do_POST(self):
@@ -121,9 +129,9 @@ class Stand:
             s.shutdown()
             s.server_close()
 
-    def check(self, settings=DEMO, env=None, wait=0, **kw):
+    def check(self, settings=DEMO, env=None, wait=0, checks=None, **kw):
         return doctor.acceptance(f"http://127.0.0.1:{self.cport}", PASSWORD, wait=wait, server=f"http://127.0.0.1:{self.sport}",
-                                 settings=settings, keys={}, env=env or {}, **kw)
+                                 settings=settings, keys={}, env=env or {}, checks=KERNEL_CHECKS + [MODULE_CHECK] if checks is None else checks, **kw)
 
 
 @pytest.fixture()
@@ -145,17 +153,27 @@ def lines(results) -> list[str]:
     return out
 
 
-def test_row01_the_release_figures_give_one_pass_line_and_exit_0(stand):
+def test_row01_the_declared_figures_give_one_pass_line_and_exit_0(stand):
     s = stand()
     res = s.check()
     out = lines(res)
-    assert doctor.exit_code(res) == 0 and len(out) == 1 and out[0].startswith("PASS")
-    assert "167,372,692" in out[0] and "210,131,972" in out[0] and "drishti-dev-admin" in out[0]
-    assert ("POST", s.cport, "/login", "drishti-dev-admin") in s.seen and ("GET", s.cport, "/m/banking/api/var/scope") in s.seen
+    assert doctor.exit_code(res) == 0 and len(out) == 1 and out[0].startswith("PASS"), out
+    assert "1,234,567" in out[0] and "7,654,321" in out[0] and "drishti-dev-admin" in out[0] and "about product Drishti" in out[0]
+    assert ("POST", s.cport, "/login", "drishti-dev-admin") in s.seen and ("GET", s.cport, "/m/sample/api/figures") in s.seen
+    assert ("GET", s.cport, "/go") in s.seen and ("GET", s.cport, "/t") in s.seen
     assert ("GET", s.sport, "/actuator/health") in s.seen and ("GET", s.cport, "/readyz") in s.seen
 
 
-@pytest.mark.parametrize("var, es, bad", [(167_372_693, doctor.ACCEPT_ES, "VaR"), (doctor.ACCEPT_VAR, 0, "ES"), (None, None, "VaR")])
+def test_a_framework_install_passes_on_the_kernel_checks_alone(stand):
+    """B1 (i9e): a framework-only install declares no module's check: the kernel's steps and the release's own file pass, no figure asked."""
+    s = stand()
+    res = s.check(checks=KERNEL_CHECKS)
+    out = lines(res)
+    assert doctor.exit_code(res) == 0 and len(out) == 1 and out[0].startswith("PASS"), out
+    assert not [x for x in s.seen if x[2].startswith("/m/")], "no module's answer is asked"
+
+
+@pytest.mark.parametrize("var, es, bad", [(FIGURE + 1, OTHER, "first"), (FIGURE, 0, "second"), (None, None, "first")])
 def test_a_figure_that_is_not_the_releases_is_one_fail_with_the_lake_line(stand, var, es, bad):
     res = stand(var=var, es=es).check()
     out = lines(res)
@@ -198,7 +216,7 @@ def test_a_console_that_cannot_reach_its_server_is_named(stand):
 
 def test_an_error_answer_for_var_bank_names_the_servers_words(stand):
     out = lines(stand(var_status=503).check())
-    assert len(out) == 1 and out[0].startswith("[FAIL] VAR BANK: the console answered HTTP 503: no demo lake")
+    assert len(out) == 1 and out[0].startswith("[FAIL] FIG ALL: the console answered HTTP 503: no demo lake")
 
 
 def test_wait_waits_for_the_server_to_come_up(stand):
@@ -213,7 +231,7 @@ def test_the_ports_come_from_the_settings_files_and_no_proxy_is_used(stand, monk
     monkeypatch.setenv("http_proxy", mo.DEAD)
     monkeypatch.setenv("NO_PROXY", "")
     monkeypatch.setenv("no_proxy", "")
-    res = doctor.acceptance(f"http://127.0.0.1:{s.cport}", PASSWORD, settings=DEMO, keys={"server.port": str(s.sport)}, env={})
+    res = doctor.acceptance(f"http://127.0.0.1:{s.cport}", PASSWORD, settings=DEMO, keys={"server.port": str(s.sport)}, env={}, checks=KERNEL_CHECKS)
     assert doctor.exit_code(res) == 0, lines(res)
 
 
@@ -224,7 +242,7 @@ def test_json_output_carries_every_step():
 
 def test_the_cli_names_the_acceptance_and_its_options():
     r = subprocess.run([sys.executable, str(TOOLS / "drishti.py"), "doctor", "--help"], capture_output=True, text=True, timeout=120)
-    assert r.returncode == 0 and "--acceptance" in r.stdout and "--wait" in r.stdout and "--expect-var" in r.stdout
+    assert r.returncode == 0 and "--acceptance" in r.stdout and "--wait" in r.stdout and "--expect" in r.stdout
 
 
 def test_the_cli_refuses_the_dev_admin_without_the_demo_profile(tmp_path):
@@ -340,7 +358,7 @@ def test_e2e_first_run_on_linux():
         r5 = run("--profile", "demo", "doctor", "--acceptance", "--console", f"http://127.0.0.1:{CPORT}", "--wait", "300", t=900)
         out = r5.stdout.strip().splitlines()
         assert r5.returncode == 0 and len(out) == 1 and out[0].startswith("PASS"), r5.stdout + r5.stderr
-        assert "167,372,692" in out[0] and "210,131,972" in out[0]
+        assert "about product" in out[0], "the release's own checks ran"
     finally:
         r6 = run("stop", "all", t=300)
     assert r6.returncode == 0, r6.stdout + r6.stderr
@@ -362,6 +380,56 @@ def test_a_demo_stack_started_elsewhere_passes_without_the_demo_profile_when_the
     other = stand()
     res = other.check(settings="/home/x/dev.ini")
     assert doctor.exit_code(res) == 1 and "demo profile" in lines(res)[0] and not [x for x in other.seen if x[0] == "POST"]
+
+
+
+def test_an_expected_figure_given_on_the_command_line_replaces_the_declared_one(stand):
+    res = stand(var=42).check(expect={"FIG ALL first": 42})
+    assert doctor.exit_code(res) == 0, lines(res)
+
+
+class _Res:
+    """A stand-in resolution: the resolver's files of the kind ``acceptance``."""
+
+    def __init__(self, rows):
+        self.resources = self
+        self.rows = rows
+
+    def all(self, kind):
+        assert kind == doctor.ACCEPTANCE_KIND
+        return self.rows
+
+
+def test_the_declared_checks_are_the_releases_and_the_loaded_modules_only(tmp_path):
+    from types import SimpleNamespace as NS
+    kernel = tmp_path / "kernel.acceptance.yaml"
+    kernel.write_text("acceptance:\n  checks:\n    - {name: about, via: server, get: /public/about}\n")
+    mod = tmp_path / "sample.acceptance.yaml"
+    mod.write_text("acceptance:\n  checks:\n    - {name: FIG, get: /m/sample/api/f, expect: [{field: figure, equals: 3}]}\n")
+    other = tmp_path / "other.acceptance.yaml"
+    other.write_text("acceptance:\n  checks:\n    - {name: OTHER, get: /m/other/api/f}\n")
+    res = _Res([NS(path=kernel, module=None), NS(path=mod, module="sample"), NS(path=other, module="other")])
+    assert [c["name"] for c in doctor.declared_checks(["sample"], res)] == ["about", "FIG"]
+    assert [c["name"] for c in doctor.declared_checks([], res)] == ["about"], "a kernel-only server: the release's checks alone"
+
+
+def test_the_release_declares_its_own_checks_and_names_no_module():
+    import yaml
+    files = sorted((TOOLS.parent / "config" / "acceptance").glob("*.acceptance.yaml"))
+    assert files, "config/acceptance holds the release's checks"
+    for f in files:
+        checks = yaml.safe_load(f.read_text(encoding="utf-8"))["acceptance"]["checks"]
+        assert checks and all(c.get("name") and c.get("get") for c in checks)
+        assert not [c for c in checks if str(c["get"]).startswith("/m/")], f"{f.name}: the release asks no module's answer"
+    layout = yaml.safe_load((TOOLS.parent / "kernel" / "drishti-api" / "src" / "main" / "resources" / "com" / "ash" / "drishti" / "api"
+                             / "resolution" / "module-layout.yaml").read_text(encoding="utf-8"))
+    kind = next(r for r in layout["resources"] if r["kind"] == doctor.ACCEPTANCE_KIND)
+    assert kind["module"] in layout["content"] and kind["site"]["default"] == "config:acceptance"
+
+
+def test_the_doctor_holds_no_modules_figures():
+    text = (TOOLS / "doctor.py").read_text(encoding="utf-8")
+    assert "/m/" + "banking" not in text and "167" + "_372" not in text and "VAR " + "BANK" not in text
 
 
 # --- test tags (tools/test_tags.py) ---

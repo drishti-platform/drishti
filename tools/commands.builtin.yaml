@@ -23,8 +23,8 @@ forms:
     example: TRD 1000015 30
     does: "The entity over time: the last N business days (30), a span (3M, 2W, 1Y, YTD, MTD, QTD) or FROM date TO date; DIFF shows only what changed."
   - form: "<MNEMONIC> <field>=<value> …"
-    example: TRD desk=rates
-    does: Searches the kind; a prefix (TRD MX-2*) gives a pick list.
+    example: ECON REGION_NAME=Europe*
+    does: Searches the kind; a prefix (ECON ECON-C*) gives a pick list.
   - form: "<PACK CODE>"
     example: MKT
     does: Opens the pack's overview, what it holds and its commands.

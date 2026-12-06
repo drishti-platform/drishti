@@ -58,6 +58,18 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 @Tag("kernel")
 class GenUiApiShapeTest {
 
+    private static Runnable libraries;
+
+    @org.junit.jupiter.api.BeforeAll
+    static void offerTheLibrariesUsed() {
+        libraries = GenUiTestLibraries.open();
+    }
+
+    @org.junit.jupiter.api.AfterAll
+    static void restoreTheLibraries() {
+        libraries.run();
+    }
+
     private static final ObjectMapper JSON = new ObjectMapper();
     private static JsonNode shapes;
 

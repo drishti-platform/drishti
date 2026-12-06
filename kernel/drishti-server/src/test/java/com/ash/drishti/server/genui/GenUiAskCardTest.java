@@ -18,6 +18,7 @@ package com.ash.drishti.server.genui;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishti.kernel.api.security.Principal;
+import com.ash.drishti.rachana.LibraryProperties;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -37,6 +38,18 @@ import org.junit.jupiter.api.io.TempDir;
  */
 @Tag("kernel")
 class GenUiAskCardTest {
+
+    private static Runnable libraries;
+
+    @org.junit.jupiter.api.BeforeAll
+    static void offerTheLibrariesUsed() {
+        libraries = GenUiTestLibraries.openDefaults();   // the card's examples use only what the framework offers by default: core, ai, ops
+    }
+
+    @org.junit.jupiter.api.AfterAll
+    static void restoreTheLibraries() {
+        libraries.run();
+    }
 
     private static final Principal WHO = new Principal("ask-card", List.of());
     private static final GenUiCatalogue CATALOGUE = new GenUiCatalogue(GenUiSource.live(p -> null));
@@ -58,6 +71,19 @@ class GenUiAskCardTest {
             Map<String, Object> r = check.verify(WHO, blocks.get(i));
             assertThat(r.get("problems")).as("example " + (char) ('A' + i) + ": " + r.get("summary")).isEqualTo(List.of());
             assertThat(r.get("ok")).isEqualTo(true);
+        }
+    }
+
+    @Test
+    void everyBuiltInExampleNamesOnlyTheDefaultBundledLibraries() {
+        assertThat(LibraryProperties.FRAMEWORK_LIBRARIES).containsExactly("core", "ai", "ops");
+        for (String b : GenUiAskCard.sutras(card())) {
+            Matcher m = Pattern.compile("(?m)^libraries:\\s*\\[(.*)]").matcher(b);
+            assertThat(m.find()).isTrue();
+            for (String lib : m.group(1).split(",")) {
+                assertThat(LibraryProperties.FRAMEWORK_LIBRARIES).contains(lib.trim().split("@")[0]);
+            }
+            assertThat(b).doesNotContain("finance");
         }
     }
 

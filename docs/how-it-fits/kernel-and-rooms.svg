@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="hm" viewBox="0 0 1004 554" width="1004" height="554" role="img" aria-label="Kernel and rooms: a minimal mark. A kernel core with module tiles (banking, market data, capital markets, economy) plugged around it like Linux drivers, with an empty socket where a new .dmod plugs in. The same tiles, under a roof with a door (the console) and on one kernel bar, form the Drishti Risk, Drishti Finance and Drishti All houses. A small icon-size lockup shows it as a logo-like mark.">
+<svg xmlns="http://www.w3.org/2000/svg" class="hm" viewBox="0 0 1004 554" width="1004" height="554" role="img" aria-label="Kernel and rooms: a minimal mark. A kernel core with module tiles (external data, market data, news and events, reference data) plugged around it like Linux drivers, with an empty socket where a new .dmod plugs in. The same tiles, under a roof with a door (the console) and on one kernel bar, form the Drishti Public Sector, Drishti Finance and Drishti All houses. A small icon-size lockup shows it as a logo-like mark.">
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. PROPRIETARY AND CONFIDENTIAL. -->
 <title>Kernel and rooms</title>
-<desc>Kernel and rooms: a minimal mark. A kernel core with module tiles (banking, market data, capital markets, economy) plugged around it like Linux drivers, with an empty socket where a new .dmod plugs in. The same tiles, under a roof with a door (the console) and on one kernel bar, form the Drishti Risk, Drishti Finance and Drishti All houses. A small icon-size lockup shows it as a logo-like mark.</desc>
+<desc>Kernel and rooms: a minimal mark. A kernel core with module tiles (external data, market data, news and events, reference data) plugged around it like Linux drivers, with an empty socket where a new .dmod plugs in. The same tiles, under a roof with a door (the console) and on one kernel bar, form the Drishti Public Sector, Drishti Finance and Drishti All houses. A small icon-size lockup shows it as a logo-like mark.</desc>
 <style>
 .hm{--bg:#0e1628;--panel:#16213a;--panel2:#1b2744;--line:#33446e;--ink:#e7ecf5;--muted:#93a0b8;--amber:#e8a33a;
 --bank:#7fb2ff;--mkt:#e8a33a;--cap:#c69cf2;--eco:#5fd39a;--pipe:#4fc3dc;--kern:#1d2b4d;--kern2:#25365e}
@@ -33,18 +33,18 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <circle cx="230" cy="246" r="128" class="ln" stroke-dasharray="3 5"/>
 <path d="M230.0,194.0L230.0,154.0" class="arrow"/>
 <rect x="196.0" y="84.0" width="68" height="68" rx="4" class="r-bank"/>
-<text x="230.0" y="122.0" class="b" text-anchor="middle">banking</text>
+<text x="230.0" y="122.0" class="b" text-anchor="middle">external</text>
 <path d="M282.0,246.0L322.0,246.0" class="arrow"/>
 <rect x="324.0" y="212.0" width="68" height="68" rx="4" class="r-mkt"/>
 <text x="358.0" y="243.0" class="b" text-anchor="middle">market</text>
 <text x="358.0" y="257.0" class="b" text-anchor="middle">data</text>
 <path d="M230.0,298.0L230.0,338.0" class="arrow"/>
 <rect x="196.0" y="340.0" width="68" height="68" rx="4" class="r-cap"/>
-<text x="230.0" y="371.0" class="b" text-anchor="middle">capital</text>
+<text x="230.0" y="371.0" class="b" text-anchor="middle">news</text>
 <text x="230.0" y="385.0" class="b" text-anchor="middle">markets</text>
 <path d="M178.0,246.0L138.0,246.0" class="arrow"/>
 <rect x="68.0" y="212.0" width="68" height="68" rx="4" class="r-eco"/>
-<text x="102.0" y="250.0" class="b" text-anchor="middle">economy</text>
+<text x="102.0" y="250.0" class="b" text-anchor="middle">reference</text>
 <circle cx="320.5" cy="155.5" r="6" class="dash"/>
 <circle cx="320.5" cy="336.5" r="6" class="dash"/>
 <circle cx="139.5" cy="336.5" r="6" class="dash"/>
@@ -60,7 +60,7 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <rect x="500" y="300" width="40" height="40" rx="4" class="r-bank"/>
 <rect x="546" y="300" width="40" height="40" rx="4" class="r-mkt"/>
 <rect x="530.0" y="348" width="26" height="44" rx="2" class="door"/>
-<text x="543.0" y="440" class="b" text-anchor="middle">Drishti Risk</text>
+<text x="543.0" y="440" class="b" text-anchor="middle">Drishti Public Sector</text>
 <path d="M616,294L692.0,246L768,294" class="arrow" stroke-linejoin="round"/>
 <rect x="626" y="300" width="40" height="40" rx="4" class="r-cap"/>
 <rect x="672" y="300" width="40" height="40" rx="4" class="r-eco"/>
@@ -75,7 +75,7 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <rect x="874.0" y="348" width="26" height="44" rx="2" class="door"/>
 <text x="887.0" y="440" class="b" text-anchor="middle">Drishti All</text>
 <text x="887.0" y="236" class="cap" text-anchor="middle">SHOW HOME</text>
-<text x="736" y="462" class="m" text-anchor="middle">same tiles, same kernel: Risk, Finance and All are distributions</text>
+<text x="736" y="462" class="m" text-anchor="middle">same tiles, same kernel: Public Sector, Finance and All are distributions</text>
 <rect x="30" y="470" width="230" height="64" rx="8" class="wall"/>
 <path d="M44,496L65,482L86,496" class="arrow" stroke-linejoin="round"/>
 <rect x="50" y="499" width="14" height="9" rx="1.5" class="s-bank"/>
@@ -85,16 +85,16 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <rect x="44" y="524" width="42" height="5" rx="1" class="kern"/>
 <text x="100" y="502" class="b" text-anchor="start" font-size="17" letter-spacing="3">DRISHTI</text>
 <text x="100" y="520" class="m" text-anchor="start">the mark, at icon size</text>
-<rect x="300" y="488" width="674" height="46" rx="6" class="wall"/>
+<rect x="300" y="488" width="690" height="46" rx="6" class="wall"/>
 <text x="316" y="515" class="cap" text-anchor="start">LEGEND</text>
 <rect x="386" y="504" width="14" height="14" rx="3" class="r-bank"/>
-<text x="406" y="515" class="m" text-anchor="start">banking</text>
+<text x="406" y="515" class="m" text-anchor="start">external</text>
 <rect x="504" y="504" width="14" height="14" rx="3" class="r-mkt"/>
 <text x="524" y="515" class="m" text-anchor="start">market data</text>
 <rect x="622" y="504" width="14" height="14" rx="3" class="r-cap"/>
-<text x="642" y="515" class="m" text-anchor="start">capital markets</text>
+<text x="642" y="515" class="m" text-anchor="start">news and events</text>
 <rect x="740" y="504" width="14" height="14" rx="3" class="r-eco"/>
-<text x="760" y="515" class="m" text-anchor="start">economy</text>
+<text x="760" y="515" class="m" text-anchor="start">reference</text>
 <rect x="860" y="502" width="10" height="16" rx="1" class="door"/>
 <text x="876" y="515" class="m" text-anchor="start">console</text>
 <rect x="930" y="503" width="14" height="14" rx="2" class="dash"/>

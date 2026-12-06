@@ -21,7 +21,7 @@ Every jar sits under the install folder, every piece of data under the data fold
   which builds with Maven and copies the server's exec jar here). Every tool and script finds the server jar in this one folder;
   `--jar FILE` names another for a one-off run. The tools refuse when this folder holds more than one Drishti server exec jar, or one whose version is not this install's (`build jar` replaces the old one).
 - `<home>/lib/drishti-server-exec.jar` is the same jar under a name that does not change with the version (a hard link, or a copy where
-  the file system has none), written by the same build: IntelliJ's server launchers (JAR Applications) run it. `lib/server.args` in a service install or an image
+  the file system has none), written by the same build: `drishti.py start server` (the PyCharm server launchers) runs it, and IntelliJ attaches its debugger to that server. `lib/server.args` in a service install or an image
 holds the server's JVM options (`deploy/jvm/*.args`, generated from the function `drishti.py start server` runs). The tools never read it
   (their pattern `drishti-server-*-exec.jar` does not match it).
 - `<home>/lib/ext` holds YOUR jars (JDBC drivers, connector plugins, a company's own libraries): kept on an upgrade, read by the server
@@ -45,7 +45,7 @@ An upgrade keeps this folder; Drishti's server jar never goes here (one found he
 
 ## lib/engines: engine JARs
 
-The build and the release bundle put Drishti Risk's two engine JARs (`drishti-risk-market-<version>.jar`, `drishti-risk-ccr-<version>.jar`) here: VaR runs in the module's own code as shipped and asks these engines when `DRISHTI_VAR_ROUTE=engine` / `DRISHTI_VAR_CONSUMERS_ROUTE=engine`. An upgrade replaces these two (any older `drishti-risk-*.jar` goes) and keeps every other JAR.
+The build and the release bundle put the domain application's two engine JARs (`drishti-<app>-market-<version>.jar`, `drishti-<app>-counterparty-exposure-<version>.jar`) here: risk measure runs in the module's own code as shipped and asks these engines when `DRISHTI_VAR_ROUTE=engine` / `DRISHTI_VAR_CONSUMERS_ROUTE=engine`. An upgrade replaces these two (any older `drishti-<app>-*.jar` goes) and keeps every other JAR.
 
 An engine JAR is built outside Drishti against drishti-engine's `engine-api` (engine API 0.1.1; an engine whose descriptor says an older API than its classes use is refused), read once at start in a class loader of its own, and sees
 only the platform packages the server provides and its own classes. Each engine is bound from `config/engines/<id>.yaml`; Admin → Engines

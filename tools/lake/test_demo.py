@@ -12,14 +12,16 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""`drishti.py lake demo` on a small test-data set (40 trades a system, seven business days): seven business days per table, trades partitioned by
-PRODUCT_TYPE in their source system's table, `--with-real` adding a made-up "real" extract's trades, counterparty, agreement and
-netting set to the lake and never to the test data, and a connector file that pointed elsewhere moved to the lake with its earlier text
-kept. Needs deltalake, pyarrow and PyYAML (python -m unittest tools/lake/test_demo.py).
+"""`drishti.py lake demo` on a tiny test data of its own (tiny_testdata below: a few counterparties and FX spots over seven business
+days, a rate-fixing set dated by its files whose rows a ``generated:`` generator writes, a ``local-extras:`` builder): seven business days
+per table, the generator's files loaded in place of the committed ones (``--exposure committed`` loads the committed files alone),
+`--with-real` adding a made-up "real" extract's counterparty to the lake and never to the test data, and a connector file that pointed
+elsewhere moved to the lake. Needs deltalake, pyarrow and PyYAML (python -m unittest tools/lake/test_demo.py).
 """
 from __future__ import annotations
 
 import contextlib
+import gzip
 import http.server
 import io
 import json
@@ -43,9 +45,70 @@ try:
 except ImportError:
     HAVE = False
 
-FAKE = [{"SOURCE_SYSTEM": "ENDUR", "TRADE_ID": 99000001, "PRODUCT_TYPE": "Cash", "PRODUCT_SUB_TYPE": "CASH", "COUNTERPARTY": "MADE UP VAULTS",
-         "COUNTERPARTY_UEN": "", "COUNTERPARTY_COUNTRY_OF_RISK": None, "BMO_LEGAL_ENTITY": "LE-TEST", "PORTFOLIO": "TEST-TO", "CURRENCY": "USD",
-         "MATURITY_DATE": "2027-01-01", "LEGS": [{"LEG_ID": 1, "NOTIONAL": 0, "CASH_FLOWS": []}], "EVENTS": []}]
+#: the made-up "real" extract: a counterparty the test data does not have, and one whose id it has (the test data wins)
+FAKE = [{"COUNTERPARTY_ID": "CP-MADE-UP-VAULTS", "NAME": "Made Up Vaults", "COUNTRY": "GB", "RATING": "A"},
+        {"COUNTERPARTY_ID": "CP-ONE", "NAME": "NOT THE TEST DATA'S", "COUNTRY": "GB", "RATING": "D"}]
+
+#: the generator a ``generated:`` dataset names: two fixings a business date, dated by their files (the committed folder holds one)
+GENERATOR = '''
+import json
+from pathlib import Path
+
+
+def write(testdata, out, dates, last, mode):
+    folder = Path(out) / "market-data" / "rate-fixing"
+    folder.mkdir(parents=True, exist_ok=True)
+    for d in dates:
+        rows = [{"INDEX_ID": i, "BUSINESS_DATE": d, "RATE": 0.04, "MODE": mode} for i in ("FIX-A", "FIX-B")]
+        (folder / f"rate-fixing.{d}.jsonl").write_text("".join(json.dumps(r) + "\\n" for r in rows))
+    return f"{len(dates)} dates ({mode})"
+'''
+
+#: the builder ``local-extras:`` names: the extract's counterparties by id
+EXTRAS = '''
+import json
+
+
+def build(files):
+    out = {}
+    for f in files:
+        for doc in json.loads(f.read_text()):
+            out.setdefault("core/counterparty", {})[doc["COUNTERPARTY_ID"]] = json.dumps(doc, separators=(",", ":"))
+    return out
+'''
+
+
+def _gz(path: Path, docs: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(gzip.compress("".join(json.dumps(d, separators=(",", ":")) + "\n" for d in docs).encode()))
+
+
+def tiny_testdata(td: Path, dates: list[str]) -> Path:
+    """A test data folder of its own (testdata.yaml and its files) for the stock packs: reference-data's counterparties and market-data's FX
+    spots (the first day's snapshot, then one change a day), market-data's rate fixings dated by their files and ``generated:``
+    (the committed folder holds the last date's one row), and a ``local-extras:`` builder."""
+    cps = [{"COUNTERPARTY_ID": f"CP-{n}", "NAME": f"Counterparty {n.title()}", "COUNTRY": "GB", "RATING": "A", "NET_MTM": 1.0}
+           for n in ("ONE", "TWO", "THREE")]
+    fx = [{"PAIR": f"FX-{p}USD", "MID": 1.1, "SPOT_DATE": dates[0], "HISTORY": [{"DATE": dates[0], "MID": 1.1}]} for p in ("EUR", "GBP")]
+    _gz(td / "core" / "counterparty" / f"counterparty.{dates[0]}.jsonl.gz", cps)
+    _gz(td / "market-data" / "fx-spot" / f"fx-spot.{dates[0]}.jsonl.gz", fx)
+    for i, d in enumerate(dates[1:], 1):
+        _gz(td / "core" / "counterparty" / f"counterparty.{d}.jsonl.gz", [{**cps[0], "NET_MTM": float(i)}])
+        _gz(td / "market-data" / "fx-spot" / f"fx-spot.{d}.jsonl.gz", [{**fx[0], "MID": 1.1 + i / 100}])
+    _gz(td / "market-data" / "rate-fixing" / f"rate-fixing.{dates[-1]}.jsonl.gz",
+        [{"INDEX_ID": "FIX-COMMITTED", "BUSINESS_DATE": dates[-1], "RATE": 0.04}])
+    (td / "tools").mkdir(parents=True, exist_ok=True)
+    (td / "tools" / "gen_fixings.py").write_text(GENERATOR)
+    (td / "tools" / "extras.py").write_text(EXTRAS)
+    manifest = {"business-dates": dates, "as-of": dates[-1],
+                "local-extras": {"by": "tools/extras.py", "call": "build"},
+                "datasets": [
+                    {"folder": "core/counterparty", "pack": "core", "kind": "counterparty", "connector": "reference-store", "key": "COUNTERPARTY_ID"},
+                    {"folder": "market-data/fx-spot", "pack": "market-data", "kind": "fx-spot", "connector": "market-store", "key": "PAIR"},
+                    {"folder": "market-data/rate-fixing", "pack": "market-data", "kind": "rate-fixing", "connector": "market-store",
+                     "key": "INDEX_ID", "dated-by": "BUSINESS_DATE", "generated": {"by": "tools/gen_fixings.py", "call": "write"}}]}
+    (td / "testdata.yaml").write_text(yaml.safe_dump(manifest, sort_keys=False))
+    return td
 
 
 class FakeServer:
@@ -78,119 +141,121 @@ class FakeServer:
         self.srv.server_close()
 
 
+SEVEN = ["2026-09-22", "2026-09-23", "2026-09-24", "2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30"]
+
+
+@contextlib.contextmanager
+def data_dir(path: Path):
+    old = os.environ.get("DRISHTI_DATA_DIR")
+    os.environ["DRISHTI_DATA_DIR"] = str(path)
+    try:
+        yield
+    finally:
+        os.environ.pop("DRISHTI_DATA_DIR") if old is None else os.environ.__setitem__("DRISHTI_DATA_DIR", old)
+
+
+def rows_of(table: Path) -> list[dict]:
+    from deltalake import DeltaTable
+    return DeltaTable(str(table)).to_pyarrow_table().to_pylist()
+
+
 @unittest.skipUnless(HAVE, "needs deltalake and PyYAML")
 class LakeDemo(unittest.TestCase):
-    def test_seven_days_per_table_real_extras_only_in_the_lake_and_connector_files_moved(self):
+    def test_seven_days_per_table_generated_and_real_extras_only_in_the_lake_and_connector_files_moved(self):
         import demo
-        from deltalake import DeltaTable
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            td, lake, conn, data = tmp / "testdata", tmp / "lake", tmp / "connectors", tmp / "data"
-            subprocess.run([sys.executable, str(ROOT / "tools" / "testdata" / "make_testdata.py"), "--out", str(td), "--per-system", "40", "--days", "7"],
-                           check=True, capture_output=True)
+            td, lake, conn, data = tiny_testdata(tmp / "testdata", SEVEN), tmp / "lake", tmp / "connectors", tmp / "data"
             real = tmp / "real.json"
             real.write_text(json.dumps(FAKE))
             conn.mkdir()
-            (conn / "trade-endur.yaml").write_text("plugin: delta\nkinds: [trade]\nsettings:\n  root: /nowhere/else\n  domain: trading\n"
-                                                   "  table:\n    trade: trade_endur\n")
+            (conn / "market-store.yaml").write_text("plugin: delta\nkinds: [fx-spot, rate-fixing]\nsettings:\n  root: /nowhere/else\n"
+                                                    "  domain: market\n")
             server = FakeServer()
-            old = os.environ.get("DRISHTI_DATA_DIR")
-            os.environ["DRISHTI_DATA_DIR"] = str(data)
             try:
-                a = demo.build_parser().parse_args(["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--with-real", str(real),
-                                                    "--only", "trades/,core/counterparty,counterparty-risk/netting-set,counterparty-risk/agreement",
-                                                    "--as-of", "2026-10-30", "-q", "--server", server.url])
-                with contextlib.redirect_stdout(io.StringIO()) as out:
-                    self.assertEqual(demo.run(a), 0)
-                # no server: the stamp the server reads at its next start, in its BI store
-                b = demo.build_parser().parse_args(["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--only", "core/desk",
-                                                    "--as-of", "2026-10-30", "-q", "--server", "http://127.0.0.1:9"])
-                with contextlib.redirect_stdout(io.StringIO()) as out2:
-                    self.assertEqual(demo.run(b), 0)
+                with data_dir(data):
+                    a = demo.build_parser().parse_args(["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--with-real", str(real),
+                                                        "--as-of", "2026-10-30", "-q", "--server", server.url])
+                    with contextlib.redirect_stdout(io.StringIO()) as out:
+                        self.assertEqual(demo.run(a), 0)
+                    # no server: the stamp the server reads at its next start, in its BI store
+                    b = demo.build_parser().parse_args(["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--only", "market-data/fx-spot",
+                                                        "--as-of", "2026-10-30", "-q", "--server", "http://127.0.0.1:9"])
+                    with contextlib.redirect_stdout(io.StringIO()) as out2:
+                        self.assertEqual(demo.run(b), 0)
             finally:
                 server.close()
-                os.environ.pop("DRISHTI_DATA_DIR") if old is None else os.environ.__setitem__("DRISHTI_DATA_DIR", old)
             # the seven days moved to end on --as-of: the seven USNY business days up to 2026-10-30
             dates = ["2026-10-22", "2026-10-23", "2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30"]
-            for table in ("trading/trade_endur", "trading/trade_calypso", "trading/trade_murex", "reference/counterparty", "credit/netting-set"):
-                t = DeltaTable(str(lake / table)).to_pyarrow_table()
-                self.assertEqual(sorted({str(d) for d in t.column("business_date").to_pylist()}), dates, table)
-            endur = DeltaTable(str(lake / "trading" / "trade_endur"))
-            self.assertEqual(endur.metadata().partition_columns, ["business_date", "PRODUCT_TYPE"])
-            rows = endur.to_pyarrow_table().to_pylist()
-            last = [r for r in rows if str(r["business_date"]) == dates[-1]]
-            self.assertEqual(len(last), 41)                                   # 40 test trades and the made-up real one
-            fake = json.loads(next(r["doc"] for r in last if r["id"] == "99000001"))
-            self.assertEqual(fake["LEGAL_ENTITY"], "LE-TEST")                 # BMO_LEGAL_ENTITY read as LEGAL_ENTITY
-            stamps = {json.loads(r["doc"])["SOURCE_UPDATE_TIME"][:10] for r in last if r["id"] != "99000001"}
-            self.assertTrue(stamps and stamps <= set(dates) | {""}, stamps)   # the documents' dates of the day moved with the days
-            cps = {r["id"] for r in DeltaTable(str(lake / "reference" / "counterparty")).to_pyarrow_table().to_pylist()}
-            self.assertIn("MADE UP VAULTS", cps)
-            ns = [json.loads(r["doc"]) for r in DeltaTable(str(lake / "credit" / "netting-set")).to_pyarrow_table().to_pylist()
-                  if r["id"] == "NS-MADE-UP-VAULTS-LE-TEST"]
-            self.assertTrue(ns and ns[0]["TRADE_IDS"] == ["99000001"], ns[:1])
-            self.assertFalse(any(b"MADE UP VAULTS" in __import__("gzip").decompress(f.read_bytes()) for f in td.rglob("*.jsonl.gz")))
-            self.assertIn(f"root: {json.dumps(str(lake.resolve()))}", (conn / "trade-endur.yaml").read_text())
+            for table in ("reference/counterparty", "market/fx-spot", "market/rate-fixing"):
+                self.assertEqual(sorted({str(r["business_date"]) for r in rows_of(lake / table)}), dates, table)
+            last = [r for r in rows_of(lake / "reference" / "counterparty") if str(r["business_date"]) == dates[-1]]
+            self.assertEqual(sorted(r["id"] for r in last), ["CP-MADE-UP-VAULTS", "CP-ONE", "CP-THREE", "CP-TWO"])   # three and the made-up real one
+            one = json.loads(next(r["doc"] for r in last if r["id"] == "CP-ONE"))
+            self.assertEqual((one["NAME"], one["NET_MTM"]), ("Counterparty One", 6.0))   # the test data wins over an extract of the same id
+            self.assertFalse(any(b"MADE UP VAULTS" in gzip.decompress(f.read_bytes()).upper() for f in td.rglob("*.jsonl.gz")))
+            spot = json.loads(next(r["doc"] for r in rows_of(lake / "market" / "fx-spot") if str(r["business_date"]) == dates[0]))
+            self.assertEqual(spot["SPOT_DATE"], dates[0])                        # the documents' dates moved with the days
+            # the generated dataset: the generator's two fixings a date, never the committed one, each row's date its file's
+            fixings = rows_of(lake / "market" / "rate-fixing")
+            self.assertEqual(sorted({r["id"] for r in fixings}), ["FIX-A", "FIX-B"])
+            self.assertEqual(len(fixings), 2 * 7)
+            self.assertTrue(all(json.loads(r["doc"])["BUSINESS_DATE"] == str(r["business_date"]) for r in fixings))
+            self.assertIn(f"root: {json.dumps(str(lake.resolve()))}", (conn / "market-store.yaml").read_text())
             # the file is rewritten in place (its root only): no history copy (connector files are the site's; git keeps their past)
-            self.assertEqual(list((data / "connectors" / "history").glob("trade-endur.*.yaml")), [])
-            self.assertTrue((conn / "trade-calypso.yaml").is_file())          # a lake elsewhere: the missing files are written
+            self.assertFalse((data / "connectors" / "history").exists())
+            self.assertTrue((conn / "reference-store.yaml").is_file())       # a lake elsewhere: the missing files are written
             self.assertFalse((data / "build" / "lake-demo").exists())        # staging removed
-            self.assertTrue((data / "feeds" / "fixing.jsonl").is_file())                # the sample feed, JSON Lines
+            self.assertTrue((data / "feeds" / "fixing.jsonl").is_file())     # the sample feed, JSON Lines (tools/lake/samplefeed.py)
             self.assertIn("Demo lake ready", out.getvalue())
             # the server told: each table written, each of the seven dates
             told = {(path.split("/")[4], body["kind"], body["businessDate"]) for path, body in server.got}
-            self.assertIn(("trading", "trade", "2026-10-30"), told)
+            self.assertIn(("market-data", "rate-fixing", "2026-10-30"), told)
             self.assertIn(("core", "counterparty", "2026-10-22"), told)
-            self.assertEqual(len(server.got), 10 * 7, sorted(told))             # 6 trade tables (one per source system), counterparty (and group), netting set, agreement
+            self.assertEqual(len(server.got), 3 * 7, sorted(told))
             self.assertIn("data-load signals", out.getvalue())
             stamp = data / "bi-store" / "lake-rebuilt.json"
-            self.assertEqual(json.loads(stamp.read_text())["tables"], ["reference/desk"])
+            self.assertEqual(json.loads(stamp.read_text())["tables"], ["market/fx-spot"])
             self.assertIn("no server at http://127.0.0.1:9", out2.getvalue())
 
+    def test_exposure_committed_loads_the_committed_files_alone(self):
+        import demo
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            td, lake, conn = tiny_testdata(tmp / "testdata", SEVEN[-3:]), tmp / "lake", tmp / "connectors"
+            conn.mkdir()
+            with data_dir(tmp / "data"):
+                a = demo.build_parser().parse_args(["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--only",
+                                                    "market-data/rate-fixing", "--exposure", "committed", "--as-of", "data", "-q", "--no-signal"])
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(demo.run(a), 0)
+            fixings = rows_of(lake / "market" / "rate-fixing")
+            self.assertEqual([(r["id"], str(r["business_date"])) for r in fixings], [("FIX-COMMITTED", SEVEN[-1])])
 
 
 @unittest.skipUnless(HAVE, "needs deltalake and PyYAML")
 class KeepOtherDates(unittest.TestCase):
-    """2.9.7: ``--keep-other-dates`` adds a dated table's dates to the lake (the scenario matrix's extra days, the VaR tutorial, step 15): the
-    dates already there stay (the data's three, 2026-09-28 to 2026-09-30), the new ones are the data moved back, its scenario window with
-    it (each date written replaced); without it the table is rebuilt."""
+    """2.9.7: ``--keep-other-dates`` adds a dated table's dates to the lake: the dates already there stay (the data's three, 2026-09-28 to
+    2026-09-30), the new ones are the data moved back (each date written replaced); without it the table is rebuilt."""
 
     def test_a_second_date_is_added_and_the_first_kept(self):
         import demo
-        from deltalake import DeltaTable
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            lake, conn, data = tmp / "lake", tmp / "connectors", tmp / "data"
+            td, lake, conn = tiny_testdata(tmp / "testdata", SEVEN[-3:]), tmp / "lake", tmp / "connectors"
             conn.mkdir()
-            old = os.environ.get("DRISHTI_DATA_DIR")
-            os.environ["DRISHTI_DATA_DIR"] = str(data)
-            try:
-                for extra in ([], ["--as-of", "2026-09-29", "--keep-other-dates"]):
-                    a = demo.build_parser().parse_args(["--lake", str(lake), "--connectors-dir", str(conn), "--only", "market-risk/scenario-set",
-                                                        "-q", "--no-signal"] + (extra or ["--as-of", "data"]))
+            base = ["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--only", "market-data/rate-fixing", "-q", "--no-signal"]
+            with data_dir(tmp / "data"):
+                for extra in (["--as-of", "data"], ["--as-of", "2026-09-29", "--keep-other-dates"]):
                     with contextlib.redirect_stdout(io.StringIO()):
-                        self.assertEqual(demo.run(a), 0)
-                rows = DeltaTable(str(next((lake / "risk").glob("scenario-set*")))).to_pyarrow_table().to_pylist()
-                docs = [(str(r["business_date"]), json.loads(r["doc"])) for r in rows]
-                by_day = {d: doc for d, doc in docs if doc.get("SET_TYPE") != "STRESS"}      # the normal sets slide with the dates
-                stress = [doc for _d, doc in docs if doc.get("SET_TYPE") == "STRESS"]
-                for s in stress:                                                     # a stress set keeps its period of history
-                    self.assertEqual((s["WINDOW_START"], s["WINDOW_END"], s["SCENARIO_DATES"][0]), ("2008-07-01", "2009-06-30", "2008-07-01"))
-                self.assertTrue(stress)
+                        self.assertEqual(demo.run(demo.build_parser().parse_args(base + extra)), 0)
+                rows = rows_of(lake / "market" / "rate-fixing")
                 # the data's 2026-09-28 .. 09-30 moved back a day (09-30's onto 09-29, replacing it) beside the 09-30 already there
-                self.assertEqual(sorted(by_day), ["2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30"])
-                d29, d30 = by_day["2026-09-29"]["SCENARIO_DATES"], by_day["2026-09-30"]["SCENARIO_DATES"]
-                self.assertEqual(len(d29), len(d30))
-                self.assertEqual(d29[1:], d30[:-1])                                # the window slid back one business day
-                self.assertLess(d29[-1], "2026-09-29")
-                a = demo.build_parser().parse_args(["--lake", str(lake), "--connectors-dir", str(conn), "--only", "market-risk/scenario-set",
-                                                    "-q", "--no-signal", "--as-of", "data"])
+                self.assertEqual(sorted({str(r["business_date"]) for r in rows}), ["2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30"])
+                self.assertTrue(all(json.loads(r["doc"])["BUSINESS_DATE"] == str(r["business_date"]) for r in rows))
                 with contextlib.redirect_stdout(io.StringIO()):
-                    self.assertEqual(demo.run(a), 0)                                # without it: rebuilt, the data's three dates
-                rows = DeltaTable(str(next((lake / "risk").glob("scenario-set*")))).to_pyarrow_table().to_pylist()
-                self.assertEqual({str(r["business_date"]) for r in rows}, {"2026-09-28", "2026-09-29", "2026-09-30"})
-            finally:
-                os.environ.pop("DRISHTI_DATA_DIR") if old is None else os.environ.__setitem__("DRISHTI_DATA_DIR", old)
+                    self.assertEqual(demo.run(demo.build_parser().parse_args(base + ["--as-of", "data"])), 0)   # without it: rebuilt
+                self.assertEqual({str(r["business_date"]) for r in rows_of(lake / "market" / "rate-fixing")}, set(SEVEN[-3:]))
 
 
 @unittest.skipUnless(HAVE, "needs deltalake and PyYAML")
@@ -204,34 +269,35 @@ class TheDemoLakesOwnFolder(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             conn, data = tmp / "connectors", tmp / "data"
+            td = tiny_testdata(tmp / "testdata", SEVEN[-3:])
             conn.mkdir()
             saved = {k: os.environ.get(k) for k in ("DRISHTI_DATA_DIR", "DRISHTI_DELTA_ROOT")}
             os.environ["DRISHTI_DATA_DIR"] = str(data)
             os.environ.pop("DRISHTI_DELTA_ROOT", None)
             try:
-                a = demo.build_parser().parse_args(["--connectors-dir", str(conn), "--only", "market-risk/scenario-set", "-q", "--no-signal",
-                                                    "--as-of", "data"])
+                a = demo.build_parser().parse_args(["--testdata", str(td), "--connectors-dir", str(conn), "--only", "market-data/rate-fixing", "-q",
+                                                    "--no-signal", "--as-of", "data"])
                 with contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(demo.run(a), 0)
-                self.assertTrue(list((data / "delta" / "demo" / "risk").glob("scenario-set*/_delta_log")))
+                self.assertTrue(list((data / "delta" / "demo" / "market").glob("rate-fixing*/_delta_log")))
                 self.assertEqual(sorted(p.name for p in (data / "delta").iterdir()), ["demo"])
                 # the older layout in the way: refused, nothing built over it
                 old = data / "delta2"
-                (old / "risk" / "scenario-set" / "_delta_log").mkdir(parents=True)
+                (old / "market" / "rate-fixing" / "_delta_log").mkdir(parents=True)
                 import stores
                 self.assertEqual(stores.older_layout(old / "demo"), [])                  # not a <data>/delta folder: nothing to say
                 fresh = tmp / "other" / "delta"
-                (fresh / "risk").mkdir(parents=True)
-                self.assertEqual(stores.older_layout(fresh / "demo"), ["risk"])
-                self.assertIn("build again", stores.older_layout_words(fresh / "demo", ["risk"]))
+                (fresh / "market").mkdir(parents=True)
+                self.assertEqual(stores.older_layout(fresh / "demo"), ["market"])
+                self.assertIn("build again", stores.older_layout_words(fresh / "demo", ["market"]))
             finally:
                 for k, v in saved.items():
                     os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
 
 
 class ResultsReaders(unittest.TestCase):
-    """2.9.5: the readers of the official results (var-results, exposure-results) are left to the server, which writes them stamped, so
-    they follow the official format (OfficialReaders); a file an earlier lake demo wrote (no stamp: it counted as edited) is moved away."""
+    """2.9.5: the readers of the official results (a connector of domain risk-results) are left to the server, which writes them stamped,
+    so they follow the official format (OfficialReaders); a file an earlier lake demo wrote (no stamp: it counted as edited) is moved away."""
 
     def test_the_server_writes_them_and_an_old_unstamped_file_goes_to_the_history(self):
         import demo
@@ -241,17 +307,17 @@ class ResultsReaders(unittest.TestCase):
             d.data = tmp / "data"
             conn = tmp / "connectors"
             conn.mkdir()
-            self.assertIn("generated by the server", d.results_reader("var-results", conn / "var-results.yaml"))
-            self.assertFalse((conn / "var-results.yaml").exists())
-            old = conn / "exposure-results.yaml"
-            old.write_text("# Written by drishti.py lake demo from the connector template of pack 'counterparty-risk': reads the demo lake /x.\n"
+            self.assertIn("generated by the server", d.results_reader("official-results", conn / "official-results.yaml"))
+            self.assertFalse((conn / "official-results.yaml").exists())
+            old = conn / "other-results.yaml"
+            old.write_text("# Written by drishti.py lake demo from the connector template of pack 'some-pack': reads the demo lake /x.\n"
                            "plugin: delta\n")
-            self.assertIn("removed", d.results_reader("exposure-results", old))
+            self.assertIn("removed", d.results_reader("other-results", old))
             self.assertFalse(old.exists())
             self.assertFalse((d.data / "connectors" / "history").exists())         # no history folder anywhere
-            mine = conn / "var-results.yaml"
-            mine.write_text("# drishti-template: pack=market-risk template=1 text=2\nplugin: delta\n")
-            self.assertIn("left as it is", d.results_reader("var-results", mine))
+            mine = conn / "official-results.yaml"
+            mine.write_text("# drishti-template: pack=some-pack template=1 text=2\nplugin: delta\n")
+            self.assertIn("left as it is", d.results_reader("official-results", mine))
             self.assertTrue(mine.exists())
 
 
@@ -304,6 +370,16 @@ class SeriesMoved(unittest.TestCase):
         self.assertEqual(out["MATURITY_DATE"], "2026-11-09")
         self.assertGreater(d.redate_dated({"MATURITY_DATE": "2026-10-30"})["MATURITY_DATE"], "2026-11-30")
 
+    def test_a_fixed_windows_dates_stay_and_its_business_date_moves(self):
+        # a set of type STRESS names a fixed period of history: its window and its dates keep their days; a normal set's slide
+        d = self.lake(["2026-09-28", "2026-09-29", "2026-09-30"], ["2026-11-05", "2026-11-06", "2026-11-09"])
+        fixed = d.redate_dated({"SET_TYPE": "STRESS", "BUSINESS_DATE": "2026-09-30", "WINDOW_START": "2008-07-01",
+                                "WINDOW_END": "2009-06-30", "SCENARIO_DATES": ["2008-07-01", "2008-07-02"]})
+        self.assertEqual((fixed["BUSINESS_DATE"], fixed["WINDOW_START"], fixed["WINDOW_END"], fixed["SCENARIO_DATES"]),
+                         ("2026-11-09", "2008-07-01", "2009-06-30", ["2008-07-01", "2008-07-02"]))
+        moving = d.redate_dated({"BUSINESS_DATE": "2026-09-30", "SCENARIO_DATES": ["2026-09-29", "2026-09-30"]})
+        self.assertEqual(moving["SCENARIO_DATES"], ["2026-11-06", "2026-11-09"])
+
     def test_a_trades_maturity_moves_with_the_days(self):
         # the trade feed keeps step with the VaR records: a date move matures no live trade
         d = self.lake(["2026-09-28", "2026-09-29", "2026-09-30"], ["2026-11-05", "2026-11-06", "2026-11-09"])
@@ -345,9 +421,9 @@ class DataFolder(unittest.TestCase):
             self.assertEqual(self.folder(["--lake", str(tmp / "srv" / "delta")], env=str(tmp / "e")), tmp / "e")
             self.assertEqual(self.folder(["--lake", str(tmp / "elsewhere")]), (ROOT / "data").resolve())
 
-    def test_make_data_takes_the_data_folder_too(self):
+    def test_the_sample_feed_takes_the_data_folder_too(self):
         with tempfile.TemporaryDirectory() as tmp:
-            code = ("import sys; sys.path.insert(0, 'tools/packgen/banking'); import make_data as m; "
+            code = ("import sys; sys.path.insert(0, 'tools/lake'); import samplefeed as m; "
                     "print(m.data_dir()); print(m.write_feeds(m.data_dir() / 'feeds'))")
             env = {k: v for k, v in os.environ.items() if k != "DRISHTI_DATA_DIR"}
             r = subprocess.run([sys.executable, "-c", code, "--data-dir", tmp], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
@@ -364,7 +440,7 @@ class TellServer(unittest.TestCase):
         import demo
         d = object.__new__(demo.DemoLake)
         d.a = argparse.Namespace(no_signal=False, server=url, token_file=None, signal_once=once, quiet=True)
-        d.written = [("trading", "trade", "trading/trade_murex"), ("core", "counterparty", "reference/counterparty")]
+        d.written = [("market-data", "fx-spot", "market/fx-spot"), ("core", "counterparty", "reference/counterparty")]
         d.dates = ["2026-10-19", "2026-10-20"]
         d.run_id = "t"
         d.data = Path(tmp)
@@ -425,7 +501,7 @@ class TellServer(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
-        self.assertEqual(sorted((b["kind"], b["businessDate"]) for b in got), [("counterparty", "2026-10-20"), ("trade", "2026-10-20")])
+        self.assertEqual(sorted((b["kind"], b["businessDate"]) for b in got), [("counterparty", "2026-10-20"), ("fx-spot", "2026-10-20")])
         self.assertIn("told: 2 data-load signals", note)
         self.assertIn("each table once", note)
 
@@ -484,6 +560,6 @@ if __name__ == "__main__":
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

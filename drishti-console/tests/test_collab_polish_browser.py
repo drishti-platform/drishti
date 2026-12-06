@@ -75,9 +75,8 @@ def people(request, browser, stack):
     admin = sign_in(browser, base, "drishti-dev-admin", "drishti-dev-admin123")
     status, out = api(admin, base, f"/admin/api/roles/{m.AUDITOR}", {"description": "compliance", "kinds": ["trade"], "collaborate": True, "compliance": True}, "post")
     assert status == 200, out
-    for name, display, roles in ((m.ANN, "Ann Author", ["market-risk"]), (m.RAVI, "Ravi Kumar", ["trader"]), (m.CMP, "Cora Compliance", [m.AUDITOR])):
-        status, out = api(admin, base, "/admin/api/users", {"username": name, "displayName": display, "roles": roles, "packs": ["trading", "counterparty-risk", "market-risk"], "enabled": True,
-                                                            "password": PASSWORD, "mustChangePassword": False})
+    for name, display, roles in ((m.ANN, "Ann Author", [collab_cast.RAW]), (m.RAVI, "Ravi Kumar", [collab_cast.MASKED]), (m.CMP, "Cora Compliance", [m.AUDITOR])):
+        status, out = api(admin, base, "/admin/api/users", collab_cast.user(name, display, roles, PASSWORD))
         assert status == 201, out
     yield admin
     admin.context.close()

@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.OptionalDouble;
 
 /**
- * What a Home asks an engine, one implementation per engine, found in the context (a module contributes its own: the banking module's VaR
+ * What a Home asks an engine, one implementation per engine, found in the context (a module contributes its own: a domain module's
  * and exposure). Every answer is the engine's own, read as the person given: a person never gets a figure of a subject they may not see. An
  * engine that is switched off answers nothing ({@link #on()} false) and the Home drops its rows.
  *

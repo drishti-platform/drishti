@@ -54,7 +54,7 @@ import org.slf4j.LoggerFactory;
  * Drishti*net. No all-nodes default in a cluster: a part not placed runs nowhere. On a single node (no cluster) a module the file does not
  * name is placed here by default (Health notes "single node: placed here"). A one-runner part ({@code feed}, {@code singleton}) is owned through the
  * one {@link SingletonElection} (the first live placed node by name), so every node agrees on the owner and failover never leaves the
- * placement. Today's in-process modules (banking)
+ * placement. Today's in-process modules
  * count as placed on every node, unguarded, so their behaviour is unchanged.
  *
  * <p>A change is a plan, then an apply by a second administrator (four eyes), refused when the cluster changed since the plan; it writes the

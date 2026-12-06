@@ -15,7 +15,7 @@
 """The sitemap (config/sitemap.yaml, 2.9.11.e): the top bar's menus, the Admin pages' tab strip, the BI rail, Help's sections, the footer
 and the command line's placeholder, as data (docs/guides/ADMIN_GUIDE.md › The design): each item's ``requires:`` and
 the edition's (or the person's lens's) ``menus:`` lists decide what one request shows; nothing is kept per person.
-Read again when the file changes. The lens items ("Open Drishti Risk", "Leave Drishti Risk") are added here, from the lenses the server
+Read again when the file changes. The lens items ("Open Drishti World", "Leave Drishti World") are added here, from the lenses the server
 offers. An engine's pages live in their task's menu (Risk: VaR, exposure, FRTB-SA, SIMM) with ``requires: engine:<id>``: drawn when the
 engine runs in the cluster and the person's role opens it (the catalogue's ``opens:``); :func:`engine_refused` applies the same rule to
 the engine's command words (type-ahead and command line). Switches and status: Admin -> Engines only."""
@@ -23,6 +23,8 @@ from __future__ import annotations
 
 from pathlib import Path
 from urllib.parse import quote
+
+import re
 
 import yaml
 
@@ -68,6 +70,13 @@ def hosted_shown(request, module_id: str) -> bool:
     product's own module menus, :func:`module_active` (in the running distribution, listed by the server, on), so a console of a
     distribution without the module (any distribution) never links pages of it. A lens arranges, never hides."""
     return module_active(request, module_id)
+
+
+def shown_parts(request) -> list:
+    """The hosted modules' console parts this request draws (:func:`hosted_shown`), in module-id order: the one list every module contribution
+    (Pivot presets, Knowledge, in-context pages, Admin pages) is read from, so a module that is off or not in the distribution contributes nothing."""
+    parts = getattr(request.app.state, "module_parts", None)
+    return parts.ordered(lambda mid: hosted_shown(request, mid)) if parts is not None else []
 
 
 def _active(request, tagged: dict) -> bool:
@@ -137,7 +146,7 @@ def _holds(request, edition: Edition, need: str, ctx: dict) -> bool:
         return _has_route(request, value)
     if kind == "engine":                                         # requires: engine:frtb-sa (ADMIN_GUIDE.md 5.2): it runs and the role opens it
         return engines.engine_available(value) and engine_opened(request, value)
-    if kind == "module":                                         # requires: module:banking (KERNEL_AND_MODULES.md: on for this person)
+    if kind == "module":                                         # requires: module:sample (KERNEL_AND_MODULES.md: on for this person)
         return modules.module_on(value)
     return True
 
@@ -452,6 +461,11 @@ def _strip(request, ctx: dict, menu_id: str, rail_only: bool) -> list[dict]:
     filter it (requires, the edition's lists, the under-construction registry, engines off). ``[{id, tab, href, icon, label, desc}]``."""
     spec = _spec(_console_dir(request), request.app.state.editions)
     menu = next((m for m in spec.get("menus") or [] if m.get("id") == menu_id), None)
+    if menu_id == "admin":                                      # the modules' Admin pages: tabs after the kernel's, for an administrator only
+        menu = dict(menu or {"id": "admin"})
+        menu["columns"] = list(menu.get("columns") or []) + [
+            {"items": [{"id": f"{p.id}-admin-{a['id']}", "href": a["href"], "icon": a["icon"], "label": a["label"], "desc": a["desc"], "tab": a["id"],
+                        "requires": ["admin", f"admin-page:{a['id']}"]} for a in p.admin_pages]} for p in shown_parts(request) if p.admin_pages]
     if menu is None:
         return []
     edition = _edition(request)
@@ -501,10 +515,42 @@ def help_sections(console_dir: Path) -> list[dict]:
     return modules.help_heads([dict(s) for s in _spec(console_dir).get("help-sections") or [] if isinstance(s, dict) and s.get("id")])
 
 
-def spec_of(console_dir: Path, editions=None) -> dict:
+def spec_of(console_dir: Path, editions=None, parts=()) -> dict:
     """The sitemap as read (for the guard and the Build home): the kernel's pages with the modules' menus of ``editions``'s installation
-    answer (an app's :class:`core.edition.Editions`; none: the kernel's pages only)."""
-    return _spec(console_dir, editions)
+    answer (an app's :class:`core.edition.Editions`; none: the kernel's pages only), and with ``parts`` (the hosted modules' console parts that
+    are on) their menu entries (``menus:`` of a plugin.yaml, each a column of the menu it names), their Admin pages (items of the admin menu)
+    and their ``in-context:`` pages; an address the kernel already lists keeps the kernel's."""
+    spec = _spec(console_dir, editions)
+    if not parts:
+        return spec
+    spec = {**spec, "menus": [{**m, "columns": [dict(c) for c in m.get("columns") or []]} for m in spec.get("menus") or []],
+            "in-context": dict(spec.get("in-context") or {})}
+    for p in parts:
+        by_menu: dict[tuple[str, str], list] = {}
+        for m in p.menus:
+            by_menu.setdefault((str(m.get("menu") or p.id), str(m.get("column") or p.title)), []).append(
+                {"id": str(m.get("id") or f"{p.id}-{re.sub(r'[^a-z0-9]+', '-', str(m['label']).lower()).strip('-')}"), "href": _href_of(p, m),
+                 "icon": m.get("icon") or "puzzle", "label": str(m["label"]), "desc": str(m.get("desc") or ""), "domain": p.id,
+                 **({"cmd": str(m["cmd"])} if m.get("cmd") and not m.get("route") and not m.get("href") else {})})
+        for a in p.admin_pages:
+            by_menu.setdefault(("admin", p.title), []).append({"id": f"{p.id}-admin-{a['id']}", "href": a["href"], "icon": a["icon"], "label": a["label"],
+                                                              "desc": a["desc"], "tab": a["id"], "domain": p.id, "requires": ["admin"]})
+        for (mid, column), items in by_menu.items():
+            menu = next((x for x in spec["menus"] if x.get("id") == mid), None)
+            if menu is None:
+                menu = {"id": mid, "label": p.title, "columns": []}
+                spec["menus"].append(menu)
+            menu["columns"].append({"title": column, "domain": p.id, "items": [it for it in items if it.get("href") or it.get("cmd")]})
+        for addr, why in p.in_context.items():
+            spec["in-context"].setdefault(addr, why or f"the {p.title} module")
+    return spec
+
+
+def _href_of(part, item: dict) -> str:
+    """A module menu entry's address as the sitemap lists it: its route, its ``href``, else none (a ``cmd`` entry carries the command)."""
+    if item.get("route") and (r := part.route(str(item["route"]))) is not None:
+        return r.url(part.id, **(item.get("params") or {}))
+    return str(item.get("href") or "")
 
 
 def placeholder(request) -> str:
@@ -517,8 +563,8 @@ def placeholder(request) -> str:
 
 
 def shown_examples(text: str, shown) -> str:
-    """The command line's placeholder with only the examples this person may type (``TRD MX-1, ECON CAN …  then <GO>`` with banking
-    off: ``ECON CAN …  then <GO>``); none left: blank."""
+    """The command line's placeholder with only the examples this person may type (``TRD MX-1, ECON CAN …  then <GO>`` with the trades'
+    module off: ``ECON CAN …  then <GO>``); none left: blank."""
     head, dots, tail = text.partition("…")
     items = [x.strip() for x in head.split(",") if x.strip()]
     kept = [x for x in items if shown(x)]

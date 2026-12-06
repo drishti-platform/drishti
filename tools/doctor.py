@@ -242,9 +242,14 @@ def render(results: list[dict], say=print) -> None:
 
 # ---- the acceptance check: the end-to-end proof a person (or the release workflow) runs after the demo stack is up ------------------
 
-#: the release's figures for the demo lake (docs/DEPLOYMENT_AND_QA_GUIDE.md 9.6, QUICKSTART_DEVELOPERS.md 3.1)
-ACCEPT_VAR, ACCEPT_ES = 167_372_692, 210_131_972
+#: The checks beyond the kernel's own steps (health, console, sign-in) are DECLARED, never written here: each ``*.acceptance.yaml`` the one
+#: resolver finds (module resource kind ``acceptance``, KERNEL_AND_MODULES.md 18.3): the release's own (config/acceptance) and each module's
+#: that the running server loaded (``<module>/tests/<id>.acceptance.yaml``). A framework-only install passes on the kernel's file alone; an
+#: application's figures live in the application.
 ACCEPT_USER = "drishti-dev-admin"
+ACCEPTANCE_KIND = "acceptance"
+#: the kernel's own steps (not declared): the PASS line names the declared checks' figures, then these
+_KERNEL_STEPS = ("server", "console", "console to server", "sign-in")
 
 
 def _opener():
@@ -314,16 +319,18 @@ def _a(level: str, name: str, detail: str, fix: str = "") -> dict:
     return {**item(level, name, detail, fix), "acceptance": True}
 
 
-def acceptance(console: str, password: str | None = None, expect_var: int = ACCEPT_VAR, expect_es: int = ACCEPT_ES, wait: int = 0,
-               opener=None, server: str | None = None, settings: str | None = None, keys: dict | None = None, env=None) -> list[dict]:
+def acceptance(console: str, password: str | None = None, wait: int = 0, opener=None, server: str | None = None, settings: str | None = None,
+               keys: dict | None = None, env=None, checks: list[dict] | None = None, expect: dict | None = None) -> list[dict]:
     """The end-to-end proof that a first run worked: the server answers its health, the console answers and reaches that server, the
     development administrator signs in to the console (ONLY under the demo profile; another profile needs DRISHTI_SEED_PASSWORD, and
-    DRISHTI_SEED_USERNAME when not the development administrator), ``VAR BANK`` is asked through the console (so the two are proved to
-    share their secrets) and both figures equal the release's for the configured demo lake. One result per step; drishti.py renders
-    them as one PASS line, or one ``[FAIL] ... Fix: <command>`` per problem (exit 1). ``password``: what drishti.py found (the
-    environment's, else the development one); used only as the rules above allow. Every call is direct (no proxy)."""
+    DRISHTI_SEED_USERNAME when not the development administrator), then every DECLARED check (:func:`declared_checks`: the release's and
+    each loaded module's ``*.acceptance.yaml``) is asked, through the console (so the two are proved to share their secrets) or of the
+    server, and each expected figure is compared. One result per step; drishti.py renders them as one PASS line, or one ``[FAIL] ... Fix:
+    <command>`` per problem (exit 1). ``password``: what drishti.py found (the environment's, else the development one); used only as the
+    rules above allow. ``checks``: the declared checks as read (a test's own; None = the resolver's). ``expect``: ``{"<check> <label>":
+    value}`` overriding a declared figure (``--expect``). Every call is direct (no proxy)."""
     import time
-    from urllib.parse import quote, urlencode
+    from urllib.parse import urlencode
     procs = _procs()
     env = os.environ if env is None else env
     if settings is None or keys is None:
@@ -398,28 +405,110 @@ def acceptance(console: str, password: str | None = None, expect_var: int = ACCE
     if "/login" in landed and "password" in page.lower():
         return out + [_a("fail", "sign-in", f"{user} was refused", cmd("stop", "all") + "   then   " + start_line)]
     out.append(_a("ok", "sign-in", f"{user} signed in to the console"))
+    if checks is None:
+        try:
+            checks = declared_checks(loaded_modules(op, srv))
+        except Exception as e:                                       # noqa: BLE001 - said in words, with the fix
+            return out + [_a("fail", "acceptance checks", f"the declared checks could not be read: {str(e)[:300]}", cmd("build", "jar"))]
+    restart = "   then restart:   " + cmd("stop", "all") + "   then   " + start_line
+    for c in checks:
+        out += run_check(op, base, srv, c, cmd, restart, expect or {})
+    return out
+
+
+def loaded_modules(op, server: str) -> list[str]:
+    """The modules the running server loaded (``modules`` of its /public/about); [] when it names none."""
+    code, body = _get(op, server.rstrip("/") + "/public/about")
     try:
-        with op.open(base + "/go?q=" + quote("VAR BANK"), timeout=300) as r:       # the command a person types: the VaR screen opens
-            r.read()
-        with op.open(base + "/m/banking/api/var/scope?scope=BANK", timeout=300) as r:       # its figures, as the screen asks for them, through the console
-            doc = json.loads(r.read().decode("utf-8", "replace"))
+        doc = json.loads(body.decode("utf-8", "replace")) if code == 200 else {}
+    except ValueError:
+        doc = {}
+    mods = doc.get("modules") if isinstance(doc, dict) else None
+    return [str(m) for m in mods] if isinstance(mods, list) else []
+
+
+def declared_checks(modules: list[str], resolution=None) -> list[dict]:
+    """The checks of every ``*.acceptance.yaml`` the one resolver finds (kind ``acceptance``): the release's and the site's files, then those
+    of the loaded ``modules`` (a module's file of a module the server did not load is not asked). Each check carries ``source`` (its file)."""
+    import yaml
+    if resolution is None:
+        import resolved
+        resolution = resolved.current()
+    out = []
+    for r in resolution.resources.all(ACCEPTANCE_KIND):
+        if r.module and r.module not in modules:
+            continue
+        doc = yaml.safe_load(pathlib.Path(r.path).read_text(encoding="utf-8")) or {}
+        for c in ((doc.get("acceptance") or {}).get("checks") or []):
+            if isinstance(c, dict) and c.get("name") and c.get("get"):
+                out.append({**c, "source": str(r.path), "module": r.module})
+    return out
+
+
+def _field(doc, path: str):
+    """``a.b.c`` of a JSON answer (a list index as a number); None when absent."""
+    for part in str(path).split("."):
+        if isinstance(doc, dict):
+            doc = doc.get(part)
+        elif isinstance(doc, list) and part.isdigit() and int(part) < len(doc):
+            doc = doc[int(part)]
+        else:
+            return None
+    return doc
+
+
+def _number(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def run_check(op, console: str, server: str, check: dict, cmd, restart: str, expect: dict) -> list[dict]:
+    """One declared check: its ``open`` pages (what a person opens first) and its ``get`` answer, through the console (``via: console``, the
+    default, signed in) or of the server (``via: server``); one result per ``expect`` entry (``field``, and ``equals`` (a number compared
+    whole, else text), else non-empty), or one for the answer itself when it expects nothing. A failure's fix: the check's ``fix`` (a
+    drishti.py command) then a restart, else ``status``."""
+    name = str(check["name"])
+    base = (server if str(check.get("via") or "console") == "server" else console).rstrip("/")
+    timeout = float(check.get("timeout") or 60)
+    fix_line = (cmd(*str(check["fix"]).split()) + restart) if check.get("fix") else cmd("status")
+    try:
+        for page in check.get("open") or []:
+            with op.open(base + str(page), timeout=timeout) as r:
+                r.read()
+        with op.open(base + str(check["get"]), timeout=timeout) as r:
+            raw = r.read()
     except urllib.error.HTTPError as e:
         detail = ""
         try:
             detail = json.loads(e.read(4000) or b"{}").get("detail") or ""
-        except (ValueError, OSError):
+        except (ValueError, OSError, AttributeError):
             pass
-        return out + [_a("fail", "VAR BANK", f"the console answered HTTP {e.code}" + (f": {detail[:200]}" if detail else ""),
-                         cmd("lake", "demo", "--engine", "java") + "   then restart:   " + cmd("stop", "all") + "   then   " + start_line)]
-    except (OSError, ValueError) as e:
-        return out + [_a("fail", "VAR BANK", f"no answer from {base}: {e}", cmd("status"))]
-    for name, key, want in (("VaR 99%", "var", expect_var), ("ES 97.5%", "es", expect_es)):
-        got = doc.get(key) if isinstance(doc, dict) else None
-        good = isinstance(got, (int, float)) and not isinstance(got, bool) and round(got) == want
-        shown = f"{got:,.0f}" if isinstance(got, (int, float)) and not isinstance(got, bool) else ("no figure" if got is None else str(got))
-        out.append(_a("ok" if good else "fail", f"VAR BANK {name}", shown if good else f"{shown}; the release's figure is {want:,} on the demo lake",
-                      "" if good else cmd("lake", "demo", "--engine", "java") + "   (the demo lake as released), then restart:   "
-                      + cmd("stop", "all") + "   then   " + start_line))
+        return [_a("fail", name, f"the {'server' if base == server.rstrip('/') else 'console'} answered HTTP {e.code}"
+                   + (f": {detail[:200]}" if detail else ""), fix_line)]
+    except OSError as e:
+        return [_a("fail", name, f"no answer from {base}: {e}", cmd("status"))]
+    wants = [w for w in check.get("expect") or [] if isinstance(w, dict) and w.get("field")]
+    if not wants:
+        return [_a("ok", name, f"{check['get']} answers")]
+    try:
+        doc = json.loads(raw.decode("utf-8", "replace"))
+    except ValueError:
+        return [_a("fail", name, f"{check['get']} answered no JSON", fix_line)]
+    out = []
+    for w in wants:
+        label = f"{name} {w.get('label') or w['field']}"
+        got = _field(doc, w["field"])
+        want = expect.get(label, w.get("equals"))
+        if want is None:
+            good = got not in (None, "", [], {})
+        elif _number(want):
+            good = _number(got) and round(got) == round(want)
+        else:
+            good = str(got) == str(want)
+        shown = f"{got:,.0f}" if _number(got) else ("no figure" if got is None else str(got))
+        wanted = f"{want:,}" if _number(want) else str(want)
+        out.append(_a("ok" if good else "fail", label, shown if good else
+                      (f"{shown}; the release's figure is {wanted}" if want is not None else f"{shown}: empty") + f" ({pathlib.Path(check.get('source') or '').name or 'declared'})",
+                      "" if good else fix_line))
     return out
 
 
@@ -433,5 +522,6 @@ def render_acceptance(results: list[dict], say=print) -> None:
         return
     got = {r["name"]: r["detail"] for r in results}
     who = next((d.split(" signed in")[0] for n, d in got.items() if n == "sign-in"), ACCEPT_USER)
-    say(f"PASS  Drishti acceptance: VAR BANK VaR 99% {got.get('VAR BANK VaR 99%', '?')} and ES 97.5% {got.get('VAR BANK ES 97.5%', '?')}, "
-        f"the release's figures; {got.get('server', '')}, console {got.get('console', '')}, signed in as {who}")
+    declared = [f"{r['name']} {r['detail']}" for r in results if r["name"] not in _KERNEL_STEPS]
+    say(f"PASS  Drishti acceptance: {' and '.join(declared) or 'the kernel steps'}; "
+        f"{got.get('server', '')}, console {got.get('console', '')}, signed in as {who}")

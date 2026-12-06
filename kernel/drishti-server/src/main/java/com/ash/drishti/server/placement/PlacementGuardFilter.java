@@ -37,7 +37,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * forwarded, once, to a placed node that is up (the owner of a one-runner part), for the same person, and its answer passed back; with
  * no placed node up it is refused with {@code 503 DRS-1032}: unavailable, never run on an unplaced node. A request a peer forwarded that
  * this node is not placed for is refused the same way (one hop). Every answer says where the part ran ({@code X-Drishti-Placement}).
- * Today's in-process modules (banking) are placed on every node and pass untouched.
+ * Today's in-process modules are placed on every node and pass untouched.
  */
 public final class PlacementGuardFilter extends OncePerRequestFilter {
 

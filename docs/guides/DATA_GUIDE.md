@@ -23,8 +23,7 @@ one call from your ETL, the Data loads page, expectations and late data), **the 
 Arrow to the browser where it pays), **external data** (section 4: every public source of every pack, its licence and its refresh
 script), **a pack from a schema** (section 5), taking data out, **Export data** (section 6), and connecting the stores themselves:
 **connectors** (section 8: which plugin for which store, unions, combining history and live), **connector files and Admin → Connectors**
-(section 9: the files, live reload, the page, the API, the CLI, health), **TLS and the outbound proxy** (section 10). **The demo data** (the test data, the demo lakes, every other store, your bank's names) is
-[BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data). **Lakes and loading** (the lake file,
+(section 9: the files, live reload, the page, the API, the CLI, health), **TLS and the outbound proxy** (section 10). **Lakes and loading** (the lake file,
 the data inbox, the `.ready` file, `lake build`, the parallel loader, business dates, modes, undo, sizing, and reading a Databricks or
 Iceberg lakehouse) have their own guide: [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md); sections 2.7, 2.8, 3 and 7 below point there.
 
@@ -106,6 +105,8 @@ Each section keeps its own numbering (section 1's "section 4" is *4. The API ref
     - [10.10 Rotation](#1010-rotation)
     - [10.11 Troubleshooting](#1011-troubleshooting)
     - [Outbound HTTP proxy for connectors, AI providers and MCP servers](#outbound-http-proxy-for-connectors-ai-providers-and-mcp-servers)
+11. [Core pack](#core-pack)
+12. [Market data pack](#market-data-pack)
 
 ## 1. Telling Drishti new data has landed
 
@@ -121,7 +122,7 @@ Related: [API_REFERENCE.md](API_REFERENCE.md) (every endpoint, the error codes),
 ### 1. Why: what the signal is for
 
 Without the signal Drishti finds out about new data by accident: the next person to open a view after a connector's cache expires.
-Everything that should happen **because a batch landed** (a risk limit alert, an email to the desk, the check that the lake has
+Everything that should happen **because a batch landed** (an alert on a new number, an email to the team, the check that the lake has
 yesterday's date) then happens late or not at all, and nobody notices a batch that never came.
 
 With the signal, the same four things happen every time, in order, and each leaves a result you can read:
@@ -133,11 +134,11 @@ With the signal, the same four things happen every time, in order, and each leav
 | alerts on the new numbers | evaluates every alert rule on the kind for that date, as each rule's owner may see it |
 | alerts on numbers, and subscriptions, that follow loads | an alert on a BI measure or a Sutra field whose trigger is `after-load` (and every "no data" alert), a board tile that notifies after loads, and a subscription with the schedule `after-load`, look `load-delay` (5 s) after a load that finished ready, once the BI layers have rebuilt ([DISTRIBUTION_AND_ALERTS.md](bi/DISTRIBUTION_AND_ALERTS.md#22-when-it-fires-and-when-it-looks)) |
 | the right people told | one inbox notice (and the bell) each, and an email through the outbox if the pack asks for it |
-| to know when a batch did **not** come | an expectation per kind (`trade by 19:00 America/New_York`); a scheduler flags it late on Health and tells the same people |
+| to know when a batch did **not** come | an expectation per kind (`economy by 19:00 America/New_York`); a scheduler flags it late on Health and tells the same people |
 
 **What this is not.** Drishti will not copy, parse, transform or schedule your data. `drishti.py data ingest`, `data ingest --watch` and
 `pack make` exist to stage data for a demo, a small team or a proof of concept; they are not a production ETL (see
-[OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying) and [BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data)). In production your ETL loads the store and, as its
+[OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying)). In production your ETL loads the store and, as its
 last step, makes the one call this guide describes.
 
 ### 2. Concepts
@@ -164,7 +165,7 @@ folders, a dated SQL source) this proves the date is there. A connector that hol
 They come from the pack's own `loads:` section and the administrator's override file. (Where the pack reads its data is separate: it is set in connector files, `config/connectors/<name>.yaml`, see [DATA_GUIDE.md section 9](#9-connector-files-and-admin--connectors).)
 
 **Late.** An expectation whose deadline has passed with no `ready` load is **late** (today) or **missing** (an earlier business day in the
-look-back window). It is flagged once: a notice to the people the pack names, and a line on Admin → Health (`data late: my-bank/trade
+look-back window). It is flagged once: a notice to the people the pack names, and a line on Admin → Health (`data late: my-pack/economy
 2026-10-06`). It clears when the load lands.
 
 ```
@@ -179,8 +180,8 @@ look-back window). It is flagged once: a notice to the people the pack names, an
                                 +--> verify    entities of the kind on that date?  verified | not-found
                                 +--> alerts    evaluate the kind's alert rules on that date
                                 +--> smoke     open N sample entities (optional)
-                                +--> notices   inbox + bell (+ email) to the pack's roles/users ---> "trade for 2026-10-06
-                                |                                                                    loaded: 48,213 rows,
+                                +--> notices   inbox + bell (+ email) to the pack's roles/users ---> "economy for 2026-10-06
+                                |                                                                    loaded: 213 rows,
         status=failed  ---------+--> record + notices only                                           12 rejected; 3 alerts fired"
                                 |
   scheduler (every minute) -----+--> deadline passed, nothing ready?  ->  LATE  ->  Health + notice
@@ -189,19 +190,19 @@ look-back window). It is flagged once: a notice to the people the pack names, an
 
 ### 3. Your first load in five minutes
 
-The walk-through, with real output and pictures, is [tutorial 12 · Load data daily](../tutorials/16-load-your-own-data-into-a-new-lake.md): say when you expect data (step 1), announce a load from the command line (step 2), a failed
+The walk-through, with real output and pictures, is tutorial 12 · Load data daily: say when you expect data (step 1), announce a load from the command line (step 2), a failed
 batch (step 3), the same through the API (step 4), the history and what is due (step 5) and an alert for a missing day (step 6). In short: **announce** a batch when your ETL has written it,
 
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```
-$ python3 tools/drishti.py data landed --pack market-risk --kind stress-scenario --date 2026-10-16 --rows 8 --batch eod-20261016-1
-stress-scenario for 2026-10-16 loaded: 8 rows; 0 alerts fired
-  load mvczs759-1  status ready  verified verified  attempt 1
-  record  ok      recorded
-  refresh ok      caches dropped: file, risk-store
-  verify  ok      8 stress-scenario entities on 2026-10-16
-  alerts  ok      0 alerts fired
+$ python3 tools/drishti.py data landed --pack world-economy --kind economy --date 2026-12-04 --rows 213 --batch eod-3
+economy for 2026-12-04 reloaded: 213 rows; 0 alerts to look
+  load mxbc4msm-3-5kqw8n59  status ready  verified verified  attempt 1  (a reload)
+  record  ok      recorded as a reload of an earlier ready load
+  refresh ok      caches dropped: macro-store, macro-groupings
+  verify  ok      213 economy entities on 2026-12-04
+  alerts  ok      0 alerts to look at economy 2026-12-04
   smoke   skipped not asked for (loads.smoke is 0)
   notices ok      1 person told
 ```
@@ -217,8 +218,7 @@ files), **Admin -> Packs -> the pack -> Load data** takes one JSON array or JSON
 (`POST /api/v1/admin/packs/{pack}/data?kind=K&date=YYYY-MM-DD`, token scope `packs:admin`, up to `drishti.loads.upload-max-mb`), writes it
 under its business date (or the day you choose, for a snapshot kind: `ingest: {snapshot: true}`), checks every row against the pack's Sutras
 (types with no Sutra, fields no Sutra shows), and then announces the load exactly as above, so the refresh, verify, alerts, smoke and notices
-run and the pages built from that kind (a `derived` connector's pages per value) are rebuilt. The worked example is
-[A deep trading JSON](BUILD_GUIDE.md#9-a-deep-trading-json-from-one-file-to-a-deployed-pack).
+run and the pages built from that kind (a `derived` connector's pages per value) are rebuilt.
 
 ### 4. The API reference
 
@@ -272,27 +272,27 @@ different `rows` and it is a reload.
 
 | Status | Code | When | Example body |
 |---|---|---|---|
-| 400 | `DRS-5001` | `businessDate`/`asOf` missing, `status` not ready/failed, negative counts, an over-long field, a bad `batchId`, invalid JSON | `{"type":"about:blank","title":"bad request","status":400,"detail":"DRS-5001 businessDate (or asOf) is required, as yyyy-MM-dd","instance":"/api/v1/packs/market-risk/loads","code":"DRS-5001"}` |
-| 400 | `DRS-4003` | the date is not `yyyy-MM-dd` or is in the future | `{"type":"about:blank","title":"bad business date","status":400,"detail":"DRS-4003 cannot read business date '05/10/2026' (use yyyy-MM-dd)","instance":"/api/v1/packs/market-risk/loads","code":"DRS-4003"}` |
+| 400 | `DRS-5001` | `businessDate`/`asOf` missing, `status` not ready/failed, negative counts, an over-long field, a bad `batchId`, invalid JSON | `{"type":"about:blank","title":"bad request","status":400,"detail":"DRS-5001 businessDate (or asOf) is required, as yyyy-MM-dd","instance":"/api/v1/packs/world-economy/loads","code":"DRS-5001"}` |
+| 400 | `DRS-4003` | the date is not `yyyy-MM-dd` or is in the future | `{"type":"about:blank","title":"bad business date","status":400,"detail":"DRS-4003 cannot read business date '05/10/2026' (use yyyy-MM-dd)","instance":"/api/v1/packs/world-economy/loads","code":"DRS-4003"}` |
 | 401 | `DRS-5010` | no or an unknown bearer token | `{"title":"unauthenticated","status":401,"code":"DRS-5010","detail":"DRS-5010 missing bearer token"}` |
 | 403 | `DRS-5002` | not an administrator and no `loads:write` token; a token without the scope; the token's user may not open the kind | `{"title":"forbidden","status":403,"code":"DRS-5002","detail":"this token lacks the scope loads:write"}` |
 | 404 | `DRS-5011` | no loaded pack with that name (also for a pack none of whose kinds the caller may open: the two look the same) | `{"type":"about:blank","title":"load pack not found","status":404,"detail":"DRS-5011 no loaded pack named 'nope'","instance":"/api/v1/packs/nope/loads","code":"DRS-5011"}` |
-| 422 | `DRS-5012` | the pack has no such kind | `{"type":"about:blank","title":"load kind unknown","status":422,"detail":"DRS-5012 pack 'market-risk' has no kind 'nope'; its kinds are [stress-scenario, stress-result, frtb-sensitivity, pnl-explain, trade-valuation, position, portfolio, pnl-vector, scenario-set, var-limit]","instance":"/api/v1/packs/market-risk/loads","code":"DRS-5012"}` |
+| 422 | `DRS-5012` | the pack has no such kind | `{"type":"about:blank","title":"load kind unknown","status":422,"detail":"DRS-5012 pack 'world-economy' has no kind 'nope'; its kinds are [economy, macro-indicator, economic-forecast, labour-market, fiscal-position, country-group, region-economy, jurisdiction, party, office-holder, election, region, social-indicator]","instance":"/api/v1/packs/world-economy/loads","code":"DRS-5012"}` |
 
 A `ready` load that was recorded but could not be verified is **not** an error: it is `201` with `"verified": "not-found"` and a `warn`
 `verify` step, so your job can decide (the CLI exits 1). For example (the shape; a dated connector with no data for the date). On the
 demo lakes this does not happen for a date before the first business day: the check counts the kind's ids from the connectors' listing,
-which is the newest one, so `2026-10-05` (before the lakes begin) also reads `8 stress-scenario entities on 2026-10-05`, a known limit:
+which is the newest one, so `2026-10-05` (before the lakes begin) also reads `213 economy entities on 2026-10-05`, a known limit:
 
 ```json
 {"status":"ready","verified":"not-found","entities":0,"alerts":0,"notices":1,
  "steps":[{"name":"record","status":"ok","detail":"recorded","ms":0},
-          {"name":"refresh","status":"ok","detail":"caches dropped: risk-store","ms":2},
-          {"name":"verify","status":"warn","detail":"no stress-scenario entities found on 2026-10-05; check the connector's root, dates and caches","ms":4},
+          {"name":"refresh","status":"ok","detail":"caches dropped: macro-store","ms":2},
+          {"name":"verify","status":"warn","detail":"no economy entities found on 2026-10-05; check the connector's root, dates and caches","ms":4},
           {"name":"alerts","status":"skipped","detail":"the data is not readable for 2026-10-05, so no rule was evaluated","ms":0},
           {"name":"smoke","status":"skipped","detail":"not asked for (loads.smoke is 0)","ms":0},
           {"name":"notices","status":"ok","detail":"1 person told","ms":0}],
- "summary":"var for 2026-10-05 loaded: 1,200 rows; NOT FOUND in the data"}
+ "summary":"economy for 2026-10-05 loaded: 213 rows; NOT FOUND in the data"}
 ```
 
 #### 4.2 Reading
@@ -358,14 +358,14 @@ Lists the history (default 30), optionally filtered; `--expectations` also print
 ```yaml
 loads:
   notify:
-    roles: [risk-ops, desk-head]     # everyone with one of these roles who may open the kind is told
+    roles: [data-ops, team-lead]    # everyone with one of these roles who may open the kind is told
     users: [ada]                     # and these users
     email: true                      # also queue an email (needs the collaboration email channel)
   smoke: 3                           # open this many sample entities after each ready load; 0 = off
   expect:                            # per kind, when its load is due each business day
-    trade:  { by: "19:00", zone: America/New_York, calendar: USNY }
+    economy: { by: "19:00", zone: America/New_York, calendar: USNY }
     curve:  { by: "07:30", zone: Europe/London,    calendar: GBLO }
-    var:    { by: "23:59" }          # zone and calendar default to the server's business-date zone and calendar
+    macro-indicator: { by: "23:59" }          # zone and calendar default to the server's business-date zone and calendar
 ```
 
 | Key | Type | Default | Meaning |
@@ -385,14 +385,14 @@ override replaces the pack's sections **whole**: a saved `expect` replaces the p
 the override leaves out stays as the pack has it. **Reset** deletes the file.
 
 ```yaml
-# <loads dir>/config/my-bank.yaml
+# <loads dir>/config/my-pack.yaml
 notify:
-  roles: [risk-ops]
+  roles: [data-ops]
   users: []
   email: true
 smoke: 2
 expect:
-  trade: {by: '19:00', zone: America/New_York, calendar: USNY}
+  economy: {by: '19:00', zone: America/New_York, calendar: USNY}
   curve: {by: '07:30', zone: Europe/London, calendar: GBLO}
 ```
 
@@ -427,13 +427,13 @@ table's latest), and an invalidation never deletes a build's files. A dataset th
 waiting with every signalled date, each date once, and skips a date whose layers hold the data held now. So a burst of thousands of
 signals for the same data (QA3B-07) reads each date at most once more and the server settles when the burst ends.
 
-The notice text is the `summary`: `trade for 2026-10-06 loaded: 48,213 rows, 12 rejected; 3 alerts fired` (a reload says `reloaded`; a
+The notice text is the `summary`: `economy for 2026-10-06 loaded: 213 rows, 2 rejected; 3 alerts fired` (a reload says `reloaded`; a
 not-found says `; NOT FOUND in the data`). A notice holds only counts and names, never a data value, and a reader sees it only while their
 roles open the kind. Opening it goes to the Data loads page for administrators.
 
 #### On `failed`
 
-`record` (always), `late` (skipped: a failed load does not clear a late flag) and `notices` (`var load for 2026-10-05 FAILED: copy stopped: disk
+`record` (always), `late` (skipped: a failed load does not clear a late flag) and `notices` (`economy load for 2026-10-05 FAILED: copy stopped: disk
 full`). Nothing is refreshed, verified or evaluated: the data is not there. The date shows **failed** in the expectations until a `ready` arrives.
 
 Every announcement is also written to the audit log (`data-load-ready` or `data-load-failed`, with the kind, date, batch, the verified state,
@@ -453,7 +453,7 @@ kind's zone) and at the previous `lookback-days` business days:
 | `missing` | an earlier business day in the window, nothing `ready` ever landed |
 | `failed` | the newest announcement for the date says `failed` |
 
-`late` and `missing` are flagged **once**: a `load-late` notice to the people the pack names (`trade for 2026-10-06 is LATE: expected by 19:00
+`late` and `missing` are flagged **once**: a `load-late` notice to the people the pack names (`economy for 2026-10-06 is LATE: expected by 19:00
 America/New_York`) and a line on Admin → Health that makes the overall status `DEGRADED`. The flag is persisted, so a restart does not tell
 again, and it clears when a `ready` load lands (or the date leaves the window). Holidays and weekends of the kind's calendar have no expectation.
 The check uses an injected clock in tests; in production it is the server's clock in the kind's own zone.
@@ -513,18 +513,18 @@ A scope is a door, not a right: the call is checked against the roles the token'
 
 ```
 # 1. a role that opens only the kinds the job loads
-curl -X PUT $S/api/v1/admin/role-definitions/risk-etl -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
-     -d '{"description":"risk ETL: announces loads","kinds":["stress-scenario","stress-result"]}'
+curl -X PUT $S/api/v1/admin/role-definitions/etl-loads -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
+     -d '{"description":"ETL: announces loads","kinds":["economy","macro-indicator"]}'
 # 2. a user that holds it (a service account; no human uses its password)
 curl -X POST $S/api/v1/admin/users -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
-     -d '{"username":"risk-etl","roles":["risk-etl"],"password":"a-long-random-password"}'
+     -d '{"username":"etl-loads","roles":["etl-loads"],"password":"a-long-random-password"}'
 # 3. sign in as that user (or use My account -> API tokens) and create the token with only the load scope
-curl -X POST $S/api/v1/me/tokens -H "Authorization: Bearer $RISK_ETL_SESSION" -H 'Content-Type: application/json' \
-     -d '{"name":"nightly-risk-etl","days":90,"scopes":["loads:write"]}'
+curl -X POST $S/api/v1/me/tokens -H "Authorization: Bearer $ETL_SESSION" -H 'Content-Type: application/json' \
+     -d '{"name":"nightly-etl","days":90,"scopes":["loads:write"]}'
 # -> {"secret":"drk_...", ...}   shown once: put it in your scheduler's secret store, as DRISHTI_TOKEN
 ```
 
-The same token announces [`stress-scenario`](../contracts/packs/market-risk.md#example-market-risk-stress-scenario) ([contract](../contracts/packs/market-risk.md#scn-stress-scenario-stress-scenario)) and [`stress-result`](../contracts/packs/market-risk.md#example-market-risk-stress-result) ([contract](../contracts/packs/market-risk.md#str-stress-result-stress-result)) and nothing else: a call for another kind is `403`, for a pack it cannot reach `404 DRS-5011`,
+The same token announces `economy` (contract) and `macro-indicator` (contract) and nothing else: a call for another kind is `403`, for a pack it cannot reach `404 DRS-5011`,
 and it cannot change expectations, users, tokens or packs.
 
 ### 11. Recipes
@@ -534,9 +534,9 @@ All of them end the same way: **after the data is committed**, one call. Put it 
 #### 11.1 curl
 
 ```bash
-curl -fsS -X POST "$DRISHTI/api/v1/packs/my-bank/loads" \
+curl -fsS -X POST "$DRISHTI/api/v1/packs/my-pack/loads" \
   -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' \
-  -d "{\"kind\":\"trade\",\"businessDate\":\"$BIZ_DATE\",\"rows\":$ROWS,\"rejected\":$REJECTED,\"source\":\"eod-copy\",\"batchId\":\"$RUN_ID\"}"
+  -d "{\"kind\":\"economy\",\"businessDate\":\"$BIZ_DATE\",\"rows\":$ROWS,\"rejected\":$REJECTED,\"source\":\"eod-copy\",\"batchId\":\"$RUN_ID\"}"
 ```
 
 `-f` makes a refusal a non-zero exit; a retry with the same `RUN_ID` is a no-op.
@@ -568,30 +568,30 @@ from airflow.utils.trigger_rule import TriggerRule
 import pendulum
 
 @dag(schedule="0 18 * * 1-5", start_date=pendulum.datetime(2026, 1, 1, tz="America/New_York"), catchup=False)
-def eod_trades():
+def eod_economy():
     @task
-    def load_trades(ds=None):
+    def load_economy(ds=None):
         ...                                     # your copy / COPY INTO / spark job; return the counts
         return {"rows": 48213, "rejected": 12}
 
     @task
     def announce_landed(counts, ds=None, run_id=None):
         from drishti_loads import announce        # the helper of 11.2
-        announce("my-bank", "trade", ds, counts["rows"], counts["rejected"], batch=run_id, source="airflow:eod_trades")
+        announce("my-pack", "economy", ds, counts["rows"], counts["rejected"], batch=run_id, source="airflow:eod_economy")
 
     @task(trigger_rule=TriggerRule.ONE_FAILED)
     def announce_failed(ds=None, run_id=None):
         from drishti_loads import announce
-        announce("my-bank", "trade", ds, batch=run_id, status="failed", note="eod_trades failed; see Airflow", source="airflow:eod_trades")
+        announce("my-pack", "economy", ds, batch=run_id, status="failed", note="eod_economy failed; see Airflow", source="airflow:eod_economy")
 
-    c = load_trades()
+    c = load_economy()
     announce_landed(c)
     c >> announce_failed()
 
-eod_trades()
+eod_economy()
 ```
 
-Or, with the CLI on the worker: `BashOperator(bash_command="python /opt/drishti/tools/drishti.py data landed --pack my-bank --kind trade --date {{ ds }} --batch {{ run_id }}")`
+Or, with the CLI on the worker: `BashOperator(bash_command="python /opt/drishti/tools/drishti.py data landed --pack my-pack --kind economy --date {{ ds }} --batch {{ run_id }}")`
 (`DRISHTI_SERVER` and `DRISHTI_TOKEN` come from the worker's environment or an Airflow connection; the task fails when the data is not verified).
 
 #### 11.4 cron or a shell script after a copy
@@ -600,9 +600,9 @@ Or, with the CLI on the worker: `BashOperator(bash_command="python /opt/drishti/
 #!/bin/bash
 set -euo pipefail
 DATE=$(date +%F)
-rsync -a --delete "/exports/trades/$DATE/" "/mnt/lake/trade/date=$DATE/"        # your copy
-ROWS=$(cat "/exports/trades/$DATE/_rows")
-if python /opt/drishti/tools/drishti.py data landed --pack my-bank --kind trade --date "$DATE" --rows "$ROWS" \
+rsync -a --delete "/exports/economy/$DATE/" "/mnt/lake/economy/date=$DATE/"        # your copy
+ROWS=$(cat "/exports/economy/$DATE/_rows")
+if python /opt/drishti/tools/drishti.py data landed --pack my-pack --kind economy --date "$DATE" --rows "$ROWS" \
       --batch "eod-$DATE" --source "cron:$(hostname)"; then
   :                                                                              # landed, verified, people told
 else
@@ -612,7 +612,7 @@ fi
 ```
 
 ```
-15 18 * * 1-5  DRISHTI_SERVER=https://drishti.example.com DRISHTI_TOKEN=$(cat /etc/drishti/etl.token) /opt/etl/eod_trades.sh
+15 18 * * 1-5  DRISHTI_SERVER=https://drishti.example.com DRISHTI_TOKEN=$(cat /etc/drishti/etl.token) /opt/etl/eod_economy.sh
 ```
 
 #### 11.5 DishtaYantra
@@ -635,9 +635,9 @@ print(sum(int(d.get("published", 0)) for d in (dags.values() if isinstance(dags,
 EOF
 )
 if [ $status -eq 0 ]; then
-  python /opt/drishti/tools/drishti.py data landed --pack my-bank --kind trade --date "$BIZ_DATE" --rows "$ROWS" --batch "$JOB_ID" --source dishtayantra
+  python /opt/drishti/tools/drishti.py data landed --pack my-pack --kind economy --date "$BIZ_DATE" --rows "$ROWS" --batch "$JOB_ID" --source dishtayantra
 else
-  python /opt/drishti/tools/drishti.py data landed --pack my-bank --kind trade --date "$BIZ_DATE" --status failed --batch "$JOB_ID" --note "headless job exited $status"
+  python /opt/drishti/tools/drishti.py data landed --pack my-pack --kind economy --date "$BIZ_DATE" --status failed --batch "$JOB_ID" --note "headless job exited $status"
 fi
 ```
 
@@ -672,13 +672,13 @@ Because the call is idempotent per batch id, DishtaYantra's replays and retries 
 | You see | Cause | What to do |
 |---|---|---|
 | `403 ... this token lacks the scope loads:write` | the token was made with the default `read` scope | make a token with `scopes: ["loads:write"]` (My account → API tokens, tick *loads:write*) |
-| `403 ... may not open trade data` | the token's user has no role that opens the kind | give the service user a role that opens it (section 10) |
+| `403 ... may not open economy data` | the token's user has no role that opens the kind | give the service user a role that opens it (section 10) |
 | `403 ... only an administrator, or a personal API token with the loads:write scope` | a session of a non-administrator | use a token, or an administrator |
 | `404 DRS-5011 no loaded pack named ...` | wrong pack name, the pack is not loaded or switched off, or the caller can open none of its kinds | `GET /api/v1/packs` for the names; Admin → Packs |
 | `422 DRS-5012 pack ... has no kind ...` | a typo, or the kind belongs to another pack | the message lists the pack's kinds |
 | `400 DRS-4003 ... is in the future` | the business date is after today in the server's zone | send the date the data is *for* |
 | `"verified": "not-found"` / CLI exit 1 | the connector cannot read that date: wrong root, the date folder or partition is not written yet, a stale cache on another server | check Admin → Connectors → the connector → Test connection (or `drishti.py connector test NAME`); on a multi-server setup announce on every server (section 13) |
-| `refresh ... no connector serves trade` | the kind is served by no connector of this server | the connector that serves the kind is not configured on this server: Admin → Packs → Data source marks it *not configured* (the kind answers `DRS-1011`); create its file in Admin → Connectors |
+| `refresh ... no connector serves economy` | the kind is served by no connector of this server | the connector that serves the kind is not configured on this server: Admin → Packs → Data source marks it *not configured* (the kind answers `DRS-1011`); create its file in Admin → Connectors |
 | `alerts ... skipped` | the data is not readable for the date (see `verify`) | fix verify first |
 | `notices ... no one to tell` | nobody with the named roles may open the kind, or the roles/users are misspelt | Expectations settings; the roles must exist and open the kind |
 | a load is `late` although it landed | the load was announced for another business date, another kind, or `failed` was announced last | History: the dates and the newest status per kind and date |
@@ -703,7 +703,7 @@ so the history says why). To keep a large backfill quiet, set `notify.users` to 
 reset it afterwards.
 
 **What about holidays and weekends?** An expectation is only made for a business day of the kind's calendar (`calendar`, e.g. `USNY` or
-`GBLO`), so a bank holiday is never "late". A load you announce for a weekend or holiday date is accepted as given.
+`GBLO`), so a public holiday is never "late". A load you announce for a weekend or holiday date is accepted as given.
 
 **Several kinds land together.** Announce each kind: the history, expectations and notices are per kind.
 
@@ -720,7 +720,7 @@ there, Drishti simply has not been told. Until it is, expectations will (rightly
 
 ## 2. Data formats: JSON Lines is the standard
 
-The loaders you run every day (the bank's files, the public feeds, the news) are one family under `tools/loaders/`, each with a README for the daily routine on Windows and Linux: [tools/loaders/README.md](../../tools/loaders/README.md).
+The loaders you run every day (your own files, the public feeds, the news) are one family under `tools/loaders/`, each with a README for the daily routine on Windows and Linux: [tools/loaders/README.md](../../tools/loaders/README.md).
 
 **JSON Lines (JSONL) is Drishti's data format**: one JSON object per line, UTF-8, in a `.jsonl` file (`.jsonl.gz` where
 the repository gzips large files). Every generator writes it, every loader reads it, and every export and download offers it. This
@@ -731,17 +731,17 @@ page says what that means for data coming in, data going out, and the files Dris
 - **One JSON object per line.** No array around the lines, no commas between them, no blank lines needed (a blank line is skipped).
   A document may be as deep as it likes, as long as it stays on its line.
 - **UTF-8**, with or without gzip (`.jsonl.gz`).
-- **Generating and loading are separate steps.** A generator writes JSONL; a loader puts it into a store. `tools/packgen/trades/make_trades.py`
-  is the model: it writes `trade_<system>.<date>.jsonl.gz` (the load rules' name), then `lake build` loads them, each under its name's date. Running a loader never rewrites a pack's samples,
+- **Generating and loading are separate steps.** A generator writes JSONL; a loader puts it into a store. `tools/packgen/world/make.py`
+  is the model: it writes the world-economy pack's `samples/<kind>.jsonl`, then `lake build` loads files named `<table>.<date>.jsonl.gz` (the load rules' name), each under its name's date. Running a loader never rewrites a pack's samples,
   its Sutra tests or the sample feed.
 
 ### 2.2 The row forms
 
 | Form | One line is | Written by | Read by |
 |---|---|---|---|
-| **Document** | one entity, as its source holds it: `{"TRADE_ID": "1000015", "LEGS": [...], ...}` | `make_trades.py`, `bulk_trades.py`, `comswap_synth.py`, `note_synth.py`, every pack's `samples/<kind>.jsonl` | `lake build`, `lake demo-all`, `ingest_jsonl.py`, the file connector, the demo connector |
-| **Loader row** | `{"domain", "kind", "id", "date", "doc", "columns"}`: a document (`doc`, as JSON text) of a kind on a business date, with the fields its pack promotes; kept as it is, but stored under the business date of its file by the load rules ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)), never its own `date` (a row whose `date` differs is counted) | `make_data.py --jsonl`, `bulk_trades.py --jsonl`: tars of `<kind>/<YYYY-MM-DD>/rows.jsonl` folders | the Java loaders (PostgreSQL, Cassandra, Iceberg, DuckDB, Redis, MongoDB, Aerospike, the file connector's `JsonlLoader`) |
-| **Lake row** | `{"domain", "kind", "table", "id", "date", "doc"}`: the same, naming the Delta table (`trade_endur`); kept as it is, but stored under the business date of its file by the load rules ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)), never its own `date` (a row whose `date` differs is counted) | `make_data.py --lake`, `samplegen/lake.py`, the pack generators' `--lake`: tars of `<table>/<YYYY-MM-DD>/rows.jsonl` | `tools/samplegen/load_rows.py` |
+| **Document** | one entity, as its source holds it: `{"ECONOMY_ID": "ECON-ABW", "NAME": "Aruba", "GROWTH_PATH": [...], ...}` | the pack generators (`tools/packgen/world/make.py`), every pack's `samples/<kind>.jsonl` | `lake build`, `lake demo-all`, `ingest_jsonl.py`, the file connector, the demo connector |
+| **Loader row** | `{"domain", "kind", "id", "date", "doc", "columns"}`: a document (`doc`, as JSON text) of a kind on a business date, with the fields its pack promotes; kept as it is, but stored under the business date of its file by the load rules ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)), never its own `date` (a row whose `date` differs is counted) | tars of `<kind>/<YYYY-MM-DD>/rows.jsonl` folders | the Java loaders (PostgreSQL, Cassandra, Iceberg, DuckDB, Redis, MongoDB, Aerospike, the file connector's `JsonlLoader`) |
+| **Lake row** | `{"domain", "kind", "table", "id", "date", "doc"}`: the same, naming the Delta table (`economy`); kept as it is, but stored under the business date of its file by the load rules ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)), never its own `date` (a row whose `date` differs is counted) | `samplegen/lake.py`: tars of `<table>/<YYYY-MM-DD>/rows.jsonl` | `tools/samplegen/load_rows.py` |
 | **Sutra test case** | `{"case": "<name>", "document": {...}}` | every generator of Sutra tests (`tests/<sutra>/cases.jsonl`, beside `expect.yaml`) | `sutra test`; the older one-`.json`-a-case folders still read, with a warning |
 | **Catalogue entry** | `{"kind", "id", "title", "subtitle"}` | every pack generator (`samples/catalog.jsonl`; the `catalog.json` array of earlier releases is still read) | the demo connector, the pack tools |
 | **Staged lake row** | `{"id", "doc", "columns"}` | `lake build`'s staging (`<lake>/_drishti-lake/staging`), the official results' publishers | Drishti's Java lake writer (`LakeWriter`; the earlier `[id, doc, columns]` array a line still read) |
@@ -754,11 +754,8 @@ Where the generators put their output:
 
 | Generator | Output |
 |---|---|
-| `tools/packgen/banking/make_data.py` | `modules/<module>/packs/<pack>/samples/<kind>.jsonl`; `--lake ROOT`: `<ROOT>/../build/lake-rows/banking-history.tar` and `banking-restated.tar`, then loaded (`--no-load` stops there); `--jsonl FILE`: loader rows |
-| `tools/samplegen/bulk_trades.py` | `<data>/build/bulk/<system>/trade_<system>.<date>.jsonl.gz`, then `lake build` (`--no-lake` stops there) |
-| `tools/packgen/trades/make_trades.py` | `<data>/build/trades/<system>/trade_<system>.<date>.jsonl.gz`, then `lake build` with `--lake` |
+| `tools/packgen/world/make.py` | `modules/external-data/packs/world-economy/samples/<kind>.jsonl` |
 | `tools/realdata/normalise.py` | `tools/realdata/dataset/*.jsonl` (a country, group, series or Factbook profile a line) and the `meta.json` manifest |
-| the sample feed | `<data>/feeds/fixing.jsonl` (one fixing series a line: `FIX SOFR-HISTORY`) |
 
 ### 2.3 Reading: JSONL first, JSON still, CSV deprecated
 
@@ -774,9 +771,9 @@ entity (`<kind>/<id>.json`); `lake build`, `lake demo-all`, `data ingest` and th
 JSON Lines ([CLI_REFERENCE.md](CLI_REFERENCE.md#convert-csv-a-json-array-or-a-folder-of-json-files-into-json-lines)):
 
 ```bash
-python3 tools/drishti.py convert trades.csv                    # trades.jsonl, a line per row
-python3 tools/drishti.py convert data/feeds/fixing/SOFR-HISTORY.csv --rows-document --out data/feeds/fixing.jsonl
-python3 tools/drishti.py convert data/feeds/settlement          # settlement.jsonl, the file name as "id"
+python3 tools/drishti.py convert economies.csv                 # economies.jsonl, a line per row
+python3 tools/drishti.py convert indicators.csv --rows-document --out indicators.jsonl
+python3 tools/drishti.py convert data/feeds/regions             # regions.jsonl, the file name as "id"
 ```
 
 ### 2.4 Going out: JSON Lines beside every export
@@ -787,19 +784,13 @@ as the CSV's header**, values typed (numbers stay numbers, an empty cell is `nul
 
 | Where | JSON Lines |
 |---|---|
-| Server API | `GET /api/v1/search/jsonl`; `POST /api/v1/bi/sql` `format: jsonl`; `GET /bi/runs/{id}/result?format=jsonl`, `POST /bi/runs/{id}/export {format: jsonl}`; `POST /api/v1/export/jsonl` (reports, visuals, views); statements `format: jsonl`; subscriptions `format: jsonl` (attached); scheduled reports `format: jsonl` (a webhook gets `application/jsonl`, a folder a `.jsonl` file); `exposure/scope/profile?format=jsonl`, `exposure/captures/{id}/jsonl`, `var/captures/{id}/jsonl`. The media type is `application/jsonl`; a cluster forwards `/search/jsonl` as it does `/search/csv` |
-| Console | the **E** export of a table's chart, Pivot, BI runs, a BI report's Export bar, the statement editor, a view's Export menu, a panel's **{}** icon, the history page's **E** menu, search and form results, the exposure explorer (profile and captures), the VaR explorer (the path and captures), the Subscribe form's *Send as* and the scheduled report's *Format*; routes `/export/search.jsonl`, `/export/grid.jsonl`, `/export/compare/...jsonl`, `/export/<kind>/<id>/<panel>.jsonl`, `/export/history/...jsonl`, `/dist/bi/<id>.jsonl`, `/dist/view/<kind>/<id>.jsonl` |
-| Command line | `drishti.py history ... --jsonl`, `drishti.py exposure profile ... --jsonl`, `bi runs result --format jsonl`, `bi runs export --format jsonl`, `bi sql --format jsonl`, `bi statement file --format jsonl` |
+| Server API | `GET /api/v1/search/jsonl`; `POST /api/v1/bi/sql` `format: jsonl`; `GET /bi/runs/{id}/result?format=jsonl`, `POST /bi/runs/{id}/export {format: jsonl}`; `POST /api/v1/export/jsonl` (reports, visuals, views); statements `format: jsonl`; subscriptions `format: jsonl` (attached); scheduled reports `format: jsonl` (a webhook gets `application/jsonl`, a folder a `.jsonl` file). The media type is `application/jsonl`; a cluster forwards `/search/jsonl` as it does `/search/csv` |
+| Console | the **E** export of a table's chart, Pivot, BI runs, a BI report's Export bar, the statement editor, a view's Export menu, a panel's **{}** icon, the history page's **E** menu, search and form results, the Subscribe form's *Send as* and the scheduled report's *Format*; routes `/export/search.jsonl`, `/export/grid.jsonl`, `/export/compare/...jsonl`, `/export/<kind>/<id>/<panel>.jsonl`, `/export/history/...jsonl`, `/dist/bi/<id>.jsonl`, `/dist/view/<kind>/<id>.jsonl` |
+| Command line | `drishti.py history ... --jsonl`, `bi runs result --format jsonl`, `bi runs export --format jsonl`, `bi sql --format jsonl`, `bi statement file --format jsonl` |
 
 The compliance export's files are `.jsonl` (they were JSON Lines named `.ndjson`).
 
-**Official results.** VaR and exposure keep publishing their official end-of-day results to Delta (`risk-results/var-official`,
-`exposure-official`, `exposure-official-cpty`), and each published date is also written as JSON Lines beside them:
-`<root>/risk-results/jsonl/<table>/<date>/<table>-v<table version>.jsonl`, one row a line, one file per commit (a restatement is a new
-file). The setting is `drishti.var.official.jsonl` and `drishti.ccr.exposure.official.jsonl`, on by default
-([CONFIGURATION.md](../admin/CONFIGURATION.md)). In the content store the row lists are JSON Lines too: `var/official/<date>-membership-v<n>.jsonl`
-and `exposure/official/<date>-trades-v<n>.jsonl` (a header line, then a row a line). Records written as `.json` keep their `.json`
-and are read as they are: the store is append-only, nothing is rewritten. A single record or capture stays one JSON document.
+Records written as `.json` keep their `.json` and are read as they are: the store is append-only, nothing is rewritten. A single record or capture stays one JSON document.
 
 ### 2.5 What stays as it is, and the guard
 
@@ -826,24 +817,21 @@ it reaches the browser too, for the answers it was measured to win on, and nowhe
 | Java to the Python compute workers | Arrow IPC files, memory-mapped | built ([NOTEBOOK_AND_PYTHON.md](bi/NOTEBOOK_AND_PYTHON.md)) |
 | BI answers to the console's Python, Explore and Perspective-era clients | `?format=arrow` on `POST /bi/reports/{id}/query` and `POST /bi/mq`: the raw rows | 2.1 |
 | **Any JSON answer of the two endpoints below, to any client that asks** | `Accept: application/vnd.apache.arrow.stream`: the JSON answer itself, its table as the record batch, the rest in the schema's metadata | built |
-| **The VaR explorer's contribution tables by position and by trade, in the browser** | read with Arrow JS (vendored) into typed columns | built |
-| **Any program: Python, Java, JDBC tools, any Arrow Flight client** | Arrow Flight on its own port: kinds, models, pivot views, VaR vectors, the in-memory lake, streams ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)) | built |
+| **Any program: Python, Java, JDBC tools, any Arrow Flight client** | Arrow Flight on its own port: kinds, models, pivot views, the in-memory lake, streams ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)) | built |
 
-**Where it deliberately is not.** The **VaR hot files** stay Drishti's own layout (float32 position rows in hierarchy order, memory-mapped,
-float64 node totals): summing vectors runs near the machine's memory bandwidth, which Arrow's framing would not improve. **The lake** stays
-Parquet (Delta or Iceberg), Arrow's partner on disk. **Shard partials** between servers stay raw vectors of doubles. **Entity pages and
-small answers** stay JSON. And the measurements below kept three browser payloads on JSON: **the BI grid**, **the VaR P&L path** and **the
-search page**.
+**Where it deliberately is not.** **The lake** stays Parquet (Delta or Iceberg), Arrow's partner on disk. **Shard partials** between servers stay
+raw vectors of doubles. **Entity pages and small answers** stay JSON. And the measurements below kept two browser payloads on JSON: **the BI grid**
+and **the search page**.
 
 **How it works.** The server's `ArrowAnswers` writes the stream from a JSON answer with the official Apache Arrow Java library
 (`ArrowIpcWriter`, the same library as the compute workers' exchange and Arrow Flight):
 
 - the answer's table is the record batch: `rows` named by `columns` (`{"shape": "rows"}`), or a list of objects (`{"shape": "records"}`,
   with `absent` naming the keys some objects leave out, so the rebuilt object leaves them out too);
-- everything else in the answer (`columns`, `meta`, `totals`, `var`, `sumComponent`, notes...) is JSON in the schema's metadata,
+- everything else in the answer (`columns`, `meta`, `totals`, notes...) is JSON in the schema's metadata,
   `drishti.answer`; `drishti.table` says where the table goes back;
 - cells are text, 64-bit integers, doubles or booleans, with nulls; text that repeats (at most half as many distinct values as cells,
-  16 cells or more: desks, books, currencies, dates) is a **dictionary** column, each value once and 4-byte indices;
+  16 cells or more: regions, currencies, dates) is a **dictionary** column, each value once and 4-byte indices;
 - an answer holding anything else (an object or a list in a cell, a column mixing text and numbers, a NaN, a key both null and left out)
   is sent as JSON, with `200`: the caller reads the `Content-Type`.
 
@@ -857,7 +845,7 @@ a 64-bit integer becomes a Number when every value of its column is within 2^53 
 exact text; a date `YYYY-MM-DD`; a timestamp ISO text, with `Z` when the column has a time zone and without when it has none. `?tables=json`
 in a page's address makes it ask JSON, to compare or to rule Arrow out of a problem. Arrow JS is **Apache Arrow JS 21.1.0**, vendored
 (`/static/vendor/apache-arrow/21.1.0/`, 178,919 bytes, 47,797 gzip; [VENDOR.md](../../drishti-console/web/static/vendor/VENDOR.md)),
-loaded only by the VaR explorer; nothing comes from a CDN.
+loaded only by a page that asks for Arrow; nothing comes from a CDN.
 
 **Measured** (2026-10-30; one machine, Chromium through Playwright, a scratch server and console on free ports; bytes as the console sends
 them (it does not compress) and gzip -6 as a proxy in front of it would; parse is the median of 7 in the page: `JSON.parse` against reading
@@ -865,22 +853,11 @@ the stream and rebuilding the answer; click-to-painted the median of 5 after a w
 
 | Payload | Rows | JSON bytes (gzip) | Arrow bytes (gzip) | Parse JSON / Arrow | Click-to-painted JSON / Arrow | Kept |
 |---|---:|---:|---:|---:|---:|---|
-| VaR contributions of a desk **by trade** | 1,281 | 631,873 (96,318) | **244,304 (81,628)**, −61% (−15%) | 0.6 / 1.9 ms | 199 / **168 ms** | **Arrow** |
-| VaR contributions of a desk **by position** | 1,173 | 692,324 (87,571) | **243,392 (69,496)**, −65% (−21%) | 0.9 / 3.1 ms | 182 / 227 ms (the run's noise: ±30 ms) | **Arrow** |
-| VaR contributions by child (a desk's books) | 3 | 1,081 (463) | 2,304 (933) | 0 / 0.2 ms | 59 ms | JSON |
-| VaR P&L path, the bank | 509 points | 21,607 (5,791) | 22,032 (7,312) | 0.1 / 0.4 ms | 132 ms | JSON |
-| VaR P&L path, a desk | 509 points | 21,846 (5,733) | 22,360 (7,241) | 0 / 0.2 ms | 46 ms | JSON |
-| VaR paths of a node's children (fetched ahead) | 2 scopes | 43,350 (11,427) | 44,608 (14,435) | 0 / 0.6 ms | (ahead of the click) | JSON |
-| BI grid, a table visual, 5,000 trades × 9 columns | 5,000 | 536,160 (122,953) | 344,280 (112,656), −36% (−8%) | 1.0 / 2.1 ms | 874 / 1,324 ms | JSON |
-| BI grid, 50,000 trades × 9 columns (json-max-rows raised for the test) | 50,000 | 5,355,611 (1,216,777) | 3,394,184 (1,048,434), −37% (−14%) | 9.5 / 12.7 ms | 5,981 / 5,559 ms | JSON |
-| Search, `TRD limit 1000` (the most one search returns): the page as HTML, and its rows as JSON and as Arrow | 1,000 | HTML page 680,347 (66,836); rows as JSON 124,174 (21,152) | 73,752 (18,312) | | page 542 ms | HTML |
+| BI grid, a table visual, 5,000 rows × 9 columns | 5,000 | 536,160 (122,953) | 344,280 (112,656), −36% (−8%) | 1.0 / 2.1 ms | 874 / 1,324 ms | JSON |
+| BI grid, 50,000 rows × 9 columns (json-max-rows raised for the test) | 50,000 | 5,355,611 (1,216,777) | 3,394,184 (1,048,434), −37% (−14%) | 9.5 / 12.7 ms | 5,981 / 5,559 ms | JSON |
+| Search, `ECON limit 1000` (the most one search returns): the page as HTML, and its rows as JSON and as Arrow | 1,000 | HTML page 680,347 (66,836); rows as JSON 124,174 (21,152) | 73,752 (18,312) | | page 542 ms | HTML |
 
-What the numbers say. **The contribution tables by position and by trade** are mostly numbers (component, incremental and marginal VaR,
-quantities, PVs) with repeated text (books, currencies, products): Arrow carries them in 35 to 39% of the bytes, the fetch through the
-console took 59 to 61 ms against 81 to 91 ms, and the page paints in the same time (the parse costs 1 to 2 ms more, the table's DOM
-dominates). Over a bank's network, where 400 KB more is tens of milliseconds, that is the win, so they are Arrow. **The P&L path** is 509
-numbers and their 509 dates with the answer around them (histogram, worst 25, a page of ranked rows) in JSON: Arrow is no smaller and its
-gzip is larger; it stays JSON. **The BI grid** is wide text (trade ids, desks, books, products, currencies, dates) and V8's `JSON.parse`
+What the numbers say. **The BI grid** is wide text (ids, names, regions, currencies, dates) and V8's `JSON.parse`
 is very fast: with dictionaries Arrow is 36% smaller raw but only 8 to 14% gzip, parses slower, and the page (a run's answer converted on
 the console, Arrow JS loaded) painted no sooner, slower at 5,000 rows; the paint of tens of thousands of rows is the DOM's, whatever the
 format. It stays JSON (the report page was wired to Arrow on trial for the measurement, and the wiring removed); BI's `Accept` answer stays
@@ -889,17 +866,15 @@ browser as data, so there is nothing for Arrow to carry. The measurement says wh
 while its rows would be 124 KB as JSON and 74 KB as Arrow (gzip 21 and 18 KB). The saving is in drawing the table in the browser, not in
 the format; that belongs with the client-side renderer, where Arrow can carry the rows.
 
-Re-measure, one file at a time, from `drishti-console` (each starts its own scratch stack; the results are printed and added to the
+Re-measure from `drishti-console` (it starts its own scratch stack; the results are printed and added to the
 file named):
 
 ```bash
-DRISHTI_ARROW_BENCH=1 DRISHTI_ARROW_BENCH_OUT=/tmp/arrow-bench.json pytest -s tests/test_arrow_bench_var_browser.py   # VaR and search
 DRISHTI_ARROW_BENCH=1 DRISHTI_ARROW_BENCH_ROWS=50000 pytest -s tests/test_arrow_bench_bi_browser.py                 # the BI grids
 ```
 
 Equality is tested in `drishti-server` `ArrowAnswersTest`, `tests/test_arrow_answer.py` (the console, negotiation and
-fallback) and `tests/test_arrow_browser.py` (the explorer drawn the same from Arrow and from JSON, without Arrow JS, on a phone, no other
-host asked).
+fallback).
 
 ### 2.7 Archives: zip and tarballs
 
@@ -932,8 +907,7 @@ Taking data **out** of Drishti, a dataset and a day at a time: `EXPORT <GO>` (Vi
 
 ### 6.1 What a dataset is
 
-A dataset is a **stored kind** of a loaded pack that a connector serves ([`trade-valuation`](../contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation)), `trade`, [`netting-set`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set))); computed kinds (VaR, EE
-and PFE, the what-ifs) hold no rows and are not listed. For each the view shows:
+A dataset is a **stored kind** of a loaded pack that a connector serves (`economy` (contract), `macro-indicator`, `labour-market` (contract)); computed kinds hold no rows and are not listed. For each the view shows:
 
 | Fact | Where it comes from |
 |---|---|
@@ -950,28 +924,28 @@ no joins, no grouping, no expressions. A line is written the same way on the scr
 
 | Line | Operator | Meaning |
 |---|---|---|
-| `DESK = DESK-COMM` | equals | the value is exactly this |
+| `REGION_NAME = Europe` | equals | the value is exactly this |
 | `STATUS != DEAD` | not equals | anything else (a row without the value does not match) |
-| `PRODUCT_TYPE in ComSwap,ComFut` | one of | any of the values, separated by commas (OR within one attribute) |
-| `NAME contains bank` | contains | the text holds it, ignoring case |
-| `PORTFOLIO starts BOOK-COMM` | starts with | the text begins with it, ignoring case |
-| `MTM > 1000000` | greater than | numbers compare as numbers, everything else (dates included) as text |
-| `PNL_1D < 0` | less than | as above |
-| `DV01 between 1 and 5` | between | both ends included (`1,5` works too) |
-| `NETTING_SET is empty` | is empty | no value, or an empty text |
-| `COUNTERPARTY is not empty` | is not empty | any value |
+| `INCOME_NAME in High income,Low income` | one of | any of the values, separated by commas (OR within one attribute) |
+| `NAME contains land` | contains | the text holds it, ignoring case |
+| `ISO3 starts A` | starts with | the text begins with it, ignoring case |
+| `GDP_USD_BN > 1000` | greater than | numbers compare as numbers, everything else (dates included) as text |
+| `INFLATION < 0` | less than | as above |
+| `GROWTH between 1 and 5` | between | both ends included (`1,5` works too) |
+| `CURRENCY is empty` | is empty | no value, or an empty text |
+| `CAPITAL is not empty` | is not empty | any value |
 
 The words work too (`equals`, `not equals`, `one of`, `starts with`, `greater than`, `less than`); a value may be quoted
-(`DESK = "DESK COMM"`). A line that cannot be read is refused before any row is read (`400 DRS-5001`, saying how to write it), as is a
+(`REGION_NAME = "North America"`). A line that cannot be read is refused before any row is read (`400 DRS-5001`, saying how to write it), as is a
 column the dataset does not have. At most 50 lines.
 
-The selection is read back two ways, both for reference only: in plain words (*From trade-valuation on 2026-09-30: 9 columns, rows where DESK
-is DESK-COMM, PRODUCT_TYPE is one of ComSwap or ComFut, and MTM is greater than 1000000.*) and as a SQL-like line:
+The selection is read back two ways, both for reference only: in plain words (*From economy on 2026-11-27: 9 columns, rows where REGION_NAME
+is Europe, INCOME_NAME is one of High income or Low income, and GDP_USD_BN is greater than 1000.*) and as a SQL-like line:
 
 ```sql
-SELECT TRADE_ID, PRODUCT_TYPE, PORTFOLIO, DESK, COUNTERPARTY, NOTIONAL, MTM, PNL_1D, VALUATION_DATE
-FROM trade-valuation  -- 2026-09-30
-WHERE DESK = 'DESK-COMM' AND PRODUCT_TYPE IN ('ComSwap', 'ComFut') AND MTM > 1000000
+SELECT ECONOMY_ID, NAME, ISO3, REGION_NAME, INCOME_NAME, GDP_USD_BN, GDP_PER_CAPITA, GROWTH, INFLATION
+FROM economy  -- 2026-11-27
+WHERE REGION_NAME = 'Europe' AND INCOME_NAME IN ('High income', 'Low income') AND GDP_USD_BN > 1000
 ```
 
 ### 6.3 How the rows are read: pushdown and streaming
@@ -988,7 +962,7 @@ The rows are **streamed** from the connector to the file, never held whole in me
   listed and read 500 entities at a time (at most `drishti.data-view.list-limit`).
 
 Either way every row is checked against every line, so the answer is the same. The count before the download reads the day without the
-pushdown, to give both numbers (*412 of 12,076 on the date*); it stops at `drishti.data-view.count-budget` (60 s) and then says *at least*.
+pushdown, to give both numbers (*12 of 213 on the date*); it stops at `drishti.data-view.count-budget` (60 s) and then says *at least*.
 The size is estimated by compressing the selected rows as the download will (the first 4 MB, the ratio applied to the rest).
 
 ### 6.4 Entitlements, masks, internal-only data and the audit
@@ -1020,11 +994,9 @@ All under `/api/v1`, for any signed-in person (a personal token too); the editio
 comma-separated (or repeated); `where` is repeated, one line each. Example:
 
 ```bash
-curl -H "Authorization: Bearer $DRISHTI_TOKEN" -o trade-valuation_2026-09-30.jsonl.gz \
-  "http://localhost:8080/api/v1/data/trade-valuation/rows?date=2026-09-30&columns=TRADE_ID,DESK,MTM&where=DESK%20%3D%20DESK-COMM&where=MTM%20%3E%201000000"
-zcat trade-valuation_2026-09-30.jsonl.gz | head -2
-{"TRADE_ID":"1000417","DESK":"DESK-COMM","MTM":1250340}
-{"TRADE_ID":"1000431","DESK":"DESK-COMM","MTM":2004112}
+curl -H "Authorization: Bearer $DRISHTI_TOKEN" -o economy_2026-11-27.jsonl.gz \
+  "http://localhost:8080/api/v1/data/economy/rows?date=2026-11-27&columns=ECONOMY_ID,NAME,GDP_USD_BN&where=REGION_NAME%20%3D%20Europe&where=GDP_USD_BN%20%3E%201000"
+zcat economy_2026-11-27.jsonl.gz | head -2
 ```
 
 ### 6.6 The command line
@@ -1033,10 +1005,10 @@ zcat trade-valuation_2026-09-30.jsonl.gz | head -2
 
 ```bash
 python3 tools/drishti.py data get                                     # the datasets you may download
-python3 tools/drishti.py data get trade-valuation --date 2026-09-30 \
-    --columns TRADE_ID,PRODUCT_TYPE,DESK,MTM --where "DESK = DESK-COMM" --where "MTM > 1000000" --count
-python3 tools/drishti.py data get trade-valuation --date 2026-09-30 \
-    --columns TRADE_ID,PRODUCT_TYPE,DESK,MTM --where "DESK = DESK-COMM" --where "MTM > 1000000" -o tval.jsonl.gz
+python3 tools/drishti.py data get economy --date 2026-11-27 \
+    --columns ECONOMY_ID,NAME,INCOME_NAME,GDP_USD_BN --where "REGION_NAME = Europe" --where "GDP_USD_BN > 1000" --count
+python3 tools/drishti.py data get economy --date 2026-11-27 \
+    --columns ECONOMY_ID,NAME,INCOME_NAME,GDP_USD_BN --where "REGION_NAME = Europe" --where "GDP_USD_BN > 1000" -o economy.jsonl.gz
 ```
 
 ### 6.7 Settings
@@ -1071,18 +1043,18 @@ Doing it once with a worked example: [tutorial 15](../tutorials/15-connect-your-
 ### 8.1 One file per connector
 
 A connector is a **site** resource: one YAML file in `config/connectors/`, and **the file name is the connector's name**
-(`config/connectors/trading-lake.yaml` is the connector `trading-lake`). A pack does not carry connection settings; it **names** the
-connectors it reads through (`connectors: [trading-lake]` and `routes:` in its `pack.yaml`) and may **suggest** a template for each, which
-the server writes to the file once, at the first start, and never overwrites.
+(`config/connectors/macro-store.yaml` is the connector `macro-store`). A pack does not carry connection settings; it **names** the
+connectors it reads through (`connectors:` and `routes:` in its `pack.yaml`) and may **suggest** a template for each, which
+the server reads in memory as the connector's base layer: it never writes a connector file (connectors are read only), and your own `config/connectors/<name>.yaml` or an Admin override sits over the template.
 
 ```yaml
-# config/connectors/trading-lake.yaml
+# config/connectors/macro-store.yaml
 plugin: delta                     # required: which source plugin (delta, jdbc, file, kafka, redis, …)
 enabled: true                     # optional, default true
-description: Trading lake         # optional
+description: World economy lake   # optional
 settings:                         # the plugin's settings; nesting is flattened to dotted keys
-  root: ${DRISHTI_DELTA_ROOT:${lake.data.dir:${drishti.data.dir}}/delta/demo}
-  domain: trading
+  lake: demo
+  lake-tables: macro.economy,macro.macro-indicator
 ```
 
 - Edit the file in your editor, in **Admin → Connectors** (a form generated from the plugin's settings, a YAML tab, **Test connection**,
@@ -1106,15 +1078,15 @@ Which definition wins (the file, then the pack's or module's template) is
 | Your data is… | Plugin | Use it for, in one line | Its README |
 |---|---|---|---|
 | JSON lines (or JSON) files in a folder | `file` | a demo, a nightly export, reference data kept by hand, a first connector; no live updates, new files found every `rescan-seconds` | [file](../../docs/connectors/types/file/README.md) |
-| in a Delta Lake (local disk, EFS, `s3://`) | `delta` | business dates at a million trades a day for years; a table per kind partitioned by business date | [delta](../../plugins/drishti-plugin-delta/README.md) |
+| in a Delta Lake (local disk, EFS, `s3://`) | `delta` | business dates at a million rows a day for years; a table per kind partitioned by business date | [delta](../../plugins/drishti-plugin-delta/README.md) |
 | in Iceberg tables behind a catalog (REST, Glue, AWS S3 Tables) | `iceberg` | the same at scale on Iceberg | [iceberg](../../plugins/drishti-plugin-iceberg/README.md) |
 | in Iceberg tables other engines write (Spark, Flink, Trino, Glue), read-only | `iceberg-external` | reading an existing lakehouse in its own layout | [iceberg-external](../../plugins/drishti-plugin-iceberg-external/README.md) |
 | in an existing database schema, with your own SQL | `jdbc` query mode | one SQL statement per kind; `:asOf` makes it dated | [jdbc](../../plugins/drishti-plugin-jdbc/README.md#query-mode-the-queries) |
 | in PostgreSQL loaded for Drishti | `jdbc` table mode | every kind of a domain in one table, partitioned by month | [jdbc](../../plugins/drishti-plugin-jdbc/README.md) |
-| in DuckDB | `duckdb` | a book in one embedded file, one machine | [duckdb](../../plugins/drishti-plugin-duckdb/README.md) |
+| in DuckDB | `duckdb` | a dataset in one embedded file, one machine | [duckdb](../../plugins/drishti-plugin-duckdb/README.md) |
 | in MongoDB | `mongodb` | a document per entity per day, read as columns | [mongodb](../../plugins/drishti-plugin-mongodb/README.md) |
-| in Redis | `redis` | a million trades a day in memory, TTL retention | [redis](../../plugins/drishti-plugin-redis/README.md) |
-| in Aerospike | `aerospike` | a million trades a day for years | [aerospike](../../plugins/drishti-plugin-aerospike/README.md) |
+| in Redis | `redis` | a million rows a day in memory, TTL retention | [redis](../../plugins/drishti-plugin-redis/README.md) |
+| in Aerospike | `aerospike` | a million rows a day for years | [aerospike](../../plugins/drishti-plugin-aerospike/README.md) |
 | in Apache Cassandra, ScyllaDB, DataStax Astra or Amazon Keyspaces | `cassandra` | a partition per business day; a day appears whole or not at all | [cassandra](../../plugins/drishti-plugin-cassandra/README.md) |
 | JSON objects in a bucket (S3, MinIO, Ceph) | `s3` | documents another system writes, one per entity; no reverse lookups | [s3](../../plugins/drishti-plugin-s3/README.md) |
 | behind an in-house HTTP/JSON API | `rest` | one GET per entity, the owner's current answer; no search, undated | [rest](../../docs/connectors/types/rest/README.md) |
@@ -1131,46 +1103,43 @@ into the engine rather than installed as plugins ([8.5](#85-connectors-built-int
 
 ### 8.3 Several connectors for one kind: a union
 
-When one kind comes from several systems at once (trades from Endur, Calypso and Murex, each with its own extract), give each system
-its own connector serving the kind and mark them `union: true`. Ids must be unique across them (the trading pack's are: Endur deal
-numbers, `CLY-…`, `MX-…`), and each document says where it came from (the trading pack's `SOURCE_SYSTEM`).
+When one kind comes from several sources at once (each with its own extract), give each source
+its own connector serving the kind and mark them `union: true`. Ids must be unique across them, and each document can say where it came from (a field you `set:`, section 6.2 of [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#62-shared-tables-where-set-and-map)).
 
 ```yaml
-# config/connectors/trade-calypso.yaml (trade-endur.yaml and trade-murex.yaml differ only in the table and the name)
+# config/connectors/economy-north.yaml (economy-south.yaml differs only in the table and the name)
 plugin: delta
 settings:
-  root: ${DRISHTI_DELTA_ROOT:./data/delta/demo}
-  domain: trading
-  union: true                   # one slice of the kind: the union of the three serves it
-  table: { trade: trade_calypso }
-  source-name: trade-calypso
+  lake: main
+  union: true                   # one slice of the kind: the union of the connectors serves it
+  lake-tables: macro.economy_north
+  source-name: economy-north
 ```
 
 | What | Without `union` | With `union: true` |
 |---|---|---|
-| open `TRD CLY-3000086` | the first connector that holds the date answers; one that holds it and does not list the id ends the read (*not found*) | every union connector is asked in turn; *not found* only when none lists it |
-| search and type-ahead | the first connector holding the date lists the kind | every union connector lists it; their hits are taken in turn, so a short type-ahead shows each system |
-| a structured search, a pick list, a pivot over columns | the columns of one connector | the columns of all of them, put together (a number in one system and text in another is kept as it is) |
+| open `ECON ECON-ABW` | the first connector that holds the date answers; one that holds it and does not list the id ends the read (*not found*) | every union connector is asked in turn; *not found* only when none lists it |
+| search and type-ahead | the first connector holding the date lists the kind | every union connector lists it; their hits are taken in turn, so a short type-ahead shows each source |
+| a structured search, a pick list, a pivot over columns | the columns of one connector | the columns of all of them, put together (a number in one source and text in another is kept as it is) |
 | a BI table over the kind (no `connector:` named) | one connector's rows | every union connector's rows in one table; naming a connector reads that one only |
 
-A connector behind the union (a stream of today's changes, the demo samples) is still not asked once the union holds the date. The
-trading pack ships its three trade connectors this way ([the delta README](../../plugins/drishti-plugin-delta/README.md#declaring-the-layout-in-a-pack));
-`drishti.py lake build --connector trade-endur` writes the table that connector reads ([CLI_REFERENCE.md](CLI_REFERENCE.md)).
+A connector behind the union (a stream of today's changes, the demo samples) is still not asked once the union holds the date.
+`drishti.py lake build --connector <name>` writes the table that connector reads ([CLI_REFERENCE.md](CLI_REFERENCE.md)).
 
 ### 8.4 Combining connectors
 
 #### History from a lake, live from Kafka, for the same kind
 
-This is what the trading pack names: `trade-endur` (Delta Lake, dated) and `trading-stream` (Kafka, live), both
-serving `trade`, with `routes: { trade: trade-endur }`. With the stream on and the demo off, the candidates for
-`trade` are the route (`trade-endur`), then every other connector serving `trade` (`trading-stream`, and `file`,
+A pack can read a kind through a dated connector and a live one: for example `macro-store` (Delta Lake, dated) and a Kafka connector of your own
+`economy-stream` (live), both serving `economy`, with `routes: { economy: macro-store }`. With the stream on and the demo off, the candidates for
+`economy` are the route (`macro-store`), then every other connector serving `economy` (`economy-stream`, and `file`,
 which serves every kind). Then:
 
 | The user asks for | Order tried | Who answers |
 |---|---|---|
-| Live | `trading-stream` (live first) → `trade-endur` → `file` | Kafka; the view ticks from Kafka. A trade Kafka does not hold (matured, compacted away) falls through to the lake's newest date |
-| a picked date | `trade-endur` (dated first) → `file` → `trading-stream` | the lake, for that date; a static snapshot |
-| a date the lake does not hold | as above | `file` if it has a dated folder; else Kafka's current document, with the banner *No data held for <date>* (the current data of trading-stream) |
+| Live | `economy-stream` (live first) → `macro-store` → `file` | Kafka; the view ticks from Kafka. An entity Kafka does not hold (compacted away) falls through to the lake's newest date |
+| a picked date | `macro-store` (dated first) → `file` → `economy-stream` | the lake, for that date; a static snapshot |
+| a date the lake does not hold | as above | `file` if it has a dated folder; else Kafka's current document, with the banner *No data held for <date>* (the current data of economy-stream) |
 
 **`state` or `ticks`.** In `state` mode (the default) Kafka keeps an index of the topic and answers Live reads
 itself, as above. With `mode: ticks` it keeps nothing (no index, no cache, no disk) and answers no reads: the lake
@@ -1178,29 +1147,28 @@ or database answers every read, and Kafka only pushes each new message to the vi
 store already has the day's data and the topic is just the change feed, or the topic is too large to index:
 
 ```yaml
-# config/connectors/trading-stream.yaml
+# config/connectors/economy-stream.yaml
 plugin: kafka
-settings: { mode: ticks, broker: default, topics: drishti.trading.trades,
-            kind: trade, id-field: tradeId }
+settings: { mode: ticks, broker: default, topics: drishti.economy,
+            kind: economy, id-field: economyId }
 ```
 
 The view is live because a connector *pushes* the kind (the plugin answers `pushes(ref)` with true in ticks mode),
-not because the document that answered is live: `TRD MX-20000001` reads from `trade-endur` (its provenance names the
-lake), shows the green Live button, and each message for MX-20000001 on the topic repaints it within a frame. A picked
+not because the document that answered is live: `ECON ECON-ABW` reads from `macro-store` (its provenance names the
+lake), shows the green Live button, and each message for ECON-ABW on the topic repaints it within a frame. A picked
 business date stays a static snapshot either way.
 
 #### Several domains
 
-Run one connector per data domain. A server with the banking packs runs, for example (real output of
+Run one connector per data domain. A server with several packs runs, for example (the shape of
 `GET /api/v1/sources`, shortened):
 
 ```json
 {"sources":[
   {"name":"demo","kinds":[],"live":true,"search":true,"reverseLookup":true,"health":"UP"},
   {"name":"file","kinds":[],"live":false,"search":true,"reverseLookup":false,"health":"UP"},
-  {"name":"trade-endur","kinds":["trade"],"live":false,"search":true,"reverseLookup":true,"health":"UP"},
-  {"name":"credit-store","kinds":["credit-limit","netting-set","sa-ccr","cva"],"live":false,"search":true,"reverseLookup":true,"health":"UP"},
-  {"name":"reference-store","kinds":["book","agreement","counterparty", "…"],"live":false,"search":true,"reverseLookup":true,"health":"UP"},
+  {"name":"macro-store","kinds":["economy","macro-indicator","…"],"live":false,"search":true,"reverseLookup":true,"health":"UP"},
+  {"name":"reference-store","kinds":["counterparty","legal-entity","…"],"live":false,"search":true,"reverseLookup":true,"health":"UP"},
   {"name":"nyfed-sofr-feed","kinds":["rate-fixing"],"live":false,"search":true,"reverseLookup":false,"health":"UP"}],
  "failures":{}}
 ```
@@ -1212,26 +1180,25 @@ names stable: routes, health history, cache purges and provenance all use them.
 
 The connector files are the site's, so change a pack's connector by editing its file (in **Admin → Connectors**, or in your editor). A file **replaces** the
 pack's template for that name **wholesale**: the settings are not merged, so what the file does not say is not inherited. To change only the root of
-`trade-endur`, start from the generated file (`drishti.py connector get trade-endur`) and edit that line:
+`macro-store`, start from the generated file (`drishti.py connector get macro-store`) and edit that line:
 
 ```yaml
-# config/connectors/trade-endur.yaml (the site's override of the template: only this key)
+# config/connectors/macro-store.yaml (the site's override of the template: only this key)
 plugin: delta
 settings:
-  root: /srv/lake                  # the line the site changed
-  domain: trading
-  layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,...
+  lake: main                       # the line the site changed
+  lake-tables: macro.economy,macro.macro-indicator
 ```
 
 ```yaml
-# config/connectors/trading-stream.yaml: the stream on, whatever DRISHTI_STREAM_TRADING says
+# config/connectors/economy-stream.yaml: the stream on, whatever DRISHTI_STREAM_ECONOMY says
 plugin: kafka
 enabled: true
 settings:
-  bootstrap-servers: kafka1.bank.example:9092
-  topics: trading.trades.v2
-  kind: trade
-  id-field: tradeId
+  bootstrap-servers: kafka1.example.com:9092
+  topics: economy.v2
+  kind: economy
+  id-field: economyId
 ```
 
 A stream connector whose broker is not there (or whose `topics`, `destinations` or `queues` is missing) is calm, never an error: it shows
@@ -1243,7 +1210,7 @@ Points to remember:
 - **A file is the whole definition.** It names no kinds: which connectors serve a kind is `config/bindings.yaml` (Admin → Data bindings), and the connector serves what its plugin and lake hold. **Reset to pack default**
   (Admin → Connectors, or `drishti.py connector reset <name>`) puts the pack's template back and keeps your text in the history.
 - **Switch one off** with `drishti.py connector disable fred-feed`: the command records a ledger entry for the whole cluster; or set `enabled: false` in the site file ([SWITCHES.md](../architecture/SWITCHES.md)).
-- **Keys the plugin does not read are ignored** (with a warning on the form and from the validator). Switching `trade-endur` to `jdbc` and leaving `root` in the file is
+- **Keys the plugin does not read are ignored** (with a warning on the form and from the validator). Switching `macro-store` to `jdbc` and leaving `lake` in the file is
   harmless. (Aerospike *does* read `domain`, as its set, and `layout`, as its promoted bins.)
 - **A file with no `plugin:`** fails to start. A file name that no pack names and that is not a typo of one defines a new site connector; a pack that names a
   connector nobody defined loads, and its kinds answer `DRS-1011 connector <name> is not configured` ([DATA_GUIDE.md section 9](#a-pack-names-a-connector-nobody-defined)).
@@ -1260,7 +1227,7 @@ Points to remember:
 | switch every pack's lake off | `DRISHTI_LAKE_ENABLED=false` |
 | switch the samples off | `DRISHTI_DEMO_ENABLED=false` |
 | switch a plugin running as itself off | `drishti.sources.plugins.<plugin>.enabled: false` (`DRISHTI_REST_ENABLED`, `DRISHTI_JDBC_ENABLED`, `DRISHTI_S3_ENABLED`, `DRISHTI_ACTIVEMQ_ENABLED`, `DRISHTI_RABBITMQ_ENABLED`) |
-| one value for one start | a `${VARIABLE:default}` placeholder in the file's setting (`enabled: "${DRISHTI_STREAM_TRADING:false}"`), the variable set for that start |
+| one value for one start | a `${VARIABLE:default}` placeholder in the file's setting (`enabled: "${DRISHTI_STREAM_ECONOMY:false}"`), the variable set for that start |
 
 A connector that is off is listed under its pack's `connectorsOff` in health. Note that **Admin → Packs** (switching a
 pack off for everyone) hides the pack's kinds from users; it does not stop its connectors. Use `enabled: false` for
@@ -1274,9 +1241,9 @@ secret as a file:
 
 ```yaml
 settings:
-  password: ${DESK_DB_PASSWORD}                    # an environment reference, no default
-  # password: file:/run/secrets/desk-db-password   # or a file reference: the first line is the secret
-  user: ${DESK_DB_USER:drishti}                    # not a credential: a default is fine
+  password: ${REF_DB_PASSWORD}                    # an environment reference, no default
+  # password: file:/run/secrets/ref-db-password   # or a file reference: the first line is the secret
+  user: ${REF_DB_USER:drishti}                    # not a credential: a default is fine
   header.Authorization: "Bearer ${CRM_TOKEN}"
   client.sasl.jaas.config: ${KAFKA_JAAS}
   tls.keystore-password: ${CLIENT_KEYSTORE_PASSWORD}   # tls.* settings: see DATA_GUIDE.md section 10; …-password-file also works
@@ -1288,68 +1255,67 @@ show settings. Prefer the AWS credential chain (instance roles) to `access-key` 
 
 #### A pack with several connectors, worked through
 
-A pack for an equities desk, `config/packs/equity-desk/pack.yaml` (illustrative; the structure is exactly that of the
-shipped `trading` pack), keeps history in Delta Lake and takes live orders from Kafka. Its `connectors:` mapping is the pack's **templates** (`equity-store`, `equity-orders`): they are in force as shipped, and a file of the same name in `config/connectors/` changes only the keys it names (a pack that only wants to name its connectors writes
-`connectors: [equity-store, equity-orders]` and lets the site create the files):
+A pack for an economy watch, config/packs/economy-watch/pack.yaml (illustrative; the structure is exactly that of a shipped pack such as `world-economy`), keeps history in Delta Lake and takes live orders from Kafka. Its `connectors:` mapping is the pack's **templates** (`watch-store`, `watch-stream`): they are in force as shipped, and a file of the same name in `config/connectors/` changes only the keys it names (a pack that only wants to name its connectors writes
+`connectors: [watch-store, watch-stream]` and lets the site create the files):
 
 ```yaml
-pack: equity-desk
+pack: economy-watch
 version: 1.0.0
-title: Equity desk
+title: Economy watch
 extends:
-- core                 # counterparties, books, traders… and core's reference-store connector
-- market-data                  # equities, curves… and market-store plus the five feeds
+- core                 # reference data and core's reference-store connector
+- market-data                  # curves, indices… and market-store plus the five feeds
 kinds:                         # a kind belongs to exactly one pack
-- order
-- position
+- release
+- forecast
 mnemonics:                     # <MNEMONIC> <ID> <GO>
-  ORD: { kind: order, label: Order }
-  POS: { kind: position, label: Position }
+  REL: { kind: release, label: Release }
+  FCT: { kind: forecast, label: Forecast }
 graph:
   id-patterns:
-  - { pattern: "^O-", kind: order }
-  - { pattern: "^POS-", kind: position }
+  - { pattern: "^R-", kind: release }
+  - { pattern: "^F-", kind: forecast }
 connectors:
-  equity-store:                # history: one Delta domain folder for both kinds
+  watch-store:                # history: one Delta domain folder for both kinds
     plugin: delta
     enabled: ${DRISHTI_LAKE_ENABLED:true}
-    kinds: [order, position]
+    kinds: [release, forecast]
     settings:
       root: ${DRISHTI_DELTA_ROOT:${lake.data.dir:${drishti.data.dir}}/delta/demo}
-      domain: equity           # <root>/equity/order/, <root>/equity/position/
-      mode.position: snapshot
-      mode.order: effective    # an order row is written only when the order changes
-  equity-orders:               # live: the order book as it moves
+      domain: watch            # <root>/watch/release/, <root>/watch/forecast/
+      mode.forecast: snapshot
+      mode.release: effective  # a release row is written only when the release changes
+  watch-stream:               # live: releases as they come
     plugin: kafka
-    enabled: ${DRISHTI_STREAM_EQUITY:false}
-    kinds: [order]
+    enabled: ${DRISHTI_STREAM_WATCH:false}
+    kinds: [release]
     settings:
       broker: default
-      topics: equity.orders
-      kind: order
-      id-field: orderId
+      topics: watch.releases
+      kind: release
+      id-field: releaseId
 routes:
-  order: equity-store
-  position: equity-store
+  release: watch-store
+  forecast: watch-store
 ```
 
-**Routing, for `ORD O-55120 <GO>`.** The candidates are, in order: the route (`equity-store`), the
-`default-route` (`demo`, which serves any kind), then every other source serving `order` (`equity-orders`, and any
+**Routing, for `REL R-55120`.** The candidates are, in order: the route (`watch-store`), the
+`default-route` (`demo`, which serves any kind), then every other source serving `release` (`watch-stream`, and any
 undeclared-kinds plugin such as `file`). Then:
 
 - **Live**, stream on: live sources first, a real stream before the default route's samples, so
-  `equity-orders` → `demo` → `equity-store` → `file`. The view ticks from Kafka. An order that Kafka does not hold
-  (filled last week, compacted away) falls through to the lake's newest row.
-- **Live**, stream off: `demo` → `equity-store` → `file`. With no `samples/` for `order`, the demo source holds
+  `watch-stream` → `demo` → `watch-store` → `file`. The view ticks from Kafka. A release that Kafka does not hold
+  (published last week, compacted away) falls through to the lake's newest row.
+- **Live**, stream off: `demo` → `watch-store` → `file`. With no `samples/` for `release`, the demo source holds
   nothing and the lake answers.
-- **A picked date**: dated sources first, so `equity-store` → `file` (dated folders) → `demo` → `equity-orders`;
+- **A picked date**: dated sources first, so `watch-store` → `file` (dated folders) → `demo` → `watch-stream`;
   the lake answers for that date, and the view is a static snapshot.
 - A source that holds nothing passes on; one that fails stops the read (`DRS-1003`), so a lake that is down shows as
   an error rather than silently serving other data.
 
-**Inheritance.** Enabling `equity-desk` (`DRISHTI_PACKS=equity-desk`) loads `core` and `market-data` too
+**Inheritance.** Enabling `economy-watch` (`DRISHTI_PACKS=economy-watch`) loads `core` and `market-data` too
 (`extends:` and `requires:` both pull parents in), and every connector the three name runs: `reference-store`,
-`market-store`, the five feeds (off unless switched on), `equity-store` and `equity-orders`. Where two packs declare
+`market-store`, the five feeds (off unless switched on), `watch-store` and `watch-stream`. Where two packs declare
 the same connector name (or route, mnemonic, field, badge or role):
 
 - identically: nothing happens, it runs once;
@@ -1361,33 +1327,33 @@ the same connector name (or route, mnemonic, field, badge or role):
 So a child pack that redefines `market-store` replaces its whole definition (plugin, kinds and every setting); it
 does not merge with the parent's.
 
-**Site overrides.** The site's connector files replace the pack's templates wholesale, so a site edits the file it was given. `config/connectors/equity-store.yaml`,
+**Site overrides.** The site's connector files replace the pack's templates wholesale, so a site edits the file it was given. `config/connectors/watch-store.yaml`,
 moved to PostgreSQL (same kinds, modes and route; a different store):
 
 ```yaml
 plugin: jdbc
-kinds: [order, position]
+kinds: [release, forecast]
 settings:
-  url: jdbc:postgresql://pg.bank.example:5432/drishti
+  url: jdbc:postgresql://pg.example.com:5432/drishti
   user: ${PG_USER}
   password: ${PG_PASSWORD}
-  table: equity.entities
-  mode.position: snapshot
-  mode.order: effective
+  table: watch.entities
+  mode.forecast: snapshot
+  mode.release: effective
 ```
 
-`config/connectors/equity-orders.yaml`, the stream on whatever `DRISHTI_STREAM_EQUITY` says, and the parent pack's feed off for this site (`config/connectors/fred-feed.yaml` with
+`config/connectors/watch-stream.yaml`, the stream on whatever `DRISHTI_STREAM_WATCH` says, and the parent pack's feed off for this site (`config/connectors/fred-feed.yaml` with
 `enabled: false`, or `drishti.py connector disable fred-feed`):
 
 ```yaml
 plugin: kafka
 enabled: true
-kinds: [order]
+kinds: [release]
 settings:
-  bootstrap-servers: kafka1.bank.example:9092
-  topics: equity.orders
-  kind: order
-  id-field: orderId
+  bootstrap-servers: kafka1.example.com:9092
+  topics: watch.releases
+  kind: release
+  id-field: releaseId
 ```
 
 Remember that keys the new plugin does not read are
@@ -1400,7 +1366,7 @@ Three connector types need no plugin to install; each has its README beside the 
 
 | Type | What it does | Its README |
 |---|---|---|
-| `derived` | kinds no source holds, computed by grouping another kind and adding up (a counterparty's trades from every system, `CTRD`), once per business date and data version, shared by every reader; read through the normal routing, so a union counts as one kind | [derived](../connectors/types/derived/README.md) |
+| `derived` | kinds no source holds, computed by grouping another kind and adding up (the economies of a region, grouped from the `economy` kind), once per business date and data version, shared by every reader; read through the normal routing, so a union counts as one kind | [derived](../connectors/types/derived/README.md) |
 | `net` | when Drishti\*net is on, every peer that holds data is a source `net:<node id>`, asked only after the local sources and only for a read made for a person, one signed hop, masked for the caller on both nodes; no connector file | [net](../connectors/types/net/README.md) |
 | `reactive` | a connector whose answer is a computation: the kinds it computes with their typed parameters, the inputs it reads as the person asking, the engine (Java or Python), the triggers, coalescing, cache and limits; a Sutra panel reads it with `source: { kind, id, params }` | [reactive](../connectors/types/reactive/README.md) |
 
@@ -1418,15 +1384,13 @@ command output below was captured on a fresh clone with the demo lakes (`drishti
 ### 9.1 The model in one minute
 
 ```
-  pack.yaml (trading)                    config/connectors/trade-endur.yaml          the system behind it
-  ───────────────────                    ──────────────────────────────────          ────────────────────
-  kinds: [trade, …]                      plugin: delta
-  connectors:                       ──►  kinds: [trade]                         ──►  data/delta/demo/trading/trade_endur
-    trade-endur:   {template}            settings: { root: …, domain: trading,       (a Delta table, partitioned by
-    trade-calypso: {template}                        table.trade: trade_endur,         business date and PRODUCT_TYPE)
-    trade-murex:   {template}                        union: true, … }
-  routes: {trade: trade-endur, …}        config/connectors/trade-calypso.yaml   ──►  data/delta/demo/trading/trade_calypso
-                                         config/connectors/trade-murex.yaml     ──►  data/delta/demo/trading/trade_murex
+  pack.yaml (world-economy)              config/connectors/macro-store.yaml          the store behind it
+  ─────────────────────────              ──────────────────────────────────          ────────────────────
+  kinds: [economy, macro-indicator, …]   plugin: delta
+  connectors:                       ──►  kinds: [economy, macro-indicator, …]   ──►  data/delta/demo/macro/economy
+    macro-store:   {template}            settings: { lake: demo,                      (a Delta table per kind,
+    civic-store:   {template}                        lake-tables: macro.economy, …}    partitioned by business date)
+  routes: {economy: macro-store, …}
 ```
 
 - The **pack** says *what* it needs: the kinds it owns and, in `routes:`, which connector answers each kind first.
@@ -1434,9 +1398,9 @@ command output below was captured on a fresh clone with the demo lakes (`drishti
   Connectors**, and applied to the running server **without a restart**.
 - A pack may *suggest* a connector (a template). At the first start the server writes the suggestion to the file, once, and never
   overwrites it afterwards. So every pack shipped with Drishti works out of the box, and the file is then yours.
-- **Several connectors may serve one kind together.** A connector with `union: true` holds one slice of its kinds (one source system
+- **Several connectors may serve one kind together.** A connector with `union: true` holds one slice of its kinds (one source
   of several, ids unique across them): reads, searches, type-ahead and BI tables ask every union connector of the kind and put the
-  answers together. The trading pack's `trade` kind is served this way by `trade-endur`, `trade-calypso` and `trade-murex`.
+  answers together.
 - A pack that names a connector that does not exist still loads; its kinds say so ([9.12](#912-health-and-problems)).
 
 ### 9.2 The folder
@@ -1450,7 +1414,7 @@ them and never in a hidden folder:
 
 ```
 config/connectors/                          the site's files: an override of a template (only the keys it changes), or a whole
-  trade-endur.yaml                          site connector; empty on a fresh install: the templates run as they are
+  macro-store.yaml                          site connector; empty on a fresh install: the templates run as they are
   my-warehouse.yaml
   …
 ```
@@ -1460,8 +1424,8 @@ The files in this folder are yours: **the server never writes, rewrites or remov
 `drishti_override_log`) and merged over the pack's template and your file in memory, on every node of a cluster. To get a file from an edit, `drishti.py connector export NAME`
 (the override) or `connector export NAME --effective` (the merged connector) prints it, or writes where you say with `--out`.
 
-Names are lower case letters, digits and hyphens, starting with a letter or digit, at most 64 characters (`trade-endur`,
-`risk-store-2`). `plugins` and `history` are reserved. A file whose name breaks the rule (`Upper.yaml`, `a b.yaml`, `.yml`) is not
+Names are lower case letters, digits and hyphens, starting with a letter or digit, at most 64 characters (`macro-store`,
+`reference-store-2`). `plugins` and `history` are reserved. A file whose name breaks the rule (`Upper.yaml`, `a b.yaml`, `.yml`) is not
 loaded; the server lists it in the log and on the Connectors page.
 
 **Keep this folder in version control** if you manage configuration as code; it holds no secret ([9.5](#95-credentials-and-tls)). Back it up with the rest
@@ -1470,15 +1434,14 @@ of the site configuration. The Admin edits are in the Drishti database: back it 
 ### 9.3 The file
 
 ```yaml
-# config/connectors/trade-endur.yaml
+# config/connectors/macro-store.yaml
 plugin: delta                     # required: which source plugin (delta, jdbc, file, kafka, redis, derived, …)
 enabled: "${DRISHTI_LAKE_ENABLED:true}"   # optional, default true
-description: ENDUR trades         # optional, free text
+description: World economy lake   # optional, free text
 settings:                         # the plugin's settings; nesting is flattened to the dotted keys the plugin reads
-  root: "${DRISHTI_DELTA_ROOT:${lake.data.dir:${drishti.data.dir}}/delta/demo}"
-  domain: trading
-  table.trade: trade_endur        # the table under <root>/<domain>/ that holds the kind (default: the kind's name)
-  union: "true"                   # one slice of 'trade' among several connectors
+  lake: demo
+  lake-tables: macro.economy,macro.macro-indicator
+  union: "true"                   # one slice of the kind among several connectors
   tls:                            # tls: {ca-file: x} is the setting tls.ca-file
     ca-file: /etc/drishti/tls/ca.pem
 ```
@@ -1534,79 +1497,75 @@ in `config/connectors.examples/` declares one.
 
 ### 9.4 Examples, one per store
 
-**Delta Lake** (a whole site connector of the shape the source modules' templates have, `modules/trading-systems/packs/endur/pack.yaml (its `connectors:` entry `trade-endur`)`):
+**Delta Lake** (a whole site connector of the shape the shipped templates have: `modules/external-data/packs/world-economy/pack.yaml`, its `connectors:` entry `macro-store`, shortened):
 
 ```yaml
 plugin: delta
 enabled: "${DRISHTI_LAKE_ENABLED:true}"
 kinds:
-- trade
+- economy
+- macro-indicator
 settings:
-  root: "${DRISHTI_DELTA_ROOT:${lake.data.dir:${drishti.data.dir}}/delta/demo}"
-  domain: trading
-  layout.trade.columns: "TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,PRODUCT_SUB_TYPE,PRODUCT_GROUP,TRADE_STATUS,TRADE_VERSION,BUY_SELL_CODE,CURRENCY,QUANTITY,TRADE_DATE,MATURITY_DATE,COUNTERPARTY,LEGAL_ENTITY,PORTFOLIO,TRADER_ID"
-  layout.trade.sort-by: id
-  layout.trade.file-rows: 250000
-  layout.trade.row-group-rows: 1000
-  union: "true"
-  table.trade: trade_endur
-  source-name: trade-endur
+  lake: demo
+  lake-tables: macro.economy,macro.macro-indicator
+  mode.economy: effective
+  mode.macro-indicator: effective
+  layout:
+    economy:
+      search: true
+    macro-indicator:
+      search: true
 ```
 
-`trade-calypso.yaml` and `trade-murex.yaml` are the same with `table.trade: trade_calypso` / `trade_murex` and their own
-`source-name`. The `layout.trade.columns` are the attributes promoted beside each document as Delta columns (UPPER_SNAKE, as in the
-documents), so searches, type-ahead and BI read them without opening documents. `drishti.py lake demo` writes these three tables;
+The `layout.<kind>.columns` of a connector that names its tables by path are the attributes promoted beside each document as Delta columns (UPPER_SNAKE, as in the
+documents), so searches, type-ahead and BI read them without opening documents; with `lake-tables:` they come from the lake file. `drishti.py lake demo` writes the demo tables;
 `drishti.py lake build` writes one from your own export ([CLI_REFERENCE.md](CLI_REFERENCE.md)).
 
 **Which kinds are searched.** The delta, iceberg and file connectors hold the newest day's ids of a kind in a search index on the
 heap, one rule for all three. `layout.<kind>.search: true|false` decides a kind; a non-empty `layout.<kind>.type-ahead` (promoted
 columns whose values the search also matches) indexes it. When a connector names any such key, its layout decides and a kind it does
 not name is not held (a pack lists what a person searches by id or name). A connector with no such key, such as a site connector
-written before this rule, holds every kind except the bulk kinds by name: [`pnl-vector`](../contracts/packs/market-risk.md#example-market-risk-pnl-vector) ([contract](../contracts/packs/market-risk.md#pnlv-pl-vector-one-pl-per-scenario-pnl-vector)), [`scenario-pv`](../contracts/packs/market-risk.md#example-market-risk-scenario-pv) ([contract](../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv)), [`exposure-path`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path) ([contract](../contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path)),
-`trade-valuation`, [`frtb-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-frtb-sensitivity) ([contract](../contracts/packs/market-risk.md#frtb-frtb-sensitivities-frtb-sensitivity)) and [`position-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-position-sensitivity) ([contract](../contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity)), which are read by their keys, not searched. Admin, Caches shows each
+written before this rule, holds every kind except the bulk kinds a module names, which are read by their keys, not searched. Admin, Caches shows each
 connector's index entries and bytes.
 
-**A derived connector** (the trading pack's `trade-pages` template): no store behind it; it computes the
-counterparty, portfolio, legal-entity and index pages from the `trade` kind (whichever connectors serve it). The first of its four
-kinds (the file has the same block for `portfolio-trades`, `legal-entity-trades` and `index-trades`):
+**A derived connector** (the world-economy pack's `macro-groupings` template, shortened): no store behind it; it computes the
+country groups (a region, an income group, the world) from the `economy` kind (whichever connectors serve it):
 
 ```yaml
 plugin: derived
 kinds:
-- counterparty-trades
-- portfolio-trades
-- legal-entity-trades
-- index-trades
+- country-group
 settings:
   refresh: 60s
-  store: disk
-  counterparty-trades.from: trade
-  counterparty-trades.group-by: $.COUNTERPARTY
-  counterparty-trades.id-field: COUNTERPARTY
-  counterparty-trades.members: TRADE_IDS
-  counterparty-trades.max-members: 1000
-  counterparty-trades.rows-field: TRADES
-  counterparty-trades.fields.TRADE_COUNT: count
-  counterparty-trades.fields.NOTIONAL: sum first($.LEGS).NOTIONAL
-  counterparty-trades.fields.SOURCE_SYSTEMS: distinct $.SOURCE_SYSTEM
-  counterparty-trades.rows.TRADE_ID: $.TRADE_ID
-  counterparty-trades.rows.NOTIONAL: first($.LEGS).NOTIONAL
-  counterparty-trades.rows.MATURITY_DATE: $.MATURITY_DATE
+  source-name: macro-groupings
+  country-group:
+    from: economy
+    group-by: $.REGION_GROUP
+    id-field: GROUP_ID
+    members: MEMBER_ECONOMIES
+    rows-field: ROWS
+    fields:
+      ECONOMIES: count
+      GDP_USD_BN: sum $.GDP_USD_BN
+      POPULATION_M: sum $.POPULATION_M
+    rows:
+      ECONOMY_ID: $.ECONOMY_ID
+      ECONOMY: $.NAME
   …
 ```
 
-**Kafka** (the trading pack's `trading-stream` template, switched off until `DRISHTI_STREAM_TRADING=true`):
+**Kafka** (a connector of your own, switched off until `DRISHTI_STREAM_ECONOMY=true`):
 
 ```yaml
 plugin: kafka
-enabled: "${DRISHTI_STREAM_TRADING:false}"
+enabled: "${DRISHTI_STREAM_ECONOMY:false}"
 kinds:
-- trade
+- economy
 settings:
   broker: default
-  topics: "${DRISHTI_TRADING_TOPIC:drishti.trading.trades}"
-  kind: trade
-  id-field: TRADE_ID
+  topics: "${DRISHTI_ECONOMY_TOPIC:drishti.economy}"
+  kind: economy
+  id-field: ECONOMY_ID
   stale-after: "${DRISHTI_STREAM_STALE_AFTER:15m}"
   disk-cache.enabled: "${DRISHTI_STREAM_DISK_CACHE:true}"
   disk-cache.root: "${DRISHTI_CACHE_ROOT:${drishti.data.dir}/cache}"
@@ -1614,34 +1573,30 @@ settings:
 ```
 
 Over TLS, add the shared `tls:` block (section 5) and `security.protocol: SSL`, as
-`config/connectors.examples/other/trading-stream.yaml` and `kafka-mtls-pem.yaml` show.
+`config/connectors.examples/other/kafka-mtls-pem.yaml` shows.
 
 **More ready-made files** are in [`config/connectors.examples/`](../../config/connectors.examples). Copy one to `config/connectors/`,
 change what is yours, and the server starts it within seconds. The folders `postgres/`, `duckdb/`, `aerospike/`, `mongodb/`,
-`iceberg/`, `redis/` and `files/` hold the six data domains (`trading-store`, `risk-store`, `market-store`, `reference-store`,
-`credit-store`, `collateral-store`) read from that store, replacing what the former `application-<store>.yaml` profiles did; `other/`
+`iceberg/`, `redis/` and `files/` hold the data domains (`market-store`, `reference-store`, …) read from that store, replacing what the former `application-<store>.yaml` profiles did; `other/`
 holds Kafka, RabbitMQ, ActiveMQ, REST, MongoDB, S3-backed Delta, PostgreSQL and Redis connectors over TLS or a proxy. A test
 (`ConnectorExamplesTest`) keeps every example valid. Two things to know when you copy them:
 
-- The example `trading-store.yaml` files are a **single** trade connector. The trading pack routes `trade` to `trade-endur` and serves
-  it as a union of three: to read trades from another store, save the example as `trade-endur.yaml` (and `trade-calypso.yaml`,
-  `trade-murex.yaml`, each with `union: "true"`), or keep one file and switch the other two off.
-- Some example files still name a camelCase id field (`id-field: tradeId`); the shipped packs' documents are UPPER_SNAKE, so set
-  `id-field: TRADE_ID`.
+- A copied example replaces the pack's template of the same name wholesale: keep the keys the pack needs (its `kinds`, `mode.*`).
+- The documents of the shipped packs are UPPER_SNAKE: an example that names a camelCase id field needs `id-field` set to the pack's key (`ECONOMY_ID`).
 
-**PostgreSQL / any JDBC database** (`config/connectors.examples/postgres/trading-store.yaml`):
+**PostgreSQL / any JDBC database** (`config/connectors.examples/postgres/reference-store.yaml`):
 
 ```yaml
 plugin: jdbc
 kinds:
-- trade
-description: trading-store read from postgres (the former application-postgres.yaml profile)
+- legal-entity
+description: reference-store read from postgres (the former application-postgres.yaml profile)
 settings:
-  domain: trading
+  domain: reference
   url: ${DRISHTI_PG_URL:jdbc:postgresql://localhost:5432/drishti}
   user: ${DRISHTI_PG_USER:drishti}
   password: ${DRISHTI_PG_PASSWORD}
-  table: trading.entities
+  table: reference.entities
   # pool-size: inherits drishti.db.pool.size (20); set it here to size this connector's pool alone
 ```
 
@@ -1650,9 +1605,9 @@ settings:
 
 ```yaml
 plugin: redis
-kinds: [trade]
+kinds: [legal-entity]
 settings:
-  domain: trading
+  domain: reference
   uri: ${DRISHTI_REDIS_URI:redis://localhost:6379}
   cluster: ${DRISHTI_REDIS_CLUSTER:false}
 ```
@@ -1661,12 +1616,12 @@ settings:
 the outputs in section 10):
 
 ```yaml
-# config/connectors/docs-notes.yaml: desk notes from a drop folder
+# config/connectors/docs-notes.yaml: notes from a drop folder
 plugin: file
 kinds: [docs-note]
-description: Desk notes from a drop folder
+description: Notes from a drop folder
 settings:
-  root: /srv/desk/notes
+  root: /srv/notes
   lookback-days: 10
 ```
 
@@ -1677,21 +1632,19 @@ The settings of every plugin, with type, default, whether it is required and whe
 $ drishti.py connector plugins file
 plugin file
   setting               type                    default             what it is
-  --------------------  --------------------    ----------------    ------------------------------------------------------------
+  --------------------  --------------------    ----------------    ------------------------------------------------------------------------------------------------------…
   layout.*              string                                      Per-kind promoted columns: layout.<kind>.columns: a, b, c
   root                  path                    <data dir>/feeds    Folder of documents; default: the feeds folder of the data directory
   domain                string                                      Domain
-  id-field              string                                      Field holding the entity id
-  rescan-seconds        int                                         Rescan interval
-  lookback-days         int                                         Days of history to index
-  business-zone         string                  America/New_York    Time zone whose today is the business date the health check compares the folders with (the 0-rows warning)
+  id-field              string                  id                  Field holding the entity id
+  rescan-seconds        int                     30                  How often the folders are listed again
+  lookback-days         int                     10                  How far back a snapshot read looks for the newest day on or before the date asked
+  business-zone         string                  America/New_York    Time zone whose today is the business date the health check compares the folders with (the 0-rows warn…
+  max-load-rows         int                     200000              Lines a reverse lookup reads for a kind without promoted link fields
+  max-document-mb       int                     64                  The longest line (and so document, or string in it); a longer line is skipped and counted
+  max-nesting-depth     int                     1000                The deepest nesting of objects and arrays in a line; a deeper line is skipped and counted
+  index-cache-mb        int                     1024                Index cache size
   …
-  index.days            int                     1                   Business days of ids kept for type-ahead (1 = the newest day only)
-  …
-  source-name           string                                      The name documents carry as their provenance (default: the connector's name)
-  mode.*                string                                      Per-kind read mode (mode.<kind>)
-  stale-after           duration                                    Mark the source stale when it has received nothing for this long (15m, 2h, 1d)
-  union                 boolean                 false               This connector holds one slice of its kinds (one source system of several, ids unique across them): reads, searches, type-ahead and BI tables ask every union connector of the kind together
 ```
 
 A plugin can declare its own settings (the `settingSpecs()` method of the source SPI, see
@@ -1706,9 +1659,9 @@ the plugin defaults.
 **A connector file never holds a secret.** A setting whose name says it is a credential (`password`, `secret…`, `token`, `api-key`,
 `access-key`, `private-key`, `credential`) must be one of:
 
-- an environment reference: `password: ${ORDERS_DB_PASSWORD}` (refused at start when the variable is not set), or
-  `password: ${ORDERS_DB_PASSWORD:}` with an empty default, for a store that may have no sign-in (a development node), or
-- a file reference: `password: file:/run/secrets/orders-db-password` (the first line of the file is the secret, read when the connector
+- an environment reference: `password: ${REF_DB_PASSWORD}` (refused at start when the variable is not set), or
+  `password: ${REF_DB_PASSWORD:}` with an empty default, for a store that may have no sign-in (a development node), or
+- a file reference: `password: file:/run/secrets/ref-db-password` (the first line of the file is the secret, read when the connector
   starts; this is how Docker and Kubernetes secrets are mounted).
 
 A literal value, a value as the default inside the reference (`${X:fallback}`) and a password inside a URL (`jdbc:…//user:pw@host`, `?password=…`)
@@ -1750,38 +1703,32 @@ the reference. Ready-made secure files are in [`config/connectors.examples/other
 `kafka-mtls-pem.yaml` (Kafka, PEM client certificate), `kafka-confluent-cloud.yaml` (Confluent Cloud with Schema Registry),
 `rabbitmq-external.yaml` (`amqps://`, the certificate is the log-in), `activemq-ssl.yaml` (`ssl://`), `postgres-tls.yaml`,
 `postgres-tls-client-cert.yaml`, `redis-tls.yaml`, `rest-mtls.yaml`, `rest-via-proxy.yaml`, `s3-private-ca.yaml`, `s3-via-proxy.yaml`,
-and the PKCS12 forms in `trading-stream.yaml`, `orders-queue.yaml`, `ops-events.yaml`, `positions-mongo.yaml` and `pricing-api.yaml`.
+and the PKCS12 forms in `kafka-mtls-pem.yaml`, `ops-events.yaml`, `positions-mongo.yaml` and `pricing-api.yaml`.
 
 ### 9.6 How packs and files fit together
 
-A pack **names** its connectors. The trading pack's `pack.yaml` (shortened):
+A pack **names** its connectors. The world-economy pack's `pack.yaml` (shortened):
 
 ```yaml
 connectors:                         # a mapping: each entry is a TEMPLATE, read where it is (the site overrides keys in config/connectors/<name>.yaml)
-  trade-endur:
+  macro-store:
     plugin: delta
     enabled: ${DRISHTI_LAKE_ENABLED:true}
-    kinds: [trade]
+    kinds: [economy, macro-indicator, economic-forecast, labour-market, fiscal-position, region-economy]
     settings:
-      root: ${DRISHTI_DELTA_ROOT:${lake.data.dir:${drishti.data.dir}}/delta/demo}
-      domain: trading
+      lake: demo
+      lake-tables: macro.economy,macro.macro-indicator,…
+      mode.economy: effective
       layout:
-        trade:
-          columns: [TRADE_ID, SOURCE_SYSTEM, PRODUCT_TYPE, …]
-          sort-by: id
-      union: true
-      table: {trade: trade_endur}
-      source-name: trade-endur
-  trade-calypso: { … table: {trade: trade_calypso}, union: true … }
-  trade-murex:   { … table: {trade: trade_murex},   union: true … }
-  trading-stream: { plugin: kafka, enabled: ${DRISHTI_STREAM_TRADING:false}, … }
-  trade-pages:   { plugin: derived, … }
+        economy:
+          search: true
+  civic-store:   { plugin: delta, kinds: [jurisdiction, party, …] … }
+  macro-groupings: { plugin: derived, kinds: [country-group] … }
 routes:                             # which connector answers each kind first
-  trade: trade-endur
-  counterparty-trades: trade-pages
-  portfolio-trades: trade-pages
-  legal-entity-trades: trade-pages
-  index-trades: trade-pages
+  economy: macro-store
+  macro-indicator: macro-store
+  jurisdiction: civic-store
+  country-group: macro-groupings
 ```
 
 - `connectors:` is either a **list of names** (a pack that only names what it needs) or, as every shipped pack does, a **mapping of
@@ -1801,29 +1748,24 @@ routes:                             # which connector answers each kind first
   `SourceRouterTest.connectorsServingOneKindAreAskedInConfigOrderAfterTheRoute` and
   `LatestHeldDateTest.aNamedConnectorThatDoesNotServeTheKindIsSaidNotReadAsEmpty`.
 - **A union** (`union: true` on each connector of the kind): every union connector of a kind answers together, not one after another.
-  A trade id is looked up in all three, a search or a type-ahead merges their hits (labelled by source), and a BI table over `trade`
-  reads the three tables as one. Ids must be unique across the union (the trade ids are: `1000001` ENDUR, `CLY-3000157` CALYPSO,
-  `MX-20000001` MUREX).
+  An id is looked up in all of them, a search or a type-ahead merges their hits (labelled by source), and a BI table over the kind
+  reads their tables as one. Ids must be unique across the union.
 - **Several server processes or test contexts sharing one connector folder** all watch it; a file that appears there is started by
   every one of them and, for a name they define differently, replaces what they run. Give each its own folder
   (`drishti.sources.connectors-dir`).
 - A name may be used by **several packs**; Admin → Connectors shows who uses each connector and for which kinds, and asks before you
   switch one off or delete it.
 
-What the server reports for the trading pack (real output; only the routed connector lists the pack's kinds, the union members serve
-`trade` beside it):
+What the server reports for the world-economy pack (shortened; only the routed connector lists the pack's kinds):
 
 ```
-$ drishti.py server packs datasource get trading
-connectors of trading   [files in …/config/connectors; change them with `drishti.py connector ...`]
-  connector       state     plugin   kinds from this pack                                                   defined by  problems
-  --------------  --------  -------  ---------------------------------------------------------------------  ----------  --------
-  trade-endur     running   delta    trade                                                                  file
-  trade-calypso   running   delta                                                                           file
-  trade-murex     running   delta                                                                           file
-  trading-stream  disabled  kafka                                                                           file
-  trade-pages     running   derived  counterparty-trades,portfolio-trades,legal-entity-trades,index-trades  file
-[exit 0]
+$ drishti.py server packs datasource get world-economy
+connectors of world-economy   [files in …/config/connectors; change them with `drishti.py connector ...`]
+  connector        state    plugin   kinds from this pack                                                                    defined by  problems
+  ---------------  -------  -------  --------------------------------------------------------------------------------------  ----------  --------
+  macro-store      running  delta    economy,macro-indicator,economic-forecast,labour-market,fiscal-position,region-economy  pack
+  civic-store      running  delta    jurisdiction,party,office-holder,election,region,social-indicator                       pack
+  macro-groupings  running  derived  country-group                                                                           pack
 ```
 
 #### Connector layers
@@ -1834,21 +1776,21 @@ on a deploy. The connector that runs is computed in memory from three layers (th
 
 | Layer | Where | What it holds |
 |---|---|---|
-| **Template** (read-only) | a loaded pack's `connectors:` entry, or a file directly in the connectors folder of a module that is on (`modules/trading-systems/packs/endur/pack.yaml (its `connectors:` entry `trade-endur`)`; files under `connectors/examples/` are examples to copy, not templates) | the whole connector as shipped; its name is the file's `name:` key, else the file's name |
-| **Site override** | `config/connectors/<name>.yaml` | only the keys the site changes, merged over the template key by key (a setting's dotted path is its key: `settings.set.SOURCE_SYSTEM`). Any key may change, the plugin included; every other key is still inherited; a key set to `null` removes the inherited one. Over a template that names a lake, `settings.root` alone keeps the lake and reads its tables under that root; with `domain`, `table.<kind>` or `layout.<kind>` the file is the older form and the template's lake keys are dropped. A file with no template of its name is a complete **site connector** and names its plugin |
+| **Template** (read-only) | a loaded pack's `connectors:` entry, or a file directly in the connectors folder of a module that is on (`modules/external-data/packs/world-economy/pack.yaml`, its `connectors:` entry `macro-store`; files under `connectors/examples/` are examples to copy, not templates) | the whole connector as shipped; its name is the file's `name:` key, else the file's name |
+| **Site override** | `config/connectors/<name>.yaml` | only the keys the site changes, merged over the template key by key (a setting's dotted path is its key: `settings.lake-tables`). Any key may change, the plugin included; every other key is still inherited; a key set to `null` removes the inherited one. Over a template that names a lake, `settings.root` alone keeps the lake and reads its tables under that root; with `domain`, `table.<kind>` or `layout.<kind>` the file is the older form and the template's lake keys are dropped. A file with no template of its name is a complete **site connector** and names its plugin |
 | **Secrets** | `${VAR}` and `file:` references in the file | resolved when the connector starts; a template never holds one |
 
-A relative file in a setting (`map: mappings/endur-trade.yaml`) is read from the folder of the layer that set the key.
+A relative file in a setting (`map: mappings/economy.yaml`) is read from the folder of the layer that set the key.
 
 ```yaml
-# config/connectors/trade-endur.yaml: the site's override (only what differs); an Admin edit has the same shape, as a database row
-template: module source-endur
+# config/connectors/macro-store.yaml: the site's override (only what differs); an Admin edit has the same shape, as a database row
+template: pack world-economy
 settings:
-  lake-tables: trading.trade_endur_v2      # the rest (plugin, kinds, set: SOURCE_SYSTEM, map:) is the template's
+  lake-tables: macro.economy_v2      # the rest (plugin, kinds, mode.*, layout) is the template's
 ```
 
 **Admin → Connectors** shows each connector's layers (the template, your site file, the Admin override) and the layer of every setting, and the template's owner
-(`pack trading`, `module source-endur`). **Save** stores only the keys that differ from the template and the site file, as the connector's Admin override (a row of the
+(`pack world-economy`). **Save** stores only the keys that differ from the template and the site file, as the connector's Admin override (a row of the
 Drishti database; no file is written); **Reset** withdraws the override, so the template and your file decide again, and the withdrawn text stays in the History; **Restore**
 puts an earlier text back; **Delete** of a connector only an override defines removes it, and of one a file or template still defines switches it off and hides it, naming the file
 to remove yourself. Switching a connector off or on is a ledger entry ([SWITCHES.md section 7](../architecture/SWITCHES.md)). A module switched off takes its templates with it:
@@ -1876,8 +1818,8 @@ The pack loads. Its kinds say so, in three places:
 ```
 HTTP/1.1 404
 {"title":"connector not configured","status":404,
- "detail":"DRS-1011 connector desk-archive is not configured: kind 'desk-quote-archive' is routed to it, but no connector file desk-archive.yaml exists (create it in Admin -> Connectors)",
- "instance":"/api/v1/views/desk-quote-archive/Q-1","code":"DRS-1011"}
+ "detail":"DRS-1011 connector quote-archive is not configured: kind 'quote-archive' is routed to it, but no connector file quote-archive.yaml exists (create it in Admin -> Connectors)",
+ "instance":"/api/v1/views/quote-archive/Q-1","code":"DRS-1011"}
 ```
 
 ![Admin → Packs → Data source: the pack's connectors, one not configured, with Edit and Create links](img/connector_files/07-pack-connectors.jpg)
@@ -1951,9 +1893,8 @@ What is **not** live: a change of `connectors-dir` itself, which needs a restart
 ### 9.8 Admin → Connectors
 
 **Admin → Connectors** (`/admin/connectors`, administrators only; the Admin menu and the Admin tabs link to it; `?` opens this page).
-On the demo lakes it lists the seven packs' connectors: the three trade connectors, the derived `trade-pages`, the Delta domain stores
-(`reference-store`, `market-store`, `legal-store`, `credit-store`, `collateral-store`, `risk-store`, `macro-store`, `civic-store`,
-`news-store`), and the feeds, `news`, `yfinance` and `trading-stream` (off until you switch them on).
+On the demo lakes it lists the packs' connectors: the Delta stores
+(`reference-store`, `market-store`, `macro-store`, `civic-store`, `news-store`, …), the derived `macro-groupings`, and the feeds, `news` and `yfinance` (off until you switch them on).
 
 ![Admin → Connectors: every connector with origin, plugin, kinds, status, who uses it and when it changed](img/connector_files/01-connectors-list.jpg)
 
@@ -2034,9 +1975,9 @@ you disable or uninstall a connector that packs use, the page lists them and ask
 ![Disabling a connector a pack uses asks first](img/connector_files/09-disable-asks.jpg)
 
 A disabled connector stops at once: its background work (a lake's periodic re-listing of ids, warming) stops with it, so it reads and
-logs nothing more. When a disabled connector is the one a kind is routed to and another connector still serves the kind (a Cassandra `trading-store`
-beside a disabled `trade-endur`), the others are asked: an id none of them holds answers `DRS-1001 no source holds trade/… (asked
-trading-store; trade-endur, which kind 'trade' is routed to, is disabled)`. `DRS-1002 connector … is disabled` is the answer only when
+logs nothing more. When a disabled connector is the one a kind is routed to and another connector still serves the kind (a Cassandra `economy-store`
+beside a disabled `macro-store`), the others are asked: an id none of them holds answers `DRS-1001 no source holds economy/… (asked
+economy-store; macro-store, which kind 'economy' is routed to, is disabled)`. `DRS-1002 connector … is disabled` is the answer only when
 nothing else serves the kind.
 
 **New connector from a pack's suggestion.** The Create link on a pack's Data source panel (or `/admin/connectors?new=<name>`) opens the
@@ -2088,90 +2029,60 @@ failed, 2 usage. Real output on the demo lakes (paths shortened to `…`):
 
 ```
 $ drishti.py connector list
-24 connector(s) in …/config/connectors   (watching: WATCHING)
-  name              origin  plugin    kinds                                                        state     used by            problems
-  ----------------  ------  --------  -----------------------------------------------------------  --------  -----------------  --------
-  civic-store       file    delta     jurisdiction,party,office-holder +3                          running   world-economy
-  collateral-store  file    delta     collateral-balance,margin-call,simm                          running   counterparty-risk
-  credit-store      file    delta     netting-set,credit-limit,cva +1                            running   counterparty-risk
-  ecb-estr-feed     file    feed      rate-fixing                                                  disabled  market-data
-  ecb-fx-feed       file    feed      fx-spot                                                      disabled  market-data
-  fred-feed         file    feed      rate-fixing                                                  disabled  market-data
-  legal-store       file    delta     agreement,csa                                                running   counterparty-risk
-  macro-store       file    delta     economy,macro-indicator,economic-forecast +4                 running   world-economy
-  market-store      file    delta     ir-curve,repo-curve,fx-spot +17                              running   market-data
-  news              file    news      news                                                         disabled  news-and-markets
-  news-store        file    delta     news-topic,listed-company                                    running   news-and-markets
-  nyfed-sofr-feed   file    feed      rate-fixing                                                  disabled  market-data
-  reference-store   file    delta     counterparty,counterparty-group,issuer +7                    running   core
-  risk-store        file    delta     var,stress-scenario,stress-result +3                         running   market-risk
-  trade-calypso     file    delta     trade                                                        running   trading
-  trade-endur       file    delta     trade                                                        running   trading
-  trade-murex       file    delta     trade                                                        running   trading
-  trade-pages       file    derived   counterparty-trades,portfolio-trades,legal-entity-trades +1  running   trading
-  trading-stream    file    kafka     trade                                                        disabled  trading
-  us-treasury-feed  file    feed      ir-curve                                                     disabled  market-data
-  yfinance          file    yfinance  quote                                                        disabled  news-and-markets
-  …
-[exit 0]
+25 connector(s) in …/config/connectors   (watching: POLLING)
+  name                   origin  plugin    kinds  state                           used by              problems
+  ---------------------  ------  --------  -----  ------------------------------  -------------------  --------
+  centralbank-store      pack    delta            running                         central-banks
+  civic-store            pack    delta            running                         world-economy
+  development-store      pack    delta            running                         world-development
+  ecb-estr-feed          pack    feed             off (served from the snapshot)  market-data
+  ecb-fx-feed            pack    feed             off (served from the snapshot)  market-data
+  fred-feed              pack    feed             off (served from the snapshot)  market-data
+  funds-store            pack    delta            running                         funds
+  gdelt-store            pack    delta            running                         gdelt-events
+  gleif-groupings        pack    derived          running                         gleif
+  gleif-store            pack    delta            running                         gleif
+  macro-groupings        pack    derived          running                         world-economy
+  macro-store            pack    delta            running                         world-economy
+  market-store           pack    delta            running                         market-data
+  news                   pack    news             off (served from the snapshot)  news-and-markets
+  news-store             pack    delta            running                         news-and-markets
+  nyfed-sofr-feed        pack    feed             off (served from the snapshot)  market-data
+  oecd-store             pack    delta            running                         oecd
+  officialnews-store     pack    delta            running                         official-news
+  reference-store        pack    delta            running                         core
+  statistics-store       pack    delta            running                         national-statistics
+  us-equities-groupings  pack    derived          running                         us-equities
+  us-equities-prices     pack    yfinance         disabled                        us-equities
+  us-equities-store      pack    delta            running                         us-equities
+  us-treasury-feed       pack    feed             off (served from the snapshot)  market-data
+  yfinance               pack    yfinance         off (served from the snapshot)  news-and-markets
 
-$ drishti.py connector get trade-endur
-connector trade-endur   origin file   plugin delta   running   version 1a3893dbc61d97ee
-  file …/config/connectors/trade-endur.yaml
-  kinds trade
-  used by pack trading (trade)
+$ drishti.py connector get macro-store
+connector macro-store   origin pack   plugin delta   running   version 5b1537d806e02169
+  used by pack world-economy (economic-forecast, economy, fiscal-position, labour-market, macro-indicator, region-economy)
   settings (credentials masked):
-  setting                      value
-  ---------------------------  ------------------------------------------------------------------
-  root                         ${DRISHTI_DELTA_ROOT:${lake.data.dir:${drishti.data.dir}}/delta/demo}
-  domain                       trading
-  layout.trade.columns         TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,PRODUCT_SUB_TYPE,PRODUCT_GROUP,TRADE_STATUS,…
-  layout.trade.sort-by         id
-  layout.trade.file-rows       250000
-  layout.trade.row-group-rows  1000
-  union                        true
-  table.trade                  trade_endur
-  source-name                  trade-endur
-[exit 0]
+  setting                          value
+  -------------------------------  --------------------------------------------------------------------------------------------------------------------------
+  lake                             demo
+  lake-tables                      macro.economy,macro.macro-indicator,macro.economic-forecast,macro.labour-market,macro.fiscal-position,macro.region-economy
+  mode.economy                     effective
+  mode.macro-indicator             effective
+  mode.economic-forecast           effective
+  mode.labour-market               effective
+  mode.fiscal-position             effective
+  mode.region-economy              effective
+  layout.economy.search            true
+  …
 
-$ drishti.py connector test trade-endur
-trade-endur (delta): reachable, health UP (engine: native), 14 ms
-  kind   business date  rows  note
-  -----  -------------  ----  ----
-  trade  2026-10-16     5000
-  trade  2026-10-15     5000
-  trade  2026-10-14     5000
-[exit 0]
-
+# the changes (each prints what it did and exits 0, or says why it refused and exits 1):
 $ drishti.py connector apply docs-notes.yaml          # with a literal password: refused
-drishti: the server said 422 DRS-5031: DRS-5031 the connector is not valid: settings.password: a credential is never written into a connector file; use an environment reference such as ${PASSWORD} or a file: reference such as file:/run/secrets/password
-[exit 1]
-
 $ drishti.py connector apply docs-notes.yaml --test-first
-applied docs-notes: running; changed (new connector), root, lookback-days; version 0a2bb09fe66ee59c
-  note kinds: kind 'docs-note' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, and 64 more)
-[exit 0]
-
 $ drishti.py connector apply docs-notes.yaml          # lookback-days 10 -> 5
-applied docs-notes: running; changed lookback-days; version 1abf33e787d83abf
-[exit 0]
-
 $ drishti.py connector history docs-notes
-  version             kept at                         bytes
-  ------------------  ------------------------------  -----
-  20261017T213854795  2026-10-17T21:38:54.794718099Z  276
-[exit 0]
-
-$ drishti.py connector disable trade-endur
-drishti: the server said 409 DRS-5032: DRS-5032 disabling connector 'trade-endur' would stop serving pack trading (trade); repeat with confirm=true to go ahead
-[exit 1]
-
-$ drishti.py connector delete trade-endur
-trade-endur is switched off and hidden; pack trading's template still defines it: remove that pack to remove the connector for good
-
+$ drishti.py connector disable macro-store
+$ drishti.py connector delete macro-store
 $ drishti.py connector delete docs-notes
-docs-notes is switched off and hidden; /srv/drishti/config/connectors/docs-notes.yaml still defines it: remove that file to remove the connector for good
-[exit 0]
 ```
 
 `apply` takes the name from the file name (`--name` overrides), reads the file's current version and sends it as `If-Match`, so it is
@@ -2180,23 +2091,16 @@ safe in a GitOps job: a concurrent edit makes the job fail instead of overwritin
 (section 6) and exits 1 while one is not configured:
 
 ```
-$ drishti.py server packs datasource get desk-demo
-connectors of desk-demo   [files in …/config/connectors; change them with `drishti.py connector ...`]
-  connector     state           plugin  kinds from this pack  defined by          problems
-  ------------  --------------  ------  --------------------  ------------------  ----------------------------------------
-  desk-quotes   running         file    desk-quote            file
-  desk-archive  not configured          desk-quote-archive    nothing defines it  connector desk-archive is not configured
-  desk-archive is not configured: create it with `drishti.py connector apply desk-archive.yaml` or in Admin -> Connectors
-[exit 1]
+$ drishti.py server packs datasource get quote-demo      # a pack of your own: each connector it needs, and the one nothing defines is named
 ```
 
 ### 9.11 Where connectors are defined
 
 A connector is a file: `<connectors-dir>/<name>.yaml` (the same keys everywhere: `plugin`, `enabled`, `kinds`, `settings`), or the template
 of a pack or module that names it. Nothing in `application.yaml` or a profile defines one. The store a domain is read from is chosen by
-the files in the folder: `config/connectors.examples/<store>/` holds one file per banking domain for `postgres`, `duckdb`, `aerospike`,
+the files in the folder: `config/connectors.examples/<store>/` holds one file per data domain for `postgres`, `duckdb`, `aerospike`,
 `mongodb`, `iceberg`, `redis`, `files` and `cassandra`; point `DRISHTI_CONNECTORS_DIR` at that folder (read only, nothing is written) or
-copy the files you want into `config/connectors/` (mind the trade connectors' names, section 4).
+copy the files you want into `config/connectors/` ..
 
 **Admin → Packs → Data source** is a view of the pack's connectors with links to Admin → Connectors; the change calls are the connector API and
 `drishti.py connector`.
@@ -2218,7 +2122,7 @@ copy the files you want into `config/connectors/` (mind the trade connectors' na
 | `a credential is never written into a connector file` | Use `${ENV_VAR}` or `file:/path`. |
 | `no plugin named 'x'` | The plugin is not installed; `drishti.py connector plugins` lists them. |
 | A connector is `FAILED` | The plugin could not start; the message is the plugin's. **Test connection** shows it with a hint. It is retried by itself (*failed — next retry in Ns (attempt k)*, [above](#a-connector-that-fails-to-start-or-loses-its-connection-is-retried)); fix the cause and it starts, or press **Retry now**. |
-| A Delta connector `DOWN: cannot reach …/data/delta/demo/trading` | No lake there: `drishti.py lake demo` (or point `root` / `DRISHTI_DELTA_ROOT` at your lake). |
+| A Delta connector `DOWN: cannot reach …/data/delta/demo/macro` | No lake there: `drishti.py lake demo` (or point `root` / `DRISHTI_DELTA_ROOT` at your lake). |
 | A Delta connector `DEGRADED: cannot read <kind> <date>: NoSuchFileException …` | A table was rewritten while the server read it (a `lake demo` or `lake build` run): it clears at the next reindex (about a minute); if not, *Admin → Caches* → purge that connector. |
 | A file in the folder is ignored | Its name breaks the rule (listed on the page and in the log). |
 | Edits are not picked up | `connectors-watch: off`, or `watch` is `STOPPED`; check Health and the log, or restart. |
@@ -2284,7 +2188,7 @@ shortened):
 ```json
 [
   {"name": "engine", "type": "Layouts and shape fingerprints", "stats": {"layoutHitRate": 0.774, "fingerprints": 139, "layouts": 103}},
-  {"name": "trade-endur", "type": "Connector", "stats": {"timeTravel": 0, "partitions": 3, "tables": 1}},
+  {"name": "macro-store", "type": "Connector", "stats": {"timeTravel": 0, "partitions": 3, "tables": 1}},
   {"name": "ecb-fx-feed", "type": "Connector", "stats": {"series": 10, "observations": 640, "fetchedAt": "2026-10-01T01:35:09.770409225Z"}}
 ]
 ```
@@ -2650,7 +2554,7 @@ current JVMs and the connector does not re-enable them.
 **Cipher suites.** The JVM's strong defaults are used unless you list suites in `tls.cipher-suites`. A suite the JVM does not
 support is a start-up error, not silently ignored.
 
-**Hostname verification** is on. The connector checks that the name you connect to (`kafka1.bank.example`) is in the
+**Hostname verification** is on. The connector checks that the name you connect to (`kafka1.example.com`) is in the
 certificate's subject alternative names (SAN). A certificate with only a Common Name and no SAN is not accepted by a
 current JVM. The usual fixes, in order of preference: re-issue the broker certificate with the right names; connect by a
 name the certificate carries; and last, `tls.verify-hostname: false`.
@@ -2696,8 +2600,8 @@ $ openssl x509 -req -in client.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out
 A **server** certificate needs its names as SAN, or hostname verification fails:
 
 ```
-$ openssl req -newkey rsa:2048 -nodes -keyout broker.key -out broker.csr -subj "/CN=kafka1.bank.example" \
-    -addext "subjectAltName=DNS:kafka1.bank.example,DNS:kafka2.bank.example,IP:10.0.0.11"
+$ openssl req -newkey rsa:2048 -nodes -keyout broker.key -out broker.csr -subj "/CN=kafka1.example.com" \
+    -addext "subjectAltName=DNS:kafka1.example.com,DNS:kafka2.example.com,IP:10.0.0.11"
 $ openssl x509 -req -in broker.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out broker.pem -days 365 \
     -copy_extensions copy
 ```
@@ -2830,9 +2734,9 @@ what it loaded at start, but a start with a missing file is the error in [10.8](
 **Look at what the server sends** from the machine Drishti runs on:
 
 ```
-$ openssl s_client -connect kafka1.bank.example:9093 -servername kafka1.bank.example -showcerts </dev/null
-$ openssl s_client -connect kafka1.bank.example:9093 -CAfile ca.pem -verify_return_error -verify_hostname kafka1.bank.example </dev/null | grep -E "Verif|subject|issuer"
-$ openssl s_client -connect kafka1.bank.example:9093 -CAfile ca.pem -cert client.pem -key client-pkcs8.key </dev/null   # mutual TLS
+$ openssl s_client -connect kafka1.example.com:9093 -servername kafka1.example.com -showcerts </dev/null
+$ openssl s_client -connect kafka1.example.com:9093 -CAfile ca.pem -verify_return_error -verify_hostname kafka1.example.com </dev/null | grep -E "Verif|subject|issuer"
+$ openssl s_client -connect kafka1.example.com:9093 -CAfile ca.pem -cert client.pem -key client-pkcs8.key </dev/null   # mutual TLS
 ```
 
 `Verification: OK` with `-verify_hostname` means the chain and the name both pass. `Verify return code: 20 (unable to get
@@ -2841,7 +2745,7 @@ local issuer certificate)` means the CA you gave is not the issuer (or the chain
 | What you see | What it means | Fix |
 |---|---|---|
 | `PKIX path building failed: … unable to find valid certification path to requested target` | the server's certificate does not chain to anything trusted | add the issuing CA to `tls.ca-file` or the truststore; remember that naming your own CA drops the public ones (`trust-jvm-default: true` keeps them) |
-| `No subject alternative DNS name matching kafka1.bank.example found` (or `No subject alternative names present`) | the certificate does not carry the name you connect to | re-issue it with that name as a SAN, or connect by a name it carries; last resort `tls.verify-hostname: false` |
+| `No subject alternative DNS name matching kafka1.example.com found` (or `No subject alternative names present`) | the certificate does not carry the name you connect to | re-issue it with that name as a SAN, or connect by a name it carries; last resort `tls.verify-hostname: false` |
 | `certificate_unknown` / `bad_certificate` from the server | the server does not trust the client certificate (mutual TLS) | the client certificate's CA must be in the server's truststore; check `tls.cert-file` includes the intermediates |
 | `Received fatal alert: handshake_failure` | no protocol or cipher in common | check `tls.protocols` and `tls.cipher-suites` against the server's; a JVM older than the server's TLS 1.3-only setting |
 | `Received fatal alert: certificate_required` / `peer not authenticated` | the server demands a client certificate and none was sent | set `tls.cert-file` and `tls.key-file`, or `tls.keystore` |
@@ -3096,3 +3000,48 @@ counts both, can demand Basic `Proxy-Authorization` (answering 407 otherwise) an
 requests go through it with the right credentials, that an https target keeps its own TLS through the tunnel (and an untrusted one still fails), that
 the no-proxy list bypasses it, that the site default is inherited and `proxy: none` overrides it, and that a literal password is refused. The server
 tests check the masked Admin summary and the connection test; a Chromium test checks the connector page and the editor.
+
+## Core pack
+
+**The parties and the organisation every other pack builds on**, shipped by the **reference-data module**: counterparties (with their
+country of risk and UEN), counterparty groups, issuers, central counterparties, legal entities, books, desks, traders, holiday calendars and
+clearing accounts. Every page opens by its function word and an id:
+
+| Type | Shows |
+|---|---|
+| `CPTY CP-ALDERSHOT <GO>` | a counterparty: its rating, sector, country of risk, group and identifiers |
+| `GRP <id> <GO>` | a counterparty group and its members |
+| `LE <id> <GO>` | a legal entity |
+| `DESK <id> <GO>`, `BOOK <id> <GO>`, `TRDR <id> <GO>` | the organisation: a desk with its books and traders |
+| `CAL <id> <GO>` | a holiday calendar |
+
+The demo lake (`python tools/drishti.py lake demo`) loads sixty business days of every kind from the committed test data; a site loads its
+own extracts by the load rules ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)).
+
+### Data retrieval
+
+Every kind's data contract and example, where its data comes from and how it reaches the lake are generated into the pack's README: [*Data contracts*](../../modules/reference-data/packs/core/README.md#data-contracts) and [*Data retrieval*](../../modules/reference-data/packs/core/README.md#data-retrieval).
+
+## Market data pack
+
+**Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds**, shipped by the **market-data module** (the
+Market lens). Each kind is one function word:
+
+| Type | Shows |
+|---|---|
+| `CRV <id> <GO>`, `REPO <id> <GO>` | an interest-rate or repo curve: its pillars and history |
+| `FX FX-EURUSD <GO>`, `FXF <id> <GO>`, `FXV <id> <GO>` | an FX spot rate, forward curve or volatility surface |
+| `EQ <id> <GO>`, `EQX <id> <GO>`, `DIV <id> <GO>`, `EQV <id> <GO>` | an equity, an index, a dividend curve, an equity volatility surface |
+| `CDS <id> <GO>` | a credit curve |
+| `INF <id> <GO>`, `INFC <id> <GO>` | an inflation index and curve |
+| `CMD <id> <GO>`, `CMDC <id> <GO>`, `CMDV <id> <GO>` | a commodity, its forward curve and volatility surface |
+| `FIX <id> <GO>` | a rate index and its fixings |
+| `BND <id> <GO>` | a bond (the security master) |
+| `CORR <id> <GO>` | a correlation matrix |
+
+The demo lake loads sixty business days of every kind from the committed test data; the official sources a connector can read live when
+switched on (ECB FX, US Treasury curves, SOFR and €STR fixings) are listed in the README's *Data retrieval*.
+
+### Data retrieval
+
+Every kind's data contract and example, where its data comes from and how it reaches the lake are generated into the pack's README: [*Data contracts*](../../modules/market-data/packs/market-data/README.md#data-contracts) and [*Data retrieval*](../../modules/market-data/packs/market-data/README.md#data-retrieval).

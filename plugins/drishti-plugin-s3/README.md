@@ -52,8 +52,8 @@ doc: plugins/drishti-plugin-s3/README.md
 # The s3 connector
 
 Plugin `s3` (`plugins/drishti-plugin-s3`): the `file` connector's file-per-entity layout, in a bucket. For documents another system
-already writes to object storage (stress results, reports, model outputs), a few thousand to a few tens of thousands of objects. For
-a book of millions a day in object storage use `delta` or `iceberg` on S3 instead.
+already writes to object storage (reports, statistics, model outputs), a few thousand to a few tens of thousands of objects. For
+millions of entities a day in object storage use `delta` or `iceberg` on S3 instead.
 
 ## Build and use
 
@@ -104,9 +104,9 @@ code: 5 s connect, 20 s socket.
 ## Data structure
 
 ```
-s3://risk-docs/eod/                             bucket and prefix
-  stress-result/STR-CLIMATE-2026Q3.json         <kind>/<id>.json: undated, serves every date
-  2026-09-30/stress-result/STR-GFC2008-RATES.json   <yyyy-MM-dd>/<kind>/<id>.json: for that business date
+s3://macro-docs/eod/                            bucket and prefix
+  economy/ECON-GBR.json                         <kind>/<id>.json: undated, serves every date
+  2026-09-30/economy/ECON-FRA.json      <yyyy-MM-dd>/<kind>/<id>.json: for that business date
 ```
 
 - **Id rule:** the kind is the folder name, the id the object name without `.json`, both case-sensitive; an id cannot contain `/`.
@@ -118,14 +118,14 @@ s3://risk-docs/eod/                             bucket and prefix
 ## Examples
 
 ```yaml
-# config/connectors/risk-docs.yaml
+# config/connectors/macro-docs.yaml
 plugin: s3
-kinds: [stress-result]
+kinds: [economy]
 settings:
-  bucket: ${RISK_DOCS_BUCKET:risk-docs}
+  bucket: ${MACRO_DOCS_BUCKET:macro-docs}
   prefix: eod/
   region: us-east-1
-  # endpoint: https://minio.bank.example       # an S3-compatible store
+  # endpoint: https://minio.example.net       # an S3-compatible store
   # access-key: ${S3_ACCESS_KEY}
   # secret-key: ${S3_SECRET_KEY}
 ```
@@ -134,18 +134,18 @@ On AWS leave out `endpoint` and the keys, set `region` to the bucket's region an
 with any tool (`aws s3 cp`), into `<prefix><yyyy-MM-dd>/<kind>/<id>.json`; a lifecycle rule keeps the prefix small.
 
 A pack suggests the connector as a template in its `pack.yaml`, off until switched on (the server writes it to
-`config/connectors/risk-docs.yaml` at the first start if the site has none):
+`config/connectors/macro-docs.yaml` at the first start if the site has none):
 
 ```yaml
 # modules/<module>/packs/<pack>/pack.yaml
 connectors:
-  risk-docs:
+  macro-docs:
     plugin: s3
-    enabled: ${DRISHTI_RISK_DOCS:false}
-    kinds: [stress-result]
-    settings: { bucket: '${RISK_DOCS_BUCKET:risk-docs}', prefix: eod/, region: us-east-1, lookback-days: 10 }
+    enabled: ${DRISHTI_MACRO_DOCS:false}
+    kinds: [economy]
+    settings: { bucket: '${MACRO_DOCS_BUCKET:macro-docs}', prefix: eod/, region: us-east-1, lookback-days: 10 }
 routes:
-  stress-result: risk-docs
+  economy: macro-docs
 ```
 
 The shipped `application.yaml` also lists the plugin as itself, off (`drishti.sources.plugins.s3`, switched on by
@@ -158,14 +158,14 @@ in [CONFIGURATION.md](../../docs/admin/CONFIGURATION.md#s3-tls-proxy); the file 
 ```bash
 docker run -d --name minio -p 9000:9000 -p 9001:9001 minio/minio server /data --console-address :9001
 export AWS_ACCESS_KEY_ID=minioadmin AWS_SECRET_ACCESS_KEY=minioadmin
-aws --endpoint-url http://localhost:9000 s3 mb s3://risk-docs
-aws --endpoint-url http://localhost:9000 s3 cp STR-CLIMATE-2026Q3.json \
-    s3://risk-docs/eod/2026-09-30/stress-result/STR-CLIMATE-2026Q3.json
+aws --endpoint-url http://localhost:9000 s3 mb s3://macro-docs
+aws --endpoint-url http://localhost:9000 s3 cp ECON-GBR.json \
+    s3://macro-docs/eod/2026-09-30/economy/ECON-GBR.json
 # connector settings: endpoint: http://localhost:9000 (credentials from the same environment variables)
-DRISHTI_RISK_DOCS=true java -jar lib/drishti-server-*-exec.jar
+DRISHTI_MACRO_DOCS=true java -jar lib/drishti-server-*-exec.jar
 ```
 
-Then `STR STR-CLIMATE-2026Q3 <GO>` in the terminal, dated by folder; the generation is the object's last-modified time.
+Then the kind's command and the object's id (`<command> <id> <GO>`) in the terminal, dated by folder; the generation is the object's last-modified time.
 
 ## Dates
 
@@ -221,9 +221,9 @@ Kafka connector in `ticks` mode for the same kind ([the kafka connector](../dris
 The connector never writes; any S3 client does:
 
 ```bash
-aws s3 cp STR-COVID2020-COMM.json s3://risk-docs/eod/2026-09-30/stress-result/STR-COVID2020-COMM.json
-aws s3 sync ./out/2026-09-30/ s3://risk-docs/eod/2026-09-30/        # a whole day, from a local folder
-aws --endpoint-url https://minio.bank.example s3 cp …              # an S3-compatible store
+aws s3 cp ECON-FRA.json s3://macro-docs/eod/2026-09-30/economy/ECON-FRA.json
+aws s3 sync ./out/2026-09-30/ s3://macro-docs/eod/2026-09-30/        # a whole day, from a local folder
+aws --endpoint-url https://minio.example.net s3 cp …              # an S3-compatible store
 ```
 
 - **A day is not atomic.** While a day's folder is being written, entities already written answer from it and the others from the
@@ -245,8 +245,8 @@ under the prefix**, one request per 1,000 keys; the first listing runs inside st
 | 1,000,000 | 1,001 | about 1.44 million, and a rescan of minutes |
 
 The type-ahead index holds a few hundred bytes per distinct `(kind, id)` (briefly twice during a rescan's swap). The read cache holds
-up to `cache-entries` parsed documents, several times their JSON size each: lower it for large documents. A million entities a day is
-not this connector's job: keep such a book in Delta Lake or Iceberg (which can live in S3) and use this connector for the documents
+up to `cache-entries` parsed documents, several times their JSON size each: lower it for large documents. Millions of entities a day are
+not this connector's job: keep such a kind in Delta Lake or Iceberg (which can live in S3) and use this connector for the documents
 around it. Reads are independent `GET`s from virtual threads; the bound is the round trip per `GET` times the misses per read.
 
 ## S3 with a lake for history
@@ -255,11 +255,11 @@ A connector that does not hold a date answers "not held" and the router asks the
 every older one:
 
 ```yaml
-# config/connectors/risk-docs.yaml: recent result documents, as the stress engine writes them
+# config/connectors/macro-docs.yaml: recent documents, as another system writes them
 plugin: s3
-kinds: [stress-result]
-settings: { bucket: risk-docs, prefix: eod/, lookback-days: 10 }
-# routes: { stress-result: risk-docs }   asked first; the pack's lake connector after it
+kinds: [economy]
+settings: { bucket: macro-docs, prefix: eod/, lookback-days: 10 }
+# routes: { economy: macro-docs }   asked first; the pack's lake connector after it
 ```
 
 | The user asks for | Who answers |
@@ -293,9 +293,9 @@ Two errors are kept apart: the last listing error (cleared by the next good list
 
 ```json
 {"Version": "2012-10-17", "Statement": [
-  {"Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::risk-docs",
+  {"Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::macro-docs",
    "Condition": {"StringLike": {"s3:prefix": ["eod/*"]}}},
-  {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::risk-docs/eod/*"}]}
+  {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::macro-docs/eod/*"}]}
 ```
 
 SSE-S3 and SSE-KMS objects are read transparently (SSE-KMS also needs `kms:Decrypt`); SSE-C objects cannot be read.
@@ -305,7 +305,7 @@ SSE-S3 and SSE-KMS objects are read transparently (SSE-KMS also needs `kms:Decry
 are static credentials with no session token. Never write a key in YAML: `${S3_ACCESS_KEY}` or `file:` only
 ([Secrets](../../docs/guides/DATA_GUIDE.md#secrets)).
 
-**Addressing.** With `endpoint`, path-style (`https://minio.bank.example/risk-docs/eod/…`) unless `path-style: false`; without it,
+**Addressing.** With `endpoint`, path-style (`https://minio.example.net/macro-docs/eod/…`) unless `path-style: false`; without it,
 AWS's virtual-hosted style. Entitlements and redaction apply to S3 documents like any other.
 
 ### TLS for the S3 connector
@@ -326,11 +326,11 @@ local MinIO). A private CA (MinIO, Ceph, an internal gateway) goes on the connec
 
 ```yaml
 plugin: s3
-kinds: [trade]
+kinds: [economy]
 description: Documents in MinIO over TLS
 settings:
   bucket: drishti
-  prefix: risk
+  prefix: macro
   endpoint: https://minio.example.com:9000
   access-key: ${MINIO_ACCESS_KEY}
   secret-key: ${MINIO_SECRET_KEY}
@@ -339,7 +339,7 @@ settings:
 ```
 
 Check from the command line: `curl --cacert /etc/drishti/tls/ca.pem https://minio.example.com:9000/minio/health/live`, or
-`aws --endpoint-url https://minio.example.com:9000 --ca-bundle /etc/drishti/tls/ca.pem s3 ls s3://drishti/risk/`. A certificate under
+`aws --endpoint-url https://minio.example.com:9000 --ca-bundle /etc/drishti/tls/ca.pem s3 ls s3://drishti/macro/`. A certificate under
 30 days from expiry shows in health: `UP (TLS certificate CN=drishti (tls.cert-file) expires in 19 days (2026-10-30))`.
 
 ## Outbound proxy

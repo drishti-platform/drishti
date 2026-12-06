@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The named lakes besides the demo lake (risklake, newslake, worldlake, regulators, capitalmarket, referencelake) ship as definitions:
+"""The named lakes besides the demo lake (newslake, worldlake, regulators, capitalmarket, referencelake) ship as definitions:
 nothing shipped points at them (the product owner, 2026-11-07: "do not point anything to any of these lakes except the demo lake"), with two
 exceptions by design: the data feeds (config/feeds/*.yaml) name the lake they load (the owner placed them, GLEIF in referencelake), and the
 public-sector module's packs read worldlake and newslake, which their daily feeds fill (docs/guides/WORLD_DATA_GUIDE.md). So those two
@@ -28,8 +28,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
-NAMED = ("risklake", "newslake", "worldlake", "regulators", "capitalmarket", "referencelake")
-EMPTY = ("regulators", "capitalmarket", "referencelake")      # risklake holds the bank-data loaders' tables (test below)
+NAMED = ("newslake", "worldlake", "regulators", "capitalmarket", "referencelake")
+EMPTY = ("regulators", "capitalmarket", "referencelake")
 WORD = re.compile(r"\b(" + "|".join(NAMED) + r")\b")
 # the public-sector packs and the lake each one's connector reads (config/packs/<pack>/pack.yaml)
 PUBLIC_SECTOR = {"world-development": "worldlake", "central-banks": "worldlake", "national-statistics": "worldlake", "oecd": "worldlake",
@@ -54,17 +54,6 @@ def test_the_empty_lakes_ship_as_definitions_with_no_tables():
         assert doc["lake"] == name, f
         if name in EMPTY:
             assert not doc.get("tables"), f
-
-
-def test_risklake_has_the_table_of_every_bank_data_kind_the_loaders_write():
-    """tools/loaders/mrloader documents `--lake risklake`: a writer never creates a table the lake file does not describe."""
-    doc = yaml.safe_load(module_layout.resource_file("lakes", "risklake.yaml", ROOT).read_text(encoding="utf-8"))
-    need = {"reference.legal-entity", "reference.desk", "reference.book", "reference.counterparty-group", "reference.counterparty",
-            "legal.agreement", "legal.csa", "credit.netting-set", "credit.credit-limit", "collateral.collateral-balance",
-            "risk.risk-factor", "risk.var-limit", "risk.position-sensitivity", "risk.trade-valuation", "risk.desk-pnl",
-            "risk.scenario-set", "risk.fx-scenario", "risk.scenario-pv", "trading.trade_endur"}
-    assert need <= set(doc["tables"])
-    assert doc["tables"]["risk.scenario-pv"]["vectors"] == ["SCENARIO_PV"]
 
 
 def test_worldlake_and_newslake_hold_exactly_the_public_sector_tables():
@@ -106,6 +95,6 @@ def test_nothing_else_shipped_points_at_them():
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -225,7 +225,7 @@ public final class EngineCatalogue {
 
     /**
      * Refuses an entry that needs an engine the catalogue does not hold, and a cycle of needs. A soft use of an engine the catalogue does not
-     * hold is no use: that engine's module is not installed here (the pivot uses the VaR engine when the banking module is there).
+     * hold is no use: that engine's module is not installed here (the pivot uses a module's engine when that module is there).
      */
     private void check() {
         for (Entry e : entries.values()) {

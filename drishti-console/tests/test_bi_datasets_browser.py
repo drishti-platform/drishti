@@ -93,7 +93,7 @@ def test_the_list_shows_the_sample_and_its_page_shows_the_dataset(stack, browser
     expect(card).to_contain_text("sample")
     card.locator("h3 a").click()
     page.wait_for_url("**/bi/ds/**")                              # a model-layer dataset has its own page since 2.2 (the old link is sent there)
-    expect(page.locator("main h1")).to_contain_text("Trades, the basics: trade")
+    expect(page.locator("main h1")).to_contain_text("Test trades: trade")
     expect(page.locator("main")).to_contain_text("snapshot")
     for col in ("TRADE_ID", "DESK", "NOTIONAL", "MTM"):
         expect(page.locator("main table").first).to_contain_text(col)

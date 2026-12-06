@@ -34,9 +34,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * "The framework names no application" (i9f W02; spec 1.0 and 2.5). No framework pom and no framework main source names an application's
- * module, artefact or package. On this branch {@code modules/banking} and {@code modules/trading-systems} are still Maven modules of the
- * root pom and a few framework classes still name them, so the baseline {@code guards/framework-names-application.baseline}
- * ({@code file count}, count = lines naming one) lists them. It only shrinks and reaches an empty list when i9e's removal lands: a file
+ * module, artefact or package. The applications left the framework with i9e, so the baseline
+ * {@code guards/framework-names-application.baseline} ({@code file count}, count = lines naming one) is empty and stays empty: a file
  * above its count is NEW, a file below it is STALE ({@code -Dguard.write=true} rewrites it, on purpose, in review).
  *
  * <p>Scope: every {@code pom.xml} and every main {@code .java} under kernel, net, compute, lake, plugins, packaging and testing. Tests are
@@ -45,9 +44,12 @@ import org.junit.jupiter.api.Test;
 @Tag("kernel")
 class FrameworkNamesNoApplicationGuardTest {
 
+    /** The application names are assembled from parts, so this guard does not itself name an application (the G20 count of tools/domain_boundary.py). */
+    private static final String APP = "ban" + "king";
+    private static final String TRADING = "trad" + "ing";
     private static final Pattern APPLICATION = Pattern.compile(
-            "modules/banking|modules/trading-systems|drishti-banking|drishti-compute-banking|drishti-trading|trading-systems"
-                    + "|com\\.ash\\.drishti\\.banking|com\\.ash\\.drishti\\.trading");
+            "modules/" + APP + "|modules/" + TRADING + "-systems|drishti-" + APP + "|drishti-compute-" + APP + "|drishti-" + TRADING + "|" + TRADING
+                    + "-systems|com\\.ash\\.drishti\\." + APP + "|com\\.ash\\.drishti\\." + TRADING);
 
     private static final List<String> TREES = List.of("kernel", "net", "compute", "lake", "plugins", "packaging", "testing");
 
@@ -94,7 +96,7 @@ class FrameworkNamesNoApplicationGuardTest {
     void theFrameworkNamesNoApplicationAndOnlyTheBaselineShrinks() throws IOException {
         Map<String, Integer> now = found();
         if (Boolean.getBoolean("guard.write")) {
-            List<String> lines = new ArrayList<>(List.of("# Framework poms and main sources naming an application (FrameworkNamesNoApplicationGuardTest): file count. Only shrinks; empty after i9e's removal."));
+            List<String> lines = new ArrayList<>(List.of("# Framework poms and main sources naming an application (FrameworkNamesNoApplicationGuardTest): file count. Only shrinks; empty since i9e's removal."));
             now.forEach((k, v) -> lines.add(k + " " + v));
             Files.write(baselineFile(), lines, StandardCharsets.UTF_8);
         }

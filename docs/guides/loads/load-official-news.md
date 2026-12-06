@@ -49,12 +49,12 @@ Licence: the Bank of England, OSFI and the Canada Gazette items are marked inter
 
 The feed's own time is 19:00 local, daily (`config/feeds/official-news.yaml`, `schedule:`). `--trigger schedule` only marks the ledger line as the scheduler's.
 
-**Linux cron** (`mkdir -p $HOME/drishti-feeds-logs` once, then `crontab -e` and paste):
+**Linux cron** (`mkdir -p <log folder>` once, then `crontab -e` and paste):
 
 ```text
 SHELL=/bin/bash
-DRISHTI_FEEDS_USER_AGENT=Example Bank market data team marketdata@bank.example
-0 19 * * * cd /opt/drishti && python3.13 tools/drishti.py feed run official-news --trigger schedule >> $HOME/drishti-feeds-logs/official-news.log 2>&1
+DRISHTI_FEEDS_USER_AGENT=Example Corp data team data@example.com
+0 19 * * * cd /opt/drishti && python3.13 tools/drishti.py feed run official-news --trigger schedule >> <log folder>/official-news.log 2>&1
 ```
 
 Put `SHELL`, the environment and the working folder in the crontab itself: cron starts with an empty environment, so a variable you exported in your login shell is not there. Use your own organisation's contact in `DRISHTI_FEEDS_USER_AGENT`: the SEC and others require a real one. `python3.13 tools/drishti.py feed schedule --cron official-news` prints the same line for this machine (with the interpreter's full path); `--systemd` prints a service and a timer instead (a missed day runs at the next boot).
@@ -62,7 +62,7 @@ Put `SHELL`, the environment and the working folder in the crontab itself: cron 
 **Windows Task Scheduler**, from a command prompt as the user the job runs as:
 
 ```text
-setx DRISHTI_FEEDS_USER_AGENT "Example Bank market data team marketdata@bank.example"
+setx DRISHTI_FEEDS_USER_AGENT "Example Corp data team data@example.com"
 mkdir C:\drishti-logs
 schtasks /Create /F /TN "Drishti load official-news" /SC DAILY /ST 19:00 /TR "cmd /c cd /d C:\drishti && py -3.13 tools\drishti.py feed run official-news --trigger schedule >> C:\drishti-logs\official-news.log 2>&1"
 schtasks /Run /TN "Drishti load official-news"
@@ -132,7 +132,7 @@ From a running server: `drishti.py dataload status` (waiting files, failures wit
 **A real example** (a `press-release` row of this page's author's run (a Federal Reserve Board release); the first row of the file, long values cut):
 
 ```json
-{"CATEGORY": "Banking and Consumer Regulatory Policy", "COUNTRY": "USA", "DATE": "2026-11-25", "INTERNAL_ONLY": false, "PROVENANCE": {"ATTRIBUTION": "Source: Board of Governors of the Federal Reserve System...", "DATASET": "Federal Reserve Board: press releases", "INTERNAL_ONLY": false, "LICENCE": "Public domain (US government work); cite the Board as th...", "RETRIEVED_AT": "2026-11-27"}, "PUBLISHED": "2026-11-25T20:00:00Z", "PUBLISHER_NAME": "Federal Reserve Board", "PUBLISHER_TYPE": "central bank", "RELEASE_ID": "PREL-FED-F0784A636C", "RELEASE_SOURCE": "PRESS-FED", ...}
+{"CATEGORY": "Domain and Consumer Regulatory Policy", "COUNTRY": "USA", "DATE": "2026-11-25", "INTERNAL_ONLY": false, "PROVENANCE": {"ATTRIBUTION": "Source: Board of Governors of the Federal Reserve System...", "DATASET": "Federal Reserve Board: press releases", "INTERNAL_ONLY": false, "LICENCE": "Public domain (US government work); cite the Board as th...", "RETRIEVED_AT": "2026-11-27"}, "PUBLISHED": "2026-11-25T20:00:00Z", "PUBLISHER_NAME": "Federal Reserve Board", "PUBLISHER_TYPE": "central bank", "RELEASE_ID": "PREL-FED-F0784A636C", "RELEASE_SOURCE": "PRESS-FED", ...}
 ```
 
 **Source and licence.** Per publisher. Public domain: the Fed, the SEC and the Federal Register. Free with attribution: ECB, Bank of Canada. **Internal only**: Bank of England, OSFI, Canada Gazette Parts I and II. Redistribution: attribution. Attribution: Each release names its publisher (PROVENANCE.ATTRIBUTION).

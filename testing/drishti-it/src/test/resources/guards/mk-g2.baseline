@@ -2,13 +2,3 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
 # reason: source half only: a module takes only kernel-API beans from the kernel's context, so its sources import no ApplicationContext, Environment, DataSource or BeanFactory (the run-time half is not built yet)
 # Today's violations of the guard mk-g2 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/ModuleBound.java : Environment x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/ExposureEnginePath.java : Environment x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/simm/SimmEnginePath.java : Environment x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarEngineAsk.java : Environment x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarEngineHeadline.java : Environment x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarEngineHistory.java : Environment x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarEngineParametric.java : Environment x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarEnginePath.java : Environment x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarEngineWhatIf.java : Environment x1
-modules/trading-systems/java/trading-service/src/main/java/com/ash/drishti/trading/TradingLanding.java : Environment x1

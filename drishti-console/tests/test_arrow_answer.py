@@ -86,17 +86,17 @@ class _Headers(dict):
         return super().get(k.lower(), d)
 
 
-def test_var_tables_are_negotiated(client, backend, monkeypatch, tmp_path):
-    """Through the banking module's API proxy: the browser's Accept goes to the server as it came and the server's answer comes back as it
+def test_a_modules_tables_are_negotiated(client, backend, monkeypatch, tmp_path):
+    """Through a module's API proxy: the browser's Accept goes to the server as it came and the server's answer comes back as it
     came, Arrow bytes or JSON, whichever the server chose; the console writes no Arrow."""
-    from module_api_fake import Calls, Upstream, host_banking
-    host_banking(client.app, monkeypatch, tmp_path)
+    from module_api_fake import Calls, Upstream, host_reports
+    host_reports(client.app, monkeypatch, tmp_path)
     contrib = {"var": 12.0, "rows": [{"key": "T-1", "componentVar": 4.5, "partial": False}, {"key": "T-2", "componentVar": 7.5, "partial": True}]}
     calls = Calls(backend, monkeypatch, answer=lambda m, p: Upstream(json.dumps(contrib).encode()))        # the server answered JSON: it goes as JSON
-    url = "/m/banking/api/var/scope/contributions?scope=BANK&by=trade"
+    url = "/m/reports/api/scope/contributions?scope=BANK&by=trade"
     r = client.get(url, headers={"Accept": MEDIA + ", application/json;q=0.9"})
     assert r.headers["content-type"].startswith("application/json") and r.json() == contrib
-    assert calls.last()[1] == "/risk/var/scope/contributions" and calls.last()[5]["Accept"] == MEDIA + ", application/json;q=0.9"
+    assert calls.last()[1] == "/reports/scope/contributions" and calls.last()[5]["Accept"] == MEDIA + ", application/json;q=0.9"
     r = client.get(url, headers={"Accept": "application/json"})
     assert r.headers["content-type"].startswith("application/json") and r.json() == contrib and calls.last()[5]["Accept"] == "application/json"
 

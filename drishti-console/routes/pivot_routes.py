@@ -26,7 +26,7 @@ from urllib.parse import quote, urlencode
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 
-from core import pivot_presets, under_construction
+from core import menus, pivot_presets, under_construction
 from core.backend import BackendError
 from core.csrf import json_body
 from routes.common import ident, render
@@ -70,7 +70,7 @@ async def page(request: Request, source: str = "", view: str = "", date: str = "
     as views (the View picker in front of the compact line, the default), compact or panes (bi/README.md section 2); a saved view and an
     address of before open the same, the old field list now behind Customize ›. ``lay`` (JSON: rows, columns, values, filters) lays a view over the
     source's landing, as a live grid's Pivot › hands it over (the same kind, filters, grouping and numbers); ``live`` starts the live pivot."""
-    cube = pivot_presets.get(preset) if preset else None
+    cube = pivot_presets.get(preset, menus.shown_parts(request)) if preset else None
     if cube is None:
         typed = f"{WORD} @{view}" if view else f"{WORD} {source} {date}".strip()
         laid = _laid(lay) if not view else {}

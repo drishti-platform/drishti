@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The bank's own names (config/demo/names.yaml, 2.9.4): `lake demo --names FILE` renames them as it loads the test data. A configured
-name replaces the old one in the legal-entity kind and in the risk hierarchy (another kind, loaded on its own dates), a branch keeps its
+name replaces the old one in the legal-entity kind and in another kind (a counterparty that names the bank), a branch keeps its
 suffix, LEIs stay, and the defaults change nothing. The committed test data is never rewritten. Needs deltalake, pyarrow and PyYAML
 (python -m unittest tools/lake/test_names.py).
 """
@@ -49,7 +49,7 @@ legal-entities:
   LE-LDN: Example Bank plc
   LE-NY: Example Securities Inc.
 """
-ONLY = "core/legal-entity,market-risk/pnl-history"
+ONLY = "core/legal-entity,core/counterparty"
 
 
 class Mapping(unittest.TestCase):
@@ -75,7 +75,7 @@ class LakeDemo(unittest.TestCase):
         td, lake = tmp / "testdata", tmp / ("lake-" + (names.stem if names else "default"))
         if not td.exists():
             shutil.copytree(ROOT / "data" / "testdata" / "core" / "legal-entity", td / "core" / "legal-entity")
-            shutil.copytree(ROOT / "data" / "testdata" / "market-risk" / "pnl-history", td / "market-risk" / "pnl-history")
+            shutil.copytree(ROOT / "data" / "testdata" / "core" / "counterparty", td / "core" / "counterparty")
             shutil.copy(ROOT / "data" / "testdata" / "testdata.yaml", td / "testdata.yaml")
             snap = td / "core" / "legal-entity" / "legal-entity.2026-07-08.jsonl.gz"     # a branch, as an extract may name one
             with gzip.open(snap, "rt", encoding="utf-8") as f:
@@ -83,6 +83,12 @@ class LakeDemo(unittest.TestCase):
             branch = dict(json.loads(lines[0]), ENTITY_ID="LE-SGP", NAME="Drishti Bank plc, Singapore Branch")
             with gzip.open(snap, "wt", encoding="utf-8") as f:
                 f.write("\n".join(lines + [json.dumps(branch)]) + "\n")
+            cps = td / "core" / "counterparty" / "counterparty.2026-07-08.jsonl.gz"   # another kind naming the bank (an internal counterparty)
+            with gzip.open(cps, "rt", encoding="utf-8") as f:
+                lines = [x for x in f.read().splitlines() if x.strip()]
+            own = dict(json.loads(lines[0]), COUNTERPARTY_ID="CP-OWN-BANK", NAME="Drishti Bank")
+            with gzip.open(cps, "wt", encoding="utf-8") as f:
+                f.write("\n".join(lines + [json.dumps(own)]) + "\n")
         argv = ["--testdata", str(td), "--lake", str(lake), "--data-dir", str(tmp / "data"), "--connectors-dir", str(tmp / "connectors"),
                 "--only", ONLY, "--as-of", "data", "-q", "--no-signal"]
         if names:
@@ -111,9 +117,9 @@ class LakeDemo(unittest.TestCase):
             before = {json.loads(x)["ENTITY_ID"]: json.loads(x) for x in gzip.open(ROOT / "data/testdata/core/legal-entity/legal-entity.2026-07-08.jsonl.gz",
                                                                                     "rt", encoding="utf-8") if x.strip()}
             self.assertEqual(les["LE-LDN"].get("LEI"), before["LE-LDN"].get("LEI"))       # identifiers stay
-            hier = [d for t in lake.rglob("pnl-history") if (t / "_delta_log").is_dir() for d in self.docs(t)]
-            self.assertIn("Example Bank", {d.get("NAME") for d in hier})                    # another kind: the bank at the top
-            self.assertNotIn("Drishti Bank", {d.get("NAME") for d in hier})
+            other = [d for t in lake.rglob("counterparty") if (t / "_delta_log").is_dir() for d in self.docs(t)]
+            self.assertIn("Example Bank", {d.get("NAME") for d in other})                   # another kind: the bank as a counterparty
+            self.assertNotIn("Drishti Bank", {d.get("NAME") for d in other})
             # the committed data is never rewritten
             self.assertEqual(before["LE-LDN"]["NAME"], "Drishti Bank plc")
 
@@ -146,6 +152,6 @@ if __name__ == "__main__":
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

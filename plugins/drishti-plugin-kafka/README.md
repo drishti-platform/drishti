@@ -92,7 +92,7 @@ them (a lake holds the day, the topic is the change feed).
 
 | Use it for | Prefer another store for |
 |---|---|
-| entities whose latest state is published to a topic whenever it changes (trades, positions, quotes, limits) | history: the connector is undated; pair it with a dated store ([With a lake for history](#with-a-lake-for-history)) |
+| entities whose latest state is published to a topic whenever it changes (quotes, status events, alerts) | history: the connector is undated; pair it with a dated store ([With a lake for history](#with-a-lake-for-history)) |
 | views that must tick within a frame of a change | reverse lookups (*Linked entities*, impact with F8): it declares none |
 | a change feed over data a store already serves (`ticks` mode) | searches over fields of the documents: it offers type-ahead by id only |
 | a topic other systems already consume, read without a consumer group | a queue that delivers each message once ([ActiveMQ](../drishti-plugin-activemq/README.md), [RabbitMQ](../drishti-plugin-rabbitmq/README.md): they keep their own state store) |
@@ -108,10 +108,10 @@ number of changes, and a restart replays one message per entity.
   in poll order. In state mode a second consumer, the **reader** (`drishti-<source-name>-reader`, `max.poll.records` 1), reads a
   single record back by offset when a document is not cached.
 - **Ordering** is per partition: the latest message for a key wins provided every message of an entity goes to the same partition
-  (the producer's default partitioner does that for a fixed key). An entity written under two keys (`NS-1` and `netting-set/NS-1`)
+  (the producer's default partitioner does that for a fixed key). An entity written under two keys (`TOPIC-FED` and `news-topic/TOPIC-FED`)
   in two partitions has no defined winner.
 - **Generation and time:** the generation is the message offset, `fetchedAt` the message timestamp. The newest applied timestamp is
-  `lastUpdate` in Admin → Health, compared with `stale-after` (the trading pack sets `15m` on `trading-stream`).
+  `lastUpdate` in Admin → Health, compared with `stale-after` (a pack's stream connector can set one, for example `15m`).
 - How a tick reaches the browser: [DATA_ARCHITECTURE.md, Streaming sources](../../docs/architecture/DATA_ARCHITECTURE.md#streaming-sources).
 
 ## Settings
@@ -162,10 +162,10 @@ Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `un
 <!-- settings:end -->
 
 The site-wide summary is in [CONFIGURATION.md](../../docs/admin/CONFIGURATION.md#kafka-tls-proxy); the pack environment variables
-(`DRISHTI_STREAM_TRADING`, the named broker `[broker.default]`, …) in
+(the named broker `[broker.default]`, …) in
 [CONFIGURATION.md](../../docs/admin/CONFIGURATION.md#environment-variables-used-by-the-packs-and-profiles).
 
-- Setting keys with dots are literal: a topic such as `desk_orders` is simply `kind.desk_orders: order` (nested YAML flattens to
+- Setting keys with dots are literal: a topic such as `market_quotes` is simply `kind.market_quotes: quote` (nested YAML flattens to
   the same key).
 - Give a Kafka connector `kinds:`. Its manifest lists `kind`, every `kind.<topic>` and every kind seen in a message; an envelope
   connector with no `kinds` serves *every* kind until its first message.
@@ -184,22 +184,22 @@ to JSON: Avro and JSON Schema; Protobuf is not supported yet and its messages ar
   is indexed by its key without parsing the value.
 
   ```text
-  topic: drishti.trading.trades      key: MX-20000001
-  value: {"SOURCE_SYSTEM": "MUREX", "TRADE_ID": "MX-20000001", "PRODUCT_TYPE": "IRS_FIXFLOAT", "CURRENCY": "AUD", "LEGS": […], …}
+  topic: drishti.quotes              key: QUOTE-AAPL
+  value: {"QUOTE_ID": "QUOTE-AAPL", "SYMBOL": "AAPL", "CURRENCY": "USD", "PRICE": 227.5, "HISTORY": […], …}
   ```
 
 - **Envelope** (no kind for the topic): one topic carries many kinds. Key it `<kind>/<id>` so compaction and tombstones work.
 
   ```text
-  topic: risk.envelopes              key: netting-set/NS-ALDERSHOT-FRA
-  value: {"kind": "netting-set", "id": "NS-ALDERSHOT-FRA", "doc": {"NETTING_SET_ID": "NS-ALDERSHOT-FRA", "NET_MTM": -339550, …}}
+  topic: drishti.envelopes           key: news-topic/TOPIC-FED
+  value: {"kind": "news-topic", "id": "TOPIC-FED", "doc": {"TOPIC_ID": "TOPIC-FED", "NAME": "Federal Reserve", …}}
   ```
 
 - **Deletes:** a null value (a tombstone) on a mapped key or an envelope key `<kind>/<id>`, or an envelope with `"doc": null`, removes
   the entity from the index, the caches and type-ahead, and is pushed to open views (greyed, with when it was deleted). An empty value is
   not a tombstone; an envelope tombstone keyed by a bare id is ignored.
 - **Provenance:** `generation` is the message offset, `fetchedAt` the message timestamp, `live: true`, no `businessDate`. The document
-  is the value exactly; nested structures (`LEGS[].CASH_FLOWS[]`, `EVENTS[]`) stay inside it.
+  is the value exactly; nested structures (`HISTORY[]`) stay inside it.
 
 A keyed message on a mapped topic is indexed under its key **without parsing the value**; the value is parsed only when someone views
 the entity or it is cached. That is what makes mapped topics cheap at volume. If the document's `id-field` disagrees with the key, a
@@ -211,62 +211,61 @@ A delete is pushed to open views as a `deleted` patch: the view keeps its last d
 time, and repaints if a later message brings the entity back
 ([DATA_ARCHITECTURE.md, Deleted entities](../../docs/architecture/DATA_ARCHITECTURE.md#deleted-entities)); this works in
 `mode: ticks` too. The id leaves type-ahead at once, and opening it answers "not held" so the next connector is asked. With
-`kafka-console-producer.sh` send a real null with `--property null.marker=NULL` and the line `MX-20000001|NULL`.
+`kafka-console-producer.sh` send a real null with `--property null.marker=NULL` and the line `QUOTE-AAPL|NULL`.
 
 ## Examples
 
 ```yaml
-# config/connectors/trading-stream.yaml
+# config/connectors/quotes-stream.yaml
 plugin: kafka
-enabled: ${DRISHTI_STREAM_TRADING:false}
-kinds: [trade]
-description: Live trades from Kafka
+enabled: ${DRISHTI_STREAM_QUOTES:false}
+kinds: [quote]
+description: Live quotes from Kafka
 settings:
   broker: default
-  topics: [drishti.trading.trades]
-  kind: trade
-  id-field: TRADE_ID
+  topics: [drishti.quotes]
+  kind: quote
+  id-field: QUOTE_ID
   stale-after: 15m
   disk-cache.enabled: true          # cold reads from local disk instead of the one reader consumer
 ```
 
-Ready-made files in `config/connectors.examples/other/`: `trading-stream.yaml` (mutual TLS, PKCS12), `kafka-mtls-pem.yaml` (mutual TLS,
-PEM) and `kafka-confluent-cloud.yaml` (Confluent Cloud with Schema Registry). `tools/samplegen/stream.py` publishes and ticks the
-trading samples for a try-out. A connector file is applied within seconds without a restart, and edited in any editor, in
+Ready-made files in `config/connectors.examples/other/`: `kafka-mtls-pem.yaml` (mutual TLS,
+PEM) and `kafka-confluent-cloud.yaml` (Confluent Cloud with Schema Registry). A connector file is applied within seconds without a restart, and edited in any editor, in
 **Admin → Connectors** or with `drishti.py connector apply` ([../../docs/guides/DATA_GUIDE.md section 9](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors)).
 
-The trading pack suggests `trading-stream` in `modules/trading-systems/packs/trading/pack.yaml`, off until `DRISHTI_STREAM_TRADING=true`; the
-server writes it to `config/connectors/trading-stream.yaml` at the first start, and the file is then the site's:
+A pack can suggest a connector under `connectors:` in its `pack.yaml`, off until its switch is set; the server writes it to
+`config/connectors/<name>.yaml` at the first start, and the file is then the site's:
 
 ```yaml
 connectors:
-  trading-stream:
+  quotes-stream:
     plugin: kafka
-    enabled: ${DRISHTI_STREAM_TRADING:false}
-    kinds: [trade]
+    enabled: ${DRISHTI_STREAM_QUOTES:false}
+    kinds: [quote]
     settings:
       broker: default
-      topics: ${DRISHTI_TRADING_TOPIC:drishti.trading.trades}
-      kind: trade
-      id-field: TRADE_ID
+      topics: ${DRISHTI_QUOTES_TOPIC:drishti.quotes}
+      kind: quote
+      id-field: QUOTE_ID
       stale-after: ${DRISHTI_STREAM_STALE_AFTER:15m}
       disk-cache.enabled: ${DRISHTI_STREAM_DISK_CACHE:true}
-      disk-cache.root: ${DRISHTI_CACHE_ROOT:${drishti.data.dir}/cache}    # → ./data/cache/trading-stream
+      disk-cache.root: ${DRISHTI_CACHE_ROOT:${drishti.data.dir}/cache}    # → ./data/cache/quotes-stream
       disk-cache.max-gb: ${DRISHTI_STREAM_CACHE_GB:10}
       disk-cache.reset-at: ${DRISHTI_CACHE_RESET_AT:02:00}
       disk-cache.zone: America/New_York
 ```
 
-Envelopes and a mapped topic on a secured cluster (`config/connectors/risk-stream.yaml`):
+Envelopes and a mapped topic on a secured cluster (`config/connectors/events-stream.yaml`):
 
 ```yaml
 plugin: kafka
-kinds: [netting-set, credit-limit]                    # without it an envelope connector serves every kind
+kinds: [news-topic, quote]                          # without it an envelope connector serves every kind
 settings:
-  bootstrap-servers: kafka1.bank.example:9093,kafka2.bank.example:9093
-  topics: risk.envelopes,risk.limits
-  kind.risk.limits: credit-limit                      # this topic: whole credit-limit documents
-  id-field.risk.limits: limitId
+  bootstrap-servers: kafka1.example.net:9093,kafka2.example.net:9093
+  topics: drishti.envelopes,drishti.quotes
+  kind.drishti.quotes: quote                          # this topic: whole quote documents
+  id-field.drishti.quotes: quoteId
   cache-mb: '512'
   stale-after: 30m
   security.protocol: SASL_SSL
@@ -276,7 +275,7 @@ settings:
   tls.ca-file: /etc/drishti/tls/ca.pem
 ```
 
-The stream as a change feed over the lake: the same file as `trading-stream` with `mode: ticks` (the file replaces the pack's
+The stream as a change feed over the lake: the same file as `quotes-stream` with `mode: ticks` (the file replaces the pack's
 template wholesale, so it repeats the topic, kind and id field).
 
 ### Try it
@@ -284,30 +283,35 @@ template wholesale, so it repeats the topic, kind and id field).
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-docker compose -f deploy/docker/compose.data.yaml up -d kafka            # apache/kafka 3.9.1, single-node KRaft, compacted
-python3.13 tools/samplegen/stream.py \
-    --bootstrap localhost:9092 --topic drishti.trading.trades --samples modules/trading-systems/packs/trading/samples --rate 5 --seconds 0
-DRISHTI_PACKS=trading DRISHTI_STREAM_TRADING=true DRISHTI_DEMO_ENABLED=false \
-  java -jar lib/drishti-server-*-exec.jar
+docker compose -f deploy/docker/compose.data.yaml up -d kafka            # apache/kafka 3.9.1, single-node KRaft
+docker compose -f deploy/docker/compose.data.yaml exec kafka /opt/kafka/bin/kafka-topics.sh \
+    --bootstrap-server localhost:9092 --create --if-not-exists --topic drishti.quotes --config cleanup.policy=compact
+DRISHTI_STREAM_QUOTES=true DRISHTI_DEMO_ENABLED=false java -jar lib/drishti-server-*-exec.jar
 ```
 
-`stream.py` publishes every trade of the pack's `samples/trade.jsonl` keyed by `TRADE_ID` (`published 765 trades to
-drishti.trading.trades; ticking 5.0/s`), then `--rate` times a second moves a random trade's `PRICE` by a Gaussian step (seed 7),
-stamps `SOURCE_UPDATE_TIME` and publishes the whole document again; `--seconds 0` runs until Ctrl+C. `TRD MX-20000001 <GO>` on Live
-shows provenance `trading-stream` and ticks; pick a date and the same trade comes from `trade-endur` (the lake), a static snapshot.
-The samples are switched off because they hold the same ids: a trade Kafka does not hold then falls through to the lake, not to a
-random-walk sample.
+Publish one quote by hand (the key is the id; compaction keeps the latest message per key), then publish it again with another
+`PRICE` to see the view tick:
+
+```bash
+docker compose -f deploy/docker/compose.data.yaml exec -T kafka /opt/kafka/bin/kafka-console-producer.sh \
+    --bootstrap-server localhost:9092 --topic drishti.quotes --property parse.key=true --property key.separator='|' <<'EOF'
+QUOTE-AAPL|{"QUOTE_ID":"QUOTE-AAPL","SYMBOL":"AAPL","CURRENCY":"USD","PRICE":227.5}
+EOF
+curl -s localhost:18480/api/v1/entities/quote/QUOTE-AAPL/raw | jq -c .provenance   # "source":"quotes-stream","live":true
+```
+
+`QUOTE QUOTE-AAPL <GO>` on Live shows provenance `quotes-stream` and repaints with every message for the key.
 
 One envelope by hand (create the topic first on a broker that does not create topics by itself):
 
 ```bash
 docker compose -f deploy/docker/compose.data.yaml exec kafka /opt/kafka/bin/kafka-topics.sh \
-    --bootstrap-server localhost:9092 --create --if-not-exists --topic risk.envelopes --config cleanup.policy=compact
+    --bootstrap-server localhost:9092 --create --if-not-exists --topic drishti.envelopes --config cleanup.policy=compact
 docker compose -f deploy/docker/compose.data.yaml exec -T kafka /opt/kafka/bin/kafka-console-producer.sh \
-    --bootstrap-server localhost:9092 --topic risk.envelopes --property parse.key=true --property key.separator='|' <<'EOF'
-netting-set/NS-ALDERSHOT-FRA|{"kind":"netting-set","id":"NS-ALDERSHOT-FRA","doc":{"NETTING_SET_ID":"NS-ALDERSHOT-FRA","TRADE_COUNT":3,"NET_MTM":-339550}}
+    --bootstrap-server localhost:9092 --topic drishti.envelopes --property parse.key=true --property key.separator='|' <<'EOF'
+news-topic/TOPIC-FED|{"kind":"news-topic","id":"TOPIC-FED","doc":{"TOPIC_ID":"TOPIC-FED","NAME":"Federal Reserve"}}
 EOF
-curl -s localhost:18480/api/v1/entities/netting-set/NS-ALDERSHOT-FRA/raw | jq -c .provenance   # "source":"risk-stream","live":true,"generation":0
+curl -s localhost:18480/api/v1/entities/news-topic/TOPIC-FED/raw | jq -c .provenance   # "live":true,"generation":0
 ```
 
 ## Modes: state and ticks
@@ -321,8 +325,8 @@ curl -s localhost:18480/api/v1/entities/netting-set/NS-ALDERSHOT-FRA/raw | jq -c
 | reads the topic from the beginning at start | yes | yes (to reach the end; mapped keyed messages are not parsed unless watched) |
 | use it when | the topic is the store for Live | a lake or database already holds the day's data, or the topic is too large to index |
 
-In `ticks` mode a view of `TRD MX-20000001` reads from `trade-endur` (its provenance names the lake), shows the live dot, and each
-message for the trade repaints it within a frame ([../../docs/guides/DATA_GUIDE.md section 8, Combining connectors](../../docs/guides/DATA_GUIDE.md#84-combining-connectors)).
+In `ticks` mode a view of `QUOTE QUOTE-AAPL` reads from the lake connector (its provenance names the lake), shows the live dot, and each
+message for the quote repaints it within a frame ([../../docs/guides/DATA_GUIDE.md section 8, Combining connectors](../../docs/guides/DATA_GUIDE.md#84-combining-connectors)).
 
 ## Read paths and caches
 
@@ -387,15 +391,13 @@ skipped until the next restart.
 
 ## Scale
 
-- **Memory per entity** (an estimate from the data structures): an index entry of about 150–200 bytes and a type-ahead entry of about
-  200–250 bytes for an 11-character id, so roughly **0.4–0.5 GB of heap per million entities**, plus the memory cache and the
-  client's fetch buffers.
+- **Memory per entity:** an index entry and a type-ahead entry, plus the memory cache and the client's fetch buffers; measure the heap
+  on your own topic.
 - **Throughput:** one consumer thread applies every message; keyed mapped messages are decoded as text and indexed without parsing
   JSON unless watched or cached; envelopes are parsed one by one. Catch-up time is reading the topic once; watch `indexedEntities` grow
   in Health. Cold reads queue behind the one reader; the disk cache removes most of them.
-- **A million entities a day:** a compacted topic replays about a million messages at restart. With documents of about 7.8 KB of JSON
-  one version of every trade is about 7.8 GB before LZ4; keep `disk-cache.max-gb` above the compressed size of the day's distinct
-  documents. A topic retained by time replays every change: keep retention near one business day or compact it. Too large to index,
+- **Many entities:** a compacted topic replays one message per entity at restart; keep `disk-cache.max-gb` above the compressed size
+  of the day's distinct documents. A topic retained by time replays every change: keep retention near one business day or compact it. Too large to index,
   or already loaded into a store: `mode: ticks`.
 - **Several servers:** each reads every partition in full and keeps its own index, so the broker serves the topic once per server.
 
@@ -406,8 +408,8 @@ Configure the same kind on a dated store as well and the router does the rest
 
 | The user asks for | Order tried | Who answers |
 |---|---|---|
-| Live | `trading-stream` (live first) → `trade-endur` → `file` | Kafka; a trade Kafka does not hold (matured, deleted) falls through to the lake's newest date |
-| a picked date | `trade-endur` (dated first) → `file` → `trading-stream` | the lake for that date; Kafka's current document comes last, with the *No data held for <date>* banner |
+| Live | `quotes-stream` (live first) → `quote-store` → `file` | Kafka; an entity Kafka does not hold (deleted) falls through to the lake's newest date |
+| a picked date | `quote-store` (dated first) → `file` → `quotes-stream` | the lake for that date; Kafka's current document comes last, with the *No data held for <date>* banner |
 
 With `mode: ticks` the lake answers every read and Kafka only ticks the open views. Long history in the lake:
 [the delta connector](../drishti-plugin-delta/README.md).
@@ -460,7 +462,7 @@ settings:
   bootstrap-servers: pkc-xxxxx.us-east-1.aws.confluent.cloud:9092
   api-key: ${CONFLUENT_API_KEY}
   api-secret: ${CONFLUENT_API_SECRET}
-  topics: risk.envelopes
+  topics: drishti.envelopes
   schema-registry.url: https://psrc-xxxxx.us-east-1.aws.confluent.cloud
   schema-registry.basic-auth: ${CONFLUENT_SR_KEY}:${CONFLUENT_SR_SECRET}   # the registry's own key, not the Kafka one
 ```
@@ -485,11 +487,11 @@ From the server's machine, check the broker certificate and your client certific
 then Drishti:
 
 ```
-openssl s_client -connect kafka1.bank.example:9093 -servername kafka1.bank.example -CAfile ca.pem \
-    -cert client.pem -key client-pkcs8.key -verify_hostname kafka1.bank.example -verify_return_error </dev/null   # Verification: OK
-kafka-topics.sh --bootstrap-server kafka1.bank.example:9094 --command-config client.properties --list
-kafka-console-consumer.sh --bootstrap-server kafka1.bank.example:9094 --consumer.config client.properties \
-    --topic risk.envelopes --from-beginning --max-messages 1
+openssl s_client -connect kafka1.example.net:9093 -servername kafka1.example.net -CAfile ca.pem \
+    -cert client.pem -key client-pkcs8.key -verify_hostname kafka1.example.net -verify_return_error </dev/null   # Verification: OK
+kafka-topics.sh --bootstrap-server kafka1.example.net:9094 --command-config client.properties --list
+kafka-console-consumer.sh --bootstrap-server kafka1.example.net:9094 --consumer.config client.properties \
+    --topic drishti.envelopes --from-beginning --max-messages 1
 ```
 
 `s_client` failures: `62 (hostname mismatch)`, `19 (self-signed certificate in certificate chain)` (give `-CAfile`), `alert
@@ -502,7 +504,7 @@ expiry health says `UP (TLS certificate CN=drishti (tls.cert-file) expires in 12
 
 `Describe` and `Read` on the topics; no group ACL (no consumer group, no commits):
 `kafka-acls.sh --bootstrap-server … --command-config admin.properties --add --allow-principal User:drishti --operation Read
---operation Describe --topic risk.envelopes`. Give the connector its own read-only principal; prefer SCRAM-SHA-512 or OAUTHBEARER over
+--operation Describe --topic drishti.envelopes`. Give the connector its own read-only principal; prefer SCRAM-SHA-512 or OAUTHBEARER over
 PLAIN, and PLAIN only over TLS.
 
 ### Common errors and fixes
@@ -529,41 +531,10 @@ The shared rules are in [DATA_GUIDE.md section 10, proxy](../../docs/guides/DATA
 **not** proxied. The one HTTP part, the **Schema Registry**, goes through the proxy when one applies (plain forwarding, or `CONNECT` for
 an `https://` registry with `schema-registry.tls.*` kept); a refused proxy login surfaces as a message that names the proxy.
 
-## The VaR PV topic (var-pv-stream)
-
-The market-risk pack's connector `pv-updates` (plugin `var-pv-stream`, off by default: `DRISHTI_VAR_PV_STREAM=true`) reads a pricing
-system's **PV topic** the same way (every partition from the beginning, no consumer group, the same `bootstrap-servers`, security and
-`client.*` settings) and turns it into **intraday batches of the risk lake**
-([VAR_GUIDE.md, What-if pricing and intraday recomputes](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)).
-
-- **The topic:** a message's value is JSONL text, one row a line of the `scenario-pv` or `pnl-vector` contract with `COMPUTED_AT`
-  ([market-risk contracts](../../docs/contracts/packs/market-risk.md)); the key is not read. A cancel is a line with `TRADE_STATUS:
-  CANCELLED` and a null vector; a tombstone is ignored; a malformed line is rejected (`DRS-5201`, with partition, offset and line) and
-  the message's other lines applied.
-- **The window:** records collect for `drishti.var.intraday.kafka.window` (`5m`), the latest per trade (by `COMPUTED_AT`, then
-  partition, offset, line), flushed early at `drishti.var.intraday.kafka.max-trades` (`500`) or on **Apply now**
-  (`POST /api/v1/var/intraday/streams/pv-updates/apply`). A window is one intraday batch (`RUN_KIND: INTRADAY`,
-  `BATCH_ID: K-<date>-<time>-<n>`) written by Drishti's lake writer and announced as a data load.
-- **The guards:** another business date, a record computed before the morning run or not later than what the day holds (a redelivery,
-  a replay) is ignored; another scenario set (`DRS-5203`), a failed scenario (`DRS-5206`) or a non-contract object (`DRS-5201`) is
-  rejected, never filled with zero, and listed in `GET /api/v1/var/intraday/streams` and the VaR page's provenance.
-- **Sizing:** a record is 4–8 KB; 10,000 updates a day are 40–80 MB on the topic.
-- **Settings:** `broker` (`default`: the `[broker.default]` section of the settings file, a Kafka at localhost:9092 when none), `topic` (`${DRISHTI_VAR_PV_TOPIC:drishti.risk.pv-updates}`),
-  `lake` (`${DRISHTI_DELTA_ROOT:./data/delta/demo}`, tables `<lake>/risk/scenario-pv` and `<lake>/risk/pnl-vector`), `poll-ms` (`200`).
-- **The publisher:** `python3.13 tools/pvgen/publish_kafka.py` (`tools/pvgen/publish_kafka.py` with the console's Python on any system) sends amended, new and cancelled trades of
-  the demo's date (`--per-message`, `--rate`, `--seconds`, `--seed`, `--pv-systems`, `--pnl-systems`, `--all-vectors`, `--dry-run`);
-  `--save` writes the rows for `python3.13 tools/pvgen/check.py`, which recomputes the answer and compares it with the server's
-  ([VAR_GUIDE.md, Producing P&L vectors](../../modules/banking/guides/VAR_GUIDE.md#1512-producing-pl-vectors-and-scenario-pvs)).
-
-```bash
-DRISHTI_VAR_PV_STREAM=true BROKER_DEFAULT_BOOTSTRAP_SERVERS=localhost:9092 python3.13 tools/drishti.py start server
-python3.13 tools/pvgen/publish_kafka.py --bootstrap localhost:9092 --rate 20 --seconds 60 --save pv-sent.jsonl
-```
-
 ## Troubleshooting
 
 `GET /api/v1/admin/health`, the connector's row:
-`{"name": "trading-stream", "health": "UP", "live": true, "dated": false, "search": true, "cache": {"indexedEntities": 750,
+`{"name": "quotes-stream", "health": "UP", "live": true, "dated": false, "search": true, "cache": {"indexedEntities": 750,
 "memoryEntries": 12, "memoryMb": 0.1, "diskMb": 3.4, "diskHits": 9, "diskMisses": 0, "diskClears": 0}}`.
 
 | Symptom | Likely cause | What to do |
@@ -592,7 +563,7 @@ Security errors are in [Common errors and fixes](#common-errors-and-fixes).
 3. Give the connector **`kinds:`** and **`stale-after`**.
 4. **State or ticks:** state when the topic is the store for Live, ticks when a dated store already holds the data or the topic is too
    large to index.
-5. Heap about 0.5 GB per million entities plus `cache-mb` several times over; the **disk cache** on local disk with
+5. Heap for the index and type-ahead entries (they grow with the number of entities) plus `cache-mb` several times over; the **disk cache** on local disk with
    `disk-cache.max-gb` above a day's distinct documents.
 6. First-class security settings, secrets in the environment, `Describe` and `Read` on the topics.
 7. Consider `client.auto.offset.reset: earliest` so a long outage never skips messages.

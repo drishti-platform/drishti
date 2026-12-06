@@ -20,7 +20,7 @@
 <text x="268" y="309" font-size="12" font-weight="400" fill="#1e8a55" text-anchor="start" font-style="italic">REST, as the signed-in person</text>
 <rect x="24" y="322" width="470" height="176" rx="8" fill="#e3eaf3" stroke="#12324f" stroke-width="1.5"/>
 <text x="36" y="344" font-size="14" font-weight="700" fill="#12324f" text-anchor="start">THE KERNEL  ·  the server, 1..n nodes</text>
-<text x="36" y="363" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">domain-free: knows no bank, no gene</text>
+<text x="36" y="363" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">domain-free: knows no industry</text>
 <text x="36" y="381" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">connectors and bindings · lakes · data loads</text>
 <text x="36" y="399" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">Rachana (one grammar) · pivot, BI, aggregation · Explain</text>
 <text x="36" y="417" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">compute engines · sandboxed Python workers</text>
@@ -30,11 +30,11 @@
 <text x="526" y="172" font-size="14" font-weight="700" fill="#1f5fbf" text-anchor="start">MODULES (.dmod)</text>
 <text x="526" y="191" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">packages, built apart</text>
 <text x="526" y="209" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start"></text>
-<text x="526" y="227" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">banking</text>
+<text x="526" y="227" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">external-data</text>
 <text x="526" y="245" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">market-data</text>
-<text x="526" y="263" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">capital-markets</text>
-<text x="526" y="281" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">economy</text>
-<text x="526" y="299" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">reference-data</text>
+<text x="526" y="263" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">news-and-events</text>
+<text x="526" y="281" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">reference-data</text>
+<text x="526" y="299" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">and the ones you write</text>
 <text x="526" y="317" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start"></text>
 <text x="526" y="335" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">each brings packs, compute,</text>
 <text x="526" y="353" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">functions, lenses, pages,</text>
@@ -42,9 +42,9 @@
 <text x="526" y="389" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">needs, never connectors</text>
 <text x="526" y="407" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">or secrets</text>
 <path d="M512,220 L496,220" fill="none" stroke="#6a4fb3" stroke-width="1.8" marker-end="url(#a6a4fb3)"/>
-<text x="506" y="210" font-size="11" font-weight="400" fill="#6a4fb3" text-anchor="end" font-style="italic">console part</text>
+<text x="488" y="210" font-size="11" font-weight="400" fill="#6a4fb3" text-anchor="end" font-style="italic">console part</text>
 <path d="M512,420 L496,420" fill="none" stroke="#12324f" stroke-width="1.8" marker-end="url(#a12324f)"/>
-<text x="506" y="410" font-size="11" font-weight="400" fill="#12324f" text-anchor="end" font-style="italic">server part</text>
+<text x="488" y="410" font-size="11" font-weight="400" fill="#12324f" text-anchor="end" font-style="italic">server part</text>
 <path d="M258,498 L258,526" fill="none" stroke="#1e8a55" stroke-width="1.8" marker-end="url(#a1e8a55)"/>
 <text x="268" y="517" font-size="12" font-weight="400" fill="#1e8a55" text-anchor="start" font-style="italic">through bindings and connectors</text>
 <rect x="24" y="530" width="712" height="40" rx="8" fill="#dff2ea" stroke="#1e8a55" stroke-width="1.5"/>

@@ -450,9 +450,9 @@ def test_back_from_the_landing_page_does_not_show_the_sign_in_form_again(stack, 
     pg.fill("#lu", "wes")
     pg.fill("#lp", bi_report_stack.PASSWORD)
     pg.click("button[type=submit]")
-    pg.wait_for_url("**/bi/catalogue")
+    pg.wait_for_url("**/bi/catalogue**")
     pg.go_back()                                                                                         # the form is never kept: signed in, it sends you on
-    pg.wait_for_url("**/bi/catalogue")
+    pg.wait_for_url("**/bi/catalogue**")
     assert pg.locator("#lu").count() == 0
     pg.goto(bi_report_stack.CONSOLE_URL + "/login?next=/bi/workspaces")                                                  # asking for it signed in goes straight on
     pg.wait_for_url("**/bi/workspaces")

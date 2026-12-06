@@ -44,7 +44,7 @@ def stack(tmp_path_factory):
     for st in var_server(tmp_path_factory, sweep_lake(tmp_path_factory), auth=True, heap=SWEEP_HEAP, DRISHTI_SECURITY_ENABLED="true",
                          DRISHTI_TOKEN_SECRET=TOKEN_SECRET, DRISHTI_DATALOAD_ENABLED="true",
                          DRISHTI_DATALOAD_DIR=str(tmp_path_factory.mktemp("api-sweep-dataload")), DRISHTI_PACKS=SWEEP_PACKS,
-                         DRISHTI_LENSES="risk,world,market,trading,markets", **SWEEP_ENV):
+                         DRISHTI_LENSES="world,market,markets", **SWEEP_ENV):
         _packs_ready(st.server, SWEEP_PACKS.split(","), token_secret=TOKEN_SECRET)
         yield st
 

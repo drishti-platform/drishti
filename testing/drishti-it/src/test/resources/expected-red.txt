@@ -1,7 +1,7 @@
 # Project Drishti · Any data. Any domain. One grammar.
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
 #
-# The tests written FIRST and RED on purpose (i9b tests-first lane; the Fable review /home/ashutosh/drishti-bench-scratch/plans/i9b-microkernel-review.md):
+# The tests written FIRST and RED on purpose (i9b tests-first lane; the Fable review of the i9b microkernel plan):
 # each is annotated @ExpectedRed(blocker = ..., because = ...) (drishti-testkit), which tags it i9b-red, so the build leaves it out; run
 # only these with -Ddrishti.i9b.red=true. They define what the blocker lanes must make green and are never weakened. A lane that fixes a
 # blocker removes the annotation from the test and its line from this file and lowers ExpectedRedTest.CEILING.

@@ -44,10 +44,6 @@ numbers and times will differ. The OpenAPI document is at `/api/docs` and the Sw
 - [16. AI and MCP: `/api/v1/ai` and `/api/v1/admin/ai`](#16-ai-and-mcp-apiv1ai-and-apiv1adminai)
 - [17. Compute workers (Admin → Compute)](#17-compute-workers-admin--compute)
 - [18. Explain any number](#18-explain-any-number)
-- [19. VaR engine: `/api/v1/risk/var`](#19-var-engine-apiv1riskvar)
-- [20. Sensitivities and FRTB-SA: `/api/v1/risk/sensitivities`, `/api/v1/risk/risk-factors`, `/api/v1/risk/frtb`](#20-sensitivities-and-frtb-sa-apiv1risksensitivities-apiv1riskrisk-factors-apiv1riskfrtb)
-- [21. ISDA SIMM: `/api/v1/risk/simm`](#21-isda-simm-apiv1risksimm)
-- [22. Exposure engine: `/api/v1/risk/exposure`](#22-exposure-engine-apiv1riskexposure)
 - [23. Pivot engine: `/api/v1/pivot`](#23-pivot-engine-apiv1pivot)
 - [24. Embedding views in another web application](#24-embedding-views-in-another-web-application)
 - [25. Statements: `/api/v1/bi/reports/statement`](#25-statements-apiv1bireportsstatement)
@@ -70,7 +66,7 @@ numbers and times will differ. The OpenAPI document is at `/api/docs` and the Sw
 
 ## 1. Conventions
 
-Conventions in the tables: `{kind}` is an entity kind such as `trade` or `counterparty`; `{id}` is its id;
+Conventions in the tables: `{kind}` is an entity kind such as `economy` or `country-group`; `{id}` is its id;
 "as-of" means the endpoint follows the business date (below); "admin" means the caller needs a role
 with `admin: true` (otherwise `403 DRS-5002`).
 
@@ -80,8 +76,8 @@ and the id as the `id` query parameter. Use it for an id with a `/` or `\` (the 
 path, as `%2F`, and so do servlet containers), or an id that is `.` or `..`; any id works this way:
 
 ```bash
-curl -s -G "$B/entities/trade/~/raw" --data-urlencode "id=sl/ash-6" | jq -c .ref     # {"kind":"trade","id":"sl/ash-6"}
-curl -s -G "$B/views/trade/~" --data-urlencode "id=sl/ash-6" | jq -c .ref
+curl -s -G "$B/entities/economy/~/raw" --data-urlencode "id=sl/ash-6" | jq -c .ref     # {"kind":"economy","id":"sl/ash-6"}
+curl -s -G "$B/views/economy/~" --data-urlencode "id=sl/ash-6" | jq -c .ref
 ```
 
 `~` without an `id` parameter is the id `~` itself. The console and the Python client switch to this form by
@@ -110,39 +106,39 @@ the same way. `backend.require_compatible_api: false` (`DRISHTI_CONSOLE_REQUIRE_
 
 | Method | Path | Notes |
 |---|---|---|
-| `POST` | `/command` | body `{"text": "TRD MX-20000001 <GO>"}` → `{"ref": {"kind", "id"}, "mnemonic"}`; `400 DRS-4001` if the text cannot be read; `403` if the caller may not open the kind |
+| `POST` | `/command` | body `{"text": "ECON ECON-CAN <GO>"}` → `{"ref": {"kind", "id"}, "mnemonic"}`; `400 DRS-4001` if the text cannot be read; `403` if the caller may not open the kind |
 | `GET` | `/command/suggest?q=&limit=` | as-of. Up to `limit` suggestions (default `drishti.commands.suggest-limit`, 25; at most 50), filtered to kinds the caller may open. For a caller with [field masks](INTEGRATION_GUIDE.md#field-masks), each entity's `title` and `subtitle` are its view title as the caller sees it (`Rates · Interest rate swap (fixed/float) · •••`), and an entity is offered only when the text typed is in its id or in that subtitle |
 | `GET` | `/command/history` | your recent commands, newest first (the up arrow on the command line): a JSON array of strings; an embedded host never writes it |
-| `GET` · `PUT` | `/command/aliases` | your aliases, short words for longer commands: `{"MYBOOK": "BOOK BOOK-RATES-1"}`. `PUT` replaces the whole set with the body; a word that is a mnemonic or a pack code is refused. Never open to a personal API token (`token-never`) |
+| `GET` · `PUT` | `/command/aliases` | your aliases, short words for longer commands: `{"CANADA": "ECON ECON-CAN"}`. `PUT` replaces the whole set with the body; a word that is a mnemonic or a pack code is refused. Never open to a personal API token (`token-never`) |
 | `GET` | `/functions` | Functions, `FUNC <GO>` ([ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)): every command the caller can use, by pack: `{total, packs[{name, code, title, commands[{code, kind, label, description, example}]}]}`. Only commands that are on, of packs active for the caller, of kinds the caller's roles open; packs with none are left out; nothing of the switches (administrators read those at `/admin/commands`). Any signed-in user, a token too |
 | `GET` | `/datamap` | The data map, `DATAMAP <GO>` ([CLI_REFERENCE.md › 20.5 The data map](CLI_REFERENCE.md#205-the-data-map)): `{businessDate, state, built, packs[{name, code, title, description, extends}], kinds[{kind, pack, code, label, title, description, grain, class, computed, count, more, example, failed}], joins[{from, field, to, declaredBy, state, why, rows, filled, values, matched, coverage, partial}]}`. Inferred from the loaded packs' data contracts (`links:`, fields' `link:`, the packs' `graph.fields`); counts and each join's coverage (`matched` of `values` ids name an entity that exists) read from the data in the background (`state`: `counting`, `checking`, `ready`; a join's `state`: `pending`, `checked`, `computed`, `unchecked` with `why`). Only kinds the caller may open, and joins whose two ends they may open. Any signed-in user, a token too |
 | `GET` | `/data` | Export data, `EXPORT <GO>` ([DATA_GUIDE.md](DATA_GUIDE.md#6-export-data-download-a-dataset)): the stored datasets the caller may open, `{internalOnlyRefused, datasets[{kind, pack, code, title, description, class, connector, format, table, dated, columnCount, internalOnly, refused, dates, first, last}]}`. Off with the edition's `DATA` word (`404 DRS-4023`) or `drishti.data-view.enabled` (`403 DRS-5002`). Any signed-in user, a token too |
 | `GET` | `/data/{kind}` | one dataset's facts, `columns[{name, type, description}]` less the caller's masked ones (`masked`: how many are left out) and `dates` (every date it holds); `404 DRS-1002` for a kind no pack stores, `403` for one the caller may not open |
-| `GET` | `/data/{kind}/count?date=&columns=&where=` | a selection's row count before download: `{date, columns, lines, words, sql, pushdown, rows, total, complete, bytes, gzipBytes, read}`; `where` repeated, one filter line each (`DESK = DESK-COMM`, `MTM > 1000000`; the operators are in DATA_GUIDE section 6.2); `complete: false` when `drishti.data-view.count-budget` ran out (*at least*). `400 DRS-5001` for a line it cannot read or a column the dataset lacks, `403 DRS-5002` for a filter on a masked column, `400 DRS-4003` for a date the dataset does not hold |
+| `GET` | `/data/{kind}/count?date=&columns=&where=` | a selection's row count before download: `{date, columns, lines, words, sql, pushdown, rows, total, complete, bytes, gzipBytes, read}`; `where` repeated, one filter line each (`REGION_NAME = Africa`, `GDP_USD_BN > 1000`; the operators are in DATA_GUIDE section 6.2); `complete: false` when `drishti.data-view.count-budget` ran out (*at least*). `400 DRS-5001` for a line it cannot read or a column the dataset lacks, `403 DRS-5002` for a filter on a masked column, `400 DRS-4003` for a date the dataset does not hold |
 | `GET` | `/data/{kind}/rows?date=&columns=&where=` | the selected rows of the day as JSON Lines, gzip-compressed (`application/gzip`, `<kind>_<date>.jsonl.gz`), streamed and never held whole; pushed down to the connector's column read where it can; masked columns left out; an internal-only dataset refused where the edition or `drishti.data-view.internal-only-download` says so (`403 DRS-5002`); audited (`data.download`: dataset, date, selection, rows) |
 
-The command is what the console's command line sends when you press Enter. The mnemonic (`TRD`) is mapped to
-a kind (`trade`); the id is matched against the configured id patterns. `<GO>` is optional.
+The command is what the console's command line sends when you press Enter. The mnemonic (`ECON`) is mapped to
+a kind (`economy`); the id is matched against the configured id patterns. `<GO>` is optional.
 
 ```bash
-curl -s -X POST $B/command -H 'Content-Type: application/json' -d '{"text": "TRD MX-20000001 <GO>"}'
+curl -s -X POST $B/command -H 'Content-Type: application/json' -d '{"text": "ECON ECON-CAN <GO>"}'
 ```
 
 ```json
-{"ref":{"kind":"trade","id":"MX-20000001"},"mnemonic":"TRD"}
+{"ref":{"kind":"economy","id":"ECON-CAN"},"mnemonic":"ECON","list":null,"matched":null,"pack":null,"history":null}
 ```
 
 Type-ahead: each suggestion is either a mnemonic (`id` is null) or an entity. `complete` is the text to put
 in the command line when the user picks it.
 
 ```bash
-curl -s "$B/command/suggest?q=trd&limit=3" | jq -c '.[]'
+curl -s "$B/command/suggest?q=econ&limit=3" | jq -c '.[]'
 ```
 
 ```
-{"type":"mnemonic","mnemonic":"TRD","kind":"trade","id":null,"title":"TRD","subtitle":"Trade","complete":"TRD "}
-{"type":"mnemonic","mnemonic":"TRDR","kind":"trader","id":null,"title":"TRDR","subtitle":"Trader","complete":"TRDR "}
-{"type":"entity","mnemonic":"TRDR","kind":"trader","id":"TRDR-ASHAH","title":"TRDR-ASHAH","subtitle":"Trader · A. Shah","complete":"TRDR TRDR-ASHAH"}
+{"type":"mnemonic","mnemonic":"ECON","kind":"economy","id":null,"title":"ECON","subtitle":"Economy","complete":"ECON "}
+{"type":"recent","mnemonic":"ECON","kind":"economy","id":"ECON-CAN","title":"ECON-CAN","subtitle":"Economics · Economy","complete":"ECON ECON-CAN"}
+{"type":"entity","mnemonic":"ECON","kind":"economy","id":"ECON-ABW","title":"ECON-ABW","subtitle":"economy · macro-store","complete":"ECON ECON-ABW"}
 ```
 
 Entities the caller opened recently (per `X-Drishti-User` or token subject) are offered first.
@@ -152,7 +148,7 @@ Entities the caller opened recently (per `X-Drishti-User` or token subject) are 
 | Method | Path | Notes |
 |---|---|---|
 | `GET` | `/views/{kind}/{id}` | as-of. The `ViewModel`, with the caller's [field masks](INTEGRATION_GUIDE.md#field-masks) (`"text":"•••"`); `404 DRS-1001` (no such entity), `404 DRS-1002` (no source serves the kind), `502 DRS-1003` (source failed), `504 DRS-1004` (source timed out); `403 DRS-5002` if the caller may not open the kind |
-| `GET` | `/views/switched-off/{kind}` | The trading systems switched off that feed the kind (`{kind, excludes[]}`): the console opens a link to a record of one of them as a plain "source X is switched off" page. |
+| `GET` | `/views/switched-off/{kind}` | The source systems switched off that feed the kind (`{kind, excludes[]}`): the console opens a link to a record of one of them as a plain "source X is switched off" page. |
 | `POST` | `/views/{kind}/{id}/ask` | Ask about this page, optional and off by default. Body `{question, locale?}`; answer `{answer, sources[]}` (plain text). `404 DRS-4007` when Ask is off globally or for the page's pack, `502`/`504 DRS-4008` when the model endpoint fails or is slow, `429 DRS-4009` over the per-user rate, `400` for an empty or too long question, `403 DRS-5002` as the view. See [Ask about this page](#ask-about-this-page) |
 | `GET` | `/views/{kind}/{id}/explain` | as-of. About this page, layers 3 and 4 ([design](RACHANA_REFERENCE.md#about-this-page-the-design-of-context-help)): where the data came from and why the page looks as it does, for exactly what the caller sees. Query `panel` (narrows to a panel of the view, else `404 DRS-4006`) and `generation` (the generation your page shows; a newer one on the server adds `"newer":true`). Same rules as the view: `403 DRS-5002`, `404 DRS-1001`, `400 DRS-4003`. See [Explaining a view](#24-explaining-a-view) |
 | `GET` | `/viewmodel/schema` | The JSON Schema (draft 2020-12, `application/schema+json`) of the `ViewModel`, its panels' `data` and the live stream's frames (`$defs.Frame`), generated from the server's own records. Read only. See [VIEWMODEL.md section 9](../architecture/VIEWMODEL.md#9-the-json-schema) |
@@ -161,35 +157,26 @@ Opening a view also records it in the caller's recent list. A view is formatted 
 comes as text with a tone, so all clients show `−1,403,091` the same way.
 
 ```bash
-curl -s $B/views/trade/MX-20000001 | jq -c '{ref, mnemonic, title, strip: .strip[0:2], provenance, timings}'
+curl -s $B/views/economy/ECON-CAN | jq -c '{ref, mnemonic, title, strip: .strip[0:2], provenance, timings}'
 ```
 
 ```json
-{"ref":{"kind":"trade","id":"MX-20000001"},"mnemonic":"TRD",
- "title":{"pill":"Rates · Interest rate swap (fixed/float)","id":"MX-20000001",
-          "with":{"text":"Meridian Reinsurance Ltd","link":{"kind":"counterparty","id":"CP-MERIDIAN-RE","mnemonic":"CPTY"}}},
- "strip":[{"label":"Notional","text":"AUD 242,000,000","path":"$.currency"},
-          {"label":"Direction","text":"Receive fixed","path":"$.direction"}],
- "provenance":{"layout":"Sutra irs-fixfloat v1 + inference","fingerprint":"b7df…1372","source":"murex-rates",
-               "generation":1674,"fetchedAt":"2026-10-01T00:58:57.229603068Z","live":true,"businessDate":null,
-               "sutra":"irs-fixfloat"},
- "timings":{"fetch":0.15,"layout":0.11,"links":0.15,"bind":0.22,"total":0.64}}
+{"ref":{"kind":"economy","id":"ECON-CAN"},"mnemonic":"ECON","title":{"pill":"Economics · Economy","id":"ECON-CAN","with":null},"strip":[{"label":"Economy","text":"Canada","path":"$.NAME"},{"label":"Region","text":"North America","path":"$.REGION_NAME"}],"provenance":{"layout":"Sutra economy v1 + inference","fingerprint":"3878…d028","source":"macro-store","generation":0,"fetchedAt":"2026-12-06T04:20:44.666590118Z","live":false,"businessDate":"2026-12-04","updatedAt":"2026-12-06T04:18:57.315Z","staleAfter":null,"stale":false,"sutra":"economy","masked":0,"maskedPanels":[]},"timings":{"fetch":1.44,"layout":3.29,"links":2.44,"bind":6.08,"total":13.25}}
 ```
 
 List the panels:
 
 ```bash
-curl -s $B/views/trade/MX-20000001 | jq -c '.panels[] | {id, kind, title, key, area}'
+curl -s $B/views/economy/ECON-CAN | jq -c '.panels[] | {id, kind, title, key, area}'
 ```
 
 ```
-{"id":"terms","kind":"kv","title":"Terms","key":"F2","area":"main"}
-{"id":"legs","kind":"tabs","title":"Legs","key":null,"area":"main"}
-{"id":"schedule","kind":"ladder","title":"Cashflows","key":"F3","area":"main"}
+{"id":"geography","kind":"map","title":"Where it is","key":null,"area":"main"}
+{"id":"growthPath","kind":"line","title":"Real GDP growth, % a year","key":"F2","area":"main"}
+{"id":"sectors","kind":"hbar","title":"Output by sector, % of GDP","key":"F3","area":"right"}
+{"id":"gdpPath","kind":"line","title":"GDP, USD bn","key":"F4","area":"main"}
+{"id":"source","kind":"kv","title":"Data source and licence","key":null,"area":"right"}
 {"id":"built","kind":"provenance","title":"How this view was built","key":null,"area":"main"}
-{"id":"marketData","kind":"line","title":"Interest rate curve: Zero rates (%)","key":"F4","area":"right"}
-{"id":"sensitivities","kind":"hbar","title":"DV01 by bucket (USD)","key":null,"area":"right"}
-{"id":"pnl","kind":"line","title":"Daily P&L, last 20 days (USD)","key":null,"area":"right"}
 {"id":"refs","kind":"links","title":"Linked entities","key":null,"area":"right"}
 ```
 
@@ -199,7 +186,7 @@ A page of language level 1.4 also reads `args.<id>=<text>` (its arguments), `chr
 (`400 DRS-5001` for a chrome or overlay that cannot be meant): [VIEWS_GUIDE.md](VIEWS_GUIDE.md#3-what-a-request-asks-of-a-page).
 
 `?sutra=<name>` draws the view with another Sutra of the entity's kind (the newest version; `400 DRS-5001` for one of another kind):
-`GET /api/v1/views/portfolio-trades/BOOK-RATES-2?sutra=book-desk`. `?design=<id>` draws it with one of the caller's own Designs (the
+`GET /api/v1/views/lei-group/ALL?sutra=lei-browse`. `?design=<id>` draws it with one of the caller's own Designs (the
 Sutra designer's saved page, [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#331-the-sutra-designer-customize-describe-outline-and-grid)): only the owner's
 (`404 DRS-5006` for anyone else's), and only of the entity's kind (`400 DRS-5001`). Events and child panels take it too.
 
@@ -211,14 +198,14 @@ clickable row or bar carries `ev`, its place in the panel's data. A click is `PO
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  "$DRISHTI/api/v1/views/portfolio-trades/BOOK-RATES-2/events?sutra=book-desk" \
-  -d '{"panel":"trades","event":"open","row":0,"selections":[]}'
+  "$DRISHTI/api/v1/views/lei-group/ALL/events?sutra=lei-browse" \
+  -d '{"panel":"groups","event":"open","row":0,"selections":[]}'
 ```
 
 ```json
-{"selection": {"panel": "trades", "event": "open", "token": "tok_…", "payload": {"id": "1000017", "ref": "CP-SUMMIT"}},
- "panels": [{"id": "counterparty", "...": "..."}, {"id": "limit"}, {"id": "buckets"}],
- "children": [{"parent": "trades", "group": 0, "place": "expand-row", "show": "on-select", "hidden": false, "panels": [{"id": "flows"}]}],
+{"selection": {"panel": "groups", "event": "open", "token": "tok_…", "payload": {"id": "<LEI>", "ref": "US"}},
+ "panels": [{"id": "picked-group", "...": "..."}],
+ "children": [{"parent": "groups", "group": 0, "place": "detail-right", "show": "on-select", "hidden": false, "panels": [{"id": "picked-group"}]}],
  "cleared": []}
 ```
 
@@ -241,13 +228,13 @@ entity it names. Every block is omitted when empty; answers are cached per user,
 `drishti.explain.cache-ttl` (60 s; `/admin/caches` purges them). Nothing is computed while a view is built.
 
 ```bash
-curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $B/views/trade/1000001/explain | jq -c '{data, layout: (.layout | {label, sutra, candidates, noData, masked, noAccess})}'
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $B/views/economy/ECON-CAN/explain | jq -c '{data, layout: (.layout | {label, sutra, candidates, noData, masked, noAccess})}'
 # captured on the demo lakes (abridged):
-# {"data":{"source":"trade-endur","generation":34,"businessDate":"2026-10-16","current":true,"live":false,"stale":false,"health":"up",
-#          "linked":{"fetched":4,"pending":0,"denied":0,"budgetMs":40}},
-#  "layout":{"label":"Sutra endur-comswap v1 + inference","sutra":{"name":"endur-comswap","version":1,"pack":"trading","priority":10,
-#            "where":"$.SOURCE_SYSTEM == 'ENDUR' && $.PRODUCT_TYPE == 'ComSwap'",...},
-#            "candidates":[{"name":"abs","where":"$.SOURCE_SYSTEM == 'CALYPSO' && $.PRODUCT_TYPE == 'ABS'","result":"false","chosen":false}, ...]}}
+# {"data":{"source":"world-economy","generation":3,"businessDate":"2026-11-27","current":true,"live":false,"stale":false,"health":"up",
+#          "linked":{"fetched":1,"pending":0,"denied":0,"budgetMs":40}},
+#  "layout":{"label":"Sutra economy v1","sutra":{"name":"economy","version":1,"pack":"world-economy","priority":10,
+#            "where":null,...},
+#            "candidates":[{"name":"economy","where":null,"result":"true","chosen":true}]}}
 ```
 
 | Block | Fields |
@@ -288,65 +275,52 @@ The explain answer also carries `glossary`: an entry for each field the page sho
 Raw:
 
 ```bash
-curl -s $B/entities/trade/MX-20000001/raw | jq -c '{ref, provenance, data: (.data | {tradeId, productType})}'
+curl -s $B/entities/economy/ECON-CAN/raw | jq -c '{ref, provenance, data: (.data | {ECONOMY_ID, NAME})}'
 ```
 
 ```json
-{"ref":{"kind":"trade","id":"MX-20000001"},
- "provenance":{"source":"murex-rates","generation":1674,"fetchedAt":"2026-10-01T00:59:06.608972976Z","live":true,"businessDate":null},
- "data":{"tradeId":"MX-20000001","productType":"IRS_FIXFLOAT"}}
+{"ref":{"kind":"economy","id":"ECON-CAN"},"provenance":{"source":"macro-store","generation":0,"fetchedAt":"2026-12-06T04:20:44.761080145Z","live":false,"businessDate":"2026-12-04"},"data":{"ECONOMY_ID":"ECON-CAN","NAME":"Canada"}}
 ```
 
-History — what changed in the trade since yesterday:
+History — what changed in the economy since yesterday:
 
 ```bash
-curl -s $B/history/trade/MX-20000001/diff | jq -c '{from: .from.businessDate, to: .to.businessDate, added, removed, changed, first: .changes[0:2]}'
-```
-
-```json
-{"from":"2026-09-29","to":"2026-09-30","added":0,"removed":1,"changed":137,
- "first":[{"path":"mtm","label":"MTM (USD)","kind":"changed","before":1886961,"after":1603277,"delta":-283684.0},
-          {"path":"risk.dv01","label":"DV01","kind":"changed","before":-156726,"after":-155245,"delta":1481.0}]}
+curl -s $B/history/economy/ECON-CAN/diff | jq -c '{from: .from.businessDate, to: .to.businessDate, added, removed, changed, first: .changes[0:2]}'
 ```
 
 Each change has `kind` `added`, `removed` or `changed`; `delta` is set for numbers. Each side (`from`, `to`)
 carries its `businessDate`, `knownAt` and `provenance`. Two explicit dates:
 
 ```bash
-curl -s "$B/history/trade/MX-20000001/diff?from=2026-09-28&to=2026-09-29" | jq -c '{from: .from.businessDate, to: .to.businessDate, changed}'
+curl -s "$B/history/economy/ECON-CAN/diff?from=2026-09-28&to=2026-09-29" | jq -c '{from: .from.businessDate, to: .to.businessDate, changed}'
 ```
 
 To see a restatement — what we knew about 29 September at 18:00 versus now — fix the date and vary "known at":
 
 ```bash
-curl -s "$B/history/trade/MX-20000001/diff?from=2026-09-29&to=2026-09-29&fromKnownAt=2026-09-29T22:00:00Z" | jq '.changed'
+curl -s "$B/history/economy/ECON-CAN/diff?from=2026-09-29&to=2026-09-29&fromKnownAt=2026-09-29T22:00:00Z" | jq '.changed'
 ```
 
 ### 2.6 History queries: an entity over time
 
-`TRD 1000015 30 <GO>` reads this endpoint ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)). The range is one of:
+`ECON ECON-CAN 30 <GO>` reads this endpoint ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)). The range is one of:
 
 * `days=N`: the last N business days on which the entity has data, ending at the date box (`X-Drishti-As-Of`) or `to`;
 * `range=`: `30D`, `2W`, `3M`, `1Y` (every business day of that span), `YTD`, `MTD`, `QTD`;
 * `from=yyyy-mm-dd` and optionally `to=yyyy-mm-dd`.
 
-`fields=PRICE,TRADE_STATUS` keeps only those columns; `diff=true` adds each row's changes against the row before (as `/diff` gives them);
+`fields=GROWTH,INFLATION` keeps only those columns; `diff=true` adds each row's changes against the row before (as `/diff` gives them);
 `knownAt=<ISO-8601>` reads every day as the store stood then (Delta Lake and Iceberg; others answer `DRS-1007`); `order=desc` gives the
 newest row first (the default is oldest first).
 
 ```bash
-curl -s "$B/history/trade/T-1?from=2026-09-28&to=2026-09-30" | jq -c '{shape, window: .window.mode, rows: [.rows[] | {date, mtm: .values.mtm, changed}]}'
-```
-
-```json
-{"shape":"document","window":"between","rows":[{"date":"2026-09-28","mtm":100,"changed":[]},
-  {"date":"2026-09-29","mtm":110,"changed":["mtm"]},{"date":"2026-09-30","mtm":125,"changed":["mtm","restated"]}]}
+curl -s "$B/history/economy/ECON-CAN?from=2026-09-28&to=2026-09-30" | jq -c '{shape, window: .window.mode, rows: [.rows[] | {date, growth: .values.GROWTH, changed}]}'
 ```
 
 The whole answer, field by field, is the contract in
 [DATA_ARCHITECTURE.md › History queries: an entity over time, section 8](../architecture/DATA_ARCHITECTURE.md#8-the-json-contract); the testkit's
-`testing/drishti-testkit/src/main/resources/history/trade-1000015-30.json` (document shape) and `equity-EQ-CSCA-3M.json` (market shape) are
-examples of it. In short: `window` (`asked`, `from`, `to`, `days`, `mode` `data-days` \| `calendar` \| `between`, the `baseline` day
+`testing/drishti-testkit/src/main/resources/history/equity-EQ-CSCA-3M.json` (market shape) is
+an example of it. In short: `window` (`asked`, `from`, `to`, `days`, `mode` `data-days` \| `calendar` \| `between`, the `baseline` day
 compared with, the business days with no data in `missing`), `columns` (`path`, `label`, `type`, `format`, `masked`, `key`), `parts`
 (top-level lists and objects, shown as counts), `chart`, `rows` (`date`, `values`, `display`, `parts`, `changed`, `changes`,
 `versions`, `restated`, `generation`, `source`, `deleted`), `summary` (market kinds: `last`, `first`, `change`, `changePct`, `high` and
@@ -359,16 +333,14 @@ Every day's document is redacted for the caller before anything is computed from
 kind keeps no daily history here), `DRS-1013` (no data in the range), `DRS-1014` (no day read in time), `DRS-4021` (range too large),
 `DRS-4022` (a range that cannot be read), `DRS-1001` (no such entity).
 
-Impact — what depends on a counterparty:
+Impact — what depends on an economy:
 
 ```bash
-curl -s $B/impact/counterparty/CP-MERIDIAN-RE | jq -c '{groups: [.groups[0:2][] | {level, kind, mnemonic, first: .items[0].ref, hidden}], elapsedMs}'
+curl -s $B/impact/economy/ECON-CAN | jq -c '{groups: [.groups[0:2][] | {level, kind, mnemonic, first: .items[0].ref, hidden}], elapsedMs}'
 ```
 
 ```json
-{"groups":[{"level":1,"kind":"agreement","mnemonic":"AGR","first":{"kind":"agreement","id":"AGR-MERIDIAN-RE-ISDA"},"hidden":0},
-           {"level":1,"kind":"climate-profile","mnemonic":"CLIM","first":{"kind":"climate-profile","id":"CLIM-MERIDIAN-RE"},"hidden":0}],
- "elapsedMs":105.93}
+{"groups":[{"level":1,"kind":"counterparty","mnemonic":"CPTY","first":{"kind":"counterparty","id":"CP-CASCADIA"},"hidden":0},{"level":1,"kind":"economic-forecast","mnemonic":"FCST","first":{"kind":"economic-forecast","id":"FCST-CAN-WEO"},"hidden":0}],"elapsedMs":2969.93}
 ```
 
 Level 1 is what refers to the entity directly; level 2 is what those roll into. Each item is
@@ -391,15 +363,12 @@ Without `order by`, rows come in id order.
 Numbers accept `k`, `m` and `bn` (or `b`) suffixes (`1m` = 1,000,000). URL-encode `q`; `curl -G --data-urlencode` does it for you:
 
 ```bash
-curl -s -G $B/search --data-urlencode "q=TRD where mtm > 1m order by mtm desc limit 3" \
+curl -s -G $B/search --data-urlencode "q=ECON where GDP_USD_BN > 1000 order by GDP_USD_BN desc limit 3" \
   | jq -c '{kind, condition, orderBy, descending, limit, columns, labels, rows: .rows[0:1], scanned, matched, partial, failed, elapsedMs}'
 ```
 
 ```json
-{"kind":"trade","condition":"$.mtm > 1000000","orderBy":"$.mtm","descending":true,"limit":3,
- "columns":["$.mtm"],"labels":{"$.mtm":"MTM (USD)"},
- "rows":[{"ref":{"kind":"trade","id":"MX-20000043"},"title":"MX-20000043","values":{"$.mtm":71490903}}],
- "scanned":750,"matched":163,"partial":false,"failed":[],"elapsedMs":6.85}
+{"kind":"economy","condition":"$.GDP_USD_BN > 1000","orderBy":"$.GDP_USD_BN","descending":true,"limit":3,"columns":["$.GDP_USD_BN","$.NAME","$.ISO3","$.REGION_NAME","$.INCOME_NAME","$.GDP_PER_CAPITA","$.GROWTH","$.INFLATION","$.UNEMPLOYMENT","$.DEBT_TO_GDP"],"labels":{"$.GDP_USD_BN":"Gdp USD bn","$.NAME":"Name","$.ISO3":"Iso3","$.REGION_NAME":"Region name","$.INCOME_NAME":"Income name","$.GDP_PER_CAPITA":"Gdp per capita","$.GROWTH":"Growth","$.INFLATION":"Inflation","$.UNEMPLOYMENT":"Unemployment","$.DEBT_TO_GDP":"Debt to gdp"},"rows":[{"ref":{"kind":"economy","id":"ECON-USA"},"title":"ECON-USA","values":{"$.GDP_USD_BN":30769.7,"$.NAME":"United States","$.ISO3":"USA","$.REGION_NAME":"North America","$.INCOME_NAME":"High income","$.GDP_PER_CAPITA":90026.5,"$.GROWTH":2.16138,"$.INFLATION":2.94953,"$.UNEMPLOYMENT":4.198,"$.DEBT_TO_GDP":124.4}}],"scanned":213,"matched":21,"partial":false,"failed":[],"elapsedMs":14.74}
 ```
 
 `scanned` is how many documents were read, `matched` how many passed, and `partial: true` means the answer may
@@ -409,7 +378,7 @@ looks like "nothing matched":
 
 ```json
 "scanned":0,"matched":0,"partial":true,
-"failed":[{"source":"trade-endur","reason":"trade 2026-09-30 cannot be read: the native Delta engine does not decompress BROTLI Parquet pages (it reads Snappy, ZSTD, GZIP, LZ4, LZ4_RAW and uncompressed); rewrite the date with Snappy or ZSTD (tools/lake/maintain.py relayout --force --dates <date>)"}]
+"failed":[{"source":"world-economy","reason":"economy 2026-09-30 cannot be read: the native Delta engine does not decompress BROTLI Parquet pages (it reads Snappy, ZSTD, GZIP, LZ4, LZ4_RAW and uncompressed); rewrite the date with Snappy or ZSTD (tools/lake/maintain.py relayout --force --dates <date>)"}]
 ```
 
 The reason is the connector's own when it says what to do (an unsupported codec, a day with unreadable lines);
@@ -426,16 +395,15 @@ first), the answer adds `noData` with that date and the newest date a source hol
 `/search/compare` is partial when either date is, with both dates' `failed`. A condition that does not parse:
 
 ```bash
-curl -s -G $B/search --data-urlencode "q=TRD where mtm >"
+curl -s -G $B/search --data-urlencode "q=ECON where GROWTH >"
 ```
 
 ```json
-{"type":"about:blank","title":"bad search","status":400,
- "detail":"DRS-4004 the condition ends early: something is missing after '>' (for example mtm > 1m)","instance":"/api/v1/search","code":"DRS-4004"}
+{"type":"about:blank","title":"bad search","status":400,"detail":"DRS-4004 the condition ends early: something is missing after '>' (for example mtm > 1m)","instance":"/api/v1/search","code":"DRS-4004"}
 ```
 
-Field names are read in any case (`producttype` is `productType`). A field no entity of the kind has is
-`400 DRS-4004 no trade has a field 'nosuchfield'; did you mean …?` (names are checked against the kind's columns and
+Field names are read in any case (`gdp_usd_bn` is `GDP_USD_BN`). A field no entity of the kind has is
+`400 DRS-4004 no economy has a field 'nosuchfield'; did you mean …?` (names are checked against the kind's columns and
 key fields, then the documents the search read; when the scan was partial a name it did not meet is not reported). A
 `limit` outside 1 to 1000 is `400 DRS-4004 limit must be a whole number from 1 to 1000, not '0'`.
 
@@ -453,7 +421,7 @@ grammar; the command is then run by `GET /search`, so masks, kinds per role, pac
 | Method | Path | What it does |
 |---|---|---|
 | `GET` | `/forms/{pack}?kind=&kindsOnly=` | The form of a pack's kind (the first kind you may open when `kind` is left out): `{pack, code, title, kinds[{kind, mnemonic, label, declared}], kind, mnemonic, form{kind, calendar?, inferred, fields[]}}`; `kindsOnly=true` answers `{pack, code, title, kinds[]}` only, reading no data (the forms home lists every pack's kinds this way). A field is `{path, label, type, operators[], default?, order?, group?, help?, required?, hidden?, values?[], indexed}`. `indexed` is true when the kind's source keeps the field as a column; the others are read from the documents ("slower: not indexed"). A pack without a `form:` for the kind gets fields inferred from its search columns, the Sutra's match fields and strip fields (`inferred: true`). `400` when the pack is not switched on for you, `403 DRS-5002` when you may open none of its kinds |
-| `POST` | `/forms/{pack}/{kind}/compile` | Body `{criteria[{path, op, value?, value2?, values?[], case?}], orderBy?, descending?, limit?}` answers `{command}`, for example `TRD where (mtm >= 1m and mtm <= 5m) and book = 'BOOK-FI-1' order by mtm desc limit 50`. A criterion with no value is left out. `400 DRS-4004` for a field not in the form, an operator its type lacks, or a value that cannot be read (the message says which); `400 DRS-4010` for a refused regular expression |
+| `POST` | `/forms/{pack}/{kind}/compile` | Body `{criteria[{path, op, value?, value2?, values?[], case?}], orderBy?, descending?, limit?}` answers `{command}`, for example `ECON where (GDP_USD_BN >= 100 and GDP_USD_BN <= 500) and REGION_NAME = 'Africa' order by GDP_USD_BN desc limit 50`. A criterion with no value is left out. `400 DRS-4004` for a field not in the form, an operator its type lacks, or a value that cannot be read (the message says which); `400 DRS-4010` for a refused regular expression |
 | `POST` | `/forms/check` | the server checks a form's draft as people type (read-only, writes nothing; a read for a token). Body `{sutra, panel, values, checked[field…], carried{field:{…}}, step, design?, auto?[field…]}`: the form is found from the Sutra (or the person's own Design) on the server; `today` is the business date, as at save and the client sends no rule. Answers `{issues[{field, message, severity}], computed{field:value}, hints[{label, step, value, of, percent, over, text}], typed{field:value}}`: `issues` are the form's checks, `computed` every `=expression` default worked out again for the `auto` fields, `hints` evaluated and worded, `typed` each value as the server reads it (a number, true or false, text) |
 
 Operators by type: `text` equals, contains, starts, regex (with `case: true` to match case); `number` and `amount` `=`, `between`, `>`, `<`,
@@ -467,7 +435,7 @@ can take exponential time): classes, groups, alternation, `* + ? {n,m}`, `^`, `$
 groups, possessive quantifiers and `\b` are refused with `DRS-4010`, as are patterns over 200 characters or whose expansion passes 4,000 steps;
 a value is cut to 8,192 characters and a match that takes over 50 ms is `DRS-4011`. The caps are the system properties
 `drishti.search.regex.max-pattern`, `.max-program`, `.max-input` and `.timeout-ms`. The form's other limits are
-`drishti.search.form.max-values` (500, an `in` list), `.max-inferred-fields` (14), `.enum-max` (12), `.sample-rows` (200) and `.enum-scan-rows` (1,000: how many rows of a kind are read to find the values of a dropdown, up to the search's own limit; the first 200 of a kind can all be one product group, such as the rates trades, which left the other products out of the list).
+`drishti.search.form.max-values` (500, an `in` list), `.max-inferred-fields` (14), `.enum-max` (12), `.sample-rows` (200) and `.enum-scan-rows` (1,000: how many rows of a kind are read to find the values of a dropdown, up to the search's own limit; the first 200 of a kind can all be one product group, such as one region of economies, which left the other products out of the list).
 
 ### 2.8a Live tables and blotters (`/rdp`)
 
@@ -484,7 +452,7 @@ version, the edit gate and the write path are in [Live results and blotters](USE
 | `GET`, `POST` | `/rdp/changes` | server-sent events of a table: `msg` (a patch) and `gap`; `table`, `after`, `filter`, `window` |
 | `POST` | `/rdp/changes/{sub}/window` | the rows a windowed stream sends: `{keys, top}`; the stream's owner only |
 | `GET` | `/rdp/searches` | a search as a query on a table (a FORM's result, the search page's): `q`; `{table, query, live, page, search}`, on the caller's business date |
-| `GET` | `/rdp/kinds/{word}` | the table of a kind (`POS <GO>`): `word` is its mnemonic or name; its module's declaration, else the default made from its contract |
+| `GET` | `/rdp/kinds/{word}` | the table of a kind (`CRV <GO>`): `word` is its mnemonic or name; its module's declaration, else the default made from its contract |
 
 ### 2.9 Pivot of a table, a page's table or a search's matches
 
@@ -497,7 +465,7 @@ answers the next version's text and the changes without proposing; with review o
 
 ```bash
 curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' $B/pivot/query \
-  -d '{"source": "panel/netting-set/trades/NS-NORTHPLAINS-NY", "rows": ["PRODUCT"], "values": ["sum(NOTIONAL)"]}'
+  -d '{"source": "panel/economy/groupMembers/ECG-NAC", "rows": ["REGION_NAME"], "values": ["sum(GDP_USD_BN)"]}'
 ```
 
 ### 2.10 Table and model editors
@@ -545,7 +513,7 @@ every 15 s for monitors and alerts). View and monitor streams count against `dri
 (default 20000); beyond it a new stream is refused with `400 DRS-5001 too many live streams on this server`.
 
 ```bash
-curl -s -N $B/views/trade/MX-20000001/stream
+curl -s -N $B/views/economy/ECON-CAN/stream
 ```
 
 You should see (data lines shortened):
@@ -553,17 +521,17 @@ You should see (data lines shortened):
 ```
 event:view
 id:0
-data:{"ref":{"kind":"trade","id":"MX-20000001"},"mnemonic":"TRD","title":{…},"strip":[…],"panels":[…],…}
+data:{"ref":{"kind":"economy","id":"ECON-CAN"},"mnemonic":"ECON","title":{…},"strip":[…],"panels":[…],…}
 
 event:frame
 id:1
-data:{"seq":1,"generation":1686,"patches":[{"op":"strip","index":4,"cell":{"label":"MTM (USD)","text":"+1,595,251","tone":"pos","emphasis":true,"path":"$.mtm"}},{"op":"panel",…},{"op":"provenance",…}],"latencyMs":…,"p99Ms":…}
+data:{"seq":1,"generation":1686,"patches":[{"op":"strip","index":4,"cell":{"label":"Real growth","text":"+1.74%","tone":"pos","emphasis":true,"path":"$.GROWTH"}},{"op":"panel",…},{"op":"provenance",…}],"latencyMs":…,"p99Ms":…}
 ```
 
 Press Ctrl+C to stop. Snapshot of a past date — one event and the stream ends by itself:
 
 ```bash
-curl -s -N -H "X-Drishti-As-Of: 2026-09-29" $B/views/trade/MX-20000001/stream | head -c 300
+curl -s -N -H "X-Drishti-As-Of: 2026-09-29" $B/views/economy/ECON-CAN/stream | head -c 300
 ```
 
 The server-wide live figures:
@@ -573,7 +541,7 @@ curl -s $B/health/live
 ```
 
 ```json
-{"streams":0,"topics":0,"frames":11680,"p50Ms":0.886,"p99Ms":1.917}
+{"streams":0,"topics":0,"frames":0,"p50Ms":0.0,"p99Ms":0.0}
 ```
 
 ### 2.12 Form drafts
@@ -592,10 +560,10 @@ server; a form whose Sutra has `save:` submits it as change requests ([Write-bac
 Every save is checked again with the form's own rules: each changed value's type, `required`, `min`/`max`, `pattern`, `max-length` and
 options, then every rule over `values` laid over `was` (for `new`, every field the drawer asks up to `step`). An error refuses the draft:
 `422 DRS-2060` with `issues: [{record, field, message, severity}]` (and the `warnings`); a warning is kept with the draft. A value (in
-`values` or `was`) for a field masked for the caller is `403` (*Counterparty is hidden for you: a draft cannot carry it*); a change to a
+`values` or `was`) for a field masked for the caller is `403` (*Warehouse is hidden for you: a draft cannot carry it*); a change to a
 field the caller may not edit (`readonly`, or `editable-by` roles they do not hold) is `403` (*Status is locked: you can view, not change*).
 An `entity` field's id is read once (within 2 s) to check it names a record of its kind: an unknown one is `422 DRS-2060`
-(*Booked in: no legal entity 'LE-NOWHERE' was found*). At most 200 drafts a person and 500 records a draft. Each save, update, discard and refusal is in the audit log
+(*Warehouse: no warehouse 'WH-NOWHERE' was found*). At most 200 drafts a person and 500 records a draft. Each save, update, discard and refusal is in the audit log
 (`form-draft-saved`, `-updated`, `-discarded`, `-refused`).
 
 An `entity` field searches as people type through `GET /forms/lookup?kind=&pack=&q=&limit=&label=&value=` (the console passes it
@@ -606,15 +574,15 @@ offered and a masked label is never matched (the id is shown instead); `limit` i
 budget; an empty `q` answers nothing. A kind the caller may not open is `403`, a malformed kind or field `400`.
 
 ```bash
-curl -s "$DRISHTI/api/v1/forms/lookup?kind=legal-entity&pack=core&q=bank&label=NAME" -H "Authorization: Bearer $TOKEN"
-# {"kind":"legal-entity","q":"bank","results":[{"id":"LE-FRA","label":"Drishti Bank Europe AG"}, ...]}
+curl -s "$DRISHTI/api/v1/forms/lookup?kind=lei-entity&pack=gleif&q=bank&label=NAME" -H "Authorization: Bearer $TOKEN"
+# {"kind":"lei-entity","q":"bank","results":[{"id":"<LEI>","label":"<legal name>"}, ...]}
 ```
 
 ```bash
 curl -s -X POST "$DRISHTI/api/v1/drafts" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
-  "kind": "portfolio-trades", "id": "BOOK-RATES-2", "sutra": "book-desk", "panel": "trades", "mode": "edit",
-  "records": [{ "record": "MX-20000008", "values": { "notional": 40000000, "comment": "Client hedge" },
-                "was": { "trade_id": "MX-20000008", "notional": 158000000 } }] }'
+  "kind": "stock", "id": "WH-N", "sutra": "stock-desk", "panel": "stock", "mode": "edit",
+  "records": [{ "record": "B12-4417", "values": { "qty": 118, "comment": "Counted again" },
+                "was": { "bin_item_id": "B12-4417", "qty": 120 } }] }'
 ```
 
 ### 2.13 Write-back: changes
@@ -648,9 +616,9 @@ edit log). Every step is audited (`edit-submitted`, `edit-approved`, `edit-rejec
 
 ```bash
 curl -s -X POST "$DRISHTI/api/v1/changes" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
-  "kind": "trade", "entity": "MX-20000012", "reason": "booking typo",
-  "items": [{ "field": "NOTIONAL", "from": 28000000, "to": 28001250 }] }'
-# {"changes":[{"id":"chg-01M5V6GM7NCKSR506RQ86M7YVV","kind":"trade","entity":"MX-20000012","target":"overlay","state":"awaiting","needed":1}]}
+  "kind": "stock", "entity": "B12-4417", "reason": "counted again",
+  "items": [{ "field": "QTY_ON_HAND", "from": 120, "to": 118 }] }'
+# {"changes":[{"id":"chg-01M5V6GM7NCKSR506RQ86M7YVV","kind":"stock","entity":"B12-4417","target":"overlay","state":"awaiting","needed":1}]}
 curl -s -X POST "$DRISHTI/api/v1/approvals/change/chg-01M5V6GM7NCKSR506RQ86M7YVV/approve" -H "Authorization: Bearer $CHECKER" -H \'Content-Type: application/json\' -d \'{"comment":"ticket 4411"}\'
 ```
 
@@ -724,7 +692,7 @@ curl -s -H "X-Drishti-User: ash" $B/me/settings
 ```
 
 ```json
-{"theme":null,"landing":"/t","clockZone":null,"density":"comfortable","flash":true,"searchLimit":100,"pinned":[]}
+{"theme":null,"landing":"/t","clockZone":null,"locale":null,"density":"comfortable","designerMode":"customize","flash":true,"searchLimit":100,"notify":{"email":{"share":true,"mention":true,"reply":true}},"refresh":{},"pinned":[],"savedSearches":[],"lens":null,"homeLanding":null,"tradingView":null,"varView":null}
 ```
 
 Change two settings and reset the clock zone (this writes; run it against your own account):
@@ -744,7 +712,7 @@ curl -s $B/me/packs | jq -c .
 ```
 
 ```json
-{"assigned":["core","market-data","trading","market-risk", …],"active":["core","market-data","trading","market-risk", …]}
+{"active":["world-economy","world-development","national-statistics","oecd","central-banks","funds","us-equities","core","gleif","market-data","news-and-markets","official-news","gdelt-events"],"assigned":["world-economy","world-development","national-statistics","oecd","central-banks","funds","us-equities","core","gleif","market-data","news-and-markets","official-news","gdelt-events"]}
 ```
 
 **Workspaces.** A layout (`2col`, `3col`, `2x2` or `1+2`) and 1 to 4 panes. Each pane has `ref` (an entity or
@@ -752,21 +720,21 @@ curl -s $B/me/packs | jq -c .
 characters). Panes may not follow themselves or each other in a circle.
 
 ```bash
-curl -s -X PUT -H "X-Drishti-User: ash" -H 'Content-Type: application/json' $B/me/workspaces/rates \
+curl -s -X PUT -H "X-Drishti-User: ash" -H 'Content-Type: application/json' $B/me/workspaces/economies \
   -d '{"layout": "2col", "panes": [
-        {"ref": {"kind": "trade", "id": "MX-20000001"}, "title": "Swap"},
-        {"ref": null, "follows": 0, "title": "Counterparty"}]}'
+        {"ref": {"kind": "economy", "id": "ECON-CAN"}, "title": "Canada"},
+        {"ref": null, "follows": 0, "title": "Detail"}]}'
 ```
 
 You should see the stored workspace:
-`{"layout":"2col","panes":[{"ref":{"kind":"trade","id":"MX-20000001"},"follows":null,"title":"Swap"},{"ref":null,"follows":0,"title":"Counterparty"}]}`.
+`{"layout":"2col","panes":[{"ref":{"kind":"economy","id":"ECON-CAN"},"follows":null,"title":"Canada"},{"ref":null,"follows":0,"title":"Detail"}]}`.
 
 **Monitors.**
 
 ```bash
-curl -s -X PUT -H "X-Drishti-User: ash" -H 'Content-Type: application/json' $B/me/monitors/swaps \
-  -d '{"entities": [{"kind": "trade", "id": "MX-20000001"}, {"kind": "trade", "id": "MX-20000002"}]}'
-curl -s -H "X-Drishti-User: ash" $B/me/monitors/swaps | jq -c '.[] | {ref, mnemonic, live, strip: (.strip | length)}'
+curl -s -X PUT -H "X-Drishti-User: ash" -H 'Content-Type: application/json' $B/me/monitors/g7 \
+  -d '{"entities": [{"kind": "economy", "id": "ECON-CAN"}, {"kind": "economy", "id": "ECON-USA"}]}'
+curl -s -H "X-Drishti-User: ash" $B/me/monitors/g7 | jq -c '.[] | {ref, mnemonic, live, strip: (.strip | length)}'
 ```
 
 Each row is the entity's title and strip; a row that cannot be built carries `error` (a string that starts with
@@ -776,8 +744,8 @@ the error code, for example `DRS-1001` for an entity no source holds) and the ot
 [Alerts](#14-alerts-apiv1).
 
 Suggestions come from the `alerts:` list in installed packs' `pack.yaml`; none of the shipped packs declares one, so the answer is `[]`
-for every kind until your pack does. An entry has the shape of a rule, for instance (from the retired example pack `examples/packs/finance`):
-`{"kind":"trade","name":"MTM below −450k","when":"$.mtm < -450000","severity":"warn","message":"${$.tradeId}: MTM ${fmt($.mtm, 'signed0')}"}`.
+for every kind until your pack does. An entry has the shape of a rule, for instance:
+`{"kind":"economy","name":"Inflation above 5","when":"$.INFLATION > 5","severity":"warn","message":"${$.NAME}: inflation ${fmt($.INFLATION, 'pc2')}"}`.
 
 ### 2.15 Python in the browser (Calc) and test entities
 
@@ -787,10 +755,10 @@ Calc needs the `calc` power and `drishti.calc.enabled` (the Labs switch, off as 
 | Method | Path | Notes |
 |---|---|---|
 | `GET` | `/calc/settings` | `{enabled, allowed, maxColumnRows, maxSnippetChars}`: whether Calc is on and whether the caller may use it |
-| `POST` | `/calc/stats/{fn}` | one risk statistic over the numbers in the body, computed by the server (Calc only asks; nothing is written): `fn` is `max-drawdown` (`{values}`), `sharpe` (`{pnl}`, optional periods), `hhi` (`{amounts}`), `frtb-bucket-charge` or `frtb-across-buckets`; an unknown name is `400` listing the names. Needs Calc on and the `calc` power |
 | `GET` | `/me/calc-snippets` | your saved snippets `[{name, description, kind, code, updatedAt}]` |
 | `PUT` · `DELETE` | `/me/calc-snippets/{name}` | save `{code, description?, kind?}` (the name is 1 to 80 letters, digits, spaces and `. _ ( ) -`; `code` at most the server's `drishti.calc.max-snippet-chars`, 50,000) → the snippet; delete → `204`, `404 DRS-1001` when there is none |
-| `GET` | `/search/columns/{kind}?paths=mtm,book&limit=` | as-of. Whole columns of a kind on the business date, as the source that keeps the fields as columns holds them, masked as a search is; without `paths`, the fields kept as columns. `400 DRS-5001` when no source of the kind keeps columns. Needs Calc and the kind |
+| `POST` | `/calc/stats/{fn}` | one risk statistic, computed on the server, over the numbers in the JSON body. `fn` is `max-drawdown` (`{values}` → `{drawdown, peak, trough, series}`), `sharpe` (`{pnl, periods?}`, 252 by default), `hhi` (`{amounts}`), or one of the two standardised-approach aggregation formulas (`{ws, rho?}` for a bucket's charge; `{kb, sb, gamma?}` across buckets, `kb` and `sb` of one length; their names are the ones the `400` answer lists); the single-number statistics answer `{value}`. `403` when Calc is off or the caller lacks the `calc` power; `400` for an unknown `fn` or a bad body |
+| `GET` | `/search/columns/{kind}?paths=GROWTH,REGION_NAME&limit=` | as-of. Whole columns of a kind on the business date, as the source that keeps the fields as columns holds them, masked as a search is; without `paths`, the fields kept as columns. `400 DRS-5001` when no source of the kind keeps columns. Needs Calc and the kind |
 | `GET` · `PUT` | `/me/studio-tests/{sutra}` | the entities you test a Sutra against in Studio, `[{kind, id}]` (at most 30; `PUT` replaces the list; `400 DRS-5001` for an entry without a kind or id) |
 
 ```bash
@@ -798,7 +766,7 @@ curl -s $B/calc/settings
 ```
 
 ```json
-{"enabled":true,"allowed":true,"maxColumnRows":250000,"maxSnippetChars":50000}
+{"enabled":false,"allowed":false,"maxColumnRows":250000,"maxSnippetChars":50000}
 ```
 
 ### 2.16 Catalogue: about, packs, sources, Sutras
@@ -808,10 +776,7 @@ curl -s $B/calc/settings
 | `GET` | `/about` | `{product, version, built, java, uptimeSeconds, sutras, sources, securityEnabled, packs, copyright}` |
 | `GET` | `/version` | **Open (no sign-in).** The version of this API, which a client checks before it relies on a route: `{api, minSupported, product, version}`. `api` is `major.minor` (now `1.0`); `minSupported` the oldest API a client may have been written for and still be served; `product` and `version` the product's own (as `/about`). See *The API's version* in Conventions. No node, user, path or setting |
 | `GET` | `/packs` | every installed pack `{name, version, title, description, console, sample, origin, kinds, links, python, assigned, active}` (no folder: `origin` says where it came from in words, `site`, `module:<id>` or `kernel`) (assigned/active for the caller; `links` is the pack's `graph.fields`, `{FIELD: {kind, label}}`, what the Sutra designer offers as linked records) |
-| `GET` | `/trading/landing/role` | the person's trading role (`{role}`: `trader`, `desk-head` or empty) from `drishti.trading.people`, the lens's `trading.people` and their View as choice, without reading data: which Trading landing opens first. The trading module ([ADMIN_GUIDE.md › Drishti Trading](ADMIN_GUIDE.md#162-drishti-trading)) |
-| `GET` | `/trading/landing/{part}` | Drishti Trading's figures as the person, worked out by the trading module: `me` (`{scope: {kind, id, role, source, name, desk, deskName, head, books, canPick, problems}, admin, options?}`), `valuations`, `blotter` (with `page`, the live result set of the day's trades), `risk`, `limits`, `pnl-var`, `traders`; `?for=desk` a trader's desk. Every total is the pivot engine's; `available: false` with `reason` when a figure cannot be given. `Cache-Control: no-store` |
-| `POST` | `/trading/landing/check` | the new-trade check `{product, notional, counterparty, side, book}`: one VaR what-if and one pre-deal check on a copy of a booked trade of the product, each the engine's own |
-| `GET` | `/market-data/landing/{part}` | Drishti Market's figures as the person, worked out by the market-data module: `desk` (tiles and USD curves), `moves` (the biggest moves, `mode` sigma, absolute or none), `quality` (the checks, with the lens's `quality.stale-days`). `Cache-Control: no-store` |
+| `GET` | `/market-data/landing/{part}` | Drishti Market's figures as the person, worked out by the market-data module: `desk` (the tiles and USD curves), `moves` (the biggest moves, `mode` sigma, absolute or none), `quality` (the checks, with the lens's `quality.stale-days`). `Cache-Control: no-store` |
 | `GET` | `/console/bootstrap` | The installation's answer a console draws from ([THIN_CONSOLE_DESIGN.md](../architecture/THIN_CONSOLE_DESIGN.md#32-the-installations-answer-get-apiv1consolebootstrap-new)); the console's service identity only (`403` for a person): `{digest, schema, distribution: {id, name, title, all, modules, domains, packs, brand, theme, help-title, filter, lenses: {default, offered, specs}, settings: {layer, pinned, presets}, feature-keys, about, own}, modules: [{id, title, version, state, loaded, domain, packs, words, features, menus, docs, requires, console-menus, domain-label}], engines: [{id, title, here, cluster, words, menus, help, landings, tiles, lenses, playgrounds, console, opens, api}], under-construction: [{id, treatment, menus, help}], limits: {builder: {maxSamples, maxFileMb, maxTotalMb}, controls: {maxControls, maxKey, maxValue}, form: {maxRows}}, commands: {WORD: {pack, module, loaded}}}`, every command word of every pack the server finds (loaded or not) with whether a pack that has it is loaded. `ETag` is `digest` (also `stamps.installation` of `/public/about`); `If-None-Match` answers `304`. It holds no folder, no secret and nothing of any person. `?distribution=<name>`: the answer for a distribution the console names itself (`--distribution` on the console), compiled by the server from its own files, with `installation` the server's own digest (the stamp the console follows); `409` for a name that is not one of its distributions or a path |
 | `GET` | `/admin/distributions` | Administrators: every distribution file of the installation compiled as the console draws it (the `distribution` of `/console/bootstrap`, with `running` and `start`), and `problems` for a file that does not compile (Admin -> White label). No folder |
 | `GET` | `/me/console` | The person's answer: `{stamp, person: {user, roles, admin}, engines-opened: [engine ids], grants: [admin, edit, layout, calc, compliance, approve], admin-pages: [the Admin page ids the person's roles open, in the ADMIN command's order; none for a person who is not an administrator], modules: {modules, off, lenses, functions} (as `GET /modules`), packs: [{name, title, version, description, kinds, links, python, sample, assigned, active, examples, monitors, alerts, mnemonics: {CODE: kind}, forms: {kind: fields}, console: {digest}}], installation}`; `console.digest` says when to ask the pack's console answer again. `ETag` is `stamp`; `If-None-Match` answers `304`; `Cache-Control: private, no-store` | `engines-opened` is each catalogue engine's `opens:` evaluated for the caller (an administrator opens every engine); the console draws an engine's pages, words and suggestions by it and works out no access rule itself.
@@ -836,8 +801,8 @@ curl -s $B/packs | jq -c '.[0:2][] | {name, version, title, kinds: .kinds[0:3], 
 ```
 
 ```
-{"name":"core","version":"1.0.0","title":"Banking core","kinds":["counterparty","counterparty-group","issuer"],"assigned":true,"active":true}
-{"name":"market-data","version":"1.0.0","title":"Market data","kinds":["ir-curve","repo-curve","fx-spot"],"assigned":true,"active":true}
+{"name":"world-economy","version":"1.0.0","title":"World economy","kinds":["economy","macro-indicator","economic-forecast"],"assigned":true,"active":true}
+{"name":"world-development","version":"1.0.0","title":"World development","kinds":["development-profile","development-series"],"assigned":true,"active":true}
 ```
 
 ```bash
@@ -845,8 +810,8 @@ curl -s $B/sources | jq -c '.sources[0:2][], .failures'
 ```
 
 ```
-{"name":"demo","version":"1.0","kinds":[],"live":true,"search":true,"reverseLookup":true,"health":"UP"}
-{"name":"file","version":"1.0","kinds":[],"live":false,"search":true,"reverseLookup":false,"health":"UP"}
+{"name":"file","version":"1.0","kinds":["fixing"],"live":false,"search":true,"reverseLookup":true,"health":"UP"}
+{"name":"macro-store","version":"1.0","kinds":["macro-indicator","region-economy","economy","labour-market","fiscal-position","economic-forecast"],"live":false,"search":true,"reverseLookup":true,"health":"UP (engine: native)"}
 {}
 ```
 
@@ -855,20 +820,19 @@ curl -s $B/sutras | jq -c 'length, .[0]'
 ```
 
 ```
-223
-{"name":"abs","latest":1,"versions":[1],"domain":"fixed-income","kind":"trade","where":"$.productType == 'ABS'","priority":10}
+76
+{"name":"bond","latest":1,"versions":[1],"domain":"market-data","kind":"bond","where":null,"priority":10}
 ```
 
 ```bash
-curl -s $B/sutras/irs-fixfloat/1/source | sed -n '15,19p'
+curl -s $B/sutras/economy/1/source | sed -n '15,19p'
 ```
 
 ```
-# Generated by tools/packgen/banking/make_sutras.py from the taxonomy. Edit the taxonomy, not this file.
-rachana: 1.2
-sutra: irs-fixfloat
-version: 1
-description: Exchanges fixed for floating RFR-compounded payments.
+# Hand-written since 2.7.0 (Sutra Next phase 1): built from the Drishti UI kit (config/ui-kit/fragments, loaded by every server).
+# tools/packgen/world/make.py leaves it alone (hand_written); SutraNextEquivalenceTest proves it draws exactly what the generated
+# layout drew.
+rachana: 1.3
 ```
 
 The first 13 lines are the copyright comment. Every Sutra is one YAML file that starts with `rachana: 1.2`
@@ -910,7 +874,7 @@ curl -s $B/sutras/proposals | jq -c .
 ```
 
 ```
-{"approve":true,"review":true,"save":true}
+{"author":true,"review":true,"save":true,"approve":true,"level":"1.4"}
 {"enabled":true,"proposals":[]}
 ```
 
@@ -918,23 +882,23 @@ Start a new Sutra from an entity and preview it without saving (preview does not
 server):
 
 ```bash
-curl -s "$B/studio/inferred/trade/MX-20000001?name=my-swap" > my-swap.v1.sutra.yaml
-head -6 my-swap.v1.sutra.yaml
-jq -n --rawfile y my-swap.v1.sutra.yaml '{yaml: $y, kind: "trade", id: "MX-20000001"}' \
+curl -s "$B/studio/inferred/economy/ECON-CAN?name=my-economy" > my-economy.v1.sutra.yaml
+head -6 my-economy.v1.sutra.yaml
+jq -n --rawfile y my-economy.v1.sutra.yaml '{yaml: $y, kind: "economy", id: "ECON-CAN"}' \
   | curl -s -X POST $B/studio/preview -H 'Content-Type: application/json' -d @- | jq -c '{title, panels: [.panels[].id]}'
 ```
 
-You should see the draft begin with `# Started from what inference makes of trade MX-20000001. Edit freely.`, then
-`rachana: 1.2`, `sutra: my-swap`, `version: 1`, a `description:` line and `match: { kind: trade, priority: 1 }`;
+You should see the draft begin with `# Started from what inference makes of economy ECON-CAN. Edit freely.`, then
+`rachana: 1.2`, `sutra: my-economy`, `version: 1`, a `description:` line and `match: { kind: economy, priority: 1 }`;
 then the preview's title and panel ids.
 
 Propose it (with governance on, an approver then approves it in **Views → Approvals**):
 
 ```bash
-curl -s -X POST "$B/sutras?note=first%20draft" -H 'Content-Type: text/yaml' --data-binary @my-swap.v1.sutra.yaml
+curl -s -X POST "$B/sutras?note=first%20draft" -H 'Content-Type: text/yaml' --data-binary @my-economy.v1.sutra.yaml
 ```
 
-You should see `{"proposal":{"id":"…","name":"my-swap","version":1,"status":"…"}}` with HTTP `202`.
+You should see `{"proposal":{"id":"…","name":"my-economy","version":1,"status":"…"}}` with HTTP `202`.
 
 ### 2.18 Using the shape API
 
@@ -964,7 +928,7 @@ field is for. It is open to every signed-in user (designing is not saving; savin
 
 ```bash
 curl -s -X POST $B/builder/shape -H 'Content-Type: application/json' \
-  -d "{\"samples\":[{\"name\":\"pnl-explain.json\",\"document\":$(cat docs/guides/examples/pnl-explain.json)}]}" \
+  -d '{"samples":[{"name":"quote.json","document":{"id":"EURUSD-2026-12-04","symbol":"EURUSD","bid":1.0841,"ask":1.0843,"asOf":"2026-12-04"}}]}' \
   | jq -c '.roles'
 ```
 
@@ -1043,8 +1007,8 @@ user; a design is reachable only by its owner (anyone else gets `404 DRS-5006`);
 
 | Method | Path | Notes |
 |---|---|---|
-| `POST` | `/builder/design` | body `{"samples": [...], "kind": "trade"}` (or `{"shape": {schema, roles}, "samples": [...]}`); answers `{yaml, reasons, alternatives, pruned, preview, samples}` |
-| `POST` | `/builder/suggest` | body `{"shape": {schema, roles}, "path": "$.profile", "at": "$.rows[].mtm"}` (or `samples` instead of `shape`); answers `{path, at, suggestions}` |
+| `POST` | `/builder/design` | body `{"samples": [...], "kind": "economy"}` (or `{"shape": {schema, roles}, "samples": [...]}`); answers `{yaml, reasons, alternatives, pruned, preview, samples}` |
+| `POST` | `/builder/suggest` | body `{"shape": {schema, roles}, "path": "$.profile", "at": "$.rows[].GROWTH"}` (or `samples` instead of `shape`); answers `{path, at, suggestions}` |
 
 Both are open to every signed-in user, write nothing, keep no copy and take the same limits as `/builder/shape`
 (`413 DRS-5005`, `400 DRS-5001`, `403 DRS-5002`).
@@ -1064,7 +1028,7 @@ Both are open to every signed-in user, write nothing, keep no copy and take the 
 
 ```bash
 curl -s -X POST $B/builder/design -H 'Content-Type: application/json' \
-  -d "{\"kind\":\"trade\",\"samples\":[{\"name\":\"showcase.json\",\"document\":$(cat docs/guides/examples/all-panels-showcase.json)}]}" \
+  -d "{\"kind\":\"economy\",\"samples\":[{\"name\":\"showcase.json\",\"document\":$(cat docs/guides/examples/all-panels-showcase.json)}]}" \
   | jq -r '.yaml'
 ```
 
@@ -1091,7 +1055,7 @@ sees password hashes.
 | `GET` | `/admin/audit?limit=200&subject=` | admin | audit events `{at, actor, action, subject, detail}`, newest first |
 | `GET` | `/admin/roles` | admin | role names users may be given |
 | `GET` | `/admin/role-definitions` | admin | every role with what it allows: `{name, description, kinds[], raw, author, approve, admin, calc, layout, collaborate, compliance, bi[], permissions[], builtIn, updatedAt, updatedBy, users}` (`permissions`: the module permissions it holds, every one for an administrator) |
-| `GET` · `PUT` · `DELETE` | `/admin/role-definitions/{name}` | admin | read; create or replace a role you define (body: `description`, `kinds`, the powers above, and `bi`, a list of `bi`, `bi-author`, `bi-steward`, `bi-admin`: leave it out to keep the role's current ones; `422 DRS-9003` for an unknown power; `permissions`, a list of the module permissions, `var:system-baskets` today: left out keeps the role's current ones, an unknown one is `400`); delete one you defined (`204`; built-in roles come from configuration and packs and are read-only). Audited. [ADMIN_GUIDE.md](ADMIN_GUIDE.md#3-roles) has the powers in words |
+| `GET` · `PUT` · `DELETE` | `/admin/role-definitions/{name}` | admin | read; create or replace a role you define (body: `description`, `kinds`, the powers above, and `bi`, a list of `bi`, `bi-author`, `bi-steward`, `bi-admin`: leave it out to keep the role's current ones; `422 DRS-9003` for an unknown power; `permissions`, a list of the module permissions (left out keeps the role's current ones, an unknown one is `400`); delete one you defined (`204`; built-in roles come from configuration and packs and are read-only). Audited. [ADMIN_GUIDE.md](ADMIN_GUIDE.md#3-roles) has the powers in words |
 | `GET` | `/admin/status` | admin | `{defaultAdminPasswordInUse, users, forceChangeOnCreate, installedPacks}` |
 
 A user record looks like:
@@ -1107,7 +1071,7 @@ curl -s $B/admin/status | jq -c .
 ```
 
 ```json
-{"forceChangeOnCreate":false,"installedPacks":["core","market-data","trading", …],"defaultAdminPasswordInUse":true,"users":1}
+{"installedPacks":["world-economy","world-development","national-statistics","oecd","central-banks","funds","us-equities","core","gleif","market-data","news-and-markets","official-news","gdelt-events"],"defaultAdminPasswordInUse":true,"users":3,"connectorSupersededFiles":0,"forceChangeOnCreate":false,"defaultPasswordUsers":["drishti-dev-admin","drishti-dev-analyst","drishti-dev-market"]}
 ```
 
 `defaultAdminPasswordInUse: true` is a warning: change the seeded admin's password before production.
@@ -1126,16 +1090,16 @@ Every change is audited (`pack-upload-checked`, `pack-deployed`, `pack-rolled-ba
 | `GET` | `/admin/packs/samples` | Who sees sample packs: `{mode (visible, developers, hidden), configured, overridden, modes, samples[]}`. Admin. |
 | `PUT` | `/admin/packs/samples` | `{"mode": "visible" \| "developers" \| "hidden" \| "default"}`: saves the mode (it overrides `drishti.packs.samples`; `default` removes the saved setting), applies it at once (`hidden` unloads the sample packs) and audits it (`pack-samples`). `400` for any other mode. |
 | `GET` | `/admin/commands` | The switches, for the administrator's view of Functions ([ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)): every command of the loaded packs, grouped by pack, `{node, hash, newest, total, off, roles[], nodes[{node, self, state, hash, inStep}], packs[{name, code, title, on, neededBy[], since, actor, reason, commands[{code, kind, label, description, example, on, since, actor, reason}]}]}`. `description` is the data contract's; `nodes` says which version of the switches each server of the cluster holds. Admin; never a token. |
-| `POST` | `/admin/commands` | `{"reason": "...", "changes": [{"scope": "command" \| "pack", "name": "FRTB", "on": false}]}`: applies the batch (at most 500 changes, a reason of at most 500 characters, kept in the audit log as `command-disabled`, `command-enabled`, `pack-disabled`, `pack-enabled`); a pack another enabled pack builds on cannot be switched off. The scopes this route writes are `command` and `pack`; every scope of the ledger and who writes it: [SWITCHES.md section 2](../architecture/SWITCHES.md). Written to this server's database and spread to every server of the cluster within seconds; the answer is the list as `GET` gives it. `400 DRS-5001` for an unknown command, pack or scope. Admin; never a token. |
+| `POST` | `/admin/commands` | `{"reason": "...", "changes": [{"scope": "command" \| "pack", "name": "regulatory-capital", "on": false}]}`: applies the batch (at most 500 changes, a reason of at most 500 characters, kept in the audit log as `command-disabled`, `command-enabled`, `pack-disabled`, `pack-enabled`); a pack another enabled pack builds on cannot be switched off. The scopes this route writes are `command` and `pack`; every scope of the ledger and who writes it: [SWITCHES.md section 2](../architecture/SWITCHES.md). Written to this server's database and spread to every server of the cluster within seconds; the answer is the list as `GET` gives it. `400 DRS-5001` for an unknown command, pack or scope. Admin; never a token. |
 | `GET` | `/admin/commands/history?scope=&name=&limit=200` | The changes, newest first: `{items[{scope, name, grantee, on, reason, actor, at, node}]}` (`scope` and `name` together narrow it to one switch). Admin; never a token. |
 | `GET` | `/admin/engines` | Admin → Engines ([ADMIN_GUIDE.md section 21](ADMIN_GUIDE.md#21-compute-engines-on-or-off)): every compute engine of this server, `{node, dir, running, installed, memoryBytes, heapMaxBytes, engines[{id, title, about, installed, state, reason, on, liveOn, restartNeeded, memoryBytes, threads, datesOpen, inFlight, needs[], uses[], neededBy[], usedBy[], source, alias, overridden, file, fileExists, checksum, hides{words, menus, help, bi, cli, playgrounds, ...}}], cluster{on, self, peers{node: {engine: state}}, available{engine: bool}}}`. `state` is running, off, starting, stopping, blocked (with `reason`) or not installed; `source` is where the switch's value comes from. Admin; never a token. |
-| `POST` | `/admin/engines` | `{"reason": "...", "node": "", "changes": [{"engine": "frtb-sa", "on": false}], "withNeeds": false, "withDependents": false}`: the batch, checked as a whole for the dependencies (`409 DRS-1021` in words, nothing changed); each change recorded in the switch ledger for that node (no file is written) and taking effect live (off drains the requests in flight up to `drishti.engines.drain`), or `restart needed` (the in-memory lake on), or `recorded` (a launch setting above the ledger still decides). The answer is the list as `GET` gives it plus `outcomes[{engine, on, outcome, detail}]`. `node`: another node of the cluster, sent there signed (`forwardedTo` in the answer). Audited as `engine-enabled`, `engine-disabled`, `engine-refused`. A reason is required (a blank one is `400`; at most 500 characters). Admin; never a token. |
+| `POST` | `/admin/engines` | `{"reason": "...", "node": "", "changes": [{"engine": "regulatory-capital-sa", "on": false}], "withNeeds": false, "withDependents": false}`: the batch, checked as a whole for the dependencies (`409 DRS-1021` in words, nothing changed); each change recorded in the switch ledger for that node (no file is written) and taking effect live (off drains the requests in flight up to `drishti.engines.drain`), or `restart needed` (the in-memory lake on), or `recorded` (a launch setting above the ledger still decides). The answer is the list as `GET` gives it plus `outcomes[{engine, on, outcome, detail}]`. `node`: another node of the cluster, sent there signed (`forwardedTo` in the answer). Audited as `engine-enabled`, `engine-disabled`, `engine-refused`. A reason is required (a blank one is `400`; at most 500 characters). Admin; never a token. |
 | `POST` | `/net/engines` | The same batch as `POST /admin/engines` (its `node` empty), sent by another node's Admin → Engines for an administrator there and signed with the cluster key: applied on this node, answered as `POST /admin/engines` answers. A call not signed by a node of this cluster is `403`. Node-only; never a token. |
 | `GET` | `/admin/engines/history?limit=100` | The changes, newest first: `{node, changes[{at, engine, change, who, why, node, outcome, detail}]}`; an edit of the file by hand is `edited in the file` with no `who` or `why`. Admin; never a token. |
 | `GET` | `/admin/modules` | every module's state, for administrators ([ADMIN_GUIDE.md section 22](ADMIN_GUIDE.md#22-modules-on-or-off), [KERNEL_AND_MODULES.md section 19](../architecture/KERNEL_AND_MODULES.md)): `{modules[{id, title, domain, installed, licensed, enabled, on, reason, switchSource, loaded, restartNeeded, brings{engines, packs, connectors, api, words, requires, source}}], licence{customer, modules, validFrom, validTo, signed, development, source}, lenses[{id, title, modules, home}], store, warnings[]}`. Admin; never a token. |
-| `POST` | `/admin/modules` | `{"module": "banking", "enabled": false, "reason": "..."}`: the switch, an entry of the switch ledger for the whole cluster (no file is written), audited as `module-switch` with the reason. A module's lenses, functions and packs follow it at once; its code loads or leaves at the next start, and the row carries `loaded` and `restartNeeded` until then. A reason is required; an unknown module is `404 DRS-1025`. Admin; never a token. |
+| `POST` | `/admin/modules` | `{"module": "domain", "enabled": false, "reason": "..."}`: the switch, an entry of the switch ledger for the whole cluster (no file is written), audited as `module-switch` with the reason. A module's lenses, functions and packs follow it at once; its code loads or leaves at the next start, and the row carries `loaded` and `restartNeeded` until then. A reason is required; an unknown module is `404 DRS-1025`. Admin; never a token. |
 | `GET` | `/admin/modules/{id}/settings` | the settings a module's manifest describes (`settings:`, read as `drishti.module.<id>.*`): `{module, prefix, settings[{key, type, group, meaning, was, source, value}], deprecated[]}`, `source` saying where each value comes from (the module's key, the old key read for one release, or the default); a module that declares none is `404`. Admin |
-| `GET` | `/modules` | What the console draws for the caller ([KERNEL_AND_MODULES.md section 8](../architecture/KERNEL_AND_MODULES.md)): `modules` (loaded: `{id, title, domain}`), `off` (not loaded: `{id, title, domain, reason}`), `lenses` open to the caller (`{id, title, modules, functions, home}`) and `functions.off`: every function the caller may not use, `{word, module, reason, text}` (`text`: *VRES is not available to you: ask your administrator*). Anyone signed in. |
+| `GET` | `/modules` | What the console draws for the caller ([KERNEL_AND_MODULES.md section 8](../architecture/KERNEL_AND_MODULES.md)): `modules` (loaded: `{id, title, domain}`), `off` (not loaded: `{id, title, domain, reason}`), `lenses` open to the caller (`{id, title, modules, functions, home}`) and `functions.off`: every function the caller may not use, `{word, module, reason, text}` (`text`: *MEASURE is not available to you: ask your administrator*). Anyone signed in. |
 | `GET` | `/admin/engines/{id}/impact` | What turning the engine off hides: `{engine, title, hides{...}, neededBy[], usedBy[], elsewhere[nodes running it], live}`. Admin; never a token. |
 | `GET` | `/about`, `/public/about` | Gain `engines`: `[{id, title, here, cluster}]`, each engine running on this node (`here`) and on any reachable node (`cluster`); the console shows an engine's words, menus and Help only when `cluster` is true. |
 | `GET` | `/admin/commands/{code}/impact` | What turning the command off stops: `{code, kind, page, api, uses[{category, label, count, items[{name, owner, detail}]}]}` (the BI datasets that read its kind and what is built on them, saved searches, monitors, alerts, subscriptions, workspaces, shares, embed hosts). Admin; never a token. |
@@ -1175,8 +1139,8 @@ Every change is audited (`pack-upload-checked`, `pack-deployed`, `pack-rolled-ba
 | `POST` | `/admin/packs/deploy/{uploadId}/connectors` | The **Create connectors** step: writes `config/connectors/<name>.yaml` from the pack's templates for the connectors the site lacks (never overwrites an existing file); audited as `connector-generated`. The upload answer of `POST /admin/packs/deploy` carries `connectors: {names, missing, creatable}` so a script can see them first; deploying without this step is fine, the pack's templates are written at the next start anyway |
 
 ```bash
-curl -s -X POST $B/admin/packs/deploy -H 'Content-Type: application/octet-stream' -H 'X-Drishti-Filename: my-bank-1.1.0.tar.gz' \
-     --data-binary @dist/my-bank-1.1.0.tar.gz | jq -c '{ok, uploadId, checks: [.checks[] | {name, ok}], counts: .preview.counts}'
+curl -s -X POST $B/admin/packs/deploy -H 'Content-Type: application/octet-stream' -H 'X-Drishti-Filename: my-pack-1.1.0.tar.gz' \
+     --data-binary @dist/my-pack-1.1.0.tar.gz | jq -c '{ok, uploadId, checks: [.checks[] | {name, ok}], counts: .preview.counts}'
 curl -s -X POST "$B/admin/packs/deploy/$ID?acceptBreaking=true" | jq -c '{deployed, previous, restarting}'
 ```
 
@@ -1231,7 +1195,7 @@ A kind routed to a connector that has no file answers `404 DRS-1011` and the pac
 
 ```
 HTTP/1.1 404
-{"title":"connector not configured","status":404,"detail":"DRS-1011 connector desk-archive is not configured: kind 'quote-archive' is routed to it, but no connector file desk-archive.yaml exists (create it in Admin -> Connectors)","instance":"/api/v1/views/quote-archive/Q-1","code":"DRS-1011"}
+{"title":"connector not configured","status":404,"detail":"DRS-1011 connector quote-archive is not configured: kind 'quote-archive' is routed to it, but no connector file quote-archive.yaml exists (create it in Admin -> Connectors)","instance":"/api/v1/views/quote-archive/Q-1","code":"DRS-1011"}
 ```
 
 ### 2.23 Administration: Artifacts (`/api/v1/admin/artifacts`)
@@ -1318,8 +1282,8 @@ Administrators; a personal token needs the `node:drain` scope for the `POST`.
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/admin/node` | `{node, drained, since, safeToStop, parts: [{name (net, var-shards), draining, detail, safeToStop}], readiness: {status (UP, DOWN, OUT_OF_SERVICE), enabled, waitingFor: {gate: [line]}}}`: what `/actuator/health/readiness` waits for (joining, an engine's newest date opening, an owned VaR shard not ready) and the drain's state |
-| `POST` | `/admin/node/drain` | body `{"on": true}` (no body: on) drains Drishti\*net's forwarding and the VaR shards at once and turns readiness `OUT_OF_SERVICE`; `safeToStop` once every part has handed its work over (the forwarding after `drishti.node.drain.settle-seconds`, the shards once none is held here). `{"on": false}` takes the node back (a restart does too). The same answer as the `GET`. Audited as `node-drain`, `node-undrain`. The server's own drain on a stop (`drishti.node.drain.on-stop`), `drishti.py node drain` and the rolling upgrade runner (`drishti.py cluster roll`) use it |
+| `GET` | `/admin/node` | `{node, drained, since, safeToStop, parts: [{name (net, and each engine that holds work), draining, detail, safeToStop}], readiness: {status (UP, DOWN, OUT_OF_SERVICE), enabled, waitingFor: {gate: [line]}}}`: what `/actuator/health/readiness` waits for (joining, an engine's newest date opening, an owned shard not ready) and the drain's state |
+| `POST` | `/admin/node/drain` | body `{"on": true}` (no body: on) drains Drishti\*net's forwarding and the shards of any engine at once and turns readiness `OUT_OF_SERVICE`; `safeToStop` once every part has handed its work over (the forwarding after `drishti.node.drain.settle-seconds`, the shards once none is held here). `{"on": false}` takes the node back (a restart does too). The same answer as the `GET`. Audited as `node-drain`, `node-undrain`. The server's own drain on a stop (`drishti.node.drain.on-stop`), `drishti.py node drain` and the rolling upgrade runner (`drishti.py cluster roll`) use it |
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $DRISHTI_DRAIN_TOKEN" -H 'Content-Type: application/json' -d '{"on":true}' $B/admin/node/drain | jq '{drained, safeToStop}'
@@ -1334,7 +1298,7 @@ until curl -s -H "Authorization: Bearer $DRISHTI_DRAIN_TOKEN" $B/admin/node | jq
 | `GET` | `/admin/busy` | admin. Busy protection ([OPERATIONS_GUIDE.md section 12.5](OPERATIONS_GUIDE.md#147-busy-protection-refuse-politely-never-fall-over)): `{enabled, state (fine, getting full, new heavy work waits, new sign-ins wait, everything let through, off), waitingSince, override: {mode, reason, by, since, until, minutesLeft, maxMinutes}, gauges: [{id (memory, loads, requests, disk), label, value, warn, refuse, state (ok, warn, wait), words, note, ...}], refusals: {last15Minutes, people, sinceStart, rows: [{at, who, what, why, code, retryAfterSeconds}]}}`; the same is `busy` in `/admin/health` |
 | `PUT` | `/admin/busy/override` | admin, never a token. `{mode: automatic \| open \| hold, reason, minutes}`: let everything through or hold all new heavy work for 1 to `drishti.admission.override-max-minutes` minutes (a reason is required; `400 DRS-5001` without one), or back to automatic at once; audited as `busy-override`; answers as `GET /admin/busy` |
 | `GET` | `/admin/alerts` | admin. Everyone's alert rules (`rules`), the board tiles that notify (`boards`) and, under `platform`, the platform alert rules (from `config/alerts/platform-alerts.yaml`, with any rule that could not be read and why), the open alerts (rule, severity, value, threshold, since) and the recent closed ones; the same alerts appear on Admin → Health and in administrators' inboxes ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md)) |
-| `GET` | `/admin/caches` | admin. `{memory, disk, caches}`. `memory`: the cache budget (`budgetBytes`, `usedBytes`, `cacheShare`, `pools`) and the heap (`heapMaxBytes`, `heapUsedBytes`); `disk`: `freeBytes`, `guardBytes`, `state` and each folder's `usedBytes` against `limitBytes`; `caches`: one row each, `{name, owner, type, where (heap, mapped, disk), path, sizeBytes, limitBytes, entries, limitEntries, ttlSeconds, oldestAgeSeconds, hits, misses, freshness, dates, lastPurge {at, by, date}, stats}` (a value it cannot say is null): `engine`, `history`, `memory-budget`, every connector that caches, `var.answers`, `var.dates`, `var.hot-files`, `var.views`, `var.shard-books`, `exposure.answers`, `exposure.trade-paths`, `exposure.dates`, `exposure.hot-files`, `exposure.views`, `bi.results`, `bi.layers`, `security.pack-access`, `connectors.id-maps`. |
+| `GET` | `/admin/caches` | admin. `{memory, disk, caches}`. `memory`: the cache budget (`budgetBytes`, `usedBytes`, `cacheShare`, `pools`) and the heap (`heapMaxBytes`, `heapUsedBytes`); `disk`: `freeBytes`, `guardBytes`, `state` and each folder's `usedBytes` against `limitBytes`; `caches`: one row each, `{name, owner, type, where (heap, mapped, disk), path, sizeBytes, limitBytes, entries, limitEntries, ttlSeconds, oldestAgeSeconds, hits, misses, freshness, dates, lastPurge {at, by, date}, stats}` (a value it cannot say is null): `engine`, `history`, `memory-budget`, every connector that caches, the caches an engine registers under its own name, `bi.results`, `bi.layers`, `security.pack-access`, `connectors.id-maps`. |
 | `GET` | `/admin/lakes/files?check=false` | admin. Every lake of the lake files (`config/lakes/`, [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)) and its tables, read-only, as Admin → Lakes lists them: `{dir, lakes: [...], error?}`; a lake file the reader refuses gives `lakes: []` and the refusal in `error`, so the page always opens; `check=true` adds `findings`, each local table compared with its lake file (format, partition columns, promoted columns); `drishti.py lake show`, `lake check` |
 | `GET` | `/admin/lakes/memory` | admin. The in-memory lake ([IN_MEMORY_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#13-the-in-memory-lake)): `{stores: [{name, owner, contract, format, capBytes, usedBytes, allocatedBytes, releasedBytes, files, refusals, lastRefusal, directLimitProblem}], tables: [{name, store, path, source, mode, state (empty, refilling, ready, evicted, failed, refused, remote), stateWords, since, words, bytes, fileBytes, files, decodedBytes, ratio, rows, version, lastRefill, nextRefill, pinned, evictions, refusals, compactions, savedTodayBytes, savedTotalBytes, contract}], warm, compaction: {enabled, idleOnly, rewrites, savedTotalBytes, waitedForRoom, lastRun}, health: {state, problems, host, directLimitBytes, directNeededBytes}, guard: {refusals, downloads}}`; ids and counts only, never a value of the data; `drishti.py lake memory status` |
 | `GET` | `/admin/lakes/memory/jobs?table=&limit=100` | admin. The replenish jobs' runs, newest first: `{runs: [{table, at, trigger (warm-up, schedule, signal, after eviction, by <user>, compaction, eviction), outcome (ok, failed, refused, evicted), rows, bytes, version, millis, message}]}`; `drishti.py lake memory jobs` |
@@ -1342,17 +1306,17 @@ until curl -s -H "Authorization: Bearer $DRISHTI_DRAIN_TOKEN" $B/admin/node | jq
 | `GET` | `/admin/data-out` | admin. Arrow Flight on this node ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md), Admin → Data out, both views): `{service: {enabled, running, port, tls, mutualTls, memory: {used, cap}, problem, forms, batchRows}, nodes: [{id, host, port, self}], live: [{id, person, onBehalfOf, token, form, request, part, stream, started, rows, bytes, sequence, memory, node}], recent: [{at, person, onBehalfOf, tokenId, form, request, part, stream, rows, bytes, millis, node, refusal}], limits: {default, roles}, tokens: [{id, user, name, scopes, expiresAt, lastUsedAt}]}`; the live and recent reads are this node's (the screen asks each node listed); token ids only, never a secret |
 | `POST` | `/admin/data-out/streams/{id}/stop` | admin. Ends a live Flight read after its current batch (the client gets `DRS-5610`); `404 DRS-1001` when it is not live on this node; audited as `data.flight-stopped` |
 | `GET` | `/admin/capacity` | admin. The single-node capacity planner, `capacity/planner.yaml` as JSON (CLUSTER_GUIDE.md 9.7): `inputs` (`name, group, label, default, unit, kind, choices, hint`; the server jar's name with this server's version), `coefficients`, `results` (bands of `name, label, expression, unit, why`), `settings`, `jvm`, `warnings`, `calibration`, `examples`. Admin → Capacity and `drishti.py admin capacity` evaluate the expressions ([OPERATIONS_GUIDE.md 14.6](OPERATIONS_GUIDE.md#146-admin--capacity-today-against-the-plan)) |
-| `GET` | `/admin/capacity/live` | admin. This server measured now: `{measuredAt, server: {java, javaVersion, heapUsedMb, heapMaxMb, heapAfterGcMb, rssMb, cpus, ramMb}, var: {enabled, datesLoaded, newestDate, positions, trades, nodes, dateHeapMb, openDates, hotDates, protected, openHeapMb, openHeapLimitMb, openHeapSetting, mappedMb}, disk: {path, totalBytes, freeBytes, guardBytes, state, foldersUsedBytes, folders}, load: {usersActive, usersPeakToday, requestsPerSecond, requestsPerSecondPeakToday}, inputs: {Positions, Trades, Nodes, HotDates, CcysAhead, Users, PeakRps, JavaVersion, DataFolder}}`; `inputs` are the planner inputs the figures stand for. A figure the server cannot tell is null (`rssMb` off Linux; `var` when the engine is absent) |
-| `GET` | `/admin/capacity.xlsx?inputs=plan\|live\|both&<Input>=<value>…` | admin. The planner workbook, streamed: the template's parts with only the Inputs sheet's values filled, every result a live formula (`fullCalcOnLoad`). Any input by its name (`Trades=450000`, `Collector=ZGC`); an unknown name or a non-number is `400 DRS-5001` with the list. `live` puts the measured inputs in the Inputs and the plan in a column beside them, `both` the plan in the Inputs and a *Live, measured …* column; either lists the measured figures that are not inputs under them. Audited as `capacity-workbook-downloaded` |
+| `GET` | `/admin/capacity/live` | admin. This server measured now: `{measuredAt, server: {java, javaVersion, heapUsedMb, heapMaxMb, heapAfterGcMb, rssMb, cpus, ramMb}, disk: {path, totalBytes, freeBytes, guardBytes, state, foldersUsedBytes, folders}, load: {usersActive, usersPeakToday, requestsPerSecond, requestsPerSecondPeakToday}, inputs: {Users, PeakRps, JavaVersion, DataFolder}}`, and under its own key the figures of each engine that contributes them; `inputs` are the planner inputs the figures stand for. A figure the server cannot tell is null (`rssMb` off Linux) |
+| `GET` | `/admin/capacity.xlsx?inputs=plan\|live\|both&<Input>=<value>…` | admin. The planner workbook, streamed: the template's parts with only the Inputs sheet's values filled, every result a live formula (`fullCalcOnLoad`). Any input by its name (`Users=450`, `Collector=ZGC`); an unknown name or a non-number is `400 DRS-5001` with the list. `live` puts the measured inputs in the Inputs and the plan in a column beside them, `both` the plan in the Inputs and a *Live, measured …* column; either lists the measured figures that are not inputs under them. Audited as `capacity-workbook-downloaded` |
 | `GET` | `/admin/caches/{name}/dates` | admin. The business dates a cache holds, newest first: `{date, state (open, disk, held), sizeBytes, entries or files, versions, digest, builtAt, lastUsedAt}` (what the cache can say); `[]` for a cache without dates; `404 DRS-5004` for no such cache |
 | `GET` | `/admin/connectors/{name}/index` | admin. The connector's multi-day type-ahead index: `{enabled, reload: {running, trigger, total, done, current, startedAt, finishedAt, error}, auto: {enabled, everySeconds, lastCheck, nextCheck, lastChange, lastChangeWhat}, days: [{kind, date, ids, tier (heap, disk, none), bytes, builtAt, building, lastError}]}`; `enabled` is false when the connector keeps one day. `404 DRS-5033` for no such running connector |
-| `POST` | `/admin/connectors/{name}/index/reload` | admin, console only (never a personal API token). Body (all optional) `{"kind": "trade", "date": "2026-10-05"}`: `date` is a business date in the window or `all`; no kind is every kind. Rebuilds those days from the source in the background (the old day answers until the new one swaps in) and answers the status plus `queued`. `409 DRS-5032` when a reload of this connector is already running, `400 DRS-5001` for a bad date, an unknown kind or a day outside the window. Audited as `index-reload` (and `index-reload-finished` with the result) |
-| `POST` | `/admin/caches/{name}/purge` | admin. Purge one cache by name, or every cache with `all`; `{purged, elapsedMs, scope}`; `404 DRS-5004` for an unknown name. `?date=YYYY-MM-DD` purges one business date only (`date` echoed; a connector that cannot purge one date purges everything and is listed in `purgedWhole`; `400 DRS-5001` for a bad date); `?scope=cluster` also purges on every live Drishti\*net member (signed, on behalf of the caller; `members: [{node, status, answer}]`), default `server` (this server only). Recorded in the audit log of each member that runs it (`cache-purged`, with the date). `all` drops every cache but keeps the VaR and exposure hot files on disk (rebuilding them reads the lake): `var.hot-files` and `exposure.hot-files` are deleted only when named |
+| `POST` | `/admin/connectors/{name}/index/reload` | admin, console only (never a personal API token). Body (all optional) `{"kind": "economy", "date": "2026-10-05"}`: `date` is a business date in the window or `all`; no kind is every kind. Rebuilds those days from the source in the background (the old day answers until the new one swaps in) and answers the status plus `queued`. `409 DRS-5032` when a reload of this connector is already running, `400 DRS-5001` for a bad date, an unknown kind or a day outside the window. Audited as `index-reload` (and `index-reload-finished` with the result) |
+| `POST` | `/admin/caches/{name}/purge` | admin. Purge one cache by name, or every cache with `all`; `{purged, elapsedMs, scope}`; `404 DRS-5004` for an unknown name. `?date=YYYY-MM-DD` purges one business date only (`date` echoed; a connector that cannot purge one date purges everything and is listed in `purgedWhole`; `400 DRS-5001` for a bad date); `?scope=cluster` also purges on every live Drishti\*net member (signed, on behalf of the caller; `members: [{node, status, answer}]`), default `server` (this server only). Recorded in the audit log of each member that runs it (`cache-purged`, with the date). `all` drops every cache but keeps an engine's hot files on disk (rebuilding them reads the lake); such a file cache is deleted only when named |
 
 `status` is a word of the one health shape: `UP`, `DEGRADED` (a source is down or degraded, a plugin failed to start, a pack has broken Sutras or a
 down connector, or the Sutra watcher has stopped) or `DOWN` (no source is up). A source's `status` is `UP`,
 `DEGRADED` (it serves, but some of its data cannot be read: `health` names the table and date and why, e.g.
-`DEGRADED: cannot read trade 2026-09-30: … BROTLI …`) or `DOWN`; down sources are listed first, then degraded ones.
+`DEGRADED: cannot read economy 2026-09-30: … BROTLI …`) or `DOWN`; down sources are listed first, then degraded ones.
 `summary.sourcesDegraded` counts them. `sutras` is `{"hotReload": "WATCHING" | "OFF" | "STOPPED: <reason>",
 "problemFiles": <n>}`.
 
@@ -1361,10 +1325,7 @@ curl -s $B/admin/health | jq -c '{status, summary, server, live}'
 ```
 
 ```json
-{"status":"OK",
- "summary":{"packsWithProblems":0,"failedToStart":0,"sourcesDown":0,"sourcesDegraded":0,"sources":18,"packs":12},
- "server":{"version":"2.5.0","uptimeSeconds":6953,"java":"21.0.12.1","heapUsedMb":146,"heapMaxMb":15640,"threads":75,"cpus":24,"rssMb":1180},
- "live":{"frames":11680,"p50Ms":0.886,"streams":0,"p99Ms":1.917,"topics":0,"droppedFrames":0}}
+{"status":"DEGRADED","summary":{"failedToStart":0,"packs":13,"sources":18,"sourcesDegraded":0,"sourcesDown":0,"packsWithProblems":0},"server":{"version":"<version>","uptimeSeconds":79,"java":"21.0.13.1","heapUsedMb":299,"heapMaxMb":4096,"threads":104,"cpus":24,"rssMb":1526,"mappedUsedBytes":8504558,"mappedCapacityBytes":8504558,"mappedBuffers":723,"directUsedBytes":2597251,"directCapacityBytes":2597251,"directBuffers":44,"directMaxBytes":805306368,"memoryStoresBytes":0,"directPercent":0,"directWarning":false,"ioPoolBytes":131072,"openFiles":139,"maxFiles":524288,"deletedOpenFiles":0},"live":{"p99Ms":0.0,"topics":0,"droppedFrames":0,"frames":0,"p50Ms":0.0,"streams":0}}
 ```
 
 One source row and one pack row:
@@ -1374,8 +1335,8 @@ curl -s $B/admin/health | jq -c '.sources[0], .packs[0]'
 ```
 
 ```
-{"name":"civic-store","version":"1.0","status":"UP","health":"UP","kinds":["bill","candidate","election", …],"live":false,"dated":true,"search":true,"reads":{"reads":0},"cache":{"tables":8,"partitions":8,"timeTravel":0}}
-{"name":"core","title":"Banking core","version":"1.0.0","extends":[],"overrides":[],"kinds":12,"sutras":12,"sutraProblems":[],"connectors":["reference-store"],"connectorsDown":[],"connectorsOff":[],"status":"OK"}
+{"name":"centralbank-store","version":"1.0","status":"UP","health":"engine: native","kinds":["central-bank","rate-series"],"live":false,"dated":true,"search":true,"reads":{"reads":0},"lastUpdate":"2026-12-06T04:19:03.557Z","retry":null,"staleAfter":null,"stale":false,"cache":{"documents":2,"engine":"native","columnSets":2,"idMaps":2,"timeTravel":0,"tables":2,"partitions":0,"wherePushdown":{"filesSkipped":0,"rowsReturned":0,"filesRead":0},"searchIndexEntries":7,"searchIndexBytes":833,"docsOnDiskMB":1,"docsOnDiskHits":0,"docsOnDiskMisses":2,"idMapDiskMB":0,"idMapDiskMaxGb":5.0,"idMapTtl":"off","idMapIdleRelease":"PT30M","idMapsIdleReleased":0,"idMapsExpired":0,"idMapsEvicted":0,"idMapsReplaced":0},"pool":null}
+{"name":"world-economy","title":"World economy","version":"1.0.0","extends":[],"overrides":[],"kinds":13,"sutras":13,"sutraProblems":[],"connectors":["macro-store","civic-store","macro-groupings"],"connectorsDown":[],"connectorsOff":[],"connectorsNotConfigured":[],"problem":null,"sample":false,"lakes":{"demo":["macro-store","civic-store"]},"lakeWarning":null,"status":"UP"}
 ```
 
 A source's `reads` grows read counts, errors, p50/p99 and the last error once it has served traffic.
@@ -1387,25 +1348,24 @@ in `badFiles` (the last good configuration keeps running) makes the overall stat
 Caches:
 
 ```bash
-curl -s $B/admin/caches | jq -c '.memory, (.caches[] | select(.name == "var.hot-files" or .name == "engine") | {name, where, sizeBytes, limitBytes, entries})'
+curl -s $B/admin/caches | jq -c '.memory, (.caches[] | select(.name == "memory-budget" or .name == "engine") | {name, where, sizeBytes, limitBytes, entries})'
 ```
 
 ```
-{"budgetBytes":2147483648,"usedBytes":104857600,"cacheShare":0.5,"heapMaxBytes":4294967296,"heapUsedBytes":1073741824,...}
+{"budgetBytes":1503238553,"usedBytes":78430148,"cacheShare":0.35,"heapMaxBytes":4294967296,"heapUsedBytes":429604296,"squeezeAt":0.85,"squeezes":0,"squeezed":false,"governor":{"level":0,"since":null,"last":""},"pools":[{"pool":"connector.idmaps","weight":20,"limitBytes":300647710,"usedBytes":185088,"members":["delta.connector.idmaps"]},{"pool":"connector.columns","weight":20,"limitBytes":300647710,"usedBytes":14714502,"members":["delta.connector.columns"]},{"pool":"connector.documents","weight":6,"limitBytes":90194313,"usedBytes":3915166,"members":["delta.connector.documents"]},{"pool":"connector.parts","weight":4,"limitBytes":60129542,"usedBytes":59615392,"members":["delta.connector.parts"]},{"pool":"engine.answers","weight":20,"limitBytes":300647710,"usedBytes":0,"members":["engines.answers","pivot.states","bi.results"]},{"pool":"engine.layouts","weight":10,"limitBytes":150323855,"usedBytes":0,"members":[]},{"pool":"small","weight":20,"limitBytes":300647710,"usedBytes":0,"members":[]},{"pool":"engines","weight":0,"limitBytes":1073741824,"usedBytes":0,"members":["capacity","indicators"],"slices":[{"id":"capacity","floorBytes":8589934,"ceilingBytes":16777216,"how":"limits.memory-sh…
 {"name":"engine","where":"heap","sizeBytes":null,"limitBytes":null,"entries":null}
-{"name":"var.hot-files","where":"disk","sizeBytes":12025908428,"limitBytes":42949672960,"entries":33}
+{"name":"memory-budget","where":"heap","sizeBytes":null,"limitBytes":null,"entries":null}
 ```
 
 One business date of one cache, on this server, then the dates the cache holds:
 
 ```bash
-curl -s -X POST "$B/admin/caches/var.hot-files/purge?date=2026-09-29"
-curl -s $B/admin/caches/var.hot-files/dates | jq -c '.[0]'
+curl -s -X POST "$B/admin/caches/history/purge?date=2026-09-29"
+curl -s $B/admin/caches/history/dates | jq -c '.[0]'
 ```
 
 ```
-{"purged":["var.answers","var.dates","var.hot-files"],"date":"2026-09-29","scope":"server","elapsedMs":3.1}
-{"date":"2026-09-30","state":"open","files":1,"sizeBytes":24887296,"lastUsedAt":"2026-10-30T10:02:11Z","digest":"438361ce8f808055","versions":{"version":"7@1730..."}}
+{"purged":["history"],"date":"2026-09-29","scope":"server","elapsedMs":4.39}null
 ```
 
 Purging (writes; do it when a source's data changed under the server and you want it re-read now):
@@ -1500,10 +1460,10 @@ them on your monitoring network in production.
 | `/api/docs` | the OpenAPI 3 document (JSON) for every endpoint |
 | `/api/docs/ui` | Swagger UI (redirects to the UI page) |
 | `/public/about` | no sign-in needed: `{product, version, notice, signIn: {required, password, singleSignOn}, manifests, stamps}`, what the console's sign-in page shows; `manifests` is the module registry's fingerprint (see `/public/modules/manifests`); `stamps` is `{installation, resolution, modules, engines, packs}`, a short digest per answer a console keeps (`installation` is the digest of `/api/v1/console/bootstrap`): a console asks an answer again only when its stamp changed |
-| `/public/modules/console` | no sign-in needed: `{modules: [{id, version, state, title, console, claims}], fingerprint}`, every module of the registry as a console hosts it (active, off or removed; KERNEL_AND_MODULES.md 4.7), and the modules the product ships as folders with a console part while they are loaded on this server (their part handed over by `/public/modules/console/{id}/{version}` the same way): the console reads no modules folder |
+| `/public/modules/console` | no sign-in needed: `{modules: [{id, version, state, title, console, claims, contentHash}], fingerprint}` (`contentHash`: the SHA-256 of the package's `META-INF/DMOD.MF`, the one `/api/v1/net/modules/status` carries; null for a development folder; the fingerprint changes with it, so a module reinstalled at the same version with other content is seen), every module of the registry as a console hosts it (active, off or removed; KERNEL_AND_MODULES.md 4.7), and the modules the product ships as folders with a console part while they are loaded on this server (their part handed over by `/public/modules/console/{id}/{version}` the same way): the console reads no modules folder |
 | `/public/modules/manifests` | no sign-in needed: `{modules: [{id, domain, packs, words, features, menus, docs, requires}], fingerprint}`, the modules a distribution may list as this server reads them now (shipped and installed `.dmod` packages, then the manifests folder); the console's distributions read it again when `/public/about`'s `manifests` (the same fingerprint) changes |
 | `/public/modules/console/{id}/{version}` | an active version's console part as a zip (`module.yaml`, `console/`, `elements/`, `docs/`), from this node's boot folder; 404 when off, unknown or another version |
-| `/actuator/health` | `{"status":"UP","groups":["liveness","readiness"]}`; probes at `/actuator/health/liveness` and `/actuator/health/readiness`. readiness is its own group and means ready: `DOWN` (`503`) while the node joins Drishti\*net, while an engine's newest date opens or a VaR shard it owns is not ready, `OUT_OF_SERVICE` (`503`) while drained; `/actuator/health` and liveness never wait for it ([node readiness](#225-administration-node-readiness-and-the-drain-before-a-stop)) |
+| `/actuator/health` | `{"status":"UP","groups":["liveness","readiness"]}`; probes at `/actuator/health/liveness` and `/actuator/health/readiness`. readiness is its own group and means ready: `DOWN` (`503`) while the node joins Drishti\*net, while an engine's newest date opens or a shard an engine owns is not ready, `OUT_OF_SERVICE` (`503`) while drained; `/actuator/health` and liveness never wait for it ([node readiness](#225-administration-node-readiness-and-the-drain-before-a-stop)) |
 | `/actuator/info` | build information |
 | `/actuator/metrics` · `/actuator/metrics/{name}` | Micrometer metrics |
 | `/actuator/prometheus` | the same in Prometheus text format |
@@ -1513,15 +1473,16 @@ curl -s http://localhost:18480/actuator/prometheus | grep -E '^drishti_(view|liv
 ```
 
 ```
-drishti_live_frames_total 11680.0
+drishti_live_frames_total 0.0
 drishti_live_latency_p99_milliseconds 0.0
 drishti_live_streams 0.0
 drishti_live_topics 0.0
-drishti_view_seconds{quantile="0.5"} 0.0
-drishti_view_seconds{quantile="0.99"} 0.0
-drishti_view_seconds_count 129
-drishti_view_seconds_sum 0.324467028
-drishti_view_seconds_max 0.017122086
+drishti_view_seconds{quantile="0.5"} 0.008912896
+drishti_view_seconds{quantile="0.95"} 0.014155776
+drishti_view_seconds{quantile="0.99"} 0.014155776
+drishti_view_seconds_count 3
+drishti_view_seconds_sum 0.101412707
+drishti_view_seconds_max 0.077757308
 ```
 
 ### 2.29 The ViewModel
@@ -1573,14 +1534,14 @@ Item ids are `bi-<10 hex>` (shipped files: `file:<kind>:<name>`); `me` stands fo
 A catalogue answer, as the server sent it for a reader (trimmed):
 
 ```
-$ curl -s -H "Authorization: Bearer $TOKEN" "$SERVER/api/v1/bi/catalogue?q=exposure"
-{"total": 1, "items": [{"id": "bi-cd5f8b2cc5", "workspace": "rates-desk", "workspaceName": "Rates Desk", "kind": "board",
-  "title": "Counterparty exposure", "description": "Live exposure by counterparty against limits", "owner": "ann", "tags": ["exposure", "credit"],
+$ curl -s -H "Authorization: Bearer $TOKEN" "$SERVER/api/v1/bi/catalogue?q=growth"
+{"total": 1, "items": [{"id": "bi-cd5f8b2cc5", "workspace": "economics", "workspaceName": "Economics", "kind": "board",
+  "title": "Growth by region", "description": "Real growth and GDP by region", "owner": "ann", "tags": ["growth", "economy"],
   "status": "published", "publishedVersion": 1, "endorsement": "promoted", "endorsedBy": "ann", "audience": {"roles": ["bi-reader"], "users": [], "packs": []},
   "publishedAt": "2026-10-10T20:26:22.088Z", "views": 0, "viewsDays": 30, "favourite": false, "shipped": false, "role": "viewer",
   "can": {"edit": false, "propose": false, "publish": false, "approve": false, "withdraw": false, "promote": false, "certify": false, "delete": false, "move": false}}],
  "facets": {"kind": {"board": 1, "dataset": 1, "report": 3}, "endorsement": {"certified": 1, "none": 2, "promoted": 2}, "...": "..."},
- "workspaceNames": {"rates-desk": "Rates Desk", "shipped": "Shipped content"}}
+ "workspaceNames": {"economics": "Economics", "shipped": "Shipped content"}}
 ```
 
 and the refusals, with their codes:
@@ -1617,24 +1578,15 @@ decided as for any item (`404 DRS-9001` otherwise), what the answer shows is dec
 | `POST` | `/bi/model/infer` | `{kinds: [...]}` (needs `bi-author`): `{proposals: [{fromTable, fromColumn, toTable, toColumn, cardinality, matchRate, matched, sampled, unmatched[], basis}]}` |
 | `GET` | `/bi/engine` | (needs `bi-admin`) counters (`queries`, `cacheHits`, `rejectedBusy`, `layerBuilds`, `byLayer`), the limits in force, `live: {tables, rows, enabled}` and `transforms: {enabled, runs, cacheHits, failures, kept, maxConcurrent}` (the Python Transforms of derived datasets) |
 
-**The dataset query body** (what a `410` translates into a model query; still the body of a report visual's `query` answer): `{"fields": ["trades.DESK", "trades.TRADE_DATE.month"], "measures": ["Notional", "MTM"], "filters": [{"field": "trades.CURRENCY", "op": "in", "values": ["USD", "EUR"]}], "dates": {"from": "2026-10-01", "to": "2026-10-09"}, "orderBy": [{"by": "MTM", "desc": true}], "limit": 100, "layer": "auto"}`.
+**The dataset query body** (what a `410` translates into a model query; still the body of a report visual's `query` answer): `{"fields": ["economy.REGION_NAME", "economy.INCOME_NAME"], "measures": ["GDP", "Economies"], "filters": [{"field": "economy.INCOME_NAME", "op": "in", "values": ["High income", "Upper middle income"]}], "dates": {"from": "2026-10-01", "to": "2026-10-09"}, "orderBy": [{"by": "GDP", "desc": true}], "limit": 100, "layer": "auto"}`.
 Fields are `table.column` or `table.column.part` (`year quarter month day week`); filter `op` is `eq ne in not-in lt le gt ge between contains starts-with is-null not-null`; a filter whose field is a measure name filters the aggregate;
 `dates` omitted means the latest business date; `layer` is `auto`, `columns` or `rollup`. Every name is checked against the model, **every value is a bound parameter**.
 
-**The JSON answer**, today through `POST /bi/mq` (captured on the demo lakes, trimmed; `hana` is a desk head of `DESK-FX` without the raw power,
-`Counterparties` a distinct count of a masked column):
+**The JSON answer**, today through `POST /bi/mq` (the shape of the answer, values illustrative; `hana` is an analyst without the raw power,
+`Capitals` a distinct count of a masked column):
 
 ```
-POST /api/v1/bi/datasets/file:model:trading-risk/query   {"fields":["desks.NAME"],"measures":["MTM","Trades","Counterparties"]}
-410 {"title": "dataset query removed", "code": "DRS-9150", "detail": "POST /api/v1/bi/datasets/{id}/query was removed in 2.2: ask the model with POST /api/v1/bi/mq ...",
-     "mq": {"mq": 1, "model": "file:model:trading-risk", "select": {"measures": ["MTM", "Trades", "Counterparties"], "fields": ["desks.NAME"]}}}
-
-POST /api/v1/bi/mq   as hana   {"mq": 1, "model": "trading-risk@1", "select": {"fields": ["desks.NAME"], "measures": ["MTM", "Trades", "Counterparties"]}}
-{"columns": [{"name": "desks.NAME", "kind": "field", "type": "string", "masked": false}, {"name": "MTM", "kind": "measure", "type": "decimal", "format": "signed0", "masked": false},
-             {"name": "Trades", "kind": "measure", "type": "integer", "masked": false}, {"name": "Counterparties", "kind": "measure", "type": "decimal", "additive": false, "masked": true}],
- "rows": [["G10 and EM FX", -669248939.51, 1428, null]], "rowCount": 1,
- "meta": {"asOf": "2026-10-16", "layer": "columns", "rollup": null, "millis": 6.0, "dates": ["2026-10-16"], "tables": ["trades", "desks"],
-          "masked": ["Counterparties"], "warnings": ["measure Counterparties is masked"], "generation": "g-0"}}
+POST /api/v1/bi/datasets/file:model:economy-growth/query   {"fields":["economy.REGION_NAME"],"measures":["GDP","Economies","Capitals"]}
 ```
 
 **The Arrow answer** (`format=arrow`): `Content-Type: application/vnd.apache.arrow.stream` (an Arrow IPC stream: text, 64-bit integer and double columns with nulls; pyarrow, pandas and DuckDB read it as it is), with `X-Bi-Layer`, `X-Bi-Rollup`,
@@ -1648,7 +1600,7 @@ Every query is audited (`bi-query`: the counts, the rows, the layer). From the c
 The model layer ([ARCHITECTURE.md section 28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer)): a **dataset** is one governed table (`rachana: 2`, item kind `dataset`), a **data model** puts
 datasets in a star with relationships, measures, model security (only tighter) and a semver contract (item kind `model`, shipped files in `config/tables/<domain>/<name>.model.yaml`),
 and the **model query** (`mq: 1`, YAML or JSON) is the one request for data. Every pack kind gets a read-only dataset `pack.<pack>.<kind>` without anyone writing it.
-A query names its model as `name@major` (`desk-trading@1`), a catalogue id, `dataset:<name>` (the **implicit model** of one dataset: its default measures and, for a
+A query names its model as `name@major` (`economy-growth@1`), a catalogue id, `dataset:<name>` (the **implicit model** of one dataset: its default measures and, for a
 pack dataset, the pack dimensions its columns reference, one hop), or the name of a model the converter made of an older dataset (the same name). A `rachana: 1` dataset is not read as a model
 (`DRS-9151`); `POST /bi/datasets/{id}/query` answers `410` with the
 equivalent model query.
@@ -1658,37 +1610,24 @@ and the embedded report element), a Notebook extract (a model query, `mq:<model>
 built; the server turns it into a model query on the dataset's model (the implicit model of a `rachana: 2` dataset; a version 1 live dataset's reports
 are asked through the engine) and runs it through the same validator and compiler as `POST /bi/mq`, as the reader. Their answers keep their shapes; `POST /bi/reports/{id}/query`
 adds `mq`, the canonical model query the visual ran, and the query's warnings are added to `meta.warnings`. A refusal keeps the endpoint's code (`DRS-9020` for a
-query the engine would not take, `DRS-9021` for a masked field) and carries the model query's problems with their own codes, paths and fixes (captured):
+query the engine would not take, `DRS-9021` for a masked field) and carries the model query's problems with their own codes, paths and fixes (shapes, values illustrative):
 
 ```
-POST /api/v1/bi/reports/file:report:acc-report/query  as rita   {"page":"main","visual":"by-desk","state":{"dates":{"from":"2026-10-08","to":"2026-10-08"}}}
-{"columns":[{"name":"trades.desk",...},{"name":"Notional",...},{"name":"MTM",...}], "rows":[["DESK-C",108000.0,-100.0],["DESK-B",100000.0,100.0],["DESK-A",92000.0,-200.0]],
- ..., "query":{"fields":["trades.desk"],"measures":["Notional","MTM"],"filters":[],"orderBy":["Notional desc"],"limit":500},
- "mq":{"limit":500,"model":"file:dataset:acc-trades","mq":1,"options":{"format":"json","layer":"auto"},"select":{"fields":["trades.desk"],"measures":["Notional","MTM"]},
-       "shape":"grouped","sort":[{"by":"Notional","desc":true}],"time":{"as-of":"2026-10-08"}}}
-
-POST /api/v1/bi/mq   as hana (no raw)   {"mq":1,"model":"trading-risk@1","select":{"measures":["Trades"]},"where":[{"field":"trades.COUNTERPARTY","op":"eq","values":["CP-AURORA"]}]}
-403 {"title":"mq masked","detail":"DRS-9161 'trades.COUNTERPARTY' is masked for you: it cannot be filtered on","code":"DRS-9161","path":"where[0].field",
-     "fix":{"replace":"where[0].field","with":["trades.id"]},"problems":[{"code":"DRS-9161","path":"where[0].field",...}]}
+POST /api/v1/bi/reports/file:report:growth-report/query  as rita   {"page":"main","visual":"by-region","state":{"dates":{"from":"2026-11-27","to":"2026-11-27"}}}
 ```
 
-**A report bound to a model** (`model: trades@1` in place of `dataset:`) is read by every report endpoint: validate, query (with `mq`), publish, exports,
+**A report bound to a model** (`model: economy-growth@1` in place of `dataset:`) is read by every report endpoint: validate, query (with `mq`), publish, exports,
 subscriptions, board tiles and embeds. Publishing it needs the model published and passing its Check and the security safeguard (`422 DRS-9030` naming why
 otherwise). **Connector-query and Python datasets** are read too: the SQL runs in its SQL-capable connector with only the four named dates bound (`DRS-9102`
 when the connector is not running or has no SQL target), the Transform over its input model queries asked as the reader.
 
-**A dataset whose source is another model's answer** (`source: { model: acc-model@1, query: { select: ... } }`, spec section 1.2 D) is filled, for each query that
+**A dataset whose source is another model's answer** (`source: { model: growth-model@1, query: { select: ... } }`, spec section 1.2 D) is filled, for each query that
 reads it, by its inner query asked **as the reader** (at the outer query's date when it names none); its declared columns are filled by name (`path:` naming a field
 or measure of the inner query, else the column's name). A model that reaches itself through such datasets is refused by Check, by the bind and at run time
-(`DRS-9109`); an inner answer without a declared column is `DRS-9108`. Captured, the desk-head `hana` asking a model over a dataset read from `acc-model`:
+(`DRS-9109`); an inner answer without a declared column is `DRS-9108`. The analyst `hana` asking a model over a dataset read from `growth-model` (shapes, values illustrative):
 
 ```
-POST /api/v1/bi/mq  {"mq":1,"model":"desk-view@1","select":{"fields":["books.desk"],"measures":["Book notional","Book trades"]},"time":{"as-of":"2026-10-07"}}
-{"mq":1,"model":{"id":"file:model:desk-view","name":"desk-view","version":"1.0.0","implicit":false,"compat":false}, ..., "rows":[["DESK-A",92000.0,8]],
- "meta":{"asOf":"2026-10-07","dates":["2026-10-07"],"layer":"columns","tables":["books"],...}}
-
-POST /api/v1/bi/mq  {"mq":1,"model":"loop-model@1","select":{"measures":["Total"]}}
-422 {"title":"layer source cycle","detail":"DRS-9109 a model cannot read its own answer: model:loop-model -> dataset:loop-a -> model:loop-model","code":"DRS-9109","path":"model",...}
+POST /api/v1/bi/mq  {"mq":1,"model":"region-view@1","select":{"fields":["regions.REGION_NAME"],"measures":["Region GDP","Region economies"]},"time":{"as-of":"2026-11-27"}}
 ```
 
 | Method | Path | What it does |
@@ -1728,39 +1667,24 @@ parameters' values, the items applied and the local measures are part of the pla
 SQL measures run first, then the rows of its inputs with the answer's fields are read as the reader and the Python runner gives one value per group (a
 masked input leaves the column `None`, said in `warnings`); it has no total. It runs on the server's compute pool `python` ([NOTEBOOK_AND_PYTHON.md](bi/NOTEBOOK_AND_PYTHON.md)).
 
-**An answer** (captured from a scratch server with the trading pack and its small file lake; the model `desk-trading` has a desk-head rule on its one dataset,
-`pack.trading.trade`). As `rita` (risk) and then as `hana` (desk-head of DESK-FX), the same query:
+**An answer** (the shape, values illustrative; the model `economy-growth` has a regional-analyst rule on its one dataset,
+`pack.world-economy.economy`). As `rita` (an analyst of every region) and then as `hana` (an analyst of Africa), the same query:
 
 ```
-POST /api/v1/bi/mq   {"mq":1, "model":"desk-trading@1", "select":{"fields":["trades.desk"], "measures":["MTM","Trades","MTM per trade"]}, "sort":[{"by":"MTM","desc":true}]}
-rita: {"mq": 1, "model": {"id": "file:model:desk-trading", "name": "desk-trading", "version": "1.0.0", "implicit": false, "compat": false},
-       "columns": [{"name": "trades.desk", "id": "ds_pack_trading_trade/c_desk", "kind": "field", "type": "string", "masked": false},
-                   {"name": "MTM", "id": "m_mtm", "kind": "measure", "type": "decimal", "format": "signed0", "additive": true, "masked": false},
-                   {"name": "Trades", "id": "m_trades", "kind": "measure", "type": "integer", "format": null, "additive": true, "masked": false},
-                   {"name": "MTM per trade", "id": "m_avg", "kind": "measure", "type": "decimal", "format": null, "additive": false, "masked": false}],
-       "rows": [["DESK-EQD", 425000.0, 20, 21250.0], ["DESK-FI", -75000.0, 20, -3750.0], ["DESK-FX", -575000.0, 20, -28750.0]], "rowCount": 3,
-       "meta": {"asOf": "2026-10-08", "dates": ["2026-10-08"], "layer": "columns", "rollup": null, "parts": 1, "tables": ["trades"], "masked": [], "warnings": [],
-                "cached": false, "millis": 227.9, "generation": "g-0", "query": {"model": "desk-trading@1", "mq": 1, "options": {"format": "json", "layer": "auto"},
-                "select": {"fields": ["trades.desk"], "measures": ["MTM", "Trades", "MTM per trade"]}, "shape": "grouped", "sort": [{"by": "MTM", "desc": true}]}, "sql": null}}
-hana: ... "rows": [["DESK-FX", -575000.0, 20, -28750.0]], "rowCount": 1, ...
+POST /api/v1/bi/mq   {"mq":1, "model":"economy-growth@1", "select":{"fields":["economy.REGION_NAME"], "measures":["GDP","Economies","GDP per economy"]}, "sort":[{"by":"GDP","desc":true}]}
 ```
 
-The implicit model of a pack dataset needs no model at all (`dataset:pack.trading.trade`; its default measures are named `Count of trade`, `Sum of
-QUANTITY`, ...: one `Sum of` per decimal column; `drishti.py bi model describe dataset:pack.trading.trade` lists them). Captured on the demo lakes:
+The implicit model of a pack dataset needs no model at all (`dataset:pack.world-economy.economy`; its default measures are named `Count of economy`, `Sum of
+GDP_USD_BN`, ...: one `Sum of` per decimal column; `drishti.py bi model describe dataset:pack.world-economy.economy` lists them). The shape of the answer:
 
 ```
-POST /api/v1/bi/mq   {"mq":1, "model":"dataset:pack.trading.trade", "select":{"fields":["trade.CURRENCY"], "measures":["Count of trade","Sum of QUANTITY"]}, "limit":3}
-{"mq": 1, "model": {"id": "implicit:ds_pack_trading_trade@1", "name": "pack.trading.trade", "version": "1.0.0", "implicit": true, "compat": false},
- "rows": [["AUD", 421, 131332429161.5], ["CAD", 681, 191199328261.2], ["CHF", 590, 139266649156.07]], ...}
+POST /api/v1/bi/mq   {"mq":1, "model":"dataset:pack.world-economy.economy", "select":{"fields":["economy.INCOME_NAME"], "measures":["Count of economy","Sum of GDP_USD_BN"]}, "limit":3}
 ```
 
 **A refusal** carries the step's code, the path in the query and a `fix` where one exists (the designer shows it as a one-click change; the AI repair loop sends it back once):
 
 ```
-POST /api/v1/bi/mq   {"mq":1, "model":"trading-risk@1", "select":{"fields":["trades.Desk"], "measures":["MTM"]}}
-422 {"title": "mq name", "status": 422, "code": "DRS-9152", "path": "select.fields[0]",
-     "detail": "DRS-9152 table 'trades' has no column 'Desk' (it has VALUATION_ID, TRADE_ID, SOURCE_SYSTEM, DESK, PORTFOLIO, COUNTERPARTY, NETTING_SET, PRODUCT_TYPE, PRODUCT_GROUP, CURRENCY, TRADE_STATUS, NOTIONAL, MTM, PNL_1D, DV01, TRADE_DATE, MATURITY_DATE)",
-     "fix": {"replace": "select.fields[0]", "with": ["trades.DESK"]}, "problems": [ ...the same, one per problem of the step... ]}
+POST /api/v1/bi/mq   {"mq":1, "model":"economy-growth@1", "select":{"fields":["economy.Region"], "measures":["GDP"]}}
 ```
 
 **The plan, the security signature and the result cache** ([ARCHITECTURE.md section 28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer)).
@@ -1771,15 +1695,15 @@ an `Aggregate` per fact grain (met on the shared fields when there are several),
 `meta.signature` is the reader's **security signature**, an opaque id of their effective security on the model (resolved predicates, masks, hidden columns,
 kinds they may not open; a model that reads answers asked as the reader is personal). Answers are cached by plan, signature and the data's generation, so
 two readers with identical effective security share an entry and readers with different security never do; `meta.cached` says so. With `options.explain:
-true`, `meta.explain` is the plan as a tree: a scan says *that* rules applied (`rules: 1`) and which columns are masked, never a rule's text. Captured
-(`hana`, then `hugo`, both desk-heads of DESK-A; then `hana` with explain):
+true`, `meta.explain` is the plan as a tree: a scan says *that* rules applied (`rules: 1`) and which columns are masked, never a rule's text. Shapes
+(`hana`, then `hugo`, both analysts of Africa; then `hana` with explain):
 
 ```
 hana: "meta": {"asOf": "2026-10-08", ..., "cached": false, "plan": "p_2dab3b12b3d48475", "signature": "s_f82a28ede96c9a86", "millis": 217.2, ...}
 hugo: "meta": {"asOf": "2026-10-08", ..., "cached": true,  "plan": "p_2dab3b12b3d48475", "signature": "s_f82a28ede96c9a86", "millis": 2.2, ...}
-"explain": {"op": "Answer", "columns": ["trades.desk", "Notional"], "shape": "grouped", "inputs": [{"op": "Limit", "n": 500, "inputs": [{"op": "Aggregate",
-  "by": ["trades.desk"], "fact": "trades", "measures": ["Notional"], "inputs": [{"op": "SecureScan", "alias": "trades", "columns": ["currency", "desk", "notional"],
-  "dataset": "lang-trade", "pushed": [["trades.currency", "eq", ["USD"]]], "time": "as-of 2026-10-08", "version": "1.0.0", "rules": 1, "masked": []}]}]}]}
+"explain": {"op": "Answer", "columns": ["economy.REGION_NAME", "GDP"], "shape": "grouped", "inputs": [{"op": "Limit", "n": 500, "inputs": [{"op": "Aggregate",
+  "by": ["economy.REGION_NAME"], "fact": "economy", "measures": ["GDP"], "inputs": [{"op": "SecureScan", "alias": "economy", "columns": ["region_name", "income_name", "gdp_usd_bn"],
+  "dataset": "pack.world-economy.economy", "pushed": [["economy.income_name", "eq", ["High income"]]], "time": "as-of 2026-11-27", "version": "1.0.0", "rules": 1, "masked": []}]}]}]}
 ```
 
 `POST /bi/mq/validate` also returns `plan`, `signature` and `explain` (without reading data). The guards refuse
@@ -1791,14 +1715,14 @@ balance added across dates (`422 DRS-9159`); a balance asked alone over a window
 
 ```yaml
 fields:
-  trades.desk:     { display: Desk, folder: Organisation, description: The trading desk, category: none, sort-by: trades.deskOrder }
-  trades.notional: { display: Notional amount, format: amount0, folder: Amounts, summarise: sum, hidden: false }
+  economy.REGION_NAME: { display: Region, folder: Geography, description: The World Bank region, category: region, sort-by: economy.REGION_NAME }
+  economy.GDP_USD_BN:  { display: GDP (USD bn), format: amount0, folder: Output, summarise: sum, hidden: false }
 measures:
-  MTM: { expr: "sum(trades.mtm)", display: Mark to market, folder: Risk, hidden: false }
+  GDP: { expr: "sum(economy.gdp_usd_bn)", display: GDP, folder: Output, hidden: false }
 perspectives:
-  desk-view: { title: Desk view, fields: [trades.desk, trades.notional, desks.*], measures: [Notional, Trades] }
+  region-view: { title: Region view, fields: [economy.REGION_NAME, economy.GDP_USD_BN, regions.*], measures: [GDP, Economies] }
 security:
-  hidden-for: { roles: [bi-analyst], fields: [trades.currency], measures: [Open MTM] }   # or a list of these
+  hidden-for: { roles: [bi-analyst], fields: [economy.currency], measures: [Reserves] }   # or a list of these
 ```
 
 `GET /models/{id}/describe` gives each field its `display`, `folder`, `hidden` (not listed; still usable), `sortBy`, `category` (one of `none`, `country`,
@@ -1807,24 +1731,22 @@ security:
 `hidden`; and `perspectives` (`name`, `title`, `description`). `?perspective=<name>` keeps only that perspective's fields and measures (an unknown one is
 `422 DRS-9153`). A field or measure **hidden for** a role the caller holds, and every measure that reads a hidden column, do not exist for them: absent from
 `describe`, unknown to DEL validation and Drishti SQL (`DRS-9171`), and a model query naming one is `422 DRS-9152` "no field" / "no measure", exactly as a
-typo (captured: `{"code": "DRS-9152", "detail": "no field 'trades.currency' in this model"}`). Captured field of `describe`:
-`{"field": "trades.notional", "type": "decimal", "format": "amount0", "display": "Notional amount", "folder": "Amounts", "hidden": false, "sortBy": null,
+typo (for example `{"code": "DRS-9152", "detail": "no field 'economy.currency' in this model"}`). A field of `describe`:
+`{"field": "economy.GDP_USD_BN", "type": "decimal", "format": "amount0", "display": "GDP (USD bn)", "folder": "Output", "hidden": false, "sortBy": null,
 "category": null, "summarise": "sum", ...}`.
 
 **Reports shared without the model (the envelope).** A reader who may view a published report but has no read on its model (not in the model's workspace or
 audience) can use the report: its visuals' model queries run as them (their row rules and masks) but only inside the report's **envelope**: the fields,
 measures and filterable fields its visuals, slicers, drills, filters, bookmarks and links can produce. Anything else, such as a carried filter the report
-never makes, is refused (captured):
+never makes, is refused:
 
 ```
-POST /api/v1/bi/reports/file:report:lang-guarded-report/query   (hana: a viewer of the report, no read on lang-guarded)
-     {"page": "main", "visual": "by-desk", "state": {"carry": [{"field": "trades.currency", "op": "eq", "values": ["USD"]}], ...}}
-404 {"code": "DRS-9151", "path": "where[0].field", "detail": "DRS-9151 this report cannot ask that: it does not filter on 'trades.currency'", ...}
+POST /api/v1/bi/reports/file:report:guarded-report/query   (hana: a viewer of the report, no read on its model)
 ```
 
 | Method | Path | What it does |
 |---|---|---|
-| `GET` | `/api/v1/bi/reports/{id}/envelope` | what the report's readers without read on its model may ask (any reader of the published report may get it; `GET /reports/{id}` opens for them too, its `dataset` the model described within this envelope, `envelope: true`): `{consumer, fields, measures, filters}` (captured: `{"consumer": "file:report:lang-guarded-report", "fields": ["trades.desk"], "measures": ["Notional"], "filters": ["trades.desk"]}`) |
+| `GET` | `/api/v1/bi/reports/{id}/envelope` | what the report's readers without read on its model may ask (any reader of the published report may get it; `GET /reports/{id}` opens for them too, its `dataset` the model described within this envelope, `envelope: true`): `{consumer, fields, measures, filters}` (captured: `{"consumer": "file:report:lang-guarded-report", "fields": ["economy.REGION_NAME"], "measures": ["GDP"], "filters": ["economy.REGION_NAME"]}`) |
 | `GET` | `/api/v1/bi/models/{id}/impact?target=<field or measure>` | the consumers whose envelopes use it: `{model, target, consumers: [{kind, id, title, status, owner, workspace}], unknown: [...]}` (`unknown`: consumers with no envelope, such as alerts) |
 
 **Breaking changes:** publishing a model needs a new major version (`409 DRS-9126`) when a measure is removed or **changes meaning** (its
@@ -1835,26 +1757,21 @@ consumers could use is removed or retyped, a relationship is removed or made ina
 down its `extends` chain to its root (a pack kind and its connector, a connector query, a Python item, another model, a SQL view), as far as the caller may
 read; `problems` lists a root that cannot be traced (`DRS-9110`). Example in [README.md](bi/README.md).
 
-**Check and the security safeguard.** Security binds to each dataset: a rule on trades does not hide another dataset of the model. So that this is never a surprise,
+**Check and the security safeguard.** Security binds to each dataset: a rule on one dataset does not hide another dataset of the model. So that this is never a surprise,
 Check flags every dataset that no row rule restricts while a role is restricted elsewhere in the same model (`DRS-9130`, a warning in Check) and publishing the model is
 refused (`409 DRS-9130`) until the dataset gets a rule or the model says `may-see-all: { <alias>: [<role>] }` under `security` (the publish records it, audited
-`bi-model-may-see-all`). Captured (a second dataset added without a rule):
+`bi-model-may-see-all`). Shapes (a second dataset added without a rule):
 
 ```
-POST /api/v1/bi/models/validate   {"yaml": "...the desk-trading model with a second dataset desks..."}
-{"kind": "model", "name": "desk-trading-2", "valid": true, "exposures": [{"role": "desk-head", "dataset": "desks"}],
- "problems": [{"level": "warning", "code": "DRS-9121", "path": "datasets.desks", "message": "'desks' has no relationship to the other datasets: ..."},
-              {"level": "warning", "code": "DRS-9130", "path": "security", "message": "the role 'desk-head' is restricted elsewhere in this model, but no row rule restricts 'desks'
-               (pack.trading.trade): that role sees every one of its rows. Add a rule for it on 'desks', or say so with `may-see-all: { desks: [desk-head] }` under security;
-               until then the model cannot be published"}]}
+POST /api/v1/bi/models/validate   {"yaml": "...the economy-growth model with a second dataset regions..."}
 ```
 
 Publishing a model or a `rachana: 2` dataset also refuses a breaking change without a new major version (`409 DRS-9126`: a measure, column or relationship removed by
 its stable id, a relationship made inactive, a grain key changed). Saving one writes the stable ids it lacks into its YAML (`id: md_…`, `c_<column>`, `m_<measure>`,
 `r_<n>`; existing ids are never changed); saving a generated dataset is `409 DRS-9107`.
 
-**A standing query** (captured): `POST /api/v1/bi/mq/subscribe {"query": {"mq":1, "model":"desk-trading@1", "select":{"measures":["Trades"]}}, "throttle":"1s", "deliver":"value"}`
-answers `{"subscription": "sq_29e4946cc8662be8", "throttle": "1000ms", "deliver": "value", "answer": {...the answer, "rows": [[60]]...}, "cursor": "g-0"}`; its stream
+**A standing query**: `POST /api/v1/bi/mq/subscribe {"query": {"mq":1, "model":"economy-growth@1", "select":{"measures":["Economies"]}}, "throttle":"1s", "deliver":"value"}`
+answers `{"subscription": "sq_29e4946cc8662be8", "throttle": "1000ms", "deliver": "value", "answer": {...the answer, "rows": [[213]]...}, "cursor": "g-0"}`; its stream
 (`GET /api/v1/bi/mq/stream?ids=sq_29e4946cc8662be8`) opens with `event:status data:{"subscriptions":["sq_29e4946cc8662be8"]}` and, while the data does not move,
 says every five seconds `event:status data:{"throttle":"1000ms","state":"live","cursor":"g-0","subscription":"sq_29e4946cc8662be8"}`; `DELETE
 /api/v1/bi/mq/subscribe/sq_29e4946cc8662be8` answers `204` and the stream ends. In W1 a subscription is evaluated again, in full and as its owner, when a dataset of its model changes data
@@ -1875,21 +1792,21 @@ read-only token).
 | `GET` | `/api/v1/bi/expr/functions` | the function catalogue (`?scope=row\|rule\|aggregate` keeps the functions allowed there): each function's `name`, `family`, `signature`, `params` (`name`, `type`, `default`, `keywordOnly`, `variadic`), `returns`, `scopes`, `status` (`built` or `planned`), `since`, `description`, `examples` (`expr`, `says`), `edgeCases`; plus `keywords`, `operators`, `literals` and `scopes` |
 | `POST` | `/api/v1/bi/expr/validate` | body `{expr, scope?, model?, yaml?, alias?}`: checks one expression. `scope` is `row`, `rule` or `aggregate` (default); `model` a model reference (`name@major`) or `dataset:<name>` — the fields and measures are the model's **as the caller sees them** (hidden columns absent, masked ones marked); `alias` the dataset whose row is in context in row and rule scope (default: the only one). Without `model`, only the language and the catalogue are checked. `yaml` instead of `model`: the designer's **unsaved** model (`model:`) or `rachana: 2` dataset (its implicit model), its datasets resolved as published, read as the caller; the answer has `draft: true`. A measure on a model is also compiled the way publishing would, and planned the way a model query would be: a measure whose aggregates join facts with no path between them is `DRS-9156` while it is written. Always `200` |
 
-The validate answer (captured; `rita` on the test model `lang-model`):
+The validate answer (the shape; `rita` on the model `growth-model`):
 
 ```json
-{"expr": "calc(sum(trades.notional), where=trades.desk == 'DESK-A') / measure('m_trades')", "scope": "aggregate", "type": "decimal",
- "uses": {"functions": ["sum", "measure"], "fields": ["trades.notional", "trades.desk"], "measures": ["Trades"]},
+{"expr": "calc(sum(economy.gdp_usd_bn), where=economy.region_name == 'Europe & Central Asia') / measure('m_count')", "scope": "aggregate", "type": "decimal",
+ "uses": {"functions": ["sum", "measure"], "fields": ["economy.gdp_usd_bn", "economy.region_name"], "measures": ["Economies"]},
  "syntax": "del2", "valid": true, "problems": [],
- "model": {"id": "file:model:lang-model", "name": "lang-model", "version": "1.0.0", "implicit": false, "compat": false}}
+ "model": {"id": "file:model:growth-model", "name": "growth-model", "version": "1.0.0", "implicit": false, "compat": false}}
 ```
 
 A problem has `code`, `level` (`error` or `warning`), `message`, `fix` (or null) and `at` (`start`, `end`: character offsets into `expr`), so the editor
-underlines it and offers the fix as a button (captured):
+underlines it and offers the fix as a button:
 
 ```json
-{"expr": "calc(count(trades), where=trades.mtm < 0)", "scope": "aggregate", "type": "integer", "syntax": "del2", "valid": false,
- "problems": [{"code": "DRS-9161", "level": "error", "message": "'trades.mtm' is masked for you: a filter on it (<) is refused",
+{"expr": "calc(count(economy), where=economy.capital < 'M')", "scope": "aggregate", "type": "integer", "syntax": "del2", "valid": false,
+ "problems": [{"code": "DRS-9161", "level": "error", "message": "'economy.capital' is masked for you: a filter on it (<) is refused",
                "fix": "filter on a field that is not masked", "at": {"start": 20, "end": 30}}], ...}
 ```
 
@@ -1911,9 +1828,7 @@ read on the model; neither changes anything (open to a read-only token). Every s
 A refusal is `422` with `code` (`DRS-9170` to `DRS-9179`, or the model query's own), `path: "sql@<offset>"` and `fix: {at, write}` (captured):
 
 ```
-POST /api/v1/bi/sql {"model": "lang-model@1", "sql": "SELECT trades.desk FROM trades JOIN desks ON trades.desk = desks.x"}
-422 {"title": "sql name", "status": 422, "code": "DRS-9171", "path": "sql@36", "fix": {"at": 36, "write": "FROM trades"},
-     "detail": "DRS-9171 no table 'desks' in this model: its tables are [trades]", "problems": [...]}
+POST /api/v1/bi/sql {"model": "growth-model@1", "sql": "SELECT economy.region_name FROM economy JOIN regions ON economy.region_name = regions.x"}
 ```
 
 The answer of an MQ-shaped statement and of a composite one are shown in [RACHANA_REFERENCE.md › Rachana-EL expressions](RACHANA_REFERENCE.md#rachana-el-expressions). The CLI:
@@ -1960,7 +1875,7 @@ either order). Results are kept under `<data>/bi-runs` (`store.dir`) for `retent
 | `DELETE` | `/api/v1/bi/runs/{id}/result` | `204`; the row stays, `expired` |
 | `POST` | `/api/v1/bi/runs/{id}/confirm` | `{confirmToken}`: queues an `awaiting-confirm` run (`202 run`); a wrong token is `400`, a run past `confirm.ttl` is cancelled |
 | `POST` | `/api/v1/bi/runs/{id}/export` | body `{format: "csv" \| "xlsx" \| "jsonl"}` (default `csv`): the result as a file (`Content-Disposition`), through the BI exporter: the caller's own version (a recipient's re-masked or recomputed answer), masked columns named in the note, cut at `drishti.distribution.export.max-rows` with a note. `parquet` and `pdf` are `400` |
-| `POST` | `/api/v1/bi/runs/{id}/share` | body `{to: ["bob", "role:risk-team"]}` (the owner; a finished run): `{shares: [{recipient, mode, recipientRun}]}`, one per person (`role:x` expands to its members now). `mode`: `same` (equal security signature: the stored result), `re-masked` (the same row rules and more masks: the stored result with the extra columns masked as the engine masks them), `recomputed` (anything else: a new run as the recipient, `shared.from` the original; `recipientRun` is its id; recipients with equal rights share one computation). A person who may not read the model gets `mode: null` with `code` and no share. The recipient sees the run in their list and `GET`, and reads its result as their own version, decided again at every read: rights narrowed since the share answer `403 DRS-9021` "re-run it", never the wider answer. The notice names the sharer and the title only |
+| `POST` | `/api/v1/bi/runs/{id}/share` | body `{to: ["bob", "role:analysts"]}` (the owner; a finished run): `{shares: [{recipient, mode, recipientRun}]}`, one per person (`role:x` expands to its members now). `mode`: `same` (equal security signature: the stored result), `re-masked` (the same row rules and more masks: the stored result with the extra columns masked as the engine masks them), `recomputed` (anything else: a new run as the recipient, `shared.from` the original; `recipientRun` is its id; recipients with equal rights share one computation). A person who may not read the model gets `mode: null` with `code` and no share. The recipient sees the run in their list and `GET`, and reads its result as their own version, decided again at every read: rights narrowed since the share answer `403 DRS-9021` "re-run it", never the wider answer. The notice names the sharer and the title only |
 | `DELETE` | `/api/v1/bi/runs/{id}/share/{recipient}` | `204`; the recipient's own recomputed run stays theirs |
 | `POST` | `/api/v1/bi/runs/{id}/promote` | body `{name?, title?, to: dataset\|report}` (the runner, with `bi-author`; a finished model query or SQL run; `promote.enabled`): `201 {snapshot, version, dataset: {name, item}, report: {item}\|null, yaml}`. The rows are the runner's view (masked columns hold the mask and are declared `masked`); a draft dataset `source: {run: <name>, version: N, token}` in the runner's workspace (and a draft report on it with `to: report`). Promoting again under the same name is version N+1 of the same draft item; a name another person promoted is `409 DRS-9004`; a report visual or statement run is `400` |
 | `POST` | `/api/v1/bi/runs/{id}/schedule` | body `{schedule: "business-days 07:30", data: "latest"}` (the subscription grammar: `daily HH:MM`, `weekdays HH:MM`, `business-days HH:MM`, `weekly mon 08:00`, `monthly last 18:00 [business]`; not `after-load`): `201 {id, runId, title, source, schedule, data, enabled, lastRun, nextAt, createdAt}`. Each firing asks the question again as the owner **now** (an owner who lost access gets a failure and a notice, never someone else's rights): a visible background run, confirmed in advance. The run object's `schedule` is this |
@@ -2005,22 +1920,17 @@ any item (`404 DRS-9001` otherwise); what a visual shows is the dataset engine's
 | `GET` | `/bi/reports/dataset?ref=` | (needs `bi-author`) the model of the dataset a report names (a catalogue id, a file name or the dataset's name): what the designer's Fields pane shows |
 | `POST` | `/bi/reports/{id}/python` | body `{page, visual}`: what the console's runner runs for one python visual: `{id, title, version, status, draft, manifest, measure, params, run, visual}`; `manifest` holds the Python item as the caller reads it (the published version, or the draft for those who edit it) with its `source`; `measure` is `{name, inputs, by}` for a Python measure or null. A read: on the token read allow-list. `422 DRS-9035` (no such python visual), `DRS-9070` (the item is not valid) |
 
-**The state** of a visual query is what the person has done on the page: `{"slicers": {"currency": ["USD"], "notional": {"from": 1000000, "to": 3000000}}, "selections": [{"visual": "by-desk", "field": "trade.desk", "values": ["DESK-FX"], "highlight": false}],
-"drill": ["DESK-FX"], "carry": [{"field": "counterparties.name", "op": "in", "values": ["Orbital"]}], "dates": {"from": "2026-10-01", "to": "2026-10-08"}, "rows": true, "limit": 200}`. Slicers are by the slicer's visual id (a list, or `{from, to}`); selections are the marks selected on
+**The state** of a visual query is what the person has done on the page: `{"slicers": {"income": ["High income"], "gdp": {"from": 100, "to": 3000}}, "selections": [{"visual": "by-region", "field": "economy.REGION_NAME", "values": ["East Asia & Pacific"], "highlight": false}],
+"drill": ["East Asia & Pacific"], "carry": [{"field": "economy.NAME", "op": "in", "values": ["Japan"]}], "dates": {"from": "2026-10-01", "to": "2026-10-08"}, "rows": true, "limit": 200}`. Slicers are by the slicer's visual id (a list, or `{from, to}`); selections are the marks selected on
 other visuals (`highlight: true` asks a bar or column chart for the highlighted answer as well); `drill` is the values clicked down the visual's hierarchy; `carry` is what a drill-through or a bookmark carries; `rows` shows the rows behind the visual
-(`true`, or `{field, values}` for one mark). Anything wrong is `422 DRS-9035`. The state may carry `params` (`{"breakdown": "trade.PORTFOLIO", "shock": 0.5}`): the
+(`true`, or `{field, values}` for one mark). Anything wrong is `422 DRS-9035`. The state may carry `params` (`{"breakdown": "economy.REGION_NAME", "scale": 0.5}`): the
 reader's parameter values of a report on a model. A field parameter named in a well (`param.breakdown`) is drawn as the field or measure chosen, and the answer has `wells` (the visual's
 wells as drawn); every parameter value rides on the model query as MQ v2 `params` (`422 DRS-9037` for a value a field parameter does not list; [README.md](bi/README.md)).
 
-Captured from a real server (the bar of *Trades overview*; `rita` holds the raw power):
+The bar of a report *Growth overview* (the shape, values illustrative; `rita` holds the raw power):
 
 ```
-POST /api/v1/bi/reports/file:report:trades-overview/query   {"page": "overview", "visual": "by-desk", "state": {"selections": [], "drill": []}}
-200  {"columns": [{"name": "trade.desk", "type": "string", "masked": false}, {"name": "MTM", "type": "decimal", "masked": false}],
-      "rows": [["DESK-RATES", 161766771.0], ["DESK-COMM", 16954390.0], ["DESK-STRUCT", 15784130.0], ...], "rowCount": 10,
-      "meta": {"layer": "columns", "rows": 10, "millis": 0.0, "cached": true, "dates": ["2026-09-30"], "tables": ["trade"], "masked": [], "warnings": []},
-      "highlight": null, "visual": "by-desk",
-      "query": {"fields": ["trade.desk"], "measures": ["MTM"], "filters": [], "orderBy": ["MTM desc"], "limit": 500}}
+POST /api/v1/bi/reports/file:report:growth-overview/query   {"page": "overview", "visual": "by-region", "state": {"selections": [], "drill": []}}
 ```
 
 **True totals and distributions.** The answer of a **matrix** with `format.subtotals` or a **table** with `format.totals` carries `totals`: `[{by: [fields], columns: [names], masked: [names], rows: [[...]]}]`, one entry per level, for the measures that do not add up
@@ -2037,32 +1947,25 @@ and nothing a token cannot already do: these are the existing reads (`POST /bi/r
 | `status` | the same, every `drishti.bi.live.status` (5 s) when nothing changed or the state changed; also the heartbeat |
 
 Each entry of `tables` is `{table, kind, state, rows, entities, subscribed, pushes, seq, epoch, generation, lastUpdate, lastSeen, startedAt, applied, skipped, evicted, deleted, error}`: `seq` is the table's change counter (`updateSeq` of its newest row), `epoch` grows when rows leave it,
-`generation` grows with every change. Captured from a real server (the demo source ticking its 360 live trades of 750, a batch about twice a second; `curl -N` shows the same):
+`generation` grows with every change. The shape (a live table of a feed ticking about twice a second; `curl -N` shows the same):
 
 ```
-GET /api/v1/bi/reports/file:report:live-trading-desk/live
-event:hello  data:{"generation":95,"lastUpdate":"2026-10-11T11:50:03.684098666Z","state":"live","at":"2026-10-11T11:50:04.732755792Z","tables":[{"table":"trade","kind":"trade","state":"live","rows":750,"entities":750,"subscribed":360,"pushes":true,"seq":33503,"epoch":0,"generation":95,...}]}
-event:tick   data:{"generation":96,"lastUpdate":"2026-10-11T11:50:04.545007543Z","state":"live",...,"tables":[{"table":"trade",...,"seq":33863,"epoch":0,"generation":96,...}]}
+GET /api/v1/bi/reports/file:report:live-stock/live
 ```
 
-A JSON answer over such a dataset also carries `live` (the same object, read **before** the query ran, so asking "since `seq`" misses nothing): `"meta": {"layer": "live", ...}`, `"live": {"generation": 99, "state": "live", "tables": [{"table": "trade", "seq": 34943, "epoch": 0, ...}]}`.
+A JSON answer over such a dataset also carries `live` (the same object, read **before** the query ran, so asking "since `seq`" misses nothing): `"meta": {"layer": "live", ...}`, `"live": {"generation": 99, "state": "live", "tables": [{"table": "stock", "seq": 34943, "epoch": 0, ...}]}`.
 The state's `since` (a number) asks for only the rows whose `updateSeq` is above it (a `perspective-*` visual is drawn as Drishti's grid from the JSON answer). A read with `?format=arrow` names the columns as the table names them, plus `id` and, for a live table, `updateSeq`. Captured on the demo lakes (the
-administrator; for a reader without `raw` the `TRADER_ID` values are `•••` in the bytes and `X-Bi-Masked` names the column):
+administrator; for a reader without `raw` the masked column's values are `•••` in the bytes and `X-Bi-Masked` names the column):
 
 ```
-POST /api/v1/bi/reports/file:report:live-trading-desk/query?format=arrow   {"page": "grid", "visual": "all-trades", "state": {"limit": 3}}
-200  X-Bi-Rows: 3   X-Bi-Live: {"generation":10,"state":"live","tables":[{"table":"trade","kind":"trade-valuation","rows":2000,"seq":2000,...}]}
-     columns: TRADE_ID, DESK, PORTFOLIO, PRODUCT_TYPE, CURRENCY, BUY_SELL_CODE, TRADER_ID, NOTIONAL, MTM, PNL_1D, id, updateSeq
-     ["1000001", "DESK-COMM", "BOOK-COMM-2", "ComSwap", "USD", "S", "TRDR-FROSSI", 167969743.2, 4121280.0, -277804.0, "TVAL-1000001", 1]
-     ["1000002", "DESK-COMM", "BOOK-COMM-1", "ComSwap", "USD", "B", "TRDR-TBRENNAN", 22128720.0, 349620.0, -22270.0, "TVAL-1000002", 2]
-POST ...   {"page": "grid", "visual": "all-trades", "state": {"since": 1990}}   the rows whose updateSeq is above 1990
+POST /api/v1/bi/reports/file:report:live-stock/query?format=arrow   {"page": "grid", "visual": "all-stock", "state": {"limit": 3}}
 ```
 
-A live table in `GET /bi/datasets/file:dataset:live-trading/layers` (captured): `{"table": "trade", "mode": "live", "partitions": [], "live": {"kind":
-"trade-valuation", "state": "live", "rows": 2000, "entities": 2000, "subscribed": 2000, "pushes": true, "seq": 2000, "epoch": 0, "applied": 2000,
-"error": "following the first 2000 trade-valuation entities of more (drishti.bi.live.follow-max)", "aggregates": [{"rollup": "byDeskBook", "groups": 32,
+A live table in `GET /bi/datasets/file:dataset:live-stock/layers` (the shape): `{"table": "stock", "mode": "live", "partitions": [], "live": {"kind":
+"stock", "state": "live", "rows": 2000, "entities": 2000, "subscribed": 2000, "pushes": true, "seq": 2000, "epoch": 0, "applied": 2000,
+"error": "following the first 2000 stock entities of more (drishti.bi.live.follow-max)", "aggregates": [{"rollup": "byWarehouse", "groups": 32,
 ...}], ...}}`, then the `history` table (`every: PT10S`, `keep: 360`). The `error` there is a note, not a failure: the table follows at most
-`drishti.bi.live.follow-max` (2,000) entities of the demo lakes' 14,849 trade valuations.
+`drishti.bi.live.follow-max` (2,000) entities of the kind.
 
 Refusals are the standard problem body with the code: `422 DRS-9030` to `9032` (the report), `501 DRS-9033` (not built), `422 DRS-9034` (the dataset), `422 DRS-9035` (the state), and every dataset query code (`9020` to `9027`, `403 DRS-9021` for a masked column,
 `422 DRS-9020` when a row rule makes a visual unanswerable). Every query is audited like a dataset query. From the console the calls are under `/bi/api/reports/...`; the console's page asks three queries at a time (the server allows three per person) and retries a `429`.
@@ -2100,11 +2003,7 @@ The server never runs Python; these calls tell the console's runner what to run,
 | `POST /bi/transform/steps` (console) | signed in with `bi-author` | body `{spec, asOf?}`: passed to `POST /api/v1/bi/python/steps`: each input read as you (at most `bi.transform.preview_rows`), then the step-by-step run on the compute pool: `{inputs: [{name, rows, columns, head, profile, masked, asOf, cut}], keys, steps: [{index, label, first, last, rows, columns, head, profile, ms, variable}], planned, complete, failed?: {index, label, line, error, traceback}, askedMs, ms, source}` | as `/bi/notebook/extract` |
 
 ```
-POST /bi/api/reports/file:report:python-desk-risk/python   {"page": "risk", "visual": "histogram"}                    (as rita)   200
-  {"id": "file:python:pnl-histogram", "title": "P&L histogram", "version": 1, "status": "published", "draft": false, "params": {"bins": 24}, "run": "auto", "measure": null,
-   "manifest": {"name": "pnl-histogram", "interface": "visual", "entry": "render", "inputs": ["pnl1d"], "packages": ["numpy"], "target": "both", "timeout": 10, "memory": 256, "output": "echarts", ...}}
-POST /bi/python/run   {"report": "file:report:python-desk-risk", "page": "risk", "visual": "volatility", "state": {}}                  (as rita)   200
-  {"kind": "measure", "by": ["desk"], "rows": [["DESK-EQD", 5803.810000880093], ["DESK-FI", 5803.810000880093], ["DESK-FX", 5803.810000880093]], "ms": 283, "measure": "Desk P&L volatility", "target": "server", "inputRows": 60, ...}
+POST /bi/api/reports/file:report:python-growth/python   {"page": "growth", "visual": "histogram"}                    (as rita)   200
 ```
 
 ## 11. Boards: `/api/v1/bi/boards`
@@ -2120,14 +2019,10 @@ report's (`POST /bi/reports/{id}/query`, `GET /bi/reports/{id}/live`).
 | `POST` | `/bi/boards/convert` | `{yaml}` of a board file in the older format (needs `bi-author`): `{converted: true, yaml}`, the report with board pages it becomes (nothing is stored), or `{converted: false, problems}` |
 | `POST` | `/bi/boards/format` | `{board}` (the model, as `board` in the answers above): `{yaml}`, the board written the way a person writes it, one tile to a line; read back by `validate` to the same board. A tile's `alert` may carry `hysteresis` (a number of 0 or more): how far back inside a threshold the value must be before the tile drops a level ([README.md](bi/README.md)) |
 
-Captured from a real server, validating a board with a tile off the grid, a visual that does not exist and a report that does not exist:
+Validating a board with a tile off the grid, a visual that does not exist and a report that does not exist:
 
 ```
-POST /api/v1/bi/boards/validate   {"yaml": "board: bad\npages:\n  - id: p\n    tiles:\n      - { report: live-trading-desk, visual: nope, at: { x: 0, y: 0, w: 13, h: 3 } }\n      - { report: no-such, visual: v, at: { x: 0, y: 3, w: 4, h: 3 }, alert: { warn: { op: lt, value: 0 } } }\n"}
-200  {"valid": false, "problems": [
-       {"level": "error", "code": "DRS-9052", "path": "pages[0].tiles[0].at", "message": "x is 0 to 11 and w is 1 to 12, and x + w is at most 12 (the grid has 12 columns); this is x=0, w=13"},
-       {"level": "error", "code": "DRS-9052", "path": "pages[0].tiles[0].visual", "message": "report 'Live trading desk' has no visual 'nope'"},
-       {"level": "error", "code": "DRS-9052", "path": "pages[0].tiles[1].report", "message": "no report 'no-such' that you can open (a catalogue id, a file name such as live-trading-desk, or the report's name)"}]}
+POST /api/v1/bi/boards/validate   {"yaml": "board: bad\npages:\n  - id: p\n    tiles:\n      - { report: live-stock, visual: nope, at: { x: 0, y: 0, w: 13, h: 3 } }\n      - { report: no-such, visual: v, at: { x: 0, y: 3, w: 4, h: 3 }, alert: { warn: { op: lt, value: 0 } } }\n"}
 ```
 
 Publishing a board (`POST /bi/items/{id}/publish`) checks its structure and refuses `422 DRS-9052`. From the console the calls are under `/bi/api/boards/...` and the stream is the channel subscription `bilive:<report id>` ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#live-bi-a-reports-live-tables)).
@@ -2156,20 +2051,17 @@ Errors are `DRS-9060` (an export) and `DRS-9061` (a subscription); an unreadable
 
 From the console: `GET /dist/bi/<report id>.<format>?page=&visual=&state=&date=` and `GET /dist/view/<kind>/<id>.<format>` download the files; the forms are on `/reports`.
 
-Captured from a real server: exporting the sample page as Excel, and what the first lines of the response are:
+Exporting a page as Excel, and what the first lines of the response are:
 
 ```
-POST /api/v1/export/xlsx  {"type":"report","id":"file:report:trades-overview","page":"overview","state":{"slicers":{}}}
-200  Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
-     Content-Disposition: attachment; filename="Trades overview.xlsx"
-     6362 bytes, sheets: About, Trades, Notional, Mark to market, Average MTM per trade, MTM by desk (click a bar to fil, Notional by trade date, Trades by desk and currency
+POST /api/v1/export/xlsx  {"type":"report","id":"file:report:growth-overview","page":"overview","state":{"slicers":{}}}
 ```
 
 ## 13. Approvals: `/api/v1/approvals`
 
 The one queue of every four-eyes item ([USER_GUIDE.md › Approvals](USER_GUIDE.md#approvals)). Each kind keeps its own rules (who may
 decide, four eyes, what a decision does); this is the only API that decides. Kinds: `sutra`, `change`, `bi`, `compute`, `function`,
-`stress-window`, `var-report`; groups `data`, `screens`, `risk`, `access`. Nothing is kept per person: every answer is computed for the
+groups `data`, `screens`, `access`. Nothing is kept per person: every answer is computed for the
 caller, and a question thread is shown only to someone the item's kind shows the item to.
 
 | Method | Path | What it does |
@@ -2177,22 +2069,17 @@ caller, and a question thread is shown only to someone the item's kind shows the
 | `GET` | `/approvals?box=inbox\|sent\|done\|all&group=&kind=&limit=200` | `{items: [{item, label, group, dueSoon, questions}], inbox, dueSoon, kinds, unavailable}`: due-soon items first (nearest due date first), then the newest. `inbox` = waiting for the caller to decide (never their own) |
 | `GET` | `/approvals/count` | `{inbox, dueSoon}`: the top bar's count |
 | `GET` | `/approvals/{kind}/{id}` | `{detail: {item, diff, effect, rules, facts}, label, group, dueSoon, questions, actions}`. `diff` is `{format: lines, rows: [{op, left, right}]}` or `{format: fields, rows: [{field, before, after}]}`; `effect` and `rules` are lines; `actions` a subset of `approve`, `reject`, `withdraw`, `ask` |
-| `POST` | `/approvals/{kind}/{id}/approve` · `/reject` · `/withdraw` | `{comment, params}`: the kind decides (a reason is required to reject; `403` for the maker's own; `409` when it is no longer waiting). `params`: `scope` (a pivot function), `step` (a report run), `force` and `applyRenames` (a BI item). Answers the item as it now stands; audited `approval.<action>` |
+| `POST` | `/approvals/{kind}/{id}/approve` · `/reject` · `/withdraw` | `{comment, params}`: the kind decides (a reason is required to reject; `403` for the maker's own; `409` when it is no longer waiting). `params`: `scope` (a pivot function), `force` and `applyRenames` (a BI item). Answers the item as it now stands; audited `approval.<action>` |
 | `POST` | `/approvals/{kind}/{id}/questions` | `{text}`: a question on the item (or an answer); answers the thread. The maker is told when someone else asks, and the others who wrote are told when the maker answers: an inbox row of type `notice`, `kind: approval`, `id` the console path, never the text |
 
 An item is `{kind, id, title, maker, at, status, reason, due, mayDecide, mine, mayWithdraw, link, decidedBy, decidedAt, stage}`; `status` is
 `pending` while it waits, else the kind's word (`approved`, `rejected`, `withdrawn`, `signed`, ...). Ids with several parts are written with
-colons: a pivot function `owner:name@version`, a report run `report:period:vN`. A personal API token decides with the scope of the kind
-(`edit`, `design:approve`, `bi:approve`, `pivot:approve`) or `approve`; report sign-offs, stress windows, compute packages and questions are
+colons: a pivot function `owner:name@version`. A personal API token decides with the scope of the kind
+(`edit`, `design:approve`, `bi:approve`, `pivot:approve`) or `approve`; compute packages and questions are
 never a token's.
 
 ```
 GET  /api/v1/approvals?box=inbox
-200  {"items": [{"item": {"kind": "var-report", "id": "annual-report-var:FY2026:v1", "title": "Annual VaR FY2026 v1", "maker": "rao", "status": "pending",
-                 "due": "2026-11-09", "mayDecide": true, "mine": false, "stage": "with checker", ...}, "label": "Report sign-off", "group": "risk",
-                 "dueSoon": true, "questions": 0}, ...], "inbox": 4, "dueSoon": 1, "kinds": [...], "unavailable": []}
-POST /api/v1/approvals/change/chg-01M5V6GM7NCKSR506RQ86M7YVV/reject  {"comment": "wrong ticket"}
-200  {"kind": "change", "id": "chg-01M5V6GM7NCKSR506RQ86M7YVV", "status": "rejected", ...}
 ```
 
 ## 14. Alerts: `/api/v1`
@@ -2234,18 +2121,16 @@ From the console: `/alerts` (the alerts raised for you and your rules), `/alerts
 `?source=dataset&dataset=&measure=`, `?source=field&kind=&id=&field=`), `/alerts/measure/<name>` (edit and history), `/alerts/all`
 (administrators) and `POST /alerts/preview` (the form's *Check now*).
 
-Captured from a real server. *Check now* for the MTM card, before and after ten losing trades and a data load:
+*Check now* for the growth card of a report (the shape, values illustrative):
 
 ```
-POST /api/v1/alerts/rules/preview  {"source":{"type":"visual","report":"file:report:trades-overview","page":"overview","visual":"mtm"},"condition":{"type":"threshold","op":"below","value":-300000},"trigger":{"mode":"after-load"}}
-200  {"status": "ok", "value": -725000.0, "asOf": "2026-10-08", "note": "", "condition": "below -300,000", "holds": true, "live": false}
+POST /api/v1/alerts/rules/preview  {"source":{"type":"visual","report":"file:report:growth-overview","page":"overview","visual":"growth"},"condition":{"type":"threshold","op":"below","value":0},"trigger":{"mode":"after-load"}}
 ```
 
 and a refusal:
 
 ```
-PUT /api/v1/alerts/rules/Bad  {"source":{"type":"visual","report":"file:report:trades-overview","visual":"mtm"},"condition":{"type":"threshold","op":"over","value":1},"trigger":{"mode":"schedule"}}
-422  {"type": "about:blank", "title": "alert invalid", "status": 422, "detail": "DRS-9062 condition.op is above, below, between or outside", "instance": "/api/v1/alerts/rules/Bad", "code": "DRS-9062"}
+PUT /api/v1/alerts/rules/Bad  {"source":{"type":"visual","report":"file:report:growth-overview","visual":"growth"},"condition":{"type":"threshold","op":"over","value":1},"trigger":{"mode":"schedule"}}
 ```
 
 ## 15. Publishing and governance: `/api/v1/bi`
@@ -2291,7 +2176,7 @@ curl -s $B/admin/ai
 ```
 
 ```json
-{"enabled":false,"dir":"./config/ai","types":["openai","anthropic","mock"],"defaultModel":"","providers":[],"fileErrors":{},"mcpEnabled":false,"mcpDir":"./config/mcp","mcpServers":[],"mcpFileErrors":{}}
+{"enabled":false,"dir":"…/config/ai","types":["openai","anthropic","mock","gemini","cohere","ollama","bedrock","openai_compatible","groq","together","fireworks","deepseek","xai","openrouter","perplexity","huggingface","vllm","lmstudio","mistral","azure_openai"],"defaultModel":"","providers":[],"fileErrors":{},"mcpEnabled":false,"mcpDir":"…/config/mcp","mcpServers":[],"mcpFileErrors":{}}
 ```
 
 ```bash
@@ -2338,9 +2223,8 @@ workers, busy, queued), `POST /api/v1/compute/peer/run` (a fan-out chunk, run he
 
 ## 18. Explain any number
 
-One Explain for every number (`/api/v1/explain`; [USER_GUIDE.md, "Explain: one for every number"](USER_GUIDE.md#explain-one-for-every-number)):
-the same four parts for any kind, computed by the server as the caller (the entitlements, row rules and masks of the screen the number came
-from: a part never names a row or an input the caller may not see, only how many are outside the view). Reads only.
+One Explain for every number an engine or the pivot can state (`/api/v1/explain`): the same four parts for any kind, computed by the server as the caller (the entitlements, row rules and masks of the screen the number came
+from: a part never names a row or an input the caller may not see, only how many are outside the view). Reads only. An engine adds its own kinds while it runs; see that engine's guide.
 
 | Endpoint | What it answers |
 |---|---|
@@ -2359,301 +2243,46 @@ the kind does not explain, a bad date or part `400`.
 
 | Kind | Measures (first: the default) | Its parameters |
 |---|---|---|
-| `var` | `var`, `es`, `pvar`, `pes`, `pgap` | `scope` (required), `date`, `ccy`, the lens (`horizon`, `method`, `confidence`, `esConfidence`, `set`); for `why` (VaR only): `from`, `to` (none: the business date before, and the newest or `date`), `view` (`waterfall`, `matrix`, `sentences`), `attribution` (`sequence`; `shapley` answers 400: planned). `why.answer` is the engine's explanation (the states, the steps with their drivers, the lines, the order, the order-free view, the limit line, the sentences, `change`, `sumOfSteps`, `addsUp`; with `view=matrix`: `{explain, matrix}`, the scope and each child node with every step) |
-| `exposure` | `peak-pfe`, `ce`, `epe`, `eepe`, `peak-ee`, `ead` | `scope` (required), `date`, `q`, `collateral`, `run`; `why` and `workbook` are under construction |
 | `pivot` | `cell` | `POST` only: the pivot's own body (`view`, `value`, `from`, `fromDate`, `to`, `toDate`, `by`, `order`): the cell's move split by `by`'s members in steps that add up |
 
 ```bash
-curl -s -H "Authorization: Bearer $T" "$S/api/v1/explain?kind=var&measure=var&scope=DESK:RATES&part=preview"
-curl -s -H "Authorization: Bearer $T" "$S/api/v1/explain?kind=var&scope=BANK&part=why&from=2026-09-29&to=2026-09-30&view=matrix"
+curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' "$S/api/v1/explain" \
+  -d '{"kind":"pivot","measure":"cell","part":"preview","view":{"source":"economy","rows":["REGION_NAME"],"values":["sum(GDP_USD_BN)"]},"from":{"REGION_NAME":"Africa"},"to":{"REGION_NAME":"Europe"},"by":"INCOME_NAME"}'
 ```
-
-## 19. VaR engine: `/api/v1/risk/var`
-
-VaR computed on demand from the trades' 509-day P&L vectors (the complete guide: [VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md), the API in its
-[section 11](../../modules/banking/guides/VAR_GUIDE.md#11-the-api) and the data contract in Part II). A scope is the scope grammar's text: `BANK`,
-`LE:<entity>` (the trades booked by it), `DIV:`, `DESK:RATES`, `BOOK:…`, `NODE:<node>`, `POS:<id>`, `TRD:<id>`, `CPTY:<counterparty>`,
-`PORT:<id>`, `BASKET:<owner>/<name>`, `CAPTURE:<id>`, `WHERE:<rule>`, joined with `+`, `-` and `&` (`DESK:RATES - TRD:MX-20000001`);
-ids of `POS`, `TRD` and `CPTY` are kept as written and matched ignoring case. Every answer is computed as the caller, over the trades
-they may see, on the request's business date (`asOf`; the newest date with vectors when it is later; a date whose inputs are not one
-run answers the date before it, with a warning in `provenance.warnings`). A scope that does not parse is `400`; one naming positions,
-trades, a counterparty, a rule or a BASKET portfolio an aggregate-only viewer may not see is `403`, and so is `CPTY:` for a role that
-sees the counterparty masked. A date that cannot be built for room answers `503 DRS-5204`; a trade with two vectors on one date
-`422 DRS-5202`. Every headline's `provenance` carries the input tables' versions and batch ids (`inputs`), the rows rejected
-(`rejected`, `rejections`: `DRS-5201` with the reason) and left out as not live (`excluded`), the position rules and any `warnings`
-(a legal entity's trades outside its `LEGAL` node), and `tier`: where the vector came from (`node aggregate (float64)`, `hot file
-(float32 rows, summed in float64)` or `memory (float64 rows)`; [VAR_GUIDE.md section 26](../../modules/banking/guides/VAR_GUIDE.md#26-the-tiered-memory-and-the-hot-file)). Saving a basket or a capture needs the `risk:write` token scope; saving and deleting
-a basket and a reload are audited (`var-basket-save`, `var-basket-delete`, `var-reload`).
-
-**Reporting currency.** Every scope endpoint, `/tree`, `/hints`, `POST /what-if` (`"ccy"` in the body or the query),
-`POST /captures` and `GET /official` take `ccy=EUR` (none: USD) and say it in `currency`; the vectors are converted through USD with
-each scenario's FX, so the same scope has a different VaR in each currency ([VAR_GUIDE.md section 15.10](../../modules/banking/guides/VAR_GUIDE.md#1510-reporting-currency)).
-A currency with no scenario FX on the date answers `422 DRS-5207`; a `ccy` that is not three letters, `400`. Trades a batch sends as
-scenario PVs are converted to USD when the date loads; a failed scenario rejects its trade (`DRS-5206` in `provenance.rejections`), and
-`provenance.fx` says where each currency's rates came from ([section 15.9](../../modules/banking/guides/VAR_GUIDE.md#159-scenario-pv-scenario-pvs-per-trade-in-the-trades-currency)).
-
-**Stressed VaR.** The same answers, `/tree` and a capture's body take `set=stressed` (`set=normal` is the default): the scope on the
-date's stress scenario set (today's positions under a 12-month stress period's moves), in USD, with any horizon and offered confidence;
-the answer says `set` (`NORMAL` or `STRESSED`) and `lens.stressSet` (`id`, `from`, `to`, `scenarios`, `description`, `synthetic`), and a
-node's `stressAverage` (the mean of its official stressed VaR over `drishti.var.stress.average-weeks`, 12). No limit use, no backtest.
-A date without a stress set answers `404` (*no stress scenario set on …*); `ccy` other than USD, `window` or `es-confidence` with it,
-or a `set` that is neither, answer `400`. `GET /api/v1/risk/var/scope?scope=BANK&set=stressed` answers `var` 213,637,794, `k` 3,
-`scenarios` 250 on the demo data of 2026-09-30 ([VAR_GUIDE.md section 18.8](../../modules/banking/guides/VAR_GUIDE.md#188-stressed-var)).
-
-**Horizon and confidence.** The answers of a scope (`/scope`, `/scopes/{scope}`, `/scope/path`, `/scope/history`,
-`/scope/contributions`, `/scope/currencies`), `/tree` and `POST /captures` (in the body) take a lens: `horizon` (`1d`, the default, or
-`10d`), `method` (`sqrt10`: the 1-day × √10; `sum`: each scenario the sum of 10 consecutive 1-day P&Ls, N − 9 overlapping windows;
-none: `drishti.module.banking.var.ten-day-method`), `confidence` and `esConfidence` (from `drishti.var.confidences` and `es-confidences`, as `0.95` or
-`95`). The answer names it (`horizon` `10D`, `method` `SUM`, `confidence`, `esConfidence`, and `lens` with `label`, `scenarios`, `windows`,
-`describe`); `limitUse` is null and `limitComparable` false (with `limitNote`) unless the lens is the limit's own horizon and confidence;
-`backtest.applicable` is false at 10 days. A horizon or method that is not one of these, or a confidence not offered, answers `400` in
-words. `GET /status` lists `confidences`, `esConfidences`, `tenDayMethod` and `horizons`. `GET /scope?window=…` (and a confidence outside
-the list without a lens) stays the comparison (`override`). For example
-`GET /api/v1/risk/var/scope?scope=BANK&horizon=10d&method=sum` answers `var` 274,544,283, `k` 5, `scenarios` 500 on the demo data of
-2026-09-30 ([VAR_GUIDE.md section 18.6](../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen)). The computed kind takes the same as parameters:
-`POST /api/v1/compute/var-engine/var-result` with `"params": {"horizon": "10d", "method": "sum", "confidence": 0.95}` (`HORIZON`,
-`METHOD` in the record).
-
-**Parametric VaR (a cross-check, never official).** While `drishti.var.parametric.enabled` is on (the default), the answers that carry
-historical figures carry a **`parametric` block** beside them, computed from the same vector in the same request; the historical fields
-are unchanged ([VAR_GUIDE.md section 18.15](../../modules/banking/guides/VAR_GUIDE.md#1815-parametric-var-and-es-a-cross-check), [PARAMETRIC_VAR.md](../../modules/banking/guides/VAR_GUIDE.md)).
-`parametric=false` on any of them leaves the block out; `parametric=true` while the measure is off answers `403 DRS-5002` in words.
-
-| Answer | Its `parametric` |
-|---|---|
-| `GET /scope`, `/scopes/{scope}` | `var`, `es` (positive for a loss, the answer's currency), `confidence`, `esConfidence`, `mu`, `sigma`, `n`, `z`, `zEs`, `esFactor`, `zSigma`, `weighting`, `lambda`, `horizonRule`, `skew`, `excessKurtosis`, `gap` (historical − parametric), `gapPct`, `esGap`, `beyond` (scenario days below −`var`), `expectedBeyond` (n·(1 − c)), `official` (always `false`), `notes`, `describe` (the **?**'s lines, built in the server) |
-| `GET /tree` | per node `var`, `es`, `gap`, `gapPct` |
-| `GET /scope/path` | the headline's figures plus `curve {x, y}` (`curve-points` points; y in expected days per bin), `expected` (the normal's days per histogram bin), `markers {historical, parametric}`, `binWidth`, `curveDescribe`, `showCurve` |
-| `GET /scope/contributions` | per row `pComponentVar`, `pComponentEs`, `pStandaloneVar`, `pIncrementalVar`, `pPct`, `pMarginalPer1m`, `pMarginalPer1pct`, `rho`, `sigma`, `mu`, `zCovOverSigma`; totals `pSumComponent`, `pSumStandalone`, `pDiversification`, `addsUp`; with `matrix=true` also `matrix {keys, labels, correlation, covariance, truncated, sigmaCheck, engine}` (at most `matrix-max-parts` parts, the largest by component; `engine` `openblas` or `java`). `matrix=true` with `parametric=false` is `400` |
-| `GET /status` | `parametric {enabled, weighting, lambda, horizonRule, curvePoints, matrixMaxParts, showCurve, official}` |
-| `GET /playground`, `/playground.xlsx` | `measure=parametric` (the playground's Parametric tab): its figures and `steps`; the workbook gains its Parametric tab |
-
-For example `GET /api/v1/risk/var/scope?scope=DESK:DESK-RATES&asOf=2026-09-30` answers historical `var` 74,633,680 and `parametric.var`
-58,409,229 (`mu` −732,297, `sigma` 24,792,909, `gap` 16,224,451, `beyond` 12 of an expected 5.09) on the demo data; the computed kind
-`VRES` carries the same as `PARAMETRIC_*` and `FAT_TAIL_GAP*` fields (`"params": {"parametric": false}` leaves them out).
-[The VaR tutorial, Part B](../../modules/banking/guides/VAR_GUIDE.md#part-b--parametric-var-beside-historical-the-fat-tail-gap) walks through them.
-
-| Method and path | What it does |
-|---|---|
-| `GET /api/v1/risk/var/scope?scope=` | the headline: VaR, ES, diversification, limit, backtest and provenance; `matured=true` (the explorer's switch) adds `matured`: the figure with the scope's matured records added (`var`, `es`), `officialVar`, `officialEs`, `difference`, `positions`, `trades`, `label` (*includes 14 matured positions*), `grain` and `note`; the official fields stay official |
-| `GET /api/v1/risk/var/scopes/{scope}` | the same for a simple scope in the path (`/var/scopes/DESK:RATES`); a scope with a slash uses `?scope=` |
-| `GET /api/v1/risk/var/scope/path?scope=&page=&size=` | the P&L vector: histogram, worst 25, series and a page of the ranked scenarios; `matured=true`: the path with the scope's matured records added, and its `matured` block |
-| `GET /api/v1/risk/var/scope/matured?scope=&page=&size=` | the positions of the scope holding trades past their maturity (`total`, `rows` of `position` and `trades`, `more`), named as far as the reader may see them; `provenance.matured` of `/scope` carries the counts and the first page |
-| `GET /api/v1/risk/var/scope/history?scope=` | VaR, ES and hypothetical P&L over 250 days, the exceptions and the Basel traffic light |
-| `GET /api/v1/risk/var/scope/contributions?scope=&by=&scenario=` | standalone, component, incremental and marginal VaR of the parts; `by` is `child` (the default: child nodes, else positions, else trades), `node` (a node's child nodes; `400` on a scope without any), `part` (a basket's or an ad-hoc union's terms, the default for two terms or more), `position`, `trade`, `desk`, `book` (an aggregate-only viewer gets no position or trade level) or `attribute:<COLUMN>` (VaR by a trade column, `attribute:TRADER_ID`: every trade in its value's group, summed in the server over all of them and never cut, the groups adding up to the scope's VaR; a column of the vectors or of the trade valuations; a role that sees the column masked gets `masked: true`, no rows and a note: [VAR_GUIDE.md section 11.3](../../modules/banking/guides/VAR_GUIDE.md#113-path-and-contributions)). Over `drishti.var.max-parts` the rows are the largest by gross size (`truncated`, `total`, `shown`); `sumStandalone`, `sumComponent` and `diversification` are over every part ([VAR_GUIDE.md section 27a](../../modules/banking/guides/VAR_GUIDE.md#27a-how-scopes-parts-and-totals-are-computed-and-why-it-scales)); a masked field reads `•••` in the rows. `Accept: application/vnd.apache.arrow.stream` answers it as Arrow, the rows the record batch ([Answers as Arrow](INTEGRATION_GUIDE.md#37-answers-as-arrow-the-accept-header)) |
-| `GET /api/v1/risk/var/tree?hierarchy=&within=` | every node of the hierarchy (default `MGMT`) with its figures, and the system baskets valid on the date (`portfolios`); `within=<scope>` only that scope: a node and everything below it, or a basket's own positions grouped by the hierarchy, each part's VaR and ES computed by the engine ([VAR_GUIDE.md section 3.2](../../modules/banking/guides/VAR_GUIDE.md#32-the-screen)); `maturedSwitch` (the grain the switch names, the matured records kept, or why none); `matured=true`: each node holding matured records gets `matured` (`var`, `es`, `add`, `label`), its limit use on the official figure |
-| `GET /api/v1/risk/var/status` | the settings (confidence, rank rule, memory budget, hot dates, kinds, the position rules, the official captures), the tiered memory (`tier`: mode, how this JVM maps and unmaps, the hot files on disk and their bytes, the dates open, builds and reopenings) and the dates loaded (each with its tier, hot file, vector and aggregate bytes, rejected and left-out rows and batch ids, and any date refused) |
-| `POST /api/v1/risk/var/reload` | administrators: drops the loaded dates so the next request maps the date's hot file again (the same inputs) or reads the lake (after a load). `?date=YYYY-MM-DD` drops that business date only (its answers, views, currencies and shard state), the others stay open; `{reloaded, date}`; `400 DRS-5001` for a bad date |
-| `GET /api/v1/risk/var/shards?asOf=` | VaR sharding across Drishti*net ([DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built)): the settings, the members (owner, in the owners' view, draining, zone, the shards each announces ready), the shard books held here, and the date's shard map with each shard's range, rows, owners and the members ready for it; `{"enabled": false}` when off |
-| `POST /api/v1/risk/var/shards/drain {on}` | administrators: drain this member's shards alone (they go to other owners before it stops; `safeToStop` in `GET /api/v1/risk/var/shards` once it holds none) or take it back. Never open to a personal API token (`token-never`, like `/var/reload`): a session signed in as an administrator (the console, `drishti.py var shards --drain`). before a stop, `POST /api/v1/admin/node/drain` drains the shards and the forwarding together (scope `node:drain`; the stop hooks use it) |
-| `POST /api/v1/risk/var/partial`, `POST /api/v1/risk/var/partials`, `GET /api/v1/risk/var/shards/skeleton` | members only (signed with the cluster key, one hop; else `401 DRS-5051`): a shard's part of a set summed by an owner (as the caller); many sets of one shard summed in one call (`{date, ccy, shard, map, digest, runs}`, 1 to 4,096 row sets, each its runs `[from, to)` as int32 pairs in base64; the answer's `rows` and `sums` in the same order, each sum the one `/partial` gives; a contribution table's positions or trades use it, one call per remote shard of up to 1,024 sets, [DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built)); a shard's skeleton. `/partial` and `/partials` read data but are in `token-never`, not `token-read-posts`: they are the members' own channel, made with the caller's on-behalf-of token (the owner applies their rights again), like `/compute/peer/**` |
-| `GET /api/v1/risk/var/hints?q=&limit=` | the basket sheet's type-ahead: system baskets, the caller's baskets, desks, books, legal entities, divisions, counterparties, positions and trades matching `q`, each `{type, id, name, scope, trades, var}` as the caller (a typed `WORD:id` as written, with a `notice` when it matches nothing) |
-| `POST /api/v1/risk/var/what-if` | the pre-deal what-if: `{scope, items: [{copyOf, factor, label}], ccy}`, copies of booked trades (or any scope) scaled, or `{pnl: [one per scenario day], factor, label}` priced elsewhere, added to the scope; `{before, after, change, items, engine, note}` by the server's VaR engine, no compute workers needed ([VAR_GUIDE.md section 8.2](../../modules/banking/guides/VAR_GUIDE.md#82-the-what-if-the-java-engine)) |
-| `GET /api/v1/risk/var/baskets`, `POST /api/v1/risk/var/baskets` | the caller's baskets and those shared with them; save one `{name, title, scope or sheet, sharedWith, version, owner}` (a sheet kept as its lists; `version` the one the editor opened, `409` when changed since; `owner`: an administrator's edit of someone's basket, saved under its owner, audited, the owner told) |
-| `POST /api/v1/risk/var/basket/sheet` | Construct your basket's sheet `{wholeBank, op, TRD, POS, PORT, BOOK, DESK, LL, CPTY}` (lists aligned by row, at most 20,000): every cell checked as the caller (`cells` not found or adding or taking away nothing, the reason in words) and the basket's `var`, `es`, `sumOfParts`, `diversification`, `trades` |
-| `GET /api/v1/risk/var/basket/sheet?scope=` | a scope laid into the sheet: a saved basket (with `editable`), a system basket's definition as a copy (`portfolio`, with `mayManage` and the `systemBasket` for a holder of `var:system-baskets`), an ad-hoc scope's terms |
-| `GET /api/v1/risk/var/system-baskets?asOf=&all=` | the system baskets ([VAR_GUIDE.md section 5.7](../../modules/banking/guides/VAR_GUIDE.md#57-system-baskets)), read by everyone who may open VaR: those valid on the date (`all=true`: retired and future ones too), each `{id, name, description, owner, type, node \| rule \| members, rollsUpTo, validFrom, validTo, scope, version, updatedAt, updatedBy, limit, validOnDate}`; `mayManage` (the caller holds `var:system-baskets`), `skipped` (stored entries that do not read, left out) |
-| `GET /api/v1/risk/var/system-baskets/{id}`, `GET /api/v1/risk/var/system-baskets/fields` | one system basket (`404 DRS-5221` when there is none); the words its fields take and whether the caller may change them |
-| `POST /api/v1/risk/var/system-baskets?asOf=` | the permission `var:system-baskets` (a role that lists it, or an administrator; else `403`): create (no `version`) or edit (`version`: the one opened, `409` when changed since) `{id, name, description, owner, type, node \| rule \| members \| sheet, rollsUpTo: {kind, id}, validFrom, validTo}`, checked on the date (`422 DRS-5220` with the reason); audited (`var-system-basket-create`, `-edit`), the owner told in their inbox when someone else changed it |
-| `POST /api/v1/risk/var/system-baskets/{id}/retire` | the permission: `{validTo, version, reason}` (all optional; `validTo` defaults to the day before `asOf`): valid until then, kept for the dates before; audited (`var-system-basket-retire`) |
-| `GET /api/v1/risk/var/system-baskets/export`, `POST /api/v1/risk/var/system-baskets/import?apply=&asOf=` | the system baskets as YAML (`system-baskets: [...]`, `application/yaml`); an import of such a file (the body): the diff (`add`, `change` with each field's `from` and `to`, `same`, `invalid` with the reason, `keptNotInFile`), written only with `apply=true` (the permission; each basket audited, and `var-system-basket-import` once). `drishti.py var baskets export` and `import` |
-| `POST /api/v1/risk/var/basket/sheet.xlsx` | the sheet as a workbook `{name, sheet}`: the *Basket* and *Checks* sheets |
-| `GET /api/v1/risk/var/baskets/{owner}/{name}` | one basket the caller may read (theirs, or shared with them or one of their roles) |
-| `DELETE /api/v1/risk/var/baskets/{owner}/{name}?reason=&version=` | deletes a basket (`204`): its owner deletes their own, an administrator anyone's; to anyone else it is `404`, as if there were none. `reason` (optional, at most 500 characters; also accepted in a JSON body) goes into the audit entry and, when an administrator deletes it, into the owner's inbox; `version` (optional) is the version the caller saw: a basket changed since is `409 DRS-5007`. Audited as `var-basket-delete` on `<owner>/<name>`: "deleted by its owner" or "deleted by administrator `<user>`", with the version, whom it was shared with and the reason. Captures of it keep their scope and members; the people it was shared with lose it ([VAR_GUIDE.md section 3.5](../../modules/banking/guides/VAR_GUIDE.md#35-construct-your-basket)) |
-| `DELETE /api/v1/risk/var/baskets/{name}?reason=&version=` | deletes one of the caller's own baskets by its name (`drishti.py var basket-delete NAME`), as above |
-| `GET /api/v1/risk/var/admin/baskets?owner=` | administrators (`403` otherwise): every person's baskets, each `{id, owner, name, description, type, scope, sharedWith, createdAt, updatedAt, version, bytes}`; `owner` keeps the owners that contain it (any case). Admin → Ad-hoc scopes reads it |
-| `POST /api/v1/risk/var/captures` | `{scope, note}`: captures the scope's VaR now as an immutable record (`201`) |
-| `GET /api/v1/risk/var/captures?scope=`, `GET /api/v1/risk/var/captures/{id}` | the captures (of one scope); one capture with its figures |
-| `GET /api/v1/risk/var/captures/{id}/csv?part=` | a capture as CSV: its provenance as `#` lines, then the vector by scenario date, or its components with `part=components` |
-| `GET /api/v1/risk/var/captures/{id}/jsonl?part=` | the same rows as JSON Lines, one a line keyed as the CSV's header (`scenario_date`, `pnl`; or the components); the provenance is the capture's JSON |
-| `GET /api/v1/risk/var/compare?a=&b=` | two captures side by side, or a capture and now (`b=now`) |
-| `GET /api/v1/risk/var/matrix?id=&days=20` | the **scenario matrix** (`SMAT`): one trade, position (its own `POSITION_ID` too) or VaR scope (`id`: a trade or position id, a P&L vector's or scenario PV's id, or `DESK:RATES`, `BANK`, ...) across its last `days` business dates (20; at most `drishti.var.smat.max-days`, 60; `asOf` the newest): `dates` (oldest first, each with its `source` `open`, `lake`, `official` or `engine`, `var`, `es`, `k`, `esCount`, `basePv`, `fx`, `batch`, `dataVersion`, `link`, `tail`, and `gap` with its DRS `code` when it has no values) and `rows` (a scenario day each, its P&L per date, `null` outside a date's window or on a gap: never 0). `by=trade&scenario=` a position's trades under one scenario day; `ccy`, `confidence`, `es-confidence`, `window`, `horizon` (1 only). Read as the caller (`403 DRS-5002` for a role that sees the scope only in aggregate). `Accept: application/vnd.apache.arrow.stream` answers the rows as Arrow ([VAR_GUIDE.md section 3.9](../../modules/banking/guides/VAR_GUIDE.md#39-the-scenario-matrix-smat)) |
-| `GET /api/v1/risk/var/explain.xlsx?scope=&from=&to=` | why VaR moved (the explanation itself: [Explain any number](#18-explain-any-number), kind `var`) as a workbook of formulas (Main, Data, States, Drivers, Explain, Provenance), every state's VaR checked against the engine to the cent |
-| `GET /api/v1/risk/var/playground?scope=&ids=&ccy=&horizon=&method=&confidence=&esConfidence=&set=&view=` | the **VaR Playground** (`PLAY VAR`): at most 500 positions (`drishti.var.playground.max-positions`, the largest by \|component VaR\|) with each one's P&L per scenario (`view=pv`: the scenario PVs too), Rest of scope, the portfolio, its rank and marks, the FX, every figure, the engine's figures and the checks, the formula bar's formulas and the export's choices ([VAR_GUIDE.md section 3.10](../../modules/banking/guides/VAR_GUIDE.md#310-the-var-playground-play-var)) |
-| `GET /api/v1/risk/var/playground/estimate?scope=&ids=` | each export size (100, 500, 1,000, 10,000, All): positions, layout, columns, rows, cells, estimated size and recalculation time, the applications that open it, or why it cannot be made |
-| `GET /api/v1/risk/var/playground.xlsx?scope=&ids=&count=500` | the workbook of real formulas (Main, Config, Data, FX, PnL, Explain, Provenance), streamed; `count` 100, 500, 1000, 10000 or `all` (the rest in Rest of scope); a size no application opens, or above `export-max-cells`, is `400` in words |
-| `GET /api/v1/risk/var/playground/template?positions=10&scenarios=509` | the empty workbook: every formula in place over blank inputs, to fill and recalculate offline |
-| `GET /api/v1/risk/var/scope/currencies?scope=&ccy=` | the scope in every listed reporting currency (`drishti.var.currencies`), each VaR and ES from its PVs summed per trade currency, that VaR in `ccy` at today's rate and the difference ([VAR_GUIDE.md section 15.11](../../modules/banking/guides/VAR_GUIDE.md#1511-reporting-currencies-built-ahead-per-trade-currency-totals-and-the-picker)) |
-| `POST /api/v1/packs/market-risk/loads` (kind [`scenario-pv`](../contracts/packs/market-risk.md#example-market-risk-scenario-pv) ([contract](../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv)) or [`pnl-vector`](../contracts/packs/market-risk.md#example-market-risk-pnl-vector) ([contract](../contracts/packs/market-risk.md#pnlv-pl-vector-one-pl-per-scenario-pnl-vector)), an intraday batch) | the data-load signal of an intraday batch (`RUN_KIND: INTRADAY` rows appended): the VaR engine applies it on the loaded date without a reload; every answer then carries `intraday` (`updates`, `trades`, `amended`, `added`, `cancelled`, `lastAt`, `batches`, `batchCount`, `rejections`); a full run reloads ([VAR_GUIDE.md section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)) |
-| `GET /api/v1/risk/var/currencies?asOf=` | the reporting currencies a page offers: `listed`, `available` (every currency with scenario FX on the date), `ready` (built already) |
-| `GET /api/v1/risk/var/intraday/streams` | the PV topics' streams (`var-pv-stream` connectors): topic, state, waiting trades, offsets, counts, the last windows and rejections ([VAR_GUIDE.md section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)) |
-| `POST /api/v1/risk/var/intraday/streams/{connector}/apply` | administrators: the stream's waiting window applied now, as one intraday batch |
-| `GET /api/v1/risk/var/official?asOf=` | a date's official end-of-day record: its result version, the inputs' versions and batch ids, and every node of every hierarchy with its VaR, ES, hypothetical P&L, limit, counts, backtest and capture id (a viewer who sees every node; [VAR_GUIDE.md section 19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results)) |
-| `GET /api/v1/risk/var/stress-window?scope=&hierarchy=&length=&confidence=&asOf=` | the **stress window selection** (`SWIN`): every window of `length` days (250) of the node's long-history P&L ([`pnl-history`](../contracts/packs/market-risk.md#example-market-risk-pnl-history) ([contract](../contracts/packs/market-risk.md#pnlh-long-history-pl-of-a-hierarchy-node-stress-window-selection-pnl-history))) valued as a stressed VaR: `node`, `nodes`, `hierarchies`, `history` (first and last day, days, `synthetic`, `dataVersion`), `rank`, `stressSet`, `current` (the stress set's window), `worst`, `today` (the VaR of the last days of the normal set's length), `alert` (`raised`, `gap`, `threshold`), `candidates` (apart from one another; the current always listed), `series` (`starts`, `var`), `byNode`, `approval`; a role that does not see every node `403`; no rows on the date `404` ([VAR_GUIDE.md section 18.9](../../modules/banking/guides/VAR_GUIDE.md#189-choosing-the-stress-window)) |
-| `POST /api/v1/risk/var/stress-window/proposals` | freezes the analysis of a node and proposes a window: `{"scope", "hierarchy", "date", "length", "confidence", "first", "note"}` (`first` none: the worst window); answers the record (`SWP-000001`, `status` `PROPOSED`, the inputs and the history's data version) |
-| `GET /api/v1/risk/var/stress-window/proposals?limit=` and `GET /api/v1/risk/var/stress-window/proposals/{id}` | the proposals, newest first; one proposal |
-| `POST /api/v1/approvals/stress-window/{id}/approve` · `/reject` | `{comment}` (required to reject), decided in the one [Approvals](#13-approvals-apiv1approvals) queue by a person other than the proposer (`403 DRS-2007` for the proposer; `409 DRS-2006` once decided) |
-| `POST /api/v1/risk/var/official?asOf=` | administrators: captures the date officially now (the data-load signal of an input does it by itself): `{status: captured, restated, unchanged or skipped, resultVersion, nodes, published}` |
-| `POST /api/v1/risk/var/official/synthetic-history?days=` | administrators, on a demo server (`drishti.regulatory.synthetic-history`): seeds synthetic official records before the oldest one, each marked `synthetic` and never published ([VAR_GUIDE.md section 18.10](../../modules/banking/guides/VAR_GUIDE.md#1810-period-statistics)) |
-| `GET /api/v1/risk/var/backtesting?scope=&asOf=&format=` | the regulatory backtest of a node: the official VaR of the day before at 99% and 97.5% against the bank's actual and hypothetical P&L ([`desk-pnl`](../contracts/packs/market-risk.md#example-market-risk-desk-pnl) ([contract](../contracts/packs/market-risk.md#dpnl-desk-pl-actual-and-hypothetical-daily-desk-pnl))) and the risk-theoretical P&L over 250 days; counts, zone, multiplier, rows, exceptions with the desks that drove them, the desks below; `format=xlsx` a workbook ([VAR_GUIDE.md section 18.11](../../modules/banking/guides/VAR_GUIDE.md#1811-backtesting-for-regulation)) |
-| `GET /api/v1/risk/var/statistics?scope=&period=&measure=` | a node's period end, average, high and low over the official records of `FY2026`, `FY2026Q1` or a date range; the 60-day and 12-week stressed averages; missing records named ([VAR_GUIDE.md section 18.10](../../modules/banking/guides/VAR_GUIDE.md#1810-period-statistics)) |
-| `GET /api/v1/risk/var/reports` | the report definitions (`config/reports/banking/`) and each one's newest run of its current period ([VAR_GUIDE.md section 18.14](../../modules/banking/guides/VAR_GUIDE.md#1814-regulatory-reports-definitions-runs-checks-and-sign-off)) |
-| `POST /api/v1/risk/var/reports/{report}/runs?period=` | generates and freezes the next run of a period: cells with their lineage, checks, facts |
-| `GET /api/v1/risk/var/reports/{report}/runs/{period}?version=` | a run with its sign-off record |
-| `POST /api/v1/risk/var/reports/{report}/runs/{period}/narrative` | `{version, narrative}`: the maker's text, before the maker signs |
-| `POST /api/v1/approvals/var-report/{report}:{period}:v{n}/approve` · `/reject` | a sign-off step in the one [Approvals](#13-approvals-apiv1approvals) queue: `{comment, params: {step}}`; reject sends the run back to the maker (a reason is required); refused (`409`) in words when the rules say no |
-| `GET /api/v1/risk/var/reports/{report}/runs/{period}/file?format=&version=&draft=` | the run as xlsx, csv or PDF: released after the last approval, a marked draft before it on request |
-
-**VaR as a computed kind** ([VAR_GUIDE.md section 8](../../modules/banking/guides/VAR_GUIDE.md#8-what-if-and-var-as-a-kind)). The market-risk pack's
-reactive connector `var-engine` serves `var-result` (the Java engine; `VRES <scope>`) through the compute API, computed as the caller
-with the explorer's entitlements; the what-if is the VaR API's own:
-
-```bash
-curl -s -X POST $B/compute/var-engine/var-result -H 'Content-Type: application/json' \
-     -d '{"id": "BANK - DESK:CREDIT", "asOf": "2026-09-30", "wait": 10000}' | jq -c '{state, v: .result.VAR, es: .result.ES, tier: .result.PROVENANCE.TIER}'
-# a what-if: half of a book sold, and a trade priced elsewhere (its 509 P&Ls), on the rates desk
-curl -s -X POST $B/var/what-if -H 'Content-Type: application/json' \
-     -d '{"scope": "DESK:RATES", "items": [{"copyOf": "BOOK:BOOK-RATES-3", "factor": -0.5}, {"label": "new swap", "pnl": [/* 509 numbers */]}]}'
-```
-
-The same answers are `GET /api/v1/views/var-result/DESK:RATES` (a `~` inside a node id is written `%7E`), and on the command line
-`drishti.py var show|parts|path|history|tree|status|capture|captures|compare|basket|baskets|basket-delete|official|reload|whatif`
-([CLI_REFERENCE.md](CLI_REFERENCE.md)).
-
-The official captures are also appended to `${DRISHTI_DELTA_ROOT}/risk-results/var-official/` (Delta, append-only, a row per node and
-result version) for other systems; no engine reads that folder. The positions the engine derives are served as the `position` kind
-(`GET /api/v1/views/position/<id>`, the `var-positions` connector), and the position, portfolio and desk pages carry the engine's
-figures under `VAR_ENGINE`, computed as the page opens.
-
-## 20. Sensitivities and FRTB-SA: `/api/v1/risk/sensitivities`, `/api/v1/risk/risk-factors`, `/api/v1/risk/frtb`
-
-The FRTB standardised approach computed for any VaR scope from the position sensitivities, as the caller (the guide and the data contract
-in short: [FRTB_SA_GUIDE.md](../../modules/banking/guides/FRTB_SA_GUIDE.md), section 9). Every FRTB endpoint takes `scope`, `ccy`, `asOf`, the method switches
-(`curvatureSource`, `girrCurvatureShock`, `fxCurvatureDivisor`, `girrCorrelation`, `scenario`) and `override=path=value` (repeatable;
-the answer is then *not the regulatory figure*); `scope=EXAMPLE` runs the design's hand-built cases.
-
-| Endpoint | What |
-|---|---|
-| `GET /api/v1/risk/sensitivities?scope=…&by=RISK_FACTOR` | a scope's sensitivities summed by `RISK_FACTOR`, `BUCKET`, `RISK_CLASS`, `TENOR`, `MEASURE` or a record attribute, in the reporting currency, with the load's refusals |
-| `GET /api/v1/risk/risk-factors?q=…&limit=` | the factor dictionary of the date (name, class, type, FRTB and SIMM buckets, source names), its version and the load's refusals |
-| `GET /api/v1/risk/frtb/sa?scope=…` | SBM per class, measure and scenario, each class's total (`classTotals`: its measures added, per scenario and in the reported one; the screen's Total column), the binding and reported scenario, DRC, RRAO (null with the reason when not computed), the total, the capital stack and the provenance (batches, dictionary, parameter files' SHA-256, choices, refusals) |
-| `GET /api/v1/risk/frtb/sa/explain?scope=…&class=GIRR` | the steps: per class and measure the buckets with K_b and S_b per scenario (curvature: K±, the side), the factors with s, RW and its source, WS or CVR± |
-| `GET /api/v1/risk/frtb/sa/contributions?scope=…&by=DESK` | contributions by an attribute (`POSITION` by id); `addsUp` says the sum equals the total |
-| `GET /api/v1/risk/frtb/playground?scope=…&compare=girr-correlation=exact` | the capital answer with the Choices panel, the grid of WS and CVR rows with their formulas, the Explain steps, and with `compare` both runs and the difference per class with the bucket and the step where it arises, in words |
-| `GET /api/v1/risk/frtb/playground.xlsx?scope=…` | the workbook of live formulas (Main, Config with the switch cells, Data, WS, Buckets, Classes, Curvature, DRC, RRAO, Explain, Provenance), every one-switch alternative's engine figure on Main; saves a recipe (`saveRecipe=false` not to); refused over `drishti.frtb.max-factors` |
-| `GET /api/v1/risk/frtb/playground/template` | the same workbook on the hand-built cases |
-| `POST /api/v1/risk/frtb/playground/recipes?scope=…` | saves the run as a recipe: `{id, knownAt, switches, overrides, parametersHash, inputsDigest, figures, command}` |
-| `GET /api/v1/risk/frtb/playground/recipes/{id}` | replays a recipe: the answer, `recipe` (inputs and figures equal or the differences) and `reproduced` in words |
-
-Refusals: `400` for a bad switch value, an override naming no parameter or leaving its range, or a scope word the server cannot resolve;
-`403` for a role that sees the scope only in aggregate; `404 DRS-1002` when no connector serves [`position-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-position-sensitivity) ([contract](../contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity)); `502 DRS-5329`
-when a parameter file is refused (the codes `DRS-5321` to `DRS-5326` count the load's refusals in each answer).
-
-## 21. ISDA SIMM: `/api/v1/risk/simm`
-
-Initial margin per netting set and regime, collect and post, from the same position sensitivities, as the caller (the guide:
-[SIMM_GUIDE.md](../../modules/banking/guides/SIMM_GUIDE.md), section 9; the data contract and the computed kind `simm-result`: [SIMM.md](../contracts/SIMM.md)). Every
-endpoint takes `nettingSet` (a netting set id, `EXAMPLE` for the hand-built examples, or any VaR scope for an analytic; `scope` is the
-same), `version` (another installed version; default the CSA's), the switches `concentration` and `hvr` (`on`, `off`), `override=key=value`
-(repeatable; the answer is then *not the regulatory figure*) and `asOf`. No figure is computed until the bank installs its licensed
-parameter file (`drishti.module.banking.simm.parameters-dir`).
-
-| Endpoint | What |
-|---|---|
-| `GET /api/v1/risk/simm?nettingSet=…` | `IM_COLLECT`, `IM_POST`, the binding regimes, `SIMM_*`, `ADDON_*`, `BY_PRODUCT_CLASS`, `BY_RISK_CLASS` (delta, vega, curvature, base correlation, post total), `SIMM_VERSION`, `PARAMETER_SHA256`, `MISSING_TRADES`, `SWITCHES`, `OVERRIDES`, `REGULATORY`, `PROVENANCE` |
-| `GET /api/v1/risk/simm/netting-sets?counterparty=` | every netting set of the date the caller may see: computed (or *computed, incomplete*), the stored figure labelled *stored, not computed*, or why not computed; the counterparty's call; the sums (no netting across netting sets) |
-| `GET /api/v1/risk/simm/explain?nettingSet=…&direction=post&class=Equity` | per charge the buckets with K_b, the net, the capped S_b and the factors (s, RW and its key, HVR, CR, WS); the curvature's θ, λ and scale; the concentration factors above 1; the add-ons |
-| `GET /api/v1/risk/simm/against?nettingSet=…` | the margin beside the counterparty's call (`crif-external`) per side and risk class, the difference and the status (agreed, within tolerance, dispute, no call) |
-| `GET /api/v1/risk/simm/versions` | the parameter files found: installed with their SHA-256 and effective date, or refused with the reason; the default version |
-| `GET /api/v1/risk/simm/playground?nettingSet=…&side=post&compare=hvr=off` | the answer with the Choices panel ([`simm-parameters`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-simm-parameters) ([contract](../contracts/packs/counterparty-risk.md#simmp-isda-simm-parameter-files-simm-parameters)) (SIMMP), `concentration`, `hvr`), the grid of the side's WS and CVR rows with their formulas, the Explain steps, and with `compare` both runs and the difference per class with the bucket and the step, in words |
-| `GET /api/v1/risk/simm/playground.xlsx?nettingSet=…&side=…` | the workbook of live formulas (Main, Config with the switch and side cells, Data, WS, Buckets, Classes, Curvature, Add-ons, Explain, Provenance); saves a recipe (`saveRecipe=false` not to); refused over `drishti.simm.max-factors` |
-| `GET /api/v1/risk/simm/playground/template` | the same workbook on the hand-built examples with every parameter cell empty |
-| `POST /api/v1/risk/simm/playground/recipes?nettingSet=…` | saves the run as a recipe: `{id, knownAt, version, switches, overrides, parametersHash, inputsDigest, figures, command}` |
-| `GET /api/v1/risk/simm/playground/recipes/{id}` | replays a recipe with its own parameter file: the answer, `recipe` and `reproduced` in words |
-
-Refusals: `400` for a bad switch value, an override naming no parameter, a multiplier below 1, or a schedule-IM CSA; `403` when SIMM is
-switched off (`drishti.simm.enabled`) or the caller sees none of the netting set's trades; `404 DRS-1002` when no connector serves
-`position-sensitivity` or [`netting-set`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)); `422 DRS-5333` when the version is not installed or its file is refused (`DRS-5331`, `DRS-5332`,
-`DRS-5334`, `DRS-5335`, `DRS-5336` count what each answer left out).
-
-## 22. Exposure engine: `/api/v1/risk/exposure`
-
-Exposure profiles computed on demand from an upstream simulation's paths (the guide and data contract: [EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md), the API in its [section 11](../../modules/banking/guides/EXPOSURE_GUIDE.md#11-the-api)): every
-trade's MtM on every path of the run's grid ([`exposure-path`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path) ([contract](../contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path)), the run in [`simulation-run`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-simulation-run) ([contract](../contracts/packs/counterparty-risk.md#xrun-exposure-simulation-run-simulation-run))), netted per netting set, collateralised per
-path by its CSA (lagged by the margin period of risk), then EE, ENE, effective EE, PFE, EPE, EEPE, the peaks, CE and EAD under the
-internal model (informational). A scope is the scope grammar's text: `NSET:<netting sets>`, `CPTY:<counterparty>`, `GROUP:<group>`,
-`LE:<legal entity>` (the trades booked by it), `DESK:`, `BOOK:`, `TRD:<trades>` (valued alone, uncollateralised), `BANK`, `WHERE:<rule over
-the trades' columns>`, joined with `+`, `-` and `&`; the spaced `NSET NS-ALDERSHOT-FRA` and an `EXP-` id
-(`EXP-ALDERSHOT-FRA`, its netting set) are read too. Exposures add per path across netting sets, so a counterparty's PFE is read from its
-sets' summed paths, never added up. Parameters of every `GET`: `asOf`, `q` (the PFE confidence, default `0.95`), `collateral` (`lagged`,
-`current`, `none`); `/scope` also `run` (empty: the date's newest complete run) and `strict` (`true`: a date whose run is not one run is
-refused with `409 DRS-5441` instead of answered from the date before). Every answer is computed as the caller over the netting sets they
-see (`drishti.ccr.exposure.access`); a viewer at `aggregate` gets no netting-set rows below the counterparty and no trades. A netting set
-the run does not cover is `404 DRS-1001` "no exposure paths for the netting set …"; a bad parameter `400 DRS-5440`; a scope over
-`max-scope-netting-sets` `503 DRS-5443`. Rows rejected at load are listed in `provenance.intake.rejections` (`DRS-5444`).
-
-| Method and path | What it does |
-|---|---|
-| `GET /api/v1/risk/exposure/scope?scope=` | the scope's figures (`ce`, `epe`, `eepe`, `peakEe`, `peakPfe`, `peakPfeDate`, `peakPfe99`, `eadImm`, `horizonYears`), its `profile` by primary date (`tenor`, `date`, `t`, `ee`, `ene`, `eee`, `pfe`, `pfe95`, `pfe99`, `eeUncoll`), `byNettingSet` (EPE, peaks and PFE contribution of each set), `flags` (`partial`, `standalone`, `MPOR_MISMATCH`, `incomplete`, `stale-run`) and `provenance` (the run, the inputs' versions, the intake's counts, the method, `tier`) |
-| `GET /api/v1/risk/exposure/scopes/{scope}` | the same for a simple scope in the path |
-| `GET /api/v1/risk/exposure/scope/profile?scope=&dates=&format=` | the profile only (`dates=all`: the look-back dates too, with their uncollateralised EE); `format=csv`: `tenor,date,t,ee,ene,eee,pfe,pfe_99,ee_uncoll`; `format=jsonl`: a grid date a line with those keys |
-| `GET /api/v1/risk/exposure/scope/distribution?scope=&date=&bins=` | the exposure across the paths at a primary date (a date or a tenor; default the peak's): `histogram {edges, counts}`, `quantiles`, `mean`, `zeroShare`, `paths`; `bands=true` adds the path fan: `bands` per primary date (`tenor`, `date`, `t`, `q5`, `q25`, `q50`, `q75`, `q95`: the exposure's 5th to 95th percentiles across the paths), as the explorer draws it at a netting set |
-| `GET /api/v1/risk/exposure/scope/contributions?scope=&by=&figure=&date=` | the parts' contributions to `figure` `EE` (at `date`, default the peak EE's), `EPE` or `PFE` (the default: the paths around the quantile at the peak date, scaled to add up to the peak, with each part's `incremental`); `by` `child` (the default: a group's or legal entity's counterparties, a counterparty's netting sets, a netting set's trades), `netting-set`, `counterparty`, [`legal-entity`](../contracts/packs/core.md#example-core-legal-entity) ([contract](../contracts/packs/core.md#le-bank-legal-entity-legal-entity)), `trade`, `asset`. Rows `{key, scope, label, kind, value, pct, incremental}`; by trade, each row also carries the trade's `nettingSet`, `product`, `desk`, `book`, `assetClass`, `notional`, `maturity` and `mtm`. `alone=true` adds each trade's `peakPfeAlone` (its peak PFE as if it had no netting set: uncollateralised, at the request's `q`) and `peakPfeAloneTenor`, so the netting benefit is the alone figure against the contribution; `profile=true` adds each part's EE contribution at every primary date (`profile`) |
-| `GET /api/v1/risk/exposure/tree` | the connected groups, their counterparties and the netting sets with their EPE and peak PFE; sets without paths marked `noPaths` |
-| `POST /api/v1/risk/exposure/what-if` | `{scope, method: addon or paths, q, candidates: [{tradeId, nettingSet, assetClass, notional, maturityDate, mtm, delta, paths}]}`: the scope with and without the candidates (`base`, `with`, `incremental.profile`). `addon` is a conservative proxy computed by the server (each candidate its own uncollateralised set, SA-CCR's supervisory factor; flagged `proxy`). `paths` is the exact method: each candidate's MtM on every path of the date's run at every grid date is added to its netting set (`nettingSet`; none: a set of its own), the set's collateral and exposure computed again, then the scope's figures; incremental = with − without, per figure and primary date. A candidate's `paths` is `{copyOf: <booked trade>, factor}` (that trade's paths on the run, scaled; `factor: -1` its unwind), `{runId, mtm}` (G lists of P numbers, or one grid-date-major list of G × P) or `{runId, arrow}` (base64 Arrow IPC, `GRID_INDEX` and `MTM` as a fixed-size list of P; a `copyOf` only of a trade the caller sees trade by trade, else `403`). Both methods are computed by the server's exposure engine, the scope and each joined netting set read as the caller (`paths`: `base`, `with` and `incremental` with `epe`, `eepe`, `peakPfe`, `peakEe`, `ce`, `peakPfeTenor`; the profile with `eeBase`, `ee`, `pfeBase`, `pfe`, `incrementalEe`, `incrementalPfe`; `items` per candidate with `peakPfeAlone` and `incrementalPeakPfe`; `flags: [exact]`): a `nettingSet` the scope does not cover whole `400 DRS-5440`; paths of another run or another length `400 DRS-5442`; a `copyOf` trade without paths `404 DRS-1001`. Stores nothing |
-| `POST /api/v1/risk/exposure/predeal` | The pre-deal check (EXPOSURE_GUIDE.md section 18.9): `{command: "PREDEAL CP-ALDERSHOT LIKE 1000001 250M"}` (`PREDEAL <counterparty> LIKE <trade> [<notional>] [REVERSE] [IN <netting set>]`, or `PREDEAL <counterparty> <asset class> <notional> <maturity> [MTM <amount>]`), or the same as fields (`counterparty`, `like` or `template.copyOf`, `notional`, `side`, `nettingSet`, `assetClass`, `maturity`, `mtm`); `asOf`. The what-if with the trade added, held to the counterparty's stored credit limit and its tenor buckets: `decision` `approve` (exact data, within the limit and every bucket), `decline` (exact, over the limit or a bucket) or `refer` (anything less than exact data: a proxy, no limit, a measure not computed, netting sets the caller does not see, a stale run, the netting set not certain, no exposure); `reason`, `reasons`, `method` (`id`, `exact`, `text`), `template`, `nettingSet`, `limit` (`before`, `after`, `increment`, `useBefore`, `useAfter`, `headroomAfter`, `status`, `buckets[]`), `exposure` (`base`, `with`, `incremental`), `saCcr` (under construction, 2.9.11.k), `checkId`, `command`. Computed as the caller (a template is a trade they see trade by trade, else `403`; a counterparty they see none of `403`); audited (`ccr-predeal`). Words not of the grammar `400 DRS-5440`; a template not on the run `404 DRS-1001`. `GET /api/v1/risk/exposure/predeal/grammar`: the usage, words and examples |
-| `POST /api/v1/risk/exposure/captures` | `{scope, note, q, collateral}`: captures the scope's exposure now (`201`, id `XCAP-<yyyymmdd>-<n>`): figures, profile, netting sets, member trades, provenance; never paths |
-| `GET /api/v1/risk/exposure/captures?scope=`, `GET /api/v1/risk/exposure/captures/{id}` | the caller's captures (of one scope); one capture |
-| `GET /api/v1/risk/exposure/captures/{id}/csv` | a capture as CSV: its fields as `#` lines, then its profile |
-| `GET /api/v1/risk/exposure/captures/{id}/jsonl` | its profile as JSON Lines, a grid date a line keyed as the CSV's header; the fields are the capture's JSON |
-| `GET /api/v1/risk/exposure/compare?a=&b=` | two captures side by side, or a capture and now (`b=now`): the figures' change, the PFE profile's, the members added and removed |
-| `GET /api/v1/risk/exposure/status` | the settings, the hot files (mode, folder, files, bytes, builds, reopenings) and the dates loaded (run, paths, grid, netting sets, trades, tier, hot file, the intake) |
-| `GET /api/v1/risk/exposure/retention` | each date held: whether its trade paths, set matrices, statistics and trade contributions are within their retention ([EXPOSURE_GUIDE.md section 27.3](../../modules/banking/guides/EXPOSURE_GUIDE.md#27-sizes-performance-and-retention)), and the dates whose paths are beyond |
-| `POST /api/v1/risk/exposure/reload` | administrators: drops the loaded dates (the next request maps the date's hot file again, or reads the lake after a load). `?date=YYYY-MM-DD` drops that business date only (its answers, trade paths and views); `{reloaded, date}` |
-| `GET /api/v1/risk/exposure/official?asOf=` | a date's official end-of-day record: its result version, the inputs' versions, every netting set's, counterparty's, group's and hierarchy node's figures and profile (a viewer who sees every counterparty); `trades=true` adds every trade's EE contribution the record kept (`tradeContributions`) |
-| `POST /api/v1/risk/exposure/official?asOf=` | administrators: captures the date officially now (the data-load signal does it by itself): `{status, resultVersion, scopes, nettingSets, nodes, published}` |
-
-**Exposure as a computed kind.** The counterparty-risk pack's reactive connector `exposure-engine` serves `exposure-result` (`EXP <scope>
-<GO>`) through the compute API, computed as the caller: the same figures in UPPER_SNAKE (`EPE`, `PEAK_PFE`, `PROFILE[]` ...), `STATUS`
-`ok` or `no-paths` (with `NOTE`). Its parameters are `q`, `collateral`, `run` and `detail`: `none` (the default), `whatif` (the scope's
-and the netting sets' matrices the Python what-if engine reads, with `sets` naming the sets candidates join) or `set` (one netting set's
-matrices); a `detail` answer is large and is meant for the engine, not for a screen:
-
-```bash
-curl -s -X POST $B/compute/exposure-engine/exposure-result -H 'Content-Type: application/json' \
-     -d '{"id": "CPTY:CP-ALDERSHOT", "params": {"q": 0.99}, "wait": 10000}' | jq -c '{state, epe: .result.EPE, pfe: .result.PEAK_PFE}'
-```
-
-The same answer is `GET /api/v1/views/exposure-result/CPTY:CP-ALDERSHOT`. The official captures are appended to
-`${DRISHTI_DELTA_ROOT}/risk-results/exposure-official/` (hierarchy nodes) and `exposure-official-cpty/` (netting sets, counterparties,
-groups; restricted) for other systems; no engine reads them. The netting-set and counterparty pages carry the engine's figures under
-`EXPOSURE_ENGINE`, computed as the page opens. `POST …/captures` needs the `risk:write` token scope; `POST …/reload` and `POST …/official`
-are never a token's. Answers, captures, what-ifs, exports, reloads and official captures are audited (`ccr-view`, `ccr-capture`,
-`ccr-whatif`, `ccr-export`, `ccr-reload`, `ccr-official`).
 
 ## 23. Pivot engine: `/api/v1/pivot`
 
 The pivot engine ([PIVOT.md](bi/PIVOT.md), design [ARCHITECTURE.md section 26](../architecture/ARCHITECTURE.md#26-the-pivot-engine)): any table of Export data,
-or the VaR engine's trades (`source: var`), as a pivot. Every figure is computed by the engine (module `drishti-bicompute`); every total is
+as a pivot. Every figure is computed by the engine (module `drishti-bicompute`); every total is
 made from its own members; masks apply before aggregation. Every view run and export is audited, never with its values.
 
 | Call | Does |
 |---|---|
 | `GET /api/v1/pivot/sources` | `{sources: [{source, title, provider}]}`: what the caller may pivot |
-| `GET /api/v1/pivot/catalogue?source=&date=` | the source's `fields` (name, type), `measures` (a provider's own: `var`, `es`), `functions` (the built-ins), `date`, `dates`, `version`, `masked`, `notes`, `limits` |
+| `GET /api/v1/pivot/catalogue?source=&date=` | the source's `fields` (name, type), `measures` (a provider's own), `functions` (the built-ins), `date`, `dates`, `version`, `masked`, `notes`, `limits` |
 | `POST /api/v1/pivot/query` | body: a view (or `{"view": {...}}`, or `{"view": "owner/name"}`); answer: `rows` and `columns` in display order, `cells` keyed `rowKey|colKey`, `measures`, `computed`, `cellCount`, `provenance` |
 | `POST /api/v1/pivot/decompose` | `{source, measure, split, path: [{field, value}], date, filters, options, top}`: one split of a decomposition tree: `node`, `children` (each `value` and `component`), `additive`, `sumStandalone`, `diversification`; figures from the pivot engine for that slice |
 | `POST /api/v1/pivot/estimate` | `{rows, bytes, columns, ofColumns, seconds, how, confirm, words}`; nothing read |
 | `POST /api/v1/pivot/expand` | `{view, axis: rows, path: [[dim, value], ...], by}`: the view with that node open (only its children computed; the rest from the cache) |
 | `POST /api/v1/pivot/compare` | `{view, otherDate}`: `{answer, other, diff}` (per cell: `delta` per measure, or `status` new or gone) |
 | `POST /api/v1/pivot/rows` | `{view, coords, offset, limit}`: a cell's member rows, as the caller may see them |
-| `GET /api/v1/pivot/cells/{owner}/{name}/{rest}` | the same cell as a path (`/cells/asha/desk-risk/@3/S[DESK=EMEA]`): what a spreadsheet link or a Sutra reference uses |
+| `GET /api/v1/pivot/cells/{owner}/{name}/{rest}` | the same cell as a path (`/cells/asha/growth-by-region/@3/S[REGION=Africa]`): what a spreadsheet link or a Sutra reference uses |
 | `GET /api/v1/pivot/paths?source=` | an administrator's: the document paths people typed on a source, most used first, each with how it becomes a column read (promote it in the connector's `layout.<kind>.columns`, or add it to a BI dataset as `path:`) |
 | `POST /api/v1/pivot/inline` | `{fields: [{name, type}], rows: [[…]], view}`: rows the caller already holds (a chart of a table's shown rows; at most 100,000) aggregated by the engine's built-ins; a bad field or too many rows is DRS-5701 |
 | `GET /api/v1/pivot/cells?ref=pivot://owner/name@v/Measure[DIM=V, ...]` | one cell of a saved view by reference: `value`, `found` (false with "not in the view"), `newerVersion` |
 | `GET /api/v1/pivot/provenance/{id}?cell=rowKey|colKey` | an answer's provenance, and a cell's |
 | `GET /api/v1/pivot/views`, `POST /api/v1/pivot/views`, `GET /api/v1/pivot/views/{owner}/{name}`, `DELETE /api/v1/pivot/views/{name}` | saved views (`{name, view, sharedWith}`; each save a new version) |
 | `POST /api/v1/pivot/export` | `{view, what: pivot\|rows\|definition, format: xlsx\|csv\|jsonl\|arrow, shape: cells\|grid, delimiter, bom, coords}`: streamed as a download |
-| `POST /api/v1/pivot/query` with `"exact": true` or `false` beside the view | `distinct`, `median` and `percentile` exact on request at any size, or by their sketches (≈) at any size (by default ≈ above `sketches.approximate-above-rows`; never VaR); a sketched measure carries `kind: sketch`, an id ending in `≈`, `error` (`±1.6% (HyperLogLog, 4,096 registers, one standard error)`) and `exact: false` |
-| `POST /api/v1/pivot/query?progressive=true` | server-sent events: `approximate` (from a sample: each cell `approximate: true`, `intervals` per measure, "computing" notes for what a sample cannot state; never for VaR or a holistic measure; only when the estimate is over `progressive.after-ms`), then `exact`; `error` with `{error, code}` |
+| `POST /api/v1/pivot/query` with `"exact": true` or `false` beside the view | `distinct`, `median` and `percentile` exact on request at any size, or by their sketches (≈) at any size (by default ≈ above `sketches.approximate-above-rows`); a sketched measure carries `kind: sketch`, an id ending in `≈`, `error` (`±1.6% (HyperLogLog, 4,096 registers, one standard error)`) and `exact: false` |
+| `POST /api/v1/pivot/query?progressive=true` | server-sent events: `approximate` (from a sample: each cell `approximate: true`, `intervals` per measure, "computing" notes for what a sample cannot state; never for a holistic measure; only when the estimate is over `progressive.after-ms`), then `exact`; `error` with `{error, code}` |
 | `GET /api/v1/pivot/rollups` | `{definitions, built: [{id, source, grain, functions, date, version, refreshedAt, lastRefresh, rows, bytes, partitions}], advice: [{source, grain, functions, asked, averageMs, words}]}` |
 | `POST /api/v1/pivot/rollups`, `DELETE /api/v1/pivot/rollups/{id}`, `POST /api/v1/pivot/rollups/{id}/refresh?date=` | administrators: define `{id, source, grain, functions, dates: latest\|all, title}` (refreshed at once in the background), remove, refresh now (`{words}`: what the incremental refresh did); audited |
-| `POST /api/v1/pivot/query` with `"rollups": false`, `"progressive": false` | the screen's switches as options: no rollup answers (the table is read), no ≈ first answer. Every answer carries `computedAs`: `{asked: {exact: exact\|auto\|approximate, progressive, rollups}, sketches: [{measure, error}], topChosen: [words], routes: [words], sampled, exact, words}` (`words`: `exact`, `≈ from a sketch (D)`, `from rollup desk-month`, `rollups off`, ...) |
+| `POST /api/v1/pivot/query` with `"rollups": false`, `"progressive": false` | the screen's switches as options: no rollup answers (the table is read), no ≈ first answer. Every answer carries `computedAs`: `{asked: {exact: exact\|auto\|approximate, progressive, rollups}, sketches: [{measure, error}], topChosen: [words], routes: [words], sampled, exact, words}` (`words`: `exact`, `≈ from a sketch (D)`, `from rollup region-year`, `rollups off`, ...) |
 | `POST /api/v1/pivot/live` | `{view, exact, rollups}`: a live pivot → `{id, node, answer, options, limits, words}` (exact unless `"exact": false`; never sampled); `422 DRS-5721` past a limit; audited `pivot.live.start` |
 | `GET /api/v1/pivot/live` | the caller's live pivots: `{live: [{id, source, date, since, options, seq, recomputes, unchanged, streaming}], limits}` |
 | `GET /api/v1/pivot/live/{id}/events` | server-sent events on the node named by `node`: `answer` `{id, seq, answer}` first; `patch` `{kind, cells: {rowKey\|colKey: cell}, removed: [keys], changed, seq, causes, provenance, computedAs, ...}`; `reshape` `{answer}`; `status` (nothing moved, and the heartbeat); `error`; `ended` `{why}`; another person's id: `404 DRS-5704` |
 | `DELETE /api/v1/pivot/live/{id}` | ends the caller's live pivot (`204`); audited `pivot.live.end` |
-| `GET /api/v1/pivot/views/{owner}/{name}/comments?cell=&open=` | a saved view's cell comments, oldest first: `{id, version, open, comments: [{id, cell, cellId, coords, label, measure, text, by, at, version, resolved: {by, at} \| null, older}]}`; `cell` is the coordinates' text (`DESK=RATES`, `*`) or the answer's cell key |
+| `GET /api/v1/pivot/views/{owner}/{name}/comments?cell=&open=` | a saved view's cell comments, oldest first: `{id, version, open, comments: [{id, cell, cellId, coords, label, measure, text, by, at, version, resolved: {by, at} \| null, older}]}`; `cell` is the coordinates' text (`REGION=Africa`, `*`) or the answer's cell key |
 | `POST /api/v1/pivot/views/{owner}/{name}/comments` | `{coords: {DIM: V}, measure, text}`: a comment by anyone who may open the view; `400 DRS-5722` when refused; audited `pivot.comment.add` (never the text) |
 | `POST /api/v1/pivot/views/{owner}/{name}/comments/{id}/resolve`, `POST /api/v1/pivot/views/{owner}/{name}/comments/{id}/reopen`, `DELETE /api/v1/pivot/views/{owner}/{name}/comments/{id}` | the author or the view's owner; audited |
 | `POST /api/v1/net/pivot/partials` | the cluster's nodes only (signed, on behalf of the person): `{plan, parts}` or a plan with its shard; the node's partial states per cell set and key (`{sets: [[{key, members, states: [base64], scope, notes}]], stats}`) |
@@ -2664,9 +2293,9 @@ once it has one.
 
 ```bash
 curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' localhost:8080/api/v1/pivot/query \
-  -d '{"source":"trade","rows":["productType"],"values":[{"measure":"count()"},{"measure":"median(notional)","as":"Median"}]}'
+  -d '{"source":"economy","rows":["REGION_NAME"],"values":[{"measure":"count()"},{"measure":"median(GDP_USD_BN)","as":"Median"}]}'
 curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' localhost:8080/api/v1/pivot/export \
-  -d '{"view":"asha/desk-risk","format":"xlsx"}' -o desk-risk.xlsx
+  -d '{"view":"asha/growth-by-region","format":"xlsx"}' -o growth-by-region.xlsx
 ```
 
 Refusals: `DRS-5701` to `DRS-5705`, `DRS-5720` to `DRS-5722` and `DRS-9507` ([the error code table](#error-code-table)). A personal
@@ -2687,7 +2316,7 @@ that add up (section 20) and what-if overlays (section 21). A view uses a functi
 | `POST /api/v1/pivot/functions/{owner}/{ref}/submit` | token scope `pivot:write`; `{ref}` is `name@version` (`wret@1`); `{note}`: the author asks for sharing (`DRS-5712` when the caller is not the author, `DRS-5704` no such version) |
 | `POST /api/v1/approvals/function/{owner}:{name}@{version}/approve` | decided in the one [Approvals](#13-approvals-apiv1approvals) queue; token scope `pivot:approve` or `approve`; `{comment, params: {scope: everyone\|group:<name>}}`: an approver who is not the author (a Java plug-in: an administrator, its jar's SHA-256 pinned); `DRS-5712` the author, someone who is not an approver, no reason or a jar changed; `DRS-5711` no passed harness report |
 | `POST /api/v1/pivot/functions/{owner}/{ref}/revoke` | token scope `pivot:approve`; `{reason}`: withdrawn by an approver, an administrator or the author; its cells say so (`DRS-5712` anyone else) |
-| `POST /api/v1/pivot/whatif` | a read (`token-read-posts`; nothing is written); `DRS-5716` an empty overlay, a field that is not a number, a VaR source: `{view, whatIf: {exclude: {FIELD: [values]}, changes: [{field, scale \| set, where: {FIELD: [values]}}], add: [{FIELD: value}]}}` → `{whatIf, original, diff, overlay, note}` (per cell of `diff`: `delta` per measure, what-if minus original, or `status`) |
+| `POST /api/v1/pivot/whatif` | a read (`token-read-posts`; nothing is written); `DRS-5716` an empty overlay, a field that is not a number: `{view, whatIf: {exclude: {FIELD: [values]}, changes: [{field, scale \| set, where: {FIELD: [values]}}], add: [{FIELD: value}]}}` → `{whatIf, original, diff, overlay, note}` (per cell of `diff`: `delta` per measure, what-if minus original, or `status`) |
 | `GET /api/v1/pivot/views/{owner}/{name}/versions`, `GET /api/v1/pivot/views/{owner}/{name}/versions/{n}` | a saved view's versions (newest first), one version (`DRS-5704` a view not shared with the caller or a version that is not there) |
 | `GET /api/v1/pivot/views/{owner}/{name}/diff?from=&to=` | the definition's changes between two versions: `{id, from, to, changes: [{key, from, to}], words}` (`DRS-5704` as above) |
 | `POST /api/v1/pivot/views/{name}/restore` | never a token (`token-never`: a person's saved view, in the console); `{version}`: the caller's old version saved again as the next version; audited `pivot.view.restore` |
@@ -2696,37 +2325,10 @@ that add up (section 20) and what-if overlays (section 21). A view uses a functi
 curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' localhost:8080/api/v1/pivot/functions/test \
   -d '{"name":"wret","language":"formula","code":"sum(r * w) / sum(w)","inputs":["r","w"],"sample":[{"r":0.01,"w":2},{"r":-0.02,"w":1}]}'
 curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' localhost:8080/api/v1/explain \
-  -d '{"kind":"pivot","measure":"cell","part":"why","view":{"source":"trade","rows":["productType"],"values":["sum(notional)"]},"from":{"productType":"IRS"},"to":{"productType":"FXFWD"},"by":"counterparty"}'
+  -d '{"kind":"pivot","measure":"cell","part":"why","view":{"source":"economy","rows":["REGION_NAME"],"values":["sum(GDP_USD_BN)"]},"from":{"REGION_NAME":"Africa"},"to":{"REGION_NAME":"Europe"},"by":"INCOME_NAME"}'
 ```
 
 Refusals: `DRS-5710` to `DRS-5716` ([the error code table](#error-code-table)).
-
-### 23.2 The MR cube: `/api/v1/risk/mr`
-
-The market-risk cube ([PIVOT_SCALE_AND_CUBES.md section 29](bi/PIVOT_SCALE_AND_CUBES.md#7-the-mr-cube-preset)) is the pivot engine on `source: var` with engine `mr-cube` running: the
-source then offers the hierarchy levels (`MGMT.DESK`), `RISK_CLASS`, `POSITION`, `TRADE`, the measures `comp_var()`, `comp_es()`,
-`incr_var()`, `limit()`, `limit_use()`, `svar()`, `dv01()`, `cs01()`, `sbm()`, and the view's `options` (`scope`, `horizon`, `method`,
-`confidence`, `esConfidence`, `set`, `ccy`). Its lens adds, as the caller (a `view` is the view or a saved view's id):
-
-| Call | Does |
-|---|---|
-| `POST /api/v1/risk/mr/headline` | `{view}`: the view's scope's `var`, `es`, `k`, `esCount`, `lens`, `limit`, `limitUse`, `limitStatus` (within, near, breach), `limitNear`, `stressedVar`, `dataVersion`, `batches`, `trades`, `positions`, `provenance` |
-| `POST /api/v1/risk/mr/detail` | `{view, coords}`: one cell's tail: `edges`, `counts`, `var`, `es`, `k`, `varDate`, `tail`, `trades`, `positions`, `scope` |
-| `POST /api/v1/risk/mr/history` | `{view}`: the sparklines: `dates`, `series` by cell key of the first measure |
-| `GET /api/v1/risk/mr/versions` | the time-travel slider's stops: dates and their batches |
-| `GET /api/v1/risk/mr/sensitivities?scope=&grid=&by=&class=&measure=&ccy=&asOf=` | the DV01 ladder by a grid, or the heat map by two factor parts |
-| `POST /api/v1/risk/mr/what-if` | `{view, items: [{copyOf, factor}]}`: each row of the view's first row dimension and the total, before, after, incremental |
-
-A token calls the four `POST`s of the MR lens with any scope: each is a read (`token-read-posts`), computed by the VaR engine as the caller and written nowhere.
-
-```bash
-curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' localhost:8080/api/v1/pivot/query \
-  -d '{"source":"var","rows":["MGMT.DESK"],"columns":["RISK_CLASS"],"values":[{"measure":"var()"},{"measure":"comp_var()"}],"options":{"horizon":"10d"}}'
-curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' localhost:8080/api/v1/risk/mr/detail \
-  -d '{"view":{"source":"var","rows":["MGMT.DESK"],"values":["var()"]},"coords":{"MGMT.DESK":"DESK-RATES"}}'
-```
-
-Off, every `/api/v1/risk/mr` call answers `404 DRS-1020`, and an MR measure, level or option on `source: var` is refused (`DRS-5701`).
 
 ## 24. Embedding views in another web application
 
@@ -2737,7 +2339,7 @@ For `<drishti-view>` ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)): a host appl
 | Method and path | What it does |
 |---|---|
 | `GET /api/v1/admin/embed/apps` and `/{id}` | the registered applications (never a secret) |
-| `POST /api/v1/admin/embed/apps` | `{id, name, contact, origins[], kinds[], scopes[], subjectTypes[], subjectAudiences[], jwks, secret, tokenSeconds, callsPerMinute, userCallsPerMinute, enabled}`. `id`: lower-case letters, digits, hyphens. `origins`: exact (`https://crm.bank.example`; no path; wildcards only with `drishti.embed.allow-wildcard-origins`). `scopes`: `embed:view`, `embed:about`, `embed:report`. `kinds`: empty = every kind and report the user's roles open; an application may only narrow; a report is `report:<id>` and every report `report:*`. `subjectTypes`: `id_token`, `jwt` (both by default). `jwks`: the host's public keys as JSON text (RSA or P-256/P-384). `secret: false` registers a key-only application. The answer holds the client `secret` **once** |
+| `POST /api/v1/admin/embed/apps` | `{id, name, contact, origins[], kinds[], scopes[], subjectTypes[], subjectAudiences[], jwks, secret, tokenSeconds, callsPerMinute, userCallsPerMinute, enabled}`. `id`: lower-case letters, digits, hyphens. `origins`: exact (`https://portal.example.com`; no path; wildcards only with `drishti.embed.allow-wildcard-origins`). `scopes`: `embed:view`, `embed:about`, `embed:report`. `kinds`: empty = every kind and report the user's roles open; an application may only narrow; a report is `report:<id>` and every report `report:*`. `subjectTypes`: `id_token`, `jwt` (both by default). `jwks`: the host's public keys as JSON text (RSA or P-256/P-384). `secret: false` registers a key-only application. The answer holds the client `secret` **once** |
 | `PUT /api/v1/admin/embed/apps/{id}` | change any of those (`null` keeps; `enabled: false` revokes at once) |
 | `POST /api/v1/admin/embed/apps/{id}/rotate-secret` | `{graceSeconds}` (default 3600): a new secret, shown once; the old one works for the grace period |
 | `DELETE /api/v1/admin/embed/apps/{id}` | forget the application |
@@ -2756,7 +2358,7 @@ Authorization: Basic base64(crm:<client secret>)           # or client_assertion
 grant_type=urn:ietf:params:oauth:grant-type:token-exchange
 &subject_token=<the user's ID token, or a JWT the host signs>
 &subject_token_type=urn:ietf:params:oauth:token-type:id_token   (or ...:jwt)
-&audience=https://console.bank.example                           # one of drishti.embed.audiences; default: the first
+&audience=https://console.example.com                           # one of drishti.embed.audiences; default: the first
 &scope=embed:view embed:about                                    # within the application's; default: all of them
 ```
 
@@ -2799,12 +2401,12 @@ The payload is JSON: the ViewModel and its parts.
 Every answer carries `Drishti-Embed-Api: 2.0`; `embed.lifecycle."2"` announces this major's end as `embed.lifecycle."1"` does v1's.
 
 ```bash
-curl -s -H "Authorization: Bearer $EMBED_TOKEN" -H "Origin: https://crm.bank.example" $CONSOLE/embed/v2/views/trade/MX-20000001 \
+curl -s -H "Authorization: Bearer $EMBED_TOKEN" -H "Origin: https://portal.example.com" $CONSOLE/embed/v2/views/economy/ECON-CAN \
   | jq -c '{contract, ref}'
 ```
 
 ```json
-{"contract":"1.0","ref":{"kind":"trade","id":"MX-20000001"}}
+{"contract":"1.0","ref":{"kind":"economy","id":"ECON-CAN"}}
 ```
 
 The console's own pages read the same JSON on the console's origin: `GET /v/{kind}/{id}/about?format=json` (`{explain, index}`), and
@@ -2928,7 +2530,7 @@ existed keep reading only.
 
 ## 29. A field over time
 
-`GET /api/v1/history/{kind}/{id}/series?path=$.mtm&days=30[&to=2026-09-30]`: the field (any Rachana-EL expression
+`GET /api/v1/history/{kind}/{id}/series?path=$.GROWTH&days=30[&to=2026-09-30]`: the field (any Rachana-EL expression
 over the document) on each of the last `days` business days (2–260) up to `to` (default: the request's business
 date), oldest first: `{ref, path, label, dated, points: [{date, value, dataDate, source}]}`. `dataDate` earlier than
 `date` means the source carried an older day; `dated: false` means no dated source holds the entity (one value).
@@ -2951,14 +2553,14 @@ what a person receives is computed for that person, when they look, from what th
 | Method | Path | What it does |
 |---|---|---|
 | `GET` | `/collab` | what the console needs to draw the dialog: `{enabled, store, email, maxText, maxRecipients, undeliverable, onMaskedCopy, postToThread, minQuery, collaborate, compliance}`. Answers even when collaboration is off (`enabled: false`) |
-| `GET` | `/directory?q=ra&limit=10&kind=trade` | the people picker: `[{type: "user", name, displayName, desk, email: true}, {type: "role", name, size}]`. `q` needs `directory.min-query` characters (`400` otherwise). Only enabled users; with `directory.scope: shared-packs` (default) only users who share at least one assigned pack with you, and roles by the number of those people they hold (`admin` and `service` are never offered). `email` says whether an address exists, never the address. With `kind` and `share.undeliverable: tell`, each user also has `reach: true/false`: may they open that kind. Limited to `limits.directory-per-minute` |
-| `POST` | `/shares` | sends a share. Body `{"kind": "trade", "id": "MX-20000001", "panel": "cashflows", "gateKind": "trade", "generation": 1674, "note": "…", "to": {"users": ["ravi"], "roles": ["risk"]}, "channels": {"inApp": true, "email": false}, "live": false, "postToThread": false, "picture": false, "view": "ctl.legs=2&f.cashflows.Rate=gt%3A1m"}` (`view` is the sender's view state as query text: the `ctl.*` control values and the `f.<panel>.<column>` column filters, nothing else is kept, at most `share.max-view-state` characters or `400 DRS-5001`; the recipient opens the view with them and the picture shows them; `GET /shares/{id}` answers it as `view`, absent for a share sent without; `picture: true` adds a watermarked PNG, see below; `postToThread` left out: the server's `share.post-to-thread` default applies); the as-of headers (or `asOf`/`knownAt`) say which date the page showed. `201 {id, link, pin, delivered, skipped: [{name, reason}], warnings: []}`. See below |
+| `GET` | `/directory?q=ra&limit=10&kind=economy` | the people picker: `[{type: "user", name, displayName, desk, email: true}, {type: "role", name, size}]`. `q` needs `directory.min-query` characters (`400` otherwise). Only enabled users; with `directory.scope: shared-packs` (default) only users who share at least one assigned pack with you, and roles by the number of those people they hold (`admin` and `service` are never offered). `email` says whether an address exists, never the address. With `kind` and `share.undeliverable: tell`, each user also has `reach: true/false`: may they open that kind. Limited to `limits.directory-per-minute` |
+| `POST` | `/shares` | sends a share. Body `{"kind": "economy", "id": "ECON-CAN", "panel": "growthPath", "gateKind": "economy", "generation": 1674, "note": "…", "to": {"users": ["ravi"], "roles": ["analyst"]}, "channels": {"inApp": true, "email": false}, "live": false, "postToThread": false, "picture": false, "view": "ctl.legs=2&f.cashflows.Rate=gt%3A1m"}` (`view` is the sender's view state as query text: the `ctl.*` control values and the `f.<panel>.<column>` column filters, nothing else is kept, at most `share.max-view-state` characters or `400 DRS-5001`; the recipient opens the view with them and the picture shows them; `GET /shares/{id}` answers it as `view`, absent for a share sent without; `picture: true` adds a watermarked PNG, see below; `postToThread` left out: the server's `share.post-to-thread` default applies); the as-of headers (or `asOf`/`knownAt`) say which date the page showed. `201 {id, link, pin, delivered, skipped: [{name, reason}], warnings: []}`. See below |
 | `POST` | `/shares/preview-picture` | the body of `POST /shares`; answers the PNG that share would carry for the recipients it would reach (nothing is sent or stored). `403 DRS-7015` when pictures are off for the kind or no recipient may open it; `503 DRS-7016` when it cannot be drawn |
 | `GET` | `/shares/{id}/picture` | the share's watermarked PNG, for its sender, a recipient it reached or `compliance`, `Cache-Control: no-store`; `404 DRS-7001` for anyone else and for a share without a picture. `GET /collab?kind=` answers `snapshots: true` when a picture may be offered for that kind |
 | `GET` | `/shares/{id}` | opens a share, for its sender, a recipient it reached, or a role with `compliance`; anyone else `404 DRS-7001` (the same as no such share). See below |
 | `POST` | `/shares/{id}/replies` | a reply from the sender or a recipient it reached: `{"note": "…"}`; `201` with the comment. The other party is told (inbox `reply`). Anyone else, `404 DRS-7001`; you must still be able to open the shared view. Same text rules as a comment; replies are private to the share's parties (they appear in `GET /shares/{id}` as `replies`, never in the entity's discussion) |
 | `GET` | `/me/shares?box=received\|sent&limit=50&before=` | your shares, newest first: `[{id, createdAt, sender, senderName, kind, entityId, panel, pin, excerpt, access, recipients}]` (`recipients` for the sent box; `entityId`, `pin` and `excerpt` are left out when you may no longer open the kind) |
-| `GET` | `/me/inbox?type=&unread=false&limit=50&before=` | your notices, newest first, rendered now for your rights: `[{seq, at, type, actor, actorName, kind, id, panel, shareId, threadId, commentId, read, access, title, excerpt}]`. When you can no longer open the kind, `access` is `false`, `id`, `panel` and `excerpt` are `null` and `title` reads `(no access) Ann shared a trade view` |
+| `GET` | `/me/inbox?type=&unread=false&limit=50&before=` | your notices, newest first, rendered now for your rights: `[{seq, at, type, actor, actorName, kind, id, panel, shareId, threadId, commentId, read, access, title, excerpt}]`. When you can no longer open the kind, `access` is `false`, `id`, `panel` and `excerpt` are `null` and `title` reads `(no access) Ann shared an economy view` |
 | `GET` | `/me/inbox/count` | `{unread}`, for the bell at page load |
 | `POST` | `/me/inbox/read` | `{"seqs": [12, 13]}` or `{"upTo": 40}`; answers `{changed, unread}` |
 | `GET` | `/alerts/stream` | the one live stream (SSE): it carries `notice`, one inbox row as `GET /me/inbox` renders it, the moment it is written (from another server within `inbox.poll`) |
@@ -2967,9 +2569,9 @@ what a person receives is computed for that person, when they look, from what th
 directory scope and `to.roles` mentionable (`DRS-7002` otherwise: an unknown user and one outside your packs look the same); at
 most `share.max-recipients` names and `share.max-expanded` people once roles are expanded. Each person is checked at delivery:
 their roles open the kind **and** the kind's pack is assigned to them (a pack they switched off still delivers, and the page offers
-to switch it on). `delivered` counts those notified; `skipped` says who was not and why (`may not open trade views`,
-`does not have the pack for trade views`), by name only for people in your directory scope (others are one line per role: `some
-members may not open trade views`); under `undeliverable: silent` it is empty. The note is plain text, 1 to `share.max-text`
+to switch it on). `delivered` counts those notified; `skipped` says who was not and why (`may not open economy views`,
+`does not have the pack for economy views`), by name only for people in your directory scope (others are one line per role: `some
+members may not open economy views`); under `undeliverable: silent` it is empty. The note is plain text, 1 to `share.max-text`
 characters, and refused (`422 DRS-7011`) when it matches `text.deny-patterns`, or contains the value of a masked field and
 `text.on-masked-copy` is `reject` (for an author who holds `raw`: an author without it gets the same answer whether the text copies a hidden value or not, and reads their own text as written); otherwise the value's positions are recorded and every reader without `raw` sees `•••` there,
 and the sender gets a `warnings` entry. The **pin** `{businessDate, live, knownAt, generation, source}` is the page's: the date from
@@ -2990,7 +2592,7 @@ header `X-Drishti-Share: sh_…`, which the access log records as `share:sh_…`
 
 Design: [ARCHITECTURE.md](../architecture/ARCHITECTURE.md). A thread is a conversation about an entity: on the whole view
 (`anchor: entity`), on a panel (`panel`, with the `gateKind` of the panel's source) or on a field (`field`, with a `path` such as
-`$.mtm`). **Who sees a thread is who may open the entity**: its kind and its pack, and for a panel the gate kind too (otherwise the
+`$.GROWTH`). **Who sees a thread is who may open the entity**: its kind and its pack, and for a panel the gate kind too (otherwise the
 thread is not listed, not counted and `404 DRS-7005`). Every comment is stored as written, with a **pin** (business date, "known at",
 generation, source) and the ranges that copy a masked field's value; each reader gets the text computed for them. Reads take the
 as-of headers; writes need `collaborate` and `drishti.collab.enabled` (`403 DRS-7004`); personal API tokens read only.
@@ -2999,7 +2601,7 @@ as-of headers; writes need `collaborate` and `drishti.collab.enabled` (`403 DRS-
 |---|---|---|
 | `GET` | `/threads/{kind}/{id}?anchor=&panel=&path=&state=&limit=&before=` | the threads you may see, most recent activity first, each with its first page of comments (`threads.page-size`): `[{id, anchor, panel, path, label, state, createdBy, createdByName, comments, following, muted, items: [comment], more}]`. `before` is the last thread id of the previous page |
 | `GET` | `/threads/{kind}/{id}/counts` | `{entity: n, panels: {panelId: n}, fields: {path: n}}` for the badges, from the threads you may see |
-| `POST` | `/threads/{kind}/{id}` | a new thread with its first comment: `{"anchor": "panel", "panel": "cashflows", "gateKind": "trade", "path": "$.mtm", "label": "Cashflows", "generation": 1674, "body": "…"}`; `201 {threadId, comment, notified, skipped: [{name, reason}], warnings: []}` |
+| `POST` | `/threads/{kind}/{id}` | a new thread with its first comment: `{"anchor": "panel", "panel": "growthPath", "gateKind": "economy", "path": "$.GROWTH", "label": "Real GDP growth", "generation": 1674, "body": "…"}`; `201 {threadId, comment, notified, skipped: [{name, reason}], warnings: []}` |
 | `POST` | `/threads/{tid}/comments` | a reply: `{"generation": 1674, "body": "…"}`; `201` as above; `409 DRS-7007` when the thread is locked |
 | `PATCH` | `/comments/{cid}` | edit: `{"body": "…", "revision": 1}`. The author only, within `threads.edit-window` (`403 DRS-7008`), on the current revision (`409 DRS-7009`) |
 | `POST` | `/comments/{cid}/retract` | the author withdraws a comment at any time: readers see "retracted", the text stays in the record |
@@ -3012,16 +2614,16 @@ as-of headers; writes need `collaborate` and `drishti.collab.enabled` (`403 DRS-
 A **comment** as you read it: `{id, threadId, author, authorName, createdAt, editedAt, revision, pin, state, stateReason, body, parts,
 edited, mine, editable}`. `state` is `live`, `retracted` or `hidden`; `body` and `parts` are left out for a reader who may not see the
 text. `parts` is the text as structured pieces so a console never builds markup: `{t: "text", v}`, `{t: "mention", v: "@ravi", target:
-"user:ravi"}` and `{t: "quote", v: "•••", path: "$.mtm"}`.
+"user:ravi"}` and `{t: "quote", v: "•••", path: "$.GROWTH"}`.
 
 **Text.** Plain text, 1 to `threads.max-text` characters, no control characters; refused with `422 DRS-7011` when it matches
 `text.deny-patterns`, when `generation` is newer than the server holds, or (with `text.on-masked-copy: reject`) when it copies a masked
 value. Otherwise a masked value typed into the text is recorded as a range and every reader without `raw` sees `•••`, and the author
-gets a `warnings` entry. To cite a figure safely write a **quote**, `{$.mtm}`: each reader sees the value from *their own* view of the
+gets a `warnings` entry. To cite a figure safely write a **quote**, `{$.GROWTH}`: each reader sees the value from *their own* view of the
 document at the comment's pin (`•••` when their view masks it, `—` when the path is gone). Values known only from elsewhere are not
 detectable: use `text.deny-patterns`.
 
-**Mentions.** `@ravi` is a user in your directory scope; `@risk` is a mentionable role (the roles are the groups). A name that is
+**Mentions.** `@ravi` is a user in your directory scope; `@analyst` is a mentionable role (the roles are the groups). A name that is
 neither stays plain text. A mention notifies a person **only if they may reach the entity's kind** (their roles open it and its pack is
 assigned): someone who cannot see the entity is told nothing, not even that they were mentioned. Under `share.undeliverable: tell` the
 response's `skipped` lists who was not told and why; under `silent` it is empty. Replies notify the thread's followers who are not the
@@ -3036,7 +2638,7 @@ thread; nothing is erased. Each is also in the audit log (`collab.comment.add`, 
 
 | Method | Path | What it does |
 |---|---|---|
-| `PUT` | `/me/workspaces/{name}/share` | shares one of yours: `{"everyone": true}` or `{"roles": ["risk"], "users": ["ravi"]}` |
+| `PUT` | `/me/workspaces/{name}/share` | shares one of yours: `{"everyone": true}` or `{"roles": ["analyst"], "users": ["ravi"]}` |
 | `GET` | `/me/workspaces/{name}/share` | who it is shared with, or `404` |
 | `DELETE` | `/me/workspaces/{name}/share` | stops sharing (deleting the workspace does too) |
 | `GET` | `/workspaces/shared` | the workspaces shared with you: `[{owner, name, sharedAt}]` |
@@ -3059,10 +2661,7 @@ code (`DRS-9020`, `DRS-9021`, `DRS-9025`). Responses are `Cache-Control: no-stor
 | `POST /api/v1/bi/ai/explain` | `bi`, and the right to read the report | body `{report, page, visual, measure?, state?}`: `{measure, lineage{dataset, measure, columns, sources}, value, breakdown[{dimension, members[{member, value, share}]}], values, narrative}` | non-GET: scope `ai:use` |
 
 ```
-POST /bi/ai/ask  {"report": "file:report:trades-overview", "question": "notional by desk"}     (as rita)   200
-{"columns": [...], "rows": [["DESK-FX", 79000000.0], ["DESK-FI", 78000000.0], ["DESK-EQD", 77000000.0]], "rowCount": 3,
- "query": {"fields": ["trade.desk"], "measures": ["Notional"], "filters": [], "dates": {...}, "orderBy": [{"by": "Notional", "desc": true}], "limit": 200},
- "visual": "bar", "values": "labels-only", "summary": null}
+POST /bi/ai/ask  {"report": "file:report:growth-overview", "question": "GDP by region"}     (as rita)   200
 ```
 
 The console passes `/bi/api/ai/*` to these (the same JSON, the signed-in identity).
@@ -3073,7 +2672,7 @@ The console passes `/bi/api/ai/*` to these (the same JSON, the signed-in identit
 |---|---|---|
 | `GET` | `/me/reports` | your reports, each with `nextRun` and its last runs (`runs`: `at`, `trigger`, `status`, `rows`, `target` or `error`) |
 | `GET` | `/me/reports/{name}` | one of your reports with its `nextRun` and `runs`; `404` when you have none by that name |
-| `PUT` | `/me/reports/{name}` | saves one: `{"query": "TRD where mtm < 0", "schedule": "business-days 18:30", "deliver": "folder" \| "webhook", "webhook": "https://…", "date": "today" \| "previous", "format": "csv" \| "jsonl", "enabled": true}`; `format` (default `csv`): `jsonl` sends a webhook `application/jsonl` and writes a folder's file as `.jsonl` |
+| `PUT` | `/me/reports/{name}` | saves one: `{"query": "ECON where GROWTH < 0", "schedule": "business-days 18:30", "deliver": "folder" \| "webhook", "webhook": "https://…", "date": "today" \| "previous", "format": "csv" \| "jsonl", "enabled": true}`; `format` (default `csv`): `jsonl` sends a webhook `application/jsonl` and writes a folder's file as `.jsonl` |
 | `POST` | `/me/reports/{name}/run` | runs it now; answers with the run |
 | `DELETE` | `/me/reports/{name}` | deletes it |
 | `GET` | `/admin/reports` | every report on the server (administrators) |
@@ -3086,12 +2685,12 @@ A schedule that does not parse, a query that does not parse, or a webhook outsid
 
 `GET /admin/access?user=&action=&kind=&id=&from=&to=&limit=` lists answered reads, newest first:
 `[{at, user, action, kind, entityId, detail, businessDate}]`. `action` is `view`, `raw`, `history`, `search`, `export` or
-`share`; `detail` is the search text or the history field; a `share` row (written at once, never dropped) says `sh_… to 8 (user:ravi, role:risk)`, and a `view` opened through a share's link says `share:sh_…`; `from`/`to` take a date (`2026-09-30`) or an instant.
+`share`; `detail` is the search text or the history field; a `share` row (written at once, never dropped) says `sh_… to 8 (user:ravi, role:analyst)`, and a `view` opened through a share's link says `share:sh_…`; `from`/`to` take a date (`2026-09-30`) or an instant.
 `limit` is 1-5000 (default 200). `GET /admin/access/stats` gives `written`, `dropped`, `queued` and `keepDays`.
 
 ## 37. A phrase as a search
 
-`GET /phrase?text=live trades over 5m, biggest first` answers `{query, kind, steps: [{words, meaning}], ignored,
+`GET /phrase?text=economies with growth over 5, fastest first` answers `{query, kind, steps: [{words, meaning}], ignored,
 problem}`: the structured search the words make (it does not run it; send `query` to `/search`), how each part was
 read, the words not understood, and `problem` when the words name no kind. The vocabulary is the kinds the caller
 may open and each kind's fields, learned from a sample of its documents (kept five minutes).
@@ -3140,10 +2739,10 @@ A role's Home is built from the Home template over the home tables the server se
 | `GET` | `/homes/view` | the Home built over its home tables as the person, with their pins, hidden and moved panels and snoozes applied (`home` picks a Home the person is offered; **View as** is an administrator's only)
 | `POST` | `/homes/state` | one change of the caller's own Home, `{action, panel, keys}` with the action one of `pin`, `unpin`, `hide`, `show`, `up`, `down`, `snooze`, `reset`, `visited` (one visit counts per half hour), `viewas` (an administrator's) or `layout` (a templated Home's variant: `panel` the variant, `keys` [the Home]); answers the Home as it now is
 | `GET` | `/homes/{home}` | the Home as served, with `user-can-arrange` and the name the caller's arrangement is kept under |
-| `GET` | `/homes/facts` | the facts of the day for the caller: `{date, facts: [home_fact row]}` (`ID`, `PACK`, `DOMAIN`, `TEXT`, `WHY`, `CAPTION`, `PICTURE_KIND`, `PICTURE`, `OPEN`, `WHAT`, `KNOWLEDGE`), the day's first, from the packs they have on, worked out as the caller; empty when none holds |
+| `GET` | `/homes/facts` | the facts of the day for the caller: `{date, facts: [home_fact row], pending}` (`ID`, `PACK`, `DOMAIN`, `TEXT`, `WHY`, `CAPTION`, `PICTURE_KIND`, `PICTURE`, `OPEN`, `WHAT`, `KNOWLEDGE`), the day's first, from the packs they have on, worked out as the caller; empty when none holds; `pending: true` while the first, cold computation is still running (the answer waits at most 5 s; ask again). A fact whose search answered only in part is left out, never shown from the part |
 | `GET` | `/homes/{home}/tables/{table}` | one of the Home's tables, for the caller (rights and masks apply) |
 | `GET` | `/homes/{home}/status` | the snapshot the panels stand on, and why "Since" may be empty, in words |
-| `GET` | `/homes/{home}/why` | the engine's explanation of one change: the move and each driver's share |
+| `GET` | `/homes/{home}/why` | the explanation of one change: the move and each driver's share |
 | `PUT` | `/homes/me` | the caller's own start Home, one they are offered |
 | `POST` | `/homes/admin/snapshot` | administrator: take the snapshot now (after a late load) |
 | `POST` | `/homes/admin/reload` | administrator: read the Home files again |
@@ -3157,18 +2756,11 @@ Every answer is filtered to what the caller sees. A fragment of a pack that is o
 | Method | Path | Notes |
 |---|---|---|
 | `POST` | `/genui/fragments/search` | body `{query?, tables?, library?, category?, limit? (1-25, default 10)}`; a read-post, so a read token may call it. `query` is words (at most 400 characters); `tables` is the shape of the data in hand, `{name: {columns: [{name, type}], as?: "rows" or "record"}}` (names and types, never rows). Answers `{results[{id, library, name, major, origin, doc, shape, fit?, use, score}], count, categories}`. `origin` is `library`, `pack` or `module`. With `tables`, each result has `fit` (`coverage`, and per table parameter the best caller table with its column `mapping` and what is `missing`) and `use` is a ready `use:` mapped to the caller's columns |
-| `GET` | `/genui/fragments/{library}/{name}` | one fragment, the newest major (`?major=N` for another): `{found, id, library, name, major, origin, doc, shape, params, slots, emits, use, libraries_line, library_version, source}`; `404 DRS-404` for an unknown or unseen one. `libraries_line` is what a Sutra declares (`finance@1`), empty for the kit, site and packs |
+| `GET` | `/genui/fragments/{library}/{name}` | one fragment, the newest major (`?major=N` for another): `{found, id, library, name, major, origin, doc, shape, params, slots, emits, use, libraries_line, library_version, source}`; `404 DRS-404` for an unknown or unseen one. `libraries_line` is what a Sutra declares (`core@1`), empty for the kit, site and packs |
 
 ```bash
 curl -s -X POST $B/genui/fragments/search -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" \
   -d '{"query":"limits","tables":{"limit_use":{"columns":[{"name":"LIMIT_NAME","type":"text"},{"name":"LIMIT_USD","type":"number"},{"name":"USED_USD","type":"number"}]}}}'
-```
-
-```json
-{"results":[{"id":"finance/limit-table@1","library":"finance","name":"limit-table","major":1,"origin":"library",
-  "fit":{"coverage":1.0,"tables":{"rows":{"table":"limit_use","coverage":1.0,"mapping":{"name":"LIMIT_NAME","limit":"LIMIT_USD","used":"USED_USD"},"missing":[]}},"values":{}},
-  "use":{"use":"finance/limit-table@1","with":{"rows":{"from":"$.limit_use","columns":{"name":"LIMIT_NAME","limit":"LIMIT_USD","used":"USED_USD"}}}},"score":21.9}],
- "count":1,"categories":["limits"]}
 ```
 
 (`doc` and `shape` are left out of the sample.) A fragment is named in a Sutra as the `use` says: `finance/limit-table@1` for a library, `name@N` for the kit, `pack/name@N` for a pack.
@@ -3181,9 +2773,9 @@ curl -s -X POST $B/genui/fragments/search -H 'Content-Type: application/json' -H
 | `GET` | `/genui/tables/{name}` | one table, `{tables:[it], more:false}`; `404 DRS-404` for an unknown table and for one the caller may not use alike (never `403`) |
 | `POST` | `/genui/check` | body `{sutra}` (at most 64 KiB); a read-post, so a read token may call it. Compiles the text **as the caller** and answers `{ok, problems[{code, severity, message, path, range{start{line, column}, end}, expected?}], summary, plan{fragments, libraries, tables}, attempt{n, max}, engine: "server", sutra_hash, check_token?, stop?, more?}`. `check_token` (the Sutra's hash, only when `ok`) carries no trust: publishing compiles again |
 
-A column the caller may never see is not in its table; a column they see masked is named with `masked: true` and has no sample value (no route of the set returns a value). A figure of a *risk table* (a table whose kind's pack is in `drishti.genui.risk-packs`, or tagged `risk`) carries `additive: false` unless its contract says sums of it mean something. With `drishti.genui.contract-words: false` (strict sites) a table is described by names and types only, besides those protecting flags.
+A column the caller may never see is not in its table; a column they see masked is named with `masked: true` and has no sample value (no route of the set returns a value). A figure of a table whose kind's pack is in `drishti.genui.risk-packs` (or is tagged `risk`) carries `additive: false` unless its contract says sums of it mean something. With `drishti.genui.contract-words: false` (strict sites) a table is described by names and types only, besides those protecting flags.
 
-The check runs over the caller's own tables and fragments: a table or fragment they may not see is "not offered" or "not in the catalogue", and `expected` lists only names the caller has. Codes: `RGK-101` larger than 64 KiB, `RGK-102` not a Sutra, `RGK-103` more than 60 panels, `RGK-110` a data source a model may not write (an address, or `rows:` or `record:`: every figure on a Drishti board comes from Drishti), `RGK-111` a table that was not offered, `RGK-112` a column the offered table does not have (or a filter on a column the caller sees masked, `RCH-9161`), `RGK-114` an aggregate over a risk table (also one a panel reads through its own `source: {table}`) with a figure no contract calls additive: an allow-list, so only `count`, `count_distinct`, `distinct`, `nmiss`, `min`, `max`, `first`, `last` and `mode` pass; `sum`, `avg`, `mean`, `wavg`, `sumproduct`, `trimmean`, `quantile`, `group`, `agg: <anything else>` and every other aggregate are refused, `RGK-121` a fragment the caller may not see, `RGK-130` text that looks like markup or script, `RGK-140` too many attempts (`stop: true`; `drishti.genui.check-attempts`, default 3, counted per caller and Sutra name, cleared by an ok check); the compiler's own problems keep their `RCH-` codes. A board names no entity, so the check reads the Sutra as a screen (no `match:` needed). YAML aliases (`&a`, `*a`) and repeated keys are not a Sutra here (`RGK-102`).
+The check runs over the caller's own tables and fragments: a table or fragment they may not see is "not offered" or "not in the catalogue", and `expected` lists only names the caller has. Codes: `RGK-101` larger than 64 KiB, `RGK-102` not a Sutra, `RGK-103` more than 60 panels, `RGK-110` a data source a model may not write (an address, or `rows:` or `record:`: every figure on a Drishti board comes from Drishti), `RGK-111` a table that was not offered, `RGK-112` a column the offered table does not have (or a filter on a column the caller sees masked, `RCH-9161`), `RGK-114` an aggregate over a table of non-additive figures (also one a panel reads through its own `source: {table}`) with a figure no contract calls additive: an allow-list, so only `count`, `count_distinct`, `distinct`, `nmiss`, `min`, `max`, `first`, `last` and `mode` pass; `sum`, `avg`, `mean`, `wavg`, `sumproduct`, `trimmean`, `quantile`, `group`, `agg: <anything else>` and every other aggregate are refused, `RGK-121` a fragment the caller may not see, `RGK-130` text that looks like markup or script, `RGK-140` too many attempts (`stop: true`; `drishti.genui.check-attempts`, default 3, counted per caller and Sutra name, cleared by an ok check); the compiler's own problems keep their `RCH-` codes. A board names no entity, so the check reads the Sutra as a screen (no `match:` needed). YAML aliases (`&a`, `*a`) and repeated keys are not a Sutra here (`RGK-102`).
 
 ```bash
 curl -s $B/genui/tables?query=limit -H "Authorization: Bearer $TOKEN"
@@ -3241,12 +2833,12 @@ A board is private to its author: another person's link, an unknown id and an ex
 Limits: at most `drishti.genui.ask.rounds` model turns (8) and `drishti.genui.ask.checks` checks (3); each tool result tells the model `budget: {rounds_left, checks_left}`, the third failed check says `stop: true` (`RGK-140`), and the last turn has no tools. A model never writes rows (`RGK-110`), never publishes text that did not pass a check (`RGK-171`), and cannot filter, sort or group on a masked column (`RCH-9161`) or add up a figure no contract calls additive (`RGK-114`, also when a fragment does it itself: its doc `aggregates:`). The board is a normal one: author only, 24 hours, "generated" banner. One access-log event `genui.ask` per answer records the user, the board, the card's hash, the model, rounds, checks, tokens and cost, never the question, the model's words or a row.
 
 ```bash
-curl -s -X POST $B/genui/ask -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"question":"which desks carry the most VaR?"}'
+curl -s -X POST $B/genui/ask -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"question":"GDP growth by country for the last 10 years"}'
 ```
 
 #### Ask in the console
 
-When Ask is available (`drishti.genui.enabled` and `drishti.ai.enabled` on, the person's AI policy allowing feature `genui`) the command line takes **`ask <question>`**: type `ask VaR by desk for the last 10 days vs limit` and press Enter. The line offers one row for it; **when either switch is off the command line shows no `ask` row, no hint and no page**, and the words are not taken as a command.
+When Ask is available (`drishti.genui.enabled` and `drishti.ai.enabled` on, the person's AI policy allowing feature `genui`) the command line takes **`ask <question>`**: type `ask GDP growth by country for the last 10 years` and press Enter. The line offers one row for it; **when either switch is off the command line shows no `ask` row, no hint and no page**, and the words are not taken as a command.
 
 The view opens **in place of the page you were on** (Back returns to it), under the banner **Generated; not reviewed** with the question, when it was written and when it expires. What each part does:
 
@@ -3269,9 +2861,9 @@ and the fix for the codes that need more than the meaning.
 
 | Code | HTTP | Name (`title`) | When you see it |
 |---|---|---|---|
-| DRS-1001 | 404 | entity not found | no source holds that entity. When the kind's routed connector is off and others serve the kind, the message names the ones asked and the one that is off (`… (asked trading-store; trade-endur, which kind 'trade' is routed to, is disabled)`): the id may live in the connector that is off |
+| DRS-1001 | 404 | entity not found | no source holds that entity. When the kind's routed connector is off and others serve the kind, the message names the ones asked and the one that is off (`… (asked reference-store; world-economy, which kind 'economy' is routed to, is disabled)`): the id may live in the connector that is off |
 | DRS-1002 | 404 | no source for kind | no source serves that kind. "connector news is disabled (kind 'news' is routed to it)": nothing else serves the kind on this server. For the news-and-markets pack, build the snapshot store (`drishti.py lake demo --only news-and-markets`): a switched-off internet connector's kinds are then read from `news-store` (Admin → Connectors: *off (served from the snapshot)*), and what it lacks is `DRS-1001` naming it. Or switch the live connector on (`DRISHTI_NEWS_ENABLED=true`) |
-| DRS-1003 | 502 | source failed | the source answered with an error, could not be reached, or holds the data but cannot read it; `detail` names the connector (`DRS-1003 trade-murex failed reading trade/MX-20000001`) and, when the connector says what to do, why (`…: trade 2026-09-30 cannot be read: the native Delta engine does not decompress BROTLI Parquet pages …`). The next connector is not asked: another store's data is never shown in place of a failing store's |
+| DRS-1003 | 502 | source failed | the source answered with an error, could not be reached, or holds the data but cannot read it; `detail` names the connector (`DRS-1003 world-economy failed reading economy/ECON-CAN`) and, when the connector says what to do, why (`…: economy 2026-09-30 cannot be read: the native Delta engine does not decompress BROTLI Parquet pages …`). The next connector is not asked: another store's data is never shown in place of a failing store's |
 | DRS-1004 | 504 | source timeout | the source took longer than `drishti.sources.fetch-timeout` (default 10 s) |
 | DRS-1005 | 422 | invalid json | a document (e.g. sample JSON pasted into Studio) is not valid JSON or not an object |
 | DRS-1006 | 500 | plugin load failed | a connector plugin could not be loaded (see `/sources` → `failures`) |
@@ -3281,8 +2873,8 @@ and the fix for the codes that need more than the meaning.
 | DRS-1013 | 404 | history: no data | the entity exists but has no data in the range asked; widen the range or move the date box |
 | DRS-1014 | 504 | history timeout | no day of the range was read within `drishti.history.timeout`, or `max-concurrent` history requests were running; when some days were read the answer is `200` with `partial: true` and the others in `problems` |
 | DRS-1016 | 403 | command off | an administrator turned the command off (Functions, `FUNC`, as an administrator; [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)): its page, its view and search endpoints, the typed command, exports, BI reads of its kind and the compute ask answer this, with `command`, `kind` and `since` in the problem; nothing of its data is sent. Ask an administrator to turn it on |
-| DRS-1020 | 404 | engine off | a compute engine is not running on this server and no other server of the cluster runs it ([OPERATIONS_GUIDE.md section 21](ADMIN_GUIDE.md#21-compute-engines-on-or-off)): every endpoint of its API (`/var`, `/exposure`, `/sensitivities`, `/risk-factors`, `/frtb`, `/simm`, `/admin/lakes/memory`) answers this with `engine` in the problem; in a cluster a node that runs it answers instead. An administrator turns it on in Admin → Engines |
-| DRS-1021 | 409 | engine dependency | an engine change refused by a dependency: turning on an engine whose need is off on this server (FRTB-SA without VaR), or off one a running engine needs; the words name both. Turn them together (`withNeeds`, `withDependents`) |
+| DRS-1020 | 404 | engine off | a compute engine is not running on this server and no other server of the cluster runs it ([OPERATIONS_GUIDE.md section 21](ADMIN_GUIDE.md#21-compute-engines-on-or-off)): every endpoint of its API (for example `/admin/lakes/memory`) answers this with `engine` in the problem; in a cluster a node that runs it answers instead. An administrator turns it on in Admin → Engines |
+| DRS-1021 | 409 | engine dependency | an engine change refused by a dependency: turning on an engine whose need is off on this server, or off one a running engine needs; the words name both. Turn them together (`withNeeds`, `withDependents`) |
 | DRS-1022 | 503 | engine blocked | logged at start, never answered: an engine on in its file was not started because an engine it needs is off; Admin → Engines and Health show it `blocked` with the reason |
 | DRS-1024 | 503 | engine preparing | an engine is preparing the date asked (its session is opening, or the date is being prepared at start or after a load): `busy: true`, `title` ("Preparing 2026-09-30"), `because` (the stage), `retryAfterSeconds` and `Retry-After`; pages show the busy message and ask again by itself |
 | DRS-1025 | 404 | module off | the module of this path is not on here: not installed, not licensed or switched off (`config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED`, `POST /api/v1/admin/modules`; [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md) section 22); its API, new and old paths, answers in words, never 403 |
@@ -3298,7 +2890,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-1045 | — | connector template twice | two modules that are on declare a connector template of one name: neither is used; remove one declaration (Admin → Health) |
 | DRS-1046 | — | connector file not used | a site connector file says `template: <owner>` (or an earlier release generated it) and that template is not here (its module is off or removed): the file is listed, never run on its own |
 | DRS-1048 | — | inbox rules unreadable | a module's `dataload.yaml` cannot be read: its files are not matched by the inbox until it is fixed (Admin → Health) |
-| DRS-1035 | 409 | needs data | a function that is installed and on but whose required data no source serves (`EXP needs data: exposure-path is not bound; ask your data administrator`): its API answers this with the need and `function`; its console page is the needs-data page (200, links to Admin → Data bindings and Help) and the command line says the same words. Binding the data turns it on; never 404 |
+| DRS-1035 | 409 | needs data | a function that is installed and on but whose required data no source serves (`EXP needs data: profile-path is not bound; ask your data administrator`): its API answers this with the need and `function`; its console page is the needs-data page (200, links to Admin → Data bindings and Help) and the command line says the same words. Binding the data turns it on; never 404 |
 | DRS-1036 | 409 | lifecycle refused | a transition the component's state does not allow (resume of one that is not suspended, suspend of one that is not running); nothing was changed ([LIFECYCLE.md](../architecture/LIFECYCLE.md)) |
 | DRS-1037 | 503 | component suspended | a suspended module, pack or connector answers no new request until it is resumed; its state and caches are kept |
 | DRS-1038 | 409 | release folder read only | a site file or an Admin change would be written inside the release folder; it goes to the site folder (`drishti.site.dir`). Nothing was written |
@@ -3347,7 +2939,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-4020 | 422 | AI answer unusable | BI with AI: the model's draft did not pass the report check (after one repair), or its answer is not a query; nothing was changed ([README.md](bi/README.md)) |
 | DRS-4021 | 400 | history range too large | more business days than `max-days` (the kind's `history.<kind>.max-days`, else `drishti.history.max-days`, 366) |
 | DRS-4022 | 400 | history bad range | history queries: the range cannot be read: `TO` before `FROM`, a `FROM` in the future, an unreadable date or range. Use `30`, `30D`, `2W`, `3M`, `1Y`, `YTD`, `MTD`, `QTD` or `FROM yyyy-mm-dd [TO yyyy-mm-dd]` |
-| DRS-4023 | 404 | edition command hidden | the server's edition (or the person's lens, header `X-Drishti-Lens`) hides the command: typed (`POST /api/v1/command`), its entity page (`/api/v1/views/{kind}/{id}`) or search; it is also left out of FUNC (`/api/v1/functions`) and the type-ahead. Its kind stays readable by the engines. `FUNC` lists what you can use. The console's `/api/view` and the embed API v2 add `fix`, naming the lens or edition plainly ("You are inside the Drishti World lens, which does not include trades: leave the lens (Views → Leave) or choose an entity it shows"), and `/api/view` the person's `lens` |
+| DRS-4023 | 404 | edition command hidden | the server's edition (or the person's lens, header `X-Drishti-Lens`) hides the command: typed (`POST /api/v1/command`), its entity page (`/api/v1/views/{kind}/{id}`) or search; it is also left out of FUNC (`/api/v1/functions`) and the type-ahead. Its kind stays readable by the engines. `FUNC` lists what you can use. The console's `/api/view` and the embed API v2 add `fix`, naming the lens or edition plainly ("You are inside the Drishti World lens, which does not include funds: leave the lens (Views → Leave) or choose an entity it shows"), and `/api/view` the person's `lens` |
 | DRS-4040 | — | — | the console: Admin → Connectors → template updates was asked an action it does not have (HTTP 404); only the actions on the page exist |
 | DRS-5001 | 400 | bad request | an invalid argument or body; a path not written plainly (`;`, a needless `%`-escape, a dot or empty segment); also "too many live streams on this server" |
 | DRS-5002 | 403 | forbidden | the caller lacks the role, the pack is not active for them, or the feature is off |
@@ -3362,25 +2954,6 @@ and the fix for the codes that need more than the meaning.
 | DRS-5012 | 422 | load kind unknown | a data-load call named a kind the pack does not own (the message lists its kinds) |
 | DRS-5020–DRS-5024 | — | — | one operation of a Build edit was refused (listed in `problems` with its index): malformed, no such panel, option not accepted, bad value, text not editable in place |
 | DRS-5025 | — | — | a step could not be replayed when a design was rebased onto a newer version of its base (listed in `problems` with the step and why) |
-| DRS-5201 | 422 | VaR row rejected | a row of a date's P&L vectors was not loaded: a vector of the wrong length, a null, NaN or infinity in it, not in USD, or a failed row with a vector (listed in the answer's `provenance.rejections`, never an error of the request) |
-| DRS-5202 | 422 | VaR duplicate trade | a trade has two P&L vectors on one date: the date is not loaded; write one row per trade, date and scenario set and signal the load again |
-| DRS-5203 | 422 | VaR inputs not one run | a date's vectors come from several batch runs, or another scenario set, or the date has two scenario sets or a bad one: the date is not loaded; the date before it is answered, with a warning |
-| DRS-5204 | 503 | VaR capacity | a date cannot be built for room: its hot file would leave the disk under the free-space guard (the mapped tier, the default), or its vectors need more than `drishti.var.memory-budget-mb` (the heap tier); `Retry-After` says when to try again: free disk, raise the budget or the heap, or keep fewer dates loaded |
-| DRS-5206 | 422 | VaR scenario failed | a trade sent as scenario PVs has a scenario that failed to price (a null or NaN in `SCENARIO_PV`): the trade is not loaded and the provenance lists it with the scenarios; reprice the scenarios upstream (or send the row with `STATUS: failed` and no PVs, counted as failed) and reload the date |
-| DRS-5207 | 422 | VaR: no FX | no FX for a currency on the date's scenarios: either a reporting currency asked with `ccy=` (the answer is refused) or a trade's PVs in that currency (the trade is not loaded). Send the currency's scenario rates in [`fx-scenario`](../contracts/packs/market-risk.md#example-market-risk-fx-scenario) ([contract](../contracts/packs/market-risk.md#fxs-scenario-fx-of-a-currency-one-rate-per-scenario-fx-scenario)), or load enough FX history in [`fx-spot`](../contracts/packs/market-data.md#example-market-data-fx-spot) ([contract](../contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot)) to cover every scenario day and the business day before the first; the message names the days missing |
-| DRS-5208 | 422 | VaR: a record that does not say what it is | a PV or vector record without `VALUE_TYPE`, `GRAIN`, its id, `CURRENCY` or `SOURCE_SYSTEM`, or whose `VALUE_TYPE` is not its payload or `GRAIN` not its id: the record is refused and listed in `provenance.rejections` (a Kafka line with its place), the rest loads; `drishti.py var convert` adds the fields to an older file |
-| DRS-5209 | 422 | VaR: a record against its system's pin | the record disagrees with `drishti.var.inputs` for its `SOURCE_SYSTEM`: refused and listed, naming the system, the pin and the record's fields |
-| DRS-5210 | 422 | VaR: one system, two forms or grains on one date | a source system sent scenario PVs and P&L vectors, or trades and positions, on one date, or a supplied position names a trade also sent on its own: the date is refused; an intraday update in another form or grain than the morning run's is refused and listed |
-| DRS-5211 | 422 | VaR and exposure: a hierarchy's column missing | a warning: a hierarchy built from columns (`LL: LIMIT_LETTER > DESK`) is skipped because a source does not keep its column (the rest of VaR and exposure answers); add the column to the pricing system's records and to the connector's layout (`layout.pnl-vector.columns`, `layout.scenario-pv.columns`, `layout.exposure-path.columns`; an existing `config/connectors/risk-store.yaml` is never overwritten) and to the rows; a row listed with it left the column empty: send its value |
-| DRS-5212 | 422 | VaR: a limit of no node | a [`var-limit`](../contracts/packs/market-risk.md#example-market-risk-var-limit) ([contract](../contracts/packs/market-risk.md#vlim-var-limit-of-a-hierarchy-node-var-limit)) row names a node the date does not have: said in `provenance.warnings`, the row unused; never an error of the request |
-| DRS-5213 | 422 | VaR: hierarchies not valid | the hierarchies' configuration is not valid (refused at start), or a hierarchy with `ids: leaf` has a value under two parents on the date (the date is refused) |
-| DRS-5214 | 404 | VaR: no such hierarchy | the tree of a hierarchy the date does not have (`GET /api/v1/risk/var/tree?hierarchy=`); a scope naming a node no hierarchy has answers it as unknown, not as an error |
-| DRS-5440 | 400 | Exposure parameter | the exposure engine does not answer this scope or parameter: scopes are `NSET:`, `CPTY:`, `GROUP:`, `LE:`, `DESK:`, `BOOK:`, `TRD:`, `BANK`, `WHERE:`; `q` in (0.5, 0.9999]; `collateral` lagged, current or none; `date` a primary grid date or tenor |
-| DRS-5441 | 409 | Exposure run inconsistent | the date's exposure run is not one run (its grid, two batch ids, a duplicate row, a trade in two netting sets): the date before answers with a warning until the run is rewritten whole and its load signalled again |
-| DRS-5442 | 400 | What-if not on the run | a what-if's candidate paths are of another simulation run: send paths of the date's run (its `RUN_ID`, its number of paths) |
-| DRS-5443 | 503 | Exposure batch job | the scope sums more netting sets than an interactive answer may (`drishti.ccr.exposure.max-scope-netting-sets`): the official capture computes it |
-| DRS-5444 | 422 | Exposure row rejected | a row of the date's exposure paths was rejected at load (another vector length, NaN or infinity, a grid index or date outside the run's grid): listed in the provenance, never padded |
-| DRS-5445 | 503 | Exposure capacity | a date's netting-set matrices need more memory than `drishti.ccr.exposure.memory-budget-gb` |
 | DRS-5601 | 401 | Flight: no token | Arrow Flight ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)): no token, a token unknown, expired or revoked, an account disabled, or a browser session (never accepted); send `authorization: Bearer <API token>` (or Basic with the token as the password) |
 | DRS-5602 | 403 | Flight: scope | the token lacks `data:read` (or `data:read:<domain>` for the domain asked), the person may not read the kind, model or measure, or a token that is not an application's names an on-behalf-of person |
 | DRS-5603 | 400 | Flight: bad request | the ticket or descriptor is not a request Drishti reads: not JSON, an unknown form, a kind, model, measure or lake table that is not there, a bad date or filter line ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)) |
@@ -3413,12 +2986,6 @@ and the fix for the codes that need more than the meaning.
 | DRS-5060 | 409 | lake maintenance conflict | a maintenance run is already going on that lake, or the schedule's name is taken on it (HTTP 409): wait for the run or cancel it; pick another name |
 | DRS-5061 | 404 | lake maintenance not found | no such maintenance run or no such schedule on that lake (HTTP 404; a run is kept in memory, the newest 20, until the server restarts) |
 | DRS-5062 | 503 | lake maintenance off | lake maintenance is off on this node (HTTP 503): the installation's tools folder (`drishti.home`) or a usable Python (`drishti.python`) is missing; the message says which. Nothing else is affected |
-| DRS-5215 | 503 | var shard unavailable | VaR sharding: a shard the scope needs has no live owner that holds it (every replica down, draining or refusing); the message names the shard, its range and what each member said. Never a partial VaR. Node figures still answer. Bring an owner back, or wait `drishti.var.sharding.stable-seconds` for other members to own and build it; keep `replicas` at 2 or more ([DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#14-var-sharding-for-operators)) |
-| DRS-5216 | 409 | var shard stale | VaR sharding: a partial sum or a shard's skeleton was asked for another data version or shard map than the owner holds (a load landed between two members, or the members read different lakes). The asking member tries the next owner, and when all refuse it reads the date again: ask again in a moment. Persistent: check every member reads the same tables (`drishti.py var shards` shows the maps) |
-| DRS-5217 | 422 | var not shardable | VaR sharding: the date cannot be put together from its shards because its data does not cut along the shard key: a book under two legal entities or desks that fall in two shards, or (with a hierarchy built from columns) one position id under two shards. Correct the trades' hierarchy columns upstream, shard by `[LEGAL_ENTITY]` only, or switch sharding off; one server answers the date |
-| DRS-5218 | 503 | disk guard | a hot file, shard book or currency's book was not built because the disk would fall under the free-space guard (`drishti.disk.min-free-percent` 10, `min-free-gb` 20) even after every folder freed down to 90% of its cap; nothing was written, a date already open keeps answering; the message gives what is free, what was needed and the guard ([CLUSTER_GUIDE.md 7.2](CLUSTER_GUIDE.md#158-disk)) |
-| DRS-5220 | 422 | VaR: system basket not valid | a system basket ([VAR_GUIDE.md section 5.7](../../modules/banking/guides/VAR_GUIDE.md#57-system-baskets)) that cannot be saved or imported as given: an id that is not `A-Z 0-9 . _ -` or exists already, a type that is not hierarchy, rule or basket, a node no hierarchy holds on the date, a rule that does not read, a position or trade the date does not hold, a date that is not `YYYY-MM-DD`; the message names the basket and the reason |
-| DRS-5221 | 404 | VaR: no system basket | `PORT:<id>` (or an edit) of a system basket there is none of on the date: `PORT <GO>` lists them |
 | DRS-5219 | 403 | memory only | the data is held in memory only by contract (a connector whose lake is at `mem://`, [IN_MEMORY_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#13-the-in-memory-lake)) and this place would keep it: a scheduled report, a share's picture or e-mail, a note copying its values, an Ask about the page; nothing was written; the message names the data and its contract; a download is allowed (audited) |
 | DRS-5701 | 400 | pivot: bad view | the pivot engine cannot answer the view: an unknown source field or function, a field twice, a grouping a field's type does not take, a sort or show-as it does not know ([README.md](bi/README.md)) |
 | DRS-5702 | 422 | pivot: too many cells | the view has more visible cells (totals included) than `drishti.pivot.max-cells` (or `max-holistic-cells`), with the count; or a table has more rows than `stage-max-rows`; or an xlsx export more rows than `export.xlsx-max-rows`; never cut short |
@@ -3431,23 +2998,10 @@ and the fix for the codes that need more than the meaning.
 | DRS-5713 | 404 | pivot: function language off | the function's language is switched off on this server (Python and Java plug-ins as shipped), or Python asked to read memory-only data |
 | DRS-5714 | 422 | pivot: function limit | a custom function past a limit: a state over its bound, a call over its time (its worker stopped), every worker busy |
 | DRS-5715 | 403 | pivot: official | a custom function in an official run, report or sign-off, or named as an official measure |
-| DRS-5716 | 400 | pivot: explain | an explanation or a what-if the engine cannot make as asked (no `by`, a cell that already fixes it, an empty overlay, a what-if on VaR) |
+| DRS-5716 | 400 | pivot: explain | an explanation or a what-if the engine cannot make as asked (no `by`, a cell that already fixes it, an empty overlay) |
 | DRS-5720 | 504 | pivot: a node's share missing | a view computed across the cluster where a node's share had no answer by `drishti.pivot.cluster.deadline-seconds` and no other node could answer it: no figure is shown, never one from the other nodes alone |
 | DRS-5721 | 422 | pivot: live | a live pivot refused or ended: live pivots off (`drishti.pivot.live.enabled`), the caller's or the server's live views at their most (`drishti.pivot.live.max-per-person`, `drishti.pivot.live.max-total`), over `drishti.pivot.live.max-cells`, an exact live view estimated over `drishti.pivot.live.max-rows`, a view pinned to a past version (`asOf`) |
 | DRS-5722 | 400 | pivot: comment | a cell comment refused: empty or over 2,000 characters, a dimension or measure not of the view, an Others cell, a change by someone who is neither its author nor the view's owner, a view at 1,000 comments |
-| DRS-5321 | 422 | sensitivity factor unknown | an element of `position-sensitivity` names a risk factor that is not in the factor dictionary, by its standard name or a source name: the element is refused and counted ([FRTB_SA_GUIDE.md section 11](../../modules/banking/guides/FRTB_SA_GUIDE.md#11-refusals-and-error-codes)) |
-| DRS-5322 | 422 | factor dictionary refused | the factor dictionary names a source name under two factors (or one factor twice); the dictionary is refused with every conflict listed, and FRTB-SA is not computed from it until it is corrected |
-| DRS-5323 | 422 | sensitivity not a number | an element's VALUE is null, NaN or infinite: the element is refused and counted |
-| DRS-5324 | 422 | sensitivity without FX | an element's (or a default-risk or residual-risk row's) currency has no FX rate on the date: refused and counted |
-| DRS-5325 | 422 | sensitivity twice | a record carries the same factor and measure twice: the record is refused and counted |
-| DRS-5326 | 422 | sensitivity run twice | a source already delivered the full run of the date: the second batch is refused (send a restatement) |
-| DRS-5329 | 502 | FRTB-SA parameters refused | a parameter file (`frtb-sa-sbm.yaml`, `frtb-sa-drc-rrao.yaml`) is missing, incomplete or out of range: every FRTB-SA request answers with the file, the key and the reason; the server itself runs |
-| DRS-5331 | 422 | not a SIMM factor | an element has no SIMM mapping in the dictionary, a tenor or expiry off SIMM's vertices, a bucket the version does not have, an equity repo, or a measure its class does not have: left out of SIMM, counted and named in the answer's provenance ([SIMM_GUIDE.md section 11](../../modules/banking/guides/SIMM_GUIDE.md#11-refusals-and-error-codes)) |
-| DRS-5332 | 422 | trade in two netting sets | a trade is listed in two netting sets on the date: kept in both, flagged in each answer's provenance |
-| DRS-5333 | 422 | SIMM version not installed | the version the CSA names (or the one asked for, or the default) has no installed parameter file, or its file is refused with every missing key named: the netting set is not computed; `GET /api/v1/risk/simm/versions` lists the files |
-| DRS-5334 | 422 | regime not recognised | a CSA's regime code the version does not list: ignored and named in the answer |
-| DRS-5335 | 422 | record spans netting sets | a position record whose trades lie in several netting sets: left out of SIMM and counted (send it by trade) |
-| DRS-5336 | 422 | vega without implied volatility | a rates or credit `VEGA` with no `IMPLIED_VOL`: left out of SIMM and counted |
 | DRS-9201 | 503 | Compute off | compute is off on this server (HTTP 503): `compute.enabled` in `config/compute/compute.yaml` ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#151-switch-it-on)) |
 | DRS-9202 | 409 | Compute refused | a compute request or decision refused before any work (HTTP 409): an unknown pool, requirements waiting for approval or rejected, an environment approved but not built, or four eyes (the person who asked cannot approve); the message says which ([OPERATIONS_GUIDE.md › Compute workers, section 10](OPERATIONS_GUIDE.md#155-admin--compute-reactive-connectors-and-when-something-is-wrong)) |
 | DRS-9203 | 429 | Compute busy | The pool's queue for the request's class is full |
@@ -3464,7 +3018,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-9308 | 409 | No write path | a change to a record cannot be sent: no connector that serves its kind (for its source system) offers writes; switch on the source module's live connector or bind one in Admin → Data bindings (write) |
 | DRS-9309 | 409 | Several write paths | the kind has more than one write path and the record names no source system: name one in Admin → Data bindings (write) |
 | DRS-9501 | 503 | Busy: sign-in waits | busy protection: the server is very short of memory (after clean-up, over `drishti.admission.memory-refuse-sign-in`, 92%), so a new sign-in waits; people signed in keep working. `Retry-After` says when to try again; the body carries `busy`, `title`, `because`, `retryAfterSeconds` ([OPERATIONS_GUIDE.md section 12.5](OPERATIONS_GUIDE.md#147-busy-protection-refuse-politely-never-fall-over)) |
-| DRS-9502 | 503 | Busy: a date waits | busy protection: a VaR or exposure date not yet open cannot be opened just yet (memory, that engine's loads full, the open dates over their safety net, request handlers, disk); dates already open keep answering; `Retry-After` |
+| DRS-9502 | 503 | Busy: a date waits | busy protection: an engine's date not yet open cannot be opened just yet (memory, that engine's loads full, the open dates over their safety net, request handlers, disk); dates already open keep answering; `Retry-After` |
 | DRS-9503 | 503 | Busy: a download waits | busy protection: an Export data download did not start (memory, request handlers, disk); nothing was sent; `Retry-After` |
 | DRS-9504 | 503 | Busy: a BI run waits | busy protection: a BI run (or asking a run again) did not start (memory, request handlers); `Retry-After` |
 | DRS-9505 | 503 | Busy: a bulk load waits | busy protection: a bulk load of a pack's data did not start (memory, request handlers, disk); nothing was read or written; `Retry-After` |
@@ -3501,7 +3055,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-8002 | 403 | origin not allowed | the request's `Origin` is not one of the host application's registered origins (HTTP 403), or the token endpoint was called from a browser. Register the exact origin (scheme, host, port) under the application, or call the token endpoint from the host's backend |
 | DRS-8003 | 403 | host application refused | the host application is unknown or disabled on an embed call (`403`), or at the token endpoint (`401 invalid_client`) it is unknown or disabled or its secret or key is wrong; embedding off is `403` |
 | DRS-8004 | 429 | embed rate limit | over the host application's or the user's call rate, or the application's token requests per minute; `Retry-After` says when |
-| DRS-8005 | 400 / 403 | kind or report not allowed | the host application may not show this kind or report (HTTP 400): its `kinds` list leaves it out. Add the kind (`trade`) or the report (`report:<id>`, or `report:*` for every report) to the application in Admin → Embedding, or leave the list empty. A **403** with this code from the console says the report is not published: only a published report is embedded |
+| DRS-8005 | 400 / 403 | kind or report not allowed | the host application may not show this kind or report (HTTP 400): its `kinds` list leaves it out. Add the kind (`economy`) or the report (`report:<id>`, or `report:*` for every report) to the application in Admin → Embedding, or leave the list empty. A **403** with this code from the console says the report is not published: only a published report is embedded |
 | DRS-8006 | 410 | embed contract gone | the element's contract version is no longer served (raised by the console, not the server) |
 | DRS-9001 | 404 | BI not found | business intelligence: no such workspace, item or version, **or you may not know it exists** (HTTP 404). A workspace you do not belong to, an item outside its audience and another person's draft all answer this. Ask the owner to add you to the workspace or its audience |
 | DRS-9002 | 403 | BI not allowed | Business intelligence: the caller lacks the BI power (`bi`, `bi-author`, `bi-steward`, `bi-admin`) or the workspace role the action needs; the detail says which |
@@ -3532,7 +3086,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-9031 | 422 | Report reference | A field, measure, hierarchy, page, bookmark or slicer the report names does not exist in its dataset or in the report |
 | DRS-9032 | 422 | Report visual | a visual is built wrongly (HTTP 422): a measure in a field well or a field in a measure well, a well the visual does not have, a required well left empty, more items than the well takes |
 | DRS-9033 | 501 | Report not built | the report uses a visual type the grammar reserves and this server does not build (today only `shape`; the message lists the types that are built) (HTTP 501) |
-| DRS-9034 | 422 | Report dataset | a report's dataset cannot be found (a catalogue id, a file name such as `trades-basic`, or the dataset's name) or has errors, so the report cannot be drawn (HTTP 422). Open the dataset's page to see its problems |
+| DRS-9034 | 422 | Report dataset | a report's dataset cannot be found (a catalogue id, a file name such as `growth-basic`, or the dataset's name) or has errors, so the report cannot be drawn (HTTP 422). Open the dataset's page to see its problems |
 | DRS-9035 | 422 | Report state | a visual query names a page, visual or slicer the report lacks, or its state is not valid: a drill path past the last level of the hierarchy, a selection from a visual that is not on the page, dates that are not `yyyy-mm-dd` (HTTP 422) |
 | DRS-9036 | 422 | Theme | a theme item is not valid: its palette is not 3 to 12 `#rrggbb` colours, a colour is not `#rrggbb`, its font family is not one of `sans`, `serif`, `mono`, `system` (nothing is fetched), its size is not 10 to 18, or one of its `visuals:` defaults is a format key the visual family does not take or a value out of range (the format schemas, bi/REPORTS.md › Reports: the YAML, the visuals and how they behave, section 5); on a report, a warning that the theme it names cannot be found: it draws with the default colours (HTTP 422) |
 | DRS-9037 | 422 | Report field parameter | a well names `param.<name>` that is not a field parameter of the report's model, or a field parameter whose choices do not fit the well (a field in a measure well, a measure in a field well), or the report is on a dataset, not a model (HTTP 422); asked with a value the parameter does not list, the visual answers it too. The message names the parameter, the well and what fits: put the parameter in a field or measure well, or choose one of its values ([README.md](bi/README.md)) |
@@ -3606,7 +3160,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-9160 | 422 | Repeats rows | a row extract (`shape: rows`) with fields of two facts (HTTP 422): each row of one would repeat for every row of the other; ask each fact's rows apart |
 | DRS-9161 | 403 | Masked field | A filter, sort or `top` on a field masked for the caller (the body also names `DRS-9021`; `fix` offers the dataset's key) |
 | DRS-9162 | 422 | Python measure | A Python measure in a grouped query when the server has no Python runner, or one the query sorts on, filters on (`having`) or ranks by (`top`): it is worked out on the console after the query |
-| DRS-9164 | 422 | Parameter | (`mq: 2`) A `params` value the model does not take: an unknown parameter, the wrong kind, outside `min`..`max`, not one of its `values`, a field parameter's value not one of its `fields` (*metric is one of its choices [MTM, NOTIONAL], not 'PV'*), `param.x` in `select.fields` that is not a field parameter, or a field parameter in the wrong list (*'param.metric' chooses among MTM, NOTIONAL: measures, so it goes in select.measures*) |
+| DRS-9164 | 422 | Parameter | (`mq: 2`) A `params` value the model does not take: an unknown parameter, the wrong kind, outside `min`..`max`, not one of its `values`, a field parameter's value not one of its `fields` (*metric is one of its choices [GDP, Economies], not 'PV'*), `param.x` in `select.fields` that is not a field parameter, or a field parameter in the wrong list (*'param.metric' chooses among GDP, Economies: measures, so it goes in select.measures*) |
 | DRS-9165 | 422 | Calculation group | (`mq: 2`) A `calc` group or item the model does not have (with `fix`: its groups or items), or a Python measure under a calculation group |
 | DRS-9166 | 422 | Filter context | A filter-context or time function that cannot be planned: `via=` names no relationship, `parent_of` no hierarchy, `as_of` a date that is not fixed before the query (`date('…')`, `asof()`, `shift_date(asof(), n)`), contexts nested more than three deep through the measures they name, a context where none can be (a rollup, a live aggregate) |
 | DRS-9196 | — | Old form | a dataset or model file is in BI's old form, which is not read: write it as a table or a model of the table layer ([TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md)) |
@@ -3642,6 +3196,32 @@ and the fix for the codes that need more than the meaning.
 | DRS-9183 | 422 | Past as-of | a subscription to an as-of date in the past (HTTP 422): it never changes, so ask it once |
 | DRS-9184 | 503 | Shard owner unreachable | (several Java nodes) The node that owns the model's shard could not be reached to forward a subscription; retry after `Retry-After` |
 | DRS-9404 | — | — | raised by the console only (HTTP 404): an embedding page asked for a renderer file, script, sheet or vendor file the console does not ship (`/embed/v2/render/<version>/<file>`, `/embed/v2/js/<name>.js` for a script that is not one of the allow-listed ones); check the file name and the library version in the `<script>` tag |
+| DRS-5201 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5202 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5203 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5204 | 503 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5206 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5207 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5208 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5209 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5210 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5211 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5212 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5213 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5214 | 404 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5440 | 400 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5441 | 409 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5442 | 400 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5443 | 503 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5444 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5445 | 503 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5215 | 503 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5216 | 409 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5217 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5218 | 503 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5220 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5221 | 404 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
+| DRS-5333 | 422 | Application engine code | a code of an engine an application brings; the code, its cause and its fix are in that application's own guide |
 
 `DRS-5003` (503, "backend unreachable") and `DRS-9404` (404, an unknown Drishti Elements module or script) are raised by the console, never by the server, so they are not in this table. `DRS-8006` is in the table for completeness: the console raises it, the server never does. Sutra load problems listed by `/sutras/problems` and in `problems` use their own finer `DRS-2xxx` codes
 (for example `DRS-2004` for a `.sutra.md` or plain `.yaml` file in a Sutra folder, `DRS-2009` for a missing or
@@ -3666,7 +3246,7 @@ made.
 | **Python: BI Python items** (`core.python_items`) | the function each interface calls: a Transform's `run`, a measure's `compute` and `compute_groups`, a column's `derive`, a visual's `render` | the [Notebook and Python guide](/help/bi-python-notebook#the-notebook-and-python-1) |
 | **Python: `drishti.py` and its client library** | the command line's reusable parts (the server API client, the Java launcher, the parser) and `drishti_client` for scripts and notebooks | the [command line guide](/help/cli-guide) |
 | **Python: pack generator helpers** | README and data-contract sections, samples, Sutra cases, UPPER_SNAKE names, the live-demo walks | the [build guide](/help/build-guide) |
-| **Python: test-data generator helpers** (`samplegen`) | business calendars and tenors, deterministic ids, curves, swap legs, trade blocks and the lake layout | [Tools](/help/cli-guide) |
+| **Python: test-data generator helpers** (`samplegen`) | business calendars and tenors, deterministic ids, curves and the lake layout | [Tools](/help/cli-guide) |
 
 ### How the references are made
 

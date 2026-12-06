@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 MIN_FREE_PERCENT = 10.0       # the packaged servers refuse writes with DRS-5218 below it
 STALE_M2_GB = 20.0            # the *-m2 copies of other lanes beside the drill's own, together
 CLUSTER_PORTS = (18783, 18784, 18785)
-PORT_LOCK = "~/.cache/drishti-lanes/cluster-ports.lock"
+PORT_LOCK = "$DRILL_PORT_LOCK"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 
 
@@ -84,7 +84,19 @@ def check_disk(path: Path, m2: str, min_percent: float = MIN_FREE_PERCENT, stale
     if m2:
         own = Path(m2).resolve()
         stale = [p for p in own.parent.glob("*-m2") if p.resolve() != own and p.is_dir()]
-        sizes = {p: sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) for p in stale}
+        # count each file once by inode: lane repositories are hard-linked copies (cp -al) of the drill's own, so a file shared
+        # with the drill's repository, or with another stale one, holds no extra disk
+        seen = {(f.stat().st_dev, f.stat().st_ino) for f in own.rglob("*") if f.is_file()}
+        sizes = {}
+        for p in stale:
+            total = 0
+            for f in p.rglob("*"):
+                if f.is_file():
+                    st = f.stat()
+                    if (st.st_dev, st.st_ino) not in seen:
+                        seen.add((st.st_dev, st.st_ino))
+                        total += st.st_size
+            sizes[p] = total
         if sum(sizes.values()) / 2**30 > stale_gb:
             bad.append(f"stale Maven repositories beside {own.name} hold {sum(sizes.values()) / 2**30:.0f} GB (limit {stale_gb:.0f} GB): "
                        f"delete the ones of finished lanes ({', '.join(sorted(p.name for p in sizes))}) by hand")
@@ -95,7 +107,7 @@ def check_local_repo_env(env: dict) -> list[str]:
     if env.get("DRISHTI_LOCAL_MAVEN_REPO"):
         return []
     return ["DRISHTI_LOCAL_MAVEN_REPO is not set: the drill's Maven repository is named there (source tools/drill-<release>.env, e.g. "
-            "tools/drill-i9b.env), or Maven would write ~/.m2"]
+            "tools/drill-i9b.env), or Maven would use its default repository"]
 
 
 def check_exec_jar(root: Path) -> list[str]:

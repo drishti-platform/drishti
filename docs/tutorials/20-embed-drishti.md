@@ -15,7 +15,7 @@
 -->
 # Tutorial 20 · Embed Drishti
 
-Your own web application can show a live Drishti view **inside its own page**, with no iframe: `<drishti-view>` (Drishti Elements). The user is **your** user, signed in to **your** application; Drishti never sees their password, and your page never sees Drishti's secrets. In this tutorial you register a host application in **Admin → Embedding**, run the sample host that ships with Drishti on its own origin under a strict content-security policy, watch a view appear in it, and meet the token and the limits. The pieces and every attribute are in the [integration guide](../guides/INTEGRATION_GUIDE.md#1-embed-drishti-in-your-pages); this page is the one task.
+Your own web application can show a live Drishti view **inside its own page**, with no iframe: `<drishti-view>` (Drishti Elements). The user is **your** user, signed in to **your** application; Drishti never sees their password, and your page never sees Drishti's secrets. In this tutorial you register a host application in **Admin → Embedding**, write a host page on its own origin under a strict content-security policy, watch a view appear in it, and meet the token and the limits. The pieces and every attribute are in the [integration guide](../guides/INTEGRATION_GUIDE.md#1-embed-drishti-in-your-pages); this page is the one task.
 
 ## Time to complete
 
@@ -23,9 +23,9 @@ About 30 minutes.
 
 ## Before you start
 
-- The quick-start environment ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)): the demo lakes, the server and the console with sign-in on, and the **demo ticker on** (`DRISHTI_DEMO_ENABLED=true`): the live view of step 5 ticks only with it. The host shows two **trade valuations** of the market-risk pack, `TVAL-1000008` and `TVAL-1000002` (a valuation's MTM and one-day P&L move with the demo; a trade itself does not tick: it changes when its source books a new version).
-- Embedding is **off by default**; step 1 turns it on. You need a third port for the host application (the sample host uses 17968 by default; the commands below use 17944), and the two demo users `viewer` and `author` in Drishti (step 2).
-- The sample host is [tools/elements-demo](../../tools/elements-demo/README.md): a small Python program with its own sign-in and backend. It signs with a **demo key** that ships in the repository: never use it for anything real.
+- The quick-start environment ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)): the demo lakes, the server and the console with sign-in on. The host page shows one entity of the `economy` kind of the `world-economy` pack (on by default), such as `ECON-ABW`.
+- Embedding is **off by default**; step 1 turns it on. You need a third port for the host application (the commands below use 17944), and the two users `viewer` and `author` in Drishti (step 2).
+- The sample host [tools/elements-demo](../../tools/elements-demo/README.md) is a small Python program with its own sign-in and backend that does the token exchange of step 4; its page is written for its own kinds, so this tutorial uses it for its backend and the page of step 5 for the view. It signs with a **demo key** that ships in the repository: never use it for anything real.
 
 ## What you will learn
 
@@ -49,7 +49,7 @@ variables to the run configurations **Drishti: run server (demo)** and **Drishti
 
 ## Step 2 · Two users the host will sign in
 
-The sample host has two demo users, `viewer` and `author`. A host application tells Drishti **who** its user is; Drishti refuses a stranger, so both must exist in Drishti too. As the administrator make them under **Admin → Users → New user**: `viewer` with the role `viewer` and `author` with the role `author`, any password (the host never asks for it; Drishti never sees it), *Must change at first sign-in* unticked. You should see both in the **Users** list.
+The sample host has two users, `viewer` and `author`. A host application tells Drishti **who** its user is; Drishti refuses a stranger, so both must exist in Drishti too. As the administrator make them under **Admin → Users → New user**: `viewer` with the role `viewer` and `author` with the role `author`, any password (the host never asks for it; Drishti never sees it), *Must change at first sign-in* unticked. You should see both in the **Users** list.
 
 ## Step 3 · Register the host application
 
@@ -59,8 +59,6 @@ Open **Admin → Embedding**.
 
 You should see the empty list and **New application**. Press it.
 
-![The New host application form: name Harbour CRM, id harbour-crm, origin http://127.0.0.1:17782, signs in with Both, a JWK set, the scopes embed:about, embed:view, the kinds trade and trade-valuation and two reports, the rates](img/t16/02-register-form.jpg)
-
 Fill it in:
 
 | Field | Value | Why |
@@ -69,7 +67,7 @@ Fill it in:
 | Origins | `http://127.0.0.1:17944` | the **exact** origin of the host's pages (scheme, host, port, no path). A page on any other origin is refused (`DRS-8002`); `null` and wildcards are refused |
 | How it signs in | **Both** | a **client secret** (shown once) and a **public key** (a JWK set): the host's backend authenticates with the secret and signs a short assertion about its user with its private key. For the sample host paste the JWK set made from `tools/elements-demo/demo-host-key.json` (its public half: `n`, `e`, `kid`) |
 | Scopes | `embed:view`, `embed:about` | what the host may ask a token for: views and the About text |
-| Kinds | `trade, trade-valuation` | an allow-list: **the kinds `trade` and [`trade-valuation`](../contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation))** and **two reports**: the live desk report (step 6) and a report on a model (step 6, last part). Every report is `report:*`; empty means everything the user's roles open |
+| Kinds | `economy` | an allow-list of the kinds the host may show; a report is `report:<name>` (every report: `report:*`); empty means everything the user's roles open |
 | Calls per minute, per user per minute | `6000`, `600` | the defaults (600 and 60) are for a quiet page; a live view asks again at every tick |
 | Token life | `300` seconds | the lifetime of a token; never more than the server's `drishti.embed.token-max-seconds` |
 
@@ -78,8 +76,6 @@ Press **Register**.
 ![Client secret for Harbour CRM: "Copy it now. This is the only time it is shown; Drishti keeps only a hash."](img/t16/03-secret-once.jpg)
 
 You should see the client secret, shown **once** (Drishti keeps only a hash of it). Copy it; you give it to the host application's backend (an environment variable or a secret store, never a web page). Press **I have stored it**.
-
-![The Embedding list: Harbour CRM, its origin, "client secret" and "public key", its scopes and kinds, status enabled (the usage column is further right)](img/t16/04-registered.jpg)
 
 You should see the application: its origin, the two ways it signs in, the scopes and kinds, `enabled`, and a usage column (`0 tokens · 0 calls`). Over the API the same registration is `POST /api/v1/admin/embed/apps`; a **rotate** (new secret, with a grace period during which the old one still works), **disable** and **delete** are buttons on the row.
 
@@ -94,12 +90,12 @@ python3 tools/elements-demo/server.py --port 17944 --app harbour-crm \
     --console http://127.0.0.1:17480 --server http://127.0.0.1:18480 --secret "<the secret>"
 ```
 
-You should see `host app on http://127.0.0.1:17944  (Drishti console http://127.0.0.1:17480)`. Its page has **one Drishti line**, an element, and a token provider:
+You should see the host's backend start on port 17944. A host page has **one Drishti line**, an element, and a token provider:
 
 ```html
 <script type="module" src="http://127.0.0.1:17480/embed/v2/elements/2/drishti-elements.js" crossorigin="anonymous"></script>
 ...
-<drishti-view id="main" kind="trade-valuation" entity="TVAL-1000008" theme="light"></drishti-view>
+<drishti-view id="main" kind="economy" entity="ECON-ABW" theme="light"></drishti-view>
 ```
 
 ```javascript
@@ -139,27 +135,21 @@ Notice **five minutes** (`exp - iat = 300`), the application (`azp`), the **orig
 
 ## Step 5 · A live view in someone else's page
 
-Open `http://127.0.0.1:17944/` and press **author**.
+Serve a page of your own from the host's origin (`http://127.0.0.1:17944`) with the script line, the token provider and the element above, and open it signed in as `author`.
 
-![The host page, "Harbour CRM": its own search box, recent list and as-of date on the left; a watched valuation; and a live Drishti view of the valuation TVAL-1000008 with its title, strip (trade, source, MTM, P&L 1D, DV01, notional) and Valuation panel](img/t16/05-host-view.jpg)
+You should see **your** page's chrome around **Drishti's** view of `ECON-ABW`: its title, key figures and panels. The element draws what the server sends for the entity; your page decides which entity it shows (step 8). A click on a link inside the view raises the element's `drishti:navigate` event and your page decides what to do with it.
 
-You should see **the host's** page chrome (a blue bar, its own search box *Find an entity*, **Recent**, an **As of** date) around **Drishti's** view: the valuation `TVAL-1000008` (*Market risk · Trade valuation*) with its title, key figures and panels, and a second, smaller `<drishti-view>` in the side column (`header="strip" panels="none"`, `TVAL-1000002`) that **shares the first one's connection**. Both are subscribed (their footers say `live`): the MTM and P&L cells move in place at every tick of the demo, with no repaint. Type `TVAL TVAL-1000001` in the host's search box: the page changes the element's `entity` attribute and the view switches in place (`TRD MX-20000001` shows a trade, which holds still: a trade changes when its source books a new version). Click the trade in the strip (`1000008`): the element raises `drishti:navigate`, and the host decides what to do (the sample puts `TRD 1000008` in its own search box and shows the trade).
-
-Embedded views **always mask**: the `author` role holds the `raw` power in the console, but through an embed token every masked field reads `•••` (the trade's *Trader*, for one). Open the same trade in the console beside it to compare.
+Embedded views **always mask**: the `author` role holds the `raw` power in the console, but through an embed token every masked field reads `•••`. Open the same entity in the console beside it to compare.
 
 ## Step 6 · The strict policy the page keeps
 
-The host page is served with the policy a careful host would have: no inline script or style, no frames, and **only the Drishti console beyond itself**. These are the page's real response headers and the host's own report collector, after all of the above:
+Serve the host page with the policy a careful host would have: no inline script or style, no frames, and **only the Drishti console beyond itself**:
 
 ```text
-$ curl -sI http://127.0.0.1:17944/ | grep -i content-security
-Content-Security-Policy: default-src 'self'; script-src 'self' http://127.0.0.1:17943; style-src 'self'; font-src http://127.0.0.1:17943; connect-src 'self' http://127.0.0.1:17943; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; report-uri /api/csp-report
-
-$ curl -s http://127.0.0.1:17944/api/csp-reports
-[]
+Content-Security-Policy: default-src 'self'; script-src 'self' http://127.0.0.1:17480; style-src 'self'; font-src http://127.0.0.1:17480; connect-src 'self' http://127.0.0.1:17480; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'
 ```
 
-You should see the console's address in exactly three directives (`script-src`, `font-src`, `connect-src`) and **an empty list of violations**: the elements adopt their style sheets, add the icon font through the `FontFace` API, draw charts on a canvas and build a report's DOM with `textContent`, so a page that blocks inline code still works. A host that enforces **Trusted Types** adds `require-trusted-types-for 'script'; trusted-types drishti-elements` and nothing else (try `http://127.0.0.1:17944/?tt=1`).
+You should see the console's address in exactly three directives (`script-src`, `font-src`, `connect-src`) and **no violations** in the browser's console: the elements adopt their style sheets, add the icon font through the `FontFace` API, draw charts on a canvas and build a report's DOM with `textContent`, so a page that blocks inline code still works. A host that enforces **Trusted Types** adds `require-trusted-types-for 'script'; trusted-types drishti-elements` and nothing else.
 
 ## Step 7 · Usage, limits and what to do when it says no
 
@@ -167,9 +157,7 @@ Back in **Admin → Embedding**:
 
 ![The Embedding list after the host ran, scrolled to its Usage column: 7 tokens, 100 calls, 0 live, 0 refused, last used](img/t16/09-usage.jpg)
 
-You should see the usage of the application: **tokens** issued, **calls** made, how many are **live** (open streams), and **refused** calls counted by code. (Each number counts since the console started.) The limits are the application's: `callsPerMinute` for the whole application and `userCallsPerMinute` for each user. A live report asks again at every tick, so a low limit shows quickly. Here the application was registered again with 5 calls a minute per user:
-
-![A view on a phone, with the panels saying "DRS-8004 over the embed call rate; retry in 40 s" instead of figures](img/t16/10-rate-limited.jpg)
+You should see the usage of the application: **tokens** issued, **calls** made, how many are **live** (open streams), and **refused** calls counted by code. (Each number counts since the console started.) The limits are the application's: `callsPerMinute` for the whole application and `userCallsPerMinute` for each user. A live view asks again at every tick, so a low limit shows quickly.
 
 You should see `DRS-8004 over the embed call rate; retry in 51 s` in the visuals that were refused, and a **Retry** button: the element retries by itself when the time is up, and tells the host with a `drishti:error` event (`fatal: false`). The ones you will meet:
 
@@ -187,11 +175,13 @@ If an element stays in `loading` with no event at all, the token provider never 
 
 ## Step 8 · Your page picks the entity
 
+An embedded view is responsive like the console's own pages: at a phone width (390 px) its panels stack in one column.
+
 The element draws what the server sends for one entity; **what picks the entity is the host's own page**. Set `kind` and `entity` and the element reloads in place and cancels the request it was making:
 
 ```html
-<input id="pick" type="search" placeholder="A trade id">
-<drishti-view id="v" kind="trade" entity="1000001"></drishti-view>
+<input id="pick" type="search" placeholder="An economy id, such as ECON-AFG">
+<drishti-view id="v" kind="economy" entity="ECON-ABW"></drishti-view>
 <script type="module">
   document.getElementById('pick').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { document.getElementById('v').setAttribute('entity', e.target.value.trim()); }

@@ -26,7 +26,7 @@ package com.ash.drishti.registry;
  * @param enabled      the administrator's switch (or the shipped default)
  * @param on           whether it runs here
  * @param reason       why it is off, in words (blank when on)
- * @param switchSource where the switch's value comes from ({@code shipped}, {@code config/modules/banking.yaml}, {@code drishti.modules.banking.enabled})
+ * @param switchSource where the switch's value comes from ({@code shipped}, {@code config/modules/market-data.yaml}, {@code drishti.modules.market-data.enabled})
  */
 public record ModuleState(String id, String title, String domain, boolean installed, boolean licensed, boolean enabled, boolean on, String reason,
         String switchSource) {}

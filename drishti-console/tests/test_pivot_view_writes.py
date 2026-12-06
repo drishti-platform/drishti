@@ -20,7 +20,7 @@ from __future__ import annotations
 import pytest
 
 from core.backend import BackendError
-from test_play import RISK_ABOUT, _app
+from test_pivot import ABOUT, _app
 
 
 @pytest.fixture
@@ -50,7 +50,7 @@ def views(backend, monkeypatch):
         raise BackendError(404, "DRS-1001", f"the stand-in has no pivot {verb} {path}")
 
     monkeypatch.setattr(backend, "pivot", pivot, raising=False)
-    app, c = _app(backend, monkeypatch, RISK_ABOUT)
+    app, c = _app(backend, monkeypatch, ABOUT)
     return state, c
 
 

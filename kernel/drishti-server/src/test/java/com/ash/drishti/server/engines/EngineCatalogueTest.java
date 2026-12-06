@@ -33,8 +33,7 @@ import org.junit.jupiter.api.Test;
  * inside the jar, the console's copy of the catalogue identical, no cycle of needs, every word a word, the API prefixes routed to the
  * right engine (the longest prefix: the sensitivities' endpoints are not FRTB-SA's).
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class EngineCatalogueTest {
 
     static final Path REPO = Path.of(TestRoots.repo()).toAbsolutePath().normalize();

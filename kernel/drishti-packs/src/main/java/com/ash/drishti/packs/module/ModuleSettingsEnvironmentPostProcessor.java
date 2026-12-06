@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.packs.module;
 
+import com.ash.drishti.module.runtime.DmodManifest;
 import com.ash.drishti.packs.distribution.Distributions;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -50,6 +51,19 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment env, SpringApplication app) {
+        Map<String, ModuleSettingsSchema> schemas = refuseRetired(env);
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put(INFO + ".modules", String.join(",", schemas.keySet()));
+        env.getPropertySources().addLast(new MapPropertySource(SOURCE + "-info", info));
+    }
+
+    /**
+     * Stops the start when a site sets a retired name of a module (its manifest's) or a retired module's switch. Run here, over the settings
+     * known at this point, and again once the engine files are in the environment (PackEnvironmentPostProcessor, after EngineFileSources):
+     * a site's {@code config/engines/<engine>.yaml} holding a retired key (an upgraded site with its edited engine file) is refused too.
+     * Answers the modules' settings schemas.
+     */
+    public static Map<String, ModuleSettingsSchema> refuseRetired(ConfigurableEnvironment env) {
         Map<String, ModuleSettingsSchema> schemas = schemas(env);   // a manifest that cannot be read stops the start: its retired names would go unchecked
         List<Path> dirs = Distributions.homes(env).homes().values().stream().map(com.ash.drishti.api.resolution.ModuleHomes.Home::dir).toList();
         RetiredNames.Check check = RetiredNames.in(env, dirs);
@@ -59,11 +73,9 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
         }
         String modulesDir = env.getProperty("drishti.modules.dir");   // the site's module switch files (config/modules unless set)
         retired.addAll(RetiredModules.lines(com.ash.drishti.api.Roots.anchored(modulesDir == null || modulesDir.isBlank() ? com.ash.drishti.api.Roots.config("modules") : modulesDir.strip()),
-                check::whereSet));
+                check::whereSet, retiredModules(env)));
         RetiredNames.refuse(retired);
-        Map<String, Object> info = new LinkedHashMap<>();
-        info.put(INFO + ".modules", String.join(",", schemas.keySet()));
-        env.getPropertySources().addLast(new MapPropertySource(SOURCE + "-info", info));
+        return schemas;
     }
 
     /**
@@ -72,7 +84,7 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
      */
     public static List<String> retired(ConfigurableEnvironment env, Path moduleDir) {
         Map<String, ModuleSettingsSchema> one = new LinkedHashMap<>();
-        Path f = moduleDir == null ? null : moduleDir.resolve("module.yaml");
+        Path f = moduleDir == null ? null : moduleDir.resolve(DmodManifest.FILE);
         if (f == null || !Files.isRegularFile(f)) {
             return List.of();
         }
@@ -91,10 +103,50 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
     public static Map<String, ModuleSettingsSchema> schemas(org.springframework.core.env.Environment env) {
         Map<String, ModuleSettingsSchema> out = new LinkedHashMap<>();
         for (com.ash.drishti.api.resolution.ModuleHomes.Home h : Distributions.homes(env).homes().values()) {
-            Path f = h.dir().resolve("module.yaml");
+            Path f = h.dir().resolve(DmodManifest.FILE);
             if (Files.isRegularFile(f)) {
                 try {
                     add(out, YAML.readTree(java.nio.file.Files.readAllBytes(f)));
+                } catch (IOException e) {
+                    throw new IllegalStateException("the module manifest " + f + " cannot be read: " + e.getMessage(), e);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The retired module ids every installed module's manifest declares ({@link RetiredModules#declared}), by id. */
+    static Map<String, String> retiredModules(org.springframework.core.env.Environment env) {
+        Map<String, String> out = new LinkedHashMap<>();
+        manifests(env).forEach(m -> RetiredModules.declared(m).forEach(out::putIfAbsent));
+        return out;
+    }
+
+    /**
+     * The settings every installed module's manifest refuses under the production profile ({@code settings.production-off}: each {@code {key, why}}),
+     * by key: a module's demo-only switches, which the kernel does not know by name.
+     */
+    public static Map<String, String> productionOff(org.springframework.core.env.Environment env) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (JsonNode m : manifests(env)) {
+            for (JsonNode r : m.path("settings").path("production-off")) {
+                String key = r.path("key").asText("").strip();
+                if (!key.isEmpty()) {
+                    out.putIfAbsent(key, r.path("why").asText("").strip());
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The manifest of every installed module (the module boot's homes), read. */
+    static List<JsonNode> manifests(org.springframework.core.env.Environment env) {
+        List<JsonNode> out = new ArrayList<>();
+        for (com.ash.drishti.api.resolution.ModuleHomes.Home h : Distributions.homes(env).homes().values()) {
+            Path f = h.dir().resolve(DmodManifest.FILE);
+            if (Files.isRegularFile(f)) {
+                try {
+                    out.add(YAML.readTree(java.nio.file.Files.readAllBytes(f)));
                 } catch (IOException e) {
                     throw new IllegalStateException("the module manifest " + f + " cannot be read: " + e.getMessage(), e);
                 }

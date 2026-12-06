@@ -23,7 +23,7 @@ parts, one for each way in, and each part stands on its own.
 | You want | Use | Part |
 |---|---|---|
 | a live view, panel, grid or chart in **your own web page** (no iframe) | Drishti Elements, Drishti Render | [1. Embed Drishti in your pages](#1-embed-drishti-in-your-pages) |
-| Drishti's tables, BI models and VaR vectors in **a notebook, a JDBC or ODBC tool, Excel or a service**, as the person they belong to | Arrow Flight and Flight SQL | [2. Data out](#2-data-out-drishtis-data-to-any-client-with-arrow-flight) |
+| Drishti's tables and BI models in **a notebook, a JDBC or ODBC tool, Excel or a service**, as the person they belong to | Arrow Flight and Flight SQL | [2. Data out](#2-data-out-drishtis-data-to-any-client-with-arrow-flight) |
 | to **call the server** from a script, check a deployment or see what the console does | the REST API | [3. The API](#3-the-api-calling-the-server-from-scripts-notebooks-and-excel) |
 
 Every endpoint with a `curl` command and an abbreviated real answer is in [API_REFERENCE.md](API_REFERENCE.md); the hands-on walks are
@@ -33,7 +33,7 @@ users, roles and tokens are in [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
 ## 1. Embed Drishti in your pages
 
-This guide is for a team that wants Drishti inside **its own web application**: a live view of a trade or a counterparty in a CRM,
+This guide is for a team that wants Drishti inside **its own web application**: a live view of an economy or a jurisdiction in a CRM,
 a live panel of a view in a portal, or Drishti's grid and chart components in an application of its
 own. Everything is drawn in your page's DOM, in a Shadow DOM, with **no iframe**: your layout, your theme tokens, your keyboard focus,
 one network connection for the whole page, and your user signed in as themselves with every masked field masked.
@@ -84,11 +84,11 @@ the page, rotating a secret, disabling and the audit events). What a registratio
 | Field | Example | Meaning |
 |---|---|---|
 | Id | `crm` | lower-case; appears in tokens (`azp`) and in the access log as `embed:crm` |
-| Name, contact | *Client CRM*, `crm-team@bank.example` | shown in the access log |
-| Origins | `https://crm.bank.example` | **exact** origins (scheme, host, port; no path); no wildcards unless `drishti.embed.allow-wildcard-origins` allows a suffix for review apps |
+| Name, contact | *Client CRM*, `crm-team@example.com` | shown in the access log |
+| Origins | `https://crm.example.com` | **exact** origins (scheme, host, port; no path); no wildcards unless `drishti.embed.allow-wildcard-origins` allows a suffix for review apps |
 | Client authentication | a client secret (shown **once**), a public key (JWKS JSON or URL), or both | how your backend proves it is your backend; a public key (`private_key_jwt`, RSA or ECDSA) is recommended in production |
 | Scopes | `embed:view`, `embed:about` | views and panels; the About text |
-| Kinds | `trade, counterparty` | what it may show; empty: everything the user's roles open. An application may narrow its users' rights, never widen them |
+| Kinds | `economy, jurisdiction` | what it may show; empty: everything the user's roles open. An application may narrow its users' rights, never widen them |
 | Token lifetime | 300 s | at most `drishti.embed.token-max-seconds` |
 | Rates | `callsPerMinute` per application, `userCallsPerMinute` per user | over them: `429 DRS-8004` with `Retry-After` |
 | Enabled | yes | off stops the application at the next call |
@@ -109,7 +109,7 @@ used), and allows the headers `Authorization`, `Content-Type`, `Drishti-Embed-Ap
 3. **Add one script line, a token provider and an element:**
 
 ```html
-<script type="module" src="https://drishti.bank.example/embed/v2/elements/2/drishti-elements.js" crossorigin="anonymous"></script>
+<script type="module" src="https://drishti.example.com/embed/v2/elements/2/drishti-elements.js" crossorigin="anonymous"></script>
 <script type="module">
   DrishtiElements.configure({
     tokenProvider: async () => {                      // your backend, not Drishti: it holds your client secret
@@ -120,7 +120,7 @@ used), and allows the headers `Authorization`, `Content-Type`, `Drishti-Embed-Ap
   });
 </script>
 
-<drishti-view kind="trade" entity="MX-20000001" theme="light"></drishti-view>
+<drishti-view kind="economy" entity="ECON-ABW" theme="light"></drishti-view>
 ```
 
 That is all of it. `server` defaults to the origin the module was loaded from (the console), and several elements on a page share one
@@ -140,7 +140,7 @@ acts as that user, with their roles as they are now and with every field mask ap
 | `auth` | Who vouches for the person | Use it for |
 |---|---|---|
 | `'token'` (the default when you give `token` / a `tokenProvider`) | your backend, by the token exchange | a portal, a CRM, any application with a server |
-| `'popup'` | the bank's single sign-on, in one small window the person opens with a click | a page with no backend |
+| `'popup'` | your single sign-on, in one small window the person opens with a click | a page with no backend |
 | `'session'` (the default otherwise) | the console's own sign-in cookie | the console's pages, a same-origin proxy |
 
 #### 1.4.1 The token exchange
@@ -154,7 +154,7 @@ POST /api/v1/embed/token
 grant_type=urn:ietf:params:oauth:grant-type:token-exchange
 subject_token=<an assertion your backend signs about the user, or the user's OIDC ID token>
 subject_token_type=urn:ietf:params:oauth:token-type:jwt        (or ...:id_token)
-audience=https://drishti.bank.example                           (the console's public URL)
+audience=https://drishti.example.com                           (the console's public URL)
 scope=embed:view                                                (within the application's own scopes)
 ```
 
@@ -223,11 +223,11 @@ embedded webview), the page goes to the sign-in and comes back.
 
 ```html
 <!-- the renderer: one call (the library from the console's embed path; your page needs no server) -->
-<div id="risk"></div>
+<div id="view"></div>
 <script type="module">
-  import { render } from 'https://drishti.bank.example/embed/v2/render/3.6.0-dev/drishti-render.js';
-  const view = render(document.getElementById('risk'), { kind: 'trade', id: '1000008' },
-                      { auth: 'popup', server: 'https://drishti.bank.example' });
+  import { render } from 'https://drishti.example.com/embed/v2/render/3.6.0/drishti-render.js';
+  const view = render(document.getElementById('view'), { kind: 'economy', id: 'ECON-ABW' },
+                      { auth: 'popup', server: 'https://drishti.example.com' });
   const el = view.container;
   el.addEventListener('drishti:auth-required', (e) => console.log('the button is shown', e.detail.allowed, e.detail.code));
   el.addEventListener('drishti:signed-in', (e) => console.log('signed in as', e.detail.user));
@@ -237,8 +237,8 @@ embedded webview), the page goes to the sign-in and comes back.
 
 ```html
 <!-- Elements 2.x: the same with a tag (every element of the page shares the one sign-in) -->
-<script type="module" src="https://drishti.bank.example/embed/v2/elements/2/drishti-elements.js"></script>
-<drishti-view auth="popup" kind="trade" entity="1000008"></drishti-view>
+<script type="module" src="https://drishti.example.com/embed/v2/elements/2/drishti-elements.js"></script>
+<drishti-view auth="popup" kind="economy" entity="ECON-ABW"></drishti-view>
 <!-- or for the whole page: DrishtiElements.configure({ auth: 'popup' }); DrishtiElements.signOut() signs out -->
 ```
 
@@ -274,8 +274,8 @@ the console works the same way.
 
 | Element | Shows |
 |---|---|
-| `<drishti-view kind="trade" entity="MX-20000001">` | a live view of one entity: header, key figures, every panel, as the console draws them |
-| `<drishti-panel kind="trade" entity="MX-20000001" panel="legs">` | **one panel** of a view, in a card of your own |
+| `<drishti-view kind="economy" entity="ECON-ABW">` | a live view of one entity: header, key figures, every panel, as the console draws them |
+| `<drishti-panel kind="economy" entity="ECON-ABW" panel="growthPath">` | **one panel** of a view, in a card of your own |
 
 Importing the library defines the elements once; importing twice is harmless.
 
@@ -291,7 +291,7 @@ A live Drishti view of one entity.
 | Attribute | Type | Meaning |
 |---|---|---|
 | `server` | `string` | the console's base URL; default: the origin the module was loaded from. Elements sharing a `server` share one connection |
-| `kind` | `string` | an entity kind (`trade`, `counterparty`, ...); required |
+| `kind` | `string` | an entity kind (`economy`, `jurisdiction`, ...); required |
 | `entity` | `string` | the entity id; change it to show another entity (reloads in place); required |
 | `as-of` | `string` | `live` (default) or a business date `YYYY-MM-DD` (a past date is a static snapshot) |
 | `known-at` | `string` | an ISO instant: bitemporal "as known at" |
@@ -343,7 +343,7 @@ One panel of a view: `<drishti-view>` with the `panel` attribute and the header 
 | `panel` | `string` | the attribute of the same name |
 
 **The page object, `DrishtiElements`** (one per page): `configure({ server, tokenProvider, auth })` (or `element.tokenProvider = fn`),
-`resolve(text)` (a typed command such as `TRD MX-20000001` to `{ref: {kind, id}, mnemonic, title}`, for your own search box),
+`resolve(text)` (a typed command such as `ECON ECON-ABW` to `{ref: {kind, id}, mnemonic, title}`, for your own search box),
 `invalidateToken()` (your user changed: the next call asks the provider again; a token for another user closes the connection and every
 element reloads), `connections()` (how many live connections the page holds: one per console), `signOut()` and `version`.
 
@@ -396,17 +396,17 @@ Shadow DOM, follows live updates, and navigates **in place** with its own back s
 #### 1.6.1 The quick start
 
 ```html
-<div id="risk"></div>
+<div id="view"></div>
 <script type="module">
-  import { render } from 'https://drishti.bank.example/static/render/3.6.0-dev/drishti-render.js';
-  const view = render(document.getElementById('risk'), { kind: 'trade', id: 'IRS-48213' }, { behaviours: 'console', about: true });
+  import { render } from 'https://drishti.example.com/static/render/3.6.0/drishti-render.js';
+  const view = render(document.getElementById('view'), { kind: 'economy', id: 'ECON-ABW' }, { behaviours: 'console', about: true });
   view.container.addEventListener('drishti:navigate', (e) => console.log('opened', e.detail.kind, e.detail.id));
 </script>
 ```
 
-or the tag `<drishti-screen kind="trade" entity="IRS-48213" theme="crimson-dark"></drishti-screen>` after the same import. On the
+or the tag `<drishti-screen kind="economy" entity="ECON-ABW" theme="crimson-dark"></drishti-screen>` after the same import. On the
 console's own origin (or a same-origin proxy) this runs as the person signed in to the console. **Another origin** imports
-`/embed/v2/render/3.6.0-dev/drishti-render.js` and gives a `token` provider ([4.1](#141-the-token-exchange)) or `auth: 'popup'`
+`/embed/v2/render/3.6.0/drishti-render.js` and gives a `token` provider ([4.1](#141-the-token-exchange)) or `auth: 'popup'`
 ([4.2](#142-a-page-without-a-backend-the-sign-in-window)).
 
 **Defaults for everything.** A call with no options draws in a Shadow DOM with the library's own sheet, in the theme your custom
@@ -424,7 +424,7 @@ view.patch(frame);              // a live frame {seq, generation, patches} (VIEW
 view.apply(message);            // a stream message (6.6)
 const stop = view.subscribe();  // follow the view's stream (default: this console's relay), returns stop()
 view.subscribe((on) => myChannel.subscribe(key, on));     // your own channel (on.frame, on.view, on.gone); returns stop()
-view.navigate({ kind: 'counterparty', id: 'CP-NORTHBRIDGE' });   // as a click would
+view.navigate({ kind: 'jurisdiction', id: 'JUR-ABW' });   // as a click would
 view.back();  view.depth;       // the in-place back stack
 view.setTheme('crimson-dark');  view.reload();  view.dispose();
 view.viewModel;                 // the ViewModel shown now, patches applied
@@ -537,9 +537,9 @@ Every failure is a `drishti:error` event and, when there is nothing to show, a b
 
 | Code | When | The fix it gives |
 |---|---|---|
-| `DRS-9101` | the container is not an element | Pass a DOM element, e.g. `document.getElementById("risk")` |
+| `DRS-9101` | the container is not an element | Pass a DOM element, e.g. `document.getElementById("view")` |
 | `DRS-9102` | an unknown `navigation` | Leave it out for in-place, the default |
-| `DRS-9103` | the source is neither a ViewModel, `{kind, id}`, `{stream}` nor a stream | `render(el, { kind: "trade", id: "IRS-48213" })` |
+| `DRS-9103` | the source is neither a ViewModel, `{kind, id}`, `{stream}` nor a stream | `render(el, { kind: "economy", id: "ECON-ABW" })` |
 | `DRS-9104` | a reference without kind or id | the same |
 | `DRS-9105` | a ViewModel speaks a contract major the library does not draw | Load the renderer version this server serves |
 | `DRS-9106` | an unknown `behaviours` | Leave it out for the library's own, the default |
@@ -549,7 +549,7 @@ Every failure is a `drishti:error` event and, when there is nothing to show, a b
 | the server's own (`DRS-1001`, `DRS-5002`, ...) | the view was refused | the server's own `fix` when it gives one, else per code (`DRS-4023`: the edition or lens hides the kind), else per HTTP status: sign in or give a token (401), your role may not open this kind (403), no such entity here (404), retry (502, 504) |
 
 A view refused with `DRS-4023` is no typo: the answer names the edition, or in the console the lens the person is inside ("You are inside
-the Drishti World lens, which does not include trades: leave the lens (Views → Leave) or choose an entity it shows").
+the Drishti World lens, which does not include economies: leave the lens (Views → Leave) or choose an entity it shows").
 
 #### 1.6.8 The playground
 
@@ -567,25 +567,25 @@ The library is a function and custom elements, so every framework uses it as it 
 
 ```jsx
 // React
-import { render } from 'https://drishti.bank.example/static/render/3.6.0-dev/drishti-render.js';
+import { render } from 'https://drishti.example.com/static/render/3.6.0/drishti-render.js';
 export function Trade({ id }) {
   const ref = useRef(null);
-  useEffect(() => { const h = render(ref.current, { kind: 'trade', id }); return () => h.dispose(); }, [id]);
+  useEffect(() => { const h = render(ref.current, { kind: 'economy', id }); return () => h.dispose(); }, [id]);
   return <div ref={ref} />;
 }
 ```
 
 ```ts
 // Angular (CUSTOM_ELEMENTS_SCHEMA in the component)
-@Component({ selector: 'app-trade', template: '<drishti-screen kind="trade" [attr.entity]="id"></drishti-screen>', schemas: [CUSTOM_ELEMENTS_SCHEMA] })
+@Component({ selector: 'app-economy', template: '<drishti-screen kind="economy" [attr.entity]="id"></drishti-screen>', schemas: [CUSTOM_ELEMENTS_SCHEMA] })
 export class TradeComponent { @Input() id = 'IRS-48213'; }
-// main.ts: import 'https://drishti.bank.example/static/render/3.6.0-dev/drishti-render.js';
+// main.ts: import 'https://drishti.example.com/static/render/3.6.0/drishti-render.js';
 ```
 
 ```vue
 <!-- Vue (compilerOptions.isCustomElement: (t) => t.startsWith('drishti-')) -->
-<template><drishti-screen kind="trade" :entity="id" /></template>
-<script setup>import 'https://drishti.bank.example/static/render/3.6.0-dev/drishti-render.js'; defineProps(['id']);</script>
+<template><drishti-screen kind="economy" :entity="id" /></template>
+<script setup>import 'https://drishti.example.com/static/render/3.6.0/drishti-render.js'; defineProps(['id']);</script>
 ```
 
 A bundler that refuses URL imports copies the version's folder as it is ([10.4](#1104-the-npm-package-layout)).
@@ -597,7 +597,7 @@ A bundler that refuses URL imports copies the version's folder as it is ([10.4](
 function TradeView({ onState }) {
   const ref = useRef(null);
   useEffect(() => { const el = ref.current; el.addEventListener('drishti:state', onState); return () => el.removeEventListener('drishti:state', onState); }, [onState]);
-  return <drishti-view ref={ref} kind="trade" entity="MX-20000001" theme="light" />;
+  return <drishti-view ref={ref} kind="economy" entity="ECON-ABW" theme="light" />;
 }
 ```
 
@@ -607,11 +607,11 @@ function TradeView({ onState }) {
 ```ts
 @ViewChild('v', { static: true }) v!: ElementRef<HTMLElement>;
 ngAfterViewInit() { this.v.nativeElement.addEventListener('drishti:state', (e) => this.onState(e as CustomEvent)); }
-// template: <drishti-view #v kind="trade" entity="MX-20000001"></drishti-view>
+// template: <drishti-view #v kind="economy" entity="ECON-ABW"></drishti-view>
 ```
 
 **Vue 3**: `app.config.compilerOptions.isCustomElement = (t) => t.startsWith('drishti-')`, then
-`<drishti-view kind="trade" entity="MX-20000001" @drishti:state="onState" />`.
+`<drishti-view kind="economy" entity="ECON-ABW" @drishti:state="onState" />`.
 
 #### 1.7.1 The sample pages
 
@@ -649,7 +649,7 @@ redraws them.
 
 A token not listed is not part of the contract. `theme="inherit"` uses your values with `light` as the fallback; `terminal`, `light`,
 `blue`, `green`, `wallstreet`, `crimson`, `crimson-dark`, `terminal-green`, `terminal-crimson` and `terminal-blue` are the console's
-own. One override, for example: `#risk { --d-accent: #0b5cad }`.
+own. One override, for example: `#view { --d-accent: #0b5cad }`.
 
 **Parts** for spacing and borders without reaching into the shadow root: `::part(header)`, `::part(strip)`, `::part(grid)`,
 `::part(panel)`. The panels' inner HTML is not a
@@ -677,8 +677,8 @@ The elements and the renderer are written for a **strict host policy**: no inlin
 or `'unsafe-eval'`. A page that names the console in three directives works:
 
 ```
-Content-Security-Policy: default-src 'self'; script-src 'self' https://drishti.bank.example; style-src 'self'; font-src https://drishti.bank.example;
-  connect-src 'self' https://drishti.bank.example; img-src 'self' data:; object-src 'none'; base-uri 'none'
+Content-Security-Policy: default-src 'self'; script-src 'self' https://drishti.example.com; style-src 'self'; font-src https://drishti.example.com;
+  connect-src 'self' https://drishti.example.com; img-src 'self' data:; object-src 'none'; base-uri 'none'
 ```
 
 `style-src` does not need the console: the style sheets are adopted (`adoptedStyleSheets`), the icon font is added through the
@@ -710,7 +710,7 @@ A released version is **immutable**: a version always names **the same bytes**, 
 holds `integrity.json`, the SHA-384 (subresource integrity) of every distributed file, served at `/embed/v2/render/<version>/integrity.json`. Put the entry's `integrity` on the script line (SRI needs the exact version, not an alias):
 
 ```html
-<script type="module" src="https://drishti.bank.example/embed/v2/render/3.6.0-dev/drishti-render.js" integrity="sha384-…" crossorigin="anonymous"></script>
+<script type="module" src="https://drishti.example.com/embed/v2/render/3.6.0/drishti-render.js" integrity="sha384-…" crossorigin="anonymous"></script>
 ```
 
 Because a module's own imports are not covered by the script's `integrity`, pin the rest with an import map's `integrity` (Chrome 127 and
@@ -764,18 +764,18 @@ list.addEventListener('click', (e) => { main.setAttribute('entity', e.target.dat
 user where you like, or let it through and the element shows the entity in place.
 
 ```js
-main.addEventListener('drishti:navigate', (e) => { e.preventDefault(); router.go('/trades/' + e.detail.id); });
+main.addEventListener('drishti:navigate', (e) => { e.preventDefault(); router.go('/economies/' + e.detail.id); });
 ```
 
-**Keep counterparties in your CRM, trades in the element.**
+**Keep jurisdictions in your CRM, economies in the element.**
 
 ```js
 v.addEventListener('drishti:navigate', (e) => {
-  if (e.detail.kind === 'counterparty') { e.preventDefault(); location.href = '/clients/' + e.detail.id; }
+  if (e.detail.kind === 'jurisdiction') { e.preventDefault(); location.href = '/countries/' + e.detail.id; }
 });
 ```
 
-**Your own search box.** `DrishtiElements.resolve('TRD MX-20000001')` returns `{ref: {kind, id}}` for a typed command (`TRD MX-20000001`,
+**Your own search box.** `DrishtiElements.resolve('ECON ECON-ABW')` returns `{ref: {kind, id}}` for a typed command (`ECON ECON-ABW`,
 `CPTY CP-1042` or a bare id); set `kind` and `entity` from it. A resolved command is not added to the user's command history.
 
 **A live indicator of your own.** `drishti:state` fires on every change (`loading`, `live`, `reconnecting`, `paused`, `error`): bind it to your page's own badge. `drishti:tick` says a live update was applied.
@@ -789,10 +789,10 @@ back.
 
 **A dark host.** `theme="inherit"` and your own `--d-bg`, `--d-surface`, `--d-ink` on an ancestor, or `theme="crimson-dark"`.
 
-**One panel in a card.** `<drishti-panel kind="trade" entity="MX-20000001" panel="legs">`: the header is off unless you ask for
+**One panel in a card.** `<drishti-panel kind="economy" entity="ECON-ABW" panel="growthPath">`: the header is off unless you ask for
 `header="strip"`.
 
-**A view built with control values.** `<drishti-view kind="netting-set" entity="NS-NORTH-01" controls="legs=2">`: the element draws the
+**A view built with control values.** `<drishti-view kind="grouping" entity="NS-NORTH-01" controls="legs=2">`: the element draws the
 Sutra's controls inside itself; a reader's change asks the console for only the panels that read it, fires `drishti:controls` and
 updates the `controls` property, and never touches your page's address.
 
@@ -855,10 +855,10 @@ This guide is Drishti's side: how a page of yours embeds a Drishti view. Using t
 that has no Drishti server at all, and GenUI (an assistant composing a screen through tools; streaming a screen to the page is planned), are the products' own guides, and they are the one
 home of those subjects:
 
-- [Rachana and Elements in your own app](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application): the
+- [Rachana and Elements in your own app](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application): the
   renderer and the libraries, from one import to a screen of your own, with no copy of them here.
 - GenUI (a screen an assistant composes and checks through tools): the GenUI kit ships with Rachana, and Rachana's
-  [ROADMAP.md](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/ROADMAP.md) lists what is planned.
+  [ROADMAP.md](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/ROADMAP.md) lists what is planned.
 
 Drishti uses the same renderer (section 1.6) and the same libraries (section 1.13); what Drishti adds is the server's views, its sign-in
 (section 1.4) and its data.
@@ -904,13 +904,13 @@ Events with a colon are bound with `addEventListener` in all three (Vue and Angu
 **Arrow Flight** is a protocol for moving columnar data (Apache Arrow record batches) between programs over gRPC. Drishti answers it on
 its own port so that any Arrow Flight client (a Python notebook, a Java service, a JDBC tool, or a program in any language with a
 Flight library) reads Drishti's data, as the person it
-belongs to, without a JSON step and without copying the lake: the kinds of every pack, BI model queries, pivot views, VaR's scenario P&L
-vectors and the in-memory lake, each with the same entitlements, masks, busy protection and audit as the screens.
+belongs to, without a JSON step and without copying the lake: the kinds of every pack, BI model queries, pivot views
+and the in-memory lake, each with the same entitlements, masks, busy protection and audit as the screens.
 
 The exact form of every request, its schema and its errors are in the [reference](#2-data-out-drishtis-data-to-any-client-with-arrow-flight); a hands-on walk from a token to a
 pandas DataFrame is [tutorial 17](../tutorials/17-data-out-with-arrow-flight.md); the clients have their own sections
 in the reference ([Python](#21471-python), [Java](#21472-java), [JDBC](#21473-jdbc-dbeaver-datagrip-any-jdbc-program), [ODBC](#21474-odbc-excel-power-bi-tableau)).
-Working examples to start from, every one read only (Python notebooks from a token to VaR scenario P&L, a live stream, DuckDB and the
+Working examples to start from, every one read only (Python notebooks from a token to a pandas DataFrame, a live stream, DuckDB and the
 in-memory lake; Java; Excel through Python) are in [examples/clients](../../examples/clients/README.md). Later: C#/.NET, R and Go client sections (the service already answers any Flight client). How the service is built and why: [DATA_ARCHITECTURE.md section 11](../architecture/DATA_ARCHITECTURE.md#11-arrow-flight-drishtis-data-to-any-client).
 
 ### 2.1 When to use Flight
@@ -919,8 +919,8 @@ in-memory lake; Java; Excel through Python) are in [examples/clients](../../exam
 |---|---|
 | a figure, a document, a search, from a script, a few rows at a time | the REST API ([API_REFERENCE.md](API_REFERENCE.md)) with the same token |
 | a table in a browser page (Drishti's own screens, an embedded view) | Arrow over HTTP: the page asks with `Accept: application/vnd.apache.arrow.stream` ([DATA_GUIDE.md](DATA_GUIDE.md)) |
-| a whole table, a model's answer, a scope's P&L vectors into pandas, polars, Spark, a Java or .NET service, a JDBC tool | **Flight** |
-| live updates in a program (each intraday VaR batch, each append to an in-memory table) | **Flight**, a stream ([section 2.7](#27-live-streams-and-resuming)) |
+| a whole table or a model's answer into pandas, polars, Spark, a Java or .NET service, a JDBC tool | **Flight** |
+| live updates in a program (each append to an in-memory table) | **Flight**, a stream ([section 2.7](#27-live-streams-and-resuming)) |
 | the lake's files themselves (you already hold lake access) | the lake directly; Flight is the governed way for everyone else |
 
 Flight is **read only**: nothing a client sends changes Drishti's data.
@@ -957,7 +957,7 @@ service running. Without a readable certificate and key the port stays closed an
 Flight takes **API tokens only** (never a browser session). A token reads as its owner, never more.
 
 1. Open **My account → API tokens** and make a token with the scope **`data:read`** (every domain you may read) or
-   `data:read:<domain>` (one domain: a pack such as `trading`, `bi` for BI models, `var` for VaR's vectors, a lake's name). Like every
+   `data:read:<domain>` (one domain: a pack such as `world-economy`, `bi` for BI models, a lake's name). Like every
    scope beyond `read`, it must expire within 90 days.
 2. Copy the token (`drk_…`); it is shown once.
 3. Give it to the client: in Python `Flight(url, token=…)`; every other client sends it at the handshake as
@@ -970,50 +970,26 @@ application names the person in the header `x-drishti-on-behalf-of` at the hands
 apply, and the audit records both names. An embed token (Drishti Elements, an application on behalf of a signed-in person) is accepted
 the same way.
 
-Command line: the REST call that makes a token takes the scope too (`POST /api/v1/me/tokens` with `{"name": "risk notebook", "days": 30,
+Command line: the REST call that makes a token takes the scope too (`POST /api/v1/me/tokens` with `{"name": "notebook", "days": 30,
 "scopes": ["data:read"]}`, [API_REFERENCE.md](API_REFERENCE.md#28-personal-api-tokens)).
 
 ### 2.4 What can be read, and how each is named
 
-A request is JSON: a **form** and the **request** in the words the rest of Drishti uses (Rachana: kinds and paths, a pivot view, a
-measure call). Full detail per form: [part 2](#2-data-out-drishtis-data-to-any-client-with-arrow-flight).
+A request is JSON: a **form** and the **request** in the words the rest of Drishti uses (Rachana: kinds and paths, a pivot view). Full detail per form: [part 2](#2-data-out-drishtis-data-to-any-client-with-arrow-flight).
 
 | Form | Request | Answered by | Rows |
 |---|---|---|---|
-| `kind` | `{"kind": "trade", "paths": ["TRADE_ID", "PRODUCT_TYPE"], "where": ["PRODUCT_TYPE = IRS"], "date": "2026-09-30"}` | Export data's reader (as a download) | the kind's rows on the day, the chosen paths |
-| `model` | `{"model": "trades-basic", "query": {"select": {"fields": [...], "measures": [...]}, "where": [...], "sort": [...], "limit": 50}}` | MQ, BI's model queries | the query's answer |
+| `kind` | `{"kind": "economy", "paths": ["ECONOMY_ID", "NAME", "GDP_USD_BN"], "where": ["REGION_NAME = Europe & Central Asia"], "date": "2026-09-30"}` | Export data's reader (as a download) | the kind's rows on the day, the chosen paths |
+| `model` | `{"model": "<model>", "query": {"select": {"fields": [...], "measures": [...]}, "where": [...], "sort": [...], "limit": 50}}` | MQ, BI's model queries | the query's answer |
 | `pivot` | the view, as `POST /api/v1/pivot/query` takes it | the pivot engine | one per cell and measure |
-| `measure` | `measure('var.scenarios', 'DESK:RATES', date: 2026-09-30)` or `{"measure": "var.parts", "scope": "DESK:RATES", "by": "position"}` | the VaR engine, computed when asked | one per scenario; one per part with its vector |
 | `lake` | `{"lake": "feeds", "kind": "news.headlines", "cursor": "SEQ"}` | the lake configuration ([DATA_LAKE_GUIDE.md section 2](DATA_LAKE_GUIDE.md#2-the-lake-file-every-key)), then the kind's reader | the table's rows; appends live |
-
-**VaR's numbers are the engine's.** A scope's vector is float64, as the engine sums; a position's or trade's row is float32, as the hot
-file keeps it ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md), section 26), and the schema's metadata says which (`drishti.pnl.precision`). The vectors are
-computed when asked and never stored ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md), section 2). A client that sums the position rows gets the scope's
-vector within the parity rule; it is never a substitute for the scope's own VaR, which is a quantile, not a sum.
 
 Python, the shortest way:
 
 ```python
 from drishti_flight import Flight
-f = Flight("grpc+tls://drishti-1.bank.example:18815", token="drk_…", ca="bank-ca.pem")
-pnl = f.measure("var.scenarios", "DESK:RATES").to_pandas()
-```
-
-```text
-     SCENARIO SCENARIO_DATE          PNL
-0           0    2024-09-17  11278589.52
-1           1    2024-09-18  17875177.30
-2           2    2024-09-19  21633915.20
-3           3    2024-09-20 -61160944.54
-4           4    2024-09-23  17550177.08
-..        ...           ...          ...
-504       504    2026-09-23  17561028.82
-505       505    2026-09-24  42481517.80
-506       506    2026-09-25 -12337742.74
-507       507    2026-09-28 -35955103.30
-508       508    2026-09-29  -2062964.68
-
-[509 rows x 3 columns]
+f = Flight("grpc+tls://drishti-1.example.com:18815", token="drk_…", ca="ca.pem")
+economies = f.kind("economy", paths=["ECONOMY_ID", "NAME", "GDP_USD_BN"]).to_pandas()
 ```
 
 `ListFlights` lists what a token may read (names only); the action `whoami` says who the service thinks you are, your scopes and limits.
@@ -1032,7 +1008,6 @@ pnl = f.measure("var.scenarios", "DESK:RATES").to_pandas()
  │            kind ─▶ Export data reader      (entitlements, masks)          │
  │            model ─▶ MQ                    (row rules, masks)            │
  │            pivot ─▶ the pivot engine      (viewer, edition)             │
- │            measure ─▶ the VaR engine      (the person's view)           │
  │            lake ─▶ lake configuration ─▶ the kind's reader              │
  │          ─▶ Arrow record batches (official Arrow Java), limits counted  │
  │  audit: who, for whom, what, rows, bytes, node · Admin → Data out       │
@@ -1062,14 +1037,13 @@ that answers with a refusal is not retried elsewhere. Every node answers Flight 
 
 ### 2.7 Live streams and resuming
 
-A request with `"stream": true` keeps sending batches as they come: VaR's scenario vector after each intraday batch is applied
-(`measure('var.scenarios', …)`), or the rows appended to an in-memory table (`form: lake` with a `cursor`, a whole-number column that grows
-with each append). Each batch carries its **sequence number** as app metadata (8 bytes, little-endian): the date's intraday stamp, or the
+A request with `"stream": true` keeps sending batches as they come: the rows appended to an in-memory table (`form: lake` with a `cursor`, a whole-number column that grows
+with each append). Each batch carries its **sequence number** as app metadata (8 bytes, little-endian): the
 largest cursor value of the batch. Keep the last one; after a break, ask again with `"resume": <sequence>` (to this node or another) and
 the stream continues after it, nothing missed, nothing twice.
 
 ```python
-req = f.request("measure", "measure('var.scenarios', 'DESK:RATES')")
+req = f.request("lake", {"lake": "feeds", "kind": "news.headlines", "cursor": "SEQ"})
 for seq, batch in f.stream(req):
     last = seq
 # … later, after a break
@@ -1077,17 +1051,7 @@ for seq, batch in f.stream(req, resume=last):
     ...
 ```
 
-With `print(seq, batch.num_rows)` in the first loop, across one intraday batch of the stand-in pricing system (its P&L vectors, then its
-scenario PVs), stopped from Admin → Data out:
-
-```text
-18 509
-26 509
-27 509
-DRS-5610: stopped by drishti-dev-admin on Admin → Data out
-```
-
-The first batch is the scope's vector as it stands, with the stream's current sequence.
+The first batch is the table as it stands, with the stream's current sequence; each later batch carries the appended rows. A stream is stopped from Admin → Data out (`DRS-5610`).
 
 ### 2.8 Limits, and what a refusal says
 
@@ -1132,11 +1096,8 @@ defaults: 256 + 512 + 4,096 = 4,864 MB. Check it with `python3 tools/lake/memory
 what it prints ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#143-direct-memory-and-the-diagnostics-of-a-long-run), section 12.1a); the host must
 have that memory beside the heap. Changing `memory.total-mb` needs a restart (the limit is set at start).
 
-Measured on one node (the test data of 2026-09-30, the defaults): `memory_caps.py` prints 4864 with Flight on (`--arrow-only` 4608);
-the server's log says `Arrow memory cap 4294967296 bytes`. A desk's `var.scenarios` (509 rows) holds about 52 kB of Arrow memory
-while it streams. The bank's `var.parts` by position (5,000 rows, the `drishti.var.max-parts` limit, of 509 float32 each: 10.7 MB in
-the client) peaked at 17.8 MB of Arrow memory on the node (`health()`'s `arrowBytes`, sampled during the read) and took 0.1 s;
-`arrowBytes` is back at 0 when the read ends.
+Measured on one node with the defaults: `memory_caps.py` prints 4864 with Flight on (`--arrow-only` 4608);
+the server's log says `Arrow memory cap 4294967296 bytes`. `arrowBytes` (`health()`) is back at 0 when a read ends.
 
 **The port.** Open TCP 18815 between clients and every node (each node is read directly). A load balancer passes it through as TCP (TLS
 ends on the node, HTTP/2 inside); it must not terminate TLS, since the endpoints name the nodes themselves.
@@ -1154,7 +1115,7 @@ action `health` answers a node's state to a probe holding a token.
 | `DRS-5601` no token | the client sent none, or a browser cookie | send the API token at the handshake (`authenticate_basic_token`, `authorization: Bearer`) |
 | `DRS-5601` unknown, revoked or expired | the token ended | make a new one on My account → API tokens |
 | `DRS-5602` lacks the scope data:read | the token was made without it | make a token with `data:read` |
-| `DRS-5602` not data:read:trading | a domain scope that does not open this domain | a token with that domain, or `data:read` |
+| `DRS-5602` not data:read:world-economy | a domain scope that does not open this domain | a token with that domain, or `data:read` |
 | `DRS-5603` form is kind, model … | the ticket is not Drishti's JSON | write it as the reference shows |
 | `DRS-5604` rows limit | the read is bigger than your role allows | filter it, read fewer paths, or ask for a role with a higher limit |
 | `DRS-5607` memory | a batch passed the read's Arrow memory cap | fewer paths, a narrower scope; an administrator may raise `memory.request-mb` |
@@ -1170,35 +1131,21 @@ and answered by the same path as `POST /api/v1/bi/sql`, never by a second SQL en
 (`{"model": …, "sql": …}`), so the token, its `data:read` scope (or `data:read:bi`), the BI power, the model's row rules and masks, busy
 protection, the limits, Admin → Data out and the audit apply exactly as for any other read.
 
-**Naming the model.** A DSQL statement reads one model, its `FROM` naming the model's aliases (`FROM trades`). Say which model in one of
+**Naming the model.** A DSQL statement reads one model, its `FROM` naming the model's aliases (`FROM <alias>`). Say which model in one of
 two ways:
 
-- a first line of the statement: `-- model: trades-basic@1` (or `/* model: trades-basic@1 */`), which works in any tool;
-- the connection: the JDBC URL's `model=trades-basic@1` (the driver sends a property it does not know as the header `model`).
+- a first line of the statement: `-- model: <model>@1` (or `/* model: <model>@1 */`), which works in any tool;
+- the connection: the JDBC URL's `model=<model>@1` (the driver sends a property it does not know as the header `model`).
 
 ```sql
--- model: trading-risk@1
-SELECT trades.DESK AS desk, MEASURE('Notional') AS notional, COUNT(*) AS n
-FROM trades
-GROUP BY trades.DESK
+-- model: <model>@1
+SELECT <alias>.<FIELD> AS field, MEASURE('<measure>') AS total, COUNT(*) AS n
+FROM <alias>
+GROUP BY <alias>.<FIELD>
 ```
 
-```text
-desk	notional	n
-DESK-COMM	8.850170019852502E11	5990
-DESK-CREDIT	3.4835024551415E11	1172
-DESK-EQD	4.3052971792252997E11	1452
-DESK-FI	4.0315015623297003E11	1248
-DESK-FX	3.7284221311835E11	1428
-DESK-INFL	1.299456220881E11	396
-DESK-MM	1.30992079528E11	480
-DESK-RATES	6.0533722239374E11	1832
-DESK-SFT	2.27897073212E11	672
-DESK-STRUCT	1.06026316978E11	330
-```
-
-**What a tool browses.** One catalog (the product's name), a **schema per model** the person may read (`trading-risk@1`), a **table per
-alias** of the model (`trades`, `counterparties`) with the columns the model describes for that person (hidden fields left out). Table
+**What a tool browses.** One catalog (the product's name), a **schema per model** the person may read (`<model>@1`), a **table per
+alias** of the model with the columns the model describes for that person (hidden fields left out). Table
 type: `TABLE`. A tool's browse never fails on a model the person may not read: it is not listed.
 
 **What it refuses.** Anything but a query: updates, inserts, DDL, bulk ingestion, transactions, Substrait plans and statement parameters
@@ -1216,7 +1163,7 @@ stream with resume, Stop); the server's `FlightServerTest` runs it inside the se
 `FlightSqlServiceTest` runs Flight SQL in process (statements, the model by comment and header, the catalog, prepared statements,
 an update refused); the console's `test_flight_client.py` runs the Python client against a stand-in service over TLS. On one node, every read form, the
 stream across an intraday batch, Stop and resume are run against a real server ([tutorial 17](../tutorials/17-data-out-with-arrow-flight.md)).
-The end to end on a three-node cluster (endpoints on every node, a node stopped mid-read, a VaR stream through an intraday batch) is
+The end to end on a three-node cluster (endpoints on every node, a node stopped mid-read, a stream through an append) is
 **not measured yet**; it is listed in [UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md).
 
 ### 2.14 Arrow Flight reference
@@ -1232,7 +1179,7 @@ cluster and operations: [part 2](#2-data-out-drishtis-data-to-any-client-with-ar
 | `GetFlightInfo` | a descriptor whose **command** is a request (section 2.14.2) | the schema, one endpoint per part (its ticket and the nodes' `grpc+tls://host:port`), rows and bytes expected (-1: not known) |
 | `GetSchema` | the same descriptor | the schema only |
 | `DoGet` | a ticket: an endpoint's, or a request written by hand (no `part`: part 0, read here) | record batches; a stream's batches carry their sequence as app metadata |
-| `ListFlights` | nothing (criteria ignored) | one descriptor per kind, model, measure and lake table the token may read; no schema, no data |
+| `ListFlights` | nothing (criteria ignored) | one descriptor per kind, model and lake table the token may read; no schema, no data |
 | `DoAction` `health` | nothing | `{"node", "arrowBytes", "arrowCap", "live"}` |
 | `DoAction` `whoami` | nothing | `{"person", "onBehalfOf", "tokenId", "roles", "scopes", "limits": {"rows", "bytes", "seconds", "memory"}}` |
 | `DoPut`, `DoExchange` | | refused (`UNIMPLEMENTED`): Flight is read only |
@@ -1242,7 +1189,7 @@ Path descriptors are refused (`DRS-5603`): a Drishti request is always a command
 #### 2.14.2 The request
 
 ```json
-{"form": "kind | model | pivot | measure | lake",
+{"form": "kind | model | pivot | lake",
  "request": { … } or "Rachana text",
  "part": 0,            (in a ticket: which endpoint of the plan; left out: 0)
  "stream": true,       (a live stream; kinds, models and pivots are snapshots only)
@@ -1256,7 +1203,7 @@ At most 1 MB. A bad request is `DRS-5603` with the reason.
 ##### 2.14.3.1 `kind`
 
 ```json
-{"form": "kind", "request": {"kind": "trade", "paths": ["TRADE_ID", "PRODUCT_TYPE", "QUANTITY"], "where": ["PRODUCT_TYPE = IRS"], "date": "2026-09-30"}}
+{"form": "kind", "request": {"kind": "economy", "paths": ["ECONOMY_ID", "NAME", "GDP_USD_BN"], "where": ["REGION_NAME = Europe & Central Asia"], "date": "2026-09-30"}}
 ```
 
 | Key | Means |
@@ -1273,7 +1220,7 @@ line and Export data's `data.flight` on the kind. One part; any member may answe
 ##### 2.14.3.2 `model`
 
 ```json
-{"form": "model", "request": {"model": "trades-basic", "query": {"select": {"fields": ["trade.DESK"], "measures": ["MTM"]}, "sort": [{"by": "MTM", "desc": true}], "limit": 50}}}
+{"form": "model", "request": {"model": "<model>", "query": {"select": {"fields": ["<alias>.<FIELD>"], "measures": ["<measure>"]}, "sort": [{"by": "<measure>", "desc": true}], "limit": 50}}}
 ```
 
 `query` is an MQ query ([README.md](bi/README.md)); the request may also be the MQ text or JSON with `model` in it, or
@@ -1287,23 +1234,7 @@ The request is the pivot view, exactly as `POST /api/v1/pivot/query` takes it ([
 one utf8 field per dimension, `MEASURE`, `VALUE` (float64), `MEMBERS` (int64); metadata `drishti.provenance`, `drishti.source`. Scope:
 `data:read` or `data:read:<the view's source>`. Audited as `pivot.query` too. Snapshot only.
 
-##### 2.14.3.4 `measure`
-
-```json
-{"form": "measure", "request": "measure('var.scenarios', 'DESK:RATES', date: 2026-09-30)"}
-{"form": "measure", "request": {"measure": "var.parts", "scope": "DESK:RATES", "by": "position", "ccy": "USD"}}
-```
-
-| Measure | Rows | Schema |
-|---|---|---|
-| `var.scenarios` | one per scenario of the scope's vector | `SCENARIO` int64 (0-based), `SCENARIO_DATE` utf8, `PNL` float64 |
-| `var.parts` | one per part (`by`: child, node, position, trade, desk, book) | `KEY`, `SCOPE`, `LABEL`, `KIND` utf8; `PNL` fixed-size list of one value per scenario: float32 for positions and trades (as stored), float64 for nodes |
-
-Metadata: `drishti.measure`, `drishti.scope` (canonical), `drishti.date`, `drishti.currency`, `drishti.var`, `drishti.es`,
-`drishti.intraday` (the date's intraday stamp); for parts also `drishti.pnl.precision` and `drishti.scenario.dates`. Scope: `data:read`
-or `data:read:var`. A stream (`var.scenarios` only) sends the vector again after each intraday batch; the sequence is the intraday stamp.
-
-##### 2.14.3.5 `lake`
+##### 2.14.3.4 `lake`
 
 ```json
 {"form": "lake", "request": {"lake": "feeds", "kind": "news.headlines", "paths": ["SEQ", "HEADLINE"], "cursor": "SEQ"}, "stream": true, "resume": 1200}
@@ -1320,7 +1251,7 @@ cursor value. Scope: `data:read` or `data:read:<lake>`.
 |---|---|---|
 | `DRS-5601` | UNAUTHENTICATED | no token, an unknown, expired or revoked token, a disabled account, a session that ended |
 | `DRS-5602` | UNAUTHORIZED | no `data:read` scope, a domain scope that does not open the request, the person may not read it, an on-behalf-of from a token that is not an application's |
-| `DRS-5603` | INVALID_ARGUMENT | not a request: bad JSON, an unknown form, a kind, model, measure or table that is not there, a bad date or line |
+| `DRS-5603` | INVALID_ARGUMENT | not a request: bad JSON, an unknown form, a kind, model or table that is not there, a bad date or line |
 | `DRS-5604` | RESOURCE_EXHAUSTED | the rows limit of the role |
 | `DRS-5605` | RESOURCE_EXHAUSTED | the bytes limit of the role |
 | `DRS-5606` | TIMED_OUT | the time limit of the role; the client did not take a batch in time |
@@ -1350,7 +1281,7 @@ Read-only SQL over the BI models (DSQL, [API_REFERENCE.md › Drishti SQL](API_R
 | `CommandPreparedStatementQuery` (GetFlightInfo, GetSchema, DoGet) | as a statement |
 | `ActionClosePreparedStatement` | nothing to close |
 | `CommandGetCatalogs` | one row: the product's name |
-| `CommandGetDbSchemas` | `catalog_name`, `db_schema_name`: a row per BI model the person may read (its id, `trading-risk@1`); the filter is a LIKE pattern |
+| `CommandGetDbSchemas` | `catalog_name`, `db_schema_name`: a row per BI model the person may read (its id, `<model>@1`); the filter is a LIKE pattern |
 | `CommandGetTables` | `catalog_name`, `db_schema_name`, `table_name`, `table_type` (`TABLE`), and with `include_schema` the `table_schema`: a row per alias of each model, its columns as the model describes them for the person (integers int64, numbers float64, the rest utf8) |
 | `CommandGetTableTypes` | `TABLE` |
 | `CommandGetSqlInfo` | the server's name and version, read only, SQL yes, Substrait no, transactions none, the identifier quote `"`, the schema term `model` |
@@ -1375,7 +1306,7 @@ One section per client: install, connect, read, stream, errors. Working examples
 
 ```python
 from drishti_flight import Flight
-f = Flight("grpc+tls://drishti-1.bank.example:18815", token="drk_…", ca="bank-ca.pem")
+f = Flight("grpc+tls://drishti-1.example.com:18815", token="drk_…", ca="ca.pem")
 f.whoami()          # {"person": …, "scopes": ["data:read"], "limits": {…}}
 ```
 
@@ -1385,46 +1316,20 @@ passes `on_behalf_of="alice"`; a service asking for client certificates takes `c
 **Read.**
 
 ```python
-trades = f.kind("trade", paths=["TRADE_ID", "PRODUCT_TYPE", "QUANTITY"], where=["PRODUCT_TYPE = BASIS_SWAP"])
-df = trades.to_pandas()                         # or polars.from_arrow(trades)
-pnl = f.measure("var.scenarios", "DESK:RATES", date="2026-09-30")
-parts = f.measure("var.parts", "DESK:RATES", by="position")
-risk = f.model("trades-basic", {"select": {"fields": ["trade.DESK"], "measures": ["MTM"]}})
-cells = f.pivot({"pivot": 1, "source": "trade", "rows": ["PRODUCT_TYPE"], "values": [{"measure": "count()"}]})
+economies = f.kind("economy", paths=["ECONOMY_ID", "NAME", "GDP_USD_BN"], where=["REGION_NAME = Europe & Central Asia"])
+df = economies.to_pandas()                      # or polars.from_arrow(economies)
+answer = f.model("<model>", {"select": {"fields": ["<alias>.<FIELD>"], "measures": ["<measure>"]}})
+cells = f.pivot({"pivot": 1, "source": "economy", "rows": ["REGION_NAME"], "values": [{"measure": "count()"}]})
 f.catalogue()                                   # what this token may read
 ```
 
-Run on the test data of 2026-09-30:
-
-```text
->>> df.head(3); len(df)
-      TRADE_ID PRODUCT_TYPE    QUANTITY
-0  MX-20000013   BASIS_SWAP   7000000.0
-1  MX-20000014   BASIS_SWAP  64000000.0
-2  MX-20000015   BASIS_SWAP  63000000.0
-72
->>> pnl.to_pandas()
-     SCENARIO SCENARIO_DATE         PNL
-0           0    2024-09-17  11293350.0
-1           1    2024-09-18  17864629.0
-...
-508       508    2026-09-29  -2066043.0
-[509 rows x 3 columns]
->>> parts.num_rows
-1358
->>> cells.num_rows, cells.schema.names
-75 ['ROW', 'COLUMN', 'PRODUCT_TYPE', 'MEASURE', 'VALUE', 'MEMBERS']
->>> len(f.catalogue())
-199
-```
-
-`read` asks for the plan and reads each part from its nodes in parallel, the next node of a part when one does not answer.
+A read asks for the plan and reads each part from its nodes in parallel, the next node of a part when one does not answer.
 
 **Stream.**
 
 ```python
-req = f.request("measure", "measure('var.scenarios', 'DESK:RATES')")
-for seq, batch in f.stream(req):                # a pyarrow.RecordBatch after each intraday batch
+req = f.request("lake", {"lake": "feeds", "kind": "news.headlines", "cursor": "SEQ"})
+for seq, batch in f.stream(req):                # a pyarrow.RecordBatch after each append
     print(seq, batch.num_rows)
 ```
 
@@ -1433,13 +1338,11 @@ Keep the last `seq`; `f.stream(req, resume=seq)` continues after it.
 **The command line.**
 
 ```bash
-python3 clients/python/drishti_flight.py --url grpc+tls://drishti-1.bank.example:18815 --token "$DRISHTI_TOKEN" --ca bank-ca.pem \
-    kind trade --paths TRADE_ID,PRODUCT_TYPE --where "PRODUCT_TYPE = IRS" > irs.csv
-python3 clients/python/drishti_flight.py --out pnl.parquet measure var.scenarios DESK:RATES
+python3 clients/python/drishti_flight.py --url grpc+tls://drishti-1.example.com:18815 --token "$DRISHTI_TOKEN" --ca ca.pem \
+    kind economy --paths ECONOMY_ID,NAME,GDP_USD_BN --where "REGION_NAME = Europe & Central Asia" > economies.csv
 ```
 
-**Examples.** Nine notebooks, each cell explained: connect and the catalogue, a kind into pandas and polars, a BI model, a pivot view over
-trade legs, a desk's VaR scenario P&L with the VaR scenario and ES tail marked, a live stream with resume, a join in DuckDB, an
+**Examples.** Nine notebooks, each cell explained: connect and the catalogue, a kind into pandas and polars, a BI model, a pivot view, a live stream with resume, a join in DuckDB, an
 in-memory lake table, and a direct lake read for users who already hold lake access
 ([examples/clients/python](../../examples/clients/README.md#python-notebooks-python)). Excel from Python, no add-in:
 [examples/clients/excel](../../examples/clients/README.md).
@@ -1456,8 +1359,8 @@ module does not start on Java 25).
 
 ```java
 BufferAllocator alloc = new RootAllocator();
-FlightClient client = FlightClient.builder(alloc, Location.forGrpcTls("drishti-1.bank.example", 18815))
-        .trustedCertificates(Files.newInputStream(Path.of("bank-ca.pem"))).build();
+FlightClient client = FlightClient.builder(alloc, Location.forGrpcTls("drishti-1.example.com", 18815))
+        .trustedCertificates(Files.newInputStream(Path.of("ca.pem"))).build();
 CallOption session = client.authenticateBasicToken("token", System.getenv("DRISHTI_TOKEN")).orElseThrow();
 ```
 
@@ -1468,34 +1371,25 @@ An application acting for a person adds the header at the handshake:
 
 ```java
 byte[] request = """
-    {"form": "measure", "request": {"measure": "var.scenarios", "scope": "DESK:RATES"}}""".getBytes(StandardCharsets.UTF_8);
+    {"form": "kind", "request": {"kind": "economy", "paths": ["ECONOMY_ID", "NAME", "GDP_USD_BN"]}}""".getBytes(StandardCharsets.UTF_8);
 FlightInfo info = client.getInfo(FlightDescriptor.command(request), session);
 for (FlightEndpoint e : info.getEndpoints()) {          // each part, from the first of its nodes (try the next when one is down)
     try (FlightStream s = client.getStream(e.getTicket(), session)) {
         while (s.next()) {
             VectorSchemaRoot root = s.getRoot();
-            Float8Vector pnl = (Float8Vector) root.getVector("PNL");
+            Float8Vector gdp = (Float8Vector) root.getVector("GDP_USD_BN");
             // …
         }
     }
 }
 ```
 
-Run (the elided body printing each batch's rows, its first P&L and the worst; Java 21; the test data of 2026-09-30):
-
-```text
-1 endpoint(s)
-a batch of 509 rows from grpc+tls://192.168.2.77:18825; PNL[0] = 11,293,350.00; the worst = -119,535,289.00
-metadata: {drishti.scope=DESK:RATES, drishti.var=7.463368E7, drishti.es=7.5377415E7, drishti.measure=var.scenarios, drishti.date=2026-09-30, drishti.currency=USD, drishti.intraday=0}
-```
-
 A part on another node needs a client for that node's location (`e.getLocations().get(0)`), authenticated the same way.
 
-**Stream.** Add `"stream": true` to the request and read the ticket with `getStream`; each batch's sequence is
+**Stream.** Add `"stream": true` to a `lake` request and read the ticket with `getStream`; each batch's sequence is
 `s.getLatestMetadata().getLong(0)`. Ask again with `"resume": <sequence>` after a break.
 
-**Example.** `ReadKindAndVarPnl.java`, one file run with the source launcher (a kind, then a desk's VaR scenario P&L with the engine's VaR
-and ES, each part from the first node that answers): [examples/clients/java](../../examples/clients/README.md).
+**Example.** a Java example read, one file run with the source launcher (a kind, each part from the first node that answers): [examples/clients/java](../../examples/clients/README.md).
 
 **Errors.** A refusal is a `FlightRuntimeException`; `e.getMessage()` starts with the code (`DRS-5604: …`) and
 `e.status().metadata().get("drishti-code")` carries it alone.
@@ -1511,14 +1405,14 @@ installer, so it runs on machines where no program may be installed. On Java 17 
 **Connect.**
 
 ```text
-jdbc:arrow-flight-sql://drishti-1.bank.example:18815/?useEncryption=true&token=<API token with data:read>&model=trading-risk@1
+jdbc:arrow-flight-sql://drishti-1.example.com:18815/?useEncryption=true&token=<API token with data:read>&model=<model>@1
 ```
 
 | Property | Means |
 |---|---|
 | `useEncryption=true` | TLS (always on at Drishti's Flight port) |
 | `token=` | a personal API token with `data:read` (or `data:read:bi`); the driver sends it on every call, the service keeps one session for it |
-| `trustStore=`, `trustStorePassword=` | the bank's CA as a Java trust store, when the JVM's own does not hold it, with `useSystemTrustStore=false` (the driver reads `trustStore` only then; `disableCertificateVerification=true` on a test machine only) |
+| `trustStore=`, `trustStorePassword=` | your CA as a Java trust store, when the JVM's own does not hold it, with `useSystemTrustStore=false` (the driver reads `trustStore` only then; `disableCertificateVerification=true` on a test machine only) |
 | `model=` | the BI model statements read, unless a statement names its own with a first line `-- model: <model>` (the driver sends this property as the header `model`) |
 
 In DBeaver: Database → New connection → **Arrow Flight SQL** (or a generic JDBC connection with the jar), the URL above. The navigator
@@ -1527,29 +1421,13 @@ shows one catalog, a schema per BI model you may read, and a table per alias of 
 **Read.**
 
 ```java
-try (Connection c = DriverManager.getConnection("jdbc:arrow-flight-sql://drishti-1.bank.example:18815/?useEncryption=true&token="
-        + System.getenv("DRISHTI_TOKEN") + "&model=trading-risk@1");
-     ResultSet rs = c.createStatement().executeQuery("SELECT trades.DESK, MEASURE('Notional') FROM trades GROUP BY trades.DESK")) {
+try (Connection c = DriverManager.getConnection("jdbc:arrow-flight-sql://drishti-1.example.com:18815/?useEncryption=true&token="
+        + System.getenv("DRISHTI_TOKEN") + "&model=<model>@1");
+     ResultSet rs = c.createStatement().executeQuery("SELECT <alias>.<FIELD>, MEASURE('<measure>') FROM <alias> GROUP BY <alias>.<FIELD>")) {
     while (rs.next()) {
         System.out.println(rs.getString(1) + " " + rs.getDouble(2));
     }
 }
-```
-
-Run against a server with a test PKI (`&trustStore=ca.jks&trustStorePassword=…&useSystemTrustStore=false` added to the URL; Java 21; the
-test data of 2026-09-30):
-
-```text
-DESK-COMM 8.850170019852502E11
-DESK-CREDIT 3.4835024551415E11
-DESK-EQD 4.3052971792252997E11
-DESK-FI 4.0315015623297003E11
-DESK-FX 3.7284221311835E11
-DESK-INFL 1.299456220881E11
-DESK-MM 1.30992079528E11
-DESK-RATES 6.0533722239374E11
-DESK-SFT 2.27897073212E11
-DESK-STRUCT 1.06026316978E11
 ```
 
 A prepared statement works the same way (read only, no parameters).
@@ -1567,13 +1445,13 @@ the BI SQL code in the words), `DRS-5602` (the token or the person may not read 
 installed: there, use the JDBC jar (7.3) or the Python client (7.1), or get an Excel workbook from a Flight read through Python
 ([examples/clients/excel](../../examples/clients/README.md)).
 
-**Connect.** A DSN with host `drishti-1.bank.example`, port `18815`, encryption (TLS) on, the bank's CA, and an API token with `data:read`
+**Connect.** A DSN with host `drishti-1.example.com`, port `18815`, encryption (TLS) on, your CA, and an API token with `data:read`
 as the token (or as the password, with any user name). Name the BI model with the driver's extra connection property `model=<model>`
 when it passes such properties as headers; otherwise begin each statement with a line `-- model: <model>`.
 
 **Read.** In Excel: Data → Get Data → From ODBC → the DSN → a schema (a BI model) → a table (one of its aliases), or Advanced options
-with a statement such as `-- model: trading-risk@1` then `SELECT trades.DESK, MEASURE('Notional') FROM trades GROUP BY trades.DESK`. In
-Power BI the same through its ODBC connector. The answer is one row per desk, the same figures as the JDBC example above (the same
+with a statement such as `-- model: <model>@1` then `SELECT <alias>.<FIELD>, MEASURE('<measure>') FROM <alias> GROUP BY <alias>.<FIELD>`. In
+Power BI the same through its ODBC connector. The answer is the same as the JDBC example's (the same
 service answers both); the ODBC driver itself is not part of Drishti's test runs.
 
 **Errors.** The tool shows the service's message, starting with its code (`DRS-5603` no model named or a statement refused, `DRS-5602`
@@ -1610,7 +1488,7 @@ B=http://localhost:18480/api/v1
 ```
 
 All examples below use `$B`. They were captured against a development server with security off and the
-banking packs installed; your ids, numbers and times will differ.
+packs installed; your ids, numbers and times will differ.
 
 ### 3.2 Your first five calls
 
@@ -1649,40 +1527,29 @@ curl -s $B/business-date | jq '{current, selected, live, previous, calendar, zon
 ```
 
 **3. Find something to look at.** The type-ahead takes what you would type in the console's command line.
-`TRD ` (with a trailing space) lists trades:
+`ECON ` (with a trailing space) lists economies:
 
 ```bash
-curl -s "$B/command/suggest?q=TRD%20&limit=2" | jq -c '.[] | {complete, subtitle}'
+curl -s "$B/command/suggest?q=ECON%20&limit=2" | jq -c '.[] | {complete, subtitle}'
 ```
 
-```
-{"complete":"TRD MX-20000001","subtitle":"Trade · Interest rate swap (fixed/float) · Meridian Reinsurance Ltd · AUD 242m"}
-{"complete":"TRD MX-20000002","subtitle":"Trade · Interest rate swap (fixed/float) · Halcyon Shipping plc · EUR 110m"}
-```
+Each line is one economy to complete the command with.
 
 **4. Open it.** A view is the screen the console draws, as data:
 
 ```bash
-curl -s $B/views/trade/MX-20000001 | jq -r '.strip[] | "\(.label): \(.text)"'
+curl -s $B/views/economy/ECON-ABW | jq -r '.strip[] | "\(.label): \(.text)"'
 ```
 
-```
-Notional: AUD 242,000,000
-Direction: Receive fixed
-Trade date: 2025-07-25
-…
-MTM (USD): +1,603,277
-```
+One line per key figure of the economy.
 
 **5. See the document behind it.**
 
 ```bash
-curl -s $B/entities/trade/MX-20000001/raw | jq '.data | {tradeId, productType, assetClass}'
+curl -s $B/entities/economy/ECON-ABW/raw | jq '.data | keys'
 ```
 
-```json
-{ "tradeId": "MX-20000001", "productType": "IRS_FIXFLOAT", "assetClass": "Rates" }
-```
+The names of the fields the document holds, for the fields you may see.
 
 ### 3.3 Clients: scripts, notebooks and Excel
 
@@ -1696,7 +1563,7 @@ that job; see "Personal API tokens" in [CLI_REFERENCE.md](CLI_REFERENCE.md) and 
 #### Make a token
 
 1. Open **My account → API tokens**.
-2. Give it a name that says what uses it (`Risk notebook`, `Desk P&L workbook`) and, if you like, a lifetime in days
+2. Give it a name that says what uses it (`Notebook`, `Economy workbook`) and, if you like, a lifetime in days
    (1–366; blank for no expiry). Tick a **scope** only if the token must change things (the page explains each, and the [scope table](API_REFERENCE.md#28-personal-api-tokens) lists what each opens; the
    list is `drishti.security.token-scopes`). A token with a write scope must expire (90 days at most).
 3. Press **Create token**. You see the token once, for example `drk_7QhK2mPq9xZa_4kq…` (`drk_`, a 12-character id, `_`,
@@ -1706,11 +1573,10 @@ that job; see "Personal API tokens" in [CLI_REFERENCE.md](CLI_REFERENCE.md) and 
 Send it in the `Authorization` header:
 
 ```bash
-curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "https://drishti.bank.example:18480/api/v1/entities/trade/MX-20000001/raw" | jq .data.QUANTITY
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "https://drishti.example.com:18480/api/v1/entities/economy/ECON-ABW/raw" | jq .data.GDP_USD_BN
 ```
 
-You should see the trade's quantity: on the demo lakes `242000000` (the MUREX interest-rate swap's notional; the trades carry no MTM,
-that is in the market-risk pack's trade valuations, `TVAL`).
+You should see the economy's GDP in billions of US dollars, as the data holds it.
 
 Keep tokens like passwords: in an environment variable or a secrets store, never in a shared file. If one leaks,
 revoke it: it stops at once. A token also stops when its owner is disabled, and when it expires. Administrators see
@@ -1725,21 +1591,19 @@ notebook, or put its folder on `PYTHONPATH`.
 ```python
 from drishti_client import Drishti
 
-d = Drishti("https://drishti.bank.example:18480", token="drk_…")   # or set DRISHTI_URL and DRISHTI_TOKEN
+d = Drishti("https://drishti.example.com:18480", token="drk_…")   # or set DRISHTI_URL and DRISHTI_TOKEN
 
-d.field("trade", "MX-20000001", "QUANTITY")            # 242000000.0
-d.field("trade", "MX-20000001", "LEGS[0].NOTIONAL")    # a path into the document: 242000000.0
-doc = d.document("trade", "MX-20000001")               # the whole document (masked fields stay masked)
+d.field("economy", "ECON-ABW", "GDP_USD_BN")           # one field of the document
+d.field("economy", "ECON-ABW", "GROWTH_PATH[0].GROWTH")    # a path into the document
+doc = d.document("economy", "ECON-ABW")             # the whole document (masked fields stay masked)
 
-rows = d.search("TRD PRODUCT_TYPE=REPO")            # a pick list: one dict per entity, with the pack's key columns (96 repos)
-# [{'kind': 'trade', 'id': 'CLY-3000265', 'title': 'CLY-3000265', 'Product type': 'REPO', 'Source system': 'CALYPSO', …, 'Quantity': 180000000, …}, …]
-
-d.search("TRD where QUANTITY > 1bn order by QUANTITY desc limit 20", as_of="2026-10-14")   # a past business date
-d.diff("trade", "MX-20000022", "2026-10-07", "2026-10-16")                                    # what changed between two dates
-h = d.history("trade", "1000015", days=30)          # the entity over its last 30 business days with data (rows oldest first)
-d.history("equity", "EQ-CSCA", range_="3M", fields=["PRICE"])   # 30D, 2W, 1Y, YTD, MTD, QTD; or date_from=, date_to=; diff=True
-d.history_rows("trade", "1000015")                  # one flat dict per day, newest first: {'date': '2026-10-19', 'QUANTITY': 72000.0, …, 'changed': ['PRICE']}
-df = d.to_pandas("CPTY RATING=BBB")                 # a pandas DataFrame, if pandas is installed: 3 rows, columns kind, id, title, Rating, Name, …
+rows = d.search("ECON where GROWTH > 5 order by GROWTH desc limit 20")   # a pick list: one dict per entity, with the pack's key columns
+d.search("ECON where GROWTH > 5", as_of="2026-10-14")                      # a past business date
+d.diff("economy", "ECON-ABW", "2026-10-07", "2026-10-16")                  # what changed between two dates
+h = d.history("economy", "ECON-ABW", days=30)       # the entity over its last 30 business days with data (rows oldest first)
+d.history("economy", "ECON-ABW", range_="3M", fields=["GROWTH"])   # 30D, 2W, 1Y, YTD, MTD, QTD; or date_from=, date_to=; diff=True
+d.history_rows("economy", "ECON-ABW")               # one flat dict per day, newest first
+df = d.to_pandas("ECON where GROWTH > 5")           # a pandas DataFrame, if pandas is installed
 ```
 
 A refusal raises `DrishtiError` with the server's code: `e.code == "DRS-5002"` (not yours to open), `"DRS-1001"` (no
@@ -1748,10 +1612,10 @@ source holds it), `"DRS-5010"` (the token is unknown, revoked or expired).
 From the shell, the same client writes CSV:
 
 ```bash
-export DRISHTI_URL=https://drishti.bank.example:18480 DRISHTI_TOKEN=drk_…
-python3 clients/python/drishti_client.py search "TRD PRODUCT_TYPE=REPO" > repos.csv
-python3 clients/python/drishti_client.py field trade MX-20000001 QUANTITY          # 242000000.0
-python3 clients/python/drishti_client.py --as-of 2026-10-14 document trade MX-20000001
+export DRISHTI_URL=https://drishti.example.com:18480 DRISHTI_TOKEN=drk_…
+python3 clients/python/drishti_client.py search "ECON where GROWTH > 5" > economies.csv
+python3 clients/python/drishti_client.py field economy ECON-ABW GDP_USD_BN
+python3 clients/python/drishti_client.py --as-of 2026-10-14 document economy ECON-ABW
 ```
 
 #### Excel
@@ -1764,9 +1628,9 @@ columns) and one row per entity, values unformatted. Text that a spreadsheet wou
 
 ```
 let
-    Url    = "https://drishti.bank.example:18480/api/v1/search/csv",
+    Url    = "https://drishti.example.com:18480/api/v1/search/csv",
     Token  = "drk_…",
-    Source = Csv.Document(Web.Contents(Url, [Query = [q = "TRD PRODUCT_TYPE=REPO"],
+    Source = Csv.Document(Web.Contents(Url, [Query = [q = "ECON where GROWTH > 5"],
                                              Headers = [Authorization = "Bearer " & Token]]),
                           [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
     Table  = Table.PromoteHeaders(Source, [PromoteAllScalars = true])
@@ -1774,8 +1638,7 @@ in
     Table
 ```
 
-Press **Close & Load**: the sheet fills with the 96 repos of the demo lakes and their key columns (`kind,id,title,Product type,Source
-system,Trade status,Trade date,Buy sell code,Currency,Quantity,Maturity date,Portfolio,Counterparty`); **Refresh** reads them again.
+Press **Close & Load**: the sheet fills with the matching economies and their key columns; **Refresh** reads them again.
 For another query change `q`; for a past business date add `Headers = [Authorization = …, #"X-Drishti-As-Of" = "2026-10-14"]`.
 When Excel asks how to connect, choose **Anonymous**: the token in the header is the credential. Better than writing
 the token into the query: keep it in a named cell or a Power Query parameter only you can see.
@@ -1799,13 +1662,12 @@ owner's row rules and masks ([the model query in the API reference](API_REFERENC
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' "$DRISHTI_URL/api/v1/bi/mq" \
-  -d '{"mq":1,"model":"trades-basic","define":{"N":"count(trade)"},"select":{"fields":["trade.SOURCE_SYSTEM"],"measures":["N"]},"time":{"as-of":"2026-10-16"}}'
-# "rows":[["CALYPSO",5000],["ENDUR",5000],["MUREX",5000]]
+  -d '{"mq":1,"model":"<model>","define":{"N":"count(<alias>)"},"select":{"fields":["<alias>.<FIELD>"],"measures":["N"]},"time":{"as-of":"2026-10-16"}}'
 ```
 
 Add `X-Drishti-As-Of: 2026-10-14` for a past business date and `X-Drishti-Known-At: 2026-10-14T14:30:00Z` for the
 data as known at an instant (stores with time travel only; others answer `DRS-1007`). For an id with a `/` (or `\`),
-put `~` in its place and the id in the query: `/api/v1/entities/trade/~/raw?id=sl%2Fash-6`; the Python client does
+put `~` in its place and the id in the query: `/api/v1/entities/economy/~/raw?id=sl%2Fash-6`; the Python client does
 this by itself.
 
 ### 3.4 Who you are: authentication
@@ -1941,12 +1803,12 @@ Shares, their notes and inbox rows are masked answers too: a note's copies of a 
 
 A `redact` entry with dots names a field by the end of its path (arrays are not a step): `lifecycle.timeline.description` masks
 every `description` under `lifecycle.timeline`, and no other `description`. Names match in any case and convention
-(`counterpartyId` masks `COUNTERPARTY_ID`, `trader_id` masks `TRADER_ID`), so a mask written in another naming convention
+(`iso3Code` masks `ISO3_CODE`, `region_name` masks `REGION_NAME`), so a mask written in another naming convention
 keeps masking; an entry that names no field of the loaded packs' samples is logged at start-up (`DRS-6011`).
 
 **Copies of a masked value (`drishti.security.mask-copies`, default `false`).** Masking works on fields. With the setting on, after
 masking, the server also replaces every exact occurrence of a masked field's original value inside the *other* text of the same
-document with `•••`: with `trader` masked, "Captured by J. Smith" reads "Captured by •••". It runs in the same place as the masks
+document with `•••`: with `author` masked, "Captured by J. Smith" reads "Captured by •••". It runs in the same place as the masks
 (`Entitlements.redactor`), so it holds on every path above, including Calc columns and the builder's previews, checks and evidence.
 Best effort, bounded and exact: text values of at least `mask-copies-min-length` characters (3), numbers of four digits or more
 rendered as text; case, spacing and spelling variants ("j. smith", "SMITH, J.") are **not** matched; a document with more than
@@ -2023,12 +1885,12 @@ Every error is RFC 7807 `application/problem+json`. The fields:
 Example — an id no source knows:
 
 ```bash
-curl -s -i $B/views/trade/IRS-99999 | sed -n '1p;/^{/p'
+curl -s -i $B/views/economy/ECON-99999 | sed -n '1p;/^{/p'
 ```
 
 ```
 HTTP/1.1 404
-{"type":"about:blank","title":"entity not found","status":404,"detail":"DRS-1001 no source holds trade/IRS-99999","instance":"/api/v1/views/trade/IRS-99999","code":"DRS-1001"}
+{"type":"about:blank","title":"entity not found","status":404,"detail":"DRS-1001 no source holds economy/ECON-99999","instance":"/api/v1/views/economy/ECON-99999","code":"DRS-1001"}
 ```
 
 Three catch-alls are worth knowing: a bad argument anywhere (`IllegalArgumentException`) becomes
@@ -2036,7 +1898,7 @@ Three catch-alls are worth knowing: a bad argument anywhere (`IllegalArgumentExc
 `400 DRS-5001` (`the request body is not valid JSON`, …); and a request with no caller attached becomes `401 DRS-5010`. Server errors (`5xx`) are also
 logged on the server with the stack trace. The full list is in the [error code table](API_REFERENCE.md#error-code-table).
 
-**When the server is busy.** New heavy work (a sign-in, opening a VaR or exposure date that is not open yet, an Export data download, a BI
+**When the server is busy.** New heavy work (a sign-in, opening a business date that is not open yet, an Export data download, a BI
 run, a bulk load) may be asked to wait: `503` with `Retry-After` and a code `DRS-9501` to `DRS-9505`, `DRS-9506` (an Arrow Flight read) or `DRS-9507` (a large pivot). The body adds `busy: true`, `title`
 and `because` (the same words the console and `drishti.py` show) and `retryAfterSeconds`. A script waits that many seconds and asks
 again, a few times at most; reads of what is already open are never asked to wait. Busy protection is described in
@@ -2044,24 +1906,23 @@ again, a few times at most; reads of what is already open are never asked to wai
 
 ### 3.7 Answers as Arrow: the Accept header
 
-Two answers come as an **Apache Arrow IPC stream** when the caller asks with `Accept: application/vnd.apache.arrow.stream`:
-`POST /api/v1/bi/reports/{id}/query` (a visual's answer) and `GET /api/v1/risk/var/scope/contributions` (a contribution table). The stream is
+An answer comes as an **Apache Arrow IPC stream** when the caller asks with `Accept: application/vnd.apache.arrow.stream`: `POST /api/v1/bi/reports/{id}/query` (a visual's answer), and the answers of the modules that offer it. The stream is
 the JSON answer, cell for cell: its table (`rows`) is the record batch, and everything else in the answer travels in the schema's
 custom metadata as JSON (`drishti.answer`), with `drishti.table` saying where the table goes back (`{"shape": "rows", "at": "rows"}` for
 a list of lists named by `columns`; `{"shape": "records", "at": "rows", "absent": [...]}` for a list of objects, `absent` naming the keys
-some objects leave out). Text that repeats (desks, books, currencies, dates) is a dictionary column; integers are 64-bit, numbers
+some objects leave out). Text that repeats (regions, currencies, dates) is a dictionary column; integers are 64-bit, numbers
 doubles, flags booleans. A table Arrow is not written with here (an object or a list in a cell, a column mixing text and numbers) comes
-as JSON with `200`, as does every call without that `Accept`: read the `Content-Type`. The console's `/m/banking/api/var/...` and `/bi/api/...`
-pass the header on and answer the same way. Why these two and not others, with the measurements: [DATA_GUIDE.md › Data formats: JSON Lines is the standard, section 2.6](DATA_GUIDE.md#26-arrow-to-the-browser-where-it-pays).
+as JSON with `200`, as does every call without that `Accept`: read the `Content-Type`. The console's `/bi/api/...`
+passes the header on and answer the same way. Why these two and not others, with the measurements: [DATA_GUIDE.md › Data formats: JSON Lines is the standard, section 2.6](DATA_GUIDE.md#26-arrow-to-the-browser-where-it-pays).
 
 ```bash
-curl -s -H "Authorization: Bearer $T" -H "Accept: application/vnd.apache.arrow.stream" \
-  "$B/var/scope/contributions?scope=NODE:MGMT~DESK-RATES&by=trade" -o contrib.arrow
+curl -s -X POST -H "Authorization: Bearer $T" -H "Content-Type: application/json" -H "Accept: application/vnd.apache.arrow.stream" \
+  "$B/bi/reports/$REPORT/query" -d '{}' -o answer.arrow
 python - <<'EOF'
 import json, pyarrow as pa
-t = pa.ipc.open_stream(open("contrib.arrow", "rb").read()).read_all()
-answer = json.loads(t.schema.metadata[b"drishti.answer"])      # var, es, sumComponent, ... (all but the rows)
-print(answer["var"], t.num_rows, t.column_names[:6])
+t = pa.ipc.open_stream(open("answer.arrow", "rb").read()).read_all()
+answer = json.loads(t.schema.metadata[b"drishti.answer"])      # everything but the rows
+print(t.num_rows, t.column_names[:6])
 EOF
 ```
 
@@ -2070,28 +1931,22 @@ EOF
 
 ### 3.8 Scripting recipes
 
-**Export a strip for a list of trades as CSV.**
+**Export a key figure for a list of economies as CSV.**
 
 ```bash
-for id in MX-20000001 MX-20000002 MX-20000003; do
-  curl -s $B/views/trade/$id | jq -r --arg id "$id" '[$id, (.strip[] | select(.label=="MTM (USD)") | .text)] | @csv'
+for id in ECON-ABW ECON-AFG; do
+  curl -s $B/views/economy/$id | jq -r --arg id "$id" '[$id, (.strip[0] | .text)] | @csv'
 done
 ```
 
-```
-"MX-20000001","+1,603,277"
-"MX-20000002","…"
-"MX-20000003","…"
-```
-
 For numbers rather than formatted text, read the raw document instead:
-`curl -s $B/entities/trade/MX-20000001/raw | jq .data.mtm`.
+`curl -s $B/entities/economy/ECON-ABW/raw | jq .data.GDP_USD_BN`.
 
-**The ten largest exposures yesterday.**
+**The ten fastest-growing economies yesterday.**
 
 ```bash
 curl -s -G -H "X-Drishti-As-Of: 2026-09-29" $B/search \
-  --data-urlencode "q=TRD where mtm > 0 order by mtm desc limit 10" | jq -r '.rows[] | "\(.ref.id)\t\(.values["$.mtm"])"'
+  --data-urlencode "q=ECON where GROWTH > 0 order by GROWTH desc limit 10" | jq -r '.rows[] | .ref.id'
 ```
 
 **Fail a deployment check when anything is unhealthy.**
@@ -2104,11 +1959,11 @@ status=$(curl -s $B/admin/health | jq -r .status)
 **Handle errors by code, not by message.**
 
 ```bash
-resp=$(curl -s -w '\n%{http_code}' $B/views/trade/MX-29999999)
+resp=$(curl -s -w '\n%{http_code}' $B/views/economy/ECON-99999)
 code=$(echo "$resp" | tail -1); body=$(echo "$resp" | head -n -1)
 if [ "$code" != 200 ]; then
   case $(echo "$body" | jq -r .code) in
-    DRS-1001) echo "no such trade" ;;
+    DRS-1001) echo "no such economy" ;;
     DRS-1004) echo "source slow; retry later" ;;
     *)        echo "failed: $(echo "$body" | jq -r .detail)" ;;
   esac
@@ -2118,8 +1973,8 @@ fi
 **Watch one value change live.**
 
 ```bash
-curl -s -N $B/views/trade/MX-20000001/stream | grep --line-buffered '^data:{"seq"' \
+curl -s -N $B/views/economy/ECON-ABW/stream | grep --line-buffered '^data:{"seq"' \
   | sed -u 's/^data://' | jq -r --unbuffered '.patches[] | select(.op=="strip") | .cell | "\(.label) \(.text)"'
 ```
 
-You should see a line such as `MTM (USD) +1,595,251` each time the value ticks.
+You should see a line for each figure that changes.

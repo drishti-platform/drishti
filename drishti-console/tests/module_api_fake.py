@@ -86,19 +86,19 @@ class Calls:
         return self.sent[-1]
 
 
-def host_banking(app, monkeypatch=None, tmp_path: Path | None = None) -> ModuleParts:
-    """The console hosting banking's real console part (modules/banking), so its declared API answers at /m/banking/api/. A test that
-    owns its app for the module (no ``monkeypatch``) just sets it."""
-    if monkeypatch is not None:
-        return host(app, monkeypatch, tmp_path, REPO / "modules" / "banking")
-    import tempfile
+#: a neutral module's console part with a declared API (the banking application's own is its tests): GET /scope and its contributions
+REPORTS_PLUGIN = """format: 2
+title: Reports
+routes:
+  - {id: home, path: /, page: home.html, title: Reports}
+api:
+  prefix: reports
+  proxy:
+    - GET /scope
+    - GET /scope/contributions
+"""
 
-    parts = ModuleParts(Path(tempfile.mkdtemp(prefix="drishti-parts-")), WEB, 1e9)
-    found, refused = {}, {}
-    parts._read("banking", REPO / "modules" / "banking", "server", found, refused)
-    assert not refused, refused
-    parts.snapshot = Snapshot(found, {}, {}, "test")
-    parts._checked = time.monotonic()
-    app.state._state["module_parts"] = parts
-    app.state.editions.modules.parts = parts
-    return parts
+
+def host_reports(app, monkeypatch, tmp_path: Path) -> ModuleParts:
+    """The console hosting the neutral ``reports`` module (:data:`REPORTS_PLUGIN`): its declared API answers at /m/reports/api/."""
+    return host(app, monkeypatch, tmp_path, module_folder(tmp_path, "reports", REPORTS_PLUGIN))

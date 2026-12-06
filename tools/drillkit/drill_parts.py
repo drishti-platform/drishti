@@ -168,10 +168,14 @@ LETTERS = ("N", "E-pristine", "E", "P", "V", "O", "L", "X", "T")
 
 
 def part(name: str) -> Part:
-    """The part ``name`` with its overrides: DRILL_PART_<NAME>_WORKERS, _THREADS, _GB (upper case, - as _). Workers scale threads and GB."""
+    """The part ``name`` with its overrides: DRILL_PART_<NAME>_WORKERS, _THREADS, _GB (upper case, - as _). Workers scale threads and GB.
+    DRILL_BROWSER_WORKERS caps the workers of every browser-lane part (the parts' own widths are kept below it)."""
     p = BY_NAME[name]
     env = "DRILL_PART_" + name.upper().replace("-", "_")
     w = os.environ.get(env + "_WORKERS", "")
+    cap = os.environ.get("DRILL_BROWSER_WORKERS", "")      # the owner's ceiling on every browser part's workers (an explicit DRILL_PART_<NAME>_WORKERS wins)
+    if not (w.isdigit() and int(w) > 0) and p.lane == "browser" and cap.isdigit() and 0 < int(cap) < p.workers:
+        w = cap
     if w.isdigit() and int(w) > 0 and p.workers:
         k = int(w) / p.workers
         p = replace(p, workers=int(w), threads=round(p.threads * k, 2), gb=round(p.gb * k, 2))
@@ -283,6 +287,7 @@ def tools_units(root: Path = ROOT) -> list[Unit]:
     tools = root / "tools"
     files = sorted(p for p in tools.rglob("test_*.py")
                    if not skip & set(p.relative_to(tools).parts[:-1]) and "tests" not in p.relative_to(tools).parts[:-1])
+    files += sorted(root.glob("modules/*/tools/test_*.py"))   # a module's own command-line tools (modules/<module>/tools): N-tools, like any tools test
     folders = sorted(p for p in tools.rglob("tests") if p.is_dir() and not skip & set(p.relative_to(tools).parts))
     own = own_tools(root)
     lake = ratchet_lines(root / LAKE_WRITERS)
@@ -292,7 +297,7 @@ def tools_units(root: Path = ROOT) -> list[Unit]:
         u = Unit(rel, "tools")
         if STATIC_MODULE.search(_read(p)):
             u.segments["static"] = "G"
-        elif p.relative_to(tools).as_posix() in own:
+        elif tools in p.parents and p.relative_to(tools).as_posix() in own:
             u.segments["main"] = "O-tools"
         elif rel in lake:
             u.segments["main"] = "L-tools"

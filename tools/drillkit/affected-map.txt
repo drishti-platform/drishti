@@ -15,9 +15,5 @@
 # What tools/drillkit/affected.py may narrow: changed path -> console test files [| Maven modules].
 # A path no line names selects every console test (conservative). The first line that matches decides.
 
-modules/banking/java/banking-service/*               -> test_var*, test_exposure*, test_stress*, test_mr_cube*, test_frtb*, test_explain*, test_arrow*, test_playground*, test_regulatory*, test_saccr*, test_sa_ccr*
-modules/banking/java/banking-compute/*       -> test_var*, test_exposure*, test_stress*, test_mr_cube*, test_frtb*, test_explain*, test_arrow*, test_playground*, test_regulatory*, test_saccr*, test_sa_ccr*
 compute/drishti-bicompute/*             -> test_bi*, test_pivot*, test_report*, test_designer*
 compute/drishti-rachana/*               -> test_rachana*, test_sutra*, test_pivot*
-modules/banking/packs/market-risk/* -> test_var*, test_mr_cube*, test_stress*, test_explain* | modules/banking/java/banking-service
-data/testdata/market-risk/*     -> test_var*, test_mr_cube*, test_stress*, test_explain* | modules/banking/java/banking-service

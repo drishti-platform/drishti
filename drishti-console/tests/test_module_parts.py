@@ -41,6 +41,10 @@ def _fresh(client, tmp_path, monkeypatch):
     parts = ModuleParts(tmp_path / "parts", old.web, 0.0)
     monkeypatch.setitem(client.app.state._state, "module_parts", parts)
     monkeypatch.setattr(client.app.state.editions.modules, "parts", parts)
+    # the Help libraries are keyed by the hosted modules' fingerprint, not by the folder they are unpacked to: one built over an earlier test's
+    # folder (same fingerprint, its own tmp_path) must not answer for this test's; a library store of its own, the session's put back after
+    from core.user_cache import LRU
+    monkeypatch.setitem(client.app.state._state, "libraries", LRU(8))
     return parts
 
 
@@ -73,14 +77,14 @@ def test_install_remove_and_reinstall_take_every_surface_with_them(client, backe
     assert "greeter: the guide" in c.get("/help/section/module-greeter").text
     go = c.get("/go?q=GREETER%20asha%20%3CGO%3E", follow_redirects=False)
     assert go.headers["location"] == "/m/greeter/hello/asha"                           # its word
-    assert c.get("/m/greeter/static/1.0.0/drishti_module.css").headers["cache-control"].endswith("immutable")
+    assert c.get("/m/greeter/static/1.0.0-aaaaaaaaaaaaaaaa/drishti_module.css").headers["cache-control"].endswith("immutable")
     assert c.get("/api/modules/hosted").json()["hosted"]["greeter"]["version"] == "1.0.0"
     assert c.get("/build?type=sutras").text.count("needs module greeter") == 0
 
     reg.state = "off"                                                                  # off: every door goes, with a 404
     gone = c.get("/m/greeter/hello/asha")
     assert gone.status_code == 404 and "switched off" in gone.text
-    assert c.get("/m/greeter/static/1.0.0/drishti_module.css").status_code == 404
+    assert c.get("/m/greeter/static/1.0.0-aaaaaaaaaaaaaaaa/drishti_module.css").status_code == 404
     assert "/m/greeter/hello/world" not in c.get("/t").text
     assert 'data-home-card="GREETER world"' not in c.get("/?home=none").text
     assert "/help/section/module-greeter" not in c.get("/help").text
@@ -116,3 +120,76 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+NO_API = """format: 2
+routes:
+  - {id: hello, path: "/hello/{name}", page: hello.html, function: GREETER, title: "Hello"}
+"""
+WITH_API = NO_API + "api:\n  proxy:\n    - GET /greeting/{name}\n"
+
+
+def _api_status(c, backend, monkeypatch) -> int:
+    from module_api_fake import Calls
+    Calls(backend, monkeypatch)
+    return c.get("/m/greeter/api/greeting/asha").status_code
+
+
+def test_a_same_version_reinstall_with_new_content_is_served_fresh(client, backend, monkeypatch, tmp_path):
+    reg = Registry({"console/plugin.yaml": NO_API.encode()})
+    c = _console(client, tmp_path, reg, backend, monkeypatch)
+    reg.state = "active"
+    c.get("/t")
+    cache = tmp_path / "parts" / "greeter"
+    assert c.app.state.module_parts.part("greeter").api is None or not c.app.state.module_parts.part("greeter").api.proxy
+    assert _api_status(c, backend, monkeypatch) == 404
+    first = c.app.state.module_parts.part("greeter").asset("x.css")
+    assert [d.name for d in cache.iterdir()] == ["1.0.0-" + "a" * 16] and first == "/m/greeter/static/1.0.0-" + "a" * 16 + "/x.css"
+    assert c.get("/m/greeter/static/1.0.0/drishti_module.css").status_code == 404           # the bare version no longer names it
+    assert c.get("/m/greeter/static/1.0.0-" + "a" * 16 + "/drishti_module.css").headers["cache-control"].endswith("immutable")
+
+    fetched = reg.fetched
+    c.get("/t")
+    assert reg.fetched == fetched                                                          # the same hash: no second fetch
+
+    reg.extra, reg.chash = {"console/plugin.yaml": WITH_API.encode()}, "b" * 64           # the same version, reinstalled with an API
+    c.get("/t")
+    part = c.app.state.module_parts.part("greeter")
+    assert part.api is not None and part.tag == "1.0.0-" + "b" * 16
+    assert _api_status(c, backend, monkeypatch) == 200
+    assert [d.name for d in cache.iterdir()] == ["1.0.0-" + "b" * 16]                      # the old folder is gone
+    assert part.asset("x.css") != first
+
+
+def test_without_a_content_hash_a_changed_listing_or_force_fetches_again(client, backend, monkeypatch, tmp_path):
+    reg = Registry({"console/plugin.yaml": NO_API.encode()})
+    reg.chash = None
+    c = _console(client, tmp_path, reg, backend, monkeypatch)
+    reg.state = "active"
+    c.get("/t")
+    parts = c.app.state.module_parts
+    assert parts.part("greeter").tag == "1.0.0" and reg.fetched == 1
+    assert c.get("/m/greeter/static/1.0.0/drishti_module.css").headers["cache-control"] == "no-cache"   # not immutable
+    c.get("/t")
+    assert reg.fetched == 1                                                                # nothing changed, no force
+    reg.extra = {"console/plugin.yaml": WITH_API.encode()}
+    import asyncio
+    asyncio.run(parts.refresh(backend, force=True))
+    assert reg.fetched == 2 and parts.part("greeter").api is not None                      # forced: the first copy is replaced
+    reg.version = "1.0.1"                                                                  # a changed listing: fetched, the old folder goes
+    c.get("/t")
+    assert reg.fetched == 3
+    assert [d.name for d in (tmp_path / "parts" / "greeter").iterdir()] == ["1.0.1"]
+
+
+def test_module_ids_may_carry_underscores(client):
+    """The module id rule (kernel ModuleIds, i9e): underscores are allowed, hyphens accepted until i9f; the console's own checks and
+    its ``/m/<id>/`` routes take such an id (an unknown one is the ordinary 404, not a refusal of the path)."""
+    from core import module_api
+
+    for ok in ("energy_markets", "energy-markets", "a1"):
+        assert module_api.problems(ok, {"prefix": ok}) == [], ok
+    for bad in ("123", "_x", "Geo", "a" * 65):
+        assert module_api.problems("m", {"prefix": bad}), bad
+    assert client.get("/m/energy_markets/hello/asha").status_code == 404
+    assert client.get("/m/energy_markets/static/1.0.0/x.css").status_code == 404

@@ -63,27 +63,34 @@ class ProductionProfileTest {
         safe.put("drishti.config.dir", dir.resolve("release/config").toString());     // named here: an earlier test's server start publishes its own into the JVM's system properties
         safe.put("drishti.site.dir", dir.resolve("etc-drishti").toString());
         safe.put("drishti.data.dir", dir.resolve("srv-data").toString());
-        safe.put("lake.var.official.root", dir.resolve("srv-official").toString());               // R15: the official results' own roots
-        safe.put("lake.ccr.official.root", dir.resolve("srv-official").toString());
+        // R15: the captures a module's engine files declare, each with the setting its root names first (neutral names: any module's)
+        safe.put("drishti.sample.official.enabled", "true");
+        safe.put("drishti.sample.official.root", "${lake.sample.official.root:${DRISHTI_DELTA_ROOT:/demo}}");
+        safe.put("drishti.partner.flows.official.enabled", "true");
+        safe.put("drishti.partner.flows.official.root", "${lake.partner.official.root:${DRISHTI_DELTA_ROOT:/demo}}");
+        safe.put("lake.sample.official.root", dir.resolve("srv-official").toString());               // R15: the official results' own roots
+        safe.put("lake.partner.official.root", dir.resolve("srv-official").toString());
     }
 
     /** R15: the official results have a root of their own under production; the demo lake's variable is no fallback. */
     @Test
     void theOfficialResultsNeedARootOfTheirOwn() {
-        assertOne(refusals(m -> m.remove("lake.var.official.root")), "lake.var.official.root is not set");
-        assertOne(refusals(m -> m.put("lake.ccr.official.root", " ")), "lake.ccr.official.root is not set");
+        assertOne(refusals(m -> m.remove("lake.sample.official.root")), "lake.sample.official.root is not set");
+        assertOne(refusals(m -> m.put("lake.partner.official.root", " ")), "lake.partner.official.root is not set");
         assertOne(refusals(m -> {
-            m.remove("lake.var.official.root");
+            m.remove("lake.sample.official.root");
             m.put("DRISHTI_DELTA_ROOT", dir.resolve("demo-delta").toString());          // the demo variable does not stand in
-        }), "lake.var.official.root is not set");
+        }), "lake.sample.official.root is not set");
         assertEquals(List.of(), refusals(m -> {                                         // the capture off, or the module off: nothing to publish
-            m.remove("lake.var.official.root");
-            m.put("drishti.var.official.enabled", "false");
+            m.remove("lake.sample.official.root");
+            m.put("drishti.sample.official.enabled", "false");
         }));
         assertEquals(List.of(), refusals(m -> {
-            m.remove("lake.var.official.root");
-            m.remove("lake.ccr.official.root");
-            m.put("drishti.modules.sample.enabled", "false");
+            m.remove("lake.sample.official.root");
+            m.remove("lake.partner.official.root");
+            // no module that publishes official results is on: its engine file, the only place the captures' switches come from, is absent
+            m.remove("drishti.sample.official.enabled");
+            m.remove("drishti.partner.flows.official.enabled");
         }));
     }
 
@@ -201,8 +208,13 @@ class ProductionProfileTest {
     }
 
     @Test
-    void theSyntheticDemoHistoryIsRefused() {                              // i9a D1: sample-official-synthetic never on a bank's server
-        assertOne(refusals(m -> m.put("drishti.regulatory.synthetic-history", "true")), "drishti.regulatory.synthetic-history");
+    void aModulesDeclaredDemoSwitchIsRefusedOnlyUnderProduction() {      // a module's manifest: settings.production-off [{key, why}]
+        java.util.Map<String, String> declared = java.util.Map.of("drishti.module.sample.synthetic", "demo records would be published. Fix: remove it");
+        org.springframework.mock.env.MockEnvironment on = new org.springframework.mock.env.MockEnvironment()
+                .withProperty("drishti.profile", "production").withProperty("drishti.module.sample.synthetic", "true");
+        assertEquals(List.of("drishti.module.sample.synthetic is on: demo records would be published. Fix: remove it"), ProductionProfile.moduleRefusals(on, declared));
+        org.springframework.mock.env.MockEnvironment dev = new org.springframework.mock.env.MockEnvironment().withProperty("drishti.module.sample.synthetic", "true");
+        assertEquals(List.of(), ProductionProfile.moduleRefusals(dev, declared));
     }
 
     @Test

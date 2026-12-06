@@ -41,7 +41,10 @@ public final class ProductionProfileProcessor implements EnvironmentPostProcesso
         defaults.put("drishti.defaults.secure", production);
         defaults.put("drishti.defaults.open", !production);
         env.getPropertySources().addLast(new MapPropertySource(SOURCE, defaults));
-        List<String> refusals = ProductionProfile.refusals(env);
+        List<String> refusals = new java.util.ArrayList<>(ProductionProfile.refusals(env));
+        if (production) {                                   // the installed modules' own unsafe settings (their manifests' settings.production-off)
+            refusals.addAll(ProductionProfile.moduleRefusals(env, com.ash.drishti.packs.module.ModuleSettingsEnvironmentPostProcessor.productionOff(env)));
+        }
         if (!refusals.isEmpty()) {
             throw new IllegalStateException(ProductionProfile.message(refusals));
         }

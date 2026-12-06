@@ -56,7 +56,7 @@ fields:
 - name: SECTOR
   type: text
   presence: required
-  description: 'The issuer''s sector (Sovereign, Banking, Airlines …).'
+  description: 'The issuer''s sector (Sovereign, Insurance, Airlines …).'
   example: Sovereign
 - name: COUNTRY
   type: text

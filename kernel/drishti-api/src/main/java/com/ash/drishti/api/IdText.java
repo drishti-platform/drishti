@@ -18,7 +18,7 @@ package com.ash.drishti.api;
 import java.util.regex.Pattern;
 
 /**
- * Ids are text. An id that arrives as a number (an Endur deal number written as {@code 1000008}, or a column a table keeps
+ * Ids are text. An id that arrives as a number (a source system's deal number written as {@code 1000008}, or a column a table keeps
  * as a number) is read as its exact digits: {@code "1000008"}, never {@code "1000008.0"}. No id shape is assumed: digits,
  * letters, dashes and underscores are all ids.
  */

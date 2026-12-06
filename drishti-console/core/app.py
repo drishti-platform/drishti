@@ -494,6 +494,8 @@ def create_app(settings: Settings) -> FastAPI:
     _base_path.install(templates.env, base)                               # BASE and the filter u: href="{{ BASE }}/bi", "{{ item.href | u }}"
     from core.asof import to_local
 
+    from core import brand_assets
+    templates.env.globals["BRAND_ASSETS"] = brand_assets.template_globals()   # the default logo, favicon and touch icon (a configured one wins)
     templates.env.globals["known_local"] = to_local
     from core.admin_forms import admin_form
     from core import plugins as _plugins
@@ -522,6 +524,8 @@ def create_app(settings: Settings) -> FastAPI:
     from core import list_value
     list_value.install(templates.env)                   # a list attribute's value: the filter list_words and the test list_value (drishti-core's rule)
     from core import half_up
+    from core import kind_plural
+    kind_plural.install(templates.env)
     half_up.install(templates.env)                      # the panel macros' one rounding rule (half up, as the server and the renderer)
     app.state.settings = settings
     from core.edition import Editions
@@ -687,9 +691,10 @@ def create_app(settings: Settings) -> FastAPI:
     templates.env.globals["TUTORIALS_WORD"] = tutorial_count_word(app.state.docs_dir)       # "Eighteen": the Tutorials card counts the written tutorials, it is never typed
     app.state.libraries = LRU(8)                      # help libraries by pack set (routes/common.py library)
     app.state.library_builds = {}                     # a pack set's library being built (one at a time)
+    from core import modules as _modules_on
     from core.knowledge import Glossary
 
-    app.state.glossary = Glossary(app.state.docs_dir)          # WHAT <term>: docs/knowledge/glossary.yaml (routes/help_routes.py)
+    app.state.glossary = Glossary(app.state.docs_dir, lambda: app.state.module_parts, _modules_on.module_on)          # WHAT <term>: docs/knowledge/glossary.yaml (routes/help_routes.py)
     import yaml
 
     try:                                                       # "What does this mean?" on a data page: config/help.yaml knowledge:

@@ -19,7 +19,7 @@ a panel can be hidden and brought back, "Arrange my Home" is offered only where 
 phone, and a click event from a figure opens its mnemonic in the terminal. The figures themselves are the engines' and are tested there."""
 import pytest
 
-from test_designer_browser import page_in, stack  # noqa: F401 - the stack and pages
+from test_screen_grid_browser import page_in, stack  # noqa: F401 - a stock-data stack with the designer on, and its pages
 from test_workbench_browser import browser, wait  # noqa: F401
 
 
@@ -43,9 +43,9 @@ def test_the_picker_the_choice_view_as_hide_and_arrange(browser, stack):
     pick = pg.locator("[data-role-home-pick]")
     assert pick.count() == 1, "an administrator is offered more than one Home: the picker shows"
     with pg.expect_navigation():
-        pick.select_option("trader")
+        pick.select_option("economist")
     drawn(pg)
-    assert pg.locator("[data-role-home]").get_attribute("data-role-home") == "trader", "the start Home follows the choice"
+    assert pg.locator("[data-role-home]").get_attribute("data-role-home") == "economist", "the start Home follows the choice"
     assert pg.locator("[data-home-viewas]:not([hidden])").count() == 1, "an administrator may view as another Home"
     arrange = pg.locator("[data-role-home-arrange]")
     assert arrange.count() == 1 and arrange.get_attribute("aria-pressed") == "false"
@@ -69,8 +69,8 @@ def test_a_home_on_a_phone_does_not_scroll_sideways_and_a_figure_click_opens_its
     drawn(pg)
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     pg.evaluate("document.querySelector('[data-role-home]').dispatchEvent(new CustomEvent('rachana:event', "
-                "{bubbles: true, detail: {name: 'open0', payload: {command: 'VAR BANK'}}}))")
-    pg.wait_for_url(lambda u: "/go?q=VAR%20BANK" in u or "/var?scope=BANK" in u, timeout=5000)   # /go answers VAR BANK with the VaR page
+                "{bubbles: true, detail: {name: 'open0', payload: {command: 'CRV'}}}))")
+    pg.wait_for_url(lambda u: "/go?q=CRV" in u or "CRV" in u, timeout=5000)   # the mnemonic the figure names, opened through /go
     pg.close()
 
 

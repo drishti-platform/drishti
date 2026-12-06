@@ -92,26 +92,16 @@ class PackPythonTest {
     }
 
     @Test
-    void theShippedBankingPacksOfferTheirStarterSnippets() {
+    void theShippedStockPacksOfferTheirStarterSnippets() {
         List<Pack> packs = new PackLoader().load(com.ash.drishti.api.resolution.ConfigResolution.repository(PackLoaderTest.PACKS.getParent().getParent()),
-                List.of("market-risk", "counterparty-risk"));                                // where the resolution finds them (their module)
+                List.of("core", "market-data"));                                             // where the resolution finds them (their module)
         Map<String, List<String>> titles = new java.util.TreeMap<>();
         packs.forEach(p -> titles.put(p.name(), PackPython.of(p).snippets().stream().map(PackPython.Snippet::title).toList()));
         assertThat(packs).allMatch(p -> PackPython.of(p).enabled());
-        // the library of tools/packgen/banking/snippets: each pack's starter among at least ten (USER_GUIDE.md, Snippet catalogue)
-        // market-risk keeps six since 2.8.0: its seven VaR snippets read the retired stored var kind (VaR is the engine's: modules/banking/guides/VAR_GUIDE.md)
-        assertThat(titles.get("market-risk"))
-                .contains("Stress results: scenarios by desk, limits and the worst case", "P&L explain quality across books")
-                .noneMatch(t -> t.startsWith("VaR"))
-                .hasSizeGreaterThanOrEqualTo(6);
-        // trading keeps nine since 2.3.0: the option and FX-forward snippets need an underlying the common trade schema does not name
-        assertThat(titles.get("trading")).contains("MTM under parallel rate moves", "Payment ladder: what the trade pays and receives, by month")
-                .hasSizeGreaterThanOrEqualTo(9);
-        // core keeps nine since 2.8.0: desk_performance.py read the desk's stored VaR, which the engine now computes
+        // core keeps nine since 2.8.0: desk_performance.py read the desk's stored figure, which an engine now computes
         assertThat(titles.get("core")).contains("P&L by book: a pandas pivot").hasSizeGreaterThanOrEqualTo(9);
         assertThat(titles.get("market-data")).contains("Interpolate the curve at any tenor", "Key-rate DV01 by bump and reprice")
                 .hasSizeGreaterThanOrEqualTo(20);
-        assertThat(titles.get("counterparty-risk")).contains("MTM concentration by product and netting set").hasSizeGreaterThanOrEqualTo(10);
         assertThat(titles.values()).allSatisfy(t -> assertThat(t).doesNotHaveDuplicates());
     }
 }

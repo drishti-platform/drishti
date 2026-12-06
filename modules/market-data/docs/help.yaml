@@ -17,7 +17,5 @@ sections:
 - id: market-data
   title: Market data
   pages:
-  - title: Market data
-    file: ../guides/BANK_DATA_GUIDE.md
   - title: 'Tutorial: groupings and analytics'
     file: ../guides/GROUPINGS_AND_ANALYTICS.md

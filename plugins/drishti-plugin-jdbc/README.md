@@ -82,9 +82,9 @@ A connector file in `config/connectors/` with `plugin: jdbc` turns it on (ready-
 
 ## What it reads
 
-- **Table mode:** a data domain (`trading`) is a schema; its kinds share one table `<domain>.entities`, a row per entity per business
+- **Table mode:** a data domain (`macro`) is a schema; its kinds share one table `<domain>.entities`, a row per entity per business
   day with the whole document in `doc` and the promoted fields as narrow columns. A sibling table `entity_dates` lists the days, so
-  the connector never asks the large table which days exist. Built and measured on PostgreSQL (a million trades a day, seven years).
+  the connector never asks the large table which days exist.  Built on PostgreSQL.
 - **Query mode:** any JDBC database. `query.<kind>` returns one entity; `query.<kind>.<part>` adds parts from other tables;
   `ids.<kind>` (type-ahead), `columns.<kind>` (searches, aggregates) and `reverse.<kind>` (linked entities) each add a capability.
   A kind is dated when its queries use `:asOf`. Without those optional queries a query-mode kind is fetch only.
@@ -142,27 +142,27 @@ Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `un
 
 ## Data structure
 
-Table mode, the layout `PostgresLoader` writes (one schema per domain):
+Table mode, the layout `PostgresLoader` writes (one schema per data domain):
 
 ```sql
-CREATE TABLE trading.entities (
+CREATE TABLE macro.entities (
   kind text NOT NULL, id text NOT NULL, business_date date NOT NULL,
   doc  jsonb COMPRESSION lz4 NOT NULL,                       -- the whole document
-  "TRADE_ID" text, "PORTFOLIO" text, "QUANTITY" double precision, ...,   -- promoted columns (layout.<kind>.columns)
+  "ISO3" text, "REGION_NAME" text, "GDP_USD_BN" double precision, ...,   -- promoted columns (layout.<kind>.columns)
   PRIMARY KEY (kind, id, business_date)
-) PARTITION BY RANGE (business_date);                         -- one partition a month: trading.entities_y2026m09
-CREATE INDEX entities_day_ids ON trading.entities (kind, business_date, id);
-CREATE TABLE trading.entity_dates (kind text, business_date date, rows bigint, loaded_at timestamptz,
+) PARTITION BY RANGE (business_date);                         -- one partition a month: macro.entities_y2026m09
+CREATE INDEX entities_day_ids ON macro.entities (kind, business_date, id);
+CREATE TABLE macro.entity_dates (kind text, business_date date, rows bigint, loaded_at timestamptz,
                                    PRIMARY KEY (kind, business_date));
 ```
 
 - **Id rule:** the `id` column; `(kind, id, business_date)` is the key. Column names can be changed with `kind-column`,
   `id-column`, `date-column` and `doc-column`.
 - **Document:** `doc` holds the JSON document as the pack's kind defines it; nested lists stay inside it.
-- **Promoted columns:** a path `counterparty.id` is the column `"counterparty__id"` (quoted, case kept); numbers are
+- **Promoted columns:** a path `GROWTH_PATH.YEAR` is the column `"GROWTH_PATH__YEAR"` (quoted, case kept); numbers are
   `double precision`, everything else `text`.
 
-Query mode, how a row becomes a document: each column is a field named from its label (`trade_id` becomes `tradeId`, a double
+Query mode, how a row becomes a document: each column is a field named from its label (`economy_id` becomes `economyId`, a double
 underscore is kept, a quoted label is kept as written); a column named `json` is the whole document; `generation` and
 `business_date` columns are read as the version and the date; `json`/`jsonb` columns and those in `json-columns` become nested data.
 A part is a list of row objects under the field `<part>` (`part-shape.<kind>.<part>: object` takes the first row). In
@@ -174,45 +174,44 @@ column (see [Query mode: the queries](#query-mode-the-queries)).
 Table mode (the shape of `config/connectors.examples/postgres/`):
 
 ```yaml
-# config/connectors/trade-endur.yaml
+# config/connectors/macro-store.yaml
 plugin: jdbc
-kinds: [trade]
+kinds: [economy]
 settings:
-  domain: trading
+  domain: macro
   url: ${DRISHTI_PG_URL:jdbc:postgresql://localhost:5432/drishti}
   user: ${DRISHTI_PG_USER:drishti}
   password: ${DRISHTI_PG_PASSWORD}          # or file:/run/secrets/pg-password
-  table: trading.entities                   # setting table turns table mode on
-  mode.trade: snapshot
-  layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,CURRENCY,QUANTITY,COUNTERPARTY,PORTFOLIO
+  table: macro.entities                     # setting table turns table mode on
+  mode.economy: snapshot
+  layout.economy.columns: NAME,ISO3,REGION_NAME,INCOME_NAME,GDP_USD_BN
 ```
 
 Query mode over your own tables:
 
 ```yaml
-# config/connectors/trading-db.yaml
+# config/connectors/economy-db.yaml
 plugin: jdbc
-kinds: [trade, counterparty]
+kinds: [economy, region]
 settings:
-  url: ${DRISHTI_TRADES_URL:jdbc:postgresql://db:5432/trades}
-  user: ${DRISHTI_TRADES_USER:drishti}
-  password: ${DRISHTI_TRADES_PASSWORD}
-  query.trade: SELECT * FROM trades WHERE trade_id = :id AND business_date = :asOf
-  query.trade.legs: SELECT leg_no, pay_receive, fixed_rate FROM trade_legs WHERE trade_id = :id ORDER BY leg_no
-  ids.trade: SELECT trade_id FROM trades WHERE business_date = :asOf
-  columns.trade: SELECT trade_id, mtm, notional, book, netting_set FROM trades WHERE business_date = :asOf
-  reverse.trade: SELECT trade_id FROM trades WHERE netting_set = :target AND business_date = :asOf
-  query.counterparty: SELECT * FROM counterparties WHERE id = :id
+  url: ${DRISHTI_ECONOMY_URL:jdbc:postgresql://db:5432/economy}
+  user: ${DRISHTI_ECONOMY_USER:drishti}
+  password: ${DRISHTI_ECONOMY_PASSWORD}
+  query.economy: SELECT * FROM economies WHERE economy_id = :id AND business_date = :asOf
+  query.economy.growth_path: SELECT year, growth FROM economy_growth WHERE economy_id = :id ORDER BY year
+  ids.economy: SELECT economy_id FROM economies WHERE business_date = :asOf
+  columns.economy: SELECT economy_id, gdp_usd_bn, inflation, region_id FROM economies WHERE business_date = :asOf
+  reverse.economy: SELECT economy_id FROM economies WHERE region_id = :target AND business_date = :asOf
+  query.region: SELECT * FROM regions WHERE id = :id
 ```
 
-Load table mode with `python3.13 tools/drishti.py data load --store postgres jdbc:postgresql://localhost:5432/drishti` (add `--trades N --days D` for a
-generated book, `--keep-months N` for retention).
+Load table mode with `python3.13 tools/drishti.py data load --store postgres jdbc:postgresql://localhost:5432/drishti` (add `--keep-months N` for retention).
 
 ## Troubleshooting
 
 - `DOWN: <driver message> (reconnecting)`: the database is unreachable or the credentials are wrong; check `url`, `user`,
   `password`. Connections reopen by themselves.
-- `UP (not laid out as the pack declares: trade (0 of 19 columns); searches read documents)`: the table lacks the promoted
+- `UP (not laid out as the pack declares: economy (0 of 5 columns); searches read documents)`: the table lacks the promoted
   columns; reload with `python3.13 tools/drishti.py data load --store postgres`.
 - `not a plain SQL identifier: ...`: `table` or a column name holds more than letters, digits, `_` and one `.`.
 - A view fails with `… its query query.<kind>.<part> failed (SQL state …)`, Health `DEGRADED: query.<kind>.<part> failed: …`:
@@ -222,11 +221,11 @@ generated book, `--keep-months N` for retention).
 - Reads fail with `DRS-1003` while the database is down (never "not held"); a connector without `kinds` that has not read its table
   since start says `… has not read its table yet`, and reads its catalogue again after 10 s, then every `refresh-seconds`.
 - `UP (catalogue not refreshed: …)`: the last refresh failed (database restarting, table being recreated); it retries by itself.
-- Type-ahead misses new trades: the load finished less than `refresh-seconds` ago.
+- Type-ahead misses new entities: the load finished less than `refresh-seconds` ago.
 - Loader `… is a plain table of the old layout: load with --recreate`: the table is not partitioned; load with `--recreate`.
 - A picked date returns nothing for a snapshot kind: the newest date on or before it is more than `lookback-days` older; load every
   business date, or set `mode.<kind>: effective` for data that changes rarely.
-- A search on an older day is slow every time: raise `columns-cache-mb` (about 230 MB per million trades a day).
+- A search on an older day is slow every time: raise `columns-cache-mb` (a column set is one array per promoted column, per day).
 - Query mode: no suggestions for a kind (no `ids.<kind>`, or it failed: see the server log); a part missing from the document (its
   query returned no rows: a list part is `[]`, an object part `null`); views wait, then `no free connection in … pool` (raise
   `pool-size`); `UP (columns.<kind> returned N rows for M entities …)` or entities missing from searches (`columns.<kind>` joins a
@@ -243,14 +242,13 @@ generated book, `--keep-months N` for retention).
 
 ## Table mode: why this layout
 
-A plain `(kind, id, business_date, doc)` table is fine at a few thousand entities. At a million trades a day for years every
+A plain `(kind, id, business_date, doc)` table is fine at a few thousand entities. At a million entities a day for years every
 question becomes a scan: `LIKE` over every row for type-ahead, `MAX(business_date)` per read, documents parsed for every search,
 `jsonb_path_exists` for linked entities, and retention as a huge `DELETE` and `VACUUM`. The layout under
 [Data structure](#data-structure) answers each:
 
 - **Partitioned by month.** A business day sits in one partition, so every query that names a date reads one partition and its
-  indexes, and dropping a month is dropping a table: instant, nothing to vacuum. Seven years is 84 partitions of about 21 million
-  trade rows each (daily partitions would mean 1,760 tables and slower planning).
+  indexes, and dropping a month is dropping a table: instant, nothing to vacuum. Seven years is 84 partitions (daily partitions would mean 1,760 tables and slower planning).
 - **The document stays whole,** as `jsonb` in TOAST storage compressed with LZ4, so the row itself is small (the promoted columns
   and a pointer) and SQL can still answer any question about the document.
 - **Promoted columns are copies** of the fields questions filter, sort, group and link by; reading a day's columns reads the small
@@ -264,20 +262,18 @@ question becomes a scan: `LIKE` over every row for type-ahead, `MAX(business_dat
 
 ## Table mode: loading
 
-`python3.13 tools/drishti.py data load --store postgres` loads the banking packs' sample data (`tools/packgen/banking/make_data.py`), and optionally a large
-generated book, through `PostgresLoader` (in the plugin):
+`python3.13 tools/drishti.py data load --store postgres` loads the packs' sample data
+through `PostgresLoader` (in the plugin):
 
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-python3.13 tools/drishti.py data load --store postgres jdbc:postgresql://localhost:5432/drishti                               # samples: 1,791 documents x 10 days
-python3.13 tools/drishti.py data load --store postgres jdbc:postgresql://localhost:5432/drishti --trades 50000                # and 50,000 trades a day for 3 days
-python3.13 tools/drishti.py data load --store postgres jdbc:postgresql://localhost:5432/drishti --trades 1000000 --days 3     # the scale test
+python3.13 tools/drishti.py data load --store postgres jdbc:postgresql://localhost:5432/drishti                               # the packs' samples
 python3.13 tools/drishti.py data load --store postgres jdbc:postgresql://localhost:5432/drishti --keep-months 84              # keep seven years
 ```
 
 - **Input:** loader rows, one JSON line per entity per day (`{"domain", "kind", "id", "date", "doc", "columns": {path: value}}`),
-  as `make_data.py --jsonl FILE.tar` and `bulk_trades.py --jsonl FILE.tar` write them (tars of `<kind>/<YYYY-MM-DD>/rows.jsonl`
+  (tars of `<kind>/<YYYY-MM-DD>/rows.jsonl`
   folders); `-` reads standard input (one kind on one date). A folder argument loads each `.tar`, `.tgz`, `.tar.gz`, `.jsonl` and
   `.jsonl.gz` in it, in name order.
 - **Business dates come from outside the row** ([the load rules](../../docs/guides/DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)):
@@ -286,8 +282,7 @@ python3.13 tools/drishti.py data load --store postgres jdbc:postgresql://localho
   loaded under the file's date and counted; a plain file of two kinds, or `--as-of` with a tar, is refused. A row dated after
   tomorrow in the business zone is not loaded and the load ends with an error.
 - **`COPY`, in parallel, into a stage:** batches of `--batch` rows on `--writers` connections into an unlogged, unindexed stage
-  table (`<schema>.entities_load_<token>`). At a million trades the generator sets the pace (3,000,000 rows in 172 s, 156 s of it
-  generating).
+  table (`<schema>.entities_load_<token>`).
 - **The table is made as needed:** schema, partitioned table, indexes and `entity_dates`; a month's partition when a date in it
   first arrives; a promoted column when a path first arrives with a value (`ALTER TABLE … ADD COLUMN`, which rewrites nothing).
 - **A day is replaced whole, in one transaction:** each staged (kind, day) is published on its own (up to `--writers` at once): the
@@ -309,14 +304,14 @@ else `America/New_York`), `--max-drop-share F` (0.5), `--force-drop`.
 **Your own loader** (an ETL job, a Kafka consumer) writes the same rows. For one business day:
 
 ```sql
-CREATE TABLE IF NOT EXISTS trading.entities_y2026m10 PARTITION OF trading.entities FOR VALUES FROM ('2026-10-01') TO ('2026-11-01');
+CREATE TABLE IF NOT EXISTS macro.entities_y2026m10 PARTITION OF macro.entities FOR VALUES FROM ('2026-10-01') TO ('2026-11-01');
 BEGIN;
-DELETE FROM trading.entities WHERE kind = 'trade' AND business_date = '2026-10-01';
-COPY trading.entities (kind, id, business_date, doc, "TRADE_ID", "QUANTITY", "CURRENCY", "PORTFOLIO", "COUNTERPARTY", …) FROM STDIN;
-INSERT INTO trading.entity_dates (kind, business_date, rows) VALUES ('trade', '2026-10-01', 1000000)
+DELETE FROM macro.entities WHERE kind = 'economy' AND business_date = '2026-10-01';
+COPY macro.entities (kind, id, business_date, doc, "NAME", "ISO3", "REGION_NAME", "GDP_USD_BN", …) FROM STDIN;
+INSERT INTO macro.entity_dates (kind, business_date, rows) VALUES ('economy', '2026-10-01', 200)
   ON CONFLICT (kind, business_date) DO UPDATE SET rows = EXCLUDED.rows, loaded_at = now();
 COMMIT;
-VACUUM (ANALYZE) trading.entities_y2026m10;
+VACUUM (ANALYZE) macro.entities_y2026m10;
 ```
 
 What matters: the promoted columns hold exactly the document's values, a day is written whole and recorded in `entity_dates`, and
@@ -329,7 +324,7 @@ the partition is vacuumed after a large load.
   that day's ids from the index alone into the in-memory type-ahead index (an `effective` kind: every day's ids). A new load time
   drops the days of columns in memory and re-reads the newest in the background.
 - **One entity:** the snapshot date from memory (the kind's newest date on or before the date asked, within `lookback-days`), then
-  `SELECT doc::text FROM trading.entities WHERE kind = 'trade' AND id = 'MX-30000017' AND business_date = '2026-09-30'`: one
+  `SELECT doc::text FROM macro.entities WHERE kind = 'economy' AND id = 'ECON-GBR' AND business_date = '2026-09-30'`: one
   primary-key probe in one partition. An `effective` kind reads the newest row on or before the date.
 - **Type-ahead** answers from memory, never a query per keystroke. With `index.days: 5` (and `index.storage: mmap` for a lake
   searched often by past date) the ids of the last five business days are kept, so a past date answers from its own ids
@@ -352,49 +347,25 @@ the partition is vacuumed after a large load.
 ## Table mode: retention, sizing and memory
 
 `--keep-months N` drops every monthly partition older than the N newest months, counted back from the load's newest business date,
-and removes their dates from `entity_dates`, in one transaction (`postgres: dropped trading.entities_y2019m09 (keeping from
+and removes their dates from `entity_dates`, in one transaction (`postgres: dropped macro.entities_y2019m09 (keeping from
 2019-10-01)`). A run that would drop more than `--max-drop-share` of a domain's rows drops nothing and fails, unless `--force-drop`.
 Dropping a partition is a catalogue change: instant, the space returned at once. Seven years is `--keep-months 84`.
 
-**Disk:** about **3.7 GB per million trades a day** (3,005,250 rows of a month took 11 GB, 823 MB of it the rows themselves): 3
-months about 230 GB, a year 0.9 TB, seven years 6.5 TB in 84 partitions. Every read touches one partition, so the size of history
-does not slow reads, but backups, replicas and storage grow with it. A common split keeps recent history in PostgreSQL and the full
-history in Delta Lake (or Iceberg): a second connector for the same kind with the same layout, PostgreSQL first in the route; a read,
-a search, a pick list, a derived kind and impact take the first connector that holds the business day.
+**Disk:** the rows of every day kept, plus indexes, in as many partitions as months. Every read touches one partition, so the size of
+history does not slow reads, but backups, replicas and storage grow with it; measure the size of a month of your own data. A common
+split keeps recent history in PostgreSQL and the full history in Delta Lake (or Iceberg): a second connector for the same kind with
+the same layout, PostgreSQL first in the route; a read, a search, a pick list, a derived kind and impact take the first connector that
+holds the business day.
 
-**Server memory:** type-ahead ids about 150 MB and a day's column set (19 fields) about 230 MB per million trades, within
-`columns-cache-mb`; documents are not cached (PostgreSQL's buffers keep what is read often). Give the server at least 8 GB of heap
-per million entities a day. **PostgreSQL itself:** `shared_buffers` a quarter of its memory, `effective_cache_size` three quarters,
-`maintenance_work_mem` 1 GB for the vacuum after loads, `max_wal_size` 16 GB to avoid checkpoints mid-load.
+**Server memory:** the type-ahead ids of the newest day and a day's column set, within `columns-cache-mb`; documents are not cached
+(PostgreSQL's buffers keep what is read often). **PostgreSQL itself:** `shared_buffers` a quarter of its memory,
+`effective_cache_size` three quarters, `maintenance_work_mem` 1 GB for the vacuum after loads, `max_wal_size` 16 GB to avoid
+checkpoints mid-load.
 
 **Limits:** the first search on a business day other than the newest waits for that day's columns; only promoted fields are fast
 (other fields read at most 20,000 documents, `partial`); `effective` kinds are read as documents; a load is seen within
 `refresh-seconds`; publishing a day from the stage costs a second write (about a tenth more than writing straight into the table);
 table and column names must be plain SQL identifiers, so a setting cannot carry SQL.
-
-## Measured results
-
-A developer workstation (24 cores), PostgreSQL 18 in Docker (12 GB, `shared_buffers` 3 GB), **1,000,000 trades a day over three
-business days** plus the banking samples (3,017,910 rows), a Drishti server with `-Xmx8g`, times over HTTP:
-
-| Question | Time |
-|---|---|
-| load the samples / 3,000,000 trade-days (streamed) | 2 s / 172 s |
-| server start | 7 s |
-| type-ahead | 46 ms |
-| open a trade (view), first / again | 154 ms / 40 ms |
-| a trade's document, today / a past day | 43 ms / 30 ms |
-| a search on one number column (2,041 matches of 1,000,000) | 102 ms |
-| a search on a currency and a number (13,523 matches) | 225 ms |
-| a search on one portfolio (70,649 matches) | 189 ms |
-| pick list | 106 ms |
-| desk P&L / impact of a netting set (143,842 trades) | 20 ms / 217 ms |
-| a search on another business day, first / again | 1.4 s / 90 ms |
-| server heap in use | 2.2 GB |
-
-Every search answered over all 1,000,000 trades (`partial: false`), with the same matches as the Delta Lake and Aerospike connectors
-on the same book. The scaling curve from 10,000 to 50,000 trades a day, beside the other stores, is in
-[BENCHMARK.md, section 9](../../docs/admin/BENCHMARK.md#9-the-stores-compared-10000-to-50000-trades-a-day).
 
 ## Query mode: the queries
 
@@ -419,39 +390,39 @@ with the date itself; a table with a row only when the entity changes reads its 
 source does not hold the entity on that date, and Drishti asks the next source for the kind.
 
 ```sql
-SELECT * FROM trades WHERE trade_id = :id AND business_date = :asOf                      -- every entity every day
-SELECT * FROM trades WHERE trade_id = :id
-   AND business_date = (SELECT MAX(business_date) FROM trades WHERE trade_id = :id AND business_date <= :asOf)   -- a row when it changes
+SELECT * FROM economies WHERE economy_id = :id AND business_date = :asOf                      -- every entity every day
+SELECT * FROM economies WHERE economy_id = :id
+   AND business_date = (SELECT MAX(business_date) FROM economies WHERE economy_id = :id AND business_date <= :asOf)   -- a row when it changes
 ```
 
 ### Query mode: parts
 
-Rather than one join that repeats the trade's columns on every leg and cashflow row, give each part its own query; the document
+Rather than one join that repeats the entity's columns on every child row, give each part its own query; the document
 gains a field per part, a list of row objects (`[]` when none), or with `part-shape.<kind>.<part>: object` the first row (`null`):
 
 ```yaml
-query.trade.legs: SELECT leg_no, pay_receive, index_name, spread, fixed_rate FROM trade_legs WHERE trade_id = :id ORDER BY leg_no
-query.trade.cashflows: SELECT pay_date, amount, currency FROM cashflows WHERE trade_id = :id AND pay_date >= :asOf ORDER BY pay_date
-query.trade.counterparty: >
-  SELECT c.id, c.legal_name, c.rating FROM counterparties c JOIN trades t ON t.counterparty_id = c.id
-   WHERE t.trade_id = :id AND t.business_date = :asOf
-part-shape.trade.counterparty: object
+query.economy.growth_path: SELECT year, growth FROM economy_growth WHERE economy_id = :id ORDER BY year
+query.economy.forecasts: SELECT year, gdp_growth, inflation FROM forecasts WHERE economy_id = :id ORDER BY year
+query.economy.region: >
+  SELECT r.id, r.name FROM regions r JOIN economies e ON e.region_id = r.id
+   WHERE e.economy_id = :id AND e.business_date = :asOf
+part-shape.economy.region: object
 ```
 
 Parts run at once with the entity's query, each on its own pooled connection, so latency is the slowest query, not the sum: make
 `pool-size` at least one more than the most parts a kind has, times the views you expect at once. A part replaces a field of the
-same name. **A part that fails fails the view**, naming the query (`DRS-1003 … its query query.trade.legs failed (SQL state
-42703)`); the SQL and the database's message go to the server log and Health (`DEGRADED: query.trade.legs failed: …`), never to the
+same name. **A part that fails fails the view**, naming the query (`DRS-1003 … its query query.economy.growth_path failed (SQL state
+42703)`); the SQL and the database's message go to the server log and Health (`DEGRADED: query.economy.growth_path failed: …`), never to the
 reader. A document without one of its parts is never shown as if it were whole. Sutras address parts like any nested data
-(`legs[0].fixedRate`, a table panel over `cashflows`).
+(`growthPath[0].growth`, a table panel over `growthPath`).
 
 ### Type-ahead, columns and reverse lookups
 
-- **`ids.<kind>`** loads one day's ids into the in-memory index (`:asOf` is today): `SELECT trade_id FROM trades WHERE
-  business_date = (SELECT MAX(business_date) FROM trades)`; `SELECT id, legal_name FROM counterparties`. Without it, users type ids.
+- **`ids.<kind>`** loads one day's ids into the in-memory index (`:asOf` is today): `SELECT economy_id FROM economies WHERE
+  business_date = (SELECT MAX(business_date) FROM economies)`; `SELECT id, name FROM regions`. Without it, users type ids.
 - **`columns.<kind>`** returns a day's id (the first column) and promoted fields, one row per entity. A column matches a declared
-  `layout.<kind>.columns` path by name ignoring case, dots and underscores (`counterparty_id` is `counterparty.id`; alias `dv01 AS
-  risk_dv01` to reach `risk.dv01`); without a declaration the label is the path (`counterparty__id` is `counterparty.id`).
+  `layout.<kind>.columns` path by name ignoring case, dots and underscores (`growth_path_year` is `GROWTH_PATH.YEAR`; alias `gdp AS
+  gdp_usd_bn` to reach `GDP_USD_BN`); without a declaration the label is the path (`growth_path__year` is `growth_path.year`).
   Numeric types stay numbers, the rest text. The day is kept within `columns-cache-mb` for `columns-seconds`; a day with no rows is
   a day the database does not hold. A search is answered from columns only when every field it reads is one; otherwise it reads at
   most 20,000 documents (`partial`). An id returned more than once (a join with a child table) is counted once, with a warning in
@@ -460,71 +431,71 @@ reader. A document without one of its parts is never shown as if it were whole. 
   day's text columns with no SQL at all.
 
 ```yaml
-reverse.trade: >
-  SELECT trade_id FROM trades WHERE business_date = :asOf AND (netting_set = :target OR counterparty_id = :target OR book = :target)
+reverse.economy: >
+  SELECT economy_id FROM economies WHERE business_date = :asOf AND (region_id = :target OR income_group = :target)
 ```
 
 **Values:** decimals become numbers (whole numbers integers), dates `yyyy-MM-dd`, timestamps ISO instants; a JSON value that does
 not parse stays text. JSON kept in a text column is named in `json-columns` (`json`/`jsonb` columns need nothing). Documents already
-stored as JSON: `SELECT doc::text AS json FROM desk.counterparties WHERE cpty_id = ?`.
+stored as JSON: `SELECT doc::text AS json FROM macro.regions WHERE region_id = ?`.
 
-**With the shipped packs,** which read UPPER_SNAKE attributes (`TRADE_ID`, `PRODUCT_TYPE`): a label with an underscore becomes camel
-case (`TRADE_ID` gives `tradeId`), which their Sutras do not find. Give the document in one `json` column
-(`query.trade: SELECT doc AS json, business_date FROM trades WHERE trade_id = :id AND business_date = :asOf`) and declare the
-promoted paths in `layout.trade.columns` (`TRADE_ID, CURRENCY, ...`): a `columns.trade` label then matches the declared path
+**With the shipped packs,** which read UPPER_SNAKE attributes (`ECONOMY_ID`, `REGION_NAME`): a label with an underscore becomes camel
+case (`ECONOMY_ID` gives `economyId`), which their Sutras do not find. Give the document in one `json` column
+(`query.economy: SELECT doc AS json, business_date FROM economies WHERE economy_id = :id AND business_date = :asOf`) and declare the
+promoted paths in `layout.economy.columns` (`ECONOMY_ID, REGION_NAME, ...`): a `columns.economy` label then matches the declared path
 whatever its case. Otherwise use a pack of your own whose Sutras use the camel-case names.
 
 **Writing them well:** select columns, not `*`, in `columns` and parts; keep one row per entity in `ids` and `columns` (aggregate
 in SQL if you must join); keep business logic out; alias columns to the pack's paths; bound `reverse` queries by `business_date =
 :asOf` (otherwise every day of history is read); index the entity and parts by id (and date), the table by `business_date` for
-`ids` and `columns`, link columns with the date for `reverse`; test the SQL in a client with the parameters filled in. A million
-rows of 13 narrow columns read in a few seconds and are then served from memory.
+`ids` and `columns`, link columns with the date for `reverse`; test the SQL in a client with the parameters filled in.  The day's
+columns are read once and then served from memory.
 
 **Query mode or table mode:** query mode reads an existing database as it is (parts for several tables per entity, type-ahead,
-searches and reverse through your queries), best for kinds of up to hundreds of thousands a day; table mode needs no SQL, is loaded
+searches and reverse through your queries), best for kinds of up to hundreds of thousands of entities a day; table mode needs no SQL, is loaded
 into Drishti's layout with monthly partitions and retention by dropping months, and is built for a million entities a day.
 
 ### Query mode: a walk-through
 
-Trades in a PostgreSQL table `desk.trades`, one row per trade per business date, read with history without changing the schema:
+Economies in a PostgreSQL table `stats.economies`, one row per economy per business date, read with history without changing the schema:
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS desk;
-CREATE TABLE desk.trades (trade_id text NOT NULL, business_date date NOT NULL, product text, counterparty text,
-                          notional numeric(18,0), mtm numeric(18,2), currency text, PRIMARY KEY (trade_id, business_date));
-INSERT INTO desk.trades VALUES
-  ('MX-21770001', '2026-09-29', 'IRS', 'CP-ALDERSHOT', 50000000, 412300.00, 'USD'),
-  ('MX-21770001', '2026-09-30', 'IRS', 'CP-ALDERSHOT', 50000000, 398150.00, 'USD');
+CREATE SCHEMA IF NOT EXISTS stats;
+CREATE TABLE stats.economies (economy_id text NOT NULL, business_date date NOT NULL, name text, region_name text,
+                              gdp_usd_bn numeric(12,2), inflation numeric(6,2), PRIMARY KEY (economy_id, business_date));
+INSERT INTO stats.economies VALUES
+  ('ECON-GBR', '2026-09-29', 'United Kingdom', 'Europe & Central Asia', 4002.59, 3.90),
+  ('ECON-GBR', '2026-09-30', 'United Kingdom', 'Europe & Central Asia', 4002.59, 3.80);
 ```
 
 ```yaml
-# config/connectors/desk-db.yaml
+# config/connectors/stats-db.yaml
 plugin: jdbc
-kinds: [trade]
+kinds: [economy]
 settings:
-  url: ${DESK_DB_URL:jdbc:postgresql://db.bank.example:5432/desk}
-  user: ${DESK_DB_USER:}
-  password: ${DESK_DB_PASSWORD}
-  query.trade: >-
-    SELECT trade_id, business_date, product, counterparty, notional, mtm, currency FROM desk.trades
-    WHERE trade_id = :id AND business_date = (SELECT MAX(business_date) FROM desk.trades WHERE trade_id = :id AND business_date <= :asOf)
+  url: ${STATS_DB_URL:jdbc:postgresql://db.example.net:5432/stats}
+  user: ${STATS_DB_USER:}
+  password: ${STATS_DB_PASSWORD}
+  query.economy: >-
+    SELECT economy_id, business_date, name, region_name, gdp_usd_bn, inflation FROM stats.economies
+    WHERE economy_id = :id AND business_date = (SELECT MAX(business_date) FROM stats.economies WHERE economy_id = :id AND business_date <= :asOf)
 ```
 
 ```bash
 docker compose -f deploy/docker/compose.data.yaml up -d postgres          # user, password and database: drishti
-docker compose -f deploy/docker/compose.data.yaml exec -T postgres psql -U drishti -d drishti < desk.sql
-DESK_DB_URL=jdbc:postgresql://localhost:5432/drishti DESK_DB_USER=drishti DESK_DB_PASSWORD=drishti \
+docker compose -f deploy/docker/compose.data.yaml exec -T postgres psql -U drishti -d drishti < stats.sql
+STATS_DB_URL=jdbc:postgresql://localhost:5432/drishti STATS_DB_USER=drishti STATS_DB_PASSWORD=drishti \
   java -jar lib/drishti-server-*-exec.jar
-curl -s "http://localhost:18480/api/v1/entities/trade/MX-21770001/raw?asOf=2026-09-30" | jq -c '{provenance, data}'
+curl -s "http://localhost:18480/api/v1/entities/economy/ECON-GBR/raw?asOf=2026-09-30" | jq -c '{provenance, data}'
 ```
 
 ```json
-{"provenance":{"source":"desk-db","generation":1790828309088,"fetchedAt":"2026-10-01T04:18:29.093601107Z","live":false,"businessDate":"2026-09-30"},
- "data":{"tradeId":"MX-21770001","businessDate":"2026-09-30","product":"IRS","counterparty":"CP-ALDERSHOT","notional":50000000,"mtm":398150.0,"currency":"USD"}}
+{"provenance":{"source":"stats-db","generation":1790828309088,"fetchedAt":"2026-10-01T04:18:29.093601107Z","live":false,"businessDate":"2026-09-30"},
+ "data":{"economyId":"ECON-GBR","businessDate":"2026-09-30","name":"United Kingdom","regionName":"Europe & Central Asia","gdpUsdBn":4002.59,"inflation":3.8}}
 ```
 
-In the terminal, `TRD MX-21770001 <GO>` and pick 29 September: `mtm` is `412,300`; `CP-ALDERSHOT` is a link. There is no
-type-ahead until you add `ids.trade`. While the database is down, health reads `DOWN: Connection to localhost:5432 refused. …
+In the terminal, `ECON ECON-GBR <GO>` and pick 29 September: `inflation` is `3.9`. There is no
+type-ahead until you add `ids.economy`. While the database is down, health reads `DOWN: Connection to localhost:5432 refused. …
 (reconnecting)` and reads fail with `DRS-1003`; the connector starts anyway and recovers by itself. The PostgreSQL driver ships with
 the server; for another database put its driver jar on the class path or in `DRISHTI_PLUGIN_DIR`.
 
@@ -538,15 +509,15 @@ overlay shown while it was pending is withdrawn.
 
 ```yaml
 writes:
-  amend-notional:
-    kind: trade
-    params: [leg]                  # read from the row being edited
+  amend-inflation:
+    kind: economy
+    params: [year]                 # read from the row being edited
     jdbc:
       sql: >
-        UPDATE MX_TRADE_LEG SET NOTIONAL = :value, VERSION = VERSION + 1, DRISHTI_CHANGE_ID = :changeId
-         WHERE TRADE_ID = :entity AND LEG_NO = :leg AND VERSION = :basedOn
+        UPDATE ECONOMY_YEAR SET INFLATION = :value, VERSION = VERSION + 1, DRISHTI_CHANGE_ID = :changeId
+         WHERE ECONOMY_ID = :entity AND YEAR = :year AND VERSION = :basedOn
       expect-rows: 1
-      already-applied: SELECT 1 FROM MX_TRADE_LEG WHERE TRADE_ID = :entity AND LEG_NO = :leg AND DRISHTI_CHANGE_ID = :changeId
+      already-applied: SELECT 1 FROM ECONOMY_YEAR WHERE ECONOMY_ID = :entity AND YEAR = :year AND DRISHTI_CHANGE_ID = :changeId
     confirm: reply
     timeout: 30s
 ```
@@ -580,8 +551,8 @@ The driver's own URL options still work without `tls.*`
 ```yaml
 # config/connectors/postgres-tls-client-cert.yaml: the client certificate as the log-in (no password)
 plugin: jdbc
-kinds: [trade]
-description: Trades in PostgreSQL, certificate log-in
+kinds: [economy]
+description: Economies in PostgreSQL, certificate log-in
 settings:
   url: jdbc:postgresql://db.example.com:5432/drishti
   user: drishti
@@ -626,16 +597,16 @@ for the whole load (it holds the advisory lock) and one per batch, never more th
 1. Declare `layout.<kind>.columns` for every large kind; load with the `columns` in each row (or write them from the same document).
 2. Load each business day whole, in one transaction, record it in `entity_dates`, and vacuum the partition after.
 3. Choose the history PostgreSQL keeps (`--keep-months`); keep the full history in a lake.
-4. Size the database for 3.7 GB per million entities a day, and the Drishti server for 8 GB of heap per million.
+4. Size the database from a month of your own data, and the Drishti server's heap from the caches above.
 5. Leave `pool-size` at the site default unless the database's `max_connections` says otherwise.
 6. Use `tls.enabled: true` and a database user with `SELECT` only.
 7. Check Admin → Health, then measure on your data (`elapsedMs`, `scanned` and `partial` of a search).
 
 A quick start: `docker compose -f deploy/docker/compose.data.yaml up -d postgres`, `python3.13 tools/drishti.py data load --store postgres
-jdbc:postgresql://localhost:5432/drishti` (one table per banking domain, ten business days), copy
+jdbc:postgresql://localhost:5432/drishti` (one table per data domain, ten business days), copy
 `config/connectors.examples/postgres/*.yaml` into `config/connectors/`, start the server, then
-`curl -s "http://localhost:18480/api/v1/entities/trade/MX-20000001/raw?asOf=2026-09-29" | jq -c .provenance` shows
-`"source":"trade-endur"`.
+`curl -s "http://localhost:18480/api/v1/entities/economy/ECON-GBR/raw?asOf=2026-09-29" | jq -c .provenance` shows
+`"source":"macro-store"`.
 
 ## See also
 

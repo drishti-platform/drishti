@@ -629,10 +629,10 @@
     }, function () { /* not an administrator: no suggestions */ });
   }
 
-  /** A Rachana path ($.LEGS[0].CURRENCY, size($.LEGS)) is a field too: the server reads it from the documents; it goes to Rows. */
+  /** A Rachana path ($.HISTORY[0].MID, size($.HISTORY)) is a field too: the server reads it from the documents; it goes to Rows. */
   function addPath(path) {
     path = (path || "").trim();
-    if (!/^(\$|size\()/.test(path)) { notice("a path starts with $ (or size(...)): $.LEGS[0].CURRENCY"); return; }
+    if (!/^(\$|size\()/.test(path)) { notice("a path starts with $ (or size(...)): $.HISTORY[0].MID"); return; }
     if (!state.fields.some(function (f) { return f.field === path; })) { state.fields.push({field: path, header: path, group: "Your paths", enableRowGroup: true, enablePivot: true}); }
     applyView(function (v) { if (v.rows.indexOf(path) < 0) { v.rows.push(path); } v.expanded = []; });
   }

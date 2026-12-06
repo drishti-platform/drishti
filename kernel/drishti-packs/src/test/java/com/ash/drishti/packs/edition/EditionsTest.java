@@ -30,8 +30,7 @@ import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
 
 /** The edition layer (docs/guides/ADMIN_GUIDE.md): the shipped risk edition file, the property layer and its place, the one default pack list. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class EditionsTest {
 
     static final String PRODUCT_DEFAULTS = "Config resource 'class path resource [application.yaml]' via location 'optional:classpath:/'";
@@ -57,11 +56,10 @@ class EditionsTest {
     void theDefaultPacksAreEveryModulesPacks() {
         java.util.List<String> d = com.ash.drishti.packs.distribution.Distributions.defaultPacks(Path.of(TestRoots.repo(), "config", "distributions", "kernel.yaml"),
                 com.ash.drishti.api.resolution.ModuleHomes.source(Path.of(TestRoots.repo())));
-        assertThat(d).contains("core", "market-data", "trading", "sample-partner", "sample-pack", "world-economy", "news-and-markets",
+        assertThat(d).contains("core", "market-data", "world-economy", "news-and-markets",
                 "us-equities", "funds", "gleif", "world-development", "central-banks", "gdelt-events")
                 .doesNotContain("compute-demo");                                        // every module's pack is on by default (owner 2026-11-28); an example is not
         assertThat(d.indexOf("core")).isLessThan(d.indexOf("market-data"));        // the reference data module first: market-data packs extend core
-        assertThat(d.indexOf("market-data")).isLessThan(d.indexOf("trading"));     // requirement order: market-data before the packs that extend it
         assertThat(Files.exists(Path.of(TestRoots.repo(), "config", "packs", "default-packs.yaml"))).as("no pack list beside the manifests").isFalse();
     }
 

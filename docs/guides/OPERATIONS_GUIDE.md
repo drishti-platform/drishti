@@ -52,7 +52,7 @@ users, roles, editions and the engine switches in [ADMIN_GUIDE.md](ADMIN_GUIDE.m
 
 ## 1. What you are running
 
-Drishti is a data viewer you drive from the keyboard, like a Bloomberg terminal: a short **command** (`TRD 1000001 <GO>`: a
+Drishti is a data viewer you drive from the keyboard, like a Bloomberg terminal: a short **command** (`CRV CRV-USD-OIS <GO>`: a
 **mnemonic**, then the **identifier** of one thing, then Enter) opens a full screen of figures, tables and charts. It is two
 processes, and users only ever talk to the console:
 
@@ -68,11 +68,11 @@ processes, and users only ever talk to the console:
 | **server** (`drishti-server`, Spring Boot, Java 21 or newer; production runs 21): reads the sources, lays out each screen, answers BI, pushes live updates | 18480 | `/actuator/health/liveness`, `/actuator/health/readiness` | `/actuator/prometheus` | `tools/drishti.py start server` (Windows `py -3.13 tools\drishti.py start server`), a service unit, or an IDE run configuration |
 | **console** (FastAPI on uvicorn, Python): the web pages; it computes nothing itself | 17480 | `/healthz`, `/readyz` | none | `tools/drishti.py start console`, or `drishti-console/run_drishti_web.py` |
 
-Industries come as **packs**. Seven ship and load by default: `core` (counterparties, legal entities, books, calendars),
-`market-data` (curves, surfaces, FX, fixings), `trading` (`TRD`: trades from ENDUR, CALYPSO and MUREX), `counterparty-risk`,
-`market-risk`, `world-economy` and `news-and-markets`. A pack loads the packs it builds on. Every field is written in UPPER_SNAKE
-(`TRADE_ID`, `PRODUCT_TYPE`), as the production systems name them. The retired example packs live in `examples/packs/` and load only
-when you ask ([BUILD_GUIDE.md](BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which)).
+Subjects come as **packs**. Thirteen ship in `modules/` and load by default: `core` (shared reference kinds) and `gleif` (legal entities) in
+reference-data, `market-data` (curves, surfaces, FX, fixings), `world-economy`, `world-development`, `national-statistics`, `oecd`,
+`central-banks`, `funds` and `us-equities` in external-data, and `news-and-markets`, `official-news` and `gdelt-events` in news-and-events. A
+pack loads the packs it builds on. Every field is written in UPPER_SNAKE (`CURVE_ID`, `TICKER`), as the source systems name them. The
+example packs live in `examples/packs/` and load only when you ask ([BUILD_GUIDE.md](BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which)).
 
 Things worth knowing before you plan an installation:
 
@@ -105,7 +105,7 @@ From a clean platform folder the install takes about 30 minutes on a laptop (the
 |---|---|---|---|
 | OpenJDK | **21** or newer, 64-bit, a JDK (not only a JRE); production runs 21, 25 is also tested | builds and runs the server | `java -version`, `javac -version` |
 | Python | **3.13** (what CI tests and the images run); older Pythons are not tested and the wheel packs are built for 3.13 only. This row is the one statement of the Python version | the console and the command-line tools | `python3 --version` |
-| The offline wheel pack | the release's (`drishti-wheels-*.zip`), unzipped into `~/drishti-wheels` (Windows `%USERPROFILE%\drishti-wheels`) | you install the libraries from it into the Python you run Drishti with with two pip commands (`requirements.txt`, then `config/compute/locks/python.lock`; [DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)), with no package index; `setup` only checks them | `python tools/drishti.py setup --check` |
+| The offline wheel pack | the release's (`drishti-wheels-*.zip`), unzipped into `$DRISHTI_WHEELS` (Windows `$DRISHTI_WHEELS`) | you install the libraries from it into the Python you run Drishti with with two pip commands (`requirements.txt`, then `config/compute/locks/python.lock`; [DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)), with no package index; `setup` only checks them | `python tools/drishti.py setup --check` |
 | git | any | downloads the code | `git --version` |
 | Docker | optional | containers, the PostgreSQL/Kafka/Aerospike extras, some tests | `docker --version` |
 | Disk | a few GB, plus the lakes (the demo lakes: 4.2 GB), each Kafka disk cache (up to `disk-cache.max-gb`, 10 GB) and each ActiveMQ or RabbitMQ state store (`state.max-gb`, 10 GB; plan about twice that, on an SSD) | | |
@@ -125,7 +125,7 @@ the repository has its own (`./mvnw`, Maven 3.9.12).
 
 ### 2.2 Download and build the server
 
-Drishti builds on the products (tools, Rachana, Lake and the engine API) and copies the engine JARs of Drishti Engines and Drishti Risk into `lib/engines`, so a clone of `drishti` alone is not enough. Get the whole platform (the source zip, or
+Drishti builds on the products (tools, Rachana, Lake and the engine API) and copies the engine JARs of Drishti Engines into `lib/engines`, so a clone of `drishti` alone is not enough. Get the whole platform (the source zip, or
 `clone_all.py --release <release>`) and build it as [QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md) sections 1 and 2 say (the one home). Then, in the platform folder
 and in the `drishti` folder:
 
@@ -149,14 +149,14 @@ stops with `Drishti needs Java 21 or newer … Maven is running on Java …`, `J
 **One Python, yours.** One Python serves the console, the command-line tools (`tools/drishti.py`) and the lake builder: the Python
 you run Drishti with (the system's, a dedicated one, or a virtual environment you made yourself). you install its libraries from the offline wheel pack with two pip commands, and `setup` only checks them (Drishti never runs pip, and makes no virtual environment):
 
-Unzip the release's wheel pack into `~/drishti-wheels` once (setup finds it by itself), run the two pip commands and `drishti.py setup`
+Unzip the release's wheel pack into `$DRISHTI_WHEELS` once (setup finds it by itself), run the two pip commands and `drishti.py setup`
 ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup); setup ends with "Drishti is ready."), then:
 
 ```bash
 python3 -c "import drishti_lake, pyarrow, yaml, fastapi; print('ok')"
 ```
 
-You should see `ok`. Setup writes this Python's full path into `~/drishti-envs/dev.ini` as `drishti.python`: `start console`, the
+You should see `ok`. Setup writes this Python's full path into `<settings folder>/dev.ini` as `drishti.python`: `start console`, the
 cluster and the feed schedules run it (`DRISHTI_PYTHON` overrides). `start` never makes an environment, never installs anything and
 refuses a Python that lacks a library, naming it and the pip command. Developers install `drishti-console/requirements-test.txt` the same way.
 
@@ -181,7 +181,7 @@ its Windows form, the Java loader (`--engine java`) and the output to expect:
 [DEPLOYMENT_AND_QA_GUIDE.md › Build the demo lake](../DEPLOYMENT_AND_QA_GUIDE.md#6-build-the-demo-lake):
 
 ```bash
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake demo --engine java
+python3 tools/drishti.py --settings <settings folder>/dev.ini lake demo --engine java
 ```
 
 Measured: about 15 minutes and 4.2 GB for sixty days. What it does:
@@ -189,8 +189,7 @@ Measured: about 15 minutes and 4.2 GB for sixty days. What it does:
 - **Sixty business days ending on today's business date** (New York; on a weekend or holiday the day before): the test data's own days
   are moved, with the documents' own dates (`AS_OF`, `VALUATION_DATE`, `RUN_DATE`, `SOURCE_UPDATE_TIME`), so every page opens on data.
   `--as-of data` keeps the test data's dates; `--as-of 2026-10-30` ends on any date.
-- **One table per dataset under `data/delta/demo/<domain>/<kind>/`**, partitioned by business date; the trades in one table per source
-  system (`trading/trade_endur`, `trade_calypso`, `trade_murex`, also by `PRODUCT_TYPE`), read together as one kind, `trade`.
+- **One table per dataset under `data/delta/demo/<domain>/<kind>/`**, partitioned by business date.
 - **Tells the server**: a running server gets the data-load signal for every table and date (`--server URL`, default `DRISHTI_SERVER`
   then `http://localhost:18480`; with sign-in on, a token with the `loads:write` scope in `--token-file` or `DRISHTI_TOKEN`). With no
   server it leaves `data/bi-store/lake-rebuilt.json`, and the next start clears the BI store's columns and rollups. `--no-signal` skips
@@ -201,7 +200,7 @@ Measured: about 15 minutes and 4.2 GB for sixty days. What it does:
 `--lake DIR` builds elsewhere (then it writes, for each connector that reads the demo lake, a small override in `config/connectors/`
 naming its template and only `settings.root`; with `DRISHTI_DELTA_ROOT=DIR` set for `lake demo` and the server's
 `--lake-root DIR` instead, nothing is written to `config/`),
-`--only trades/,core/counterparty` builds some datasets, `--with-real FILE` adds a local real extract to your local lake only (never to
+`--only market-data/,world-economy/` builds some datasets, `--with-real FILE` adds a local real extract to your local lake only (never to
 `data/testdata`); every option: `drishti.py lake demo --help`. **Skip it** and the server still starts: the packs' samples answer for
 today, and a past date says *No data held for <date>*.
 
@@ -211,8 +210,8 @@ today, and a past date says *No data held for <date>*.
 configuration **Drishti: run server (demo)** names the same file, so both start the same server:
 
 ```bash
-cd /home/you/IdeaProjects/drishti-platform/drishti
-python tools/drishti.py --settings /home/you/drishti-envs/dev.ini start server --demo        # Windows: py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini start server --demo
+cd $DRISHTI_HOME
+python tools/drishti.py --settings <settings folder>/dev.ini start server --demo        # Windows: py -3.13 tools\drishti.py --settings <settings folder>\dev.ini start server --demo
 ```
 
 `--demo` adds that profile after your settings file and gives the development secrets where none is set; without it, name your own
@@ -224,7 +223,7 @@ for a service manager, is in [5.3](#53-running-as-services-systemd): it needs `D
 | Setting | Meaning |
 |---|---|
 | `-Djava.io.tmpdir=<data>/tmp/server` (the script sets it) | Java's temporary folder: DuckDB, RocksDB and CatBoost unpack their native libraries there (DuckDB 60 MB a start), not in `/tmp`, and the server removes stale copies at start. Only the command line moves it (or `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=…`); without it the server warns in its log and on Admin → Health |
-| [`DRISHTI_PACKS`](../admin/CONFIGURATION.md#every-placeholder) (`drishti.packs.enabled`) | the packs to load, comma-separated; a pack's parents load with it and a pack that `includes` others brings them (`trading` brings its six source packs); `-name` switches a pack off (`default,-wss`) (`market-risk` brings `core`, `market-data`, `trading`). Unset (`default`): the packs of every module that is on (every shipped pack is on by default); the word `default` may stand in a list (`default,my-pack`) |
+| [`DRISHTI_PACKS`](../admin/CONFIGURATION.md#every-placeholder) (`drishti.packs.enabled`) | the packs to load, comma-separated; a pack's parents load with it and a pack that `includes` others brings them (`market-data` brings `core`); `-name` switches a pack off (`default,-funds`). Unset (`default`): the packs of every module that is on (every shipped pack is on by default); the word `default` may stand in a list (`default,my-pack`) |
 | `DRISHTI_STUDIO_SAVE=true` | lets the Build workbench save Sutras (the view layouts); only in authoring environments |
 | `DRISHTI_SECURITY_ENABLED=true` | sign-in on: every call needs a token. Off by default |
 | [`DRISHTI_TOKEN_SECRET`](../admin/CONFIGURATION.md#every-placeholder) | the secret the server and the console share to sign tokens, at least 32 bytes. The value above is the development secret: never on a shared machine |
@@ -282,10 +281,9 @@ start, then remove them (as the Docker setup does; `DRISHTI_SEED_ADMIN=false` on
 *Artifacts*, *AI*, *Data loads*, *Collaboration*, *Embedding*, *BI*, *Audit log*, *Health*, *Caches*, *Capacity*; *Lakes* opens from
 *Connectors* and *Data loads*). Users and roles: [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
-Type `TRD 1000001` in the command line and press Enter: an ENDUR commodity swap, its legs side by side, the cash flows opening to their
-resets. Other pages to try: `TRD MX-20000001` (a MUREX interest rate swap), `/v/trade/CLY-3000157` (a CALYPSO bond),
-`CTRD CP-NORTHPLAINS` (a counterparty's live trades), `/v/netting-set/NS-NORTHPLAINS-NY`, `CPTY CP-VAULTGUARD`, and `/bi` (the shipped
-BI reports over the sixty days). On a trade pick the first of the sixty dates, then **Compare** with the last. `DRS-4001` means the
+Type `CRV CRV-USD-OIS` in the command line and press Enter: the USD OIS curve, its tenors and its chart. Other pages to try:
+`ECON CAN` (an economy), `FX FX-EURUSD`, `FXV FXV-EURUSD`, and `/bi` (the shipped BI reports over the sixty days). On a curve pick the first
+of the sixty dates, then **Compare** with the last. `DRS-4001` means the
 mnemonic is unknown (is its pack loaded?); `DRS-1001 no source holds …` that the id does not exist. Using the console:
 [USER_GUIDE.md](USER_GUIDE.md) and [the tutorials](../tutorials/README.md).
 
@@ -302,9 +300,9 @@ Scripts, notebooks, Excel and `tools/drishti.py` call the server with a **person
 Keep it in a file only you can read, never on the command line, and check it:
 
 ```bash
-umask 077; printf '%s' 'drk_…' > ~/drishti-token        # the secret you copied
-python3 tools/drishti.py doctor --server http://localhost:18480 --token-file ~/drishti-token
-python3 tools/drishti.py view get trade/MX-20000001 --server http://localhost:18480 --token-file ~/drishti-token
+umask 077; printf '%s' 'drk_…' > <token file>        # the secret you copied
+python3 tools/drishti.py doctor --server http://localhost:18480 --token-file <token file>
+python3 tools/drishti.py view get ir-curve/CRV-USD-OIS --server http://localhost:18480 --token-file <token file>
 ```
 
 You should see, at the end of `doctor`, `GREEN  token  accepted; this token '…' acts as drishti-dev-admin: scopes read, …` and
@@ -329,7 +327,7 @@ Nothing Drishti writes is hidden (no dot-folders of its own), and everything it 
 | Folder | What is in it |
 |---|---|
 | `data/testdata/` | the committed test data of the demo lakes (the only committed folder) |
-| `data/delta/` | the lakes, each in its own folder: `demo/` (`DRISHTI_DELTA_ROOT` moves it), `<lake>/` any other, `risk-results/` the published official results; a lake's `_drishti-lake/` holds its build log, lock and build records |
+| `data/delta/` | the lakes, each in its own folder: `demo/` (`DRISHTI_DELTA_ROOT` moves it), `<lake>/` any other, a lake's `_drishti-lake/` holds its build log, lock and build records |
 | `data/bi-store/` | the BI store: Parquet columns and rollups read from the lakes (`DRISHTI_BI_STORE`) |
 | `data/connectors/` | `generated/`: markers of an earlier release, read only. Admin's connector edits and their history are in the Drishti database (`drishti_override`, `drishti_override_log`); the server writes no connector file |
 | `data/modules/` | modules installed from a `.dmod` (`installed/`) |
@@ -358,7 +356,7 @@ The poms enforce only the Java version (`[21,)`); the wrapper pins **Maven 3.9.1
 
 ```bash
 mvn -v                                  # "Apache Maven 3.9.…" and "Java version: 21.…"
-mvn -q clean package -DskipTests        # build (add -o to work offline once ~/.m2 is filled)
+mvn -q clean package -DskipTests        # build (add -o to work offline once $DRISHTI_LOCAL_MAVEN_REPO is filled)
 mvn -q clean verify                     # build, every test and every rule
 mvn -q clean package -DskipTests -pl :drishti-app,:drishti-modules -am    # the server jar and the modules (the server needs both)
 ```
@@ -393,7 +391,7 @@ server on `windows-latest`. No `.exe` beyond Java and Python is needed.
 |---|---|---|
 | JDK 21 or newer (Temurin or any OpenJDK) | `winget install EclipseAdoptium.Temurin.21.JDK`, or the MSI from adoptium.net | `java -version` |
 | Python 3.13 | `winget install Python.Python.3.13`, or python.org (tick *Add python.exe to PATH*) | `python --version` |
-| the offline wheel pack | unzip the release's `drishti-wheels-*.zip` into `%USERPROFILE%\drishti-wheels`; then `cd "<drishti>\drishti-console"` and `py -3.13 -m pip install --no-index --find-links "C:\Users\<you>\drishti-wheels" -r requirements.txt` and again with `-r ..\config\compute\locks\python.lock` | `py -3.13 tools\drishti.py setup --check` |
+| the offline wheel pack | unzip the release's `drishti-wheels-*.zip` into `$DRISHTI_WHEELS`; then `cd "<drishti>\drishti-console"` and `py -3.13 -m pip install --no-index --find-links "$DRISHTI_WHEELS" -r requirements.txt` and again with `-r ..\config\compute\locks\python.lock` | `py -3.13 tools\drishti.py setup --check` |
 | git (to build from source) | `winget install Git.Git` | `git --version` |
 
 The Java Drishti runs with need not be the default one: `tools\drishti.py` takes its folder as `--java-home`, or from `DRISHTI_JAVA_HOME`, then `JAVA_HOME`, then `java` on the `PATH`:
@@ -424,8 +422,8 @@ its `lib\` (one jar there; `py -3.13 tools\drishti.py build jar` puts a freshly 
 
 ```powershell
 py -3.13 tools\drishti.py setup                                                 # Java 21+, the data folder, dev.ini; checks this Python's libraries (installed by your pip command above)
-py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake demo --engine java
-py -3.13 tools\drishti.py start server --packs market-risk --background
+py -3.13 tools\drishti.py --settings <settings folder>\dev.ini lake demo --engine java
+py -3.13 tools\drishti.py start server --packs market-data --background
 py -3.13 tools\drishti.py start console --background
 py -3.13 tools\drishti.py status                                                # both running, UP, with their LAN addresses
 py -3.13 tools\drishti.py stop all
@@ -484,7 +482,7 @@ sudo -u drishti python3.13 tools/drishti.py setup   # checks them
 ├── tools/                       drishti.py: setup, start, stop, status and the rest of the command line
 ├── modules/                     the modules: their packs, connector templates, Sutras (DRISHTI_MODULES_HOME)
 ├── config/
-│   ├── packs/                   the kernel's packs (core); the domain packs are in modules/
+│   ├── packs/                   the kernel's packs; the packs of each module are in modules/
 │   ├── connectors/              only your own overrides of a template, when any (DRISHTI_CONNECTORS_DIR)
 │   ├── engines/                 one file per compute engine (DRISHTI_ENGINES_DIR)
 │   └── bi/                      BI files: reports/, python/, notebooks/ (DRISHTI_BI_DIR); tables and models in config/tables/
@@ -500,7 +498,7 @@ sudo -u drishti python3.13 tools/drishti.py setup   # checks them
 
 ```bash
 cd /opt/drishti
-sudo -u drishti env DRISHTI_PACKS=market-risk,counterparty-risk python3 /opt/drishti/tools/drishti.py start server --data-dir /opt/drishti/data
+sudo -u drishti env DRISHTI_PACKS=market-data,world-economy python3 /opt/drishti/tools/drishti.py start server --data-dir /opt/drishti/data
 # a second terminal
 sudo -u drishti python3 /opt/drishti/tools/drishti.py start console --server http://<this machine's address>:18480
 ```
@@ -538,8 +536,8 @@ service needs to know:
   other members, readiness turns `OUT_OF_SERVICE`) and waits until it is safe to stop, at most `DRISHTI_DRAIN_WAIT` seconds, then shuts
   down gracefully (running requests finish, up to 30 s; exit 143 is a normal stop). No token is needed: the server drains itself. A single
   server is safe to stop at once.
-- **The heap**: without `-Xmx` the JVM takes a quarter of the machine. Sizing it (VaR at a million positions, dates kept open) is in
-  [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md); budget the machine for `-Xmx` plus about 1 GB, and more for the page cache of mapped hot files.
+- **The heap**: without `-Xmx` the JVM takes a quarter of the machine. Sizing it (the dates kept open) is in
+  [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md); budget the machine for `-Xmx` plus about 1 GB, and more for the page cache of mapped files.
 - `MALLOC_ARENA_MAX=2`, `-XX:MaxDirectMemorySize=256m` and `-XX:TrimNativeHeapInterval=60000` keep resident memory near `-Xmx` plus 0.4 GB
   over days; `-Djdk.nio.maxCachedBufferSize=262144`, the heap dump, the GC log and native memory tracking are explained in
   [14.3](#143-direct-memory-and-the-diagnostics-of-a-long-run). Every launcher Drishti ships sets them. `ExecStartPre` makes the log and dump
@@ -552,8 +550,8 @@ systemctl status drishti-server --no-pager | head -3      # Active: active (runn
 journalctl -u drishti-server -f                            # the log
 ```
 
-**Readiness means ready**: it is `DOWN` (`503`) while the VaR or exposure engine opens its newest business date (the check opens it),
-while the node joins a cluster or builds a VaR shard it owns, and `OUT_OF_SERVICE` while it is drained; `/actuator/health/liveness` says
+**Readiness means ready**: it is `DOWN` (`503`) while an engine opens its newest business date (the check opens it),
+while the node joins a cluster or builds a shard it owns, and `OUT_OF_SERVICE` while it is drained; `/actuator/health/liveness` says
 whether the process is up. `python tools/drishti.py node wait-ready` waits for it. Lake maintenance and the lake build run as further units
 ([section 16](#16-lake-maintenance-and-scheduling)).
 
@@ -583,7 +581,7 @@ DRISHTI_TOKEN_SECRET=$(openssl rand -hex 32)
 DRISHTI_SESSION_SECRET=$(openssl rand -hex 32)
 DRISHTI_ADMIN_USER=your-name
 DRISHTI_ADMIN_PASSWORD=$(openssl rand -base64 18)
-DRISHTI_PACKS=market-risk,counterparty-risk
+DRISHTI_PACKS=market-data,world-economy
 EOF
 chmod 600 deploy/.env
 docker compose --env-file deploy/.env -f deploy/docker/compose.yaml up -d
@@ -620,7 +618,7 @@ The image ships the packs it was built with. Provide yours without rebuilding by
 ```yaml
 # compose.yaml (service drishti-server)
 environment:
-  DRISHTI_PACKS: trading,my-bank
+  DRISHTI_PACKS: market-data,my-pack
 volumes:
   - /srv/drishti/packs:/opt/drishti/data/packs/installed:ro      # filled by `pack deploy --to /srv/drishti/packs`
   - /srv/lake:/opt/drishti/data/delta/demo:ro
@@ -635,12 +633,12 @@ spec:
     - { name: packs, emptyDir: {} }
   initContainers:
     - name: packs
-      image: registry.example.com/drishti-packs:1.0.1        # FROM busybox; COPY trading-1.0.1.tar.gz* /bundles/
-      command: ["sh", "-c", "cd /bundles && sha256sum -c trading-1.0.1.tar.gz.sha256 && tar -xzf trading-1.0.1.tar.gz -C /packs"]
+      image: registry.example.com/drishti-packs:1.0.1        # FROM busybox; COPY my-pack-1.0.1.tar.gz* /bundles/
+      command: ["sh", "-c", "cd /bundles && sha256sum -c my-pack-1.0.1.tar.gz.sha256 && tar -xzf my-pack-1.0.1.tar.gz -C /packs"]
       volumeMounts: [{ name: packs, mountPath: /packs }]
   containers:
     - name: drishti-server
-      env: [{ name: DRISHTI_PACKS, value: "market-risk,counterparty-risk" }, { name: DRISHTI_PACKS_DIR, value: "/packs" }]
+      env: [{ name: DRISHTI_PACKS, value: "market-data,world-economy" }, { name: DRISHTI_PACKS_DIR, value: "/packs" }]
       volumeMounts: [{ name: packs, mountPath: /packs, readOnly: true }]
 ```
 
@@ -652,7 +650,7 @@ for its readiness probe, and the server's liveness (never readiness) for a resta
 ### 5.6 The console's worker processes
 
 The console runs **4 worker processes** on its port (`server.workers`, `DRISHTI_CONSOLE_WORKERS`): one Python process uses one core and serves
-about 40 pages a second, so several share the load (4 workers: trade pages p50 53 ms at 10 users). Nothing a request needs lives in one
+about 40 pages a second, so several share the load (4 workers: entity pages p50 53 ms at 10 users). Nothing a request needs lives in one
 process only: a live page's later calls are passed to the worker that holds its stream, over a loopback port each worker opens (with a key
 the launcher makes). `DRISHTI_CONSOLE_WORKERS=1` runs a single process (a small machine, a debugger); give more on a machine with cores and
 many users. A stop closes open live streams after `server.shutdown_seconds` (5); pages say *Disconnected* and reconnect by themselves.
@@ -736,7 +734,7 @@ server:
   port: 18481
 drishti:
   packs:
-    enabled: market-risk,counterparty-risk
+    enabled: market-data,world-economy
   rachana:
     studio-save: true
 ```
@@ -775,7 +773,7 @@ joint such as `USNY+GBLO`), `DRISHTI_STUDIO_SAVE`, `DRISHTI_SUTRA_REVIEW`, `DRIS
 ### 6.2 Admin → Configuration: the configuration editor
 
 **Admin → Configuration** (`/admin/configuration`, administrators) is every setting of CONFIGURATION.md in three tiers, a tab each:
-**Everyday** (what a business lead changes: the lenses offered, the VaR confidences and window, the console's feature switches),
+**Everyday** (what a business lead changes: the lenses offered, the console's feature switches),
 **Admin** (security, connectors, lakes, engines, retention, paths, branding) and **Expert** (pools, caches, buffers, timeouts, threads,
 sharding, native code, admission). Each row shows the key and its variable, its meaning, its area, whether a change needs a restart, the
 **value in effect** on this server (or console) and **where it came from** (`default`, `file`, `override`, `env`, `argument`), its default and its tier.
@@ -798,9 +796,8 @@ is masked and must be a `${ENV_VAR}` or `file:` reference. The server checks eve
 
 ### 6.3 Choosing packs
 
-`DRISHTI_PACKS` is a comma-separated list of pack names (folders under `config/packs/<domain>/`). Unset, it is the seven:
-`core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets`. Enabling a pack enables the packs it `extends`.
-The retired example packs (`finance`, `logistics`, `retail-banking`, `climate-risk`, `operational-risk`, `liquidity-risk`) are
+`DRISHTI_PACKS` is a comma-separated list of pack names (the pack folders of `modules/<module>/packs/`). Unset, it is every shipped pack (thirteen). Enabling a pack enables the packs it `extends`.
+The example packs (`finance`, `compute-demo` and others) are
 under `examples/packs/`: `DRISHTI_PACKS_EXTRA_DIRS=examples/packs` lets you name one. Packs new users get until an administrator changes
 them: `DRISHTI_DEFAULT_PACKS` (empty: every installed pack).
 
@@ -812,7 +809,7 @@ mnemonics, Sutras, roles, the link graph, search columns and pivots, formats, se
 built first and swapped in together or not at all. A bad edit keeps the last good version running and shows on Admin → Packs and Health
 (DEGRADED); a refused pack is retried by itself ([13.8](#138-retries-what-failed-is-tried-again-by-itself)).
 
-**Sample packs.** `news-and-markets` is marked `sample: true` (so is the example `logistics`). Once your own packs exist set
+**Sample packs.** `news-and-markets` is marked `sample: true`. Once your own packs exist set
 `DRISHTI_PACKS_SAMPLES=developers` (only authors and administrators see them) or `hidden` (unloaded, connectors stopped), or press **Hide
 samples from business users** in Admin → Packs (saved in `data/packs/samples-mode`, which overrides the variable).
 
@@ -840,30 +837,28 @@ and secrets and embedded applications declared in configuration; Python and Java
 
 ### 6.5 Engines, modules and editions
 
-- **Compute engines** (VaR, exposure, sensitivities, FRTB-SA, SIMM, the cubes, the in-memory lake, the data inbox, Flight, OpenBLAS) are
+- **Compute engines** (the pivot engine, the capacity, indicators, query and Python engines, the in-memory lake, the data inbox, Flight, OpenBLAS) are
   switched on or off per server in **Admin → Engines** (an entry of the switch ledger); the engine's file holds its settings:
   [ADMIN_GUIDE.md](ADMIN_GUIDE.md), the ledger itself in [SWITCHES.md](../architecture/SWITCHES.md).
-- **Modules.** Drishti runs as a core plus modules, six as shipped: **banking** (titled Risk: VaR and ES, exposure and CCR, FRTB-SA, SIMM,
-  sensitivities, the MR cube, the official results and the market-risk and counterparty-risk packs), **market-data**, **reference-data**,
-  **external-data** (the world-economy, public-sector, us-equities and funds packs: [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)),
-  **news-and-events** and **trading-systems**. A module is
+- **Modules.** Drishti runs as a core plus modules; four ship in `modules/`: **market-data**, **reference-data**,
+  **external-data** (the world-economy, public-sector, us-equities and funds packs: [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md))
+  and **news-and-events**. A module is
   on when its jar is in the server, it is licensed (`config/access/licence.yaml`; none: the development licence, every module) and enabled
   (Admin → Modules or `POST /api/v1/admin/modules` record it in the switch ledger for the whole cluster, above the default in
   `config/modules/<module>.yaml`, which the server never writes; `drishti.modules.<module>.enabled` or `DRISHTI_MODULES_<MODULE>_ENABLED` given at launch
   wins), and every module it needs is on. A module's lenses, functions and packs follow the switch at once; its code loads or leaves at the next start, and
   `GET /api/v1/admin/modules` says `restartNeeded: true` until then ([SWITCHES.md](../architecture/SWITCHES.md)). A module that is
   off is gone on the server and in the console: its API answers `404 DRS-1025`, its engines show *not installed*, its packs, connectors, BI
-  folders (`config/bi/reports/banking/`, `config/tables/banking/`), lenses, help, pages, menus, words and static files are not offered. A single
+  folders (`config/bi/reports/<module>/`, `config/tables/<module>/`), lenses, help, pages, menus, words and static files are not offered. A single
   function (command word) is turned off for everyone in Admin → Functions (`404 DRS-1026`). Check and switch:
 
   ```bash
   curl -s -H "Authorization: Bearer $TOKEN" http://localhost:18480/api/v1/admin/modules | jq '.modules[] | {id, on, reason, loaded}'
   curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' http://localhost:18480/api/v1/admin/modules \
-    -d '{"module": "banking", "enabled": false, "reason": "a site without risk"}'
-  DRISHTI_MODULES_BANKING_ENABLED=false java -jar lib/drishti-server-*-exec.jar     # off for one run
+    -d '{"module": "news-and-events", "enabled": false, "reason": "a site without news"}'
+  DRISHTI_MODULES_NEWS_AND_EVENTS_ENABLED=false java -jar lib/drishti-server-*-exec.jar     # off for one run
   ```
 
-  The banking API is under `/api/v1/risk/…`.
 - **A module that fails at run time.** The server watches the calls it makes into a module's code (its routes, kinds, functions, extensions,
   vocabulary and AI tools). An exception is the module's own business and never counts; an error of the Java runtime does (a class that does
   not link, a stack overflow, out of memory). `drishti.modules.guard.faults` of them (default 3) within `drishti.modules.guard.window`
@@ -873,101 +868,59 @@ and secrets and embedded applications declared in configuration; Python and Java
   call is tried, and if it ends without an error the surface answers again. To bring it back at once, shut the module down and start it
   from its lifecycle (`POST /api/v1/admin/modules/<name>/lifecycle/shutdown`, then `/start`) or restart the server. A switch-off works as
   always: the module is off from the next start, and the failed state is not kept across a restart.
-- **Distributions and lenses.** `drishti.distribution: risk` (`DRISHTI_DISTRIBUTION=risk`, or `--distribution risk`) on every server
-  of a cluster, then a restart, runs Drishti Risk: its packs only (others `DRS-1017`), its commands (others `DRS-4023`), menus, help,
-  Admin pages and brand; check with `curl -s http://<server>/public/about` (`"edition": {"name": "drishti.risk", ...}`). A lens is a
+- **Distributions and lenses.** `drishti.distribution: finance` (`DRISHTI_DISTRIBUTION=finance`, or `--distribution finance`) on every server
+  of a cluster, then a restart, runs Drishti Finance: its packs only (others `DRS-1017`), its commands (others `DRS-4023`), menus, help,
+  Admin pages and brand; check with `curl -s http://<server>/public/about` (`"edition": {"name": "drishti.finance", ...}`). A lens is a
   workspace each person opens for their own session; it arranges and hides nothing: [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
 #### Engine JARs: where they live, upgrade and rollback
 
-The release carries **seven engine JARs** in its engine lib folder, `releases/<version>/lib/engines`
-(`<home>/lib/engines` on a single machine; `drishti.engine-lib.path`): Drishti Risk's `market-risk` and `ccr` (a pair of one version: two JARs for one
-engine block it, `ENG-1006`) and the four platform engines of Drishti Engines: `capacity`, `indicators`, `query` and `python`. A release carries the
+The release carries **four engine JARs** in its engine lib folder, `releases/<version>/lib/engines`
+(`<home>/lib/engines` on a single machine; `drishti.engine-lib.path`), the four platform engines of Drishti Engines: `capacity`, `indicators`, `query` and `python`. A module that
+brings engines of its own installs them beside these (see that application's guide); two JARs for one engine block it (`ENG-1006`). A release carries the
 set it was tested with, so installing a release installs its engines. Each engine has its own `config/engines/<engine>.yaml` and switch (Admin → Engines);
-`query` is shipped switched off, and `python` follows `compute.enabled` (off as shipped). **Upgrade**: the release switch of [section 11](#11-upgrade-and-rollback) of the production guide moves the engine JARs with
+`query` is shipped switched off, and `python` follows `compute.enabled` (off as shipped). **Upgrade**: the release switch of [section 18](#18-upgrades-and-rollback) moves the engine JARs with
 the release; an engine JAR is read at start only, so a node picks up a new one at its next start. **Rollback**: switch the release link back (the
-previous release's JARs come with it). VaR, exposure and SIMM are answered by the engines (the routes below). A JAR copied into `lib/ext` is not loaded; Admin → Health says where it belongs. Check an
-installation: Admin → Engines shows each engine's JAR, state and card (sessions, prepared dates, the linear algebra in use and why).
+previous release's JARs come with it). A JAR copied into `lib/ext` is not loaded; Admin → Health says where it belongs. Check an
+installation: Admin → Engines shows each engine's JAR, state and card.
 
 - **Answers cache.** The host keeps one answer cache for every engine: Admin → Caches, `engines.answers`, sized by
   `drishti.engine-lib.answers-mb` (default 40: the heap tier; larger answers sit in the mapped tier). An answer is kept under the stamp of the data it read, so a load makes the next ask compute
   again and nothing stale is served; its hits, misses and bytes are on that page ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
-- **Prepared dates.** `market-risk.yaml` opens the newest date and caches its headline answers at start and after every load; `ccr.yaml`
-  does the same for the exposure tree, the counterparty summary, the bank scope and every netting set's SIMM total. While a date is being
-  prepared an ask is told "preparing" (HTTP 503, `DRS-1024`) and the previous version answers until the new one is ready.
-- **Kept images.** The engine keeps each date's books as files under `<data>/engines/<engine>/kept`; `limits.disk-gb` (default 20; 0 is no
-  limit) bounds them, least recently used first.
-- **Linear algebra.** `linear-algebra: auto|java` in `config/engines/market-risk.yaml` (set from `drishti.native.blas.mode`) is bound once
-  per engine instance at start: `auto` uses the server's OpenBLAS and falls back to Java when it does not load (reason on the engine's
-  card); `java` never loads it. The two give the same figures.
 - **Python worker processes have one cap.** `drishti.python-workers-max` (64; 0: none) covers every compute pool, every hosted engine and the pivot
   functions: a set that does not fit is cut down to what is left, and one with nothing left is off in words (`ENG-7001`, naming the setting).
 - **An engine's ask runs on a thread of its own instance** and the caller leaves at its deadline (`ENG-5011`); `limits.stuck-requests` (default 2)
   asks that did not stop after cancel and interrupt quarantine the engine (`ENG-5026`); a full ask pool is `ENG-5001`. Admin → Engines shows the state.
-- **A disagreement is a fault.** When what the engine reads and what the host's store holds differ (a record count, a figure, a row the host
-  shows and the engine hides), the answer is `ENGINE_BLOCKED` in words; it is never one of the in-tree shapes below.
-
-#### Engine routes: which code answers VaR, exposure and SIMM
-
-Four settings choose who answers; each is `engine` as shipped (Drishti Risk's `market-risk` for VaR, `ccr` for exposure and SIMM):
-
-| Family | Setting | Environment variable (rollback value `in-tree`) |
-|---|---|---|
-| every `/api/v1/risk/var/*` route | `drishti.module.banking.var.route` | `DRISHTI_VAR_ROUTE` |
-| what reads VaR inside Drishti (role Homes, regulatory report runs, desk, legal-entity and position pages) | `drishti.module.banking.var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` |
-| `/api/v1/risk/exposure/*`, exposure Home panels | `drishti.module.banking.exposure.route` | `DRISHTI_EXPOSURE_ROUTE` |
-| `/api/v1/risk/simm` | `drishti.module.banking.simm.route` | `DRISHTI_SIMM_ROUTE` |
-
-- **Rollback is per family and needs a restart, no JAR change:** set the variable to `in-tree` in the unit's environment file
-  and restart the node; unset it to return to the engine. Both paths give the same figure to the last bit.
-- **One call on the other path:** `?path=in-tree` or `?path=engine` on a risk route (VaR, exposure, SIMM routes; not the consumers setting, which has no per-request path).
-  Use it to compare the two on one server; an answer from the engine carries `"path":"engine"` (`GET /api/v1/risk/var/scope?scope=BANK`), and one from the module's code carries no `path` field.
-- **The engine path answers one date.** The host's parts (positions, trades, terms, contributions) and the engine's figures are of the same date and the
-  same scenario set. A date whose P&L vectors are of more than one scenario set or run is refused by the engine (`ENG-3006`, both sets named) and by the host in
-  words (`DRS-5203`); every engine VaR route (headline, path, history, contributions, what-if, tree) then answers the newest date before it, as the in-tree route does, and the
-  headline says why in `warnings`. A part of the earlier date asked of the date refused is `DRS-5203` with both dates named. The fix is upstream: load the date's vectors as one run of one declared scenario set.
-- **Answered in-tree on either route, by design:** the few shapes the engine cannot read because the host's own store holds them (no official
-  VaR record yet, a synthetic demo history, records published before contract 1.6, official records of a currency other than USD); the
-  response is the same as on any other call.
-- **"Not read on the engine path":** the engine reads the date's prepared inputs, not the loader's intake. Exposure provenance on the
-  engine path therefore carries the run (`RUN_ID`, `BATCH_ID`), the resolved and unknown parts of the scope and the input versions of the
-  date's reference, and states the **intake** (the files and counts the loader read) as not read, each such key `null`. A `null` there means "the engine
-  did not read this", never "zero". Ask the same call with `path=in-tree` for the intake.
-- **Access levels are row rules.** On the engine path a role's exposure access levels are the person's row rules on [`exposure-path`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path) ([contract](../contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path)) (XPATH)
-  ([EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md)): the answers hold only the rows the viewer may see.
-- **Without the JARs** every route of an engine family answers one sentence naming the missing engine; switch the family to `in-tree`
-  to keep answering from the module's code.
 
 ### 6.6 Connectors: where a pack reads its data
 
 A pack does not carry connection settings: it **names** the connectors it reads through (`connectors:` in `pack.yaml`) and says which answers
 each kind (`routes:`). A **connector** is a **template** shipped by a module (a file of a source module's `connectors/` folder, such as
-`modules/trading-systems/packs/endur/connectors/`, or an entry of a pack's `connectors:` section: the plugin, a Delta lake, JSON Lines files, a database…,
+`modules/<module>/connectors/`, or an entry of a pack's `connectors:` section: the plugin, a Delta lake, JSON Lines files, a database…,
 and its settings), read where it is, with a site's **override** over it when there is one: a
 file in `config/connectors/` (`DRISHTI_CONNECTORS_DIR`) named after the connector that holds only the keys it changes, or a
 `[connector.<name>]` section of the settings file. The reference, with an
 example for every store, is [DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors).
 
 ```
-pack.yaml (trading)               the template trade-endur (module source-endur)   the system behind it
-kinds: [trade, ...]               plugin: delta, lake: demo, its settings
-connectors: {trade-endur: ...,          +                                  ──►   a Delta lake, a database,
-  trade-calypso, trade-murex} ──► config/connectors/trade-endur.yaml (optional):    a Kafka topic, ...
-routes: {trade: trade-endur}        template: trade-endur, settings: {root: /srv/lakes/trading}
+pack.yaml (market-data)           the template market-store (the pack's connectors:)   the system behind it
+kinds: [ir-curve, ...]            plugin: delta, lake: demo, its settings
+connectors: {market-store: ...}   ──►  config/connectors/market-store.yaml (optional):    a Delta lake, a database,
+routes: {ir-curve: market-store}        template: market-store, settings: {root: /srv/lakes/market}   a Kafka topic, ...
 ```
 
 - **Nobody but you writes a file.** The server reads the templates where they are and writes no connector file at start, reload or
   deploy: `config/connectors/` stays empty until a site needs an override. An override inherits every key of its template and changes
   only those it names (a key set to `null` removes the inherited one). A connector is never set by a property: `enabled: false` in
-  an override file (`config/connectors/trade-murex.yaml`) switches a template's connector off.
+  an override file (`config/connectors/market-store.yaml`) switches a template's connector off.
 - **Changing it, live.** Edit the file, use **Admin → Connectors** or the terminal; the server applies it to that connector only (reads in
   flight get `connectors-drain`, 3 s; a new file starts a connector, a deleted one stops it). What you save in Admin is kept in the database over your file (the server
   never writes a connector file), every earlier text with it, and can be restored from the page. A variable a file refers to still needs a restart.
 
   ```bash
-  python3 tools/drishti.py connector get trade-endur --yaml > trade-endur.yaml        # edit root: ...
-  python3 tools/drishti.py connector apply trade-endur.yaml --test-first              # test, then save and apply (If-Match: fails if someone changed it meanwhile)
-  python3 tools/drishti.py connector history trade-endur
+  python3 tools/drishti.py connector get market-store --yaml > market-store.yaml        # edit root: ...
+  python3 tools/drishti.py connector apply market-store.yaml --test-first              # test, then save and apply (If-Match: fails if someone changed it meanwhile)
+  python3 tools/drishti.py connector history market-store
   ```
 
 - **Admin → Connectors** (`/admin/connectors`) lists every connector with origin, plugin, kinds, status, who uses it and when it changed.
@@ -976,8 +929,6 @@ routes: {trade: trade-endur}        template: trade-endur, settings: {root: /srv
   refuses a stale edit (*changed since you read it*). Several packs may share a connector: the page **asks before you disable or delete** one
   packs use (`DRS-5032` over the API until `confirm=true`); a templated connector is never deleted (it would come back): **Reset to pack default**
   or disable it. **Admin → Packs → Data source** is a read-only view of one pack's connectors with **Edit** and **Create** links.
-
-  ![Admin -> Connectors: every connector with origin, plugin, kinds, status, who uses it and when it changed](img/connector_files/01-connectors-list.jpg)
 
 - **A bad file** (bad YAML, an unknown top-level key, a `name:` that differs from the file name, a credential in clear, an unset `${VARIABLE}`
   without a default, a plugin not installed) stops neither the server nor the connector: the last good configuration keeps running, and the
@@ -988,7 +939,7 @@ routes: {trade: trade-endur}        template: trade-endur, settings: {root: /srv
 - **Credentials**: a setting whose name says it is one (`password`, `secret`, `token`, `api-key`, `access-key`, `private-key`, `credential`)
   can only be `${LAKE_PASSWORD}` or `file:/run/secrets/lake-password`; a plain value or a password inside a URL is refused (`DRS-5031`). The
   folder holds no secret, so it can live in version control.
-- **Connector layers**: the server reads each connector as its template (a pack's or an on module's, read where it is) with the site's
+- **Connector layers**: the server reads each connector as its template (a pack's or a module's, read where it is) with the site's
   override over it (`config/connectors/<name>.yaml`, only the changed keys) and writes no connector file at start, reload or deploy. A
   file an earlier release generated and nobody edited is superseded and listed in Health as *safe to delete*; an edited one is an override
   ([DATA_GUIDE.md section 9](DATA_GUIDE.md#connector-layers)).
@@ -997,7 +948,7 @@ routes: {trade: trade-endur}        template: trade-endur, settings: {root: /srv
 
 ## 7. Data stores, lakes and feeds
 
-The banking packs read one store per data domain (`reference`, `market`, `trading`, `risk`, `credit`, `collateral`). Delta Lake is the
+The packs read one store per data domain (`reference`, `market`, `macro`, `news` and so on: the folders of `config/lakes/demo.yaml`). Delta Lake is the
 default. Drishti is not an ingestion engine: in production **your own ETL** loads the lake, the files or the database, and its last step tells
 Drishti the batch landed ([DATA_GUIDE.md](DATA_GUIDE.md#1-telling-drishti-new-data-has-landed)); the tools below are for staging, small setups
 and large one-off loads.
@@ -1005,11 +956,9 @@ and large one-off loads.
 ### 7.1 The lakes' folders
 
 Every lake has its own folder under `<data>/delta`: the demo lake `data/delta/demo` (`config/lakes/demo.yaml`), a lake the data inbox creates
-for a load that names it `data/delta/<lake>` (`risklake`, `newslake`, `worldlake`, `regulators`, `capitalmarket`, `referencelake`), and the
-official VaR and exposure results the server publishes in `data/delta/risk-results`. A lake file may name any other root. The layout is
+for a load that names it `data/delta/<lake>` (`newslake`, `worldlake`, `regulators`, `capitalmarket`, `referencelake`). A lake file may name any other root. The layout is
 `<root>/<domain>/<kind>/business_date=YYYY-MM-DD/`. Load your own data with your ETL, or `drishti.py lake build` for a large JSON export
-([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md), [16.4](#164-sizing-a-large-load)). The retired example packs keep their generators under
-`tools/packgen/` (`tools/packgen/banking/make_data.py --lake data/delta/demo` writes JSON Lines under `data/build/lake-rows`, then loads them).
+([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md), [16.4](#164-sizing-a-large-load)).
 `python3 tools/drishti.py lake status --lake data/delta/demo` lists a lake's tables; Admin → Lakes shows them.
 
 A lake shipped tables a site's own connector reads that `config/lakes/demo.yaml` has no entry for get that one entry added at the start (in
@@ -1022,27 +971,26 @@ read with only the AWS SDK modules it needs. Dates, time travel, reverse lookups
 pack's lake connectors:
 
 ```bash
-DRISHTI_DELTA_ROOT=s3a://risk-lake/banking java -Djava.io.tmpdir=data/tmp/server -jar drishti-server.jar
+DRISHTI_DELTA_ROOT=s3a://acme-lake/lake java -Djava.io.tmpdir=data/tmp/server -jar drishti-server.jar
 ```
 
 Credentials then come from the AWS default chain (environment, profile, instance role). For a region, an endpoint or keys, give the connector
-its own settings in `config/connectors/trade-endur.yaml`:
+its own settings in `config/connectors/market-store.yaml`:
 
 ```yaml
 plugin: delta
-kinds: [trade]
 settings:
-  root: s3a://risk-lake/banking
-  domain: trading
+  root: s3a://acme-lake/lake
+  domain: market
   s3.region: us-east-1                          # or s3.access-key / s3.secret-key as ${ENV} references
-  # s3.endpoint: https://minio.bank.example     # for S3-compatible stores
+  # s3.endpoint: https://minio.example.org     # for S3-compatible stores
   # hadoop.fs.s3a.connection.maximum: "200"     # any Hadoop S3A setting, prefixed hadoop.
 ```
 
 Every Delta setting: [the Delta connector](../../plugins/drishti-plugin-delta/README.md). Lake maintenance uses `s3://` for the same bucket.
-**Sizing**: a laid-out trade table takes about 1.7 KB per trade per business day (1,000,000 trades a day: 1.6 GB a day, 35 GB a month, 2.8 TB
+**Sizing**: a laid-out table takes about 1.7 KB per document per business day (1,000,000 documents a day: 1.6 GB a day, 35 GB a month, 2.8 TB
 for seven years); the server's memory does not grow with history (it keeps the days in use and bounded caches,
-[section 14](#14-memory-caches-and-capacity)). Millions of trades a day: [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md).
+[section 14](#14-memory-caches-and-capacity)). Millions of documents a day: [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md).
 
 ### 7.3 PostgreSQL, Aerospike and Kafka
 
@@ -1062,26 +1010,15 @@ The example files read their location and credentials from `DRISHTI_PG_URL`, `DR
 `DRISHTI_AEROSPIKE_HOSTS` and `DRISHTI_AEROSPIKE_NAMESPACE`.
 
 **Aerospike at scale, and retention.** Each domain is three sets: `<domain>` (a record per entity per business date), `<domain>_ix` (a record per
-entity listing its dates) and `<domain>_kinds`. A bulk book with a retention period:
+entity listing its dates) and `<domain>_kinds`. A bulk load with a retention period:
 
 ```bash
-python tools/drishti.py data load --store aerospike localhost:3000 test --trades 1000000 --days 3 --ttl-days 730
+python tools/drishti.py data load --store aerospike localhost:3000 test --days 3 --ttl-days 730
 ```
 
 `--ttl-days N` gives every record a time to live, so Aerospike expires old dates itself (no maintenance job; without it records never expire). A
-day record takes about 7 KB and an index record about 150 bytes (`asinfo -v sets/test/trading`); size the namespace for trades × days kept.
+day record takes about 7 KB and an index record about 150 bytes (`asinfo -v sets/test/<domain>`); size the namespace for records × days kept.
 Drishti's memory does not grow with the days kept ([the Aerospike connector](../../plugins/drishti-plugin-aerospike/README.md)).
-
-**Live trades from Kafka**:
-
-```bash
-python3 tools/samplegen/stream.py --rate 5          # 5 trades a second to drishti.trading.trades
-DRISHTI_STREAM_TRADING=true DRISHTI_PACKS=trading java -Djava.io.tmpdir=data/tmp/server -jar drishti-server.jar
-```
-
-`stream.py` also takes `--bootstrap` (`localhost:9092`), `--topic`, `--samples` and `--seconds` (0: until stopped). The trading pack's
-`trading-stream` connector reads its broker by name (`broker: default`, `[broker.default]` in the settings file), `DRISHTI_TRADING_TOPIC`, `DRISHTI_STREAM_STALE_AFTER` (15m: shown as behind) and keeps
-the day's messages in a disk cache (`DRISHTI_STREAM_DISK_CACHE`, `DRISHTI_CACHE_ROOT`, `DRISHTI_STREAM_CACHE_GB`, cleared at `DRISHTI_CACHE_RESET_AT`).
 
 ### 7.4 Public feeds
 
@@ -1162,20 +1099,20 @@ touched by `pack deploy`: copy during the day, switch at the moment you choose.
 ### 8.2 Make a bundle
 
 ```bash
-python3 tools/drishti.py pack bundle modules/trading-systems/packs/trading --out dist
+python3 tools/drishti.py pack bundle modules/market-data/packs/market-data --out dist
 ```
 
 ```text
-== trading: sutra lint: exit 0
-== trading: sutra test: exit 0
-bundled trading 1.0.0: 428 files
-  dist/trading-1.0.0.tar.gz
+== market-data: sutra lint: exit 0
+== market-data: sutra test: exit 0
+bundled market-data 1.0.0: 428 files
+  dist/market-data-1.0.0.tar.gz
   sha256 bd505178b12aa7c25c6cdab0ba8280e3c749bc050906280ba61e2a6bb6c5f901
 ```
 
 It runs `pack check` first (`--no-check` skips it), so a pack that does not lint and test never becomes an artifact. You get
-`dist/trading-1.0.0.tar.gz` (copy **this**), its `.sha256` (keep it beside the archive) and `trading-1.0.0.manifest.json` (the manifest, also
-inside the archive as `trading/MANIFEST.json`): `pack` and `version` from `pack.yaml` (**bump `version` for every release**), `title`,
+`dist/market-data-1.0.0.tar.gz` (copy **this**), its `.sha256` (keep it beside the archive) and `market-data-1.0.0.manifest.json` (the manifest, also
+inside the archive as `market-data/MANIFEST.json`): `pack` and `version` from `pack.yaml` (**bump `version` for every release**), `title`,
 `extends`, `kinds`, `requiresServer` (the lowest server version, default this checkout's; `--requires-server 1.14.0` to say lower),
 `generator`, `data` (the pack's `ingest:` block and connector names: the layout the data must have) and `files` (each with its SHA-256 and
 size). The archive is **reproducible** (no timestamps, owners or machine paths; `.git`, `__pycache__` and editor files left out): the same
@@ -1184,11 +1121,11 @@ content gives the same bytes.
 ### 8.3 Verify a bundle, offline
 
 ```bash
-python3 tools/drishti.py pack verify dist/trading-1.0.0.tar.gz
+python3 tools/drishti.py pack verify dist/market-data-1.0.0.tar.gz
 ```
 
 ```text
-verify dist/trading-1.0.0.tar.gz: trading 1.0.0
+verify dist/market-data-1.0.0.tar.gz: market-data 1.0.0
   checksums ok
   schema    ok
   server    ok
@@ -1198,13 +1135,13 @@ verified
 
 | Check | Fails when |
 |---|---|
-| (first) the archive's SHA-256 against its `.sha256`; unsafe entries (links, `..`, absolute paths) | the file changed after bundling or was damaged in transfer: `drishti: trading-1.0.0.tar.gz: sha256 does not match …` before anything is unpacked |
+| (first) the archive's SHA-256 against its `.sha256`; unsafe entries (links, `..`, absolute paths) | the file changed after bundling or was damaged in transfer: `drishti: market-data-1.0.0.tar.gz: sha256 does not match …` before anything is unpacked |
 | `checksums`: every manifest file present with its checksum, **no unlisted file**, `pack.yaml` agrees | a file was edited, added or removed after bundling |
 | `schema`: `pack`, `version`, list-shaped `kinds` and `extends`, a `sutras/` folder, the `ingest:` block | `pack.yaml` is malformed |
 | `server`: `requiresServer` against `--server-version` (default this checkout's) | the target is older than the bundle needs |
 | `sutra`: `sutra lint` and `sutra test` on the unpacked content (needs Java 21 and the exec jar; `--no-sutra` skips) | a Sutra does not parse or a test fails |
 
-`pack verify` also takes a **folder**, which finds drift in a deployed pack (`pack verify prod/packs/trading --no-sutra` after a hand edit says
+`pack verify` also takes a **folder**, which finds drift in a deployed pack (`pack verify prod/packs/market-data --no-sutra` after a hand edit says
 `checksums FAILED - checksum mismatch: pack.yaml`, `NOT verified`, exit 1). `--json` gives a machine-readable report; exit codes 0 verified, 1
 not verified, 2 usage. The `.sha256` protects against damage and accidents; through an untrusted store publish the pack signed instead
 (`pack publish`, `verify --registry`; [8.11](#811-permissions-ownership-and-registry-keys)).
@@ -1212,38 +1149,38 @@ not verified, 2 usage. The `.sha256` protects against damage and accidents; thro
 ### 8.4 Deploy by copying
 
 ```bash
-python3 tools/drishti.py pack deploy dist/trading-1.0.0.tar.gz --to /opt/drishti/packs --backup /opt/drishti/backups --no-sutra
+python3 tools/drishti.py pack deploy dist/market-data-1.0.0.tar.gz --to /opt/drishti/packs --backup /opt/drishti/backups --no-sutra
 ```
 
 ```text
 verified
-deployed trading 1.0.0 to /opt/drishti/packs/trading; previous 1.0.0 kept at /opt/drishti/backups/trading-1.0.0-20261017T214051_360916
+deployed market-data 1.0.0 to /opt/drishti/packs/market-data; previous 1.0.0 kept at /opt/drishti/backups/market-data-1.0.0-20261017T214051_360916
 next: a running server watches its packs folder (drishti.packs.watch): it checks the copied pack and loads it by itself within seconds, no restart; …
 ```
 
-It verifies; copies into a temporary sibling `.trading.incoming-<pid>` (same file system, so the last step is a rename; a dot folder is ignored by
-the server); checks the copy against the manifest; moves the current `trading/` to the backup folder as `<name>-<version>-<UTC stamp>`; renames the
+It verifies; copies into a temporary sibling `.market-data.incoming-<pid>` (same file system, so the last step is a rename; a dot folder is ignored by
+the server); checks the copy against the manifest; moves the current `market-data/` to the backup folder as `<name>-<version>-<UTC stamp>`; renames the
 new folder into place; and puts the old one back if that rename fails. A reader never sees a half-copied pack and the previous version is never
 lost. Options: `--to DIR` (the packs folder, or `installed-dir` to override a shipped pack of the same name), `--backup DIR` (default
-`<to>/previous-versions`; keep it outside the packs folder if that is mounted into containers), `--dry-run` (`dry run: would copy trading 1.0.0 to
-prod/packs/trading (a new pack)`), and `--no-sutra`, `--server-version V`, `--strict`, `--json` as for verify. A failed verification copies nothing
+`<to>/previous-versions`; keep it outside the packs folder if that is mounted into containers), `--dry-run` (`dry run: would copy market-data 1.0.0 to
+prod/packs/market-data (a new pack)`), and `--no-sutra`, `--server-version V`, `--strict`, `--json` as for verify. A failed verification copies nothing
 (exit 1).
 
 **Remote machines**: `pack deploy` writes the local disk. Copy the artifact and run it there, or verify here and `rsync -a` the verified folder:
 
 ```bash
-scp dist/trading-1.0.1.tar.gz* ops@prod1:/srv/drishti/incoming/
-ssh ops@prod1 'python3 /srv/drishti/tools/drishti.py pack deploy /srv/drishti/incoming/trading-1.0.1.tar.gz --to /srv/drishti/packs --backup /srv/drishti/backups --no-sutra'
+scp dist/market-data-1.0.1.tar.gz* ops@prod1:/srv/drishti/incoming/
+ssh ops@prod1 'python3 /srv/drishti/tools/drishti.py pack deploy /srv/drishti/incoming/market-data-1.0.1.tar.gz --to /srv/drishti/packs --backup /srv/drishti/backups --no-sutra'
 ```
 
 **By hand, no tool at all** (only `tar` and `sha256sum` on the server):
 
 ```bash
 cd /srv/drishti/incoming
-sha256sum -c trading-1.0.1.tar.gz.sha256                            # trading-1.0.1.tar.gz: OK
-mkdir -p ../stage && tar -xzf trading-1.0.1.tar.gz -C ../stage      # outside the packs folder
-mv ../packs/trading ../backups/trading-1.0.0                        # keep the old one (skip on a first deploy)
-mv ../stage/trading ../packs/trading                                # the rename is the switch (same file system)
+sha256sum -c market-data-1.0.1.tar.gz.sha256                            # market-data-1.0.1.tar.gz: OK
+mkdir -p ../stage && tar -xzf market-data-1.0.1.tar.gz -C ../stage      # outside the packs folder
+mv ../packs/market-data ../backups/market-data-1.0.0                        # keep the old one (skip on a first deploy)
+mv ../stage/market-data ../packs/market-data                                # the rename is the switch (same file system)
 rmdir ../stage
 ```
 
@@ -1254,16 +1191,16 @@ rmdir ../stage
 What you tested is what you ship: build once, on CI, and copy the same file through the stages.
 
 ```text
-git (modules/trading-systems/packs/trading, tag v1.0.1)
+git (modules/market-data/packs/market-data, tag v1.0.1)
    │  CI: pack check, pack bundle
    ▼
-trading-1.0.1.tar.gz + .sha256        ← built ONCE, stored as a CI artifact
+market-data-1.0.1.tar.gz + .sha256        ← built ONCE, stored as a CI artifact
    │  pack deploy                  │  pack deploy                  │  pack deploy
    ▼                               ▼                               ▼
  dev server                     test server                     prod server
 ```
 
-1. **Never rebuild per environment**: `sha256sum trading-1.0.1.tar.gz` prints the same on every machine, and `pack verify` checks it.
+1. **Never rebuild per environment**: `sha256sum market-data-1.0.1.tar.gz` prints the same on every machine, and `pack verify` checks it.
 2. **Differences between environments live in configuration**, never in the pack: `DRISHTI_PACKS`, `DRISHTI_DELTA_ROOT`, connector files,
    secrets in the environment file.
 3. Promote by **copying the artifact** (a shared folder, an artifact store, `scp`).
@@ -1279,7 +1216,7 @@ into `<pack>/config/`; check it first with `pack about-check modules/<module>/pa
 version, a checksum, a rollback); hot-copy is for emergencies, and `pack verify <deployed folder>` reports the drift until you redeploy:
 
 ```bash
-cp new-var.sutra.yaml /opt/drishti/packs/market-risk/sutras/       # live within a second or two
+cp new-curve.sutra.yaml /opt/drishti/packs/market-data/sutras/       # live within a second or two
 curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin/health | python3 -c "import json,sys; print([(p['name'],p['sutraProblems']) for p in json.load(sys.stdin)['packs']])"
 ```
 
@@ -1290,18 +1227,18 @@ Never write into the folder the server reads while it is half-finished: write el
 - **Files root** (`<root>/<domain>/<business-date>/<kind>.jsonl`; the connector lists folders every 30 s):
 
   ```bash
-  python3 tools/drishti.py data ingest --from new-day.jsonl --pack modules/trading-systems/packs/trading --store files --root /srv/stage/files
-  cp -r /srv/stage/files/trading/2026-10-05 /srv/drishti/files/trading/.2026-10-05.part     # a dot name the connector skips
-  mv /srv/drishti/files/trading/.2026-10-05.part /srv/drishti/files/trading/2026-10-05      # the rename is atomic
+  python3 tools/drishti.py data ingest --from new-day.jsonl --pack modules/market-data/packs/market-data --store files --root /srv/stage/files
+  cp -r /srv/stage/files/market-data/2026-10-05 /srv/drishti/files/market-data/.2026-10-05.part     # a dot name the connector skips
+  mv /srv/drishti/files/market-data/.2026-10-05.part /srv/drishti/files/market-data/2026-10-05      # the rename is atomic
   ```
 
   A single file: write `<kind>.jsonl.tmp` and `mv` it into place ([the file connector](../../docs/connectors/types/file/README.md)). A whole
   root: build `files.new/`, then `mv files files.old && mv files.new files`; keep `files.old` for rollback.
 - **Delta lake**: a new commit is atomic, so `lake build` or `data ingest --lake` into the live lake is the normal daily route. To copy a finished
   lake or partitions, copy **the Parquet files first and `_delta_log/` last** (the log makes files visible):
-  `rsync -a stage/trading/trade_endur/ live/trading/trade_endur/ --exclude _delta_log && rsync -a stage/trading/trade_endur/_delta_log/ live/trading/trade_endur/_delta_log/`
+  `rsync -a stage/market/ir-curve/ live/market/ir-curve/ --exclude _delta_log && rsync -a stage/market/ir-curve/_delta_log/ live/market/ir-curve/_delta_log/`
   (for `s3a://` the same order with `aws s3 sync`). A whole lake: `mv lake lake.old && mv lake.new lake`. Keep times when copying (`cp -p`,
-  `rsync -t`): *known at* reads them. Keep local test loads small ([BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data)).
+  `rsync -t`): *known at* reads them.
 
 ### 8.8 Check it after a deploy
 
@@ -1320,16 +1257,16 @@ In the console: Admin → Packs (each pack's loaded and installed version and st
 ### 8.9 Roll back
 
 ```bash
-python3 tools/drishti.py pack rollback trading --to /opt/drishti/packs --backup /opt/drishti/backups
+python3 tools/drishti.py pack rollback market-data --to /opt/drishti/packs --backup /opt/drishti/backups
 ```
 
 ```text
-restored trading 1.0.0 from /opt/drishti/backups/trading-1.0.0-20261017T214051_360916; the 1.0.0 it replaced is kept at /opt/drishti/backups/trading-1.0.0-20261017T214051_738374
+restored market-data 1.0.0 from /opt/drishti/backups/market-data-1.0.0-20261017T214051_360916; the 1.0.0 it replaced is kept at /opt/drishti/backups/market-data-1.0.0-20261017T214051_738374
 ```
 
 It puts back the **newest** backup (`--version 1.0.0` picks one), keeps the version it replaced (a rollback is itself undoable) and swaps in one
-rename; the watcher reloads it (restart only with `drishti.packs.watch: off`). By hand: `mv packs/trading backups/trading-bad && mv
-backups/trading-1.0.0-… packs/trading`. Data rolls back with `mv files files.new && mv files.old files`, or for Delta with `RESTORE` or time
+rename; the watcher reloads it (restart only with `drishti.packs.watch: off`). By hand: `mv packs/market-data backups/market-data-bad && mv
+backups/market-data-1.0.0-… packs/market-data`. Data rolls back with `mv files files.new && mv files.old files`, or for Delta with `RESTORE` or time
 travel on the table.
 
 ### 8.10 Git as the source of truth, and a CI example
@@ -1351,14 +1288,14 @@ jobs:
         with: { python-version: "3.13" }
       - run: python -m pip install pyyaml
       - run: ./mvnw -q -DskipTests package -pl :drishti-app -am        # the exec jar that lint and test use
-      - run: python tools/drishti.py pack check modules/trading-systems/packs/trading --strict --junit build/reports
-      - run: python tools/drishti.py pack bundle modules/trading-systems/packs/trading --out dist
-      - run: python tools/drishti.py pack verify dist/trading-*.tar.gz
+      - run: python tools/drishti.py pack check modules/market-data/packs/market-data --strict --junit build/reports
+      - run: python tools/drishti.py pack bundle modules/market-data/packs/market-data --out dist
+      - run: python tools/drishti.py pack verify dist/market-data-*.tar.gz
       - uses: actions/upload-artifact@v4
-        with: { name: trading-bundle, path: "dist/trading-*" }
+        with: { name: market-data-bundle, path: "dist/market-data-*" }
 ```
 
-A deploy job (or a person) downloads `trading-bundle` and runs `pack deploy` per environment, in order.
+A deploy job (or a person) downloads `market-data-bundle` and runs `pack deploy` per environment, in order.
 
 ### 8.11 Permissions, ownership and registry keys
 
@@ -1377,11 +1314,11 @@ A deploy job (or a person) downloads `trading-bundle` and runs `pack deploy` per
 When you start from JSON Lines, **one command makes every artifact** in one folder:
 
 ```bash
-python3 tools/drishti.py pack make data/testdata/trades/endur/trade_endur.2026-07-08.jsonl.gz \
-    --kind trade --match PRODUCT_TYPE --name my-bank
+python3 tools/drishti.py pack make my-data.2026-07-08.jsonl.gz \
+    --kind my-kind --match MY_TYPE --name my-pack
 ```
 
-The folder (`data/build/my-bank-1.0.0/`) holds the pack (`pack/my-bank/`: copy it into the packs folder), the data (`data/delta/`: copy it to the
+The folder (`data/build/my-pack-1.0.0/`) holds the pack (`pack/my-pack/`: copy it into the packs folder), the data (`data/delta/`: copy it to the
 lake root or point `DRISHTI_DELTA_ROOT` at it), the bundle (`bundle/`, already verified), a configuration overlay, `run-server.sh` and `.ps1`, a
 `MANIFEST.json`, and a `README.txt` with the deploy, verify, update and rollback steps filled in with your kind, ids and dates
 ([CLI_REFERENCE.md](CLI_REFERENCE.md#quickest-path-pack-make); `--date` names your business-date field). From **JSON Schema**, `pack make --schema` makes
@@ -1394,10 +1331,10 @@ kinds, ids, business dates and one Sutra per type, and previews them), then hand
 The tools are the same in PowerShell; keep the packs folder and the backup folder on the **same drive** so the swap is a rename:
 
 ```powershell
-py -3.13 tools\drishti.py pack bundle config\packs\banking\trading --out dist
-py -3.13 tools\drishti.py pack deploy dist\trading-1.0.1.tar.gz --to D:\drishti\packs --backup D:\drishti\backups
-Get-FileHash dist\trading-1.0.1.tar.gz -Algorithm SHA256     # compare with the .sha256 file
-tar -xzf dist\trading-1.0.1.tar.gz -C D:\drishti\stage       # tar.exe ships with Windows 10+; then move the folder into the packs folder
+py -3.13 tools\drishti.py pack bundle modules\market-data\packs\market-data --out dist
+py -3.13 tools\drishti.py pack deploy dist\market-data-1.0.1.tar.gz --to D:\drishti\packs --backup D:\drishti\backups
+Get-FileHash dist\market-data-1.0.1.tar.gz -Algorithm SHA256     # compare with the .sha256 file
+tar -xzf dist\market-data-1.0.1.tar.gz -C D:\drishti\stage       # tar.exe ships with Windows 10+; then move the folder into the packs folder
 ```
 
 An antivirus or an open Explorer window on a pack folder can block the rename (*Access is denied*): close it and retry; the old version is put back
@@ -1456,10 +1393,10 @@ restores **files only**: data and connector files stay as they are. The history 
 ### 9.3 The same from the terminal
 
 ```bash
-python3 tools/drishti.py server packs deploy dist/my-bank-1.1.0.tar.gz --preview   # checks and changes; discards the upload
-python3 tools/drishti.py server packs deploy dist/my-bank-1.1.0.tar.gz --accept-breaking --wait 60
-python3 tools/drishti.py server packs history --pack my-bank
-python3 tools/drishti.py server packs rollback my-bank --version 1.0.0              # or --version shipped
+python3 tools/drishti.py server packs deploy dist/my-pack-1.1.0.tar.gz --preview   # checks and changes; discards the upload
+python3 tools/drishti.py server packs deploy dist/my-pack-1.1.0.tar.gz --accept-breaking --wait 60
+python3 tools/drishti.py server packs history --pack my-pack
+python3 tools/drishti.py server packs rollback my-pack --version 1.0.0              # or --version shipped
 ```
 
 With a breaking change it prints the preview and exits 1 until `--accept-breaking`. A personal API token needs the **packs:admin** scope (and its
@@ -1494,8 +1431,8 @@ user the admin role) ([CLI_REFERENCE.md](CLI_REFERENCE.md#server-packs-deploy-hi
 
 ## 10. Admin → Artifacts: install and uninstall safely
 
-Everything an administrator installs is a file or folder the server watches: **domain packs** (`config/packs`, `data/packs/installed`),
-**connector files** (`config/connectors`) and the **shipped BI files** (tables and models in `config/tables/<domain>`; reports, boards, notebooks
+Everything an administrator installs is a file or folder the server watches: **packs** (`config/packs`, `data/packs/installed`),
+**connector files** (`config/connectors`) and the **shipped BI files** (tables and models in `config/tables/<module>`; reports, boards, notebooks
 and Python items in `config/bi`). **Admin → Artifacts** (`/admin/artifacts`, administrators only) lists them all, says what depends on each before
 you touch it, and offers a way out that cannot lose anything: **disable** (keep it, switch it off) or **uninstall** (switch it off and hide it; the file stays
 for you to remove, and only what Drishti keeps itself goes to an archive you can restore from). The same dialog opens from **Admin → Packs** (*Uninstall…* on each pack), **Admin → Connectors** and **Admin → BI** (*Shipped
@@ -1570,7 +1507,7 @@ The *Install* section has three cards: **a pack** (links to Admin → Packs → 
 `notebook`, `python`): **nothing is written yet**, the server checks the name, UTF-8 text up to `drishti.admin.bi-upload-max-bytes` (1 MiB), YAML
 with a mapping at the top, the file's own key against its name, and the readers' and parsers' errors (warnings do not stop it). If a file of that
 name exists the card lists what depends on it; placing it then needs *Replace* and the name typed, and the old file is archived first. The file is
-placed atomically (a table or model in `config/tables/<domain>/`) and appears in the catalogue at once. A dataset file in BI's old form
+placed atomically (a table or model in `config/tables/<module>/`) and appears in the catalogue at once. A dataset file in BI's old form
 (`<name>.dataset.yaml`) is refused with `DRS-9196`: write it as a table and a model and upload those.
 
 ![The BI file card after choosing a file: what the server found in it, and the button to place it](img/artifacts/06-bi-upload.jpg)
@@ -1698,7 +1635,7 @@ it must use HTTP/1.1 to the console. An nginx example:
 ```nginx
 server {
     listen 443 ssl http2;
-    server_name drishti.bank.example;
+    server_name drishti.example.org;
     ssl_certificate     /etc/ssl/drishti/fullchain.pem;
     ssl_certificate_key /etc/ssl/drishti/privkey.pem;
 
@@ -1716,14 +1653,14 @@ server {
 
 server {
     listen 80;
-    server_name drishti.bank.example;
+    server_name drishti.example.org;
     return 301 https://$host$request_uri;
 }
 ```
 
-Check from outside: `curl -sI https://drishti.bank.example/healthz | head -1` shows `HTTP/2 200`.
+Check from outside: `curl -sI https://drishti.example.org/healthz | head -1` shows `HTTP/2 200`.
 
-**At a URL sub-path** (`https://intranet.bank.example/drishti/`, the console sharing a host with other applications): set the console's
+**At a URL sub-path** (`https://intranet.example.org/drishti/`, the console sharing a host with other applications): set the console's
 `server.base_path` (`DRISHTI_CONSOLE_BASE_PATH=/drishti`, [CONFIGURATION.md](../admin/CONFIGURATION.md#the-consoles-url-sub-path-serverbase_path))
 and restart it. The proxy may forward the path as it is (`proxy_pass http://127.0.0.1:17480;`) or strip the prefix
 (`proxy_pass http://127.0.0.1:17480/;`): the console accepts both, and every link, script, API call, live stream, redirect and cookie it
@@ -1742,7 +1679,7 @@ sends names `/drishti/...` (cookies get `Path=/drishti`, so they never reach the
     }
 ```
 
-Check: `curl -sI https://intranet.bank.example/drishti/login | head -1` shows `HTTP/2 200`, and the page source has
+Check: `curl -sI https://intranet.example.org/drishti/login | head -1` shows `HTTP/2 200`, and the page source has
 `<meta name="drishti-base" content="/drishti">`. The console still answers on its own port without the prefix (`http://host:17480/login`), so the
 health checks need no change.
 
@@ -1750,11 +1687,11 @@ health checks need no change.
   `SameSite=Lax` and holds only a signed reference to a session the server keeps.
 - **Cross-site requests.** The console refuses a `POST`, `PUT`, `PATCH` or `DELETE` whose `Origin` (or `Referer`) is not the console itself
   (`403 DRS-5002`), and JSON not sent as `application/json` (`415`). It compares with the `Host` header, so keep `proxy_set_header Host $host;`; if
-  your proxy changes the host, list the public origin in `auth.allowed_origins` (`[https://drishti.bank.example]`) in
+  your proxy changes the host, list the public origin in `auth.allowed_origins` (`[https://drishti.example.org]`) in
   `drishti-console/config/application.local.yaml`.
 - **Content security policy** is strict and set by the console (`script-src 'self'`, no inline scripts or styles): do not add or loosen one at the
   proxy. Every asset is vendored, so the console works with no internet access.
-- **Single sign-on** behind a proxy: set `DRISHTI_OIDC_REDIRECT_URI=https://drishti.bank.example/auth/oidc/callback` and register exactly that URL
+- **Single sign-on** behind a proxy: set `DRISHTI_OIDC_REDIRECT_URI=https://drishti.example.org/auth/oidc/callback` and register exactly that URL
   with the identity provider (otherwise the console may build `http://127.0.0.1:17480/...`).
 
 ### 11.4 What leaves the server: Ask, the access log and AI
@@ -1836,7 +1773,7 @@ everything the person wrote, sent or received, `thread`, or `all`), a reason and
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $COMPLIANCE" -H 'Content-Type: application/json' http://localhost:18480/api/v1/admin/collab/holds \
-  -d '{"scope":"entity","kind":"trade","id":"MX-20000001","from":"2026-09-01","to":"2026-09-30","reason":"case 4411"}'
+  -d '{"scope":"entity","kind":"economy","id":"CAN","from":"2026-09-01","to":"2026-09-30","reason":"case 4411"}'
 curl -s -H "Authorization: Bearer $COMPLIANCE" 'http://localhost:18480/api/v1/admin/collab/holds?active=true'
 curl -s -X DELETE -H "Authorization: Bearer $COMPLIANCE" http://localhost:18480/api/v1/admin/collab/holds/7     # release
 ```
@@ -1847,7 +1784,7 @@ An administrator's permanent removal of a thread (`DELETE /admin/collab/threads/
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $COMPLIANCE" -H 'Content-Type: application/json' http://localhost:18480/api/v1/admin/collab/exports \
-  -d '{"from":"2026-09-30","to":"2026-09-30","kind":"trade","id":"MX-20000001"}'          # 202 {"id":"…","state":"queued"}
+  -d '{"from":"2026-09-30","to":"2026-09-30","kind":"economy","id":"CAN"}'          # 202 {"id":"…","state":"queued"}
 curl -s -H "Authorization: Bearer $COMPLIANCE" http://localhost:18480/api/v1/admin/collab/exports/ID          # state: queued|running|done|failed
 curl -s -H "Authorization: Bearer $COMPLIANCE" -o export.zip http://localhost:18480/api/v1/admin/collab/exports/ID/download
 ```
@@ -1892,7 +1829,7 @@ carry no id, panel or note. Posts go through the outbox (retries, dead letters),
 HTTPS endpoint that checks the signature):
 
 ```bash
-export BRIDGE_RISK_DESK_URL='https://...the webhook URL...'      # a credential: environment only
+export BRIDGE_ECON_TEAM_URL='https://...the webhook URL...'      # a credential: environment only
 export BRIDGE_AUDIT_URL=https://hooks.example/drishti BRIDGE_AUDIT_SECRET=...   # a json bridge also needs a signing secret
 ```
 
@@ -1903,43 +1840,26 @@ drishti.collab:
     enabled: true
     allow: [https://prod-00.westus.logic.azure.com/, https://hooks.example/]   # the URL must start with one of these; empty = nothing posts
     webhooks:
-      - name: risk-desk
+      - name: econ-team
         format: teams                      # or slack
-        url-env: BRIDGE_RISK_DESK_URL
+        url-env: BRIDGE_ECON_TEAM_URL
         routes:
-          - { packs: [market-risk], events: [share, comment] }
+          - { packs: [world-economy], events: [share, comment] }
       - name: audit
         format: json
         url-env: BRIDGE_AUDIT_URL
         secret-env: BRIDGE_AUDIT_SECRET
-        routes: [{ kinds: [trade], events: [mention] }]
+        routes: [{ kinds: [economy], events: [mention] }]
 ```
 
 `GET /api/v1/admin/collab/bridges` says per bridge `usable`, or which variable is unset or that the URL is not under `allow`; `POST
-/api/v1/admin/collab/bridges/risk-desk/test` posts a data-free message (`503 DRS-7013` says why it failed). Route `share` to a channel only when
+/api/v1/admin/collab/bridges/econ-team/test` posts a data-free message (`503 DRS-7013` says why it failed). Route `share` to a channel only when
 everyone in it may know a share happened. The **signed webhook** (`format: json`) posts `{schema: "drishti.bridge/1", event, id, product, headline,
 kind, entityId, panel, asOf, note, link, at}` with `X-Drishti-Event`, `X-Drishti-Delivery` (the outbox number: drop repeats), `X-Drishti-Timestamp`
 and `X-Drishti-Signature: sha256=<hex>`, the HMAC-SHA256 of `<timestamp>.<raw body>`; the receiver recomputes it over the exact bytes, compares in
 constant time and rejects an old timestamp. **Limits**: `bridges.per-minute` per bridge, `bridges.timeout`, redirects never followed (use the final
 URL), the answer's body never read, the URL and secret never logged. Audit: `collab.bridge.post`, `collab.bridge.dead`, `collab.bridge.test`. A
 changed URL or secret needs a restart.
-
-### 12.6 Deleting people's VaR baskets
-
-A VaR **basket** is an ad-hoc scope a person saved in the VaR explorer ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md#35-construct-your-basket)), kept in the content
-store at `var/baskets/<owner>/<name>.json`. Its owner deletes their own; an **administrator** may delete or edit anyone's:
-
-- **Admin → Ad-hoc scopes** (`/admin/scopes`, in the Risk and Trading editions) lists every basket (owner, name, scope, shared with, created,
-  updated, size; **Filter by owner**); **Delete** asks for an optional **reason**. The VaR explorer's *My baskets* offers **Delete** and **Edit**
-  to an administrator too.
-- The command line: `drishti.py var baskets --all [--owner <text>]`; `drishti.py var basket-delete <name> --owner <user> --reason <text>`. The API:
-  `GET /api/v1/var/admin/baskets?owner=`, `DELETE /api/v1/var/baskets/<owner>/<name>?reason=`, an edit `POST /api/v1/var/baskets` with `owner`
-  (a personal token needs `risk:write`).
-- Every delete is one audit entry (`var-basket-delete`, subject `<owner>/<name>`, the reason); every edit `var-basket-edit` (saved under its owner
-  as the next version, `editedBy` the administrator). **The owner is told** in their inbox. The dialog sends the version it showed: a basket changed
-  meanwhile is refused (`409 DRS-5007`).
-- Captures of the basket keep their scope and still open; official records never name a basket; the people it was shared with lose it at once.
-  There is no undelete: save it again (the scope text is in the audit entry of its last save, `var-basket-save`) or restore the content store.
 
 ## 13. Monitoring and health
 
@@ -1976,12 +1896,12 @@ curl -s localhost:18480/api/v1/admin/health | python3 -m json.tool | head -40
 ```json
 {
     "status": "UP",
-    "summary": { "packsWithProblems": 0, "failedToStart": 0, "sourcesDown": 0, "sourcesDegraded": 0, "sources": 18, "packs": 12 },
+    "summary": { "packsWithProblems": 0, "failedToStart": 0, "sourcesDown": 0, "sourcesDegraded": 0, "sources": 18, "packs": 13 },
     "server": { "version": "…", "uptimeSeconds": 6916, "java": "21.0.12.1", "heapUsedMb": 121, "heapMaxMb": 15640, "threads": 75, "cpus": 24,
                 "directUsedBytes": 9437184, "directMaxBytes": 268435456, "directPercent": 3, "directWarning": false, "ioPoolBytes": 8388608,
                 "mappedUsedBytes": 46137344, "mappedBuffers": 12, "openFiles": 412, "maxFiles": 1048576, "deletedOpenFiles": 0 },
     "sources": [
-        { "name": "credit-store", "status": "UP", "health": "UP", "kinds": ["credit-limit", "cva", "netting-set", "sa-ccr"],
+        { "name": "market-store", "status": "UP", "health": "UP", "kinds": ["ir-curve", "repo-curve", "fx-spot", "fx-vol-surface"],
           "live": false, "dated": true, "search": true, "lastUpdate": "2026-09-30T21:04:11Z", "staleAfter": null, "stale": false,
           "reads": { "reads": 4, "found": 4, "errors": 0, "lastError": null, "p50Ms": 11.07, "p99Ms": 18.604 }, … },
         …
@@ -2008,14 +1928,13 @@ curl -s localhost:18480/api/v1/admin/health | python3 -m json.tool | head -40
   `UP` within a second of Redis answering.
 - **A pack** is `DEGRADED` when a Sutra has problems or a connector is down; `connectorsOff` (switched off by configuration) is not a fault.
 - **`server`**, what a long run exhausts (the **Memory and files** row): direct memory against its limit (amber from 80%: at 100% every lake read
-  fails, [14.3](#143-direct-memory-and-the-diagnostics-of-a-long-run)), mapped files (id maps, VaR hot files: outside the heap, resident all the same),
+  fails, [14.3](#143-direct-memory-and-the-diagnostics-of-a-long-run)), mapped files (id maps and other mapped files: outside the heap, resident all the same),
   open files against `ulimit -n`, and descriptors open on deleted files (their disk is not given back until they close). A figure that only rises
   over days is a leak: note it with the time and take `jcmd <pid> VM.native_memory summary`.
 
 #### Stream connectors without their broker: live updates paused
 
-A stream connector (the `kafka`, `activemq` and `rabbitmq` plugins, the source-system `trade-<system>-live` connectors, the banking
-`var-pv-stream`) that is enabled but cannot reach its broker is not failing: the lake snapshot is served and only the live updates wait.
+A stream connector (the `kafka`, `activemq` and `rabbitmq` plugins) that is enabled but cannot reach its broker is not failing: the lake snapshot is served and only the live updates wait.
 
 | State on Admin → Connectors / Health | Meaning | Counts as |
 |---|---|---|
@@ -2169,8 +2088,8 @@ purges, approvals) are in the **audit log**, not the logs: **Admin → Audit**, 
 
 ## 14. Memory, caches and capacity
 
-Nothing grows with the day's data without bound: every cache has a limit you can set. Sizing a server or a cluster for a given book (the heap for
-VaR dates, the planner's formulas, tuning) is in [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md); this section is what an operator watches and changes on one
+Nothing grows with the day's data without bound: every cache has a limit you can set. Sizing a server or a cluster for a given load (the heap for
+the dates kept open, the planner's formulas, tuning) is in [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md); this section is what an operator watches and changes on one
 server.
 
 **The heap defaults** (one table; the server reads its heap in one place and every cache, budget and share is a fraction of it; how the heap, the mapped tier and the temporary folders fit together is in [MEMORY_AND_STATE.md](../architecture/MEMORY_AND_STATE.md)):
@@ -2190,7 +2109,7 @@ server.
 | Delta and Iceberg connectors (heap) | days' id maps and promoted columns, recent documents, whole days of small tables | **one memory budget**: connectors that set none share one cache of each, sized from the heap (`id-map-mb` 20%, `columns-cache-mb` 20%, `doc-cache-mb` 5%, `cache-mb` 5%: half the heap in all); one that sets its own keeps it |
 | Delta and Iceberg connectors (disk) | id maps memory-mapped (`<data>/cache/<connector>/idmaps`); documents read before (`.../docs`, RocksDB), kept across restarts, keyed by table version | `id-map-disk.*`, `doc-disk-cache.*` ([14.5](#145-disk-caches-per-connector)) |
 | Parquet footers | each file's parsed footer | `-Dlake.parquet.footer-cache-mb` (64) |
-| Derived connector (grouped pages) | `store: heap`: every page; `store: disk` (the trading pack's `trade-pages`): each group's totals in memory, members on disk under `<data>/derived/<connector>`, kept across restarts | `max-stream` (100,000) for heap; the disk, 16 dates, for disk |
+| Derived connector (grouped pages) | `store: heap`: every page; `store: disk` (a grouped-page connector): each group's totals in memory, members on disk under `<data>/derived/<connector>`, kept across restarts | `max-stream` (100,000) for heap; the disk, 16 dates, for disk |
 | Kafka connector | where each entity's latest message is, each id for type-ahead (about 0.4 to 0.5 GB per million entities), recent documents | `cache-mb` (256); `mode: ticks` keeps nothing; `search: false` drops the id index |
 | Kafka disk cache | every live message of the day, on local disk (RocksDB, LZ4, oldest files dropped first), one folder per connector | `disk-cache.max-gb` (10), cleared every night at `disk-cache.reset-at` (02:00 New York), `disk-cache.dir` |
 | ActiveMQ / RabbitMQ connectors | recent documents; the latest document of every entity on disk (RocksDB, level compaction), synced per `state.durability` (`sync` default, `wal`, `none`); a message it cannot keep is not acknowledged and comes again | `cache-mb` (128); `state.max-gb` (10) under `state.dir` (`./data/state/<connector>`); past it `state.when-full: evict-oldest` (logged, counted in `evicted`) or `warn` |
@@ -2206,15 +2125,14 @@ Kafka disk cache never rewrites files, so space comes back when the store passes
 removes the entities written longest ago down to 90% of its budget: plan about twice `state.max-gb` of disk per connector. A full disk loses no
 message: it is not acknowledged and comes again, and health says `DOWN: … (messages are not acknowledged and come again)` meanwhile.
 
-**Admin → Caches** lists **every** cache of the server (the engine's, the connectors', VaR's answers, open dates, hot files, views and shard books,
-exposure's, BI's, pack access, the mapped id maps), each with where it lives (heap, mapped, disk), its size against its limit, its TTL, oldest entry,
+**Admin → Caches** lists **every** cache of the server (the engine's, the connectors', views, BI's, pack access, the mapped id maps), each with where it lives (heap, mapped, disk), its size against its limit, its TTL, oldest entry,
 hit rate, freshness and last purge; above them the memory budget and the disk's free space against the guard. A cache with dates has **Dates** and
 **Purge a date**; purges run on this server unless **whole cluster** is ticked. A `layoutHitRate` well below 0.99 after warm-up means the data's
 shapes vary a lot: raise `layout-cache-size`.
 
 ```bash
-curl -s localhost:18480/api/v1/admin/caches                       # {"memory":{…},"disk":{…},"caches":[{"name":"engine",…},{"name":"var.hot-files",…},…]}
-python3 tools/drishti.py server caches purge trade-pages          # or NAME | all; POST /api/v1/admin/caches/{name}/purge, audited cache-purged
+curl -s localhost:18480/api/v1/admin/caches                       # {"memory":{…},"disk":{…},"caches":[{"name":"engine",…},{"name":"connectors.id-maps",…},…]}
+python3 tools/drishti.py server caches purge engine          # or NAME | all; POST /api/v1/admin/caches/{name}/purge, audited cache-purged
 ```
 
 A purge is always safe: everything is rebuilt from the data at the next read (a Delta connector drops its shared entries, its document cache, its
@@ -2250,7 +2168,7 @@ in `/tmp`, whose quota fills. The server also points the JavaCPP library cache a
   five kept (`-Xlog:gc*:file=<logs>/gc-%p.log:…`: whether the heap was filling for hours before a failure), and `-XX:NativeMemoryTracking=summary`
   (`jcmd <pid> VM.native_memory summary`, or `baseline` then `summary.diff scale=MB`; "Other" holds direct buffers). `start server` writes them to
   `<data>/dumps/<node>` and `<data>/logs/gc-server[-<node>]-<pid>.log`, the images to `data/dumps` and `data/logs`. The launcher makes both folders: the JVM does not start when the GC log's folder is missing.
-- **Health → Disk** lists every folder Drishti fills (`var/hot`, `ccr/hot`, `bi-store`, dumps, `tmp/server`, the connectors' `cache`) with its size
+- **Health → Disk** lists every folder Drishti fills (`bi-store`, dumps, `tmp/server`, the connectors' `cache`) with its size
   against its cap and its oldest item, and the free space against the guard: amber at 80% of a cap or under twice the guard, red at the cap or under
   the guard (status `DEGRADED`; a new date that would go under the guard is refused with `DRS-5218`).
 
@@ -2273,8 +2191,8 @@ one dictionary of its distinct ids and one bitmap per day kept.
   reload runs per connector at a time, the old day answers until the new one swaps in, and each is audited.
 
 ```text
-$ curl -s -X POST $B/admin/connectors/trading-lake/index/reload -H 'Content-Type: application/json' -d '{"kind":"trade","date":"2026-10-05"}' | jq -c '{queued, reload}'
-{"queued":1,"reload":{"running":true,"trigger":"manual","total":1,"done":0,"current":"trade 2026-10-05"}}
+$ curl -s -X POST $B/admin/connectors/market-store/index/reload -H 'Content-Type: application/json' -d '{"kind":"ir-curve","date":"2026-10-05"}' | jq -c '{queued, reload}'
+{"queued":1,"reload":{"running":true,"trigger":"manual","total":1,"done":0,"current":"ir-curve 2026-10-05"}}
 ```
 
 ### 14.5 Disk caches per connector
@@ -2286,14 +2204,14 @@ the current and previous version of each table, Iceberg the newest map of each d
 a RocksDB per connector, so a second read on the same table version decompresses nothing. Settings, nested or flat, in the connector's file:
 
 ```yaml
-# config/connectors/risk-lake.yaml
+# config/connectors/market-store.yaml
 plugin: delta
 settings:
   root: /data/lake
-  domain: risk
+  domain: market
   id-map-disk:
     enabled: true          # false: built in the heap at every start (id-map-mb)
-    dir: /fast/drishti/idmaps/risk-lake   # default <data>/cache/<connector>/idmaps; a local disk, never shared by two servers
+    dir: /fast/drishti/idmaps/market-store   # default <data>/cache/<connector>/idmaps; a local disk, never shared by two servers
     max-gb: 20             # default 5: least recently used maps beyond it are unmapped, then deleted
     idle-release: 30m      # default 30m (at least 5m): a map not read that long is unmapped; its file stays
     ttl: 7d                # default off; at least 24h
@@ -2305,19 +2223,19 @@ settings:
   # flat form: id-map-disk.max-gb: 20
 ```
 
-**Sizing the id maps: about 75 MB per million ids per table and date.** At 2.3 million trades a day a date's map is about 170 MB, so the default 5 GB
-holds about 29 trade dates of one table (14 with trades and positions); 20 GB about 118. Count every large table and the previous version Delta keeps
-for each date reloaded today: raise the cap on a connector that serves VaR or exposure history. Idle maps are released every ten minutes (a release,
+**Sizing the id maps: about 75 MB per million ids per table and date.** At 2.3 million ids a day a date's map is about 170 MB, so the default 5 GB
+holds about 29 dates of one table; 20 GB about 118. Count every large table and the previous version Delta keeps
+for each date reloaded today: raise the cap on a connector that serves long history. Idle maps are released every ten minutes (a release,
 not a delete; re-mapping costs a fraction of a millisecond). The cap never evicts a map being read, mapped or read within `idle-release`, written in
-the last five minutes, or of a date open in VaR or exposure; when one date's map alone is over the cap it is kept and the connector warns once:
+the last five minutes, or of a date an engine has open; when one date's map alone is over the cap it is kept and the connector warns once:
 
 ```text
-WARN  risk-lake: the id map of trade 2026-10-30 (version 41@1761800000000) is 1.50 GB alone, more than id-map-disk.max-gb (1.00 GB): it is kept
-      while in use and the other dates are trimmed; raise id-map-disk.max-gb of risk-lake to at least 3 GB
+WARN  market-store: the id map of ir-curve 2026-10-30 (version 41@1761800000000) is 1.50 GB alone, more than id-map-disk.max-gb (1.00 GB): it is kept
+      while in use and the other dates are trimmed; raise id-map-disk.max-gb of market-store to at least 3 GB
 ```
 
 Leave the **TTL** off unless a folder stays full of dates nobody reads (a dropped map costs a full read of the day's ids later); it counts from the
-last use, never drops a connector's latest and previous dates, today's, a date open in VaR or exposure or a map being read, and spreads each file's TTL
+last use, never drops a connector's latest and previous dates, today's, a date an engine has open or a map being read, and spreads each file's TTL
 by ±10%. **Neither cache serves stale data**: both are keyed by the table version (Delta) or the day's fingerprint (Iceberg); a connector looks for a
 new version on a data-load signal, else every `refresh-seconds` (10), so after a commit with no signal a read may answer the previous version for up
 to that long.
@@ -2333,37 +2251,29 @@ a tight disk: set `ttl` (`7d` or more). A low `docsOnDiskHits` against `docsOnDi
 (behind **Edit the plan**), both from the single-node planner (`capacity/planner.yaml` in the server's resources; the same formulas as the sizing
 workbook, [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md)). The planner template is read the first time the page opens (nothing to install or configure; a damaged template stops only this page).
 
-![Admin → Capacity: today against the plan](../admin/img/capacity/today.png)
-
 - **The four resources** (heap, RAM, disk, cores), each *room*, *tight*, *short* or *not measured*: the plan's `-Xmx` need against this server's
   `-Xmx`; resident memory with the operating system and the console against the machine; the disk in use against the data folder's disk, with how
   many business days the free space above the guard lasts; the plan's peak requests a second against what the cores answer.
 - **Headroom bars** (green, amber past 80%, red short) with a tick where the server is now, each with **Why?** (the sum in words, the formula and
-  every figure); **What breaks first**, in a sentence, with its first symptom and fix; **This server now, beside the plan** (positions of the
-  newest VaR date, dates open, heap after the last collection, RSS, disk free, people active, requests a second at today's busiest minute, each
-  *ok*, *watch* or *act*); **Plan for growth** at ×1, ×1.5, ×2 and ×3 the trades; the planner's warnings.
+  every figure); **What breaks first**, in a sentence, with its first symptom and fix; **This server now, beside the plan** (rows of the
+  newest date, dates open, heap after the last collection, RSS, disk free, people active, requests a second at today's busiest minute, each
+  *ok*, *watch* or *act*); **Plan for growth** at ×1, ×1.5, ×2 and ×3 the load; the planner's warnings.
 - **Edit the plan**: the inputs (a changed one is yellow; **Reset to defaults**; **Use this server's figures**), the four answers, every result with
   its **Why?**, the settings in three forms (YAML for `application.local.yaml`, the variable, the argument) and the whole JVM command line, each with
   **Copy**. **Download the working (.xlsx)** gives the planner workbook with live Excel formulas, filled with what is on the screen, this server's
   live figures, or both (audited `capacity-workbook-downloaded`).
 
-![Admin → Capacity: Edit the plan](../admin/img/capacity/plan.png)
-
-![Download the working: which inputs](../admin/img/capacity/download.png)
-
 On a phone the page shows the four states and what breaks first, then the headroom bars; the live table and growth are folded, and
 editing the plan, the JVM arguments, the command line, the growth sliders and the download are on a wide screen.
 
-![Admin → Capacity on a phone (390 px)](../admin/img/capacity/phone.png)
-
-The live figures come from the VaR engine, the JVM (heap after the last collection), the process's `VmRSS` (Linux only), the disk budget and the
+The live figures come from the engines, the JVM (heap after the last collection), the process's `VmRSS` (Linux only), the disk budget and the
 request activity; a figure the server cannot tell is left empty, never guessed; the page refreshes every 60 s. The endpoints: `GET
-/api/v1/admin/capacity`, `/capacity/live`, `/capacity.xlsx?inputs=plan|live|both&Trades=450000&…`. From a terminal:
+/api/v1/admin/capacity`, `/capacity/live`, `/capacity.xlsx?inputs=plan|live|both&Users=100&…`. From a terminal:
 
 ```bash
 python3 tools/drishti.py admin capacity                          # the answers, the warnings, the YAML block, the command line
 python3 tools/drishti.py admin capacity --live                   # this server's figures through the planner
-python3 tools/drishti.py admin capacity --set Trades=450000 --set Positions=450000 --all
+python3 tools/drishti.py admin capacity --set Users=100 --all
 python3 tools/drishti.py admin capacity --xlsx capacity.xlsx --inputs both
 ```
 
@@ -2378,7 +2288,7 @@ When the server is short of memory or threads, new heavy work waits a moment ins
 | New work | Code when it waits | Waits when | `Retry-After` |
 |---|---|---|---|
 | a sign-in | `503 DRS-9501` | memory over `memory-refuse-sign-in` (92%) | 45 s |
-| opening a VaR or exposure date not yet open | `503 DRS-9502` | memory over `memory-refuse-heavy` (85%); the engine's loads full (`load-threads` running, `queued-loads` waiting); the open dates' heap over `open-heap-refuse` (1.2) times their safety net; request handlers full; disk nearly full | 30 s |
+| opening an engine's date not yet open | `503 DRS-9502` | memory over `memory-refuse-heavy` (85%); the engine's loads full (`load-threads` running, `queued-loads` waiting); the open dates' heap over `open-heap-refuse` (1.2) times their safety net; request handlers full; disk nearly full | 30 s |
 | an Export data download | `503 DRS-9503` | memory, request handlers, disk | 30 s |
 | a BI run | `503 DRS-9504` | memory, request handlers | 60 s |
 | a bulk load of a pack's data | `503 DRS-9505` | memory, request handlers, disk | 120 s |
@@ -2399,7 +2309,7 @@ The server never forces a stop-the-world collection; it asks for a concurrent cy
 ([CONFIGURATION.md](../admin/CONFIGURATION.md#drishtiadmission); `enabled: false` turns the waits off): lower the memory levels on a server that runs
 close to its heap with large dates, raise `request-handlers` on a large server of mostly small reads. To prove it on your hardware run the
 benchmark's users phase at a small heap with more users than it holds: expect refusals with `Retry-After` and no `OutOfMemoryError`
-([BENCHMARK.md](../admin/BENCHMARK.md#43-users-50-100-and-200)).
+(BENCHMARK.md).
 
 ### 14.8 Capacity figures, database pools and BI scale
 
@@ -2440,7 +2350,7 @@ Java**, with the same results (within 1e-12; many-scope sums are exact), only sl
 
 **Off as shipped**: the engine `openblas` (`config/engines/openblas.yaml`) is off, so a server runs the pure-Java kernels and does not load OpenBLAS.
 Turn it on per node in Admin → Engines ([ADMIN_GUIDE.md](ADMIN_GUIDE.md)) or `DRISHTI_OPENBLAS_ENABLED=true` after measuring it on your hardware (the
-gain depends on how many overlapping scopes are summed at once, [BENCHMARK.md](../admin/BENCHMARK.md#17-many-var-scopes-at-once-blas)). OpenBLAS runs
+gain depends on how many overlapping sums run at once). OpenBLAS runs
 one thread per call (no `OPENBLAS_NUM_THREADS`). The settings: `drishti.native.blas.mode` (`auto`: native where it fits, else Java with a loud
 warning; `java`: Java, chosen, silent, and the switch cannot turn it on), `drishti.native.cache-dir` (`<data>/native-cache`, must be writable),
 `max-bytes-mb`, `blas.max-call-mb` and `blas.canary-interval` (the self-test against Java, `6h`) ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
@@ -2454,10 +2364,6 @@ server stays on Java and says so ("the bundled OpenBLAS did not pass its check i
 other fallback (the banner, the alert, Health). Nodes of one machine probe one at a time (`<native-cache>/probe.lock`). A new library, CPU model or JVM
 is a new key and is proved again; to prove again at once, delete `probe-verdict.json`. `probe: off` binds in the server's process, as before. Switching
 the engine on in Admin does the same check first when no verdict fits.
-
-The risk engines bind their own linear algebra (`linear-algebra: auto|java` in `config/engines/market-risk.yaml`), once at start, and fall back to
-Java with the reason on the engine's card: [ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md) and [section 6.5](#65-engines-modules-and-editions). Java is the
-same figures to the bit.
 
 **How to verify**: the start-up log says `BLAS: mode auto, native (bundled OpenBLAS 0.3.26), 1 thread per call` (or `BLAS: mode java, …`); Admin →
 Health, *Native libraries*, with every cluster member's binding (`GET /api/v1/admin/health` → `native.blas`); `python3 tools/drishti.py server blas
@@ -2509,9 +2415,9 @@ runs and why not; every run is audited (`python-run`). Size the pool's `workers.
 ```yaml
 compute:
   pools:
-    risk:
-      engines: [drishti_var.connector:VarEngine]
-      environment: { python: "3.12", lock: locks/risk.lock, index: bank-pypi }   # or: system
+    sample:
+      engines: [drishti_compute.samples.vectors:VectorEngine]
+      environment: { python: "3.12", lock: locks/python.lock, index: site-pypi }   # or: system
       workers: { min: 4, max: 32 }
       memory: 4GB
       cpu-seconds: 300
@@ -2522,7 +2428,7 @@ compute:
   nodes:                         # a node's own count, by its Drishti*net id
     drishti-big-1:
       pools:
-        risk: { workers: { max: 64 } }
+        sample: { workers: { max: 64 } }
 ```
 
 Every key: [CONFIGURATION.md](../admin/CONFIGURATION.md#compute-workers-configcomputecomputeyaml). **One request per worker at a time**: concurrency
@@ -2552,16 +2458,10 @@ server's log only.
 A connector names the libraries it needs:
 
 ```yaml
-# config/connectors/var-engine.yaml
+# config/connectors/my-engine.yaml
 plugin: reactive
 requires:
-  python: { version: "3.12", lock: requires/var-engine.lock, index: shipped }
-  java:
-    - coords: org.quantlib:quantlib-java:1.36.0-drishti.1
-      sha256: 4b1f…e09a
-      classifier: linux-x86_64
-      source: shipped
-      native: true
+  python: { version: "3.12", lock: requires/my-engine.lock, index: shipped }
   plugins: [ { name: drishti-plugin-delta } ]
 ```
 
@@ -2571,7 +2471,7 @@ Sources are `shipped` (`<data>/compute/shipped/`), a named index of `compute.ind
 `native: true` is refused). **Approval**: a connector or pool whose items are not all approved **stays off** (Admin → Connectors shows *waiting for
 approval*); an administrator other than the one who asked approves or rejects with a reason (`compute.approval.roles` can narrow approvers); every
 decision is audited, approvals live in the Drishti database so every node sees them, and **Revoke** stops the connectors that need the items at
-once. **Environments**: one per lock; the Python libraries are **not installed by Drishti**: workers run with `drishti.python` as it is, the pool checks its interpreter against the lock, and a missing or different library is an error naming it and the pip command for the operator (`python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r requirements.txt` or `python3 -m pip install --require-hashes --no-deps -r config/compute/locks/python.lock`). A new lock is a new approval.
+once. **Environments**: one per lock; the Python libraries are **not installed by Drishti**: workers run with `drishti.python` as it is, the pool checks its interpreter against the lock, and a missing or different library is an error naming it and the pip command for the operator (`python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r requirements.txt` or `python3 -m pip install --require-hashes --no-deps -r config/compute/locks/python.lock`). A new lock is a new approval.
 
 ### 15.5 Admin → Compute, reactive connectors, and when something is wrong
 
@@ -2611,11 +2511,6 @@ files. It is done by **Drishti Lake's** `lake maintain`; what each step does, it
 too much (`max-drop-share`, `force-drop`) are described once, in Lake's [LOADER.md, Maintenance](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md#maintenance-lake-maintain). The settings of a
 table are in its lake file ([DATA_LAKE_GUIDE.md section 2.6](DATA_LAKE_GUIDE.md#26-retention-maintenance-time-travel-properties)).
 
-**The risk lake keeps 7 years.** The domains `risk` (the VaR engine's inputs) and `risk-results` (the official results) keep 7 years of dates and of time
-travel whatever the settings say ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md#231-open-questions-of-the-contract)): a lower value is raised (61,368 hours; 1,827
-business days) and the run reports `retention-floor`; `lake build` creates their tables with 2,557 days of Delta log and removed files. A lake's
-`retain-years:` changes the floor per domain (`{risk: 10}`; `0` turns it off on purpose).
-
 **Who owns a table: whoever writes it.** Drishti maintains only the tables its own `lake build` (or `lake demo`) built, recorded in
 `<lake>/_drishti-lake/tables-built.json`. A table with no build record was published by another
 system (a vendor feed, another team's Spark job): that system compacts and vacuums it, and Drishti lists it read-only, because doing it too could remove
@@ -2625,8 +2520,8 @@ per table, so the demo lakes need nothing more.
 
 Drishti starts Lake's `lake maintain` from **Admin → Data loads → Lakes → Maintain** in the console and from `drishti.py lake maintain` in a
 terminal, cron or a container; both read and write `<data>/lakes/lake-maintenance.yaml` and keep the same history. An Iceberg table is maintained
-the same way (16.3). The examples use a small lake with two trade tables built by `lake build` and one table another system published
-(`risk/var_published`).
+the same way (16.3). The examples use a small lake with two market tables built by `lake build` and one table another system published
+(`vendor/quotes`).
 
 ### 16.2 Maintain from the page or the command line
 
@@ -2640,15 +2535,13 @@ and features; for a store that keeps none, in words), **Properties** (the table'
 and maintenance. The server reads them through Drishti Lake's one table-log API: for Delta from the log through Delta Kernel, for Iceberg from the
 snapshots, format version and properties, and a files store, which keeps no such log, says so in words.
 
-![The lakes with Maintain: a table another system published is read only](../admin/img/lake-maintenance/lake-maintain-tables.png)
-
 ```text
 $ drishti.py lake status --lake delta
 tables (3):
   table                  rows   files  size     partitions  dates  latest date  last build
-  risk/var_published     1      1      669 B    1           1      2026-10-16   2026-10-17 23:51:39Z
-  trading/trade_calypso  3,000  6      64.4 KB  3           3      2026-10-16   2026-10-17 23:51:39Z
-  trading/trade_endur    3,000  6      64.4 KB  3           3      2026-10-16   2026-10-17 23:51:37Z
+  vendor/quotes     1      1      669 B    1           1      2026-10-16   2026-10-17 23:51:39Z
+  market/repo-curve  3,000  6      64.4 KB  3           3      2026-10-16   2026-10-17 23:51:39Z
+  market/ir-curve    3,000  6      64.4 KB  3           3      2026-10-16   2026-10-17 23:51:37Z
 lock: free
 ```
 
@@ -2656,15 +2549,13 @@ lock: free
 **retention would drop**, and what **vacuum would delete**; it changes nothing (it adds a *dry run* line to the history). The same from a terminal:
 
 ```bash
-drishti.py lake maintain --once --dry-run --tables trading/trade_endur --as-of 2026-10-16
+drishti.py lake maintain --once --dry-run --tables market/ir-curve --as-of 2026-10-16
 drishti.py lake maintain --config deploy/lake-maintenance.yaml --once --dry-run   # any maintenance file
 ```
 
 One JSON line per table (`{"event": "maintained", "dry_run": true, "table": …, "before": {"files": 6, "mb": 0.06, …}, "retention": {"cutoff":
 "2025-10-17", "would_remove_files": 0, …}, "estimate": {…}, "vacuum": {…}}`), then `{"event": "run", "outcome": "ok", …}`. `cutoff` is the oldest
 date kept. Without `--config` the command reads `<data>/lakes/lake-maintenance.yaml`.
-
-![A dry run: files before and after, retention, vacuum](../admin/img/lake-maintenance/lake-maintain-dry-run.png)
 
 **Maintain now.** The progress bar counts the tables and names the one in hand. One run at a time per lake (a second is refused, `409 DRS-5032`); each
 run takes the lake tool's lock (`<lake>/_drishti-lake/lock`) exclusively, while `lake build` holds it shared, so maintenance waits for every load and no
@@ -2673,8 +2564,8 @@ done. Afterwards each changed table built for a pack sends the **data-load signa
 who ran it (or made the schedule), so readers' caches stay right; the row says *readers told (date)* or why not.
 
 ```bash
-drishti.py lake maintain --once --tables trading/trade_endur,trading/trade_calypso      # lines add "compact": {"numFilesAdded": 3, "numFilesRemoved": 6}, "checkpoint": 6
-drishti.py lake maintain --once --tables risk/var_published                             # {"event": "refused", …, "reason": "maintained by its publisher: …"}  exit 1
+drishti.py lake maintain --once --tables market/ir-curve,market/repo-curve      # lines add "compact": {"numFilesAdded": 3, "numFilesRemoved": 6}, "checkpoint": 6
+drishti.py lake maintain --once --tables vendor/quotes                             # {"event": "refused", …, "reason": "maintained by its publisher: …"}  exit 1
 ```
 
 Add `--signal http://server:18480` (with `DRISHTI_TOKEN` or `--token-file`) to signal from the command line. `--tables` takes `domain/table`, or
@@ -2698,10 +2589,8 @@ lakes:
     max-drop-share: 0.5
     # storage-options: {AWS_REGION: …, AWS_ACCESS_KEY_ID: …, AWS_SECRET_ACCESS_KEY: …, AWS_ENDPOINT_URL: …, AWS_ALLOW_HTTP: "true"}
     tables:                        # ... and per table, over them
-      trading/trade_endur: {keep-business-days: 260, target-file-mb: 64, checkpoint: true, vacuum-hours: 168}
+      market/ir-curve: {keep-business-days: 260, target-file-mb: 64, checkpoint: true, vacuum-hours: 168}
 ```
-
-![Settings for the selected tables, with the vacuum warning](../admin/img/lake-maintenance/lake-maintain-settings.png)
 
 **Schedules.** Tick tables (from one lake), open **Schedules**, name it, and choose **at a time** (tick days and pick the time; the cron text and its plain
 words, *Tue–Sat 02:30*, are written as you pick; or type cron, `*/30 * * * *`; in `schedule.zone`) or **after every build of the table** (whether from
@@ -2715,24 +2604,20 @@ keeps two nodes' runs apart. The state is `<data>/lakes/maintenance-schedule-sta
 lakes:
   - root: data/delta/demo
     schedules:
-      - {name: nightly, when: "30 2 * * 2,3,4,5,6", tables: [trading/trade_endur], paused: false, by: admin, roles: [admin]}
-      - {name: after-load, when: after-build, tables: [trading/trade_calypso], paused: true, by: admin, roles: [admin]}
+      - {name: nightly, when: "30 2 * * 2,3,4,5,6", tables: [market/ir-curve], paused: false, by: admin, roles: [admin]}
+      - {name: after-load, when: after-build, tables: [market/repo-curve], paused: true, by: admin, roles: [admin]}
 ```
-
-![Schedules: the list, and a new schedule with the day-and-time picker](../admin/img/lake-maintenance/lake-maintain-schedules.png)
 
 **History.** Every run (dry, manual, scheduled, command line) is in `<data>/lakes/maintenance-history.jsonl` (the last 2,000): when, who or which
 schedule, the tables, files and size before → after, the outcome (ok, partial, failed, cancelled), notes and errors. **Maintenance history** on the page
 lists the last 50; `drishti.py lake maintain --history` (`--json`, `--limit N`) prints them.
-
-![The maintenance history](../admin/img/lake-maintenance/lake-maintain-history.png)
 
 From the command line:
 
 ```text
 2026-10-17T19:51:57-04:00  ok        run     by ashutosh  2 table(s)  files 12 -> 6  MB 0.12 -> 0.04
 2026-10-17T19:51:57-04:00  failed    run     by ashutosh  1 table(s)  files 0 -> 0  MB 0.00 -> 0.00
-    risk/var_published: refused: maintained by its publisher: not built by drishti.py lake build (no build record in _drishti-lake); --force-foreign maintains it anyway
+    vendor/quotes: refused: maintained by its publisher: not built by drishti.py lake build (no build record in _drishti-lake); --force-foreign maintains it anyway
 ```
 
 **Where it runs.** Maintenance is the server's: the settings, schedules, runs and history are its (`<data>/lakes`, `drishti.data.dir`), started
@@ -2750,12 +2635,10 @@ call; changes and runs are audited. With no tools folder or no usable Python the
 A lake's tables are maintained as Iceberg tables when the lake says `format: iceberg`, or with `format: auto` (the default) when a table under a local root
 is one (`<root>/<domain>/<table>/metadata/*.metadata.json`, as `lake build --format iceberg` writes). The tables list shows each table's **Format**.
 
-![Admin → Lakes over two roots: MUREX's trades in Delta, the risk tables and the official results in Iceberg](../tutorials/img/t29/03-lakes.jpg)
-
 Each step is one Iceberg commit (Lake's `lake maintain --format iceberg`, the same run and options as for Delta): **retention** keeps
 today and the N business days before it and drops older dates in one metadata-only delete (`max-drop-share` as for Delta); **compaction**
 re-lays out the days that drifted; no checkpoint; **vacuum** expires snapshots older than `vacuum-hours` and deletes the files only they used;
-**orphans**: the vacuum window also removes the files no snapshot references (Lake never goes under 72 hours; the retired `orphan-hours` is refused at start, naming `vacuum-hours`). The 7-year floor holds (`--floor-days 2557`). A dry
+**orphans**: the vacuum window also removes the files no snapshot references (Lake never goes under 72 hours; `orphan-hours` is refused at start, naming `vacuum-hours`). A dry
 run lists the dates and the orphan files it would remove. Ownership, the lock, schedules and history are as for Delta. A lake on object storage
 (`root: s3://bucket/prefix` with `format: iceberg`) is listed by its `metadata/` folders and maintained as above. A lake behind a REST catalog (AWS Glue, `iceberg-settings: {catalog: rest, ...}`) is **refused**
 with a clear message, not maintained: maintain it in its catalog's own tools.
@@ -2787,7 +2670,7 @@ install's `tools/` beside the lakes (`builder.tools_dir`) and is offered only on
 
 ```cron
 # m  h  dom mon dow  command
-30 21 *   *   1-5  cd /opt/drishti && python3 tools/drishti.py lake build --from /srv/drop/endur-$(date +\%F).json.gz --pack modules/trading-systems/packs/trading --kind trade --connector trade-endur --key TRADE_ID --lake /srv/drishti/delta --as-of $(date +\%F) --partition-by PRODUCT_TYPE --signal http://localhost:18480 --token-file /etc/drishti/loads.token -q >> /var/log/drishti/lake-build.log 2>&1
+30 21 *   *   1-5  cd /opt/drishti && python3 tools/drishti.py lake build --from /srv/drop/curves-$(date +\%F).json.gz --pack modules/market-data/packs/market-data --kind ir-curve --connector market-store --key CURVE_ID --lake /srv/drishti/delta --as-of $(date +\%F) --signal http://localhost:18480 --token-file /etc/drishti/loads.token -q >> /var/log/drishti/lake-build.log 2>&1
 ```
 
 Or as a systemd timer (a missed run is caught up after a reboot; `systemctl status` shows the exit code):
@@ -2802,7 +2685,7 @@ After=network-online.target
 Type=oneshot
 User=drishti
 WorkingDirectory=/opt/drishti
-ExecStart=/bin/sh -c 'python3 tools/drishti.py lake build --from /srv/drop/endur-$(date +%%F).json.gz --pack modules/trading-systems/packs/trading --kind trade --connector trade-endur --key TRADE_ID --lake /srv/drishti/delta --as-of $(date +%%F) --partition-by PRODUCT_TYPE --signal http://localhost:18480 --token-file /etc/drishti/loads.token -q'
+ExecStart=/bin/sh -c 'python3 tools/drishti.py lake build --from /srv/drop/curves-$(date +%%F).json.gz --pack modules/market-data/packs/market-data --kind ir-curve --connector market-store --key CURVE_ID --lake /srv/drishti/delta --as-of $(date +%%F) --signal http://localhost:18480 --token-file /etc/drishti/loads.token -q'
 # 2 (written with rejects) is not a failure of the unit; alert on it from the summary instead
 SuccessExitStatus=2
 Environment=DRISHTI_LAKE_HEAP=2g
@@ -2955,7 +2838,7 @@ serves; a request one node cannot answer is answered by another, and a person co
 whose Drishti\*net folder, `DRISHTI_NET_DIR`, has no `node.yaml` saying `enabled: true` is a single server; `start server --node`
 makes one under `<data>/nodes/<node>/net`). Nodes advertise a real address (never `localhost` or `0.0.0.0`), share one
 key (`DRISHTI_NET_SECRET`), keep their clocks in step, and are watched on **Admin → Cluster**. Setting one up, its files, security, routing, draining, rolling
-upgrades, VaR sharding, the console with several servers, sizing and performance tuning, and Drishti on AWS are all in
+upgrades, sharding, the console with several servers, sizing and performance tuning, and Drishti on AWS are all in
 [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md); the deployment steps, on one machine or three, with the QA checklist, are in
 [DEPLOYMENT_AND_QA_GUIDE.md › A cluster of three](../DEPLOYMENT_AND_QA_GUIDE.md#11-a-cluster-of-three); the repository's own three on one
 machine are `python tools/drishti.py start cluster` ([deploy/stack/README.md](CLUSTER_GUIDE.md#deploystack-a-ready-made-local-drishtinet-cluster)) and [tutorial 22](../tutorials/22-a-cluster-of-three.md).
@@ -2969,11 +2852,11 @@ security on add `-H "Authorization: Bearer $TOKEN"` to server calls (an administ
 ### 20.1 Source down or slow
 
 A *source* is where Drishti reads entities from (a Delta Lake domain, a database, Kafka, a REST service, S3, a feed): a plugin instance, usually a
-connector a pack names (the `trading` pack's `trade-endur`, `trade-calypso` and `trade-murex`, one per source system, in `config/connectors/`). When one
+connector a pack names (the `market-data` pack's `market-store`, in `config/connectors/`). When one
 fails the others keep serving; only its kinds are affected.
 
 **Symptoms.** A view shows `DRS-1003` (the source failed) or `DRS-1004` (it timed out); linked entities show *pending* or *missing*; `DRS-1001 no source
-holds trade/1000001` for an entity that exists, or `DRS-1002` (no source for the kind); Admin → Health is `DEGRADED` or `DOWN`; searches say they are
+holds ir-curve/CRV-USD-OIS` for an entity that exists, or `DRS-1002` (no source for the kind); Admin → Health is `DEGRADED` or `DOWN`; searches say they are
 partial; the type-ahead stops suggesting one kind.
 
 **Step 1. Which sources are unhealthy?**
@@ -2990,8 +2873,8 @@ for p in d["packs"]:
     if p["connectorsDown"] or p["connectorsOff"]: print("pack", p["name"], "down:", p["connectorsDown"], "off:", p["connectorsOff"])'
 ```
 
-On a healthy server you should see `status: UP {…}`, `failed to start: {}` and only connectors that are off by design (`pack trading down: [] off:
-['trading-stream']`).
+On a healthy server you should see `status: UP {…}`, `failed to start: {}` and only connectors that are off by design (`pack market-data down: [] off:
+['ecb-fx-feed']`).
 
 | Field | Meaning | Next |
 |---|---|---|
@@ -2999,14 +2882,14 @@ On a healthy server you should see `status: UP {…}`, `failed to start: {}` and
 | a source `DOWN` | it started but its health check fails now; `health` holds the plugin's reason | Step 3 |
 | a source `DEGRADED` | it serves, but `health` names tables and dates it cannot read and why (a Delta date in BROTLI or LZO pages, a truncated Parquet file, a log missing a commit); reads of them fail with `DRS-1003`, searches over them are `partial` | fix the data ([the Delta connector](../../plugins/drishti-plugin-delta/README.md#troubleshooting)) |
 | `connectorsDown` of a pack | its connectors that are `DOWN` | Step 3 |
-| `connectorsOff` of a pack | connectors not running: switched off (`trading-stream` until `DRISHTI_STREAM_TRADING=true`), idle, or failed to start | Step 2 if you expected it on |
+| `connectorsOff` of a pack | connectors not running: switched off (a feed until its `DRISHTI_FEED_…` variable is `true`), idle, or failed to start | Step 2 if you expected it on |
 
 **Idle is not failed.** A plugin enabled without its settings (a Kafka connector without `topics`) stays **idle**: not in `failedToStart`, the status
 stays `UP`, and the log says at INFO `source plugin kafka is installed but not configured (kafka needs settings.topics); it stays idle`. Without admin
 rights, `GET /api/v1/sources` lists every running source with its `health`, and `failures`.
 
 **Step 2. Why did it fail to start?** `journalctl -u drishti-server --since "1 hour ago" | grep -E "failed to start|failed reading"`: a line such as
-`connector trade-endur failed to start` is followed by the cause (the same reason is in `failedToStart`). A wrong path (a folder that does not exist:
+`connector market-store failed to start` is followed by the cause (the same reason is in `failedToStart`). A wrong path (a folder that does not exist:
 correct `root`, or `DRISHTI_DELTA_ROOT`); a database or broker unreachable (`Connection refused`, an unknown host: start it or correct the URL); wrong
 credentials; or switched on without a setting (the message names it).
 
@@ -3015,15 +2898,15 @@ credentials; or switched on without a setting (the message names it).
 1. Time one view of an affected kind:
 
    ```bash
-   curl -s http://localhost:18480/api/v1/views/trade/MX-20000001 | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["timings"], d["provenance"]["source"])'
+   curl -s http://localhost:18480/api/v1/views/ir-curve/CRV-USD-OIS | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["timings"], d["provenance"]["source"])'
    ```
 
-   `{'fetch': 0.11, 'layout': 0.14, 'links': 0.16, 'bind': 0.21, 'total': 0.62} murex-rates` (milliseconds). A `fetch` near 10,000 means reads hit
+   `{'fetch': 0.11, 'layout': 0.14, 'links': 0.16, 'bind': 0.21, 'total': 0.62} market-store` (milliseconds). A `fetch` near 10,000 means reads hit
    `drishti.sources.fetch-timeout` (10 s); `links` near 40 that linked entities hit `drishti.graph.link-budget` (40 ms) and show as *pending*.
 2. A failing view: `DRS-1004` (HTTP 504) is a timeout, `DRS-1003` (HTTP 502) a failure; the `detail` names the source and entity.
 3. The source's `reads` in Admin → Health, or the log for `<source> failed reading <kind>/<id>`.
 4. Try the source outside Drishti: the query in a SQL client, `curl` the REST `base-url`, your Kafka tools on the topic, or list the lake folder (`ls
-   ./data/delta/demo/trading/trade_endur`).
+   ./data/delta/demo/market/ir-curve`).
 
 **Fixes.**
 
@@ -3047,7 +2930,7 @@ credentials; or switched on without a setting (the message names it).
   restart; views of its kinds then fail at once instead of waiting for timeouts. `DRISHTI_LAKE_ENABLED=false` turns the packs' lake connectors off at start.
 
 **Verify.** Admin → Health shows `status: UP`, `sourcesDown: 0`, `failedToStart: 0` and no `connectorsDown`; `curl -s -o /dev/null -w "%{http_code}\n"
-http://localhost:18480/api/v1/views/trade/MX-20000001` prints `200` with `timings.fetch` well below the timeout; linked entities show values.
+http://localhost:18480/api/v1/views/ir-curve/CRV-USD-OIS` prints `200` with `timings.fetch` well below the timeout; linked entities show values.
 
 ### 20.2 A Sutra is broken, or an edit does not show
 
@@ -3092,17 +2975,17 @@ adds `rachana: 1.2` and turns the prose into `notes:`; without `--delete` the `.
 rachana: 1.2
 sutra: my-swap
 version: 1
-match: { kind: trade, where: "$.productType == 'IRS_FIXFLOAT'" }
+match: { kind: ir-curve, where: "$.currency == 'USD'" }
 ```
 
-**Step 2. Which version does a view use?** `GET /api/v1/views/trade/1000001` gives `provenance.layout` (`Sutra cmd-forward v1 + inference`); `GET
+**Step 2. Which version does a view use?** `GET /api/v1/views/ir-curve/CRV-USD-OIS` gives `provenance.layout` (`Sutra cmd-forward v1 + inference`); `GET
 /api/v1/sutras` lists each Sutra with `latest`, `versions` and `where`. The old version with the file listed in `problems`: the edit is invalid (step 3).
 The old version and no problem: the server never saw the edit: a wrong folder, a pack not enabled (`GET /api/v1/packs`), `drishti.rachana.hot-reload:
 false` (changes apply at the next restart), or a save waiting for review (step 4). `inference` only: no Sutra's `match.where` is true for the entity.
 Another Sutra's name: one with a higher `priority` (or a more specific `where`) matches first.
 
 **Step 3. Find the error in the Build workbench.** Open the Sutra at the entity
-(`http://localhost:17480/studio?sutra=cmd-forward@1&kind=trade&id=1000001`) and press **Ctrl+Enter** to preview the editor's text against it: problems
+(`http://localhost:17480/studio?sutra=cmd-forward@1&kind=ir-curve&id=CRV-USD-OIS`) and press **Ctrl+Enter** to preview the editor's text against it: problems
 are listed by line, a click jumps to one, and nothing changes on the server.
 
 **Step 4. A save is a proposal** with review on (`drishti.governance.enabled`, the default) until an approver approves it (`GET
@@ -3137,7 +3020,7 @@ while the source ticks; new live views fail with `DRS-5001 too many live streams
 `0.0` while people say views are live: nothing ticks (step 4). `streams` near `drishti.live.max-streams` (20,000): the server is full (fix C).
 
 **Step 2. Why are frames slow?** CPU and heap on Admin → Health (`heapUsedMb` near `heapMaxMb`: fix D; host CPU with `top`). A live frame is a rebuild of
-the view, so time one (`GET /api/v1/views/trade/1000001` → `timings`): a `bind` of tens of milliseconds is a heavy Sutra; `fetch` or `links` near their
+the view, so time one (`GET /api/v1/views/ir-curve/CRV-USD-OIS` → `timings`): a `bind` of tens of milliseconds is a heavy Sutra; `fetch` or `links` near their
 budgets a slow source ([20.1](#201-source-down-or-slow)). `drishti_view_seconds{quantile="0.99"}` above 0.040 confirms that views themselves are slow.
 Hundreds of distinct entities each ticking fast multiply the work (fixes A, B).
 
@@ -3147,11 +3030,11 @@ reconnect) shows as `drishti_live_streams` jumping by hundreds and settles withi
 
 **Step 4. Nothing ticks.** Only live sources tick: `GET /api/v1/sources` lists each with `live` and `health` ([20.1](#201-source-down-or-slow)). A picked
 past date never streams (the Live button is red with pause bars, the date box amber). Stream straight from the server: `curl -N
-http://localhost:18480/api/v1/views/trade/1000001/stream` shows `event:view`, then `event:frame` lines as the source ticks; only `event:view` and the
+http://localhost:18480/api/v1/views/ir-curve/CRV-USD-OIS/stream` shows `event:view`, then `event:frame` lines as the source ticks; only `event:view` and the
 response ends: the entity is not live; only `:hb` every 15 s: the source sends nothing (for Kafka, check the topic). `ticking: false` on the demo source
 freezes every demo entity.
 
-**Step 5. The browser receives no frames.** Stream through the console as the browser does: `curl -N "http://localhost:17480/api/channel?s=view:trade/1000001"`
+**Step 5. The browser receives no frames.** Stream through the console as the browser does: `curl -N "http://localhost:17480/api/channel?s=view:ir-curve/CRV-USD-OIS"`
 (with sign-in on add `-b "drishti_session=<your cookie>"`) shows `event: channel`, `event: view`, then `event: frame`. Frames from the console but not
 through the proxy: the proxy buffers ([11.3](#113-tls-and-the-reverse-proxy)). *Paused while hidden*: the tab was hidden 10 s and gave its subscriptions
 back. Several console processes behind a load balancer and further tabs never tick: sessions are not sticky and the hosts do not relay (fix E). One view
@@ -3296,7 +3179,7 @@ so most problems clear once the cause is fixed.
 | A pack is "not loaded" and the problem names another pack | a kind, mnemonic or role both define: the second is refused. Remove the clash in either pack (or unload the other); it loads by itself, or **Retry now** (`POST /api/v1/admin/retry/packs`). Never retried: `drishti.packs.watch` is `off` |
 | A connector is FAILED and "next retry in 5 min" does not change | classed **permanent** (credentials refused or a wrong setting, three times): fix the file (saving restarts the count) or **Retry now** (`POST /api/v1/admin/retry/connectors?name=<connector>`) |
 | A connector shows "connection lost" although the store is up | the plugin reports `DOWN`; after three looks it is started afresh; **Test connection** in Admin → Connectors shows the plugin's own message |
-| `no free connection in the trade-endur pool within 10000 ms (20 of 20 in use, 3 waiting, longest borrow 41500 ms)` | every connection was borrowed longer than `pool-connection-timeout` (10 s). A long borrow is a slow query or a database that stopped answering (`pg_stat_activity`; `statement-timeout`, 5 minutes, ends one); many short borrows is load: raise `pool-size` after checking the database's `max_connections` ([14.8](#148-capacity-figures-database-pools-and-bi-scale)); keep `pool-size` at `scan-threads` plus the reads you expect |
+| `no free connection in the market-store pool within 10000 ms (20 of 20 in use, 3 waiting, longest borrow 41500 ms)` | every connection was borrowed longer than `pool-connection-timeout` (10 s). A long borrow is a slow query or a database that stopped answering (`pg_stat_activity`; `statement-timeout`, 5 minutes, ends one); many short borrows is load: raise `pool-size` after checking the database's `max_connections` ([14.8](#148-capacity-figures-database-pools-and-bi-scale)); keep `pool-size` at `scan-threads` plus the reads you expect |
 | `connection leak suspected in the … pool` | a connection held longer than `pool-leak-threshold` (60 s); the line carries the borrower's stack. A legitimately long statement: raise the threshold for that connector; the same line for short work: the code leaks, report it with the stack |
 | An AI provider shows ERROR, an MCP server DOWN | ERROR: it could not be set up (type not installed, an `${ENV}` unset): fix it, or **Retry now** on Admin → AI. DOWN: the last call failed; it is reconnected on the schedule. With `drishti.ai.watch: off` nothing is retried |
 | An AI provider answers `HTTP 401 (authentication failed …)` or 403 | in order: the variable the file names is set **in the server's process** (Admin → AI says `no api key: set GROQ_API_KEY`); the key belongs to the vendor and `base-url`; Azure `auth: entra`: tenant, client id, secret; Bedrock 403: credentials, region or the account's model access; `no AWS credentials`: the SDK's chain found none |
@@ -3310,7 +3193,7 @@ so most problems clear once the cause is fixed.
 |---|---|---|
 | Pages say `DRS-5003 backend unreachable`, with a bar *Server not reachable, retrying…* | the console cannot reach the server (not started, restarting) | nothing: the page reloads when it is back. Otherwise start the server, or correct `DRISHTI_SERVER` (`curl -s http://localhost:18480/actuator/health`; Admin → Health, `GET /healthz/backend`) |
 | `/readyz` answers 503 `{"status":"DOWN","server":"unreachable","detail":"…"}` while `/healthz` is UP | the console runs but cannot reach the server; the `detail` says why (refused, timeout, bad token) | start the server, point the console at it, same `DRISHTI_TOKEN_SECRET`; it becomes ready by itself. Probes: liveness `/healthz`, readiness `/readyz` |
-| The server's readiness is `DOWN` or `OUT_OF_SERVICE` while liveness is UP | joining a cluster, opening the VaR or exposure engine's newest date (minutes on a large lake), building a VaR shard; or drained | usually wait; Admin → Cluster shows what it waits for (`GET /api/v1/admin/node`: `readiness.waitingFor`, `drained`); **Undrain** or restart; a gate you do not want: `drishti.node.readiness.engines: false` (or `.joining`, `.shards`). Never point a restart check at readiness |
+| The server's readiness is `DOWN` or `OUT_OF_SERVICE` while liveness is UP | joining a cluster, opening an engine's newest date (minutes on a large lake), building a shard it owns; or drained | usually wait; Admin → Cluster shows what it waits for (`GET /api/v1/admin/node`: `readiness.waitingFor`, `drained`); **Undrain** or restart; a gate you do not want: `drishti.node.readiness.engines: false` (or `.joining`, `.shards`). Never point a restart check at readiness |
 | Pages are empty and the console's log says `DRS-5010 missing bearer token` | the server has sign-in on and the console not | start the console with the variables of [2.6](#26-start-the-console) |
 | The Live button has an amber ring (*Reconnecting…*) | the stream dropped (a restart, a blip) or could not open in 10 s; the page keeps working | nothing: it reconnects; an older tab of a previous session: reload it |
 | An amber ring after the tab was in the background (*Paused while hidden*) | the tab was hidden 10 s and gave its subscriptions back | show the tab |
@@ -3328,8 +3211,8 @@ so most problems clear once the cause is fixed.
 | You see | Cause | Fix |
 |---|---|---|
 | `DRS-4001 cannot read command '…'; type <MNEMONIC> <ID> <GO> with a mnemonic such as …` (or *no mnemonics are configured: is a pack loaded?*) | not a known mnemonic, a mnemonic with no id, or an id no pack recognises | `curl -s "http://localhost:18480/api/v1/command/suggest?q=TR"`: an empty list for every prefix means the pack is not enabled or not chosen; type `MNEMONIC ID` |
-| *Pick a trade*: "0 of 0 trades match", "Nothing matches." | no id equals, starts with or is in a title like it | type less (`TRD MX-2`), or `curl -s -G http://localhost:18480/api/v1/search --data-urlencode 'q=TRD MX-2 limit 5'`; empty for every id: the source is down ([20.1](#201-source-down-or-slow)) or the date has no data |
-| `DRS-1001 no source holds trade/MX-29999999` | a view address (bookmark, old link) names an id no source has | correct the id; each pack's guide under Help → Domain packs has examples |
+| *Pick an entity*: "0 of 0 match", "Nothing matches." | no id equals, starts with or is in a title like it | type less (`CRV CRV-U`), or `curl -s -G http://localhost:18480/api/v1/search --data-urlencode 'q=CRV CRV-U limit 5'`; empty for every id: the source is down ([20.1](#201-source-down-or-slow)) or the date has no data |
+| `DRS-1001 no source holds ir-curve/NOSUCH` | a view address (bookmark, old link) names an id no source has | correct the id; each pack's guide under Help has examples |
 | `DRS-5002 … may not open … entities` | your roles lack the kind, or its pack is not yours or is off | `GET /api/v1/me/packs`; tick the pack in the box menu, or ask for the pack, a role, or the pack switched on ([20.4](#204-users-cannot-sign-in) fix D) |
 | I typed an id and got a pick list | the command named the *start* of several ids, or had a word, `*` or a comparison after it | type the whole id, or pick the row (click, or `↓` and `Enter`) |
 | The pick list shows only ids, or odd columns | a kind without `columns:` in its pack shows its first plain fields; ids only: no plain top-level fields, or masked | `curl -s -G …/api/v1/search --data-urlencode 'q=LCR limit 1'` shows the `columns`; add `columns:` to the pack ([BUILD_GUIDE.md](BUILD_GUIDE.md#43-columns-the-key-fields-of-a-pick-list)); or name the fields in the command |
@@ -3340,15 +3223,15 @@ so most problems clear once the cause is fixed.
 | The About drawer says nothing about a number | the pack's `config/about.yaml` has no entry (a mistake is listed in `/api/v1/sutras/problems`, `DRS-2040`–`DRS-2044`) | [BUILD_GUIDE.md](BUILD_GUIDE.md#72-about-text-and-glossary) |
 | The Ask box is missing, or says "Ask is unavailable" (`DRS-4008`) | Ask is off (`drishti.explain.ask.enabled` and the pack in `ask.packs`); the endpoint is down, slow or refused the key | the log line `ask failed for …`; [CONFIGURATION.md](../admin/CONFIGURATION.md#drishtiexplainask--ask-about-this-page-optional-off-by-default) |
 | A linked entity shows `pending` or `missing` | `pending`: it did not arrive within the link budget (40 ms; 1 s through Drishti\*net); `missing`: no source has it | a slow source ([20.1](#201-source-down-or-slow)); open the link for the real error |
-| A view does not tick | a picked date (amber) is a static snapshot; or the source does not stream (`provenance.live` false) | press **Live**; the trading pack's Kafka stream needs `DRISHTI_STREAM_TRADING=true`; ([20.3](#203-live-latency-high-or-live-views-stop-ticking)) |
+| A view does not tick | a picked date (amber) is a static snapshot; or the source does not stream (`provenance.live` false) | press **Live**; ([20.3](#203-live-latency-high-or-live-views-stop-ticking)) |
 | "No data held for 2026-08-03: no dated store has … for that date" | no dated store holds the entity that day (history too short) | `ls data/delta/demo/<domain>/<kind>/`; pick a covered date, or `lake demo --as-of 2026-10-30` |
 | "Latest data on or before … is from …" | not an error: the newest earlier day | |
 | `DRS-4003 business date … is before the history window` / `cannot read business date` | dates go back `drishti.business-date.history` (`P5Y`), as `yyyy-MM-dd` | `GET /api/v1/business-date` shows `earliest`; weekends and holidays roll back |
 | "Known at" changes nothing | only versioned sources (Delta, Iceberg) honour it; a lake copied without times lost its history | copy lakes with `cp -p` or `rsync -t` |
 | `DRS-1007 <connector> keeps no earlier versions` | *known at* on a store with one version (files, PostgreSQL, Redis…) | clear *known at*, or route the history to Delta or Iceberg |
-| `DRS-1001 <connector> holds trade for <date> and does not list …` | the first store in line holds that date and not the entity: it is authoritative | none if intended; else reload that day into it |
-| `DRS-4004 cannot read the condition: DRS-2101 unexpected '>' at 8`; `the condition ends early` | a typing error at that position | `= != < <= > >=`, `and`, `or`, `not`, `contains`, `startswith`; single quotes; `250k`, `1.5m`, `2bn`: `TRD where mtm > 1m order by mtm desc limit 50` |
-| `DRS-4004 no trade has a field 'nosuchfield'; did you mean …?` | a field no entity of the kind has (case does not matter) | a suggested name, or copy the path from **F9** |
+| `DRS-1001 <connector> holds ir-curve for <date> and does not list …` | the first store in line holds that date and not the entity: it is authoritative | none if intended; else reload that day into it |
+| `DRS-4004 cannot read the condition: DRS-2101 unexpected '>' at 8`; `the condition ends early` | a typing error at that position | `= != < <= > >=`, `and`, `or`, `not`, `contains`, `startswith`; single quotes; `250k`, `1.5m`, `2bn`: `CDS where SPREAD_5Y > 100` |
+| `DRS-4004 no ir-curve has a field 'nosuchfield'; did you mean …?` | a field no entity of the kind has (case does not matter) | a suggested name, or copy the path from **F9** |
 | `DRS-4004 limit must be a whole number from 1 to 1000` | `limit` out of range | a number in range |
 | A search returns nothing | a masked field never matches; an optional field is never true where missing | text matching ignores case (`currency = usd` finds `USD`) |
 | "… results may be incomplete" | more than 20,000 entities scanned (`drishti.search.max-scan`) or a source slower than 3 s (`drishti.search.budget`) | narrow it, or raise the limits |
@@ -3377,7 +3260,7 @@ so most problems clear once the cause is fixed.
 with **What changed** is an undated or live source; *No data held* means the date never had the data.
 
 **Someone was not notified, or cannot open the share** (the dialog and `POST /api/v1/shares` list who was skipped and why; mentions alike): *may not open
-trade views* (their role lacks the kind), *does not have the pack* (assign it; a pack assigned but off is delivered with **Switch on**), *account is
+economy views* (their role lacks the kind), *does not have the pack* (assign it; a pack assigned but off is delivered with **Switch on**), *account is
 disabled*, *some members may not open …* (a role addressed), no such name in the picker or `DRS-7002` (the directory lists people who share a pack with you;
 `drishti.collab.directory.scope: all`), *A shared view you cannot open* (the right was lost after sending), `404` on `/share/sh_…` (not that person's link,
 or cut in copying), `429 DRS-7003` (too many in a minute: wait `Retry-After`; `drishti.collab.limits.*`). A thread you cannot see is `DRS-7005`; a comment
@@ -3413,16 +3296,15 @@ quote values with `{$.path}` so each reader sees their own.
 | Health `DOWN: no Delta tables under ./data/delta/demo/<domain>` | `ls data/delta/demo/<domain>/*/_delta_log`: build the lake or set `DRISHTI_DELTA_ROOT` |
 | Admin health answers `403` | not an administrator: `/api/v1/sources` works for anyone |
 
-### 21.7 Large books: timeouts, grouped pages and caches
+### 21.7 Large loads: timeouts, grouped pages and caches
 
 | You see | Cause and fix |
 |---|---|
-| "The server is very busy right now", or a panel counting down (`503 DRS-9501` to `DRS-9505`) | busy protection ([14.7](#147-busy-protection-refuse-politely-never-fall-over)): Health → Busy protection shows which reading is past its marker and the last refusals; the log says `busy protection: new ... waits: ...`. A short peak needs nothing; daily: more heap or another member, fewer `drishti.module.banking.var.hot-dates`, or move the levels; an urgent sign-off: the operator override |
-| `DRS-1004 … timed out` opening a trade | one read over `drishti.sources.fetch-timeout` (10 s): the first read of a date on a large lake, large row groups, a network share, an antivirus scanning reads. Open it again (the id map is then held); load with `lake build`; a local SSD excluded from scanning; or raise the timeout, keeping the console's `backend.timeout_seconds` (15) longer |
-| A `CTRD`, `PTRD`, `LTRD` or `ITRD` page is slow or times out | its grouped pages are being built (after a load, or the first time: about 45 s a million trades); the log `derived pages trade-pages (…): reading every trade document in one pass` then `built in N s`. Wait; if every restart rebuilds, keep `<data>/derived/trade-pages` between runs |
-| Health `trade-pages DEGRADED: out of memory building the pages`, or `partial: … built from the first 100,000 of …` | `store: heap` did not fit or hit `max-stream`: `store: disk` (the trading pack's default), or more heap; then **Admin → Caches → Purge** the connector |
-| A page over many trades lists only 1,000 | not a fault: `max-members` (1,000); every total covers all; search for the rest |
-| VaR `OutOfMemoryError` with dates open, or `503 DRS-5204` opening a date | the heap is too small for the dates in use, or a date cannot be built for room (the mapped tier's disk under the guard, or the heap tier's `drishti.var.memory-budget-mb`). Size the heap ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md); about 0.72 KB of heap a position per open date), lower `drishti.module.banking.var.hot-dates`, or free disk where `drishti.var.tier.dir` points ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md#268-dates-in-memory-over-years-of-history)) |
+| "The server is very busy right now", or a panel counting down (`503 DRS-9501` to `DRS-9505`) | busy protection ([14.7](#147-busy-protection-refuse-politely-never-fall-over)): Health → Busy protection shows which reading is past its marker and the last refusals; the log says `busy protection: new ... waits: ...`. A short peak needs nothing; daily: more heap or another member, fewer concurrent heavy jobs, or move the levels; an urgent sign-off: the operator override |
+| `DRS-1004 … timed out` opening an entity | one read over `drishti.sources.fetch-timeout` (10 s): the first read of a date on a large lake, large row groups, a network share, an antivirus scanning reads. Open it again (the id map is then held); load with `lake build`; a local SSD excluded from scanning; or raise the timeout, keeping the console's `backend.timeout_seconds` (15) longer |
+| A grouped page is slow or times out | its grouped pages are being built (after a load, or the first time: about 45 s a million documents); the log `derived pages <connector> (…): reading every document in one pass` then `built in N s`. Wait; if every restart rebuilds, keep `<data>/derived/<connector>` between runs |
+| Health `<connector> DEGRADED: out of memory building the pages`, or `partial: … built from the first 100,000 of …` | `store: heap` did not fit or hit `max-stream`: `store: disk`, or more heap; then **Admin → Caches → Purge** the connector |
+| A page over many members lists only 1,000 | not a fault: `max-members` (1,000); every total covers all; search for the rest |
 | `documents are not cached on disk (…): reads go on without it` | another process holds the document cache's lock: the previous server still stopping, or a second server on the same data folder. After a restart wait for *documents are cached on disk again*; otherwise give each server its own `DRISHTI_DATA_DIR`, or `doc-disk-cache.enabled: false` |
 | A page shows data from before the lake was restored or rewritten | a lake copied back with older versions: **Admin → Caches → Purge** all (`drishti.py server caches purge all`) |
 | A temp folder `drishti-<pid>` is left; the temp base fills during a big query | the process was killed: delete it when no such process runs; point `DRISHTI_TMP_DIR` at a disk with room ([14.2](#142-temporary-folders)) |
@@ -3437,9 +3319,8 @@ quote values with `{$.path}` so each reader sees their own.
 | A pack's mnemonics are missing | `GET /api/v1/packs` (enabled?) and the box menu (chosen?); enable it, tick it; an administrator may assign it or switch it on |
 | A pack problem in Admin → Health | `curl -s …/api/v1/admin/health \| python3 -c "import json,sys; [print(p['name'], p['status'], p['sutraProblems'], p['connectorsDown']) for p in json.load(sys.stdin)['packs']]"`; Sutras: 20.2; connectors: 20.1 |
 | A pack is *off* in Admin → Packs, or its users get `DRS-5002` | an administrator switched it off (*Changed* says when and who; audit `pack-disabled`): **Switch on** (live) |
-| A pack says *not loaded* | its folder is there but `DRISHTI_PACKS` did not name it: **Load** (live). *cannot load 'finance': kind trade is defined by both pack 'trading' and pack 'finance'*: it clashes with a loaded pack |
-| "Switch off" is greyed, or `'trading' is needed by [market-risk, counterparty-risk]; switch those off first` | switch off the dependants first |
-| The drill fails with "pack manifests out of date" | a generated file was edited by hand, or the generator changed and was not run: `python3 tools/packgen/banking/make_packs.py --check` lists them; move the change into the generator and run it, or `git checkout -- modules/<module>/packs/<name>/…` |
+| A pack says *not loaded* | its folder is there but `DRISHTI_PACKS` did not name it: **Load** (live). *cannot load '<pack>': kind <kind> is defined by both pack '<a>' and pack '<b>'*: it clashes with a loaded pack |
+| "Switch off" is greyed, or `'core' is needed by [market-data]; switch those off first` | switch off the dependants first |
 
 ### 21.9 Alerts on numbers
 
@@ -3541,26 +3422,12 @@ codes whose cause or fix needs more than the meaning.
 | `DRS-4020` | BI with AI: the model's answer could not be used (a draft that failed the report check after one repair, or not a query): say it more plainly, name the measure, or use a stronger model (`drishti.bi.ai.model`) ([GOVERNANCE_AND_AI.md](bi/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)) |
 | `DRS-4021` | history queries: more business days than `max-days`: narrow it with `FROM … TO …` |
 | `DRS-5003` | raised by the console only: it cannot reach the server, a live stream was refused, or a browser is over its live-subscription limit ([21.3](#213-the-console-and-the-server)) |
-| `DRS-5203` | the date's inputs are not one run (more than one scenario set or batch): the answer is the newest date before it, with this reason in the warnings; a part of the date refused names both dates. Load the date as one run |
-| `DRS-5201` | a row of the date's P&L vectors was rejected (wrong length, a null or NaN, not USD): the provenance lists the trade and the reason; fix it upstream and reload the date |
-| `DRS-5204` | a VaR date cannot be built for room (the mapped tier's disk under the guard, or the heap tier's `drishti.var.memory-budget-mb`); remembered with `Retry-After`: [21.7](#217-large-books-timeouts-grouped-pages-and-caches) |
-| `DRS-5208` | a PV record does not say what it is: add `VALUE_TYPE`, `GRAIN`, the id, `CURRENCY` and `SOURCE_SYSTEM` at the source, or `drishti.py var convert FILE --set ...`; if every record of a date is refused, check the connector's layout promotes those columns |
-| `DRS-5209` | a record disagrees with its system's pin (`drishti.var.inputs`, read at start): the source changed what it sends, or the pin is wrong |
-| `DRS-5212` | a [`var-limit`](../contracts/packs/market-risk.md#example-market-risk-var-limit) ([contract](../contracts/packs/market-risk.md#vlim-var-limit-of-a-hierarchy-node-var-limit)) row names a node the date does not have (a warning; the row is unused): check its `NODE_ID` against the tree |
-| `DRS-5213` | the hierarchies' configuration is not valid, or a hierarchy with `ids: leaf` has a value under two parents: fix it, or `ids: path` |
-| `DRS-5214` | the tree of a hierarchy the date does not have: `GET /api/v1/risk/var/tree` lists the date's |
-| `DRS-5216` | VaR sharding: a partial sum was asked for another data version or shard map than the owner holds: ask again in a moment; persistent: check every member reads the same tables (`drishti.py var shards`) |
 | `DRS-5218` | not enough free disk to build a date (the guard, `drishti.disk.min-free-percent`, `min-free-gb`): Health → Disk shows which folder holds what; free space, lower a folder's cap or purge a date in Admin → Caches |
-| `DRS-5220` | a system basket cannot be saved or imported as given (VAR_GUIDE.md section 5.7): the message names it and the reason; fix the field (an import's dry run lists every entry's reason) |
-| `DRS-5221` | no system basket of that id on the date: `PORT <GO>` lists them; a retired one is valid only until its `validTo` |
 | `DRS-5219` | the data is held in memory only by contract, and this would keep it (a scheduled report, a picture or e-mail of a share, a note copying its values, an Ask): download the rows instead ([7.6](#76-the-in-memory-lake-memory-only-feeds)) |
-| `DRS-5443` | the scope sums more netting sets than an interactive answer may: read the official record (`GET /api/v1/risk/exposure/official`), narrow it, or raise `drishti.ccr.exposure.max-scope-netting-sets` |
-| `DRS-5444` | a row of the date's exposure paths was rejected (another length than `PATHS`, NaN, a grid index outside): fix it upstream and reload the date |
-| `DRS-5445` | the date's netting-set matrices exceed the exposure engine's budget: raise `drishti.ccr.exposure.memory-budget-gb` or the heap, or lower `drishti.ccr.exposure.hot-dates` |
 | `DRS-5031` | a connector file or body is not valid (HTTP 422): bad name, unknown plugin or top-level key, a missing setting, a wrong type, a `name:` that is not the file name, or a literal credential (use `${ENV_VAR}` or `file:/path`) ([DATA_GUIDE.md section 9](DATA_GUIDE.md#912-health-and-problems)) |
 | `DRS-5032` | a connector change conflicts (HTTP 409): another edit landed since you read it (reload the connector and apply your edit again; the edit is sent with the `ETag` you read), or the change switches off or deletes a connector packs use (read who uses it, then repeat with `?confirm=true` or `--confirm`), or a load or an index reload of the same lake or connector is already running (wait for it) |
 | `DRS-5033` | no connector of that name (HTTP 404): `drishti.py connector list`; the file name is the name |
-| `DRS-5034` | a connector's `where`, `set` or `map` cannot be used (not a predicate, a map file missing or wrong): the connector is refused at load, the reason on Admin → Connectors ([DATA_LAKE_GUIDE.md section 6.2](DATA_LAKE_GUIDE.md#62-several-source-systems-shared-or-separate-tables)) |
+| `DRS-5034` | a connector's `where`, `set` or `map` cannot be used (not a predicate, a map file missing or wrong): the connector is refused at load, the reason on Admin → Connectors (DATA_LAKE_GUIDE.md section 6.2) |
 | `DRS-5040` | Admin → Artifacts: no such pack, connector, BI file or archive (an archive older than `uninstalled-keep` is pruned) |
 | `DRS-9203` | a compute pool is busy (HTTP 429): try again, or raise `workers.max` or the queue |
 | `DRS-9501`–`DRS-9505` | busy protection: a new sign-in, date, download, BI run or bulk load waits (HTTP 503 with `Retry-After`): [14.7](#147-busy-protection-refuse-politely-never-fall-over) |
@@ -3648,7 +3515,7 @@ The whole install on one Linux machine, as root, in order. Each line says what y
 7. **Check with setup**: `sudo $PY /opt/drishti/current/drishti/tools/drishti.py setup --settings /etc/drishti/prod.ini --wheels /opt/drishti/current/wheels` ends with the line
    **`Drishti is ready.`** Any `[FAIL]` line names its fix: [3.1](#31-what-setup-tells-you). Setup changes nothing in the Python.
 8. **Disk**: the data folder's disk has at least 20 GB free (`df -h /srv/drishti/data`), or you lowered `drishti.disk.min-free-gb` in `prod.ini`
-   ([2](#2-lay-out-the-machine)); below the guard a VaR date is refused with 503.
+   ([2](#2-lay-out-the-machine)); below the guard a date load is refused with 503.
 9. **Services**: write the two units ([section 6](#6-run-as-services-systemd)), then `sudo systemctl daemon-reload && sudo systemctl enable --now drishti-server`.
 10. **Start and verify**: `curl -s http://127.0.0.1:18480/actuator/health/readiness` says `{"status":"UP"}` (the first start can take minutes), then
     `sudo systemctl enable --now drishti-console` and `curl -s http://127.0.0.1:17480/readyz` says `{"status":"UP","server":"reachable"}`; sign in
@@ -3681,9 +3548,9 @@ The whole install on one Linux machine, as root, in order. Each line says what y
 | **A Python 3.13 base** | the package's wheels are for Python 3.13. Use the distribution's `python3.13` package where it has one, else build python.org's source once into `/opt/python3.13` (below). The operating system's own `python3` is not used when it is not 3.13, and a distribution's Python refuses `pip install` into itself (PEP 668): Drishti's libraries never go into it |
 | **The release** | **the binary package** `drishti-<release>-linux-x64.tar.gz` (and its `.sha256`): the server jar, the module packages (`.dmod`), the console, the operator tools, the config templates, the systemd unit templates, the help documents, the licences, **the pinned Python libraries** (`wheels/`, offline) and `MANIFEST.json` (the versions of Drishti and of its pinned products, the hashes). It is built once per release by the build pipeline from the release's tags (`make_binary.py --release <release> --target linux-x64`), never on this machine: **the host needs no Maven, no compiler, no source and no internet** |
 | **A database** | PostgreSQL for a cluster or any shared use ([section 5](#5-database)); SQLite is the default of a single node |
-| **Memory** | the server's heap plus about 1 GB, plus RAM for the page cache of the mapped hot files; the console about 1 GB (4 worker processes). About 4 GB of heap per 400,000 trades a day, 8 GB for a million or more |
-| **Disk** | the data folder (lakes if local, hot files, caches, logs, dumps): size it with the sizing planner |
-| **A reverse proxy** with a certificate | nginx or the bank's load balancer ([section 8](#8-tls-and-the-reverse-proxy)) |
+| **Memory** | the server's heap plus about 1 GB, plus RAM for the page cache of the mapped files; the console about 1 GB (4 worker processes). About 4 GB of heap per 400,000 documents a day, 8 GB for a million or more |
+| **Disk** | the data folder (lakes if local, caches, logs, dumps): size it with the sizing planner |
+| **A reverse proxy** with a certificate | nginx or your load balancer ([section 8](#8-tls-and-the-reverse-proxy)) |
 | **NTP** | clocks within 60 seconds on every node of a cluster |
 
 Nothing else is required: no Kafka or other broker, no Docker, no internet. Kafka, AI providers and the public data feeds are optional
@@ -3767,7 +3634,7 @@ What the data folder holds (made by the server as it needs them; `<data>` is `/s
 ```
 
 Logs, dumps and temporary files are under the data folder by design, never in the system's `/tmp`. Put the data folder on a file system
-with room for the hot files and a free-space guard that holds (`drishti.disk.min-free-percent` 10, `drishti.disk.min-free-gb` 20 by
+with room for the caches and a free-space guard that holds (`drishti.disk.min-free-percent` 10, `drishti.disk.min-free-gb` 20 by
 default). Local lakes sit on the data disk or on a mount named in their lake file ([4.3](#43-lakes)); a cluster's are shared.
 
 ### 3. Install a release
@@ -3834,8 +3701,8 @@ every `[FAIL]` ends with `Fix:`. Run it again after each fix.
 | `[FAIL] <file>: <folder> is not writable` | the account running setup cannot write the settings file or the data folder | run setup as root (or as `drishti` for the data folder), or fix the owner of `/etc/drishti` and `/srv/drishti/data` |
 | `[todo] drishti.python` | the settings file does not name the Python yet | run setup without `--check`: it writes the line |
 
-Not from setup, but met on the first VaR: with the data disk under the guard (`drishti.disk.min-free-percent` 10 and `drishti.disk.min-free-gb`
-20) a VaR or exposure date is refused with `503 DRS-5218` or `DRS-9502`: free the space, or lower `drishti.disk.min-free-gb` in `prod.ini`
+Not from setup, but met on the first date load: with the data disk under the guard (`drishti.disk.min-free-percent` 10 and `drishti.disk.min-free-gb`
+20) an engine's date is refused with `503 DRS-5218` or `DRS-9502`: free the space, or lower `drishti.disk.min-free-gb` in `prod.ini`
 for a small machine (Admin → Health → Disk shows what holds it).
 
 ### 4. The settings and secrets
@@ -3902,12 +3769,12 @@ A lake is one file per lake in `config/lakes/` with its tables; **where it is** 
 as shipped:
 
 ```ini
-[lake.risk]
-root=s3://bank-risk-lake/drishti
+[lake.market]
+root=s3://acme-market-store/drishti
 storage.s3.region=us-east-1
 ```
 
-Local lakes use an absolute path (`root=/srv/drishti/data/delta/risk`); in a cluster every node reads the same lake at the same path
+Local lakes use an absolute path (`root=/srv/drishti/data/delta/market`); in a cluster every node reads the same lake at the same path
 ([7.3](#73-shared-data)). The lake loaders and the data inbox: [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md).
 
 #### 4.4 The first administrator
@@ -4060,8 +3927,8 @@ WantedBy=multi-user.target
 
 - `exec java ...` in a shell lets the release's one jar be found by its name whatever its version (the shell expands the pattern), and
   `exec` makes the JVM the unit's main process, so SIGTERM reaches it.
-- **The stop drains first.** On SIGTERM the server drains itself (`drishti.node.drain.on-stop`: in a cluster its forwarded work and VaR
-  shards move to other members and readiness turns `OUT_OF_SERVICE`), waits at most `DRISHTI_DRAIN_WAIT` seconds (240), then shuts down
+- **The stop drains first.** On SIGTERM the server drains itself (`drishti.node.drain.on-stop`: in a cluster its forwarded work and any shards
+  move to other members and readiness turns `OUT_OF_SERVICE`), waits at most `DRISHTI_DRAIN_WAIT` seconds (240), then shuts down
   gracefully (open requests finish, up to 30 s; exit 143 is a normal stop). `TimeoutStopSec` covers the drain, the graceful stop and a margin.
 - If `java` is not on the unit's `PATH`, write your JDK's `bin/java` path in its place. Without a `secrets.ini`, leave it off the list.
 
@@ -4168,7 +4035,7 @@ Every node reads **the same lake at the same path**, and the same identity datab
 | The lake | an S3 or S3-compatible store (`root=s3://...`, nothing mounted: the recommended choice), or NFS mounted at the identical path on every node |
 | The identity database and content store | PostgreSQL ([section 5](#5-database)); with `backend: filesystem` the content store's folder is a shared mount |
 
-Each node's own data folder (caches, hot files, its net state) is not shared: it is rebuilt from the lake.
+Each node's own data folder (caches, its net state) is not shared: it is rebuilt from the lake.
 
 #### 7.4 Ports and firewall
 
@@ -4252,7 +4119,7 @@ From the machine, then from outside:
 ```bash
 systemctl is-active drishti-server drishti-console                        # active, active
 curl -s http://127.0.0.1:18480/actuator/health/liveness                   # {"status":"UP"}: the process is up
-curl -s http://127.0.0.1:18480/actuator/health/readiness                  # {"status":"UP"}: joined, newest dates open, shards ready
+curl -s http://127.0.0.1:18480/actuator/health/readiness                  # {"status":"UP"}: joined, newest dates open
 curl -s http://127.0.0.1:17480/healthz                                    # the console answers
 curl -s http://127.0.0.1:17480/readyz                                     # the console reaches the server
 curl -s http://127.0.0.1:18480/api/v1/sources                             # 401 DRS-5010 "missing bearer token": sign-in is on
@@ -4273,7 +4140,7 @@ sudo $PY $D doctor --server http://127.0.0.1:18480 --token-file /root/drishti.to
 ```
 
 `doctor` checks Java, the jar, Python, the folders and ports (and with `--server` the token) and changes nothing. **`doctor --acceptance` is for a
-demo stack only**: it signs in to the console as the *development administrator* and compares VaR BANK with the release's demo figures, so
+demo stack only**: it signs in to the console as the *development administrator* and asks every check the release and the loaded modules declare, so
 in production it fails by design (that administrator must not exist, [4.4](#44-the-first-administrator)). Production is verified by the
 health checks above, `GET /api/v1/about` with an administrator's token, and an administrator's sign-in.
 
@@ -4559,7 +4426,7 @@ Work through it before anyone else uses the machine. Detail: [OPERATIONS_GUIDE.m
 | a node does not join | wrong cluster key, clocks apart by more than 60 s, the seed's 18480 or the gossip port blocked | the same `DRISHTI_NET_SECRET`, NTP, open the ports ([7.4](#74-ports-and-firewall)); `drishti.py net check --dir <the net folder>` |
 | readiness stays `DOWN` after a start | an engine is opening its newest business date, or the node is joining | wait; `drishti.py node wait-ready`; Admin → Health says what it waits for |
 | a stop takes minutes | the drain waits for `safeToStop` | normal on a cluster node (up to `DRISHTI_DRAIN_WAIT`); keep `TimeoutStopSec` larger |
-| the disk fills | heap dumps, logs or hot files | the `drishti.disk.*` guards and caps; Admin → Health → Disk; remove old dumps |
+| the disk fills | heap dumps, logs or caches | the `drishti.disk.*` guards and caps; Admin → Health → Disk; remove old dumps |
 
 More: [OPERATIONS_GUIDE.md › Troubleshooting](OPERATIONS_GUIDE.md#21-troubleshooting) and [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md).
 
@@ -4583,7 +4450,7 @@ systemd ([section 6](#6-run-as-services-systemd)); `start`, `stop` and `status` 
 | `$PY $D --settings <settings> stop server` / `stop console` / `stop all` | stops them (the server drains first) | `status` no longer lists them |
 | `$PY $D server health --server http://127.0.0.1:18480 --token-file <file>` | the administrator's health report | status `UP`, exit 0 |
 | `$PY $D doctor --server http://127.0.0.1:18480 --token-file <file>` | is this machine ready: Java, jar, Python, folders, ports, the token; changes nothing | green, yellow and red lines each with a fix; exit 1 on any red |
-| `$PY $D doctor --acceptance` | **demo stack only**: signs in as the development administrator and compares VaR BANK with the release's figures | exit 0 only when they agree; in production it fails by design |
+| `$PY $D doctor --acceptance` | **demo stack only**: signs in as the development administrator and asks every check the release and the loaded modules declare | exit 0 only when they agree; in production it fails by design |
 | `$PY $D lake demo --engine java` | builds the demo lakes from `data/testdata`; **a demo or QA machine only** | the lakes are listed, with the command to start next |
 | `$PY $D lake build --from <file or folder> --kind <kind> --lake <lake> --mode overwrite-dates` | loads your own JSON Lines into a lake ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)) | the table, rows and dates written |
 | `$PY $D launchers --list` | prints every IDE launcher with the exact command it runs (developers; not needed in production) | each launcher, its group, its command and folder |
@@ -4592,7 +4459,7 @@ systemd ([section 6](#6-run-as-services-systemd)); `start`, `stop` and `status` 
 | `curl -s http://127.0.0.1:17480/readyz` | the console reaches the server | `{"status":"UP","server":"reachable"}` |
 | `curl -s http://127.0.0.1:18480/api/v1/sources` | sign-in is on | `401` `DRS-5010` |
 
-Every other group (`net`, `node`, `var`, `pivot`, `admin`, ...): [CLI_REFERENCE.md](CLI_REFERENCE.md).
+Every other group (`net`, `node`, `pivot`, `admin`, ...): [CLI_REFERENCE.md](CLI_REFERENCE.md).
 
 ## bin: where the commands are
 
@@ -4617,7 +4484,7 @@ Run them from the Drishti folder (the repository root, or the install folder of 
 ```bash
 python tools/drishti.py build all
 python tools/drishti.py start all --demo                  # the demo, with development secrets (not for production)
-python tools/drishti.py start all --demo --distribution finance   # risk, finance, all: docs/architecture/DISTRIBUTIONS.md
+python tools/drishti.py start all --demo --distribution finance   # finance, public-sector, kernel, all: ../architecture/KERNEL_AND_MODULES.md
 python tools/drishti.py start server --env-file /etc/drishti/drishti.env --background
 python tools/drishti.py start console --server http://192.168.1.20:18480 --port 17481 --distribution finance --name finance --background
 python tools/drishti.py start server --node drishti-b --seed 192.168.1.20:18480 --env-file cluster.env --background
@@ -4628,7 +4495,7 @@ python tools/drishti.py status --cluster deploy/stack/stack.yaml          # adds
 
 ```powershell
 py -3.13 tools\drishti.py start all --demo
-py -3.13 tools\drishti.py start all --demo --distribution risk
+py -3.13 tools\drishti.py start all --demo --distribution public-sector
 py -3.13 tools\drishti.py start server --node drishti-b --seed 192.168.1.20:18480 --env-file C:\drishti-secrets\cluster.env --background
 py -3.13 tools\drishti.py status
 ```

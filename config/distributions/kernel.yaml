@@ -33,10 +33,6 @@ features:
   pivot:         { server: [drishti.engines.pivot.enabled] }
   reports:       { server: [drishti.reports.enabled], console: [features.reports] }
   collaboration: { server: [drishti.collab.enabled], console: [features.collaboration] }
-  var:           { server: [drishti.engines.var.enabled] }        # an engine: off only (it does not exist here); where it runs is its engine switch (config/engines/<id>.yaml)
-  exposure:      { server: [drishti.engines.exposure.enabled] }
-  frtb-sa:       { server: [drishti.engines.frtb-sa.enabled] }
-  simm:          { server: [drishti.engines.simm.enabled] }
   governance:    { server: [drishti.governance.enabled] }
   ai:            { server: [drishti.ai.enabled] }                 # the one AI switch; the console of this release shows no AI page
   mcp:           { server: [drishti.mcp.enabled] }

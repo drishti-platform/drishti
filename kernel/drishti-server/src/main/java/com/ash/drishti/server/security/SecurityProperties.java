@@ -71,7 +71,12 @@ public record SecurityProperties(Boolean enabled, String secret, Duration clockS
 
     /** The same settings with other token declarations: the core's with every module's that is on ({@link ModuleTokenScopes}). */
     public SecurityProperties withTokens(List<String> readPosts, Map<String, TokenScope> scopes) {
-        return new SecurityProperties(enabled, secret, clockSkew, roles, redact, readPosts, scopes, tokenNever, tokenWriteMaxDays, maskCopies,
+        return withTokens(readPosts, scopes, tokenNever);
+    }
+
+    /** The same settings with other token declarations, its {@code token-never} list too (a module's person-only writes). */
+    public SecurityProperties withTokens(List<String> readPosts, Map<String, TokenScope> scopes, List<String> never) {
+        return new SecurityProperties(enabled, secret, clockSkew, roles, redact, readPosts, scopes, never, tokenWriteMaxDays, maskCopies,
                 maskCopiesMinLength, maskCopiesMaxNodes, maskCopiesMaxValues);
     }
 

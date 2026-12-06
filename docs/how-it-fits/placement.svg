@@ -18,7 +18,7 @@
 <text x="278" y="278.0" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start"></text>
 <text x="278" y="295.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">api</text>
 <text x="278" y="313.0" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">compute (heavy)</text>
-<text x="278" y="330.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">feeds (owner ★)</text>
+<text x="278" y="330.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">feeds (owner only)</text>
 <rect x="508" y="220" width="228" height="170" rx="8" fill="#e3eaf3" stroke="#12324f" stroke-width="1.5"/>
 <text x="520" y="242" font-size="14" font-weight="700" fill="#12324f" text-anchor="start">drishti-c</text>
 <text x="520" y="260.5" font-size="12.5" font-weight="400" fill="#1a2333" text-anchor="start">no tags</text>

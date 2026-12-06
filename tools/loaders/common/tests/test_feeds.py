@@ -332,9 +332,9 @@ def test_cli_dry_run_and_source_arguments(data):
 
 
 def test_schedule_entries_for_cron_systemd_and_windows(spec):
-    cron = S.cron([spec], Path("/opt/drishti"), py="/usr/bin/python3.13")
+    cron = S.cron([spec], Path("/opt/drishti"), data="/var/log/drishti-feeds", py="/usr/bin/python3.13")
     run = "/usr/bin/python3.13 /opt/drishti/tools/drishti.py feed run sample-mapping --trigger schedule"
-    assert f"15 7 * * 1-5 {run} >> $HOME/drishti-feeds-logs/sample-mapping.log 2>&1" in cron
+    assert f"15 7 * * 1-5 {run} >> /var/log/drishti-feeds/sample-mapping.log 2>&1" in cron
     unit = S.systemd([spec], Path("/opt/drishti"), py="/usr/bin/python3.13")
     assert "OnCalendar=Mon..Fri *-*-* 07:15:00" in unit and f"ExecStart={run}" in unit
     assert "Persistent=true" in unit and "Type=oneshot" in unit

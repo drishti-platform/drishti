@@ -50,7 +50,7 @@ from core.csrf import BodyError, limited_body
 METHODS = ("GET", "POST", "PUT", "DELETE")
 TIMEOUT = 60.0
 MAX_BODY = 4 * 1048576
-_PREFIX = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
+_PREFIX = re.compile(r"^(?=[^a-z]*[a-z])[a-z0-9][a-z0-9_-]{0,63}$")  # the kernel's ModuleIds rule (hyphen accepted until i9f)
 _PARAM = re.compile(r"{(\w+)}")
 _SEGMENT = re.compile(r"^(?:[A-Za-z0-9_.~:@!$&'()*+,;=-]|{\w+})+$")
 _PASSED = ("content-type", "content-disposition")
@@ -129,7 +129,7 @@ def problems(module: str, raw) -> list[str]:
     out = []
     prefix = str(raw.get("prefix") or module)
     if not _PREFIX.match(prefix):
-        out.append(f"api.prefix '{prefix}': lower case letters, digits and hyphens")
+        out.append(f"api.prefix '{prefix}': lower case letters, digits, underscores (hyphens until i9f), at least one letter")
     if not isinstance(raw.get("proxy") or [], list):
         return out + ["api.proxy must be a list"]
     seen = set()

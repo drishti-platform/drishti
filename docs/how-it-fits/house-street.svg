@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="hm" viewBox="0 0 1000 586" width="1000" height="586" role="img" aria-label="The street: the Drishti Risk, Drishti Finance and Drishti All houses (distributions) stand side by side on one long foundation, the kernel, whose utilities are lakes and connectors (water), compute engines (power), Rachana and BI (common language and tools), security and the cluster. Rooms are modules; market data is the same room in Risk, Finance and All. Each house has one front door, its console, with Health by the door; pipes from the foundation are data bindings. A new room, a .dmod package, slides in like a Linux driver.">
+<svg xmlns="http://www.w3.org/2000/svg" class="hm" viewBox="0 0 1000 586" width="1000" height="586" role="img" aria-label="The street: the Drishti Public Sector, Drishti Finance and Drishti All houses (distributions) stand side by side on one long foundation, the kernel, whose utilities are lakes and connectors (water), compute engines (power), Rachana and BI (common language and tools), security and the cluster. Rooms are modules; market data is the same room in Finance and All. Each house has one front door, its console, with Health by the door; pipes from the foundation are data bindings. A new room, a .dmod package, slides in like a Linux driver.">
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. PROPRIETARY AND CONFIDENTIAL. -->
 <title>The street: one foundation, many houses</title>
-<desc>The street: the Drishti Risk, Drishti Finance and Drishti All houses (distributions) stand side by side on one long foundation, the kernel, whose utilities are lakes and connectors (water), compute engines (power), Rachana and BI (common language and tools), security and the cluster. Rooms are modules; market data is the same room in Risk, Finance and All. Each house has one front door, its console, with Health by the door; pipes from the foundation are data bindings. A new room, a .dmod package, slides in like a Linux driver.</desc>
+<desc>The street: the Drishti Public Sector, Drishti Finance and Drishti All houses (distributions) stand side by side on one long foundation, the kernel, whose utilities are lakes and connectors (water), compute engines (power), Rachana and BI (common language and tools), security and the cluster. Rooms are modules; market data is the same room in Finance and All. Each house has one front door, its console, with Health by the door; pipes from the foundation are data bindings. A new room, a .dmod package, slides in like a Linux driver.</desc>
 <style>
 .hm{--bg:#0e1628;--panel:#16213a;--panel2:#1b2744;--line:#33446e;--ink:#e7ecf5;--muted:#93a0b8;--amber:#e8a33a;
 --bank:#7fb2ff;--mkt:#e8a33a;--cap:#c69cf2;--eco:#5fd39a;--pipe:#4fc3dc;--kern:#1d2b4d;--kern2:#25365e}
@@ -48,11 +48,11 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <text x="796" y="442" class="b" text-anchor="start">Cluster</text>
 <text x="796" y="458" class="m" text-anchor="start">the estate's grid</text>
 <path d="M48,212L180.0,140L312,212z" class="roof"/>
-<text x="180.0" y="188" class="b" text-anchor="middle" font-size="14">Drishti Risk</text>
+<text x="180.0" y="188" class="b" text-anchor="middle" font-size="14">Drishti Public Sector</text>
 <text x="180.0" y="204" class="m" text-anchor="middle">distribution</text>
 <rect x="60" y="212" width="240" height="188" rx="0" class="wall"/>
 <rect x="74.0" y="226.0" width="102.0" height="100.0" rx="4" class="r-bank"/>
-<text x="125.0" y="280.0" class="b" text-anchor="middle">banking</text>
+<text x="125.0" y="280.0" class="b" text-anchor="middle">external</text>
 <rect x="184.0" y="226.0" width="102.0" height="100.0" rx="4" class="r-mkt"/>
 <text x="235.0" y="280.0" class="b" text-anchor="middle">market data</text>
 <path d="M86,400L86,326" class="pipe"/>
@@ -68,10 +68,10 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <text x="456.0" y="204" class="m" text-anchor="middle">distribution</text>
 <rect x="336" y="212" width="240" height="188" rx="0" class="wall"/>
 <rect x="350.0" y="226.0" width="65.3" height="100.0" rx="4" class="r-cap"/>
-<text x="382.65" y="273.0" class="b" text-anchor="middle">capital</text>
+<text x="382.65" y="273.0" class="b" text-anchor="middle">news</text>
 <text x="382.65" y="287.0" class="b" text-anchor="middle">markets</text>
 <rect x="423.3" y="226.0" width="65.3" height="100.0" rx="4" class="r-eco"/>
-<text x="455.95" y="280.0" class="b" text-anchor="middle">economy</text>
+<text x="455.95" y="280.0" class="b" text-anchor="middle">reference</text>
 <rect x="496.7" y="226.0" width="65.3" height="100.0" rx="4" class="r-mkt"/>
 <text x="529.35" y="273.0" class="b" text-anchor="middle">market</text>
 <text x="529.35" y="287.0" class="b" text-anchor="middle">data</text>
@@ -90,14 +90,14 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <text x="737.0" y="204" class="m" text-anchor="middle">distribution</text>
 <rect x="612" y="212" width="250" height="188" rx="0" class="wall"/>
 <rect x="626.0" y="226.0" width="107.0" height="46.0" rx="4" class="r-bank"/>
-<text x="679.5" y="253.0" class="b" text-anchor="middle">banking</text>
+<text x="679.5" y="253.0" class="b" text-anchor="middle">external</text>
 <rect x="741.0" y="226.0" width="107.0" height="46.0" rx="4" class="r-mkt"/>
 <text x="794.5" y="253.0" class="b" text-anchor="middle">market data</text>
 <rect x="626.0" y="280.0" width="107.0" height="46.0" rx="4" class="r-cap"/>
-<text x="679.5" y="300.0" class="b" text-anchor="middle">capital</text>
+<text x="679.5" y="300.0" class="b" text-anchor="middle">news</text>
 <text x="679.5" y="314.0" class="b" text-anchor="middle">markets</text>
 <rect x="741.0" y="280.0" width="107.0" height="46.0" rx="4" class="r-eco"/>
-<text x="794.5" y="307.0" class="b" text-anchor="middle">economy</text>
+<text x="794.5" y="307.0" class="b" text-anchor="middle">reference</text>
 <path d="M638,400L638,326" class="pipe"/>
 <path d="M836,400L836,326" class="pipe"/>
 <rect x="709.0" y="342" width="56" height="58" rx="2" class="door"/>
@@ -107,7 +107,7 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <rect x="787.0" y="365" width="4" height="11" rx="0" class="s-eco"/>
 <rect x="794.0" y="368" width="4" height="8" rx="0" class="s-eco"/>
 <rect x="60" y="92" width="14" height="14" rx="3" class="r-mkt"/>
-<text x="80" y="103" class="m" text-anchor="start">market data: one module, the same room in Risk, Finance and All</text>
+<text x="80" y="103" class="m" text-anchor="start">market data: one module, the same room in Finance and All</text>
 <rect x="898" y="246" width="66" height="52" rx="4" class="dash"/>
 <text x="931" y="269.0" class="b" text-anchor="middle">new</text>
 <text x="931" y="283.0" class="b" text-anchor="middle">room</text>
@@ -119,13 +119,13 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <rect x="30" y="500" width="940" height="66" rx="6" class="wall"/>
 <text x="46" y="520" class="cap" text-anchor="start">LEGEND</text>
 <rect x="46" y="538" width="14" height="14" rx="3" class="r-bank"/>
-<text x="66" y="549" class="m" text-anchor="start">banking</text>
+<text x="66" y="549" class="m" text-anchor="start">external</text>
 <rect x="174" y="538" width="14" height="14" rx="3" class="r-mkt"/>
 <text x="194" y="549" class="m" text-anchor="start">market data</text>
 <rect x="302" y="538" width="14" height="14" rx="3" class="r-cap"/>
-<text x="322" y="549" class="m" text-anchor="start">capital markets</text>
+<text x="322" y="549" class="m" text-anchor="start">news and events</text>
 <rect x="430" y="538" width="14" height="14" rx="3" class="r-eco"/>
-<text x="450" y="549" class="m" text-anchor="start">economy</text>
+<text x="450" y="549" class="m" text-anchor="start">reference data</text>
 <text x="560" y="538" class="m" text-anchor="start">rooms = modules</text>
 <rect x="560" y="546" width="10" height="14" rx="1" class="door"/>
 <text x="576" y="558" class="m" text-anchor="start">front door = console</text>

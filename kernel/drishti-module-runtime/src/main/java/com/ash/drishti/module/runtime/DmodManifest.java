@@ -64,7 +64,7 @@ public record DmodManifest(int format, String id, String version, String title, 
     public static final Set<String> FIELDS = Set.of("format", "id", "version", "title", "about", "domain", "publisher", "licence", "kernel",
             "rachana", "contracts", "plugin-api", "elements", "requires", "conflicts", "provides", "java", "compute", "python", "packs", "data",
             "api", "console", "functions", "lenses", "home", "feeds", "bi", "docs", "settings", "events", "parts", "resources", "health", "blotters",
-            "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections");
+            "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli");
 
     /** The licence part: the feature that unlocks the module and the limits it understands. */
     public record Licence(String feature, List<String> limits) {
@@ -121,6 +121,11 @@ public record DmodManifest(int format, String id, String version, String title, 
         return strings(sections.get("kernel-internals"));
     }
 
+    /** The command-line files the module declares ({@code cli:}, each a path inside the module that registers its groups with drishti.py), empty for none. */
+    public List<String> cliFiles() {
+        return strings(sections.get("cli"));
+    }
+
     /** The one kernel build a module with an allowance was built for ({@code kernel-build:}), or null. */
     public String kernelBuild() {
         return str(sections.get("kernel-build"));
@@ -161,8 +166,8 @@ public record DmodManifest(int format, String id, String version, String title, 
             throw new ModuleRefusedException("V1", label + ": `format` must be 1 (found " + m.get("format") + ")");
         }
         String id = req(m, "id", label);
-        if (!id.matches("[a-z][a-z0-9-]{0,63}")) {
-            throw new ModuleRefusedException("V1", label + ": `id` must be lower-case letters, digits and dashes (found " + id + ")");
+        if (!ModuleIds.isValid(id)) {
+            throw new ModuleRefusedException("V1", label + ": `id` must be " + ModuleIds.MESSAGE + " (found " + id + ")");
         }
         label = id + ": module.yaml";
         String version = req(m, "version", label);
@@ -204,7 +209,7 @@ public record DmodManifest(int format, String id, String version, String title, 
         if (m.get("api") != null) {
             Map<String, Object> a = map(m.get("api"));
             String prefix = str(a.get("prefix"));
-            if (prefix == null || !prefix.matches("[a-z][a-z0-9-]*(/[a-z0-9-]+)*")) {
+            if (prefix == null || !ModuleIds.isValidPrefix(prefix)) {
                 throw new ModuleRefusedException("V1", label + ": `api.prefix` must be a plain path such as `" + id + "` (found " + prefix + ")");
             }
             if (a.get("aliases") != null) {
@@ -227,7 +232,7 @@ public record DmodManifest(int format, String id, String version, String title, 
         }
         Map<String, Object> rest = new LinkedHashMap<>();
         for (String k : List.of("compute", "python", "packs", "data", "functions", "lenses", "home", "feeds", "bi", "docs", "settings", "blotters",
-                "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections")) {
+                "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli")) {
             if (m.containsKey(k)) {
                 rest.put(k, m.get(k));
             }

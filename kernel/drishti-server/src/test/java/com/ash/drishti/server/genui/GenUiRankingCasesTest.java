@@ -31,6 +31,18 @@ import org.junit.jupiter.api.Test;
 @Tag("kernel")
 class GenUiRankingCasesTest {
 
+    private static Runnable libraries;
+
+    @org.junit.jupiter.api.BeforeAll
+    static void offerTheLibrariesUsed() {
+        libraries = GenUiTestLibraries.open();
+    }
+
+    @org.junit.jupiter.api.AfterAll
+    static void restoreTheLibraries() {
+        libraries.run();
+    }
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @Test

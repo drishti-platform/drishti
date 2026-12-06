@@ -16,9 +16,9 @@
 written to docs/guides/img/about/.
 
 Sign-in is ON with two people, because what the drawer says depends on who asks: `asha` is an author (role `author`, sees every field) and
-`vera` a viewer (role `viewer`, fields named in `drishti.security.redact` read as the mask). The scratch server adds `limit` to `redact`
-for this guide ONLY, as a clearly labelled demo: it makes the VaR page's limit a masked field, so the picture of vera's drawer shows the pack
-text with the mask in it. No shipped configuration masks `limit`. Run it on its own, which starts that server:
+`vera-about` a viewer (role `viewer`, fields named in `drishti.security.redact` read as the mask). The scratch server adds `GROWTH` to `redact`
+for this guide ONLY, as a clearly labelled demo: it makes an economy's real growth a masked field, so the picture of the viewer's drawer shows the pack
+text with the mask in it. No shipped configuration masks `GROWTH`. Run it on its own, which starts that server:
 
     python3 tools/docs/screenshots.py --guide about
 """
@@ -31,10 +31,10 @@ from shotlib import Ctx, register
 
 shot = register("about")
 SERVER_ENV = {"DRISHTI_SECURITY_ENABLED": "true", "DRISHTI_TOKEN_SECRET": "about-scratch-secret-0123456789abcdef-xyz",
-              "DRISHTI_SECURITY_REDACT": "trader,counterpartyId,patientName,lifecycle.timeline.description,limit",   # `limit` added: a demo only
+              "DRISHTI_SECURITY_REDACT": "trader,counterpartyId,patientName,lifecycle.timeline.description,GROWTH",   # `GROWTH` added: a demo only
               "DRISHTI_AUTH_ENABLED": "true", "DRISHTI_SESSION_SECRET": "about-session-secret-0123456789abcdef-xyz", "DRISHTI_SECURE_COOKIE": "false"}
 PASSWORD = "about-pass-2026"
-VAR, ECONOMY = "/v/stress-result/STR-GFC2008-RATES", "/v/economy/ECON-USA"   # the stored var kind was retired in 2.8.0
+ECONOMY = "/v/economy/ECON-USA"
 _state: dict = {"users": False}
 
 
@@ -52,7 +52,7 @@ def people(c: Ctx):
     if _state["users"]:
         return
     login(c, "drishti-dev-admin", "drishti-dev-admin123")
-    for user, role in (("asha", "author"), ("vera", "viewer")):
+    for user, role in (("asha", "author"), ("vera-about", "viewer")):
         c.page.request.post(c.base + "/admin/api/users", data=json.dumps({"username": user, "displayName": user.title(), "roles": [role], "password": PASSWORD}),
                             headers={"Content-Type": "application/json"})
     _state["users"] = True
@@ -73,24 +73,6 @@ def drawer(c: Ctx, user: str, path: str, width: int = 1440, height: int = 900, l
     c.page.wait_for_timeout(900)
 
 
-@shot("01-var-drawer.jpg")
-def var_desktop(c: Ctx):
-    drawer(c, "asha", VAR)
-    c.save("01-var-drawer.jpg")
-
-
-@shot("02-var-layers.jpg")
-def var_layers(c: Ctx):
-    drawer(c, "asha", VAR, height=1300, layers=True)
-    c.save("02-var-layers.jpg", locator="#aboutDrawer")
-
-
-@shot("03-var-phone.jpg")
-def var_phone(c: Ctx):
-    drawer(c, "asha", VAR, width=390, height=844)
-    c.save("03-var-phone.jpg")
-
-
 @shot("04-economy.jpg")
 def economy(c: Ctx):
     drawer(c, "asha", ECONOMY)
@@ -99,6 +81,6 @@ def economy(c: Ctx):
 
 @shot("05-viewer-masked.jpg")
 def viewer(c: Ctx):
-    """Demo: `limit` is masked for vera by this guide's scratch server only; the pack text reads the mask where the limit would be."""
-    drawer(c, "vera", VAR)
+    """Demo: `GROWTH` is masked for the viewer by this guide's scratch server only; the pack text reads the mask where the growth would be."""
+    drawer(c, "vera-about", ECONOMY)
     c.save("05-viewer-masked.jpg")

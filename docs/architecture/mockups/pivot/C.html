@@ -161,13 +161,13 @@ tr.new td{border-left:0} tr.new td.l{box-shadow:inset 3px 0 0 var(--ok)} tr.gone
 <body>
 <div class="page">
 <section class="intro"><h1>Pivot: option C, compare and insight canvas<span class="alt">alternative</span></h1><p>Built around change: two dates or data versions side by side with changed cells shaded and new and gone members marked, insights flagged with their reasons, and Ask in words proposing a view you see before it runs. Scene 2 shows the playground as a wizard whose check fails a function declared mergeable that is not.</p></section>
-<div class="bar"><span class="brand">DRISHTI<i>Risk</i></span><div class="cmd">PIVOT asha/desk-risk COMPARE 2026-09-30 &lt;GO&gt;</div><div class="menus"><span class="on">Views</span><span>VaR</span><span>Exposure</span><span>BI</span><span>Admin</span><span>Help</span></div></div>
+<div class="bar"><span class="brand">DRISHTI<i>Risk</i></span><div class="cmd">PIVOT asha/desk-risk COMPARE 2026-09-30 &lt;GO&gt;</div><div class="menus"><span class="on">Views</span><span>Risk measure</span><span>Exposure</span><span>BI</span><span>Admin</span><span>Help</span></div></div>
 <div class="scene"><p class="lbl"><b>Scene 1</b>The pivot screen in compare mode</p>
 <div class="ctrls" style="margin-bottom:8px"><span class="pick"><b>Left</b>2026-09-30 · v931 ▾</span><span class="pick"><b>Right</b>2026-10-30 · latest ▾</span><span class="pick"><b>Show</b>both and Δ ▾</span><span class="pick"><b>Highlight</b>|Δ| &gt; 5% ▾</span><span class="pick"><b>Insights</b>on</span><span class="btn">Fields<kbd>F</kbd></span><span class="btn">Chart Δ as waterfall<kbd>G</kbd></span><span class="btn">Export<kbd>X</kbd></span></div>
 <div class="msg calm" style="margin-bottom:8px"><span><b class="t">Estimate</b>both sides from the rollup REGION × DESK × BOOK (instant); exact counterparties read ≈2 × 180 GB, ≈4 min on 3 nodes.</span><span class="btn">Make exact</span></div>
-<div class="layout" style="grid-template-columns:minmax(0,1fr) 380px"><div class="col"><div class="card"><h3>Compare <span>2026-09-30 (trade v931, pnl-vector v1790) ↔ 2026-10-30 (trade v977, pnl-vector v1842) · changed cells shaded · new and gone members marked</span></h3>
+<div class="layout" style="grid-template-columns:minmax(0,1fr) 380px"><div class="col"><div class="card"><h3>Compare <span>2026-09-30 (trade v931, result-vector v1790) ↔ 2026-10-30 (trade v977, result-vector v1842) · changed cells shaded · new and gone members marked</span></h3>
 <div class="wrap"><table>
-<tr><th class="l" rowspan="2">REGION › DESK</th><th class="grp m" colspan="3">Notional Σ, USD bn (exact)</th><th class="grp h" colspan="3">VaR 99% 1d, USD m (exact, per cell)</th><th class="grp s" colspan="2">Counterparties (≈ ±1.6%)</th></tr>
+<tr><th class="l" rowspan="2">REGION › DESK</th><th class="grp m" colspan="3">Notional Σ, USD bn (exact)</th><th class="grp h" colspan="3">Risk measure 99% 1d, USD m (exact, per cell)</th><th class="grp s" colspan="2">Counterparties (≈ ±1.6%)</th></tr>
 <tr><th>09-30</th><th>10-30</th><th>Δ</th><th>09-30</th><th>10-30</th><th>Δ</th><th>09-30</th><th>10-30</th></tr>
 <tr><td class="l"><span class="tw">−</span><b>EMEA</b></td><td>64.10</td><td>67.57</td><td class="up">+3.47</td><td>5.31</td><td>6.02</td><td class="up">+0.71</td><td>≈ 881</td><td>≈ 902</td></tr>
 <tr><td class="l"><span class="tw" style="margin-left:18px">+</span>RATES-LDN <span class="flag"></span></td><td>33.92</td><td>35.80</td><td class="up">+1.88</td><td>3.24</td><td>4.48</td><td class="up">+1.24</td><td>≈ 380</td><td>≈ 391</td></tr>
@@ -179,14 +179,14 @@ tr.new td{border-left:0} tr.new td.l{box-shadow:inset 3px 0 0 var(--ok)} tr.gone
 <tr><td class="l"><span class="tw">+</span><b>APAC</b></td><td>24.95</td><td>24.80</td><td>−0.15</td><td>2.90</td><td>2.88</td><td>−0.02</td><td>≈ 347</td><td>≈ 344</td></tr>
 <tr class="tot"><td class="l">Grand total</td><td>151.25</td><td>153.82</td><td>+2.57</td><td>9.40</td><td>9.84</td><td>+0.44</td><td>≈ 1,701</td><td>≈ 1,712</td></tr>
 </table></div>
-<div class="note" style="margin-top:6px">Click any Δ for its explanation in steps that add up; VaR's grand-total Δ (+0.44) is not the sum of the regions' Δ (+0.57): each is its own figure. A time slider moves both sides; any data version may be picked.</div></div></div><div class="col"><div class="card"><h3>Insights <span>computed by the engine, with the reason; on request</span></h3>
-<div class="ins"><b><span class="flag" style="margin:0 6px 0 0"></span>RATES-LDN VaR +38% in a month</b>robust z-score 4.1 against its own last 60 business days (median 3.21 m); the market step explains +0.52 of the +1.24. <a>Why</a></div>
+<div class="note" style="margin-top:6px">Click any Δ for its explanation in steps that add up; risk measure's grand-total Δ (+0.44) is not the sum of the regions' Δ (+0.57): each is its own figure. A time slider moves both sides; any data version may be picked.</div></div></div><div class="col"><div class="card"><h3>Insights <span>computed by the engine, with the reason; on request</span></h3>
+<div class="ins"><b><span class="flag" style="margin:0 6px 0 0"></span>RATES-LDN risk measure +38% in a month</b>robust z-score 4.1 against its own last 60 business days (median 3.21 m); the market step explains +0.52 of the +1.24. <a>Why</a></div>
 <div class="ins"><b><span class="flag" style="margin:0 6px 0 0"></span>CREDIT-LDN: one counterparty is 22% of notional</b>CP-88123 holds 2.11 bn of 9.62 bn, above the 20% concentration level. <a>Rows</a></div>
-<div class="ins"><b>BK-1207 is new this month</b>0.62 bn notional, 0.21 m standalone VaR. <a>Show in hierarchy</a></div>
+<div class="ins"><b>BK-1207 is new this month</b>0.62 bn notional, 0.21 m standalone risk measure. <a>Show in hierarchy</a></div>
 </div>
 <div class="card"><h3>Ask in words <span>the AI proposes; you see the view before it runs</span></h3>
-<div class="pick" style="display:block;white-space:normal;border-radius:6px;margin-bottom:6px">VaR by desk and currency for last quarter, top 10</div>
-<div class="code" style="white-space:pre-wrap">rows: [DESK]   top: { n: 10, by: VaR, others: true }
+<div class="pick" style="display:block;white-space:normal;border-radius:6px;margin-bottom:6px">Risk measure by desk and currency for last quarter, top 10</div>
+<div class="code" style="white-space:pre-wrap">rows: [DESK]   top: { n: 10, by: risk measure, others: true }
 columns: [CURRENCY]
 values: [var(99, 1d)]
 date: { from: 2026-07-01, to: 2026-09-30, each: month-end }</div>

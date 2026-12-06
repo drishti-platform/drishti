@@ -14,7 +14,7 @@
 
 """An edition's Home landings and the lens (docs/guides/ADMIN_GUIDE.md › The design; docs/guides/ADMIN_GUIDE.md).
 
-Landings: an edition lists the landings it offers (``home.landings``: Drishti Risk's ``desk``, ``command`` and ``map``, Drishti World's
+Landings: an edition lists the landings it offers (``home.landings``: an application edition's ``desk``, ``command`` and ``map``, Drishti World's
 ``desk``, ``explorer`` and ``map``, Drishti Market's ``desk``, ``explorer`` and ``quality``, Drishti Trading's ``trader``, ``desk`` and
 ``explorer``), its default (``home.landing``), the page that draws them (``home.template``) and their titles (``home.titles``); a person
 picks one from the links on Home and the choice is kept in their settings (``homeLanding``), as other preferences are.
@@ -22,7 +22,7 @@ picks one from the links on Home and the choice is kept in their settings (``hom
 later; Drishti Trading's ``trading.landing-by-role`` (the same shape, for the person's trading role) picks the first landing below their
 choice. ``/api/home/search`` is the landings' one read: the server's search grammar, for a command the edition shows; Drishti Market's
 figures and Drishti Trading's are the market-data and trading modules' (worked out on the server, /api/v1/market-data/landing and
-/api/v1/trading/landing; passed on by plugins/banking/routes/trading_routes.py, with its landing rule registered in core/plugins.py).
+/api/v1/trading/landing; passed on by the application's plugin that serves them, with its landing rule registered in core/plugins.py).
 
 The lens: ``/lens/<name>`` opens an edition the server offers as a lens (``drishti.lenses``, one or more) for this person; opening another
 while in one switches; ``/lens/leave`` closes it. Kept in the person's settings (``lens``), so every server of a cluster and every console
@@ -75,7 +75,7 @@ async def landing_for(request, ed: Edition) -> str | None:
 
 async def render_landing(request, ed: Edition, landing: str, cards: list):
     """One of the edition's landings: a shell (``home.template``) whose panels read the servers' own answers, drawn by the script the
-    template names (Drishti Risk: the engines' /api/var and /api/exposure, drishti_risk-landing.js; Drishti World: the packs' kinds through
+    template names (an application edition: its engines' own answers and its landing script; Drishti World: the packs' kinds through
     /api/home/search and /api/raw, drishti_world-landing.js). What the page needs of the person is read here: their monitors (Risk's
     ``command``) and their recent commands of the edition (World's ``explorer``)."""
     titles = ed.landing_titles()

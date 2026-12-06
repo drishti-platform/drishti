@@ -42,7 +42,7 @@ def _sutras():
 
 def test_every_example_has_its_three_files_and_parses():
     sutras = _sutras()
-    assert len(sutras) >= 10
+    assert len(sutras) >= 9
     index = (EXAMPLES / "README.md").read_text(encoding="utf-8")
     for name, sutra in sutras.items():
         assert sutra["rachana"] == 1.2 and sutra["sutra"] == name, name
@@ -97,7 +97,7 @@ def test_studio_opens_the_showcase_by_default_and_a_named_example_on_request(cli
     assert "sutra: all-panels-showcase" in page and "all-panels-showcase.json" in page and loc.endswith("?tab=split")
     loc, page = _land(client, "/studio?example=tree-table")
     assert "sutra: tree-table" in page and "sutra: all-panels-showcase" not in page and 'data-kind="organisation"' in page
-    assert "exposure-profile" in page, "the File menu lists the examples"
+    assert "operations-status" in page, "the File menu lists the examples"
     assert 'data-file-input' in page and ".yaml,.yml,.json" in page
 
 

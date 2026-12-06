@@ -16,7 +16,7 @@
 ---
 template: duckdb
 category: template
-summary: The six banking data domains read from one embedded DuckDB file through the duckdb connector, a schema per domain; they replace the former application-duckdb.yaml profile.
+summary: The six domain data domains read from one embedded DuckDB file through the duckdb connector, a schema per domain; they replace the former application-duckdb.yaml profile.
 connectors:
 - duckdb
 files:
@@ -24,13 +24,12 @@ files:
 - credit-store.yaml
 - market-store.yaml
 - reference-store.yaml
-- risk-store.yaml
 - trading-store.yaml
 doc: plugins/drishti-plugin-duckdb/README.md
 ---
 # DuckDB connector templates
 
-Ready-made connector files for the `duckdb` plugin: one file per banking data domain (`trading`, `reference`, `market`, `risk`,
+Ready-made connector files for the `duckdb` plugin: one file per domain data domain (`trading`, `reference`, `market`, `risk`,
 `credit`, `collateral`), all reading the same DuckDB file, which `python tools/drishti.py data load --store duckdb` writes.
 
 ## What it reads
@@ -62,9 +61,9 @@ The file holds, per domain, the layout of the [duckdb connector README](../../..
 | `trading` | `trade` |
 | `reference` | `counterparty`, `counterparty-group`, `issuer`, `agreement`, `ccp`, `legal-entity`, `book`, `desk`, `trader`, `calendar`, `csa`, `clearing-account` |
 | `market` | 20 kinds: curves (`ir-curve`, `repo-curve`, `fx-forward-curve`, `credit-curve`, …), surfaces, `fx-spot`, `equity`, `bond`, `rate-fixing`, `correlation-matrix` |
-| `risk` | `var`, `stress-scenario`, `stress-result`, `frtb-sensitivity`, `pnl-explain` |
-| `credit` | `netting-set`, `credit-limit`, `cva`, `sa-ccr` |
-| `collateral` | `collateral-balance`, `margin-call`, `simm` |
+| `risk` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
+| `credit` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
+| `collateral` | `pledge-balance`, `call-notice`, `margin-model` |
 
 ## Examples
 
@@ -86,7 +85,6 @@ Set `DRISHTI_DUCKDB_PATH` when the file is elsewhere. `trading-store.yaml` is a 
 | `credit-store.yaml` | `duckdb` | the plugin's own | credit-store read from duckdb (the former application-duckdb.yaml profile) |
 | `market-store.yaml` | `duckdb` | the plugin's own | market-store read from duckdb (the former application-duckdb.yaml profile) |
 | `reference-store.yaml` | `duckdb` | the plugin's own | reference-store read from duckdb (the former application-duckdb.yaml profile) |
-| `risk-store.yaml` | `duckdb` | the plugin's own | risk-store read from duckdb (the former application-duckdb.yaml profile) |
 | `trading-store.yaml` | `duckdb` | the plugin's own | trading-store read from duckdb (the former application-duckdb.yaml profile) |
 <!-- files:end -->
 
@@ -100,4 +98,4 @@ Set `DRISHTI_DUCKDB_PATH` when the file is elsewhere. `trading-store.yaml` is a 
 ## See also
 
 - The [duckdb connector README](../../../plugins/drishti-plugin-duckdb/README.md).
-- [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and [Demo data](../../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data).
+- [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and Demo data.

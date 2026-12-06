@@ -30,7 +30,7 @@ About 25 minutes.
 
 ## Before you start
 
-- The server running with the `trading` pack and the demo lakes ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)), signed in as an administrator.
+- The server running with the demo lakes ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)), signed in as an administrator.
 - The compute workers need a Python 3.13; the one you run Drishti with (`drishti.python`) is enough: the sample engine uses the standard library only.
 
 The compute-demo pack is **synthetic** (a seeded random walk): nothing in it is market data.
@@ -49,7 +49,7 @@ The compute-demo pack is **synthetic** (a seeded random walk): nothing in it is 
 **On the server.** Start it with the pack added and compute on (both are off as shipped):
 
 ```bash
-DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,compute-demo \
+DRISHTI_PACKS=core,market-data,world-economy,news-and-markets,compute-demo \
 DRISHTI_COMPUTE_ENABLED=true DRISHTI_PYTHON=$(command -v python3) \
   java -jar lib/drishti-server-*-exec.jar
 ```

@@ -28,11 +28,11 @@
 format: 1
 
 modules:
-  banking:
+  domain:
     version: 3.0.0
     parts:
       api:      { nodes: [drishti-main, drishti-b] }              # light: the REST façade, Help, functions
-      compute:  { nodes: [drishti-b], max-nodes: 1 }              # heavy: VaR, FRTB-SA, SIMM engines (6,144 MB checked at activation)
+      compute:  { nodes: [drishti-b], max-nodes: 1 }              # heavy: risk measure, standardised-capital method, margin model engines (6,144 MB checked at activation)
       exposure: { nodes: [drishti-b], max-nodes: 1 }              # heavy: exposure engine (4,096 MB)
       feeds:    { nodes: [drishti-main] }                         # singleton (one node listed: no election needed)
       jobs:     { nodes: [drishti-main] }                         # singleton: daily official-results publish

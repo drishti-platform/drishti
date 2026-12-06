@@ -10,17 +10,17 @@ opens it; folders IntelliJ-drishti-build, -run, -test), the Python ones in drish
 drishti-console; folders PyCharm-console-setup, -data, -run, -check); no launcher file anywhere else,
 parses, is named "<Product>: <verb> <what>" with its file named the same without the colon, points only at files that exist, uses no shell script (Python, Java and Maven
 only), and has a VS Code task or launch of the same name in the code-workspace file (and the other way round). Copied from Drishti Lake's check; this copy
-reads the workspace drishti.code-workspace and accepts a JarApplication (a server launcher)."""
+reads the workspace drishti.code-workspace and accepts a Remote JVM Debug launcher (attach to a server)."""
 import json, re, sys
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
-VERBS = ("build", "test", "check", "install", "run", "lint", "bundle", "maintain", "bench", "setup")
+VERBS = ("build", "test", "check", "install", "run", "debug", "lint", "bundle", "maintain", "bench", "setup")
 #: the launcher folders: (folder, the project the IDE opens, the IntelliJ/PyCharm folder name, the configuration types allowed)
 JAVA_GROUPS = ("IntelliJ-drishti-build", "IntelliJ-drishti-run", "IntelliJ-drishti-test")
 PYTHON_GROUPS = ("PyCharm-console-setup", "PyCharm-console-data", "PyCharm-console-run", "PyCharm-console-check")
-FOLDERS = ((ROOT / "run-configs", ROOT, JAVA_GROUPS, {"MavenRunConfiguration", "JarApplication", "Application"}),
+FOLDERS = ((ROOT / "run-configs", ROOT, JAVA_GROUPS, {"MavenRunConfiguration", "JarApplication", "Application", "Remote"}),
            (ROOT / "drishti-console" / "run-configs", ROOT / "drishti-console", PYTHON_GROUPS, {"PythonConfigurationType"}))
 SHELL = re.compile(r"\.(sh|cmd|ps1|bat)\b", re.I)
 
@@ -96,6 +96,9 @@ def check():
         elif t == "JarApplication":                          # a server launcher: the exec jar the build installs in lib/ (not there before a build)
             if not (opt(cfg, "JAR_PATH") or "").endswith(".jar"):
                 errs.append(f"{f.name}: no jar named")
+        elif t == "Remote":                                  # IntelliJ attaches its debugger to a server a PyCharm launcher started (ide_launch.py --debug-port)
+            if not (opt(cfg, "PORT") or "").isdigit():
+                errs.append(f"{f.name}: no debug port")
         elif t == "Application":
             cls = (opt(cfg, "MAIN_CLASS_NAME") or "").split(".")[-1]
             if not cls or not any(ROOT.rglob(cls + ".java")):

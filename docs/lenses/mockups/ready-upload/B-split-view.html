@@ -145,12 +145,12 @@ function view(){
 
 /* The mock-up's one model: a file, the form's values, the checks, the .ready text. Figures are made up for the illustration. */
 const FILES={
-  gz:{name:'scenario-pv.2026-11-06.jsonl.gz',size:'3.86 GB',rows:612480,sha:'7d1f0c9e4ab2386ef15d70c2b94e6a1038dfc7725ea41b96c0d83f2a617be4d9',tar:false},
+  gz:{name:'scenario-values.2026-11-06.jsonl.gz',size:'3.86 GB',rows:612480,sha:'7d1f0c9e4ab2386ef15d70c2b94e6a1038dfc7725ea41b96c0d83f2a617be4d9',tar:false},
   tar:{name:'eod-2026-11-06.tar.gz',size:'5.12 GB',rows:2050326,sha:'c48ab0177e92d3f65b01ca8e3d7f264490ae6d1fb8357c02e9146db7a0f3c185',tar:true}
 };
-const PACKS={'market-risk':['scenario-pv','fx-scenario','scenario-set','var-limit'],trading:['trade']};
-const KEYS={'scenario-pv':'SCENARIO_PV_ID',trade:'TRADE_ID'};
-const LAKES=['risklake','demo','capitalmarket','referencelake','worldlake','regulators','newslake'];
+const PACKS={'markets-pack':['scenario-values','fx-scenario','scenario-set','measure-limit'],trading:['trade']};
+const KEYS={'scenario-values':'SCENARIO_PV_ID',trade:'TRADE_ID'};
+const LAKES=['examplelake','demo','capitalmarket','referencelake','worldlake','regulators','newslake'];
 const HELP={
   lake:'The lake the rows go to: a file in config/lakes/. Default: the routing rule\'s lake, else the inbox\'s own lake. A lake with no file yet is created when the first file loads.',
   pack:'The pack whose kind and recommended layout (promoted columns, id, partitions) the table takes.',
@@ -172,9 +172,9 @@ let M;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=n=>Number(n).toLocaleString('en-US');
 function values(f,prior){
-  if(f.tar) return {lake:'risklake',mode:'replace',hold:false,sha256:f.sha,rows:f.rows,
-    folders:[{f:'trade_endur',dates:2,rows:1240112,pack:'trading'},{f:'trade_calypso',dates:1,rows:197734,pack:'trading'},{f:'scenario-pv',dates:1,rows:612454,pack:'market-risk'},{f:'var_limit',dates:1,rows:26,pack:'market-risk'}]};
-  return {lake:'risklake',pack:'market-risk',kind:'scenario-pv',connector:'',table:'',date:'2026-11-06',mode:prior==='TRADE'?'append':'replace',newtable:false,key:'SCENARIO_PV_ID',hold:false,sha256:f.sha,rows:f.rows};
+  if(f.tar) return {lake:'examplelake',mode:'replace',hold:false,sha256:f.sha,rows:f.rows,
+    folders:[{f:'trade_endur',dates:2,rows:1240112,pack:'trading'},{f:'trade_calypso',dates:1,rows:197734,pack:'trading'},{f:'scenario-values',dates:1,rows:612454,pack:'markets-pack'},{f:'var_limit',dates:1,rows:26,pack:'markets-pack'}]};
+  return {lake:'examplelake',pack:'markets-pack',kind:'scenario-values',connector:'',table:'',date:'2026-11-06',mode:prior==='TRADE'?'append':'replace',newtable:false,key:'SCENARIO_PV_ID',hold:false,sha256:f.sha,rows:f.rows};
 }
 function parseHash(){
   const t=location.hash.slice(1).split('-').filter(Boolean);
@@ -278,11 +278,11 @@ function fileHtml(){
   if(!M.file&&M.src==='inbox')h+=inboxPickHtml();
   if(!M.file)h+='<div class="tip-line"><span class="st warn">large</span><span>Over about 2 GB, copy the file straight into the inbox folder (<span class="mono">data/dataload/inbox/</span>, no <span class="mono">.ready</span> yet) and pick it from <b>Already in the inbox folder</b>: nothing then goes through the browser.</span></div>';
   h+='<div class="note">Have a <span class="mono">.ready</span> already? <a href="#" data-act="prefill">Upload it to fill the form</a> '+q('ready')+(M.prefilled?'':'')+'</div>';
-  if(M.prefilled)h+='<div class="toast">Filled from <span class="mono">scenario-pv.2026-11-05.jsonl.gz.ready</span>: lake, pack, kind, mode and key. The date, SHA-256 and rows are this file\'s own.</div>';
+  if(M.prefilled)h+='<div class="toast">Filled from <span class="mono">scenario-values.2026-11-05.jsonl.gz.ready</span>: lake, pack, kind, mode and key. The date, SHA-256 and rows are this file\'s own.</div>';
   return h;
 }
 function uploadingHtml(){return '<div class="fileline" style="display:block"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="st warn">uploading</span><span class="n">'+esc(M.file.name)+'</span><span class="muted mono">2.39 of '+M.file.size+' · 62% · 48 MB/s · 31 s left</span><span style="flex:1"></span><button class="btn" data-act="clear">Cancel</button></div><div class="prog"><i style="width:62%"></i></div><div class="note">Streamed to the owner node\'s staging folder, not held in memory. SHA-256 and rows are computed when it finishes; the checks run then. You can fill in the form meanwhile.</div></div>';}
-function inboxPickHtml(){return '<table class="ptab"><thead><tr><th>In inbox/, no .ready yet</th><th style="text-align:right">Size</th><th>Unchanged for</th></tr></thead><tbody><tr class="pick" data-act="pick" data-v="gz" data-s="inbox"><td class="mono">scenario-pv.2026-11-06.jsonl.gz</td><td class="n">3.86 GB</td><td>12 min</td></tr><tr class="pick" data-act="pick" data-v="tar" data-s="inbox"><td class="mono">eod-2026-11-06.tar.gz</td><td class="n">5.12 GB</td><td>41 min</td></tr><tr><td class="mono muted">fx-scenario.2026-11-06.jsonl.gz</td><td class="n">18.4 MB</td><td class="muted">still being written</td></tr></tbody></table><div class="note">Nothing is copied through the browser: the server reads the file where it lies.</div>';}
+function inboxPickHtml(){return '<table class="ptab"><thead><tr><th>In inbox/, no .ready yet</th><th style="text-align:right">Size</th><th>Unchanged for</th></tr></thead><tbody><tr class="pick" data-act="pick" data-v="gz" data-s="inbox"><td class="mono">scenario-values.2026-11-06.jsonl.gz</td><td class="n">3.86 GB</td><td>12 min</td></tr><tr class="pick" data-act="pick" data-v="tar" data-s="inbox"><td class="mono">eod-2026-11-06.tar.gz</td><td class="n">5.12 GB</td><td>41 min</td></tr><tr><td class="mono muted">fx-scenario.2026-11-06.jsonl.gz</td><td class="n">18.4 MB</td><td class="muted">still being written</td></tr></tbody></table><div class="note">Nothing is copied through the browser: the server reads the file where it lies.</div>';}
 function formHtml(){
   const v=M.v;
   const tar=M.file&&M.file.tar;
@@ -299,7 +299,7 @@ function formHtml(){
     h+=fr('pack','Pack',sel('pack',Object.keys(PACKS),v?null:'choose'),sf('from the file name'));
     h+=fr('kind','Kind',sel('kind',kinds,v?null:'choose'),sf('from the file name'));
     h+=fr('connector','Connector',sel('connector',[],'automatic: risk-store'),sf('the only one'));
-    h+=fr('table','Or table',txt('table',M.file?'from the kind: risk/scenario-pv':''),sf(''));
+    h+=fr('table','Or table',txt('table',M.file?'from the kind: risk/scenario-values':''),sf(''));
     h+='<div class="fsec">Which business date</div>'+fr('date','Business date',txt('date','YYYY-MM-DD'),sf('from the file name'));
     h+='<div class="fsec">How it loads</div>'+fr('mode','Mode',modeCtrl(),sf('lake default'));
     h+=fr('key','Key',txt('key'),sf('from the contract'));

@@ -24,8 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** A retired module id stops the start with the modules to switch instead; no alias, no migration (docs/plans/MODULE_RATIONALISATION.md). */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class RetiredModulesTest {
 
     @Test
@@ -48,12 +47,24 @@ class RetiredModulesTest {
     }
 
     @Test
-    void theTradingModuleAndTheSixSourceModulesAreRetiredForTheModuleAndPacksOfTradingSystems(@TempDir Path dir) throws Exception {
-        for (String id : java.util.List.of("trading", "source-alpha", "source-ici")) {
-            Files.writeString(dir.resolve(id + ".yaml"), "enabled: true\n");
-        }
-        var lines = RetiredModules.lines(dir, k -> null);
-        assertThat(lines).hasSize(3);
-        assertThat(String.join("\n", lines)).contains("sample-systems").contains("the pack alpha").contains("the pack ici");
+    void anApplicationsRetiredIdsAreItsManifestsToDeclareAndRefusedLikeTheStockOnes(@TempDir Path dir) throws Exception {
+        var manifest = new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory()).readTree("""
+                id: sample
+                settings:
+                  retired-modules:
+                    - {id: old-sample, use: "the module sample (the pack old is in it)"}
+                """);
+        var more = RetiredModules.declared(manifest);
+        assertThat(more).containsEntry("old-sample", "the module sample (the pack old is in it)");
+        Files.writeString(dir.resolve("old-sample.yaml"), "enabled: true\n");
+        assertThat(RetiredModules.lines(dir, k -> null)).isEmpty();
+        var lines = RetiredModules.lines(dir, k -> null, more);
+        assertThat(lines).hasSize(1);
+        assertThat(lines.get(0)).contains("old-sample.yaml").contains("the module sample");
+    }
+
+    @Test
+    void theKernelRetiresOnlyTheStockModulesIds() {
+        assertThat(RetiredModules.RETIRED.keySet()).containsExactlyInAnyOrder("economy", "capitalmarkets", "capital-markets");
     }
 }

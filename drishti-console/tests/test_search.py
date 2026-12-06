@@ -20,12 +20,13 @@ from __future__ import annotations
 
 import pytest
 
+import server_answers
 from core import engines
 from core.auth import Identity
 from core.search import GROUPS, rank
 from test_edition import _app, _client
 
-ROLES = {"alice": ("*",), "mira": ("market-risk",), "bea": ("bi-analyst",)}
+ROLES = {"alice": ("*",), "mira": ("analyst",), "bea": ("bi-analyst",)}
 
 
 def _people(app, monkeypatch):
@@ -38,17 +39,26 @@ def _people(app, monkeypatch):
 
 @pytest.fixture
 def two(backend, monkeypatch):
-    """A console with alice (an administrator) and mira (market risk); the stand-in server's type-ahead answers per person, as the
+    """A console with alice (an administrator) and mira (an analyst); the stand-in server's type-ahead answers per person, as the
     server's entitlements do, and its BI catalogue and designs answer for the build group."""
     engines.reset()
+    real = server_answers.bootstrap
+
+    def gated(name="all", lenses=None):                      # the pivot engine opens for analyst (and administrators) only
+        doc = real(name, lenses) if lenses is not None else real(name)
+        doc = dict(doc)
+        doc["engines"] = [dict(e, opens=["role:analyst"]) if e.get("id") == "pivot" else e for e in doc.get("engines") or []]
+        return doc
+    monkeypatch.setattr(server_answers, "bootstrap", gated)
     app = _app(backend, monkeypatch)
     _people(app, monkeypatch)
     app.state.bi_on = True
 
     async def suggest(q, ident=None, limit=None):
-        out = [{"type": "entity", "mnemonic": "TRD", "kind": "trade", "id": "IRS-47200", "title": "IRS-47200", "subtitle": "Interest rate swap",
-                "complete": "TRD IRS-47200"},
-               {"type": "mnemonic", "mnemonic": "TRD", "title": "Trades", "subtitle": "Every trade", "complete": "TRD "}]
+        out = [{"type": "entity", "mnemonic": "ECON", "kind": "economy", "id": "CAN", "title": "CAN", "subtitle": "Canada, an economy",
+                "complete": "ECON CAN"},
+               {"type": "mnemonic", "mnemonic": "ECON", "title": "Economies", "subtitle": "Every economy", "complete": "ECON "},
+               {"type": "entity", "mnemonic": "PIVOT", "kind": "pivot", "id": "B1", "title": "B1", "subtitle": "A pivot", "complete": "PIVOT B1"}]
         if ident is not None and ident.user == "alice":                    # the server leaves out what mira may not open
             out.append({"type": "entity", "mnemonic": "CPTY", "kind": "counterparty", "id": "CP-SECRET", "title": "CP-SECRET",
                         "subtitle": "Restricted counterparty", "complete": "CPTY CP-SECRET"})
@@ -63,7 +73,7 @@ def two(backend, monkeypatch):
         raise AssertionError(path)
 
     async def designs(method, path, ident, body=None, **params):
-        return {"designs": [{"id": "d1", "name": "Swap blotter draft", "kind": "trade"}]}
+        return {"designs": [{"id": "d1", "name": "Economy blotter draft", "kind": "economy"}]}
 
     monkeypatch.setattr(backend, "suggest", suggest, raising=False)
     monkeypatch.setattr(backend, "bi", bi, raising=False)
@@ -98,7 +108,7 @@ def test_the_command_line_gets_its_list_in_the_servers_order_tagged_by_kind(clie
 
 def test_every_kind_is_found_grouped_and_ranked(two):
     c = _client(two, "alice")
-    out = _find(c, "trade")
+    out = _find(c, "economy")
     groups = [g["group"] for g in out["groups"]]
     assert set(groups) <= {g for g, _l in GROUPS} and {"entity", "command", "screen", "help"} <= set(groups)
     for g in out["groups"]:
@@ -111,7 +121,7 @@ def test_every_kind_is_found_grouped_and_ranked(two):
     assert all(s["href"].startswith("/help/") for s in helps)
     built = _find(c, "desk p&l")
     assert any(s["group"] == "build" and s.get("href") == "/bi/i/bi-7" for s in built["items"])  # a published board
-    mine = _find(c, "swap blotter")
+    mine = _find(c, "economy blotter")
     assert any(s["group"] == "build" and s.get("href") == "/build/d/d1" for s in mine["items"])   # my own design
 
 
@@ -130,8 +140,11 @@ def test_two_people_see_different_results(two):
 
 def test_an_engine_the_role_does_not_open_is_neither_suggested_nor_listed(two):
     bea = _client(two, "bea")
-    assert _find(bea, "VAR B", "command")["items"] == []
-    assert not [s for s in _find(bea, "var explorer")["items"] if s["group"] == "screen" and s.get("href") == "/var"]
+    assert _find(bea, "PIVOT B", "command")["items"] == []
+    assert not [s for s in _find(bea, "pivot")["items"] if s["group"] == "screen" and s.get("href") == "/pivot"]
+    mira = _client(two, "mira")                                                             # the control: the role that opens it finds both
+    assert _find(mira, "PIVOT B", "command")["items"]
+    assert [s for s in _find(mira, "pivot")["items"] if s["group"] == "screen" and s.get("href") == "/pivot"]
 
 
 def test_helps_box_finds_only_help_pages_and_the_results_page_uses_the_same_search(client):
@@ -145,7 +158,7 @@ def test_a_failing_source_is_named_and_the_rest_still_answer(two, backend, monke
     async def broken(method, path, ident, body=None, **params):
         raise RuntimeError("down")
     monkeypatch.setattr(backend, "designs", broken, raising=False)
-    out = _find(_client(two, "alice"), "trade")
+    out = _find(_client(two, "alice"), "economy")
     assert "build" in out["failed"] and out["items"]
 
 

@@ -477,7 +477,7 @@ and correlation are empty and the rest is shown.
 
 `EQB` (and the equity page's Beta panel): the regression of the equity's daily log returns on its index's (`EQUITY_INDEX`), on the
 dates both histories have, over the last `window` returns (parameter `window`, default 0: every return). Engine
-`com.ash.drishti.banking.compute.analytics.BetaEngine`, connector `equity-analytics` (reads `equity` `{id}` and `equity-index`
+`com.ash.drishti.<application>.compute.analytics.BetaEngine` (supplied by an application; `optional: true`, so the page is off without it), connector `equity-analytics` (reads `equity` `{id}` and `equity-index`
 `{inputs.equity.EQUITY_INDEX}`).
 
 | Field | Type | Formula |
@@ -509,7 +509,7 @@ On the committed data (gleif 2026-10-25, us-equities 2026-10-24, world-economy's
 | PXH analytics | live only | nothing was stored | new |
 | FACT changes | 4,026 facts, 38,632 yearly rows | every change, on every row and every strip | none |
 | IDX totals | 6 indices and lists | revenue, net income and divisions on all 6 (USD reporters, as stored) | the divisions are listed alphabetically, not largest first |
-| `equity` `BETA` | 10 equities | none | the stored betas were **set by hand** (`tools/packgen/banking/data_names.py`), with no price series behind them; the demo's price walks are independent, so the computed betas over the 29 returns to 2026-09-30 are near zero (EQ-NVTK −0.07 against NDX, stored 1.28; EQ-GRNT 0.73 against UKX, stored 1.05; EQ-SLRS 0.32, stored 0.52). EQ-CSCA and EQ-LUMN name no index: no beta (stored 1.46 and 1.19) |
+| `equity` `BETA` | 10 equities | none | the stored betas were **set by hand** with no price series behind them; the demo's price walks are independent, so the computed betas over the 29 returns to 2026-09-30 are near zero (EQ-NVTK −0.07 against NDX, stored 1.28; EQ-GRNT 0.73 against UKX, stored 1.05; EQ-SLRS 0.32, stored 0.52). EQ-CSCA and EQ-LUMN name no index: no beta (stored 1.46 and 1.19) |
 
 ---
 
@@ -571,10 +571,10 @@ The code: `kernel/drishti-engine/.../source/derived/DerivedKind.java` (grouping,
 ### 20. The correlation engine
 
 `CORR` is not a grouping: it needs statistics over aligned time series, which a derived page cannot do. It is a **reactive connector**
-with a Java engine in the server's own process (the pattern of VaR's `var-result`, [VAR_GUIDE.md Part III](../../../modules/banking/guides/VAR_GUIDE.md#24-where-the-engine-lives)):
+with a Java engine in the server's own process:
 
 ```yaml
-# modules/market-data/packs/market-data/pack.yaml (written by tools/packgen/banking/make_packs.py from corr_kinds.py)
+# modules/market-data/packs/market-data/pack.yaml
 correlation-engine:
   plugin: reactive
   kinds:
@@ -585,14 +585,14 @@ correlation-engine:
     - { kind: correlation-matrix, as: set, id: "{id}" }
     - { kind: equity, as: equities, ids: "{inputs.set.EQUITY_IDS}", limit: 200 }
     - { kind: fx-spot, as: fx, ids: "{inputs.set.FX_IDS}", limit: 200 }
-  engine: { type: java, class: com.ash.drishti.banking.compute.analytics.CorrelationEngine }
+  engine: { type: java, class: com.ash.drishti.<application>.compute.analytics.CorrelationEngine, optional: true }
   triggers: [{ on: data-version, kinds: [correlation-matrix, equity, fx-spot], affects: all }]
 ```
 
 Every input is read **as the person asking** (their entitlements and masks apply before a number reaches the engine); an answer is cached
 per set, parameters, date and view signature, and recomputed when the inputs load. No compute pool is needed: the engine runs in the
-server even with `DRISHTI_COMPUTE_ENABLED=false`. The code is `modules/banking/java/banking-compute/.../analytics/CorrelationEngine.java`; the
-`correlation-matrix` Sutra is hand-written (`tools/packgen/banking/make_sutras.py`, `HAND_WRITTEN`).
+server even with `DRISHTI_COMPUTE_ENABLED=false`. The engine class is supplied by an application: the declaration marks it `optional`, so
+without it the correlation kind is simply off and the pack's other kinds are unaffected. See that application's own documentation.
 
 ### 21. The price analytics
 
@@ -608,10 +608,10 @@ ticker opened to Yahoo Finance, and the prices and everything computed from them
 | LEIG, LEIC | `lei-entity`: `LEI_GROUP`, `DIRECT_PARENT`, `LEI_COUNTRY`, `RENEWAL_LATE`, `REGISTRATION_STATUS`, `GLEIF_GROUP_SIZE`, ... | GLEIF golden copy level 1 and 2, LEI API, mapping files (CC0) | `drishti.py feed run gleif` (`gleif.sh`, `publicdata-gleif.ps1`) → `tools/packgen/gleif/make.py` |
 | SIC, USEQ ratios | `us-company`: `SIC`, `SIC_DESCRIPTION`, `CURRENCY`, `REVENUE`, `NET_INCOME`, `FISCAL_YEAR`, `FINANCIALS[]` | SEC EDGAR submissions and XBRL company facts (public domain) | `drishti.py feed run us-equities` (`us-equities.sh`) → `tools/packgen/us_equities/make.py` |
 | ECG | `economy`: `REGION_GROUP`, `INCOME_GROUP`, `GDP_USD_BN`, `POPULATION_M`, `GROWTH`, `INFLATION`, `YEAR`, `GDP_PATH` | World Bank WDI (CC BY 4.0), IMF WEO (internal demonstrations only), CIA Factbook | `drishti.py feed run world-economy` (`world-economy.sh`) → `tools/realdata/realdata.py` → `tools/packgen/world/make.py` |
-| CORR | `correlation-matrix` (the factors), `equity` and `fx-spot` `HISTORY[]` | none: the market-data pack's synthetic data | `tools/packgen/banking/make_data.py`, `tools/testdata/make_testdata.py` |
+| CORR | `correlation-matrix` (the factors), `equity` and `fx-spot` `HISTORY[]` | none: the market-data pack's synthetic data | `tools/testdata/make_testdata.py` |
 | PXH analytics | the price history read live | Yahoo Finance's public chart endpoint (internal use only) | none: live, off as shipped |
 | FACT changes, IDX totals | `financial-fact` `HISTORY[]`, `index-membership` `ROWS[]` | SEC EDGAR, Wikidata | `drishti.py feed run us-equities` |
-| EQB | `equity` and `equity-index` `HISTORY[]` | none: synthetic | `tools/packgen/banking/make_data.py`, `tools/testdata/make_testdata.py` |
+| EQB | `equity` and `equity-index` `HISTORY[]` | none: synthetic | `tools/testdata/make_testdata.py` |
 
 The refresh scripts **write no computed figure**: the gleif generator writes no `lei-group` or `lei-country` snapshot and an
 ultimate parent carries `GLEIF_GROUP_SIZE` (its group's size in GLEIF, an input the page reads); the us-equities generator writes no
@@ -620,7 +620,7 @@ correlation sets' factors only. `tools/testdata/publicsnap.py` lists the kinds i
 
 ### 23. The retirement guard
 
-`tools/contracts.policy.yaml` records the decision, and `tools/test_contracts.py` fails the build if it is undone:
+`tools/contracts.policy.yaml` records the decision, and the contract tests fail the build if it is undone:
 
 - `computed-in-place:` `lei-group`, `lei-country`, `sic-sector`, `country-group`: each is routed to a derived connector, no Delta
   connector serves or lays it out, no sample, test data or test-data folder holds it, no public-data generator writes it, and its contract
@@ -756,7 +756,7 @@ About 25 minutes.
 ### Before you start
 
 - The setup of [What you need once](../../tutorials/README.md#what-you-need-once) (a server and console running on the demo lake), with these packs loaded:
-  `DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif`.
+  `DRISHTI_PACKS=core,market-data,trading,counterparties-pack,markets-pack,world-economy,news-and-markets,us-equities,gleif`.
 - For the command-line steps: `DRISHTI_SERVER=http://localhost:18480` and `DRISHTI_TOKEN=...` (My account → API tokens), or `--user`
   with sign-in off.
 
@@ -1170,13 +1170,13 @@ equity-analytics EQ-CSCA  FAILED  (req-mvpm72j5-a7a17e82f69a)
 ```
 
 **In YAML.** The market-data pack's `equity-analytics` connector reads the equity and the index it names
-(`modules/market-data/packs/market-data/pack.yaml`, written by `tools/packgen/banking/corr_kinds.py`):
+(`modules/market-data/packs/market-data/pack.yaml`):
 
 ```yaml
     reads:
     - { kind: equity, as: equity, id: "{id}" }
     - { kind: equity-index, as: index, ids: "{inputs.equity.EQUITY_INDEX}", limit: 1 }
-    engine: { type: java, class: com.ash.drishti.banking.compute.analytics.BetaEngine }
+    engine: { type: java, class: com.ash.drishti.<application>.compute.analytics.BetaEngine, optional: true }
 ```
 
 You should see a beta of **−0.07** against EQX-NDX over 29 daily returns, with a correlation of −0.03. The
@@ -1227,7 +1227,6 @@ Further: [guide sections 8, 17 and 21](#17-the-pxh-analytics).
 
 ```bash
 python3 tools/drishti.py contract show LEIG
-python3 -m unittest -q tools/test_contracts.py
 ```
 
 **In YAML.** `tools/contracts.policy.yaml` records the decision:
@@ -1253,6 +1252,4 @@ Further: [guide section 23](#23-the-retirement-guard).
 
 - The [groupings and analytics guide](GROUPINGS_AND_ANALYTICS.md): every column and formula, and the reconciliation with the
   retired pages ([section 18](#18-reconciliation-stored-against-computed)).
-- [The VaR tutorial, Part A](../../../modules/banking/guides/VAR_GUIDE.md#part-a--historical-var-from-the-bank-to-a-trade) and [the exposure tutorial](../../../modules/banking/guides/EXPOSURE_GUIDE.md): the same rule (computed,
-  never stored) for VaR and exposure.
 - The data contracts of every command: [docs/contracts/packs/](../../contracts/packs/README.md).

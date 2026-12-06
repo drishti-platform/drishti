@@ -39,6 +39,7 @@ public final class HomeFactFetcher implements FactFetcher {
     private final Searches searches;
     private final RecordReads reads;
     private final ObjectMapper json;
+    private final java.util.concurrent.atomic.AtomicInteger incomplete = new java.util.concurrent.atomic.AtomicInteger();
 
     public HomeFactFetcher(Principal person, LocalDate day, Function<String, FactSource> sources, Searches searches, RecordReads reads, ObjectMapper json) {
         this.person = person;
@@ -54,7 +55,15 @@ public final class HomeFactFetcher implements FactFetcher {
         AsOf asOf = AsOf.of(day);
         Object answer;
         switch (kind) {
-            case "search" -> answer = searches.search(target, asOf, person);
+            case "search" -> {
+                answer = searches.search(target, asOf, person);
+                if (answer instanceof Map<?, ?> m && Boolean.TRUE.equals(m.get("partial"))) {
+                    // a search that ran out of time or lost a source holds only some of the records: a figure computed from it would be a
+                    // smaller total or a different winner presented as complete, so the step has no answer (its fact is left out, not wrong)
+                    incomplete.incrementAndGet();
+                    throw new IllegalStateException("the search '" + target + "' answered partially (" + m.get("failed") + ")");
+                }
+            }
             case "raw" -> {
                 int slash = target.indexOf('/');
                 if (slash < 1) {
@@ -71,5 +80,10 @@ public final class HomeFactFetcher implements FactFetcher {
             }
         }
         return json.convertValue(answer, Object.class);
+    }
+
+    /** How many searches answered partially so far: their steps had no answer, so the facts that needed them are left out. */
+    public int incomplete() {
+        return incomplete.get();
     }
 }

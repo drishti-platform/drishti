@@ -194,6 +194,95 @@ def test_the_guard_sees_what_it_should(text, hit):
     assert found is hit, text
 
 
+# --- machine paths in shipped launchers, scripts and docs (the owner's rule, 2026-12-06: no fixed folders; everything is config or environment) ---
+import os as _os
+import re as _re
+
+#: what a shipped launcher, script, config default or document may not contain: a user-home or machine path of a developer's computer
+#: (``~/x``, ``$HOME/x``, ``%USERPROFILE%\x``, ``/home/<name>``, ``/Users/<name>``, ``C:\Users``), the developer folders (``IdeaProjects``,
+#: ``bench-scratch``), a sibling checkout reached as ``../drishti...`` (not this repository's own ``../drishti-plugin-*``, ``drishti-sdk`` and ``drishti-console`` folders), and ``Path.home()`` in code. A folder is named by its setting or
+#: environment variable (``DRISHTI_HOME``, ``DRISHTI_FRAMEWORK``, ``DRISHTI_LOCAL_MAVEN_REPO``, ...) or written as a ``<placeholder>``.
+MACHINE_PATH = _re.compile(
+    r"""(?<![A-Za-z0-9_.\-/~])(~|\$HOME|\$\{HOME\}|%USERPROFILE%|\$USER_HOME\$)(?=/|\\(?!\|))"""
+    r"""|(?<![A-Za-z0-9_])/home/(?!role|fact|market|trading|cards|search|disclaimer|landing|api)[a-z<{]|/Users/[a-z<]|C:[\\/]+Users"""
+    r"""|IdeaProjects|bench-scratch"""
+    r"""|(?<![A-Za-z0-9_-])\.\./drishti(?:-(?!plugin-|sdk\b|console\b)[a-z]+\b|(?=[/ `'")]|$))"""
+    r"""|Path\.home\(\)""")
+#: a location an operating-system tool or a shell chose, not a Drishti folder (shown as the tool's own convention)
+OS_LOCATION = _re.compile(
+    r"~/\.(bashrc|zshrc|profile|aws|ssh|gitconfig|local/share/bash-completion|local/lib|config/(systemd|pip))|~/Library/LaunchAgents"
+    r"|%USERPROFILE%\\\.m2\\settings|%APPDATA%")
+MACHINE_SUFFIXES = (".md", ".py", ".sh", ".ps1", ".cmd", ".bat", ".xml", ".code-workspace", ".yaml", ".yml", ".ini", ".env", ".args", ".properties",
+                    ".toml", ".cfg", ".txt")
+#: history and vendored or generated content: not scanned
+MACHINE_SKIP = _re.compile(r"(^|/)(CHANGELOG|RELEASE_NOTES)\.md$|/vendor/|^data/|^lib/|/testdata/|^docs/products/|/web/static/|/src/test/|(^|/)tests?/|"
+                           r"(^|/)(test_[^/]*|conftest)\.py$|\.d\.ts$")
+#: file -> why the machine path there is genuine (a documented default anchored to a named root, or another tool's own text); a file not listed fails
+MACHINE_ALLOWED: dict[str, str] = {
+    'tools/launch/serverstart.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
+    'tools/launch/launchrun.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
+    'drishti-console/run_drishti_web.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
+    'tools/docs/dup_check.py': 'a regular expression that matches paths in text, not a path',
+    'mvnw.cmd': "the upstream Maven wrapper script (Maven's own default home)",
+    'pom.xml': "drishti.engines.home: a pom property whose default is the platform folder's sibling checkout; -Ddrishti.engines.home overrides it",
+    '.github/workflows/fast.yml': "the CI runner's own caches and clones (the runner's workspace, not a developer machine)",
+    '.github/workflows/windows.yml': "the CI runner's own clones (the runner's workspace, not a developer machine)",
+    'tools/launch/envsetup.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
+    'tools/launch/launchcli.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
+    'tools/launch/pylibs.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
+    'tools/launch/launchers.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
+    'tools/drishti.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
+    'tools/javacmd.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
+    'tools/launch/sdkbuild.py': "reads Maven's default local repository only when DRISHTI_LOCAL_MAVEN_REPO and -Dmaven.repo.local are both unset; never writes it",
+    'tools/dev/bicompute_unit.py': 'the same Maven read-only fallback when DRISHTI_LOCAL_MAVEN_REPO is unset',
+    'tools/calcruntime.py': 'a per-user cache default (XDG-style), overridden by its option or environment variable',
+    'tools/realdata/realdata.py': 'a per-user cache default (XDG-style), overridden by its option or environment variable',
+    'tools/browser/webkit_env.py': 'a per-user cache default (XDG-style), overridden by its option or environment variable',
+}
+
+
+def machine_path_findings() -> list[str]:
+    out = []
+    for dirpath, dirs, names in _os.walk(ROOT):
+        dirs[:] = [d for d in dirs if d not in SKIP and not _os.path.islink(_os.path.join(dirpath, d))]
+        for n in names:
+            if not n.endswith(MACHINE_SUFFIXES):
+                continue
+            rel = (Path(dirpath) / n).relative_to(ROOT).as_posix()
+            if MACHINE_SKIP.search(rel) or any(rel == k or (k.endswith('/') and rel.startswith(k)) for k in MACHINE_ALLOWED):
+                continue
+            for i, line in enumerate((Path(dirpath) / n).read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+                m = MACHINE_PATH.search(OS_LOCATION.sub("", line))
+                if m:
+                    out.append(f"{rel}:{i}: {m.group(0)}: {line.strip()[:100]}")
+    return out
+
+
+def test_no_shipped_launcher_script_or_doc_names_a_machine_path():
+    """A launcher, script, config default or document names a folder by its setting or environment variable (or a <placeholder>), never by a
+    developer's home or machine path. A genuine exception goes in MACHINE_ALLOWED with its reason."""
+    found = machine_path_findings()
+    assert not found, "machine paths (name the setting or variable instead, docs: a <placeholder>):\n" + "\n".join(found[:400])
+
+
+@pytest.mark.parametrize("text, hit", [
+    ("python tools/drishti.py --settings ~/drishti-envs/dev.ini start", True),
+    ("export DRISHTI_HOME=/home/you/drishti", True),
+    ('<option name="X" value="$USER_HOME$/drishti-framework"/>', True),
+    ("cd C:\\Users\\me\\drishti", True),
+    ("--framework ../drishti-rachana", True),
+    ("path = Path.home() / 'x'", True),
+    ("cd $DRISHTI_HOME && python tools/drishti.py start", False),
+    ("--settings <settings folder>/dev.ini", False),
+    ("fetch('/api/home/market/desk')", False),
+    ("add it to ~/.bashrc", False),
+    ("[the connector](../drishti-plugin-delta/README.md)", False),
+    ("${project.basedir}/../../drishti-sdk/drishti-module-archetype", False),
+])
+def test_the_machine_path_guard_sees_what_it_should(text, hit):
+    assert bool(MACHINE_PATH.search(OS_LOCATION.sub("", text))) is hit, text
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

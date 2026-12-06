@@ -35,8 +35,7 @@ import org.junit.jupiter.api.Test;
  * The under-construction registry (docs/admin/UNDER_CONSTRUCTION.md): every location it names exists in the packs' Sutras, and a matched
  * Sutra honours each item's treatment: the value replaced by "Under construction" (tone uc), or left out.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class UnderConstructionTest {
 
     static final Path FILE = Path.of(TestRoots.repo(), "config", "under-construction.yaml");
@@ -50,7 +49,7 @@ class UnderConstructionTest {
     private static SutraRegistry packs() {
         com.ash.drishti.rachana.DrishtiRachana.blocks().kit(Path.of(TestRoots.repo(), "config", "ui-kit"));
         List<String> dirs = new ArrayList<>();
-        for (String p : List.of("core", "sample-partner", "trading", "market-data", "sample-pack")) {
+        for (String p : List.of("core", "market-data")) {
             dirs.add(com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath().normalize().getParent().getParent()).packDir(p).resolve("sutras").toString());
         }
         return new SutraRegistry(new RachanaProperties(dirs, false, null, null, null, null, null, null, null, null), com.ash.drishti.rachana.LiveCompiler.current());

@@ -22,22 +22,21 @@ dataload:
 
 # Examples for the demo packs (uncomment under rules:, or copy into your own file):
 #
-#   - match: "trades-endur-*.jsonl.gz"       # the trading pack's Endur trades, one file a business date
-#     pack: trading
-#     kind: trade
-#     connector: trade-endur                 # the table that connector reads (trading/trade_endur)
-#     date-from: name                        # the name must carry the business date (trades-endur.2026-11-03.jsonl.gz)
-#   - match: "trades-calypso-*.jsonl.gz"
-#     pack: trading
-#     kind: trade
-#     connector: trade-calypso
+#   - match: "fx-spot-*.jsonl.gz"            # the market-data pack's FX spot rates, one file a business date
+#     pack: market-data
+#     kind: fx-spot
+#     connector: market-store                # the connector whose table is loaded
+#     date-from: name                        # the name must carry the business date (fx-spot.2026-11-03.jsonl.gz)
+#   - match: "counterparty-*.jsonl.gz"
+#     pack: core
+#     kind: counterparty
 #     date-from: name
-#   - match: "scenario-pv-*.jsonl.gz"        # the market-risk pack's scenario PVs (its risk-store connector)
-#     pack: market-risk
-#     kind: scenario-pv
+#   - match: "rate-fixing-*.jsonl.gz"        # the market-data pack's rate fixings
+#     pack: market-data
+#     kind: rate-fixing
 #     date-field: BUSINESS_DATE              # the rows' own date field: only counted when it differs from the file's date
 #   - match: "*.zip"                         # an archive: one dataset named after it, or a folder per table (DATA_GUIDE.md section 2.7)
-#     pack: trading
+#     pack: market-data
 #     kind: trade
 #     connector: trade-endur
 #     date-from: name

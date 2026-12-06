@@ -43,8 +43,8 @@ class SchemaParityTest {
     private static final Path DB = Path.of(TestRoots.repo(), "kernel", "drishti-identity", "src", "main", "resources", "db");
     private static final Pattern TABLE = Pattern.compile("CREATE TABLE IF NOT EXISTS (\\w+) \\((.*?)\\);", Pattern.DOTALL);
     /** Columns the SQLite file leaves to IdentityDatabase, which adds them in code (SQLite has no ADD COLUMN IF NOT EXISTS), and why. */
-    private static final Map<String, String> SQLITE_ADDS_IN_CODE = Map.of(
-            "drishti_share.view_state", "IdentityDatabase.ensureShareViewState adds it to a share table made before view state");
+    /** Columns the SQLite schema file lacks and the code adds (none since drishti_share.view_state is in both files' CREATE TABLE). */
+    private static final Map<String, String> SQLITE_ADDS_IN_CODE = Map.of();
 
     private static final Pattern ALTER = Pattern.compile("ALTER TABLE (\\w+) ADD COLUMN IF NOT EXISTS (\\w+)([^;]*);");
     private static final Pattern INDEX = Pattern.compile("CREATE (?:UNIQUE )?INDEX IF NOT EXISTS (\\w+) ON (\\w+) \\(([^)]*)\\)");

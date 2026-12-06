@@ -29,13 +29,13 @@ import java.util.function.Function;
  * native}, and the {@code s3.*} settings of {@code <prefix>.storage} as placeholders). This is the template itself as the server sees
  * it: the file generated from it at start says {@code plugin: iceberg}, a file never edited follows when the format changes (its
  * template's fingerprint changed), and an edited file is kept and its difference listed (Admin &rarr; Connectors &rarr; Template
- * updates). Delta (the default): the template unchanged. A reader in the lake form ({@code lake: var-official} or {@code ccr-official},
+ * updates). Delta (the default): the template unchanged. A reader in the lake form ({@code lake: <a publisher's results lake>},
  * whose lake files take format, root and storage from the publisher's settings) only has its plugin made Iceberg. Stateless.
  */
 public final class OfficialReaders {
 
     /**
-     * The lake of each publisher's results (modules/banking/lakes/var-official.yaml, ccr-official.yaml): its format, root and storage are the
+     * The lake of each publisher's results (a module's lakes/<name>.yaml): its format, root and storage are the
      * publisher's own settings, so a reader that names it needs only its plugin made Iceberg when the publisher writes Iceberg.
      */
     static final Map<String, String> LAKES = collect(OfficialResults::lakes);

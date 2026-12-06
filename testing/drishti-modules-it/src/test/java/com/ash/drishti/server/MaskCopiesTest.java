@@ -42,11 +42,12 @@ import org.springframework.test.web.servlet.MockMvc;
  * same document (a counterparty's name repeated as the label of its node in the group hierarchy), reads as the mask for a role
  * without {@code raw}; a role with {@code raw}
  * sees everything. A {@code redact} entry with dots masks a field by the end of its path. Case variants are not matched
- * (the match is exact), short values and over-large documents are left alone.
+ * (the match is exact), short values and over-large documents are left alone. The counterparty is the stock reference-data pack's (core:
+ * CP-HALCYON, its name repeated as its node's label in the group hierarchy).
  */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
-        "drishti.packs.enabled=trading,counterparty-risk",
+        "drishti.packs.enabled=core",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.security.redact=trader,name,NAME,lifecycle.note", "drishti.security.mask-copies=true",
         "drishti.security.mask-copies-max-nodes=5000",
@@ -61,16 +62,16 @@ class MaskCopiesTest {
     private final ObjectMapper json = new ObjectMapper();
 
     private JsonNode raw(String role) throws Exception {
-        String body = mvc.perform(get("/api/v1/entities/counterparty/CP-MERIDIAN-RE/raw").header("Authorization", "Bearer " + tokens.mint("u-" + role, List.of(role), 300)))
+        String body = mvc.perform(get("/api/v1/entities/counterparty/CP-HALCYON/raw").header("Authorization", "Bearer " + tokens.mint("u-" + role, List.of(role), 300)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         return json.readTree(body);
     }
 
     @Test
     void aCopyOfTheMaskedNameInTheHierarchyReadsAsTheMask() throws Exception {
-        assertThat(raw("full").toString()).contains("\"LABEL\":\"Meridian Reinsurance Ltd\"");
+        assertThat(raw("full").toString()).contains("\"LABEL\":\"Halcyon Shipping plc\"");
         String masked = raw("masked").toString();
-        assertThat(masked).contains("\"LABEL\":\"•••\"").doesNotContain("Meridian Reinsurance Ltd");
+        assertThat(masked).contains("\"LABEL\":\"•••\"").doesNotContain("Halcyon Shipping plc");
     }
 
     private DataNode doc(String trader, String text) {

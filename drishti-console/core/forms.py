@@ -174,7 +174,7 @@ def form_schema(view: dict, presets: list[str], pack: str = "", kind: str = "") 
                 val["v"] = [h for h in held if h in values]
             elif t == "id":
                 sub["v"] = {"type": "string", "title": "Ids", "name": "v." + p, "format": "textarea", "options": {"rows": 2},
-                            "placeholder": "one or many: paste a list (spaces, commas or lines); MX-2* is any id starting MX-2", "hook": {"data-qf-v": "", "spellcheck": "false"}}
+                            "placeholder": "one or many: paste a list (spaces, commas or lines); ID-2* is any id starting ID-2", "hook": {"data-qf-v": "", "spellcheck": "false"}}
                 val["v"] = "\n".join(held) or None
             elif t == "bool":
                 sub["v"] = {"type": "string", "title": "Value", "enum": ["any", "true", "false"], "enumLabels": ["Any", "Yes", "No"], "widget": "radio", "name": "v." + p}

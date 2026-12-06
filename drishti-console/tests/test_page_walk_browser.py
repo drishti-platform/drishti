@@ -36,18 +36,17 @@ import pytest
 from form_layout import _MEASURE
 from page_walk import BUDGET_S, dedupe, go, layout_faults, menu_links, new_page, open_page, report, sitemap_addresses
 from test_workbench_browser import browser  # noqa: F401 - the fixture
-from var_stack import shared_lake, var_server, VAR_TRADES
+from var_stack import shared_lake, var_server
 
-KEY_PAGES = ["/", "/var?scope=BANK", go("VAR BANK EXPLAIN"), "/pivot?preset=mr", "/pivot", "/bi/designer", "/forms", "/admin/engines",
+KEY_PAGES = ["/", go("CRV"), "/pivot", "/bi/designer", "/forms", "/admin/engines",
              "/admin/connectors", "/admin/loads", "/admin/loads/upload", "/help"]
 THEMES = {"dark": "terminal", "light": "light"}
 #: the business date the page walk's lake ends on: fixed, so the visual snapshots' figures and dates (snapshot_pages.py) are the same on every run
 SNAPSHOT_DATE = "2026-11-06"
-#: the walk's lake: the VaR files' trades and VaR inputs, the exposure engine's committed run (its paths, netting sets, CSAs, collateral,
-#: limits, counterparties), the funds and the US equities, so the Trades, EXP, FUND and USEQ pages and the Markets lens show their data
-WALK_DATA = VAR_TRADES + tuple("counterparty-risk/" + k for k in ("simulation-run", "exposure-path", "netting-set", "csa", "collateral-balance",
-                                                                  "credit-limit", "agreement")) + ("core/counterparty", "core/counterparty-group", "us-equities", "funds")
-WALK_PACKS = "core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,funds"
+#: the walk's lake: the stock modules' data (reference data, market data, the funds and the US equities), so the CPTY, CRV, FUND and
+#: USEQ pages and the World and Markets lenses show their data
+WALK_DATA = ("core/counterparty", "core/counterparty-group", "market-data", "us-equities", "funds")
+WALK_PACKS = "core,market-data,world-economy,news-and-markets,us-equities,funds"
 #: in-context pages opened from a link on the page that lists them (they need its parameters)
 FROM = {"/admin/lakes/table": "/admin/lakes"}
 #: the sitemap walk's shards (one test each, spread over the lane's workers: 714 s on one worker was the lane's floor)
@@ -66,7 +65,6 @@ def stack(tmp_path_factory):
     # folder of the server's own, every shipped pack, and the Markets lens beside the four default ones (tools/lane_profile.py)
     for st in var_server(tmp_path_factory, lake, shared=True):
         _packs_ready(st.server, WALK_PACKS.split(","))
-        _why_ready(str(st))
         _connectors_settled(st.server)
         yield st
 
@@ -128,27 +126,6 @@ def _packs_ready(server: str, names: list[str], seconds: float = 300, token_secr
     pytest.fail(f"the server did not list every pack within {seconds:.0f} s: missing {sorted(set(names) - got)}")
 
 
-def _why_ready(base: str, seconds: float = 300) -> None:
-    """Why it moved compares two business dates: the engine opens the earlier one at the first ask, which under a busy lane can outlast the
-    console's call. Asked here once (the page's own question) until it answers, so the walk's pages open over both dates already open."""
-    import json
-    import time
-    import urllib.error
-    import urllib.request
-
-    url, deadline, last = f"{base}/api/explain?kind=var&scope=BANK&part=why&date={SNAPSHOT_DATE}", time.monotonic() + seconds, ""
-    while time.monotonic() < deadline:
-        try:
-            with urllib.request.urlopen(url, timeout=150) as r:
-                if (json.load(r).get("why") or {}).get("available"):
-                    return
-                last = "answered without why it moved"
-        except urllib.error.HTTPError as e:
-            last = f"HTTP {e.code}: {e.read()[:200]!r}"
-        except (urllib.error.URLError, OSError) as e:
-            last = str(e)
-        time.sleep(1)   # wait-ok: polling the server's answer, a deadline not a pause
-    pytest.fail(f"Why it moved did not answer within {seconds:.0f} s: {last}")
 
 
 def _walk(browser, base: str, hrefs: list[str]) -> list[dict]:
@@ -275,10 +252,10 @@ def _distribution_console(server_url: str, name: str):
 
 
 @pytest.mark.spread
-@pytest.mark.parametrize("name,product,shown,gone", [("risk", "Drishti Risk", "/var", "MACRO"), ("finance", "Drishti Finance", None, "/var")])
+@pytest.mark.parametrize("name,product,shown,gone", [("public-sector", "Drishti Public Sector", None, "CRV"), ("finance", "Drishti Finance", None, "/var")])
 def test_the_page_walk_per_distribution(stack, browser, name, product, shown, gone):
     """Each distribution's console over the one server: its top bar's every link opens clean, its brand is drawn, and a page of a module
-    it leaves out is not linked (Finance has no VaR, Risk no economy)."""
+    it leaves out is not linked (the public sector has no market data, Finance no risk page)."""
     server = getattr(stack, "server", None)
     if not server:
         pytest.skip("DRISHTI_PAGEWALK_BASE walks one running console; start each distribution's console and walk it the same way")
@@ -302,6 +279,6 @@ def test_the_page_walk_per_distribution(stack, browser, name, product, shown, go
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

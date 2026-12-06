@@ -11,7 +11,7 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""Drishti's own Elements libraries (static/elements/: drishti-insight, drishti-renderer, drishti-risk), the quick file checks of the gate:
+"""Drishti's own Elements libraries (static/elements/: drishti-insight, drishti-renderer), the quick file checks of the gate:
 their bundles current (the vendored Drishti Elements' tools/elements/build.py --root ... --check, run in this process), our file names
 prefixed, every module under the line cap. Their unit tests in Node: test_elements_node.py (it starts Node). Drishti Elements itself
 (the eight libraries) is an external component, vendored and checked by test_elements_vendored.py."""

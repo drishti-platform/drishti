@@ -21,7 +21,7 @@
 A **view** is what Drishti draws for one record or one page: a title, a strip of figures and panels, built by the server from a Sutra and the reader's own data. Since
 language level 1.4 a Sutra can say what a whole page says, not only its panels: the arguments the page takes, what it asks of the host's chrome (title, breadcrumb,
 banners, tools), groups repeated per element, documents, dialogs and drawers, a button on every row and links to other pages. This guide is how those constructs work in
-Drishti and what Drishti answers for each. Writing the constructs is the Rachana guide [Writing whole pages](../products/rachana/v1.5.0-i9d-SNAPSHOT/docs/PAGES_AT_LEVEL_1_4.md);
+Drishti and what Drishti answers for each. Writing the constructs is the Rachana guide [Writing whole pages](../products/rachana/v1.5.0/docs/PAGES_AT_LEVEL_1_4.md);
 the Sutra file format, matching and the panel kinds are [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md); generated screens are the [GenUI guide](GENUI_GUIDE.md).
 
 ## 1. One way to build a view
@@ -37,7 +37,7 @@ is the view it always was. Write `rachana: 1.4` to use anything in this guide; b
 ## 2. A page, end to end
 
 This Sutra is a review page for a government-bond trade. It takes an argument, asks the host for a title, a breadcrumb, a banner and a head tool, declares a drawer, and
-shows a table with a second line in a cell, a button on the panel and a button on each row, a card per netting set and a short document. It is saved like any Sutra (as
+shows a table with a second line in a cell, a button on the panel and a button on each row, a card per grouping and a short document. It is saved like any Sutra (as
 `trade-review.v1.sutra.yaml` in a pack's `sutras/` folder or in `drishti.rachana.dirs`) and matches a trade whose `PRODUCT_TYPE` is `GOVT_BOND`.
 
 ```yaml
@@ -47,10 +47,10 @@ version: 1
 description: A review page for a government-bond trade, written at level 1.4.
 doc:
   summary: "A review page for one government-bond trade: its books, a note and a row action."
-  description: "Shows the books the trade sits in with a second line and row actions, a card per netting set, and a short note."
+  description: "Shows the books the trade sits in with a second line and row actions, a card per grouping, and a short note."
   category: Review
   tags: ["trade", "review", "level 1.4"]
-  use-when: "A reviewer reads one bond trade and wants its books and netting sets side by side."
+  use-when: "A reviewer reads one bond trade and wants its books and groupings side by side."
   avoid-when: "The trade's full terms are needed: use the trade's standard page."
   data:
     in-words: "One trade record (kind trade, PRODUCT_TYPE = GOVT_BOND)."
@@ -120,7 +120,7 @@ jq -n --rawfile y trade-review.sutra.yaml --slurpfile d docs/guides/examples/all
 You should see `{"args":[{"id":"focus","value":"netting","given":true,"reads":["strip"]}],"page":"Review of DEMO-BOND-1","overlays":["about-book"]}`. In the console the
 same Sutra opens in the Build workbench ([BUILD_GUIDE.md](BUILD_GUIDE.md#25-the-build-workbench)); the page below is that preview.
 
-![The review page: the table with a second line in each Book cell, a card per netting set, and the document](img/views/v01-review-page.jpg)
+![The review page: the table with a second line in each Book cell, a card per grouping, and the document](img/views/v01-review-page.jpg)
 
 Pressing **Open notes** (a panel action) writes the trade's id into state and opens the drawer, which reads that state; a row action does the same for the row's own book. A page that has
 an overlay is bound again with `overlay=about-book` to fill the drawer ([section 3](#3-what-a-request-asks-of-a-page)).
@@ -208,8 +208,8 @@ notice, and a view of an earlier day says it is historical.
 
 | For | Read |
 |---|---|
-| writing the constructs (every key, with examples) | the Rachana guide [Writing whole pages](../products/rachana/v1.5.0-i9d-SNAPSHOT/docs/PAGES_AT_LEVEL_1_4.md) and its specification [LEVEL-1.4](../products/rachana/v1.5.0-i9d-SNAPSHOT/spec/1/LEVEL-1.4.md) |
+| writing the constructs (every key, with examples) | the Rachana guide [Writing whole pages](../products/rachana/v1.5.0/docs/PAGES_AT_LEVEL_1_4.md) and its specification [LEVEL-1.4](../products/rachana/v1.5.0/spec/1/LEVEL-1.4.md) |
 | the Sutra file, matching, panel kinds, libraries | [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md) |
 | the routes and the ViewModel | [API_REFERENCE.md section 2.2](API_REFERENCE.md#22-views) and [VIEWMODEL.md](../architecture/VIEWMODEL.md) |
-| how the painter draws a page, the shell and the table tools | the Drishti Elements guide [VIEWS.md](../products/elements/v3.6.0-dev/docs/VIEWS.md) |
+| how the painter draws a page, the shell and the table tools | the Drishti Elements guide [VIEWS.md](../products/elements/v3.6.0/docs/VIEWS.md) |
 | generated screens and what a model may write | [GENUI_GUIDE.md section 10](GENUI_GUIDE.md#10-links-and-what-a-generated-screen-may-contain) |

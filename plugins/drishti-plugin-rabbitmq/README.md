@@ -75,16 +75,16 @@ loses an acknowledged message. The plugin (`RabbitMqSourcePlugin`: connection, q
 
 | Use it for | Prefer another connector for |
 |---|---|
-| a system that already publishes changes to a RabbitMQ exchange (margin calls, orders, limit changes) | history by business date: a queue has none ([pair it with a lake](#history-rabbitmq-with-a-lake)) |
+| a system that already publishes changes to a RabbitMQ exchange (quotes, status changes, alerts) | history by business date: a queue has none ([pair it with a lake](#history-rabbitmq-with-a-lake)) |
 | live views that update within a moment of the change | a stream to replay from the beginning ([kafka](../drishti-plugin-kafka/README.md) keeps the log) |
 | tens or hundreds of thousands of entities, each changing now and then | reverse lookups (*Linked entities*, impact with F8) |
 | a feed that should reach Drishti while Drishti is down (messages wait in the queue) | a store other systems also query: the state lives only on Drishti's local disk |
 
 ```
- collateral system        publish     exchange "collateral"   bind margin.#    queue drishti.margin-calls (durable)
- margin.call.new  ───────────────────▶  (topic)  ──────────────────────────▶  │ deliver (prefetch 100)
+ market publisher         publish     exchange "market"       bind quote.#     queue drishti.quotes (durable)
+ quote.new        ───────────────────▶  (topic)  ──────────────────────────▶  │ deliver (prefetch 100)
                                                                               ▼
-                       margin-mq: parse → state store (RocksDB) → memory cache → type-ahead → open views → basicAck
+                       quotes-mq: parse → state store (RocksDB) → memory cache → type-ahead → open views → basicAck
 ```
 
 Each delivery is handled in order on the channel's consumer thread: the body read as UTF-8, the id from the `id` header else
@@ -124,7 +124,7 @@ Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `un
 
 The site-wide summary is in [CONFIGURATION.md](../../docs/admin/CONFIGURATION.md#rabbitmq-tls). Running the plugin as itself
 (`drishti.sources.plugins.rabbitmq`) is off in the shipped `application.yaml` (`DRISHTI_RABBITMQ_ENABLED=false`); use named
-connectors. Setting keys are written as they are, with any characters (`kind.desk_orders`). Give the connector `kinds:`: without it
+connectors. Setting keys are written as they are, with any characters (`kind.market_quotes`). Give the connector `kinds:`: without it
 (and with no `kind` and an empty store) it serves *every* kind and is asked for every entity until the first message arrives.
 An unknown `state.durability` or `state.when-full` value stops the connector at start (`failedToStart`), so a typo never evicts.
 
@@ -137,13 +137,13 @@ header) and header `deleted` (`true` deletes). Routing key, exchange, content ty
   `message_id`, else the body's field `id-field.<queue>` (else `id-field`, default `id`).
 
   ```text
-  queue: drishti.margin-calls     (kind.drishti.margin-calls: margin-call, id-field.drishti.margin-calls: CALL_ID)
-  headers {"id": "MC-CORAL-FRA-2"}   (optional)
-  body: {"CALL_ID": "MC-CORAL-FRA-2", "MARGIN_TYPE": "Variation", "AMOUNT": 128000.0, "STATUS": "Settled",
-         "EVENTS": [{"AT": "2026-09-28 09:05", "EVENT": "Call issued", "BY": "collateral-system"}, …], "CURRENCY": "USD"}
+  queue: drishti.quotes     (kind.drishti.quotes: quote, id-field.drishti.quotes: QUOTE_ID)
+  headers {"id": "QUOTE-AAPL"}   (optional)
+  body: {"QUOTE_ID": "QUOTE-AAPL", "SYMBOL": "AAPL", "PRICE": 227.5, "MARKET_STATE": "REGULAR",
+         "HISTORY": [{"DATE": "2026-09-28", "CLOSE": 226.9}, …], "CURRENCY": "USD"}
   ```
 
-- **A queue without a kind:** an envelope `{"kind": "netting-set", "id": "NS-CORAL-FRA", "doc": {…}}`; the envelope's `id` wins over
+- **A queue without a kind:** an envelope `{"kind": "news-topic", "id": "TOPIC-FED", "doc": {…}}`; the envelope's `id` wins over
   the header. One queue can carry any number of kinds.
 - **Deletes:** header `deleted: true`; an envelope with `"doc": null` or no `doc`; an empty body with an `id` header on a queue with a
   kind. Pushed to open views (greyed, with when it was deleted).
@@ -162,21 +162,21 @@ A delete removes the entity from the state store, the memory cache and type-ahea
 last document, greyed, under a banner saying when the entity was deleted
 ([DATA_ARCHITECTURE.md, Deleted entities](../../docs/architecture/DATA_ARCHITECTURE.md#deleted-entities)); a later message repaints
 it. Every message, rejected or not, counts in `received` and moves `lastUpdate` (used by `stale-after`). A delete with a header:
-`queue drishti.trades, headers {"id": "Q-9", "deleted": "true"}, body empty`.
+`queue drishti.quotes, headers {"id": "QUOTE-AAPL", "deleted": "true"}, body empty`.
 
 ## Examples
 
 ```yaml
-# config/connectors/margin-mq.yaml
+# config/connectors/quotes-mq.yaml
 plugin: rabbitmq
-enabled: ${DRISHTI_MARGIN_MQ:false}
-kinds: [margin-call]
+enabled: ${DRISHTI_QUOTES_MQ:false}
+kinds: [quote]
 settings:
   uri: ${RABBIT_URI}                      # amqps:// for TLS
-  queues: [drishti.margin-calls]
-  bind.drishti.margin-calls: collateral:margin.#
-  kind.drishti.margin-calls: margin-call
-  id-field.drishti.margin-calls: CALL_ID
+  queues: [drishti.quotes]
+  bind.drishti.quotes: market:quote.#
+  kind.drishti.quotes: quote
+  id-field.drishti.quotes: QUOTE_ID
   state.max-gb: '20'
   stale-after: 30m
 ```
@@ -190,18 +190,18 @@ the server writes to `config/connectors/<name>.yaml` at the first start.
 Queues owned by the platform team, one queue of envelopes, the store on a dedicated disk:
 
 ```yaml
-# config/connectors/margin-mq.yaml
+# config/connectors/quotes-mq.yaml
 plugin: rabbitmq
-kinds: [margin-call]
+kinds: [quote]
 settings:
-  uri: ${RABBIT_URI}                         # amqps://drishti:…@rabbit.bank.example:5671/collateral
-  queues: drishti.margin-calls,drishti.collateral-events
+  uri: ${RABBIT_URI}                         # amqps://drishti:…@rabbit.example.net:5671/market
+  queues: drishti.quotes,drishti.events
   declare: false                             # the queues exist; bind.* is ignored
-  kind.drishti.margin-calls: margin-call
-  id-field.drishti.margin-calls: CALL_ID
-  # drishti.collateral-events has no kind: its messages are envelopes {kind, id, doc}
+  kind.drishti.quotes: quote
+  id-field.drishti.quotes: QUOTE_ID
+  # drishti.events has no kind: its messages are envelopes {kind, id, doc}
   cache-mb: '256'
-  state.root: /var/lib/drishti/state         # the store goes to /var/lib/drishti/state/margin-mq
+  state.root: /var/lib/drishti/state         # the store goes to /var/lib/drishti/state/quotes-mq
   state.max-gb: '20'
   state.durability: sync
 ```
@@ -220,16 +220,16 @@ its messages round robin, so bind one queue per server to the same `topic` or `f
 ```bash
 docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:management
 curl -u guest:guest -X PUT -H 'content-type: application/json' \
-  http://localhost:15672/api/exchanges/%2f/collateral -d '{"type":"topic","durable":true}'
-DRISHTI_MARGIN_MQ=true java -jar lib/drishti-server-*-exec.jar     # declares and binds the queue
+  http://localhost:15672/api/exchanges/%2f/market -d '{"type":"topic","durable":true}'
+DRISHTI_QUOTES_MQ=true java -jar lib/drishti-server-*-exec.jar     # declares and binds the queue
 curl -u guest:guest -H 'content-type: application/json' -X POST \
-  http://localhost:15672/api/exchanges/%2f/collateral/publish \
-  -d '{"routing_key":"margin.call.new","properties":{"headers":{"id":"MC-ALDERSHOT-FRA-2"}},"payload_encoding":"string",
-       "payload":"{\"CALL_ID\":\"MC-ALDERSHOT-FRA-2\",\"AMOUNT\":250000.0,\"STATUS\":\"Issued\",\"NETTING_SET\":\"NS-ALDERSHOT-FRA\"}"}'
+  http://localhost:15672/api/exchanges/%2f/market/publish \
+  -d '{"routing_key":"quote.new","properties":{"headers":{"id":"QUOTE-AAPL"}},"payload_encoding":"string",
+       "payload":"{\"QUOTE_ID\":\"QUOTE-AAPL\",\"SYMBOL\":\"AAPL\",\"PRICE\":227.5,\"MARKET_STATE\":\"PRE\"}"}'
 ```
 
-The publish answers `{"routed":true}` when the binding matched. `MC MC-ALDERSHOT-FRA-2 <GO>` shows provenance `margin-mq`, live;
-publish again with `"STATUS":"Agreed"` and the view updates. On the default exchange publish to `amq.default` with the queue name as
+The publish answers `{"routed":true}` when the binding matched. opening the entity (`<command> <id> <GO>`) shows provenance `quotes-mq`, live;
+publish again with `"MARKET_STATE":"REGULAR"` and the view updates. On the default exchange publish to `amq.default` with the queue name as
 routing key.
 
 ## The state store
@@ -283,14 +283,14 @@ connectors on one disk):
 
 | `state.when-full` | Past the budget |
 |---|---|
-| `evict-oldest` (default) | the entities **written longest ago** are removed until under 90% of the budget, then the store is compacted; logged at WARN (`margin-mq: state store over its budget (20500 MB of 20480 MB): evicted the 41250 entities written longest ago (now 18300 MB)`), counted in `evicted`; health `UP (state store over its budget: X of Y GB; the oldest entities are being evicted)` |
+| `evict-oldest` (default) | the entities **written longest ago** are removed until under 90% of the budget, then the store is compacted; logged at WARN (`quotes-mq: state store over its budget (20500 MB of 20480 MB): evicted the 41250 entities written longest ago (now 18300 MB)`), counted in `evicted`; health `UP (state store over its budget: X of Y GB; the oldest entities are being evicted)` |
 | `warn` | nothing removed; health `UP (state store over its budget: X of Y GB; nothing is dropped: raise state.max-gb or add disk)`; a full disk then makes writes fail |
 
 Entities found in the store at start count as older than anything written in this run (among themselves in key order). An evicted
 entity leaves the store, the cache and type-ahead, but open views are not told (it was not deleted at its source); its next message
 brings it back. Sizes are in GB of 1,024³ bytes; `budgetMb` is the budget in MB.
 
-**Sizing:** the entities held times their compressed size (200,000 margin calls of 4 KB is about 0.8 GB before compression), with a
+**Sizing:** the entities held times their compressed size (200,000 documents of 4 KB are about 0.8 GB before compression), with a
 margin so `evict-oldest` only touches genuinely stale entities; plus up to 64 MB of log and room for compaction (briefly up to the
 store's size again). Plan about twice `state.max-gb` of disk per connector.
 
@@ -298,7 +298,7 @@ store's size again). Plan about twice `state.max-gb` of disk per connector.
 
 | Read | Supported | How |
 |---|---|---|
-| one entity (`MC MC-CORAL-FRA-2 <GO>`) | yes | memory cache (Caffeine, `cache-mb`; an entry weighs twice its JSON size plus 64 bytes), else one RocksDB get and a parse; never received is "not held" |
+| one entity (`<command> <id> <GO>`) | yes | memory cache (Caffeine, `cache-mb`; an entry weighs twice its JSON size plus 64 bytes), else one RocksDB get and a parse; never received is "not held" |
 | type-ahead | yes | in memory, prefix then substring then title, subtitle `<kind> · <source-name>`; new ids and deletes folded in every 4,096 |
 | a picked business date | no (undated) | dated connectors are asked first |
 | reverse lookups | no | other connectors answer |
@@ -309,23 +309,23 @@ Provenance carries `live: true` and a `generation` from a counter that increases
 The connector does not declare `pushes(ref)`: it ticks only entities it holds itself. A view of a picked date is a static snapshot.
 
 - **Memory:** recent documents bounded by `cache-mb`; the id set, weight map, type-ahead entry and last-written time per entity are
-  unbounded (an estimate of about half a kilobyte each): several hundred MB of heap per million entities beyond `cache-mb`.
+  unbounded (an estimate of about half a kilobyte each): heap that grows with the number of entities, beyond `cache-mb`.
 - **Start time** grows with the number of entities (the store is iterated once).
 - **Throughput:** one consumer thread per connector, no batching, no parallelism across its queues; split a heavy feed over several
   connectors by kind or queue.
-- **A million entities a day** belongs in a dated store ([delta](../drishti-plugin-delta/README.md),
-  [jdbc](../drishti-plugin-jdbc/README.md), [aerospike](../drishti-plugin-aerospike/README.md)); a queue is a fine carrier for a
-  million *changes* a day of a few thousand entities.
+- **Millions of entities a day** belong in a dated store ([delta](../drishti-plugin-delta/README.md),
+  [jdbc](../drishti-plugin-jdbc/README.md), [aerospike](../drishti-plugin-aerospike/README.md)); a queue is a fine carrier for many
+  *changes* a day of a few thousand entities.
 
 ### History: RabbitMQ with a lake
 
 | The user asks for | Order tried | Who answers |
 |---|---|---|
-| Live | `margin-mq` (live) → `collateral-store` (the route, dated) → others | RabbitMQ, if it has received the entity; else the lake's newest date |
-| a picked date | `collateral-store` (dated first) → … → `margin-mq` | the lake, for that date |
-| a date the lake does not hold | as above | `margin-mq`'s current document, with the banner *No data held for <date>: the current data of margin-mq, a source that keeps no dates* |
+| Live | `quotes-mq` (live) → `quote-store` (the route, dated) → others | RabbitMQ, if it has received the entity; else the lake's newest date |
+| a picked date | `quote-store` (dated first) → … → `quotes-mq` | the lake, for that date |
+| a date the lake does not hold | as above | `quotes-mq`'s current document, with the banner *No data held for <date>: the current data of quotes-mq, a source that keeps no dates* |
 
-The counterparty-risk pack routes `margin-call` to `collateral-store` (Delta Lake); adding `margin-mq` needs no route change. Each
+When the kind is routed to a dated store (`quote-store`, Delta Lake), adding `quotes-mq` needs no route change. Each
 evening's lake load carries the day's final state; the queue carries the day's changes, and `state.reset-at` can clear it each morning.
 
 ## Failure and recovery
@@ -372,7 +372,7 @@ With `auth-mechanism: external` the connector logs in with its client certificat
 
 ```yaml
 settings:
-  uri: amqps://rabbit.bank.example:5671/collateral
+  uri: amqps://rabbit.example.net:5671/market
   auth-mechanism: external
   tls.ca-file: /etc/drishti/tls/ca.pem
   tls.cert-file: /etc/drishti/tls/client.pem
@@ -395,11 +395,11 @@ auth_mechanisms.2 = EXTERNAL
 ssl_cert_login_from = common_name            # the user is the certificate's CN
 
 $ rabbitmqctl add_user drishti "$(openssl rand -hex 16)"          # the password is never used with EXTERNAL
-$ rabbitmqctl set_permissions -p collateral drishti "" "" ".*"
+$ rabbitmqctl set_permissions -p market drishti "" "" ".*"
 ```
 
-Verify with `openssl s_client -connect rabbit.bank.example:5671 -servername rabbit.bank.example -CAfile ca.pem -cert client.pem -key
-client-pkcs8.key -verify_hostname rabbit.bank.example -verify_return_error </dev/null` (`Verification: OK`), and
+Verify with `openssl s_client -connect rabbit.example.net:5671 -servername rabbit.example.net -CAfile ca.pem -cert client.pem -key
+client-pkcs8.key -verify_hostname rabbit.example.net -verify_return_error </dev/null` (`Verification: OK`), and
 `rabbitmq-diagnostics listeners` on the broker (the `amqp/ssl` listener on 5671).
 
 ### Common errors and fixes
@@ -425,7 +425,7 @@ Admin → Health shows the connector's `health`, `reads` and `cache`; the Rabbit
 | `DOWN: ConnectException: Connection refused (retrying)` | the broker is not listening there | start it, or fix `uri`; it retries by itself |
 | `DOWN: not started` for a minute | the host is unreachable and the client waits for its connection timeout | check routing and firewalls to 5672 (5671 for TLS) |
 | `DOWN: AuthenticationFailureException: ACCESS_REFUSED … (retrying)` | wrong user or password | fix the URI's credentials (URL-encoded) |
-| `DOWN: IOException: … (retrying)`; broker log `NOT_FOUND - no exchange 'collateral'` | `bind.<queue>` names a missing exchange | create the exchange, or fix `bind.<queue>` |
+| `DOWN: IOException: … (retrying)`; broker log `NOT_FOUND - no exchange 'market'` | `bind.<queue>` names a missing exchange | create the exchange, or fix `bind.<queue>` |
 | `DOWN: IOException: … (retrying)`; broker log `PRECONDITION_FAILED - inequivalent arg` | the queue exists with other arguments (quorum, TTL, DLX) | `declare: false` |
 | `DOWN: IOException: … (retrying)`; broker log `access to vhost … refused` | the user lacks permissions | grant them ([Security](#security)) |
 | `DOWN: IllegalArgumentException: Wrong scheme in AMQP URI: …` | not `amqp://` or `amqps://` | fix `uri` |

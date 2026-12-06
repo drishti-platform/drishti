@@ -29,8 +29,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false",
         "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/prefs-${random.uuid}/identity.db"})

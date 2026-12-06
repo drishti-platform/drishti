@@ -30,8 +30,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false"})
 @AutoConfigureMockMvc
 class ApiTest {

@@ -18,17 +18,16 @@ package com.ash.drishti.packs;
 import com.ash.drishti.kernel.api.official.OfficialResults;
 import java.util.Map;
 
-/** The banking module's official results, as its provider declares them, for this module's own tests (the module itself is not here). */
+/** A domain module's official results, as its provider declares them (neutral names), for this module's own tests. */
 public final class TestOfficialResults implements OfficialResults {
 
     @Override
     public Map<String, String> lakes() {
-        return Map.of("var-official", "drishti.var.official", "ccr-official", "drishti.ccr.exposure.official");
+        return Map.of("sample-official", "drishti.var.official", "partner-official", "drishti.ccr.exposure.official");
     }
 
     @Override
     public Map<String, String> kinds() {
-        return Map.of("var-official", "drishti.var.official", "exposure-official", "drishti.ccr.exposure.official", "exposure-official-cpty",
-                "drishti.ccr.exposure.official");
+        return Map.of("sample-official", "drishti.var.official", "exposure-official-cpty", "drishti.ccr.exposure.official");
     }
 }

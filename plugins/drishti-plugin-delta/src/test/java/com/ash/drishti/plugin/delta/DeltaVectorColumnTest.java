@@ -42,8 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * writer, the document keeping a {@code {"$vector": "PNL"}} marker, read back to the bit in bulk ({@link DeltaSourcePlugin#vectors},
  * streamed to a sink with promoted text columns beside) and in a fetched document (the marker replaced by the array).
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class DeltaVectorColumnTest {
 
     static final int N = 509;

@@ -60,50 +60,50 @@ tr.sel td{background:var(--sf2)}
 <div class="hdr"><div><div class="crumb">Admin › Data bindings</div><h1>Data bindings</h1></div>
 <span class="mu">Which connector or lake table serves each kind the modules need. Connectors and credentials are the site's; modules only name kinds.</span><span class="sp"></span>
 <span class="btn">Connectors</span><span class="btn">Lakes</span><span class="btn p">Bind a kind…</span></div>
-<div class="banner" style="border-color:var(--bad)"><span class="pill p-bad">1 REQUIRED NEED UNBOUND</span><span><b>position-sensitivity</b>: FRSA, SIMM and SENS are off for everyone until it is bound.</span><span class="sp"></span><span class="btn p">Bind now</span></div>
+<div class="banner" style="border-color:var(--bad)"><span class="pill p-bad">1 REQUIRED NEED UNBOUND</span><span><b>position-input</b>: MEASURE, margin model and SENS are off for everyone until it is bound.</span><span class="sp"></span><span class="btn p">Bind now</span></div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="pill p-mu">All 44</span><span class="pill p-ok">Bound 36</span><span class="pill p-wa">Demo 2</span><span class="pill p-wa">Stale 1</span><span class="pill p-bad">Unbound required 1</span><span class="pill p-mu">Unbound optional 4</span><span class="sp"></span><span class="mu">Module: all ▾ · Lake: all ▾ · search kinds…</span></div>
 <div class="card tw">
 <table><tr><th>Kind</th><th>Needed by</th><th>Use</th><th>Served by (read order)</th><th>Lake · table</th><th>Live</th><th>Contract</th><th>Last load</th><th>State</th></tr>
-<tr><td><b>trade</b></td><td>banking · collateral</td><td>read, live</td><td>trade-endur, trade-calypso, trade-murex <span class="mu">(union)</span></td><td>risklake · trading.trade_*</td><td>trade-kafka</td><td class="ok">1.4 ✓ (≥1.3)</td><td>2026-11-08 07:12</td><td><span class="pill p-ok">BOUND</span></td></tr>
-<tr><td><b>scenario-pv</b></td><td>banking</td><td>read, live</td><td>risk-store</td><td>risklake · risk.scenario-pv</td><td>var-pv-kafka</td><td class="ok">1.1 ✓</td><td>2026-11-07 23:40</td><td><span class="pill p-ok">BOUND</span></td></tr>
-<tr><td><b>pnl-vector</b> <span class="mu">any-of A</span></td><td>banking</td><td>read</td><td>risk-store</td><td>risklake · risk.pnl-vector</td><td class="mu">–</td><td class="ok">1.0 ✓</td><td>2026-11-07 23:41</td><td><span class="pill p-ok">BOUND</span></td></tr>
-<tr><td><b>var-limit</b></td><td>banking</td><td>read</td><td>risk-store</td><td>risklake · risk.var-limit</td><td class="mu">–</td><td class="ok">1.0 ✓</td><td>2026-11-04 18:02</td><td><span class="pill p-wa">STALE</span> <span class="mu">cadence daily</span></td></tr>
-<tr><td><b>ir-curve</b></td><td>banking · capitalmarkets</td><td>read</td><td>market-store</td><td>capitalmarket · market.ir-curve</td><td class="mu">–</td><td class="ok">1.2 ✓</td><td>2026-11-07 18:31</td><td><span class="pill p-ok">BOUND</span></td></tr>
-<tr><td><b>fx-vol-surface</b></td><td>banking · capitalmarkets</td><td>read</td><td>demo lake</td><td>demo · market.fx-vol-surface</td><td class="mu">–</td><td class="ok">1.0 ✓</td><td class="mu">samples</td><td><span class="pill p-wa">DEMO</span></td></tr>
-<tr><td><b>position-sensitivity</b></td><td>banking</td><td>read</td><td class="bad">nothing</td><td class="mu">hint: risk.position-sensitivity (not in any lake file)</td><td class="mu">–</td><td>≥1.0</td><td class="mu">–</td><td><span class="pill p-bad">UNBOUND · REQUIRED for FRSA, SIMM</span></td></tr>
-<tr><td><b>desk-pnl</b></td><td>banking</td><td>read</td><td>finance-pnl-jdbc</td><td class="mu">warehouse (JDBC)</td><td class="mu">–</td><td class="bad">✗ DAY_PNL missing</td><td>2026-11-07</td><td><span class="pill p-bad">MISMATCH</span></td></tr>
-<tr><td><b>pnl-history</b></td><td>banking</td><td>read</td><td class="mu">nothing</td><td class="mu">–</td><td class="mu">–</td><td>≥1.0</td><td class="mu">–</td><td><span class="pill p-mu">UNBOUND · optional</span> <span class="mu">stress window hidden</span></td></tr>
-<tr><td><b>var-official</b></td><td>banking</td><td>write</td><td class="mu">kernel writer</td><td>risklake · banking.var-official</td><td class="mu">–</td><td class="ok">1.0 ✓</td><td>2026-11-07 23:58</td><td><span class="pill p-ok">BOUND</span></td></tr>
-<tr><td><b>position</b> · <b>var-result</b></td><td>banking</td><td>computed</td><td class="mu">the banking module (not bindable)</td><td class="mu">–</td><td class="mu">–</td><td class="mu">own</td><td class="mu">–</td><td><span class="pill p-mu">COMPUTED</span></td></tr>
+<tr><td><b>trade</b></td><td>domain · collateral</td><td>read, live</td><td>trade-endur, trade-calypso, trade-murex <span class="mu">(union)</span></td><td>examplelake · trading.trade_*</td><td>trade-kafka</td><td class="ok">1.4 ✓ (≥1.3)</td><td>2026-11-08 07:12</td><td><span class="pill p-ok">BOUND</span></td></tr>
+<tr><td><b>scenario-values</b></td><td>domain</td><td>read, live</td><td>risk-store</td><td>examplelake · risk.scenario-values</td><td>var-pv-kafka</td><td class="ok">1.1 ✓</td><td>2026-11-07 23:40</td><td><span class="pill p-ok">BOUND</span></td></tr>
+<tr><td><b>result-vector</b> <span class="mu">any-of A</span></td><td>domain</td><td>read</td><td>risk-store</td><td>examplelake · risk.result-vector</td><td class="mu">–</td><td class="ok">1.0 ✓</td><td>2026-11-07 23:41</td><td><span class="pill p-ok">BOUND</span></td></tr>
+<tr><td><b>measure-limit</b></td><td>domain</td><td>read</td><td>risk-store</td><td>examplelake · risk.measure-limit</td><td class="mu">–</td><td class="ok">1.0 ✓</td><td>2026-11-04 18:02</td><td><span class="pill p-wa">STALE</span> <span class="mu">cadence daily</span></td></tr>
+<tr><td><b>ir-curve</b></td><td>domain · capitalmarkets</td><td>read</td><td>market-store</td><td>capitalmarket · market.ir-curve</td><td class="mu">–</td><td class="ok">1.2 ✓</td><td>2026-11-07 18:31</td><td><span class="pill p-ok">BOUND</span></td></tr>
+<tr><td><b>fx-vol-surface</b></td><td>domain · capitalmarkets</td><td>read</td><td>demo lake</td><td>demo · market.fx-vol-surface</td><td class="mu">–</td><td class="ok">1.0 ✓</td><td class="mu">samples</td><td><span class="pill p-wa">DEMO</span></td></tr>
+<tr><td><b>position-input</b></td><td>domain</td><td>read</td><td class="bad">nothing</td><td class="mu">hint: risk.position-input (not in any lake file)</td><td class="mu">–</td><td>≥1.0</td><td class="mu">–</td><td><span class="pill p-bad">UNBOUND · REQUIRED for MEASURE, margin model</span></td></tr>
+<tr><td><b>desk-pnl</b></td><td>domain</td><td>read</td><td>finance-pnl-jdbc</td><td class="mu">warehouse (JDBC)</td><td class="mu">–</td><td class="bad">✗ DAY_PNL missing</td><td>2026-11-07</td><td><span class="pill p-bad">MISMATCH</span></td></tr>
+<tr><td><b>pnl-history</b></td><td>domain</td><td>read</td><td class="mu">nothing</td><td class="mu">–</td><td class="mu">–</td><td>≥1.0</td><td class="mu">–</td><td><span class="pill p-mu">UNBOUND · optional</span> <span class="mu">stress window hidden</span></td></tr>
+<tr><td><b>official-results</b></td><td>domain</td><td>write</td><td class="mu">kernel writer</td><td>examplelake · domain.official-results</td><td class="mu">–</td><td class="ok">1.0 ✓</td><td>2026-11-07 23:58</td><td><span class="pill p-ok">BOUND</span></td></tr>
+<tr><td><b>position</b> · <b>measure-result</b></td><td>domain</td><td>computed</td><td class="mu">the domain module (not bindable)</td><td class="mu">–</td><td class="mu">–</td><td class="mu">own</td><td class="mu">–</td><td><span class="pill p-mu">COMPUTED</span></td></tr>
 </table></div>
-<div class="card" style="max-width:720px"><h3>Bind position-sensitivity</h3>
-<div class="kv"><div>Contract</div><div>position-sensitivity ≥1.0 &lt;2 · grain: one row per position, risk factor and date · 14 required fields</div>
+<div class="card" style="max-width:720px"><h3>Bind position-input</h3>
+<div class="kv"><div>Contract</div><div>position-input ≥1.0 &lt;2 · grain: one row per position, risk factor and date · 14 required fields</div>
 <div>Read from</div><div><span class="btn">sens-redis ▾</span> then <span class="btn">risk-store ▾</span> <span class="mu">(read order)</span></div>
-<div>Check</div><div class="ok">✓ risk-store has risk.position-sensitivity: 14/14 required fields, types match · 2,418,902 rows on 2026-11-07</div>
-<div>Effect</div><div>FRSA, SIMM, SENS come back on for people whose lens has them</div></div>
+<div>Check</div><div class="ok">✓ risk-store has risk.position-input: 14/14 required fields, types match · 2,418,902 rows on 2026-11-07</div>
+<div>Effect</div><div>MEASURE, margin model, SENS come back on for people whose lens has them</div></div>
 <div style="display:flex;gap:6px;margin-top:10px"><span class="btn p">Propose (needs a second administrator)</span><span class="btn">Cancel</span></div></div>
 <div class="note"><b>A, needs by kind (recommended).</b> One row per kind shows at once what serves it, which modules share it, contract fit, freshness and what breaks when it is missing; the binding form checks the source against the contract before proposing. Mirrors <code>config/bindings.yaml</code> (per kind). Weak spot: wide table, 40–100 rows at a bank; filters and the red banner keep the gaps on top.</div>
 </div>
 
 <!-- ================= B ================= -->
 <div class="v" id="B">
-<div class="hdr"><div><div class="crumb">Admin › Modules › banking › Data</div><h1>banking · data needs</h1></div><span class="sp"></span><span class="pill p-ok">36 bound</span><span class="pill p-wa">2 demo</span><span class="pill p-bad">1 required missing</span></div>
+<div class="hdr"><div><div class="crumb">Admin › Modules › domain › Data</div><h1>domain · data needs</h1></div><span class="sp"></span><span class="pill p-ok">36 bound</span><span class="pill p-wa">2 demo</span><span class="pill p-bad">1 required missing</span></div>
 <div class="grid">
 <div>
-<div class="card"><h3>VaR · VAR, PVAR, SMAT</h3>
-<table><tr><td>trade</td><td>3 connectors + live</td><td><span class="pill p-ok">OK</span></td></tr><tr><td>scenario-pv <span class="mu">or</span> pnl-vector</td><td>risk-store + live</td><td><span class="pill p-ok">OK</span></td></tr><tr><td>scenario-set</td><td>risk-store</td><td><span class="pill p-ok">OK</span></td></tr><tr><td>var-limit</td><td>risk-store</td><td><span class="pill p-wa">STALE 4 days</span></td></tr></table></div>
-<div class="card"><h3>Capital and margin · FRSA, SIMM, SENS</h3>
-<table><tr><td>position-sensitivity</td><td class="bad">nothing bound</td><td><span class="pill p-bad">MISSING</span> <span class="btn">Bind…</span></td></tr><tr><td>risk-factor</td><td>risk-store</td><td><span class="pill p-ok">OK</span></td></tr></table>
-<div class="bad" style="margin-top:6px">FRSA, SIMM and SENS are off until position-sensitivity is bound.</div></div>
-<div class="card"><h3>Exposure · EXP, PREDEAL</h3>
-<table><tr><td>netting-set, csa, agreement</td><td>credit-store</td><td><span class="pill p-ok">OK</span></td></tr><tr><td>ir-curve, fx-spot</td><td>market-store</td><td><span class="pill p-ok">OK</span></td></tr><tr><td>fx-vol-surface</td><td>demo lake</td><td><span class="pill p-wa">DEMO</span></td></tr></table></div>
+<div class="card"><h3>Risk measure · VAR, MEASURE, matrix</h3>
+<table><tr><td>trade</td><td>3 connectors + live</td><td><span class="pill p-ok">OK</span></td></tr><tr><td>scenario-values <span class="mu">or</span> result-vector</td><td>risk-store + live</td><td><span class="pill p-ok">OK</span></td></tr><tr><td>scenario-set</td><td>risk-store</td><td><span class="pill p-ok">OK</span></td></tr><tr><td>measure-limit</td><td>risk-store</td><td><span class="pill p-wa">STALE 4 days</span></td></tr></table></div>
+<div class="card"><h3>Capital and margin · MEASURE, margin model, SENS</h3>
+<table><tr><td>position-input</td><td class="bad">nothing bound</td><td><span class="pill p-bad">MISSING</span> <span class="btn">Bind…</span></td></tr><tr><td>risk-factor</td><td>risk-store</td><td><span class="pill p-ok">OK</span></td></tr></table>
+<div class="bad" style="margin-top:6px">MEASURE, margin model and SENS are off until position-input is bound.</div></div>
+<div class="card"><h3>Exposure · EXP, pre-trade</h3>
+<table><tr><td>grouping, csa, agreement</td><td>credit-store</td><td><span class="pill p-ok">OK</span></td></tr><tr><td>ir-curve, fx-spot</td><td>market-store</td><td><span class="pill p-ok">OK</span></td></tr><tr><td>fx-vol-surface</td><td>demo lake</td><td><span class="pill p-wa">DEMO</span></td></tr></table></div>
 <div class="card"><h3>Backtesting and stress window</h3>
 <table><tr><td>desk-pnl</td><td>finance-pnl-jdbc</td><td><span class="pill p-bad">MISMATCH</span> <span class="mu">DAY_PNL missing</span></td></tr><tr><td>pnl-history</td><td class="mu">optional, not bound</td><td><span class="pill p-mu">HIDDEN</span></td></tr></table></div>
 </div>
-<div class="card"><h3>What people see now</h3><ul class="chk"><li class="ok">✓ VaR, PVaR, scenario matrix</li><li class="ok">✓ Exposure, pre-deal <span class="wa">(FX vols are demo)</span></li><li class="bad">✗ FRTB-SA, SIMM, sensitivities</li><li class="bad">✗ Backtesting (desk P&amp;L mismatch)</li><li class="mu">– Stress window (optional input not bound)</li></ul>
+<div class="card"><h3>What people see now</h3><ul class="chk"><li class="ok">✓ risk measure, PVaR, scenario matrix</li><li class="ok">✓ Exposure, pre-trade <span class="wa">(FX vols are demo)</span></li><li class="bad">✗ standardised-capital method, margin model, sensitivities</li><li class="bad">✗ Backtesting (desk P&amp;L mismatch)</li><li class="mu">– Stress window (optional input not bound)</li></ul>
 <h3 style="margin-top:12px">Shared with other modules</h3><div class="mu">trade (collateral) · ir-curve, fx-spot, fx-vol-surface (capitalmarkets): one binding each; changing it changes it for both.</div></div>
 </div>
-<div class="note"><b>B, by module, grouped by capability.</b> Speaks the risk user's language (what works, what does not, why) and is the right <b>tab inside Admin → Modules → banking</b>. Weak spot: hides that a kind is shared; editing a shared binding here surprises the other module's owners, so editing stays in A.</div>
+<div class="note"><b>B, by module, grouped by capability.</b> Speaks the risk user's language (what works, what does not, why) and is the right <b>tab inside Admin → Modules → domain</b>. Weak spot: hides that a kind is shared; editing a shared binding here surprises the other module's owners, so editing stays in A.</div>
 </div>
 
 <!-- ================= C ================= -->
@@ -117,9 +117,9 @@ tr.sel td{background:var(--sf2)}
 <rect x="20" y="40" width="230" height="40" rx="6"/><rect x="20" y="95" width="230" height="40" rx="6"/><rect x="20" y="150" width="230" height="40" rx="6"/><rect x="20" y="205" width="230" height="40" rx="6"/><rect x="20" y="260" width="230" height="40" rx="6"/><rect x="20" y="315" width="230" height="40" rx="6"/>
 <rect x="380" y="40" width="200" height="34" rx="6"/><rect x="380" y="88" width="200" height="34" rx="6"/><rect x="380" y="136" width="200" height="34" rx="6"/><rect x="380" y="184" width="200" height="34" rx="6"/><rect x="380" y="232" width="200" height="34" rx="6"/><rect x="380" y="280" width="200" height="34" rx="6" stroke="var(--bad)"/><rect x="380" y="328" width="200" height="34" rx="6" stroke="var(--wa)"/>
 <rect x="790" y="90" width="170" height="60" rx="8" stroke="var(--ok)"/><rect x="790" y="230" width="170" height="60" rx="8" stroke="var(--ok)"/></g>
-<g fill="var(--ink)"><text x="32" y="65">trade-endur · calypso · murex</text><text x="32" y="120">trade-kafka (live)</text><text x="32" y="175">risk-store · Delta risklake</text><text x="32" y="230">var-pv-kafka (live)</text><text x="32" y="285">market-store · capitalmarket</text><text x="32" y="340">demo lake</text>
-<text x="392" y="62">trade</text><text x="392" y="110">scenario-pv</text><text x="392" y="158">pnl-vector</text><text x="392" y="206">var-limit</text><text x="392" y="254">ir-curve</text><text x="392" y="302">position-sensitivity ✗</text><text x="392" y="350">fx-vol-surface (demo)</text>
-<text x="805" y="125" font-weight="700">banking</text><text x="805" y="265" font-weight="700">capitalmarkets</text></g>
+<g fill="var(--ink)"><text x="32" y="65">trade-endur · calypso · murex</text><text x="32" y="120">trade-kafka (live)</text><text x="32" y="175">risk-store · Delta examplelake</text><text x="32" y="230">var-pv-kafka (live)</text><text x="32" y="285">market-store · capitalmarket</text><text x="32" y="340">demo lake</text>
+<text x="392" y="62">trade</text><text x="392" y="110">scenario-values</text><text x="392" y="158">result-vector</text><text x="392" y="206">measure-limit</text><text x="392" y="254">ir-curve</text><text x="392" y="302">position-input ✗</text><text x="392" y="350">fx-vol-surface (demo)</text>
+<text x="805" y="125" font-weight="700">domain</text><text x="805" y="265" font-weight="700">capitalmarkets</text></g>
 <g stroke="var(--ln)" fill="none" color="var(--ln)" marker-end="url(#ar)" stroke-width="1.4">
 <path d="M250,60 C320,60 320,57 378,57"/><path d="M250,115 C320,115 320,62 378,62"/><path d="M250,170 C320,170 320,105 378,105"/><path d="M250,170 C320,170 320,153 378,153"/><path d="M250,170 C320,170 320,201 378,201"/><path d="M250,225 C320,225 320,110 378,110"/><path d="M250,280 C320,280 320,249 378,249"/><path d="M250,335 C320,335 320,345 378,345"/></g>
 <g stroke="var(--ok)" fill="none" color="var(--ok)" marker-end="url(#ar)" stroke-width="1.4">

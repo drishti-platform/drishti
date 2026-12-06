@@ -33,7 +33,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "tools" / "docs" / "shots"
-PAGES = ("drishti-console/drishti_console/templates/", "drishti-console/drishti_console/static/")
+PAGES = ("drishti-console/web/templates/", "drishti-console/web/static/")
 # pieces every page draws on
 SHARED = re.compile(r"(^|/)(base|layout|_layout|shell|topbar|nav)[^/]*$|drishti_(core|elements|grid|chart|inputs|data|insight|renderer|theme|tokens)|/vendor/")
 WEAK = {"drishti", "js", "css", "html", "min", "page", "pages", "index", "main", "the", "new", "view"}

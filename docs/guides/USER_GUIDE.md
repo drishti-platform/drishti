@@ -21,9 +21,8 @@ the feature is for, then walks through an example: the exact text to type and wh
 If Drishti is not running yet, start with [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) (ten minutes) or
 [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) (every step explained).
 
-The examples use the seven default packs (`core`, `market-data`, `trading`, `counterparty-risk`, `market-risk`, `world-economy`, `news-and-markets`)
-on the demo lakes of the quick start (`drishti.py lake demo`, business date 2026-10-16; [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine)), so ids such as
-`MX-20000001`, `1000001` and `NS-SUMMIT-NY` exist and the counts are those of 15,000 trades from ENDUR, CALYPSO and MUREX. If your administrator loaded other packs, the
+The examples use the packs of the stock modules (`core`, `market-data`, `world-economy`, `news-and-markets` and the others in `modules/*/packs`)
+on the demo lakes of the quick start (`drishti.py lake demo`; [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine)), so the ids they show exist. If your administrator loaded other packs, the
 **Examples** list on the terminal page shows ids that work for you, and every pack's guide (*Help → Help
 centre → Domain packs*) has a *Finding things* section with the same commands for its own kinds.
 
@@ -35,10 +34,9 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 | [The top bar](#the-top-bar) | The menus and the round tools on the right; one sitemap draws every menu, the Admin tabs and the BI rail |
 | [The Build home](#the-build-home-everything-you-build-in-one-place) | Everything you build in one place: the rail by kind with counts, what each item uses and what uses it, + New, one search |
 | [The command line](#the-command-line) | Opening an entity, suggestions, what an error means |
-| [Pick lists](#pick-lists-when-a-command-names-several-entities) | `TRD MX-200000`, `CPTY north`, `TRD PRODUCT_TYPE=FX_QUANTO`, `TRD` |
+| [Pick lists](#pick-lists-when-a-command-names-several-entities) | `ECON ECON-CA`, `ECON ECON-S*`, `ECON INCOME_NAME='High income'`, `ECON` |
 | [Tables: paging and the keyboard](#tables-sorting-filtering-paging-and-the-keyboard) | The pager, ▲ ▼, and the keys that walk a table |
 | [Controls on a screen](#controls-on-a-screen-choose-what-a-panel-shows) | Dropdowns, date ranges and search that a screen offers: pick a leg or a period and only the panels that depend on it move; the choice is in the address |
-| [A deep trade](#a-deep-trade-legs-cashflows-and-fixings) | A tab per leg; each leg's terms and cashflows, and a floating cashflow that opens to its fixings; live, and on a phone |
 | [Filter a table like Excel](#filter-a-table-like-excel) | A funnel in every column heading: tick values or filter by a condition, in the address, with `Alt+Shift+X` to clear |
 | [Reading a view](#reading-a-view) | Title, strip, panels, links, provenance |
 | [About this page](#about-this-page) | `?`: what the page is, what each number means, where the data came from, why it looks like this |
@@ -72,8 +70,8 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 | Landing | `/` | The start page for a visitor who is signed out; signed in, `/` opens Your Home |
 | Your Home | `/home` | The role Home, where you land after signing in: figures, exceptions, Needs you, what changed and why, your role's monitors ([Your Home](#your-home)) |
 | Terminal | `/t` | The command line, your pinned entities and example commands |
-| View | `/v/<kind>/<id>` | One entity, laid out in full (for example `/v/trade/MX-20000001`) |
-| Pick list and search results | `/s?q=…` | Entities a command names (`TRD MX-200000`) or a `where` search finds |
+| View | `/v/<kind>/<id>` | One entity, laid out in full (for example `/v/economy/ECON-CAN`) |
+| Pick list and search results | `/s?q=…` | Entities a command names (`ECON ECON-CA`) or a `where` search finds |
 | Forms | `/forms`, `/form/<pack>` | Query by form: the forms home, and a pack's search form ([Search with a form](#search-with-a-form-form-pack)) |
 | Pack overview | `/p/<pack>` | What a pack holds (type its code alone: `MKT <GO>`) |
 | Compare | `/compare/<kind>/<id>` | What changed in an entity between two business dates |
@@ -99,25 +97,17 @@ line (`Ctrl+K` / `⌘K`). Your Home is a set of panels drawn from the figures th
 roles and, like every table, your row rules and masks. The panels are the parts of your role's Home (a Rachana screen of library parts), so a
 panel looks and behaves like the same part anywhere else in Drishti.
 
-**How it reads.** Every Home (risk manager, trader, operations, risk officer, credit officer, desk head, risk controller, quant, market data, economist, administrator) uses the dense layout: the whole width of the screen, one status
+**How it reads.** Every Home (operations, market data, economist, administrator) uses the dense layout: the whole width of the screen, one status
 line (business date, the cut-off, sources, loads, engines), a strip of key figures (each with its change, a 30-day line and its limit or what it
 is counted against), then columns of small tables, exceptions and what needs you top left, and a launch bar of your mnemonics at the bottom. Every
 row opens its function. A panel whose data your server does not have is not shown at all; a panel with nothing to say is one line ("No exceptions:
 every rule of this Home was checked"). From 1600 pixels wide the Home spreads over 16 columns instead of growing its charts. **Layout** in the page
-head (kept for you on the server) switches between the layouts your Home offers (for example the risk manager's **Cockpit** and **Wall**, the trader's **Cockpit** and **Books**, the market-data analyst's **Wall** and **Quality**,
-the risk controller's **Checklist** and **Wall**); your choice is kept on the server.
+head (kept for you on the server) switches between the layouts your Home offers (for example the market-data analyst's **Wall** and **Quality**, the economist's **Cockpit**); your choice is kept on the server.
 
 **Your role's Home, in one line each.**
 
 | Role | What leads the page |
 |---|---|
-| Risk manager | exceptions, what changed and why, VaR by desk and counterparty exposure against their limits, the backtest |
-| Risk officer (CRO) | the firm on one screen: VaR, ES, exposure and limit use with their change, desks and counterparties near their limit, the backtest, books |
-| Credit officer | the counterparties by use of their limit, worst first, how many are near or at it, what moved and why, margin calls |
-| Trader | your books against their limits and their P&L, the largest positions by VaR contribution, today's blotter, the overnight movers |
-| Desk head | the desk by trader and by book, P&L and VaR against limit, what moved overnight, today's new and amended trades |
-| Risk controller | the sign-off checks in the order the data travels (sources, feeds, loads, tables, engines, alerts, approvals), health by source, the 14-day load state by table |
-| Quant | the model figures by desk with their history, the backtest, the days the data holds |
 | Market data | the biggest moves in standard deviations, by asset class, the USD curve, the data checks, freshness by table |
 | Economist | freshness of the public sources by table, and (when the economy tables are served) indicators, the calendar and headlines |
 | Administrator | nodes, engines and modules, sources and loads, exceptions, the approvals and alerts waiting for you |
@@ -133,13 +123,11 @@ An administrator is offered every Home whose modules are on (the **Home** picker
 - **Needs you:** what waits for you and nobody else, worst first (at most eight): the alerts raised for you that are not resolved or snoozed, and
   the approvals in your inbox that you may decide (four eyes: never your own request). Each row names what it is and opens the page that owns it
   (**ALERTS**, **APPROVALS**). Another person's alerts and approvals never appear here. **Snooze for 4 hours** puts the panel to sleep.
-- **Pinned:** the entities you pinned with **Pin** on a view (up to 20), as kind and id, in the order you pinned them; when your Home follows a measure for that kind (a desk's VaR, a counterparty's exposure) the row also shows its figure and its change. Empty until you pin one.
-- **Your role's working panels,** best first for the role. A risk manager sees firm VaR, expected shortfall, the backtest light, limit utilisation by
-  desk and exposure against limits; a trader their positions and P&L; a credit officer exposure against limits; an economist the indicators, the
+- **Pinned:** the entities you pinned with **Pin** on a view (up to 20), as kind and id, in the order you pinned them; when your Home follows a measure for that kind the row also shows its figure and its change. Empty until you pin one.
+- **Your role's working panels,** best first for the role. An economist sees the indicators, the
   release calendar and headlines (the external-data module supplies them). Every Home also has **Quick mnemonics**, **Data loads** and
   **Since you were here**.
-- **Since you were here:** what the server recorded since you were last on your Home (data loads, limit moves, measures that moved, such as
-  a desk's VaR). The first time you come there is no earlier visit and the panel reads since the Home's reference cut-off.
+- **Since you were here:** what the server recorded since you were last on your Home (data loads and measures that moved). The first time you come there is no earlier visit and the panel reads since the Home's reference cut-off.
   A refresh or a click on the page does not move that time; only coming back after more than half an hour does.
 - **A market-data Home** (for the market-data roles): the desk tiles (USD OIS 10Y, the 2s10s slope, the EUR/USD one-month at-the-money vol, the
   CDS median) with their day change, the USD OIS curve, the biggest moves of the last weeks, the data checks (what is stale, has gaps or is broken)
@@ -158,7 +146,7 @@ An administrator is offered every Home whose modules are on (the **Home** picker
 the Home's own layout back. What you pin, hide, move or snooze, when you last visited and your start Home are **your own setting** on the server,
 so they follow you to every browser and are never seen by anyone else. Light and dark follow your theme.
 
-**Which Home opens first.** Each role is tied to a Home (the risk manager's, the trader's, the market-data Home); you are offered the
+**Which Home opens first.** Each role is tied to a Home (the economist's, the market-data Home); you are offered the
 Homes of your roles, and only while the module that owns a Home is on. With one Home there is nothing to choose. With several, the page head has a
 **Home** picker and the one you choose becomes your start Home (kept on the server, so it opens the same on any browser).
 
@@ -167,7 +155,7 @@ Homes of your roles, and only while the module that owns a Home is on. With one 
 moves: every figure is still read as *you*, under your row rules and masks, so an administrator who may not read a desk's rows sees that Home with those
 rows left out. The server refuses **View as** to anyone who is not an administrator; everyone else chooses a start Home with the picker.
 
-**A lens opens its Home.** The Risk lens opens the risk manager's Home and the Trading lens the trader's (for a person who has not chosen a start Home of their own).
+**A lens opens its Home.** A lens opens the Home of its module (for a person who has not chosen a start Home of their own).
 
 On a phone the panels of your Home stack in the order of your Home ([On a phone](#on-a-phone)).
 
@@ -176,43 +164,34 @@ On a phone the panels of your Home stack in the order of your Home ([On a phone]
 The product's page, what a signed-out visitor sees (and what `/?home=none` opens), puts **Did you know** beside the headline *See what your data hasn't told you yet.*: one
 surprising fact about your data on the business date you are on, worked out from the data itself. The tile shows:
 
-- the domain and the date (**Fact of the day · Counterparty credit**, 2026-10-27);
+- the domain and the date (**Fact of the day · Funds and companies**, 2026-10-27);
 - one sentence, its key figure highlighted, and a small picture (bars, or a filled bar for a share of a whole);
 - **Why does that happen?**: opens a short explanation, with **Read more in Knowledge** (the Knowledge page section that explains it);
-- **Open …**: the command that shows it (`EXP NS-NORTHPLAINS-NY`, `VAR NODE MGMT~BOOK-COMM-1`, `FUND PONAX`), and **WHAT …**, the
+- **Open …**: the command that shows it (`FUND PONAX`), and **WHAT …**, the
   term's glossary entry;
 - **Another fact**: the next fact that holds today (it wraps round).
 
 Every figure is computed from the server's answers as you, so you see only facts about data you may see, and only for packs you have
-switched on. Nothing is written into a fact: a fact is shown only on a date its condition holds (a book over its VaR limit inside a
-desk within its own; collateral that more than doubles a netting set's expected exposure; a counterparty whose peak PFE is over five
-times its trades' VaR; the largest US funds owning a tenth or more of the company they hold most of; two funds of different managers
-tracking one index and 80% or more the same; a fund whose holdings weigh over 120% of its net assets; a desk that adds VaR on paper but
-whose removal would raise the bank's). The first fact changes with the business date; everyone on the same date sees the same one first.
+switched on. Nothing is written into a fact: a fact is shown only on a date its condition holds (the largest US funds owning a tenth or more of the company they hold most of; two funds of different managers
+tracking one index and 80% or more the same; a fund whose holdings weigh over 120% of its net assets). The first fact changes with the business date; everyone on the same date sees the same one first.
 On the demo data of 2026-10-27 the facts read:
 
 | Domain | The fact | Opens |
 |---|---|---|
-| Market risk | BOOK-COMM-1 is at **259%** of its VaR limit, while its desk, Commodities, is within its own | `VAR NODE MGMT~BOOK-COMM-1` |
-| Market risk | Take the **Commodities** desk out and the bank's VaR would rise by 10.7m, though the desk adds 3.0m to it on paper | `VAR DESK DESK-COMM` |
-| Counterparty credit | Collateral made **NS-NORTHPLAINS-NY** more risky: EE at 2M is 129.7m with it and 55.6m without (+133%) | `EXP NS-NORTHPLAINS-NY` |
-| Counterparty credit | Northern Plains Energy Canada's trades have a VaR of 37.4m but a peak PFE of **508.1m** (13.6× as large) | `EXP CP-NORTHPLAINS` |
 | Funds and companies | 87 of the largest US funds hold Nvidia and own **21.19%** of its shares | `HELD NVDA` |
 | Funds and companies | VOO and IVV, run by two different managers, are **99.3%** the same portfolio | `FUND VOO` |
 | Funds and companies | PIMCO Income Fund (PONAX) holds investments weighing **150.01%** of its net assets | `FUND PONAX` |
 
 The tile draws at once as a placeholder and fills when the facts are ready (the first visit of a business date computes them, a few
 seconds at most on the demo data; later visits that day read them back). When no fact holds, or the server cannot be reached, the tile
-is left out and the headline stands alone. Under the headline, **quick cards** open *Market risk* (`VAR BANK`), *Exposure* (`EXP BANK`),
-*Funds and ETFs* (`FUND SPY`) and *Data map* (`DATAMAP`); a card whose pack is off is not shown. An administrator turns the tile off
+is left out and the headline stands alone. Under the headline, **quick cards** open *Funds and ETFs* (`FUND SPY`) and *Data map* (`DATAMAP`); a card whose pack is off is not shown. An administrator turns the tile off
 with `ui.facts.enabled: false` (`DRISHTI_HOME_FACTS=false`) and sets the cards under `ui.home_cards` in the console's
 `application.yaml`; a pack author adds facts as the [pack developer guide](BUILD_GUIDE.md#74-facts-for-home) describes.
 
 ### Home: the house
 
 Below the headline and its animation, **One kernel. Modules plug in.** draws the product you are running as a house: the kernel in
-the middle, and around it one room for each module this distribution has loaded and switched on (Drishti Risk: banking and market
-data; Drishti All: every module the server loaded), with empty `.dmod` sockets where another module could plug in. A room's colour
+the middle, and around it one room for each module this distribution has loaded and switched on (Drishti All: every module the server loaded), with empty `.dmod` sockets where another module could plug in. A room's colour
 stays the same in every distribution of the site. The sentence beside it names the product and its modules, the caption gives the
 product's name and tagline (both from the distribution's `brand`), and **How it fits together** opens
 [How Drishti fits together](../../HOW_IT_FITS.md#the-house). A module switched off, or not loaded, leaves its room out; the picture
@@ -229,7 +208,7 @@ landing page then shows **← Back to …** (the view, Build, Admin or Help page
 takes you back where you were; *Open the terminal* goes to the terminal instead.
 
 ```text
-◉ Drishti  > TRD MX-20000001, CPTY north …  [2026-09-30]   Views ▾  Domains ▾  Create ▾  Admin ▾  Help ▾   [bell] [box 12] [palette] (Live) (A) Ash ▾
+◉ Drishti  > ECON ECON-CAN, FX audusd …  [2026-09-30]   Views ▾  Domains ▾  Create ▾  Admin ▾  Help ▾   [bell] [box 12] [palette] (Live) (A) Ash ▾
 ```
 
 **Beside the brand** (click it to go back to `/`) are the [command line](#the-command-line), which takes the
@@ -237,7 +216,7 @@ free space, and the [business date](#business-dates-live-or-a-day-in-the-past) b
 The round **search button** after the command line (or `Alt+K` anywhere) opens [the global search](#search-everything-altk).
 Below 1100 pixels wide they move to a line of their own.
 
-**Then the menus**: **Views** and **Help** for everyone, **Domains** (the subjects of the modules your site runs, risk included, each a column; with one domain active it is named after it: **Risk** in Drishti Risk, and it is not there when no domain module is active), **Create** (every designer and the BI tools in one menu: BI where you hold the `bi` power) and **Admin** only for administrators. Each menu is drawn from the modules' manifests and the distribution, so a distribution without a domain shows no Domains menu, and each entry follows your role. Each opens a panel
+**Then the menus**: **Views** and **Help** for everyone, **Domains** (the subjects of the modules your site runs, each a column; with one domain active it is named after it, and it is not there when no domain module is active), **Create** (every designer and the BI tools in one menu: BI where you hold the `bi` power) and **Admin** only for administrators. Each menu is drawn from the modules' manifests and the distribution, so a distribution without a domain shows no Domains menu, and each entry follows your role. Each opens a panel
 (a *mega menu*) in which every entry has an icon and one line saying what it does. The menu holding the page
 you are on is highlighted.
 
@@ -245,13 +224,13 @@ you are on is highlighted.
 |---|---|---|
 | **Views** | Look up | *Terminal* (`/t`), *Search & pick lists* (`/s`), *Forms* (`/forms`: the [forms home](#the-forms-home), query by form), *Functions* (`/func`, also `FUNC <GO>`: every command you can use, what it does and an example; administrators switch commands on or off there, [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)), *Data map* (`/datamap`, also `DATAMAP <GO>`: every kind of data, how it joins and how much there is, [The data map](CLI_REFERENCE.md#205-the-data-map)), *Data* (`/data`, also `EXPORT <GO>`: every dataset and its dates, a simple selection, a day downloaded as `.jsonl.gz`, [Export data](CLI_REFERENCE.md#206-export-data)), *Reports* (`/reports`: every scheduled report and subscription, with a box to find one, and links to your alerts and the BI reports) |
 | | Watch | *Workspaces* (`/w`), *Monitors* (`/m`), *Alerts* (`/alerts`), *Approvals* (`/approvals`: [the one queue](#approvals), with the number waiting) |
-| **Domains** (named after its one domain when only one is active: **Risk**) | a column per menu a module brings (Blotter, Positions, Risk, Counterparties, Markets, Companies, Economies ...); Risk's columns are one per engine running, its command word in the head | **VaR** `VAR`: *VaR explorer* `VAR BANK`, *Why it moved* `VAR BANK EXPLAIN`, *VaR Playground* `PLAY VAR`, *Scenario matrix* `SMAT`, *Regulatory reports*, *Backtesting* `VAR BANK BACKTEST`, *Stress window* `SWIN BANK`, *VaR results* `VRES`, *Official records* `VOFF`, *Hierarchy limits* `VLIM` · **Exposure** `EXP`: *Exposure explorer* `EXP`, *A counterparty* `EXP CPTY …`, *A netting set* `EXP NSET …` (the pre-deal check `PREDEAL` is under **Counterparties**) · **FRTB-SA** `FRSA`: *FRTB-SA capital* `FRSA BANK`, *FRTB-SA Playground* `PLAY FRTB EXAMPLE` · **SIMM** `SIMM`: *Netting sets* `SIMM`, *SIMM Playground* `PLAY SIMM EXAMPLE`; administrators also see *Admin → Engines* and, at the foot, the engines not running on any server (greyed, never links) |
+| **Domains** (named after its one domain when only one is active) | a column per menu a module brings (Markets, Companies, Economies ...) | each entry of a column runs its command; administrators also see *Admin → Engines* |
 | **Create** (BI: people with the `bi` power) | Business intelligence | *Catalogue* (`/bi/catalogue`), *My workspace* (`/bi/w/me`), *My runs*, *Workspaces* |
 | | Analyse | *Models*, *Datasets*, *Report designer* (`/bi/designer`), *Promotion (test to live)* (`/bi/environments`), *Notebook*, *Data prep* (`/bi/transform`) |
 | | Administer | *BI settings* (administrators with `bi-admin`, [README.md](bi/README.md)) |
 | | Create | *Build home* (`/build`: [the Build home](#the-build-home-everything-you-build-in-one-place)), *New screen* (`/build/new`), *New pack* (`/build/pack/designer`: schema files and/or JSON Lines in, a pack to download or deploy out; [Schema to pack](BUILD_GUIDE.md#8-the-pack-designer-create--new-pack)), *Tables & models* (`/build/tables`), *Examples* |
 | | Learn | *Tutorials*, *Schema to pack*, *Screen designer guide*, *Screen developer guide*, *Panel kinds*, *Screen language reference*, *Packs and screens guide* |
-| **Admin** (admins only) | People & access | *Users*, *Roles*, *API tokens*, *Who looked at what*, *Audit log*, *Saved VaR baskets* |
+| **Admin** (admins only) | People & access | *Users*, *Roles*, *API tokens*, *Who looked at what*, *Audit log* |
 | | Data | *Packs*, *Connectors*, *Data loads*, *Lakes*, *Record edits*, *Data out*, *Installed items* |
 | | Platform | *Configuration* ([the configuration editor](OPERATIONS_GUIDE.md#62-admin--configuration-the-configuration-editor)), *Engines*, *Python workers*, *Cluster* (Drishti\*net: [OPERATIONS_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)), *AI*, *Collaboration*, *Embedded views*, *Health*, *Caches*, *Capacity* |
 | **Help** | Learn | *Help centre* (`/help`, also `F1`), *Knowledge* (`WHAT <GO>`), *Install and run*, *What's new*, *About* |
@@ -263,11 +242,11 @@ the *Pivot*, the *Build home*) without a second copy. What you see follows your 
 menus), worked out on each page for you alone. An administrator adds, moves or renames an entry there (the file is read again when
 it changes); a test holds every page of the console to an entry or to the page it opens from.
 
-**The engines' pages live under Risk.** VaR, Why it moved, the VaR Playground, the scenario matrix, regulatory reports, backtesting, the stress window, VaR results and official records; the Exposure explorer, a counterparty or a netting set; FRTB-SA and SIMM with their playgrounds: each is an item of the **Risk** menu (a column per subject: VaR, Exposure, Capital and margin), its command on the right, and the Pivot stays under **Views**. Risk shows only the pages of engines running on a server of the cluster (an engine an administrator turns off in *Admin → Engines* leaves it, with its pages and help) and only those your role opens: a market-risk role sees VaR, FRTB-SA and SIMM, a credit-risk role Exposure and SIMM, an administrator every engine. The same rule holds on the command line: an engine's command words (`VAR`, `SMAT`, `SWIN`, `PLAY VAR`; `EXP`, `PLAY EXP`; `FRSA`, `PLAY FRTB`; `SIMM`, `PLAY SIMM`) are not offered in the type-ahead to a role that does not open the engine, and typing one says *VaR is not opened for your role; ask an administrator.* instead of running it. Help is not gated: every running engine's guide and tutorial stay open to everyone. Who opens which engine is its catalogue entry's `opens:` (`drishti-console/plugins/banking/engines.yaml`); the engines' switches and status are *Admin → Engines* only.
+**An engine's pages.** An engine brings its pages (and its command words) to the **Domains** menu only while it runs on a server of the cluster (an engine an administrator turns off in *Admin → Engines* leaves it, with its pages and help) and only for roles that open it; a command word of an engine your role does not open is not offered in the type-ahead and says so when typed. Help is not gated: every running engine's guide stays open to everyone. The Pivot stays under **Views**.
 
-**In a distribution or a lens, the same five menus.** Every distribution draws **Views · Domains · Create · Admin · Help**; what differs is the columns of **Domains**, which come from the modules the distribution holds. Drishti Risk's Domains is named **Risk** (its one domain) with a column per engine running; Drishti Finance's Domains holds Blotter, Positions, Risk, Counterparties, Markets, Companies and Economies as columns. A lens or an edition only puts the columns it names first, in its order; it never takes a menu out of the bar. **Create** holds every designer and the BI tools, **Admin** is for administrators, and **Help** for everyone.
+**In a distribution or a lens, the same five menus.** Every distribution draws **Views · Domains · Create · Admin · Help**; what differs is the columns of **Domains**, which come from the modules the distribution holds (Drishti Finance's holds Markets, Companies and Economies as columns). A lens or an edition only puts the columns it names first, in its order; it never takes a menu out of the bar. **Create** holds every designer and the BI tools, **Admin** is for administrators, and **Help** for everyone.
 
-Each entry shows its command beside its name and runs it as if you had typed it, so a menu never holds anything the command line does not; an entry ending in `…` (*A counterparty*, *A country*) puts its words in the command line for you to type the id. An entry shows only when the edition keeps its command, and the VaR Playground and Backtesting entries only once those screens are on the server. Administrators set the menus in the edition's file ([LENSES.md](ADMIN_GUIDE.md#12-what-a-lens-is)).
+Each entry shows its command beside its name and runs it as if you had typed it, so a menu never holds anything the command line does not; an entry ending in `…` (*A country*) puts its words in the command line for you to type the id. An entry shows only when the edition keeps its command. Administrators set the menus in the edition's file ([LENSES.md](ADMIN_GUIDE.md#12-what-a-lens-is)).
 
 **On a phone** the same five menus stay in the bar as finger-sized buttons; **Domains** opens as a list with a heading per column, each entry with its command beside it ([On a phone](#on-a-phone)).
 
@@ -275,11 +254,11 @@ Each entry shows its command beside its name and runs it as if you had typed it,
 word `BI` goes there from the command line, in any case: `BI <GO>` the Build home (BI's own home, `/bi`, is folded into it), `BI WORKSPACE <GO>` your personal workspace, `BI CATALOGUE <GO>` the
 catalogue, `BI SETTINGS <GO>` the BI settings (administrators with `bi-admin`), `BI <report-or-board> <GO>` a published item by id or title (a **report opens drawn**, with its slicers, drill-down and drill-through; type-ahead completes after `BI `; `RUPAKA` still works as an alias). Without the power the menu is not there and `BI <GO>`
 says what is missing. No pack can define a mnemonic named `BI`, `RUPAKA`, `FORM`, `FUNC`, `WHAT`, `DATAMAP` or `DATA`. The BI page, its keys (`/`, `g h`, `g c`, `g w`, `?`) and what it can and cannot do yet:
-[README.md](bi/README.md). **Using a report:** click a bar and the page filters to it, the buttons in a visual's header drill down, drill through to another page, show the rows behind it or open a trade in the terminal, and a slicer filters
+[README.md](bi/README.md). **Using a report:** click a bar and the page filters to it, the buttons in a visual's header drill down, drill through to another page, show the rows behind it or open a record in the terminal, and a slicer filters
 what it can reach ([README.md](bi/README.md) section 14); **building one:** *Designer* in the BI rail, drag fields onto the canvas in BI Studio, with its Explorer, tabs and Problems and Query dock ([README.md](bi/README.md) sections 15 and 26, [the reports tutorial, Part A](bi/REPORTS.md#part-a--your-first-bi-report)); the YAML reference is [REPORT_FILE_FORMAT_STATEMENTS.md](bi/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers). The BI rail also opens *Analyse*, *Transforms* (Python data prep step by step) and the *Python console*.
 
 **In a report:** a **parameter slicer** may switch *which* field or measure a visual draws (a field parameter: the chart breaks down
-by desk, then by portfolio; it shows MTM, then notional), and the choice is yours alone, as any slicer's ([REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 21](bi/REPORT_FILE_FORMAT_STATEMENTS.md#3-field-parameters)).
+by region, then by income group; it shows GDP, then population), and the choice is yours alone, as any slicer's ([REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 21](bi/REPORT_FILE_FORMAT_STATEMENTS.md#3-field-parameters)).
 A report may also have **statement pages**: paper, page by page, with a header and footer, page numbers and a period, downloaded as PDF or
 Excel made as you (your masks and row rules), and sent by a subscription as one statement per recipient; the reference is
 [REPORT_FILE_FORMAT_STATEMENTS.md › Reports: the YAML, the visuals and how they behave, section 24](bi/REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader), the walk-through [the reports tutorial, Part C](bi/REPORT_FILE_FORMAT_STATEMENTS.md#part-c--statements-and-field-parameters).
@@ -312,7 +291,7 @@ how many you may see:
 |---|---|
 | **Data** | *Connectors* and *Lakes* (administrators), *Tables & models* and *Python tables* (the `bi` power) |
 | **Screens** | *Sutras* (screens), *Packs*, *UI kit* |
-| **Analysis** | *Reports & boards* (the `bi` power), *Pivot views*, *Functions*, *VaR baskets* (where VaR is on) |
+| **Analysis** | *Reports & boards* (the `bi` power), *Pivot views*, *Functions* |
 | **Work** | *My drafts* (the first list: your screen designs with *Rename*, *Duplicate* and *Delete*, then your other drafts), *Waiting for review*, *Recently changed* (the last two weeks) |
 
 **For you** (with the `bi` power), at the top of the home: *Recent* (the BI items you opened lately), *Favourites* (those you
@@ -320,10 +299,10 @@ starred: the star beside any item adds or removes it), *Certified for you* and *
 `/bi` and `BI <GO>` open the Build home.
 
 Choose a kind and the middle lists it: name, kind, status with its version, what each item **uses** and what **uses it** (a table
-uses a connector; a report uses a model; a model is used by six reports), and when it last changed and by whom. A name opens its
-editor. **+ New** starts any kind (a screen, a pack, a table or model, a Python table, a report, a connector, a function, a basket).
-The search box (or `/`) looks through every kind at once: `risk` finds the model *risk-by-desk*, the report *VaR by desk* and the
-table that feeds them.
+uses a connector; a report uses a model; a model is used by several reports), and when it last changed and by whom. A name opens its
+editor. **+ New** starts any kind (a screen, a pack, a table or model, a Python table, a report, a connector, a function).
+The search box (or `/`) looks through every kind at once: `growth` finds the model, the report and the
+table that feed a growth view.
 
 On your first visit four task tiles sit above the list: *Bring data in*, *Shape it*, *Show it* and *Package it*, each with how many
 there are and opening its first kind, beside *Continue where you left off* and *Waiting for you*. *Hide these tiles* keeps them away
@@ -339,39 +318,38 @@ The box beside the brand in the top bar (press `/` anywhere to reach it): the fo
 
 ## Pick lists: when a command names several entities
 
-On a Bloomberg terminal, a command that matches several securities shows a list to pick from. Drishti does
+A command that matches several entities shows a list to pick from. Drishti does
 the same. After you press Enter:
 
 - if your command names **exactly one** entity, that entity opens;
-- otherwise you get a **pick list** at `/s?q=…`, headed *Pick a trade* (or *Pick a book*, …), with one row
+- otherwise you get a **pick list** at `/s?q=…`, headed *Pick an economy* (or *Pick a central bank*, …), with one row
   per match and the kind's **key fields** beside each id.
 
 ### The forms
 
 | You type | You get | Real result on the demo lakes |
 |---|---|---|
-| `TRD MX-20000001` | That trade opens (an exact id) | the swap `MX-20000001` |
-| `TRD MX-200000` | Trades whose id **starts with** `MX-200000`, or whose title **contains** it | `99 of 15000 trades match`: `MX-20000001` … `MX-20000099` |
-| `CPTY north` | Counterparties whose id starts with, or title contains, `north` | `2 of 2 counterparties match` (`CP-NORTHBRIDGE`, `CP-NORTHPLAINS`); `CPTY northp` is one match, so `CP-NORTHPLAINS` opens at once |
-| `TRD MX-2*0` | `*` stands for any text, anywhere in the id | `44 of 15000 trades match`: `MX-20000010`, `MX-20000020`, `MX-20000030`, … |
-| `TRD PRODUCT_TYPE=FX_QUANTO` | Trades whose field has that value | `102 of 15000 trades match`: `CLY-3000079`, `CLY-3000080`, … |
-| `TRD QUANTITY > 10m and CURRENCY = usd` | Trades matching a condition (no `where` needed) | `3646 of 15000 trades match; the first 100 are shown` |
-| `TRD MX-2* CURRENCY=usd order by QUANTITY desc` | An id pattern and a condition together, sorted | `220 of 15000 trades match`, largest quantity first (`MX-20000066`) |
-| `TRD` | Every trade, of the three source systems | `15000 of 15000 trades match; the first 100 are shown` |
+| `ECON ECON-CAN` | That economy opens (an exact id) | Canada |
+| `ECON ECON-CA` | Economies whose id **starts with** `ECON-CA`, or whose title **contains** it | `2 of 213 economies match`: `ECON-CAF`, `ECON-CAN` |
+| `ECON ECON-S*` | `*` stands for any text, anywhere in the id | `20 of 213 economies match`: `ECON-SAU`, `ECON-SDN`, `ECON-SEN`, … |
+| `ECON INCOME_NAME='High income'` | Economies whose field has that value | `84 of 213 economies match` |
+| `ECON GDP_USD_BN > 1000 and INCOME_NAME = 'High income'` | Economies matching a condition (no `where` needed) | `15 of 213 economies match` |
+| `ECON ECON-S* GROWTH > 5 order by GDP_USD_BN desc` | An id pattern and a condition together, sorted | `3 of 213 economies match`, the largest economy first |
+| `ECON` | Every economy | `213 of 213 economies match` |
 
 Rules:
 
-- **Case never matters**, for ids, names, field names and values: `trd t-100`, `CPTY NORTH`, `PRODUCT_TYPE=fx_quanto`
-  and `trd product_type=FX_QUANTO` all work. Text compared with `=` or `!=` ignores case in every search.
-- **A field the kind does not have is an error, not an empty list:** `TRD where nosuchfield > 1` says
-  `DRS-4004 no trade has a field 'nosuchfield'; …`, and a near miss names the field you meant
-  (`TRD prodct_type=FX_QUANTO`: `…; did you mean PRODUCT_TYPE?`).
+- **Case never matters**, for ids, names, field names and values: `econ econ-can`, `ECON ECON-CA`, `INCOME_NAME='high income'`
+  and `econ income_name='High income'` all work. Text compared with `=` or `!=` ignores case in every search.
+- **A field the kind does not have is an error, not an empty list:** `ECON where nosuchfield > 1` says
+  `DRS-4004 no economy has a field 'nosuchfield'; …`, and a near miss names the field you meant
+  (`ECON gdp_usd=1`: `…; did you mean GDP_USD_BN?`).
 - **A word without `*`** matches ids that **start** with it and titles that **contain** it. **A word with
-  `*`** is a pattern on the id only (`*SUMMIT*` matches `NS-SUMMIT-NY`).
-- **A bare word after a comparison is a value:** `PRODUCT_TYPE = FX_QUANTO` needs no quotes. Quote values that
-  contain spaces: `STATUS = 'Early warning'`.
+  `*`** is a pattern on the id only (`*SGP*` matches `ECON-SGP`).
+- **A bare word after a comparison is a value:** `REGION_NAME = Africa` needs no quotes. Quote values that
+  contain spaces: `INCOME_NAME = 'High income'`.
 - **Everything from [Search by value](#search-by-value) works here** (`and`, `or`, `not`, `contains`, `250k`,
-  `order by`, `limit`). `not TRADE_STATUS = matured` means *not (TRADE_STATUS = matured)*.
+  `order by`, `limit`). `not GROWTH > 5` means *not (GROWTH > 5)*.
 - **How many rows** you see is your *Search results* setting (100 unless you change it in
   [Your settings](#your-settings)), or `limit N` at the end of the command. The table then pages through them
   25 at a time ([Tables](#tables-sorting-filtering-paging-and-the-keyboard)).
@@ -381,44 +359,44 @@ Rules:
 
 The first column is the id (a link). Then come:
 
-1. the fields your command uses (`CURRENCY` and `QUANTITY` in `TRD MX-2* CURRENCY=usd order by QUANTITY desc`);
+1. the fields your command uses (`GROWTH` and `GDP_USD_BN` in `ECON ECON-S* GROWTH > 5 order by GDP_USD_BN desc`);
 2. the kind's **key fields**, which the pack declares under `columns:` in its `pack.yaml`
    ([BUILD_GUIDE.md](BUILD_GUIDE.md#43-columns-the-key-fields-of-a-pick-list)). In the shipped packs:
 
    | Kind | Key fields shown |
    |---|---|
-   | trade | Source system, Product type, Trade status, Trade date, Buy/sell code, Currency, Quantity, Maturity date, Portfolio, Counterparty |
-   | counterparty | Name, Rating, Sector, Country of risk, UEN, Net MTM |
-   | book | Name, Desk name, Trade count, MTM (USD), DV01 |
+   | economy | Name, ISO3, Region name, Income name, GDP USD bn, GDP per capita, Growth, Inflation, Unemployment, Debt to GDP |
+   | macro-indicator | Country name, Indicator, Latest, Unit, Latest year, Rank |
+   | labour-market | Economy name, Unemployment, Participation, Youth unemployment |
 
 3. for a kind whose pack declares no key fields, the first plain fields of its documents, up to six columns
    in all, so a pick list always says more than the id.
 
 A *Title* column appears only when titles say more than the id.
 
-### Worked example: find the FX quanto trades
+### Worked example: find the fast-growing high-income economies
 
-1. Press `/`, type `TRD PRODUCT_TYPE=FX_QUANTO` and press Enter.
-2. You should see *Pick a trade*, the line `102 of 15000 trades match`, the time it took, and a table:
+1. Press `/`, type `ECON INCOME_NAME='High income' and GROWTH > 5 order by GDP_USD_BN desc` and press Enter.
+2. You should see *Pick an economy*, the line `11 of 213 economies match`, the time it took, and a table whose first rows are:
 
    ```text
-   TRD          Source system  Product type  Trade status  Trade date  Buy/sell  Currency  Quantity     Maturity date  Portfolio  Counterparty
-   CLY-3000079  CALYPSO        FX_QUANTO     AMENDED       2026-03-27  B         GBP       245,000,000  2027-12-04     BOOK-FX-2  CP-VERDANT
-   CLY-3000080  CALYPSO        FX_QUANTO     VALIDATED     2024-06-10  S         USD        15,000,000  2027-02-22     BOOK-FX-3  CP-HARBORPT
-   CLY-3000081  CALYPSO        FX_QUANTO     VALIDATED     2026-04-01  B         USD       237,000,000  2029-08-07     BOOK-FX-2  CP-VERDANT
+   ECON      Name       ISO3  Region name              Income name  GDP USD bn  Growth   Inflation
+   ECON-IRL  Ireland    IRL   Europe & Central Asia    High income  721.701     12.3376  2.21045
+   ECON-SGP  Singapore  SGP   East Asia & Pacific      High income  603.87      5.02588  0.902998
+   ECON-GUY  Guyana     GUY   Latin America & Caribbean High income 27.0975     19.336   3.32982
    …
    ```
 
-3. Press `↓` twice: the second row is selected. Press `Enter`: `CLY-3000080` opens.
+3. Press `↓` twice: the third row is selected. Press `Enter`: `ECON-GUY` opens.
 4. Press `Alt+←` to come back to the list, and change the box at the top of the page to
-   `TRD PRODUCT_TYPE=FX_QUANTO order by QUANTITY desc`. Press **Search**: the largest quantity is now first (`CLY-4000384`, 1,212,505,000).
+   `ECON INCOME_NAME='High income' and GROWTH > 5 order by GROWTH desc`. Press **Search**: the fastest-growing economy is now first (`ECON-GUY`).
 5. **CSV** downloads the list; **Watch as a monitor** turns its first 50 rows into a live watchlist
    ([Monitors](#monitors)).
 
 ## Results everywhere behave the same
 
-Every table of records of the console is one grid, whichever page it is on: the result of **Search with a form** and of a search (`TRD where ...`),
-a kind's own list (`POS <GO>`, `TRD`, `NEWS`), a monitor, the rows behind a Pivot cell, the day's blotter on the trading Home, a dataset's or
+Every table of records of the console is one grid, whichever page it is on: the result of **Search with a form** and of a search (`ECON where ...`),
+a kind's own list (`CRV <GO>`, `ECON`, `NEWS`), a monitor, the rows behind a Pivot cell, a dataset's or
 transform's preview in BI and the answer of an AI question. In all of them you can:
 
 - **open a row** to see it in the panel beside the grid: *Record* (its fields, read-only unless your role may edit and the site allows it), *History*
@@ -429,7 +407,7 @@ transform's preview in BI and the answer of an AI question. In all of them you c
 
 Two kinds of result differ only in what they cannot do. A *set of records* (a search, a kind's list, a blotter) can tick and has an **Open** link to each
 record's page. A *result without a record key* (an SQL answer, a preview, the rows behind a cell, a monitor) is **static**: the chip says STATIC, there is
-no Pause and no Pivot ›, and the panel's last tab is **JSON**, the row as it is. A list of many records (`POS <GO>`) shows a page at a time; use the
+no Pause and no Pivot ›, and the panel's last tab is **JSON**, the row as it is. A list of many records (`CRV <GO>`) shows a page at a time; use the
 pager under the grid, and the grid sorts and filters the page.
 
 ## Tables: sorting, filtering, paging and the keyboard
@@ -438,8 +416,8 @@ Every table in the console (pick lists, search results, the tables inside views,
 has a pager in its heading, and can be walked with the keyboard.
 
 ```text
-| Largest trades     [Filter rows   ] ⧩  « ‹ 1–10 of 10 · page 1 of 1 › »  ▲ ▼ [25 rows ▾]  F2 ⤓ ? |  <- the heading
-| Trade ↕   Product ↕   Notional ▼   Maturity ↕   MTM ↕                                          |
+| Largest economies  [Filter rows   ] ⧩  « ‹ 1–10 of 10 · page 1 of 1 › »  ▲ ▼ [25 rows ▾]  F2 ⤓ ? |  <- the heading
+| Name ↕   Region ↕   GDP USD bn ▼   Growth ↕   Inflation ↕                                       |
 | …                                                                                               |
 ```
 
@@ -454,10 +432,10 @@ there is nowhere to go.
   list or admin list); a row stays when any cell contains the text (any case). Every table has it (table and
   ladder panels too); a Sutra may turn it off for a panel (`search: false`).
 - **Filter by column**: `⧩` shows a box under each heading. Text matches within that column; in a number column
-  `>1m`, `<0`, `>=250k` or `=5` compare values. Example: on `TRD MX-2`, type `>200m` under *Notional* to keep the 18
-  trades above 200 million.
+  `>1m`, `<0`, `>=250k` or `=5` compare values. Example: on `ECON`, type `>1000` under *GDP USD bn* to keep the 21
+  economies above 1,000 billion.
 - A pick list or search holds the rows the server sent (100 by default); sorting and filtering work on those. For
-  all of a kind, sort or filter on the server instead: `TRD where QUANTITY > 200m order by QUANTITY desc` (4369 of 15000 trades).
+  all of a kind, sort or filter on the server instead: `ECON where GDP_USD_BN > 1000 order by GDP_USD_BN desc` (21 of 213 economies).
 - For Excel-style filtering (tick values, conditions, dates, top 10) use the funnel in each heading: [Filter a table like Excel](#filter-a-table-like-excel).
 - Live tables keep their sort and filters when they update.
 
@@ -481,11 +459,11 @@ there is nowhere to go.
 
 Worked example:
 
-1. Type `TRD MX-200000` and press Enter. The pager reads `1–25 of 99 · page 1 of 4`.
-2. Click the first row (`MX-20000001`), then press `End`. The last page opens with `MX-20000099` selected.
-3. Press `PgUp`: the selection moves 25 rows up, to `MX-20000074`, on page 3.
-4. Choose *50 rows*. The pager reads `51–99 of 99 · page 2 of 2`, still showing your selection.
-5. Press `Enter`: `MX-20000074` opens. Open any other list: it shows 50 rows per page too.
+1. Type `ECON` and press Enter. The pager reads `1–25 of 213 · page 1 of 9`.
+2. Click the first row (`ECON-ABW`), then press `End`. The last page opens with `ECON-ZWE` selected.
+3. Press `PgUp`: the selection moves 25 rows up, to `ECON-THA`, on page 8.
+4. Choose *50 rows*. The pager reads `151–200 of 213 · page 4 of 5`, still showing your selection.
+5. Press `Enter`: `ECON-THA` opens. Open any other list: it shows 50 rows per page too.
 
 Tables that update live (a monitor, a ticking table inside a view) keep their page and selection when
 their rows change.
@@ -542,7 +520,7 @@ filters, the *Filter rows* box and the per-column text boxes of that panel. (`Al
 every table on the page.)
 
 **Share and reload.** Column filters are part of the address: `?f.<panel id>.<column heading>=<filter>`, for example
-`/v/trade/MX-20000001?f.schedule.Type=in:Fixed&f.schedule.Amount=gt:1m`. Reload, send the link, or open the snapshot and the same rows
+`/v/economy/ECON-CAN?f.<panel id>.Year=gt:2020`. Reload, send the link, or open the snapshot and the same rows
 are shown. The filter is written compactly:
 
 | In the address | Means |
@@ -578,7 +556,7 @@ pivot's report filter; the table's column filters do not reach into the tab.
 last line "*n* more rows" says when there are more. Nothing is paged by the server, so there is no server-side filter yet. When a
 table is paged by the server the same filters will go to it as the address's `f.` values, and the page raises the
 `drishti:column-filter` event for it to do so; until then, for all of a kind, filter in the query:
-`TRD where QUANTITY > 200m`.
+`ECON where GDP_USD_BN > 1000`.
 
 **On a phone.**
 
@@ -605,8 +583,6 @@ icon beside the page size), or focus the table and press `K` (`Shift`+`K` on a h
 `K` on a focused BI table, while `K` elsewhere on a report still toggles kiosk). A wide dialog opens with the chart
 **already drawn**; it is full screen on a phone. Close it with `Esc` or ✕: the focus goes back to the button.
 
-![A line chart of a swap's cash flows by month, two series on two axes, in the Terminal theme: the chart, its summary, what was charted, and the settings beside it](img/table-chart/line-by-month-terminal.png)
-
 **What it draws first.** X is the first date column (a time axis), else the first text column (categories), else a number;
 Y is the first numeric column that is not an id, summed (averaged for percentages, prices and rates); with no number at all
 it counts rows. A date X is a line, a text X a bar chart, two numbers a scatter. With more than 30 categories it starts at the
@@ -624,8 +600,6 @@ once, there is no Apply.
 | Sort | By X or by value, either way |
 | Top N | Keep the N largest categories, with or without *Others* (a pie has at most 12 slices). Not on a time axis: it would cut dates out of a line |
 | Stacked, 100%, Donut, Labels | Stack bars (and 100% of each stack), a donut instead of a pie, values on the marks |
-
-![Bars of amounts by desk, stacked by currency, in the light theme](img/table-chart/stacked-bars-light.png)
 
 **What it charts.** The rows the table holds, after its filters (the filter box and every column filter), on the page's
 business date; paging is ignored, so a table on page 2 charts all its filtered rows. The line under the chart says what was
@@ -684,16 +658,12 @@ page never scrolls sideways.
 
 Some screens offer **controls**: a dropdown, a list of boxes to tick, a pair of dates, a search box. They are the Sutra's own (its author put
 them where they help), and they are different from the funnels of [Filter a table like Excel](#filter-a-table-like-excel): a funnel filters
-what a table already holds; a control changes what the *panel shows*, and it can change a title, a total, a chart and the rows together. Two
-screens that ship with them: an interest-rate swap (`TRD MX-20000001 <GO>`: its **Events** by leg and by date range) and a netting set
-(`NS-MERIDIAN-RE-NY`: its **Member trades** by asset class, product and how many to show).
-
-![The events of a swap with the controls Legs (open: a filter box, Select all, Clear, a box per leg) and Between (two dates and a presets list) in the panel's header](img/controls/01-header.jpg)
+what a table already holds; a control changes what the *panel shows*, and it can change a title, a total, a chart and the rows together. One
+screen that ships with them: the GLEIF search and browse screen (`/v/lei-group/ALL`), whose **Find entities** box searches the legal entities and whose table of ownership groups opens one beside it when you click a row.
 
 **Using them.** A control sits under the strip, in a panel's header or in a bar at the side of the screen, with its label. Change one and
 **only the panels that read it** are rebuilt, in place (you keep your place, your zoom and your other filters); the rest of the screen does not
-move, and a line for screen readers says what was updated. On the swap, the date presets (*Next 90 days*, *This month*, *Year to date* ...)
-fill both dates for you; either date may be left empty (*from the start*, *to the end*).
+move, and a line for screen readers says what was updated. A date control may offer presets (*Next 90 days*, *This month*, *Year to date* ...) that fill both dates for you; either date may be left empty (*from the start*, *to the end*).
 
 | Control | How |
 |---|---|
@@ -705,25 +675,17 @@ fill both dates for you; either date may be left empty (*from the start*, *to th
 | **Show 10 / 25 / 50** (top-n) | Pick how many rows |
 | **Find** (search) | Type; the panel follows when you pause |
 
-![The same swap with leg 1 only and the next 90 days: the panel's title says the dates it shows, and the address carries both choices](img/controls/02-filtered.jpg)
-
-**The address remembers.** What you set is written to the address: `.../v/trade/MX-20000001?ctl.legs=1&ctl.when=2026-10-27..2027-01-24`
+**The address remembers.** What you set is written to the address: `.../v/lei-group/ALL?ctl.q=bank`
 (a relative choice such as *Next 90 days* is written as the dates it meant). Send the link, bookmark it or press **Share**: whoever opens it sees
 the same panels with the same controls. A control you have not touched is not in the address, so it starts at the author's default. A control
-the author marked *remember* (Legs on the swap) also comes back as you last left it **in this browser** the next time you open the screen
+the author marked *remember* also comes back as you last left it **in this browser** the next time you open the screen
 with no address values; another browser, or another person, starts from the defaults.
 
-**Click a row or a bar to choose.** On the netting set, *Net MTM by asset class* is a chart you can click: a click (or `Enter` on the focused bar)
-sets **Asset class** and the *Member trades* table follows; the chosen bar is marked, and a second click on it clears the choice. The same
-works on rows of a table where the author set it up. Everything a click does, the control does too.
-
-![The netting set with Rates chosen by clicking its bar: the member trades are Rates only, with their title, and the chosen bar is marked](img/controls/03-cross-filter.jpg)
+**Click a row or a bar to choose.** On a screen whose author set it up, a click on a row of a table (or on a bar of a chart, or `Enter` on the focused bar) sets a control and the panels that read it follow: on the GLEIF screen a click on an ownership group opens it beside the table; the chosen row is marked, and a second click on it clears the choice. Everything a click does, the control does too.
 
 **Live screens keep your choice.** When the screen ticks, every update is built with your controls, so a filtered table stays filtered.
 
 **On a phone.** Controls stack one to a row, each at least 44 pixels high, and the page does not scroll sideways; the list of boxes opens under its button.
-
-![The swap's events on a phone: Legs open, Between with two date boxes, the table below](img/controls/04-phone.jpg)
 
 **What you may see.** A control offers only values you may see: for a field your role does not show (`•••`), a dropdown lists nothing, and a
 search over it never finds anything. Controls only choose; they never change data.
@@ -736,78 +698,36 @@ send it to open the same view with the same choices, and a picture of the share 
 carry the choices (there is no scheduled delivery yet). Authors add controls in the workbench's
 [Controls tab](RACHANA_REFERENCE.md#the-controls-tab); the Sutra's side of it is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#controls).
 
-## A deep trade: legs, cashflows and fixings
-
-Real trades are not flat. A swap has **legs**, each leg has **cashflows**, and each floating cashflow has **fixings**: the
-observations of the rate or price that set it. The trading pack's swaps, basis and cross-currency swaps, caps and floors, swaptions and
-commodity swaps are all held that way (`LEGS` → `CASH_FLOWS` → `RESETS`, with `EVENTS` beside them), and their screens show it. Open
-`TRD 1000001`, an ENDUR commodity swap (`ComSwap`, sub-type `ENGY-SWAP`): a fixed price leg against a floating aluminium index leg (`IDX-ALU-3M`),
-36 monthly cash flows each.
-
-![A commodity swap: the legs side by side, each with its terms, its notional profile and its cash flows; the index leg also charts its fixings](img/deep/01-commodity.jpg)
-
-- **Fixed against floating** sums the trade up: fixed price `2,332.9131`, floating index `IDX-ALU-3M`, averaging *Monthly*, price unit `MT`, 36 periods.
-- **Legs (F3), side by side.** `Leg 1 · Fixed price FIXED` and `Leg 2 · Floating price FLOAT · IDX-ALU-3M`: one column per leg on a wide screen, tabs
-  on a narrow one (a cap has one leg, some swaps more). Each leg shows its **Terms** (type, pay or receive, economic type, index, notional
-  `USD 167,969,743`, price unit, settlement, discount index, daily volume, flows), its **Notional profile** (a step line), its **Fixings** and its
-  **Cash flows and resets**.
-- **Cash-flow schedule, every leg (F4)**: one row per cash flow of every leg (72 here): flow id, start, end, payment, fixing date, notional,
-  rate or price, and how many resets it has.
-- **Floating cash flows open to their resets.** A row with a ▸ has resets (`5000037`, the floating leg's first flow, has one): press it (or Enter or
-  Space on it) and the resets show under the cash flow, indented, with their dates and values. A fixed flow has no ▸. The box above the table
-  filters rows and keeps the cash flows whose resets match.
-- **Events by leg (F5)** and **Netted payments by date (F6)**: the trade's events linked to its legs, and the payments netted per date (paid −,
-  received +: `+195,278` on 2025-07-22, `−211,665` on 2028-03-07).
-- **Export.** The download link of a panel's heading saves every cell with its tab, panel and row, as CSV.
-
-A MUREX interest-rate swap, `TRD MX-20000001`, reads the same way with two legs, `Leg 1 · Receive FIXED` and `Leg 2 · Pay FLOAT · AONIA`; the
-floating leg's cash flows open to their resets:
-
-![A swap: the two legs side by side; the fixed leg's cash flows, and the floating leg's AONIA fixings](img/deep/02-swap.jpg)
-
-On a phone the legs become tabs that scroll along one line, the terms stack, and the table scrolls sideways inside its own box; the ▸ buttons are
-44 px targets.
-
-![The same commodity swap on a phone: the index leg's cash flows with the first one opened to its resets](img/deep/03-phone.jpg)
-
-The same layout is what you get from **inference** for any document that holds lists inside a short list of records, even with no Sutra written
-for it ([Inference](RACHANA_REFERENCE.md#the-rules)). To build such a screen see
-[Panels inside a tab](RACHANA_REFERENCE.md#panels-inside-a-tab) and
-[Modelling deep documents](BUILD_GUIDE.md#55-modelling-deep-documents-legs-cash-flows-and-fixings).
-
 ## Reading a view
 
-Open `TRD MX-20000001`. A view has five parts.
+Open `ECON ECON-CAN`. A view has five parts.
 
 ### 1 · The title line
 
 ```text
-[Rates · Interest rate swap (fixed/float)]  MX-20000001  with CP-MERIDIAN-RE   Alert
+[Economics · Economy]  ECON-CAN
 Pin  Share  JSON  Export  Subscribe  Print  Viewed by  About  Discussion  Compare
 ```
 
 - The **pill** says what the entity is.
-- The **id**, and the main party (**with …**), the trade's `COUNTERPARTY`. The party is a link: click it to open the counterparty.
+- The **id**. A party an entity names is shown as a link (**with …**): click it to open that entity.
 - The buttons on the right are explained in [Export, print and share](#export-print-and-share),
   [Alerts](#alerts) and [Pinning](#your-settings). **Compare** appears there too when a past date is picked.
 
 ### 2 · The strip
 
-The row of key figures under the title. For `MX-20000001` on 2026-10-16:
+The row of key figures under the title. For `ECON-CAN`:
 
 | Label | Value |
 |---|---|
-| Source | `MUREX` (the source system the trade comes from) |
-| Side | `Sell` |
-| **Notional** | `AUD 242,000,000` (highlighted: the figure the desk watches most) |
-| Quantity | `242,000,000` |
-| Trade date | `2025-07-25` |
-| Maturity | `2032-06-25` |
-| Status | `AMENDED v2` (the trade status and version) |
-| Portfolio | `BOOK-RATES-3` (a link) |
-
-A trade carries no MTM: its valuation does. `TVAL TVAL-MX-20000001` shows `MTM +1,876,068`, `P&L 1D +126,999`, `DV01 −155,245`
-for the same trade.
+| Economy | `Canada` |
+| Region | `North America` |
+| GDP (USD bn) | `2,320` |
+| GDP per capita (USD) | `55,698` |
+| **Real growth** | `+1.74%` (highlighted: the figure the page puts first) |
+| Inflation | `2.07%` |
+| Unemployment | `6.91%` |
+| Debt / GDP | `113.6%` |
 
 Positive figures carry a `+` and the positive colour; negative ones a true minus sign (`−`) and the
 negative colour.
@@ -817,33 +737,26 @@ negative colour.
 The main detail is on the left; context (charts, linked entities) is on the right. Each panel has a
 header with:
 
-- its **title** and, if it has one, its **function key** (`DES · F2` means press `F2` to jump here);
+- its **title** and, if it has one, its **function key** (`Real GDP growth · F2` means press `F2` to jump here);
 - an **inferred** tag when Drishti laid the panel out by itself (hover over it to read why);
 - a **↓** button to download the panel: its menu offers **CSV** or **JSON Lines**;
 - a **?** that explains this kind of panel.
 
 ![A table panel's heading with its download button open: CSV or JSON Lines](img/zoom/05-download-menu.jpg)
 
-`MX-20000001` shows *Deal ticket* (F2), *Legs* (F3, the legs side by side), *Cash-flow schedule, every leg* (F4), *Events by leg* (F5),
-*Events*, *Netted payments by date* (F6), *Payments by month*, *How this view was built* and *Linked entities*; F7 opens the counterparty's
-trades, F8 the impact and F9 the raw JSON.
-
-A page over many trades (`CTRD`, `PTRD`, `LTRD`, `ITRD`: a counterparty's, a portfolio's, a legal entity's, an index's trades) lists at
-most 1,000 of them; the trade count, the notional, the payments in the next 7, 30 and 90 days and every other total cover all of
-its trades, so a portfolio of 20,000 trades opens in well under a second. To work on every trade, search them (`TRD PORTFOLIO=…`) or
-open the pack's BI reports.
+`ECON-CAN` shows the world map with Canada highlighted and every economy shaded by GDP per capita, *Real GDP growth, % a year* (F2),
+*Output by sector, % of GDP* (F3), *GDP, USD bn* (F4) and the source footer; F7 opens the region's group of economies, F8 the impact and F9 the raw JSON.
 
 Panel kinds you will meet:
 
 | Kind | Looks like | Example |
 |---|---|---|
-| `kv` | label and value pairs | *Deal ticket* in `TRD MX-20000001` |
-| `table` | rows and columns, totals for money | member trades in `NSET NS-SUMMIT-NY` |
-| `tabs` | one tab (or column) per element of a list | *Legs* in `TRD MX-20000001` |
-| `ladder` | dated rows, the next one highlighted | a ladder of dated flows (the panels catalogue) |
-| `line` / `area` | a chart over tenors or dates | the curve in `CRV CRV-USD-OIS` |
-| `hbar` | horizontal bars | *Netted payments by date* in `TRD MX-20000001` |
-| `surface` | a grid as a heatmap, or a 3D surface you can rotate | `FXV FXV-EURUSD` (*Heatmap* / *3D* buttons) |
+| `kv` | label and value pairs | a record's own fields |
+| `table` | rows and columns, totals for money | the members of a country group |
+| `tabs` | one tab (or column) per element of a list | a record whose list has several elements |
+| `line` / `area` | a chart over tenors or dates | *Real GDP growth* in `ECON ECON-CAN` |
+| `hbar` | horizontal bars | *Output by sector* in `ECON ECON-CAN` |
+| `surface` | a grid as a heatmap, or a 3D surface you can rotate | a pack's grid view (*Heatmap* / *3D* buttons) |
 | `status`, `gauge`, `markdown` | a status list, a dial, formatted text | various packs |
 | `links` | linked entities with badges | *Linked entities* everywhere |
 | `provenance` | how the view was built | *How this view was built* |
@@ -860,18 +773,17 @@ whole. A long amount widens its own column. Either way the page never scrolls si
 
 ### 4 · Links
 
-Every identifier in a view is a door. Click `BOOK-RATES-3` in the strip and the book opens. The
+Every identifier in a view is a door. Click a linked id in a strip or a table and its page opens. The
 *Linked entities* panel lists everything the entity points to, each with a **badge** read from the
-target (for example the rating `A` on the counterparty `CP-MERIDIAN-RE` of `TRD MX-20000001`). A badge that says *pending* means the target did not
+target. A badge that says *pending* means the target did not
 answer in time; open it to see it.
 
 **Ids in tables are links too.** A table column that shows an identifier (a column bound to a field whose
-name ends in `Id`, `Ref` or `_id` in any case, such as `TRADE_ID`, `COUNTERPARTY_ID` or `BOOK_REF`) links each value to its
-entity, as long as a pack recognises the id. Example: open `BOOK BOOK-RATES-1`; its *Largest trades* table
-(`F2`) starts with the *Trade* column (`MX-30003150`, `MX-30004482`, …), and clicking `MX-30003150` opens that trade. With the table selected, `↓` to a row and
+name ends in `Id`, `Ref` or `_id` in any case, such as `ECONOMY_ID` or `COUNTRY_REF`) links each value to its
+entity, as long as a pack recognises the id. Example: open a country group (`GRP`-style commands of the world-economy pack); its member table lists the economies, and clicking one opens it. With the table selected, `↓` to a row and
 `Enter` does the same ([Tables](#tables-sorting-filtering-paging-and-the-keyboard)).
 
-**Breadcrumbs** above the title (`← MX-20000001 / NS-MERIDIAN-RE-NY`) show the path you followed in this
+**Breadcrumbs** above the title (`← ECON-CAN / North America`) show the path you followed in this
 browser tab. Click one to go back to it, or press `Alt+←`.
 
 ### 5 · How this view was built
@@ -880,13 +792,13 @@ The *How this view was built* panel answers "where did this come from?":
 
 | Line | Example | Meaning |
 |---|---|---|
-| Layout | `Sutra irs-fixfloat v1 + inference` | A Sutra (a written layout) drew the screen; inference filled gaps. `inference only` means no Sutra matched |
+| Layout | `Sutra economy v1 + inference` | A Sutra (a written layout) drew the screen; inference filled gaps. `inference only` means no Sutra matched |
 | Fingerprint | `b7df…1372` | The shape of the data, used to cache the layout |
-| Source | `murex-rates`, generation `1674` | Which system the document came from, and its version counter |
+| Source | `world-economy`, generation `3` | Which system the document came from, and its version counter |
 | Node | `drishti-b · forwarded from drishti-a` | Administrators only, when several servers work as one (Drishti*net): the server that built the view and how: `local`, `built here, data from <server>`, `forwarded from <server>`, or `scatter-gather from <servers>` (and any that were missing) for a page that groups records of several servers. Nobody else sees it |
 
 The footer repeats the source and generation, and the business date when one is picked
-(`trade-endur · gen 7 · as of 2026-09-29`).
+(`world-economy · gen 3 · as of 2026-09-29`).
 
 ## About this page
 
@@ -894,17 +806,15 @@ The footer repeats the source and generation, and the business date when one is 
 button beside the title). A drawer opens on the right; the page stays usable beside it. It is written for you: what it
 says is worked out from the page **you** have, so a field hidden from your role is never explained with its value.
 
-![The About drawer on a stress result view](img/about/01-var-drawer.jpg)
-
 Each layer is a section you can fold; the first ones are open, and Drishti remembers which you folded (in this
 browser only).
 
 | Layer | What it tells you | Example |
 |---|---|---|
-| **What you are looking at** | One sentence about this entity, written by the domain pack and filled with its own numbers; the screen's description; notes on single panels; which pack wrote it | "STR-GFC2008-RATES: under \"Global financial crisis 2008\" the portfolio changes in value by −73.6m USD against a limit of −67.5m." |
-| **Where the data came from** | The source, its health (`up`, `degraded`, `down`), the generation, when it was fetched and updated, whether it is fresh or stale, a snapshot or a live feed, and how many linked entities were fetched | "Source stress-engine · health up · fresh · a snapshot" |
-| **Why the page looks like this** | Which Sutra (layout) was chosen and why; panels that were added by inference; panels with no data and the reason (missing, null, empty list, masked); fields hidden for your role; panels you may not open | "Layout: Sutra stress-result v1, the one that applies to this kind, priority 10." · "1 field hidden for your role: Limit (in strip)." |
-| **Where next** | The keys on this page (F7 and F8), and one link per kind of panel on it, to the guide that explains how to read it | "The histogram panel: what it shows and how to read it" |
+| **What you are looking at** | One sentence about this entity, written by the domain pack and filled with its own numbers; the screen's description; notes on single panels; which pack wrote it | "Canada: real growth +1.74% in 2025, inflation 2.07%." |
+| **Where the data came from** | The source, its health (`up`, `degraded`, `down`), the generation, when it was fetched and updated, whether it is fresh or stale, a snapshot or a live feed, and how many linked entities were fetched | "Source world-economy · health up · fresh · a snapshot" |
+| **Why the page looks like this** | Which Sutra (layout) was chosen and why; panels that were added by inference; panels with no data and the reason (missing, null, empty list, masked); fields hidden for your role; panels you may not open | "Layout: Sutra economy v1, the one that applies to this kind, priority 10." · "1 field hidden for your role: Unemployment (in strip)." |
+| **Where next** | The keys on this page (F7 and F8), and one link per kind of panel on it, to the guide that explains how to read it | "The line panel: what it shows and how to read it" |
 
 A layer with nothing to say is not shown. If you see **What each number means** (a layer that explains the figures one
 by one: term, unit and sign), your pack has a glossary; it comes with the next stage of the feature, so older servers
@@ -923,21 +833,7 @@ AI is not in this release: no page, menu item or button of the console calls a m
 | `Esc` | Close the drawer; focus goes back to where you were |
 | `Tab` | Move through the drawer. On a phone the drawer is a sheet that holds the focus until you close it |
 
-On a phone the drawer is a bottom sheet (swipe down, or tap **×**, to close it):
-
-![The About sheet on a phone](img/about/03-var-phone.jpg)
-
-All the layers open, on the same view:
-
-![Every layer of the drawer open](img/about/02-var-layers.jpg)
-
-### Someone else sees less
-
-Ask the same page as a user whose role hides a field and the drawer hides it too. In this picture the administrator
-chose to mask `limit` for the *viewer* role (a **demo**: no standard setup masks it). The sentence reads "against a limit of
-•••" and the glossary marks Limit *hidden for your role*:
-
-![The drawer for a viewer: the limit is masked](img/about/05-viewer-masked.jpg)
+On a phone the drawer is a bottom sheet (swipe down, or tap **×**, to close it).
 
 ### Another domain
 
@@ -965,8 +861,8 @@ yourself: put the panels you read first at the top, give a table more width and 
 main and the side column, or hide one you never read. Your arrangement is a **personal layout**: it is kept on the server
 for you, it never changes the Sutra, and nobody else sees it.
 
-A personal layout belongs to a **Sutra**, not to one entity: arrange `TRD MX-20000001` and every trade that the same Sutra
-lays out (`irs-fixfloat` here: every interest rate swap, fixed against floating) opens your way. The footer says so: its **Layout** key shows a dot (`Alt+L Layout •`)
+A personal layout belongs to a **Sutra**, not to one entity: arrange `ECON ECON-CAN` and every economy that the same Sutra
+lays out (`economy` here: every economy) opens your way. The footer says so: its **Layout** key shows a dot (`Alt+L Layout •`)
 when you are looking at your own layout.
 
 ### Turning it on
@@ -1009,24 +905,24 @@ Every change is announced to screen readers (*Cashflows · Leg 1: 1 of 5 in the 
 
 ### Save, cancel, reset
 
-- **Save** (`Ctrl+Enter`) keeps the layout and leaves layout mode. Open another trade of the same Sutra, or reload the
+- **Save** (`Ctrl+Enter`) keeps the layout and leaves layout mode. Open another record of the same Sutra, or reload the
   page: it is drawn your way.
 - **Cancel** (`Esc`) leaves layout mode and undoes everything since you turned it on.
 - **Reset to <Sutra>** arranges the panels as the Sutra has them; **Save** then forgets your layout.
 
 ### Worked example
 
-On the demo lakes, open `TRD 1000001` (an ENDUR commodity swap, Sutra `endur-comswap`):
+On the demo lakes, open `ECON ECON-CAN` (Sutra `economy`):
 
 1. Press `Alt+L`.
-2. Drag *Cash-flow schedule, every leg* by its heading above *Legs*, and let go: it is first in the main column.
+2. Drag *Output by sector, % of GDP* by its heading above *Real GDP growth*, and let go: it is first in the main column.
 3. Drag its right edge to about two thirds of the column: the badge reads `8/12`. Drag its bottom edge down until the
    badge reads `8/12 · 8 rows`.
-4. Drag *Payments by month* from the side column into the main column, under the schedule, and narrow it to `4/12`.
+4. Drag *GDP, USD bn* from the side column into the main column, under the sectors, and narrow it to `4/12`.
 5. Press `Tab` until *Linked entities* has the focus, press `←` (it moves to the main column), then `Shift`+`←` six
-   times (`6/12`): it now sits beside *Payments by month*.
+   times (`6/12`): it now sits beside *GDP, USD bn*.
 6. Focus *How this view was built* and press `H`.
-7. Press `Ctrl+Enter`. Reload: the view keeps your layout, and the function keys (**F2** the ticket ... **F6** the charts) still work. The key
+7. Press `Ctrl+Enter`. Reload: the view keeps your layout, and the function keys (**F2**, **F3**, **F4**) still work. The key
    of a panel you hid is greyed (*Hidden in your layout*) until you show the panel again.
 
 ### Who may, and what follows your layout
@@ -1068,14 +964,13 @@ reads **Publish** and the new version is live at once.
 A side panel and the main area of a screen are divided by a thin line, and so are the columns of a table, a tree or a grid: drag
 the line to make one wider. The line shows when you point at it or move the focus to it.
 
-- **Side panels**: the VaR explorer's Scopes, the exposure explorer's Scope, Help's contents list, the Build workbench's Data and
+- **Side panels**: Help's contents list, the Build workbench's Data and
   Details, the pivot's Fields, the BI report designer's Filters, Visualizations and Fields panes, the BI model designer's Datasets
   and Inspector, and the Context column of a view. A panel stays between the least and the most width its screen allows.
-- **Columns**: the VaR tree, the data tables of every view, BI grids and matrices, and the pivot grid. Drag the line at the right
+- **Columns**: the data tables of every view, BI grids and matrices, and the pivot grid. Drag the line at the right
   of a column's heading; the rows follow. A column is never narrower than about 40 pixels, so it cannot vanish. Columns made wider
   than the panel scroll sideways.
-- **Kept for you**: the widths are kept in this browser for you alone, per screen and per mode. The VaR explorer keeps one set of
-  widths with Parametric on and another with it off. Nobody else sees your widths.
+- **Kept for you**: the widths are kept in this browser for you alone, per screen and per mode. Nobody else sees your widths.
 - **Reset**: double-click a line, or focus it and press `Home`, to go back to the screen's own width.
 - **The keyboard**: `Tab` to a line, then `←` and `→` move it by a small step and `Shift`+`←` or `→` by a larger one. A screen
   reader reads the line as a separator and its width.
@@ -1089,28 +984,24 @@ the design, not in your browser.
 
 Newer screens (every pack screen is built from the same parts) can do more than show a document. What you meet:
 
-- **A click opens more.** On a table with clickable rows (the book desk, `/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk`) a click,
-  or Enter or Space on a focused row, marks the row and opens what the screen says: the trade's cash flows under the row, its
-  counterparty and credit limit beside it. A panel waiting for a click says so (*Pick a trade to see its counterparty and credit
-  limit*). A new click replaces what opened. A panel that would follow a value masked for you says **Hidden for you** and is not
+- **A click opens more.** On a table with clickable rows a click,
+  or Enter or Space on a focused row, marks the row and opens what the screen says: a detail under the row or beside it. A panel waiting for a click says so (*Pick a row to see its detail*). A new click replaces what opened. A panel that would follow a value masked for you says **Hidden for you** and is not
   looked up. If the server that drew the screen goes away, the next click says *Your selections were reset ... Pick again.*: click
   the row again.
 - **Refresh and freshness.** A panel that refreshes says how fresh it is: *updated 12 s ago*, ticking; *stale* in amber when its
-  source is behind; *trade-endur isn't answering; showing data from 10:42* when a refresh failed (it keeps what it showed). Its header
+  source is behind; *world-economy isn't answering; showing data from 10:42* when a refresh failed (it keeps what it showed). Its header
   has **pause/resume** and **every …** (only slower than the screen's own interval); **Pause all** above the panels pauses the page.
   Your choices are kept for you, per screen. A browser tab you are not looking at fetches nothing.
 - **Editing a record.** Where a screen lets you, clicking a row opens a form beside the table, or a pencil on a column lets you edit
   in the cell, and **New …** opens a guided drawer. Fields you may not change say why; a wrong value is explained under its field.
   **Save draft** keeps a **draft** that only you see (*You have 2 drafts on this page* offers them again). The page asks before you
   leave with changes not saved. The reference is [USER_GUIDE.md › Approvals](#approvals).
-- **Submitting a change (write-back).** Where editing is on, you hold the edit power and the form says where it goes (the book
-  desk's trades do), **Submit…** opens a sheet: what you saw, what is there now and your change; where it goes (a correction kept beside
-  the booking system's value, or an amendment sent to it); who approves (never you); what it recomputes; and the reason. After **Confirm**
-  the sheet follows it: waiting for an approver, applied (everyone viewing the trade sees the new value at once, *How this view was built*
-  says *Edited here*), or conflicted if the trade moved since you opened it (your draft is kept). Approvers decide in the **Approvals** queue
+- **Submitting a change (write-back).** Where editing is on, you hold the edit power and the form says where it goes, **Submit…** opens a sheet: what you saw, what is there now and your change; where it goes (a correction kept beside
+  the source system's value, or a change sent to it); who approves (never you); what it recomputes; and the reason. After **Confirm**
+  the sheet follows it: waiting for an approver, applied (everyone viewing the record sees the new value at once, *How this view was built*
+  says *Edited here*), or conflicted if the record moved since you opened it (your draft is kept). Approvers decide in the **Approvals** queue
   (Views → Approvals, Admin → Record edits). Someone else's change to the record you are viewing shows *Changed by … just now*.
-  The reference is [USER_GUIDE.md › Submitting a change](#submitting-a-change); a walk-through is
-  [tutorial 11](../tutorials/11-correct-and-approve.md).
+  The reference is [USER_GUIDE.md › Submitting a change](#submitting-a-change).
 - **Screens laid out on a grid.** A screen with named areas may have a split you drag (its position kept for you), areas shown as
   tabs and panels that fold. Where the screen allows it, you may drag panels to another place and resize them, for yourself;
   **Reset layout** goes back. Such a screen does not offer layout mode (`Alt+L`): the grid replaces it.
@@ -1154,7 +1045,7 @@ While a panel is zoomed:
 | `Shift`+`Z` | Zoom the panel and ask the browser for **true full screen**, for a wall display (nothing happens where the browser has no full screen) |
 | `Esc` | Restore. An open drawer (About, raw JSON), popover or menu closes first; a second `Esc` restores |
 
-**Share or reload a zoomed panel.** The address gains `#zoom=<panel id>` (for example `/v/var/VAR-EQD#zoom=pnl`):
+**Share or reload a zoomed panel.** The address gains `#zoom=<panel id>` (for example `/v/economy/ECON-CAN#zoom=sectors`):
 reload the page, or send the link, and the panel opens zoomed. An id that is not on the page is ignored.
 
 **Layout mode** (`Alt+L`) and zoom exclude each other: turning layout mode on restores a zoomed panel first, and the
@@ -1172,7 +1063,7 @@ work only while the focus is inside the element ([Drishti Elements, keyboard](IN
 ## Pivot: slice a table your way
 
 A table or ladder whose Sutra says `pivot:`, and the results of a search whose kind's pack says `pivot:`, carry a **Pivot** button. It opens
-the **pivot screen** (`PIVOT <GO>`; [PIVOT.md](bi/PIVOT.md), [the pivot tutorial, Part A](bi/PIVOT.md#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-var-by-desk)) on the table's own
+the **pivot screen** (`PIVOT <GO>`; [PIVOT.md](bi/PIVOT.md)) on the table's own
 rows (the same document, Sutra and business date as the page) or on every row of the kind, with the Sutra's or the pack's arrangement as the
 view it opens with. It opens as the **View** picker in front of one compact line (Rows, Columns, Filters and Values, a picker behind each; a
 hierarchy is one chip with a level stepper), with the Fields and Build panes behind **Customize ›** (`\`). Everything is computed by the
@@ -1181,8 +1072,7 @@ function in plain words (only those valid for its field) and its show-as, nested
 the provenance of every cell and its rows, a chart of a selection, Excel with outline levels and formulas only where a figure adds up, CSV
 and Arrow.
 
-**One analysis path: the Pivot, then a report.** The Pivot is the one grid for slicing: the risk cubes are its **presets** (the MR cube,
-`MCUBE`, and the CCR cube, `CCUBE`; [PIVOT_SCALE_AND_CUBES.md section 28](bi/PIVOT_SCALE_AND_CUBES.md#6-presets-the-risk-cubes)), and a figure for other people is a
+**One analysis path: the Pivot, then a report.** The Pivot is the one grid for slicing ([PIVOT_SCALE_AND_CUBES.md](bi/PIVOT_SCALE_AND_CUBES.md)), and a figure for other people is a
 BI report. Code over a model is the [Notebook](#the-notebook).
 
 | What | How |
@@ -1218,12 +1108,6 @@ arranged by it:
 The phone downloads only what it shows, so a heavy page opens quickly over a mobile network. A live page keeps ticking: a compact panel
 stays compact as its values change, and a panel under *More* starts ticking once you open it.
 
-![The netting set NS-ALDERSHOT-NY on a phone, dark theme: its member trades at a glance, the first five rows with Show all](img/phone/01-glance-dark.png)
-
-![The end of the same page in the light theme: the linked entities at a glance, More on this page, Show everything and Why these panels](img/phone/02-more-light.png)
-
-![A deep trade (TRD 1000001, a commodity swap) on a phone, light theme: the legs as their first tab, its cash flows cut to the first rows](img/phone/08-deep-trade-light.png)
-
 - **Show everything** gives you the whole page, as on a desktop, until you close the browser; **Phone view** at the top of the page
   returns to the phone page.
 - **Why these panels** lists each panel with its tier and what set it (the kind of panel, the screen, the site, the edition), so "why is
@@ -1232,16 +1116,9 @@ stays compact as its values change, and a panel under *More* starts ticking once
   page*.
 - **Turning the phone** sideways redraws the page for the new width once. A desktop is never changed.
 
-**The VaR and exposure pages and Home.** The same tiers apply. On the VaR page the headline tiles and the method line come first, then
-the distribution of scenario P&L; the worst scenarios, the path, the history, contributions, captures, other currencies and the scope tree
-wait under *More on this page* (a tap opens that tab); a tap on a tile opens its Explain as a sheet from the bottom; *What-if* and
-*Construct your basket* are for the desktop. On the exposure page the tiles come first, then the profile; the tabs and the scope tree wait
-under *More*. An
-Home stacks its panels in your order, one column wide; tables show a few rows with *Show all*.
+**Home.** The same tiers apply. A Home stacks its panels in your order, one column wide; tables show a few rows with *Show all*.
 
-![The VaR page on a phone: More on this page lists each tab and panel; What-if and the basket are on the desktop](img/phone/05-var-page-dark.png)
-
-**The Domains menu on a phone** opens as a list with a heading per column (Blotter, Risk, Markets ...); each entry runs its command as on a desktop (44 px rows, the command on the right), and an entry ending in `…` puts its words in the command line for you to finish.
+**The Domains menu on a phone** opens as a list with a heading per column (Markets, Economies ...); each entry runs its command as on a desktop (44 px rows, the command on the right), and an entry ending in `…` puts its words in the command line for you to finish.
 
 **Who decides.** Every tier is configured, never coded: a panel kind has a default (tables and charts at a glance, provenance and notes
 under *More*, pivot grids on the desktop), a screen's author sets each panel's tier in its Sutra
@@ -1277,7 +1154,7 @@ editor: typing `?` or `n` there types it (the few exceptions are named in the ta
 | `F1` | Help for the page you are on. On a view it opens [About this page](#about-this-page); `F1` again goes to the guide |
 | `F2`–`F6` | Jump to the panel that shows that key in its header |
 | `Alt`+`Shift`+`1`…`9`, `0` | The same as `F1`…`F9`, `F10` on a view. On Windows a laptop's F-keys are media keys unless `Fn` is held (or Fn Lock is on, often `Fn`+`Esc`), and Edge keeps `F9` for its Immersive Reader: these always work |
-| `F7` | Open the main linked entity (for a trade: its netting set) |
+| `F7` | Open the main linked entity (for an economy: its region's group) |
 | `F8` | Impact: what depends on this entity |
 | `F9` | Raw JSON of the entity, with its source and generation |
 | `Alt+←` | Back |
@@ -1301,7 +1178,7 @@ few letters: the answer comes as you type, **grouped** by kind, the best group f
 
 | Group | What it finds | Opens |
 |---|---|---|
-| **Entities** | Trades, counterparties, books and every other entity the server's type-ahead finds for you | The entity's view |
+| **Entities** | Economies, companies, funds and every other entity the server's type-ahead finds for you | The entity's view |
 | **Commands** | Mnemonics and reserved words | The command's page |
 | **Screens** | The pages of the top bar's menus that you see (`pick lists` finds *Views › Search & pick lists*) | The page |
 | **Help pages** | Guides and tutorials whose text holds every word | The Help page |
@@ -1314,16 +1191,16 @@ suggestions and Help's search box are the same search, each over its own part (c
 
 ### F9 · Raw JSON
 
-Press `F9` in `TRD MX-20000001`. A drawer opens on the right with the full document, starting
-`{"SOURCE_SYSTEM": "MUREX", "SOURCE_UPDATE_TIME": "2026-10-07T18:30:00Z", "TRADE_DATE": "2025-07-25", …, "TRADE_ID": "MX-20000001", …}`, and its
-source (`trade-murex`) and generation, as the same foldable tree as the Raw document viewer (see [A number over time](#a-number-over-time));
-**Tree** and **Raw** at its top switch between that tree and the document as plain JSON text (as the server sent it, indented, ready to paste anywhere); **Copy** puts the JSON on the clipboard and says *Copied*; **Search · copy · download** opens the full viewer. Press `Esc` to close it. If your role does not have raw access, fields such as `TRADER_ID` read `•••`, here
+Press `F9` in `ECON ECON-CAN`. A drawer opens on the right with the full document, starting
+`{"ECONOMY_ID": "ECON-CAN", "NAME": "Canada", "ISO3": "CAN", …}`, and its
+source (`world-economy`) and generation, as the same foldable tree as the Raw document viewer (see [A number over time](#a-number-over-time));
+**Tree** and **Raw** at its top switch between that tree and the document as plain JSON text (as the server sent it, indented, ready to paste anywhere); **Copy** puts the JSON on the clipboard and says *Copied*; **Search · copy · download** opens the full viewer. Press `Esc` to close it. If your role does not have raw access, the fields your administrator masked read `•••`, here
 and everywhere else
 (see [Masked fields](#masked-fields)).
 
 ### Masked fields
 
-Your administrator can mask fields (`drishti.security.redact`; by default `TRADER_ID`, `TRADER_FIRST_NAME` and `TRADER_LAST_NAME`) for roles
+Your administrator can mask fields (`drishti.security.redact`, a list of field names) for roles
 without raw access. A masked field reads `•••` everywhere you could see or work out its value: the raw JSON, search
 results and their CSV, compare and history, Calc, pivots (grouped under `•••`, never added up), and views: the header
 strip, the title, tables and their totals, the pivot screen's rows, charts (masked points are left out), anything a
@@ -1332,32 +1209,25 @@ is tied to the entity only through a masked field, and shows a masked measure an
 type-ahead neither shows nor matches a masked value, and an alert on a masked field never fires.
 
 You cannot find a masked value by trying: a condition on a masked field is never true, sorting by it does not sort,
-and typing it finds nothing. Fields under a masked one are masked too (with a counterparty's `KYC` masked,
-`KYC.PD_1Y` reads `•••`).
+and typing it finds nothing. Fields under a masked one are masked too (with a record's `PROVENANCE` masked,
+`PROVENANCE.SOURCE` reads `•••`).
 
 ### Alt+C · Calc: Python on a view
 
-Press `Alt+C` on `VAR VAR-RATES`. A panel slides in from the right, like F9's, with a Python editor. The first time
-in a tab, Python starts (*Python ready*, about a second). Pick **VaR and expected shortfall from the scenario P&L**
-in **Snippets ▾** and press `Ctrl+Enter`: a table shows the VaR recomputed from the 500 scenario P&Ls
-(**94,397,741**, the fifth-worst of the 500, the same as the strip's *VaR 99% 1D* `94.4m`), the expected shortfall, and a histogram. `view` is the screen (`view.doc` its
-document, `view.tables` its tables as pandas DataFrames); `drishti.search("TRD where …")`, `drishti.get(kind, id)`,
+Press `Alt+C` on `ECON ECON-CAN`. A panel slides in from the right, like F9's, with a Python editor. The first time
+in a tab, Python starts (*Python ready*, about a second). Pick a snippet in **Snippets ▾** and press `Ctrl+Enter`: a table shows its result. `view` is the screen (`view.doc` its
+document, `view.tables` its tables as pandas DataFrames); `drishti.search("ECON where …")`, `drishti.get(kind, id)`,
 `show()` and `chart()` are ready.
 
 The code runs in your browser, never on a server, and reads only what you could open by clicking. The key is offered
-where a pack switches Calc on (trading, counterparty-risk and market-risk do, through roles with `calc: true`: `trader`, `credit-risk`,
-`market-risk`) and needs a role with the `calc` power; without
+where a pack switches Calc on (through roles with `calc: true`) and needs a role with the `calc` power; without
 one it is shown greyed, with the reason. Everything about it, from the `drishti` module to the limits, is in
 [Calc: Python on any view](bi/CALC.md).
 
 ### F8 · Impact
 
-Impact answers "what depends on this, and how much is at stake?". Open `TRD MX-20000001` and press `F8`.
-You should see *Impact of MX-20000001*:
-
-- **Depends on it directly:** *Desk · 1*: `DESK-RATES`; *Netting set · 1*: `NS-MERIDIAN-RE-NY` with its net MTM (`+99,704,064`);
-  *Trade valuation · 1*: `TVAL-MX-20000001` with its MTM (`+1,876,068`).
-- **Rolls up into:** *Credit limit · 1*: `LIM-MERIDIAN-RE` via `CREDIT_LIMIT`, with the limit amount (`7.4bn`).
+Impact answers "what depends on this, and how much is at stake?". Open `ECON ECON-CAN` and press `F8`.
+You should see *Impact of ECON-CAN*: a group for each kind that points at it (for example the labour market, the fiscal position and the forecast of that economy), each with the figures the kind shows, and, where the economy rolls up into something, what it rolls up into.
 
 Each group has a total. Click any id to open it. With [masked fields](#masked-fields), Impact lists only what you
 could find yourself, and a masked measure and its total read `•••`. See the
@@ -1366,8 +1236,8 @@ could find yourself, and a masked measure and its total read `•••`. See th
 ## Live updates
 
 Views of live entities tick: figures change in place and flash briefly. With the demo source on
-(`DRISHTI_DEMO_ENABLED=true`; the demo lakes are daily snapshots and do not tick), open `TVAL TVAL-MX-20000001` and watch
-**MTM** for a few seconds.
+(`DRISHTI_DEMO_ENABLED=true`; the demo lakes are daily snapshots and do not tick), open a live entity and watch
+its figures for a few seconds.
 
 - The round **Live** button glows while the view streams (an amber ring while it reconnects). Hover over it to read
   how long the view took to build (`Live, built 1.92 ms`).
@@ -1384,17 +1254,16 @@ Views of live entities tick: figures change in place and flash briefly. With the
 
 Screen readers hear the full state, including the server's rolling p99 (`Live, p99 2 ms`). To see the same
 figures yourself, ask the server: `curl -s http://localhost:18480/api/v1/health/live`
-([CLUSTER_GUIDE.md](../admin/BENCHMARK.md#212-how-to-measure-one-server)).
+(CLUSTER_GUIDE.md).
 
 To turn off the flash, untick *Flash changed values* in [your settings](#your-settings).
 
 ## Live results and blotters
 
 One engine shows any set of records **live**: a snapshot read from the durable store, then every change merged in by key and version as it
-arrives. Blotters, FORM search results, bare mnemonics (`POS`, `TRD`, `NEWS`), monitors, drill-through and previews all run on it; a SQL or
-BI table is the static case of the same grid. A blotter is a **declaration**, a YAML file; a new blotter (trades, positions, exposure,
-inventory) is a configuration job, not a project. Drishti analyses and shows; it never acts on a source system: a blotter sends no orders. The engine is part of the platform, so FORM search, mnemonics
-and blotters work in every distribution; the trade blotter and the source systems are the [trading module's](../../modules/banking/guides/BANK_DATA_GUIDE.md#8-the-trading-module).
+arrives. Blotters, FORM search results, bare mnemonics (`ECON`, `NEWS`), monitors, drill-through and previews all run on it; a SQL or
+BI table is the static case of the same grid. A blotter is a **declaration**, a YAML file; a new blotter (stock, orders, inventory) is a configuration job, not a project. Drishti analyses and shows; it never acts on a source system: a blotter sends no orders. The engine is part of the platform, so FORM search, mnemonics
+and blotters work in every distribution.
 
 ### One engine, and what uses it
 
@@ -1407,11 +1276,9 @@ RabbitMQ, ActiveMQ), merged **by key and version**, plus an optional edit path a
 |---|---|
 | A blotter | a declaration (`<name>.live.yaml`) with columns, grouping, links and, optionally, edits |
 | A FORM or the search page | the search compiled to a query on a table of the kind: a filter tree, an order and a limit; each row keeps the search's title (`_title`, shown as **Title** when it says more than the id) |
-| A bare mnemonic (`POS <GO>`, `TRD`, `NEWS`) | the kind's own table; a default declaration is made from its contract; the page carries the as-of notices a search's answer carries (the sources answering from an earlier date) |
+| A bare mnemonic (`CRV <GO>`, `ECON`, `NEWS`) | the kind's own table; a default declaration is made from its contract; the page carries the as-of notices a search's answer carries (the sources answering from an earlier date) |
 | A monitor, drill-through, a preview | the same table, opened from another page |
 | A SQL or BI table | the static grid: the same component without the live channel |
-
-The trading module's trade blotter is the first declaration ([the trading module](../../modules/banking/guides/BANK_DATA_GUIDE.md#8-the-trading-module)).
 
 ### The page
 
@@ -1427,28 +1294,28 @@ The screen is the grid with the record's panel beside it: the Drishti Elements g
 | The live mark | the binding it ticks from, the messages per minute and the latency |
 
 **Raw JSON** is the full stored record, including the fields the grid has no column for, as the person may see it (a masked field shows as
-masked and is copied as the mask), with **Copy**, the version and sequence. A page of a kind fed by several source systems says when one is
-switched off: `excludes ENDUR (switched off)`.
+masked and is copied as the mask), with **Copy**, the version and sequence. A page of a kind fed by several sources says when one is
+switched off: `excludes <source> (switched off)`.
 
 #### The page, step by step
 
 
-Open a blotter from its module's menu (the trading module's is **Trading › Trade blotter**, `/live/trade`); any declaration has its page at `/live/<id>`.
+Open a blotter from its module's menu; any declaration has its page at `/live/<id>` (`/live/stock` below).
 
 1. **The bar.** The title, the live mark (`LIVE · 30 rows`; `PAUSED`, `RECONNECTING` and `ENDED` say what happened), **Group by** (one field; the
-   declaration's `subtotals:` are summed per group and stay current as trades tick), **Pause** (rows that arrive are not applied; Resume reads
+   declaration's `subtotals:` are summed per group and stay current as rows tick), **Pause** (rows that arrive are not applied; Resume reads
    the set again), **Pivot ›** and **My changes (n)**.
-2. **Ticking.** A change to a trade arrives over the browser's one live channel and the changed cells flash; a replayed or older version is
+2. **Ticking.** A change to a row arrives over the browser's one live channel and the changed cells flash; a replayed or older version is
    ignored. A table larger than the grid holds (5,000 rows) shows `5,000 of 120,000`; a change of a row it does not hold moves the count and **N new**.
 3. **A record's panel.** Click a row. *Record*: the fields. With the edit power they are a form with a **Reason** (required or optional as the
    declaration says); without it they are plain text, with the words of why ("Read-only for you: ..."), and there is no edit control at all.
    Submit sends the change on the version you opened; the answer is in words (*waiting for 1 approver (four eyes)*, *on its way to the source*).
-   If the trade moved meanwhile the panel says **Changed since you opened it**, and the server refuses an edit made on the old version, naming
+   If the record moved meanwhile the panel says **Changed since you opened it**, and the server refuses an edit made on the old version, naming
    who changed it; **Reload** opens it again as it is now. *History*: every change with who, when, why and where it stands. *Raw JSON*: the whole
    stored record, including the fields the grid has no column for, collapsible, with **Copy**, the version and sequence; a field masked for your
-   role shows as masked and is copied as the mask. The links (Explain, VaR, Limits) are the declaration's `links:`.
-4. **My changes.** The tray lists your changes still open; click a trade to open it.
-5. **Pivot ›.** Opens the Pivot on the same kind with the grid's filters, the grouping as rows and the numbers as sums, live when the trades are.
+   role shows as masked and is copied as the mask. The links are the declaration's `links:`.
+4. **My changes.** The tray lists your changes still open; click a change to open its record.
+5. **Pivot ›.** Opens the Pivot on the same kind with the grid's filters, the grouping as rows and the numbers as sums, live when the rows are.
 
 
 
@@ -1462,15 +1329,10 @@ reflects it):
 | The site's configuration | the declaration names no `edit:`; write-back is off (`edit.enabled`); the site switched this blotter's edits off (its name in `drishti.live-sets.edits-off`); the connector's command is missing, refused or its writes are off (Admin → Edits) |
 | The person's rights | no **edit** power; the kind is not theirs to open; none of the form's fields is editable by their roles (`roles:`, `editable-by:`) |
 
-**The edit power for trades** ships with the trading pack as the role **`trade-editor`** (`kinds: [trade]`, `edit: true`). The plain
-`trader` role reads trades and never writes; give `trade-editor` beside it to the people who amend trades. The trade blotter's form
-names it in `roles:`, so a trade-editor may change the book, price and quantity (the status stays with `middle-office` and `admin` by
-`editable-by:`). A pack's role may carry `edit: true` like `approve:` or `calc:`; a site may still define its own roles in
-`drishti.security.roles`.
+**The edit power** comes from a role with `edit: true` (like `approve:` or `calc:`) that a pack ships and names in the form's `roles:`; a site may also define its own roles in `drishti.security.roles`.
 
 A person who may not edit sees no edit controls (no `write` and `readOnly: <why>` in the schema the API gives them). A crafted
-request is refused with `403 rdp.write.forbidden` and the reason, and audited (`write-refused`). Four eyes apply on top. Finer entitlements (per desk,
-per field) come with the security release.
+request is refused with `403 rdp.write.forbidden` and the reason, and audited (`write-refused`). Four eyes apply on top. 
 
 ### Versions, conflicts, the outbox, four eyes and the audit
 
@@ -1479,7 +1341,7 @@ per field) come with the security release.
   applied at the source, so a change that raced another is refused there too.
 - **Outbox.** The change is recorded as pending in the same transaction that applies it, sent once per record in order, and resent after a failover with
   the **same change id**; the source treats a repeat as already applied.
-- **Four eyes.** The site's policy (`config/edit/policy.yaml`, `source:`) asks for approvals for amendments sent to a source; nobody approves their own
+- **Four eyes.** The site's policy (`config/edit/policy.yaml`, `source:`) asks for approvals for changes sent to a source; nobody approves their own
   change; a form's `approval:` may ask for more, never fewer ([USER_GUIDE.md › Approvals](#approvals)).
 - **One change id, end to end.** A write's `id` (the client's, 1 to 64 letters, digits, `-` or `_`) is the change's id in the write-back too: the
   approvals page, `GET /api/v1/changes/{id}`, the edit log and the source's message carry it. The same id again is answered with that change's
@@ -1498,22 +1360,22 @@ A role may restrict **which records of a kind** its holders see, by the record's
 drishti:
   security:
     roles:
-      rates-trader:
-        kinds: [trade, position]
+      north-stock:
+        kinds: [stock]
         edit: true
         rows:
-          trade: "ASSET_CLASS = 'RATES' and DESK in $user.desks"
-      endur-support:
-        kinds: [trade]
+          stock: "WAREHOUSE = 'NORTH' and SKU in $user.skus"
+      support:
+        kinds: [stock]
         edit: true
         rows:
-          trade: "SOURCE_SYSTEM = 'ENDUR'"
-        edit-systems: [ENDUR]           # write-back only to Endur's records
+          stock: "STATUS = 'ACTIVE'"
+        edit-systems: [warehouse-system]   # write-back only to this source system's records
 ```
 
 A person sees a record when any of their roles that opens the kind passes it; a role without a rule for the kind opens every record of it; an
 administrator sees all. `edit-systems` limits write-back to the listed source systems. Row rules restrict record views (live sets, search,
-FORM, Raw JSON); aggregates such as VaR keep their own scope model. The rule is part of the viewer's audience, so two people with different
+FORM, Raw JSON); The rule is part of the viewer's audience, so two people with different
 rules never share a filled set. Full text: [ACCESS_MODEL.md](../architecture/KERNEL_AND_MODULES.md) section 10. The rest of the isolation (masks, the
 node answering, the embedding app) is in [The engine: snapshot, deltas, scale, retention](#the-engine-snapshot-deltas-scale-retention).
 
@@ -1521,32 +1383,32 @@ node answering, the embedding app) is in [The engine: snapshot, deltas, scale, r
 
 `blotters/<name>.live.yaml` in a module, or `config/blotters/` for a site's own: a Rachana live-table declaration
 ([LIVE_TABLES.md](https://github.com/drishti-platform/drishti-rachana/blob/main/docs/guides/LIVE_TABLES.md) section 2) with Drishti's profile
-keys (`kind`, `links`, the edit's `roles`, `save` and `editable-by`). The trading module's
-[`trade.live.yaml`](../../modules/trading-systems/blotters/trade.live.yaml) in short:
+keys (`kind`, `links`, the edit's `roles`, `save` and `editable-by`). A stock
+blotter in short (the complete file is under [Make a new blotter](#make-a-new-blotter)):
 
 ```yaml
 rachana: 1
-live-table: trade                  # its name: /api/v1/rdp/tables/trade, the page /live/trade
-title: Trade blotter
-kind: trade                        # the kind it holds (its access, masks and row rules are the kind's)
-snapshot: trade                    # the kind's durable records, through the bindings
-stream: trade                      # the kind's live: binding (absent: a static table)
-where: "@.TRADE_STATUS != 'CANCELLED'"   # the rows it holds (Rachana-EL over the row); absent: every record of the kind
-key: TRADE_ID                      # the row's key: an edit names the row by it, so the edit form has no key field
-version: TRADE_VERSION             # changes merge by it, and an edit on an older one is refused
+live-table: stock                  # its name: /api/v1/rdp/tables/stock, the page /live/stock
+title: Stock on hand
+kind: stock                        # the kind it holds (its access, masks and row rules are the kind's)
+snapshot: stock                    # the kind's durable records, through the bindings
+stream: stock                      # the kind's live: binding (absent: a static table)
+where: "@.QTY_ON_HAND > 0"         # the rows it holds (Rachana-EL over the row); absent: every record of the kind
+key: BIN_ITEM_ID                   # the row's key: an edit names the row by it, so the edit form has no key field
+version: ROW_VERSION               # changes merge by it, and an edit on an older one is refused
 changed-by: UPDATED_BY             # said when a stale edit is refused, with changed-at
-changed-at: SOURCE_UPDATE_TIME
-columns: [{name: TRADE_ID, label: Trade}, {name: PRICE, type: number, fmt: price4}, ...]   # type: string, integer, number, decimal, date, timestamp, list
-subtotals: [QUANTITY]              # summed per group
-sort: {col: SOURCE_UPDATE_TIME, dir: desc}
-links: [{label: VaR, href: "/var?scope=book:{PORTFOLIO}"}]   # paths of the console, {FIELD} filled from the row
-retention: {ttl: 1d, on: SOURCE_UPDATE_TIME, max-rows: 100000}   # the live side's age limit and row cap
-tray: true                         # the person's pending changes, served as trade.changes
+changed-at: UPDATED_AT
+columns: [{name: BIN_ITEM_ID, label: Bin/item}, {name: QTY_ON_HAND, type: number, fmt: amount0}, ...]   # type: string, integer, number, decimal, date, timestamp, list
+subtotals: [QTY_ON_HAND]           # summed per group
+sort: {col: UPDATED_AT, dir: desc}
+links: [{label: Item, href: "/items/{SKU}"}]   # paths of the console, {FIELD} filled from the row
+retention: {ttl: 1d, on: UPDATED_AT, max-rows: 100000}   # the live side's age limit and row cap
+tray: true                         # the person's pending changes, served as stock.changes
 edit:                              # a Rachana form with save: (RACHANA_REFERENCE.md, forms): fields, checks, roles, where it goes
   edit: cells
-  roles: [trade-editor, trader, middle-office, admin]
-  fields: [{id: book, bind: PORTFOLIO, required: true, pattern: "BOOK-[A-Z0-9-]+"}, ...]
-  save: {target: source, command: amend-trade, approval: none, reason: optional}
+  roles: [stock-controller, admin]
+  fields: [{id: qty, bind: QTY_ON_HAND, required: true, min: 0}, ...]
+  save: {target: source, command: adjust-stock, approval: none, reason: optional}
 ```
 
 Every declaration is **checked at load**: Rachana checks its shape, its formats (each `fmt` a named format of `formats.yaml`, the bundled
@@ -1565,8 +1427,8 @@ One engine behind every blotter and every FORM result: Rachana's live tables, wi
    condition, in order, with the sort column's values, read in one projection of the columns it lists. A page fetches only its own rows
    whole, by id; the total is the index's count. The index is read again when the store's version moves (a load). Other kinds are read
    whole in one pass (tier `whole`), up to `drishti.live-sets.default-max-rows` rows (the table says `capped`). An order by a field the
-   lake does not keep as a column (the trade blotter's `SOURCE_UPDATE_TIME`) keeps the lake's records in key order **after** the live rows
-   that carry the field: in a newest-first order the new and changed trades come first. Promote the field to a lake column to order the
+   lake does not keep as a column (the blotter's `UPDATED_AT`) keeps the lake's records in key order **after** the live rows
+   that carry the field: in a newest-first order the new and changed rows come first. Promote the field to a lake column to order the
    lake's own records by it too.
 2. **Live deltas**: the kind's `live:` binding, subscribed to **before** the snapshot is read; what arrives meanwhile is applied after it.
    Every change merges **by key and version**: a newer version replaces the row, an older or equal one is dropped, a deletion or a row that
@@ -1599,7 +1461,7 @@ One engine behind every blotter and every FORM result: Rachana's live tables, wi
    day). The answer is the table, the query, the first page and the search's summary; the next pages and the changes are the protocol's
    (`POST /tables/{t}/query`, `/changes` with the same filter). The rows, their count and their order are the search's (`FormResultsParityTest`).
    A condition outside the tree's subset (`matches`, `size`, a link) stays in the table itself (its `where:`); a condition on a field masked
-   for the person matches no row, as the search does. An id pattern (`TRD MX-2*`) is a condition on the key column.
+   for the person matches no row, as the search does. An id pattern (`ECON ECON-S*`) is a condition on the key column.
 8. **As of a business date**: on the live business date the table follows the kind's changes; on any other day it is a static snapshot
    of that day (the lake's time travel: the bindings read the kind as of the date, the table has no stream) and says `live: false`.
 9. **Across Drishti*net**: when other members hold records of the kind for the person (the cluster routing's scatter targets), the search's
@@ -1607,7 +1469,7 @@ One engine behind every blotter and every FORM result: Rachana's live tables, wi
    merged by key, the higher row version winning a key two members hold; each member's changes arrive over `GET /api/v1/net/changes/{kind}`
    (its own records, masked there for the person). Such a table is read whole and is the person's audience's own, so isolation holds
    across the members.
-10. **A bare mnemonic is the kind's table**: `POS <GO>` opens the kind's own table a page at a time (`GET /api/v1/rdp/kinds/POS` names
+10. **A bare mnemonic is the kind's table**: `CRV <GO>` opens the kind's own table a page at a time (`GET /api/v1/rdp/kinds/CRV` names
    it). A module's declaration of the kind is used when there is one; otherwise a default is made from the kind's contract (its key fields
    as columns, else its promoted columns; the record's id as the key; read-only). No YAML per mnemonic is needed.
 
@@ -1618,17 +1480,17 @@ same transaction that applies it, sent once per record in order, resent after a 
 connector says how; besides JDBC, **Kafka** writes:
 
 ```yaml
-# config/connectors/trade-kafka.yaml (excerpt)
+# config/connectors/stock-kafka.yaml (excerpt)
 writes:
-  amend-trade:
-    kind: trade
+  adjust-stock:
+    kind: stock
     kafka:
-      topic: trades.amend.v1          # where the change goes
+      topic: stock.adjust.v1          # where the change goes
       shape: command                  # command: {changeId, kind, entity, field, value, from, basedOn, by, reason, at}, keyed by the change id
                                       # document: the whole amended record (next version, change id, who, when) to the record's topic
-      version-field: TRADE_VERSION    # the guard: sent only while the record is at the version the person saw
+      version-field: ROW_VERSION      # the guard: sent only while the record is at the version the person saw
       changed-by: UPDATED_BY
-      changed-at: SOURCE_UPDATE_TIME
+      changed-at: UPDATED_AT
       change-id-field: DRISHTI_CHANGE_ID   # the idempotency clause: a record already carrying the change id is a resend
     confirm: reply                    # the broker's acknowledgement (acks=all, an idempotent producer)
 ```
@@ -1656,14 +1518,14 @@ as the signed-in person:
 | `GET`, `POST` | `/api/v1/rdp/changes` | server-sent events of a table (`table`, `after`, `filter`, `window`): `msg` frames with a patch (`reset`, `remove`, `update`, `add`, `total`, `top`), `gap` when the reader must read again |
 | `POST` | `/api/v1/rdp/changes/{sub}/window` | the rows a windowed stream sends: `{keys, top}`; only its own reader |
 | `GET` | `/api/v1/rdp/searches?q=` | a search as a query on a table (FORM, the search page), on the person's business date: `{table, query, live, page, search, asOfNotices}` |
-| `GET` | `/api/v1/rdp/kinds/{word}` | the table of a kind by its mnemonic or name (`POS <GO>`): `{table, asOfNotices}` |
+| `GET` | `/api/v1/rdp/kinds/{word}` | the table of a kind by its mnemonic or name (`CRV <GO>`): `{table, asOfNotices}` |
 
 A read the source cannot answer is `503 rdp.unavailable`; its `message` ends with what the source said and `source` holds those words, made
 safe (one line of at most 300 characters, a file path cut to its file name, a credential in a URL or a `password=`/`token:` value as `***`).
 
 The console passes these on as the person (`/api/rdp/...`); the changes are the console's channel (`/api/channel?s=live:{table}`, a FORM's
 result `live:{table}~{filter}`, events `msg` and `gap`). The page is `/live/{name}`; the module's menu entry (`console/plugin.yaml`) links
-to `/live/trade`. The component is the grid's live mode over the Data Protocol
+to the declaration's `/live/<id>` page. The component is the grid's live mode over the Data Protocol
 ([ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/DESIGN.md) section 5.5), mounted by `js/drishti_records.js`.
 
 ### Settings
@@ -1737,51 +1599,50 @@ period the lake's retention names, one partition at a time; the file store prune
 
 ### Tutorial: a Kafka feed, a ticking blotter, an edit with four eyes, written back, Pivot
 
-The worked example is the trading module's trade blotter on the demo data. Each step says what you do in the UI, from a terminal (CLI)
-and in the file (YAML). `$B` is the server's `/api/v1`, `$DRISHTI_TOKEN` a token of a trader.
+The worked example is the stock blotter of [Make a new blotter](#make-a-new-blotter). Each step says what you do in the UI, from a terminal (CLI)
+and in the file (YAML). `$B` is the server's `/api/v1`, `$DRISHTI_TOKEN` a token of a stock controller.
 
 **Step 1 · Bind the feed.** *YAML*, `config/bindings.yaml`: the kind reads its snapshot from the lake and its changes from Kafka.
 
 ```yaml
 bindings:
-  trade:
-    read: [trade-endur, trade-murex]
-    union: true
-    live: trade-kafka
+  stock:
+    read: [stock-lake]
+    live: stock-kafka
 ```
 
-*UI*: Admin shows the kind with its live source. *CLI*: `drishti.py module list | grep trading` shows the module on.
+*UI*: Admin shows the kind with its live source. *CLI*: `drishti.py module list` shows the module that owns the blotter on.
 
-**Step 2 · Watch it tick.** *UI*: open **Trading › Trade blotter**; the live mark reads `LIVE`. Publish an amended trade to the topic and its row
+**Step 2 · Watch it tick.** *UI*: open the blotter (`/live/stock`); the live mark reads `LIVE`. Publish an amended row to the topic and its row
 turns amber and its changed cells flash. *CLI*:
 
 ```bash
-curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "$B/live/trade/rows?limit=3" | jq '{total, live, rows: [.rows[].id]}'
-echo '{"TRADE_ID":"MX-20004163","TRADE_VERSION":8,"PRICE":101.25}' | kcat -P -b $BROKER -t trades.v1 -k MX-20004163
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "$B/live/stock/rows?limit=3" | jq '{total, live, rows: [.rows[].id]}'
+echo '{"BIN_ITEM_ID":"B12-4417","ROW_VERSION":8,"QTY_ON_HAND":120}' | kcat -P -b $BROKER -t stock.v1 -k B12-4417
 ```
 
 *YAML*: nothing more: the declaration's `columns:` and `sort:` decide what you see.
 
-**Step 3 · Edit with a reason.** *UI*: click the trade; in the panel change Price, type the reason "booked at the wrong level: ticket 4411" and
+**Step 3 · Edit with a reason.** *UI*: click the row; in the panel change On hand, type the reason "counted again: ticket 4411" and
 **Submit**. The answer says *waiting for 1 approver (four eyes)* and the change appears in **My changes (1)**. *CLI*:
 
 ```bash
-curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' $B/live/trade/edit -d '{
-  "entity": "MX-20004163", "basedOn": 8, "reason": "booked at the wrong level: ticket 4411",
-  "items": [{"field": "PRICE", "from": 101.25, "to": 101.5}]}'
+curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' $B/live/stock/edit -d '{
+  "entity": "B12-4417", "basedOn": 8, "reason": "counted again: ticket 4411",
+  "items": [{"field": "QTY_ON_HAND", "from": 120, "to": 118}]}'
 ```
 
-*YAML*: `save: {target: source, command: amend-trade, reason: optional}` in the declaration and `source: one` in `config/edit/policy.yaml`.
+*YAML*: `save: {target: source, command: adjust-stock, reason: optional}` in the declaration and `source: one` in `config/edit/policy.yaml`.
 
 **Step 4 · Approve (another person).** *UI*: a second person opens **Approvals**, reads the old and new values and the reason, and approves; the
 requester cannot (`self-approval: false`). *CLI*: the approvals commands of [USER_GUIDE.md › Approvals](#approvals). *YAML*: `approver-roles:` in the policy.
 
 **Step 5 · Written back.** *UI*: the tray's line moves from *awaiting* to *sent to the source* to *applied*; the row ticks to version 9 when the
 source's record comes back through the feed, and **History** in the panel lists who, when, why. *CLI*: the same guide lists a change's state.
-*YAML*: the connector's `writes: amend-trade:` block ([Writing back to the record's own source](#writing-back-to-the-records-own-source)).
+*YAML*: the connector's `writes: adjust-stock:` block ([Writing back to the record's own source](#writing-back-to-the-records-own-source)).
 
-**Step 6 · Pivot ›.** *UI*: group the grid by **Book** (the subtotals tick), then press **Pivot ›**: the Pivot opens on the same kind with the
-filters, the grouping as rows and the quantities as sums, live while the trades are. *CLI*: none; the Pivot is a console page.
+**Step 6 · Pivot ›.** *UI*: group the grid by **Warehouse** (the subtotals tick), then press **Pivot ›**: the Pivot opens on the same kind with the
+filters, the grouping as rows and the quantities as sums, live while the rows are. *CLI*: none; the Pivot is a console page.
 
 
 ## Business dates: live or a day in the past
@@ -1828,38 +1689,29 @@ a search names it and says *partial*. Undated sources have only one version and 
 
 Compare lists every field that differs in one entity between two business dates.
 
-Click **Compare** (it appears in the title line when you have picked a date): *What changed in MX-20000001* compares the picked date with the business day before. Each row shows the field's label and path, the value on each date and the
+Click **Compare** (it appears in the title line when you have picked a date): *What changed in ECON-CAN* compares the picked date with the business day before. Each row shows the field's label and path, the value on each date and the
 change for numbers; choose any two dates at the top to compare further apart, or give the earlier side a *known at* time to see what was restated on the same date; filter to *changed*, *added* or *removed*; **CSV** downloads
 the comparison. Walk-through: [tutorial 1, Part B](../tutorials/02-look-up-anything.md), step 15.
 
-Example rows for the valuation `TVAL-MX-20000001`, 2026-10-15 against 2026-10-16:
-
-| Field | Path | Before | After | Change |
-|---|---|---|---|---|
-| MTM (USD) | `MTM` | 1,911,897 | 1,876,068 | −35,829 |
-| DV01 | `DV01` | −155,791 | −155,245 | +546 |
-| Valuation date | `VALUATION_DATE` | 2026-10-15 | 2026-10-16 | |
-
-An amended trade compares the same way: `MX-20000022` between 2026-10-07 and 2026-10-16 shows *Trade status* `VALIDATED` → `AMENDED`,
-*Trade action* `NEW` → `AMEND`, *Trade version* `1` → `2`, a new *Transaction ID* and *Source update time*.
+A figure that was revised between the two dates shows both values and its change; a record that was added or removed shows as *added* or *removed*.
 
 Lists are matched by their identifiers or natural keys (a tenor such as `3M`, a date, a code), so an
-inserted cash flow shows as one addition, not as every later cash flow changed: a path reads `LEGS[1].CASH_FLOWS[5000037]` (the
-flow's id) rather than `LEGS[1].CASH_FLOWS[0]`.
+inserted element shows as one addition, not as every later element changed: a path reads `GROWTH_PATH[2023]` (the
+year) rather than `GROWTH_PATH[8]`.
 
 The same comparison is available to programs:
 
 ```bash
-curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "$DRISHTI_SERVER/api/v1/history/trade-valuation/TVAL-MX-20000001/diff?from=2026-10-15&to=2026-10-16"
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "$DRISHTI_SERVER/api/v1/history/economy/ECON-CAN/diff?from=2026-10-15&to=2026-10-16"
 ```
 
 It also takes `fromKnownAt` and `toKnownAt`. See [API_REFERENCE.md](API_REFERENCE.md).
 
 ## History: an entity over time
 
-Type a range after the id (`TRD 1000015 30 <GO>`, see [The command line](CLI_REFERENCE.md#201-the-form-of-a-command)) and the screen becomes that entity
-over time. The address is `/v/trade/1000015/history?days=30` (`?range=3M`, `?from=2026-09-01&to=2026-09-30`, `&diff=1`); the short
-form `/v/trade/1000015?days=30` opens the same page. After an id, a space in the command line offers the ranges: `30`, `3M`, `YTD`,
+Type a range after the id (`ECON ECON-CAN 30 <GO>`, see [The command line](CLI_REFERENCE.md#201-the-form-of-a-command)) and the screen becomes that entity
+over time. The address is `/v/economy/ECON-CAN/history?days=30` (`?range=3M`, `?from=2026-09-01&to=2026-09-30`, `&diff=1`); the short
+form `/v/economy/ECON-CAN?days=30` opens the same page. After an id, a space in the command line offers the ranges: `30`, `3M`, `YTD`,
 `30 DIFF`.
 
 **The header** names the entity, the range (*30 business days*), the first and last dates, how many days have data, how many changed,
@@ -1867,8 +1719,8 @@ how many were restated, and the days in the range with no data (hover *no data o
 is shown as it is known now. When a calendar range (`3M`, `FROM … TO …`) runs past the newest day the sources hold, the header says
 *not loaded yet after 2026-10-16* rather than counting those days as missing.
 
-**Trades and other documents** show one row per business day, newest first, with the kind's top-level fields as columns and each
-list (legs, events) as a count with `▸`. A cell that differs from the day before is tinted and in bold, with `▲`/`▼` for numbers;
+**Documents** show one row per business day, newest first, with the kind's top-level fields as columns and each
+list (a growth path, sectors) as a count with `▸`. A cell that differs from the day before is tinted and in bold, with `▲`/`▼` for numbers;
 hover it for the value it had (*changed from 72K*). What stayed the same is dimmed, so the moves stand out. `⟲2` beside a date means the
 store kept two versions of that day: the row is the latest. Masked fields read as the mask on every row, exactly as in the view.
 
@@ -1892,7 +1744,7 @@ and the one before) and *Open the day*.
 | `Shift`+`K` | chart these days: any column by date ([Chart any table](#chart-any-table)) | | |
 | `?` | the keys | `Esc` | back to today's view |
 
-**Open the day.** `Enter` opens `/v/trade/1000015?asOf=2026-10-15&gen=59&via=history`: the normal view as of that day, with the pinned
+**Open the day.** `Enter` opens `/v/economy/ECON-CAN?asOf=2026-10-15&gen=59&via=history`: the normal view as of that day, with the pinned
 banner (*as it was, from its history*, or *changed since the history read that day* when the data has moved on) and **Back to the
 history**, which returns to the same range (the view's back link does too).
 
@@ -1903,7 +1755,7 @@ label stays inside the chart and follows the selected row when the window is res
 
 **Export** (`E`) downloads the table as shown, newest first: CSV (numbers as numbers, the formula guard, UTF-8 with BOM), Excel, JSON
 Lines (a day a line, keyed as the CSV's header), or the server's JSON as served (its rows oldest first). Excel's dates are date cells (`yyyy-mm-dd`), so they sort and filter as dates. With
-*changes only* on, only the changed days, in all three. Files are named `1000015-history-2026-09-07-2026-10-19.csv`.
+*changes only* on, only the changed days, in all three. Files are named `ECON-CAN-history-2026-09-07-2026-10-19.csv`.
 Every export reads through the server, so it carries your masks.
 
 **Link** (`Alt+S`) copies a link that pins the last date (`…/history?days=30&to=2026-10-19`), so a colleague sees the same rows a week
@@ -1915,40 +1767,12 @@ to the page, so Drishti copies from that field instead (and says *Select the lin
 history here (`DRS-1012`), no data in the range (`DRS-1013`), a range larger than allowed (`DRS-4021`, with a link to the last 30 days)
 or one that cannot hold (`FROM` after `TO`).
 
-## Explain: one for every number
-
-Every computed number has one **Explain**, the same on every screen: the VaR and ES tiles and the parametric figures of the VaR page, the
-exposure page's tiles, a cell of the MR cube. Numbers that can be explained are underlined with dots.
-
-- **Preview.** Hover the number (or focus it and press **?**): a small card with the answer in one line (*the 6th worst of 509 scenario
-  P&Ls (2026-07-16)*), a few facts and links to the four parts.
-- **The drawer.** Click the number (or focus it and press **E**; on the VaR and exposure pages **E** and **Explain ›** open the page's
-  main figure): a drawer on the right, the page still visible, with four tabs:
-  - **Formula**: the formula with the actual values (*k = ceil(509 × (1 − 0.99)) = 6*, the k-th worst scenario and its P&L), and the
-    number as the Pivot, BI and Sutras name it (`var()`);
-  - **Inputs & lineage**: what it was computed from: the scope as resolved, the positions and trades, those outside your view (counted,
-    never named), the method, the engine, and the lineage: every input table's data version on the date, the batches, the scenario set;
-  - **Why it moved**: since the previous business date (or the dates you choose), steps that add up exactly to the change, each with
-    who drove it, in views (Waterfall, Matrix, Sentences for VaR);
-  - **Workbook**: the live-formula Excel (the explanation's workbook, the playground's export) where one exists.
-  Under the tabs, the **checks** (inputs complete; a check not built yet is marked *Under construction*). **Esc** or **✕** closes it and
-  the focus goes back to the number. On a phone the drawer is a sheet from the bottom.
-- **The page.** **Open as a page ›** (a button in the drawer's header, beside the title; it carries the scope, dates, compare date and tab) shows all four parts at once, for an auditor or for printing (**Print**); its address names the
-  number (`/explain?kind=var&measure=es&scope=DESK:RATES`), so it can be sent. `VAR EXPLAIN <scope> [from] [to]` opens it at Why it moved.
-
-Everything is computed and explained by the server for you, with your entitlements: an explanation never shows a row or an input you may
-not see (a restricted person is told how many trades are outside the view, never which). A stored figure says it is stored. A part that is
-not built yet for a kind of number says so (*Under construction*, and the release that builds it). The kinds explained today are VaR, ES,
-parametric VaR and ES, the fat-tail gap (kind `var`), the exposure figures (peak PFE, CE, EPE, EEPE, peak EE, EAD: kind `exposure`) and a
-pivot cell's move (kind `pivot`); `GET /api/v1/explain/kinds` lists them on your server
-([API_REFERENCE.md, "Explain"](API_REFERENCE.md#18-explain-any-number)).
-
 ## How fresh is it
 
-The footer of every view names the source and says how long ago it last received new data: *trade-murex ·
+The footer of every view names the source and says how long ago it last received new data: *world-economy ·
 updated 42 min ago · gen 517 · as of 2026-10-16*. The age keeps counting while the page is open. When a source has received nothing for
 longer than it should (its `stale-after`, set by your administrator), the view shows an amber banner at the top:
-*trade-murex is behind: its last new data was 25 min ago, and it expects some within 15m. What you see may be out
+*world-economy is behind: its last new data was 25 min ago, and it expects some within 15m. What you see may be out
 of date.* Sources read on demand (a database) cannot tell, and show no age.
 
 ## A number over time
@@ -1964,9 +1788,8 @@ a viewer: a tree you fold and unfold, with the field you clicked highlighted and
 *Show all*. Masked values read `•••`, as everywhere. `Esc` closes it and puts you back on the link; on a phone it fills the screen.
 `Ctrl`+click (or a middle click) still opens the plain JSON in a new tab, and the `/api/raw/...` address keeps working.
 
-Worked example: open `TVAL TVAL-MX-20000001`, click the MTM in the strip. You see *MTM (USD) · TVAL-MX-20000001 over time*, a line
-over 30 business days, and below it the values, newest first, each with *Data for* and *Source* (`risk-store`, the demo lake of the
-market-risk pack; `+1,876,068` on 2026-10-16, `+1,908,960` on 2026-10-07).
+Worked example: open `ECON ECON-CAN`, click *Real growth* in the strip. You see *Real growth · ECON-CAN over time*, a line
+over 30 business days, and below it the values, newest first, each with *Data for* and *Source* (`world-economy`).
 A *Data for* date in amber is earlier than the day it is listed under: the source carried its last value forward
 (no data that day). An entity no dated source holds shows today's value with a note, since no history is kept.
 
@@ -1974,48 +1797,48 @@ A *Data for* date in amber is earlier than the day it is listed under: the sourc
 press Search: each row shows today's value of every number with its change in brackets (`125  (+25)`), and entities
 only one of the dates holds are marked *added* or *removed*.
 
-The same through the API: `GET /api/v1/history/{kind}/{id}/series?path=$.MTM&days=30` and
+The same through the API: `GET /api/v1/history/{kind}/{id}/series?path=$.GROWTH&days=30` and
 `GET /api/v1/search/compare?q=…&from=2026-10-07&to=2026-10-16`.
 
 ## Asking in plain words
 
-Type what you want in the command line, in words: `amended trades over 5m in BOOK-RATES-3, biggest first`, and press
+Type what you want in the command line, in words: `high income economies with growth over 5, fastest first`, and press
 Enter. When the words are not a command, Drishti shows the search they make and how it read each part; nothing runs
 until you press **Run it**. The search page has the same box, **In words**.
 
 ```
-amended trades over 5m in BOOK-RATES-3, biggest first
-→ TRD where TRADE_STATUS = 'AMENDED' and QUANTITY > 5000000 and PORTFOLIO = 'BOOK-RATES-3' order by QUANTITY desc
-   "trades" → Trade (TRD) · "amended" → trade status is AMENDED · "over 5m" → quantity > 5000000
-   "BOOK-RATES-3" → portfolio is BOOK-RATES-3 · "biggest first" → sorted by quantity, largest first
+high income economies with growth over 5, fastest first
+→ ECON where INCOME_NAME = 'High income' and GROWTH > 5 order by GROWTH desc
+   "economies" → Economy (ECON) · "high income" → income name is High income · "growth over 5" → growth > 5
+   "fastest first" → sorted by growth, largest first
 ```
 
 It understands:
 
 | You write | It means |
 |---|---|
-| a kind: `trades`, `counterparties`, `desk pnl`, a mnemonic | what to list |
-| `over`, `above`, `more than`, `under`, `below`, `at least`, `at most` and a number (`5m`, `2.5 bn`, `10k`, `1,000,000`) | a comparison, on the field you name or the kind's main number (a trade's quantity, a valuation's MTM, an amount…) |
+| a kind: `economies`, `central banks`, a mnemonic | what to list |
+| `over`, `above`, `more than`, `under`, `below`, `at least`, `at most` and a number (`5m`, `2.5 bn`, `10k`, `1,000,000`) | a comparison, on the field you name or the kind's main number |
 | `between 10m and 50m` | both bounds |
-| `negative mtm`, `positive pnl` | below or above zero (`trade valuations with negative mtm` → `TVAL where MTM < 0`) |
-| a value the data has: `amended`, `USD`, `BOOK-RATES-3` (optionally after `in`, `for`, `with`) | that field equals it |
-| `maturing before 2028`, `traded after 2025`, `maturing in 2027`, `before 2026-12-31` | dates |
-| `biggest`, `top 10`, `smallest 5 … by quantity`, `newest`, `sorted by` | the order, and how many |
+| `negative growth`, `positive growth` | below or above zero (`economies with negative growth` → `ECON where GROWTH < 0`) |
+| a value the data has: `High income`, `Africa` (optionally after `in`, `for`, `with`) | that field equals it |
+| `before 2028`, `after 2025`, `in 2027`, `before 2026-12-31` | dates |
+| `biggest`, `top 10`, `smallest 5 … by growth`, `newest`, `sorted by` | the order, and how many |
 
 **One entity over time, in words.** A kind, an id and a time phrase make a [history](#history-an-entity-over-time) command
 instead of a search. When every word was read, it opens at once; otherwise the page shows *Read as …* with an **Open** button.
 
 ```text
-trade 1000015 last month                    TRD 1000015 FROM 2026-09-01 TO 2026-09-30
+economy canada last month                  ECON ECON-CAN FROM 2026-09-01 TO 2026-09-30
 equity EQ-CSCA last 3 months                EQ EQ-CSCA 3M
-trade 1000015 last 30 days                  TRD 1000015 30
+economy canada last 30 days                 ECON ECON-CAN 30
 equity EQ-CSCA this year                    EQ EQ-CSCA YTD
-trade 1000015 since 2026-10-01              TRD 1000015 FROM 2026-10-01
-trade 1000015 since 2026-10-01 until 2026-10-10   TRD 1000015 FROM 2026-10-01 TO 2026-10-10
-what changed on trade 1000015 this week     TRD 1000015 FROM 2026-10-19 DIFF
+economy canada since 2026-10-01             ECON ECON-CAN FROM 2026-10-01
+economy canada since 2026-10-01 until 2026-10-10   ECON ECON-CAN FROM 2026-10-01 TO 2026-10-10
+what changed on economy canada this week    ECON ECON-CAN FROM 2026-10-19 DIFF
 fx audusd since 2026-10-01                  FX FX-AUDUSD FROM 2026-10-01
-1000015 30                                  TRD 1000015 30
-BOOK-RATES-3 last week                      BOOK BOOK-RATES-3 FROM 2026-10-12 TO 2026-10-16
+ECON-CAN 30                                 ECON ECON-CAN 30
+ECON-CAN last week                          ECON ECON-CAN FROM 2026-10-12 TO 2026-10-16
 fx audusd                                   FX FX-AUDUSD (today's view)
 ```
 
@@ -2023,10 +1846,10 @@ Time phrases: `last` or `past N days|weeks|months|years`, `last week|month|year`
 `ytd`, `since <date>`, `from <date> to <date>` (or `since … until …`; two dates are put in order), `between <date> and <date>`. `changed` or `changes` anywhere adds `DIFF`. The id is the word
 that names one entity of the kind (its id in any case, or the end of its id after a dash: `audusd` is `FX-AUDUSD`), even when it is also
 a value of a field (`EQ-CSCA` is the equity's ticker); else the one word with a digit or a dash that is not a value of one of the kind's
-fields, so `trades in BOOK-RATES-3 since 2026-01-01` stays a search (`BOOK-RATES-3` is no trade). Without a kind word, an id that names one
-entity followed by a range (`1000015 30`, `1000015 3M DIFF`) or a time phrase (`BOOK-RATES-3 last week`) is that entity's history.
+fields, so `economies in Africa since 2026-01-01` stays a search (`Africa` is no economy). Without a kind word, an id that names one
+entity followed by a range (`ECON-CAN 30`, `ECON-CAN 3M DIFF`) or a time phrase (`ECON-CAN last week`) is that entity's history.
 A kind and one id with no time phrase open the entity (`fx audusd`). A search is of one business date, so a time phrase in a search
-(`trades in BOOK-RATES-3 last week`) is listed as *left out*, with how to ask for one entity over time instead (`BOOK-RATES-3 last week`),
+(`economies in Africa last week`) is listed as *left out*, with how to ask for one entity over time instead (`ECON-CAN last week`),
 and the search does not run on its own; `since <date>` in a search is a condition on the date.
 
 It is deterministic: no AI service, only the server's own vocabulary (its kinds, and each kind's fields and the
@@ -2038,15 +1861,14 @@ Change the words, or edit the search itself.
 Add `where` after a mnemonic to find entities by what they contain.
 
 ```text
-TVAL where MTM > 1m order by MTM desc limit 50
+ECON where GDP_USD_BN > 1000 order by GDP_USD_BN desc limit 50
 ```
 
-You should see a page headed *Search by value*, a summary line such as `3321 of 15000 trade valuations match; the first 50
-are shown`, the time it took, and a table: one row per valuation, with a column for each field the query uses
-(here **MTM (USD)**), then the kind's key fields. Click an id to
+You should see a page headed *Search by value*, a summary line such as `21 of 213 economies match`, the time it took, and a table: one row per economy, with a column for each field the query uses
+(here **GDP USD bn**), then the kind's key fields. Click an id to
 open it, or walk the table with the keyboard ([Tables](#tables-sorting-filtering-paging-and-the-keyboard)).
 
-`where` is optional: `TVAL MTM > 1m` and `TRD PRODUCT_TYPE=FX_QUANTO` work as well, and come back as a
+`where` is optional: `ECON GDP_USD_BN > 1000` and `ECON INCOME_NAME='High income'` work as well, and come back as a
 [pick list](#pick-lists-when-a-command-names-several-entities). The rest of this section applies to both.
 
 ### The parts of a search
@@ -2057,14 +1879,14 @@ open it, or walk the table with the keyboard ([Tables](#tables-sorting-filtering
 
 | Part | Rules | Example |
 |---|---|---|
-| Mnemonic | Any mnemonic, or a kind name | `TRD`, `NSET`, [`trade-valuation`](../contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation)) |
-| Field | As named in the document, in any case; dots for nested fields, brackets for list items. A name no entity of the kind has is an error with the closest names | `MTM`, `mtm`, `KYC.PD_1Y`, `LEGS[0].NOTIONAL` |
-| Compare | `=`  `!=`  `<`  `<=`  `>`  `>=`; text compared with `=` and `!=` ignores case | `PRODUCT_GROUP = 'Rates'` (also matches `rates`) |
-| Text | `contains` and `startswith`, case-insensitive; `contains` also looks inside lists | `COUNTERPARTY contains 'MERIDIAN'` |
-| Combine | `and`, `or`, `not`, brackets. `not` applies to the comparison after it | `MTM > 1m and not TRADE_STATUS = 'MATURED'` |
+| Mnemonic | Any mnemonic, or a kind name | `ECON`, `economy` (contract) |
+| Field | As named in the document, in any case; dots for nested fields, brackets for list items. A name no entity of the kind has is an error with the closest names | `GROWTH`, `growth`, `PROVENANCE.SOURCE`, `GROWTH_PATH[0].GROWTH` |
+| Compare | `=`  `!=`  `<`  `<=`  `>`  `>=`; text compared with `=` and `!=` ignores case | `INCOME_NAME = 'High income'` (also matches `high income`) |
+| Text | `contains` and `startswith`, case-insensitive; `contains` also looks inside lists | `REGION_NAME contains 'Africa'` |
+| Combine | `and`, `or`, `not`, brackets. `not` applies to the comparison after it | `GDP_USD_BN > 100 and not INCOME_NAME = 'Low income'` |
 | Amounts | `k` thousand, `m` million, `bn` billion | `250k`, `1.5m`, `2bn` |
-| Text values | in single quotes; a single word may go without | `'Early warning'`, `Rates` |
-| Sort | `order by <field>`, add `desc` for largest first. Equal values come in id order and entities without the field last, so a `limit` keeps the same rows every time | `order by MTM desc` |
+| Text values | in single quotes; a single word may go without | `'High income'`, `Africa` |
+| Sort | `order by <field>`, add `desc` for largest first. Equal values come in id order and entities without the field last, so a `limit` keeps the same rows every time | `order by GROWTH desc` |
 | Size | `limit N`, a whole number from 1 to 1000; anything else (`limit 0`, `limit 5000`) is an error that gives the range | `limit 20` |
 
 Without `limit`, a search shows the number of results set in *My account → Settings* (100 unless you
@@ -2072,14 +1894,13 @@ change it).
 
 ### Examples to try
 
-| Search | Matches on the demo lakes (business date 2026-10-16) |
+| Search | Matches on the demo lakes (business date 2026-11-27) |
 |---|---|
-| `TRD where QUANTITY >= 250m and PRODUCT_GROUP = 'Rates' order by QUANTITY desc limit 20` | 783 of 15000 trades (the first 20 shown) |
-| `TRD where COUNTERPARTY contains 'MERIDIAN'` | 1291 of 15000 trades |
-| `TVAL where MTM < -1m order by MTM` | 3154 of 15000 trade valuations, most negative first |
-| `TRD where PRODUCT_GROUP = rates` | 1832 of 15000 trades (case ignored, no quotes needed) |
-| `NSET where NET_MTM < -100m order by NET_MTM` | 10 of 76 netting sets, most negative first |
-| `LIM where STATUS = 'Early warning'` | 2 of 24 credit limits |
+| `ECON where INCOME_NAME = 'High income' and GROWTH > 5 order by GROWTH desc limit 20` | 11 of 213 economies |
+| `ECON where REGION_NAME contains 'Africa'` | 70 of 213 economies |
+| `ECON where INFLATION > 20 order by INFLATION desc` | 12 of 213 economies, highest first |
+| `ECON where INCOME_NAME = 'high income'` | 84 of 213 economies (case ignored, no quotes needed for one word) |
+| `ECON where DEBT_TO_GDP > 100` | 22 of 213 economies |
 | `ECON where GDP_USD_BN > 1000 order by GDP_USD_BN desc` | 21 of 213 economies |
 
 A search whose condition matches exactly one entity still shows its one-row table; only a command typed
@@ -2095,7 +1916,7 @@ without `where` opens a single match directly.
   and why (for example a lake date in a format the server does not read): entities it holds are missing, so
   "0 matches" does not mean none exist.
 - A mistake gives an error such as `DRS-4004 cannot read the condition: …` with the position. A condition that stops
-  short (`TVAL where MTM >`) says `the condition ends early: something is missing after '>'`.
+  short (`ECON where GROWTH >`) says `the condition ends early: something is missing after '>'`.
 - **CSV** downloads the results. **Watch as a monitor** saves the first 50 results as a live monitor
   (see [Monitors](#monitors)).
 - Where the kind's pack offers it, a **Table | Pivot** switch turns the results into a pivot over **every** match of
@@ -2103,7 +1924,7 @@ without `where` opens a single match directly.
 
 ## Search with a form (`FORM <pack>`)
 
-Type `FORM <pack>` (or open **Forms** in the Views menu) to fill in boxes instead of writing a search: the form writes the search, shows it and runs it. A field with more than 300 values (the counterparties of a large book) shows a box to find them as you type instead of one tick box each. The reference is [Query by form](#query-by-form) below; the walk-through is [tutorial 1, Part C](../tutorials/03-query-by-form.md).
+Type `FORM <pack>` (or open **Forms** in the Views menu) to fill in boxes instead of writing a search: the form writes the search, shows it and runs it. A field with more than 300 values (the issuers of a large list) shows a box to find them as you type instead of one tick box each. The reference is [Query by form](#query-by-form) below; the walk-through is [tutorial 1, Part C](../tutorials/03-query-by-form.md).
 
 ## Export, print and share
 
@@ -2124,23 +1945,23 @@ PNG all stay.
 | Print or PDF | **Print** | A clean light page without the top bar and buttons; choose *Save as PDF* in the print dialog |
 | Share | **Share** (`Alt+S`), or a panel's **send** icon | A [dialog](#share-a-view-with-a-note): send the view, or one panel, to people with a note; **Copy link** is in it |
 
-Worked example (CSV): open `TRD MX-20000001` and click **↓** on *Cashflows*. You get a file whose first
+Worked example (CSV): open `ECON ECON-CAN` and click **↓** on *Real GDP growth, % a year*. You get a file whose first
 lines are:
 
 ```text
-Pay date,Leg,Type,Rate,Amount,PV
-2025-09-29,2,Float,0.035377,-1403091,0
-2025-12-31,2,Float,0.036186,-2310878,0
+YEAR,GROWTH
+2015,<value>
+2016,<value>
 ```
 
-Numbers arrive as plain numbers (`-1403091`, `0.0425` for `4.25%`), so a spreadsheet can add them up.
+Numbers arrive as plain numbers (`0.0425` for `4.25%`), so a spreadsheet can add them up.
 File names carry the business date when one is picked. Each download also has a direct address, for
-example `/export/trade/MX-20000001/schedule.csv` (`schedule` is the panel's id) or `/export/trade/MX-20000001.json`.
+example `/export/economy/ECON-CAN/growthPath.csv` (`growthPath` is the panel's id) or `/export/economy/ECON-CAN.json`.
 
 **Share** links:
 
-- in Live, the link is the view's address, such as `http://localhost:17480/v/trade/MX-20000001`;
-- with a date picked, the link carries it (`/v/trade/MX-20000001?asOf=2026-09-29&knownAt=…&gen=…`): the date, the
+- in Live, the link is the view's address, such as `http://localhost:17480/v/economy/ECON-CAN`;
+- with a date picked, the link carries it (`/v/economy/ECON-CAN?asOf=2026-09-29&knownAt=…&gen=…`): the date, the
   *known at* moment if you set one, and the generation you saw. A colleague sees what you see, within their own
   permissions. If they are signed out, the sign-in page keeps the whole link and brings them back to it. The date applies
   to that page only: a *Pinned* banner says "You are seeing 29 Sep as known at …, as it was shared" (or that the source
@@ -2155,7 +1976,7 @@ click plus `Enter`; the rest sends the view to people inside Drishti.
 1. **What**: the whole view, or one panel (use the **send** icon in a panel's header to start with that panel chosen).
 2. **As of**: shown, never typed. It is the date and *known at* moment you are looking at, so the people you send it to open
    exactly that; tick *send a live link instead* to send the live view. On a live page the link is live.
-3. **To**: type two letters of a name or a role (`rav`, `risk`) and pick from the list with the arrow keys and `Enter`
+3. **To**: type two letters of a name or a role (`rav`, `analyst`) and pick from the list with the arrow keys and `Enter`
    (or click). You can only find people who use at least one pack you use; a role stands for everyone in it (its size is
    shown). `Backspace` in the empty field removes the last name.
 4. **Note**: plain text. Do not type the value of a hidden field: the server replaces it with `•••` for everyone who may
@@ -2171,12 +1992,8 @@ click plus `Enter`; the rest sends the view to people inside Drishti.
    field as `•••`, so does the picture for all, and a panel any of them may not open is left out. Charts without a simple drawing appear as a labelled
    box that says to open the view. Recipients see it on the shared view's banner and, if email is on, as an attachment; it may show figures, only those every recipient may see, and it can never later show more than it did when you sent it.
 7. **Send** (`Ctrl+Enter`). The dialog says who it reached ("Sent to 2") and who it did not and why ("Not sent to dkim:
-   cannot open trade views"). `Esc` closes the dialog and puts the focus back where it was. On a phone the dialog is a full
+   cannot open economy views"). `Esc` closes the dialog and puts the focus back where it was. On a phone the dialog is a full
    screen sheet.
-
-![The Share dialog on MX-20000001: the view as of 2026-09-30, Vera Lim chosen and a note that names the trader](img/collab/01-share-dialog.jpg)
-
-![After Send: the warning that the note holds the value of a hidden field, "Sent to 1 person", and Copy link still in the dialog](img/collab/02-share-sent.jpg)
 
 What the recipient gets: a notice on the **bell** within a second (a number on the bell, and a toast) and a row in
 their [inbox](#your-inbox). Opening it goes to the view **as you sent it**: your date and *known at* moment, with a
@@ -2189,10 +2006,6 @@ note, oldest first, and the other side gets a notice. A compliance officer who o
 
 **Times.** Every time the collaboration pages show (inbox rows, the share banner and its replies, the *known at* time in the Pinned banner,
 comment times, the administration page) is in the same zone as the top bar's *known at* picker, with its name after it: `2026-09-30 10:02 New York`.
-
-![Vera's view of the share: "Shared by Asha Rao", the note with the trader's name replaced by three dots, and the Pinned banner](img/collab/05-shared-view.jpg)
-
-![The same shared view on a phone](img/collab/06-shared-phone.jpg)
 
 A person whose role does not open that kind of view (or who was sent it and then lost access) sees a plain page, "A shared
 view you cannot open", with who sent it and when, and nothing about what it holds; their inbox keeps the notice. If the
@@ -2219,7 +2032,6 @@ now: a row about a view you can no longer open reads "(no access)" with no excer
 
 ![Vera's top bar: the bell shows 1 new notice](img/collab/03-recipient-bell.jpg)
 
-![Vera's inbox: one unread Share row, "Asha Rao shared trade MX-20000001", with the start of the note as she may read it](img/collab/04-inbox.jpg)
 
 ## Monitors
 
@@ -2228,8 +2040,7 @@ strip) as they tick. Rows can be of different kinds. It is the records grid in i
 sends figures; open a row for *Open*, *Set an alert* and *Remove from the monitor*.
 
 *Views → Monitors* in the top bar (`/m`) lists *Yours* and the *Starters* the packs offer. Opening a starter
-saves a copy to your account. (None of the shipped packs offers a starter, so start from a search; the retired example packs
-`finance` and `logistics` under `examples/packs/` offer *Credit watch* and *Fleet watch*.)
+saves a copy to your account. (None of the shipped packs offers a starter, so start from a search.)
 
 Step by step (a search, **Watch as a monitor**, adding an entity, removing a row), with pictures: [tutorial 1, Part C](../tutorials/03-query-by-form.md) (save a search and a monitor).
 
@@ -2244,7 +2055,7 @@ A report is a search that runs on its own, on a schedule, and delivers its resul
 
 One alert engine watches everything you ask it to, on the server, whether or not anyone has Drishti open. An **alert rule** watches a
 number (a visual of a BI report, a measure of a dataset or a model, a field of an entity) or a **rule on one entity** (a Rachana-EL
-condition such as `$.TRADE_COUNT > 100`). When it breaks, an **alert is raised** for you; you acknowledge it, snooze it or resolve it, and it
+condition such as `$.INFLATION > 5`). When it breaks, an **alert is raised** for you; you acknowledge it, snooze it or resolve it, and it
 resolves itself when the number comes back. Everything is on **Views → Alerts** (`/alerts`).
 
 - The **server** looks at a rule on its schedule, after a data load of its kind, or live when its source changes.
@@ -2274,11 +2085,11 @@ sources down; [OPERATIONS_GUIDE.md section 13.6](OPERATIONS_GUIDE.md)) in the sa
 
 Worked example, a rule on one entity:
 
-1. Open `NSET NS-SUMMIT-NY` and click **Alert** in the title line. The *Alerts* page opens with
-   **Kind** [`netting-set`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)) and **Id** `NS-SUMMIT-NY` filled in under *New rule on one entity*.
-2. Fill in **Name** `Summit size`, **When** `$.TRADE_COUNT > 100`, **Severity** `warn`, and **Message** `Summit is big` (the alert's title).
+1. Open `ECON ECON-CAN` and click **Alert** in the title line. The *Alerts* page opens with
+   **Kind** `economy` (contract) and **Id** `ECON-CAN` filled in under *New rule on one entity*.
+2. Fill in **Name** `Inflation above 2`, **When** `$.INFLATION > 2`, **Severity** `warn`, and **Message** `Inflation is above 2%` (the alert's title).
 3. Click **Save rule**. It is an alert rule like any other (a field source whose field is your condition, the condition *holds*), looked
-   at after each load of `netting-set`. The set already holds 1,274 trades on the demo lakes, so an alert is raised at once: a toast,
+   at after each load of `economy`. Canada's inflation is 2.07 on the demo lakes, so an alert is raised at once: a toast,
    the bell showing `1`, and a line under *Raised for you*.
 4. Click **Acknowledge**, then **Resolve** with a note. *Your alert rules* lists the rule; **Edit and history** changes it (choose
    *when it changes* to watch it live, if its source pushes changes), **Delete** removes it.
@@ -2289,18 +2100,17 @@ A condition is a Rachana-EL expression over the entity's document. `$` is the do
 reads a field.
 
 ```text
-$.COLLATERAL < 0                               a netting set the bank has posted collateral to
-$.MTM < -450000                                a trade valuation's MTM below −450k
-$.NET_MTM < -1500000 && $.COLLATERAL < 0       both at once
-$.STATUS == 'Early warning'                    a credit limit's status
+$.GROWTH < 0                                   an economy that shrank
+$.DEBT_TO_GDP > 100                            public debt above the size of the economy
+$.INFLATION > 5 && $.GROWTH < 0                both at once
+$.INCOME_NAME == 'High income'                 an income group
 ```
 
 In a rule (unlike a search) write `==` for equality, `&&` for and, `||` for or, and full numbers
 (`1500000`, not `1.5m`). The full language is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md). On the alert form the same rule is a
 **Field** source with the condition **holds**.
 
-A pack may suggest rules for its kinds (`alerts:` in its `pack.yaml`; none of the shipped packs does, the retired example pack
-`finance` suggests *PFE near limit* and *MTM below −450k*); they appear on the Alerts page and fill the form when clicked.
+A pack may suggest rules for its kinds (`alerts:` in its `pack.yaml`; none of the shipped packs does); they appear on the Alerts page and fill the form when clicked.
 
 > **Tip:** a condition that cannot be evaluated (a misspelled field, say) is skipped, not raised; the rule's history says why.
 > Check a field's exact name with `F9` first.
@@ -2325,7 +2135,7 @@ A workspace puts up to four live views on one screen. A pane can **follow** anot
 in the followed pane opens in the following pane.
 
 *Views → Workspaces* in the top bar (`/w`) lists yours and the starters. Starters come from packs that
-define them (none of the shipped packs does; the retired example pack `finance` defines *Credit desk*, *Rates*, *Cross-asset*) and from
+define them (none of the shipped packs does) and from
 `drishti-console/config/workspaces.yaml`.
 
 With any packs, start a blank workspace: type a name under **New workspace** on `/w` and press **Create** (or open
@@ -2335,21 +2145,21 @@ starters, *Starters* says so.
 
 Worked example (on the demo lakes, from a blank workspace):
 
-1. Open `/w`, type `Credit desk` under **New workspace** and press **Create**. In the first pane type `NSET NS-NORTHPLAINS-NY` (the
-   netting set), in the second `TRD 1000001`, and set the second pane to follow the first.
-2. In the netting-set pane, click another member trade. Pane 2 follows pane 1, so it opens that trade.
-3. Change **Layout** to *Two by two*, click **Pane** to add a fourth pane, and type `TRD MX-20000001` (a MUREX swap) in its
+1. Open `/w`, type `Economies` under **New workspace** and press **Create**. In the first pane type `ECG ECG-NAC` (a country group),
+   in the second `ECON ECON-CAN`, and set the second pane to follow the first.
+2. In the group pane, click another member economy. Pane 2 follows pane 1, so it opens that economy.
+3. Change **Layout** to *Two by two*, click **Pane** to add a fourth pane, and type `CRV CRV-USD-OIS` in its
    **Entity for this pane** box.
 4. Set its **follows** to `—` so it stays put.
-5. Click **Save as…**, name it `My credit desk`, and click OK. It now appears under *Yours*.
+5. Click **Save as…**, name it `My economies`, and click OK. It now appears under *Yours*.
 
 | Control | Does |
 |---|---|
 | Layout | *Two columns*, *Three columns*, *Two by two*, *One large, two stacked* |
-| Entity for this pane | A command or id (`TRD MX-20000001`, `NS-SUMMIT-NY`), then Enter |
+| Entity for this pane | A command or id (`ECON ECON-CAN`, `ECG-NAC`), then Enter |
 | follows | Which pane this one follows, or `—` |
 | Pane / × | Add a pane (up to four) / remove one |
-| Drag a suggestion onto a pane | Type in the command line (`TRD MX-2`, or nothing for your recent ones), drag a suggestion onto a pane: the pane shows it. Click it without dragging to open it full screen as usual |
+| Drag a suggestion onto a pane | Type in the command line (`ECON ECON-C`, or nothing for your recent ones), drag a suggestion onto a pane: the pane shows it. Click it without dragging to open it full screen as usual |
 | Drag a pane's number onto another pane | The other pane shows the same view |
 | Drag a divider | Share the width (or height) between two neighbouring columns (or rows); focus it with `Tab` and use the arrow keys (`Home`, or a double-click: equal) |
 | Save / Save as… / Delete | Keep it under its name, sizes included / a new name / remove it |
@@ -2364,12 +2174,12 @@ to `drishti-console/config/workspaces.yaml`; it appears after the console restar
 
 ```yaml
 templates:
-  Counterparty credit:
-    description: A netting set, the trade you pick in it, and the discount curve.
+  Economies:
+    description: A country group, the economy you pick in it, and the discount curve.
     layout: "1+2"
     panes:
-      - { ref: { kind: netting-set, id: NS-SUMMIT-NY }, title: Netting set }
-      - { ref: { kind: trade, id: MX-20000001 }, follows: 0, title: Selected trade }
+      - { ref: { kind: country-group, id: ECG-NAC }, title: group }
+      - { ref: { kind: economy, id: ECON-CAN }, follows: 0, title: Selected economy }
       - { ref: { kind: ir-curve, id: CRV-USD-OIS }, title: Discount curve }
 ```
 
@@ -2377,7 +2187,7 @@ templates:
 
 ### Sharing a workspace
 
-Open one of your saved workspaces and press **Share…**. Tick **Everyone**, or name roles (`risk, trader`) and people
+Open one of your saved workspaces and press **Share…**. Tick **Everyone**, or name roles (`analyst, economist`) and people
 (`ravi, tess`), and press **Share**. They find it on their Workspaces page under **Shared with you**, marked
 *shared by you · read-only*. They see it as you keep it: when you change and save it, they see the change. Panes on
 kinds a reader may not open stay hidden from that reader. A reader who wants to change it presses **Save a copy…**,
@@ -2395,12 +2205,12 @@ On a phone the drawer is a sheet from the bottom edge.
   and press **Post** or **Ctrl+Enter**. Each thread has its own reply box. The panel's header carries a small comment
   icon beside its **?** with the number of comments; pressing it opens the drawer on that panel. A field with a
   discussion shows a small amber dot; in the history window of a number, **Discuss** writes about that field.
-- **Mention people.** Type **@** and a few letters: the list offers colleagues and roles (`@risk` tells everyone with
+- **Mention people.** Type **@** and a few letters: the list offers colleagues and roles (`@analyst` tells everyone with
   that role who may open the view). Arrow keys move, **Enter** picks. People you mention get a notice on their bell, and
   an email when your administrator has set one up (each person can switch the email off on the *Account* page, under
   *Email me when*; the bell always shows it). After you post, the drawer says how many people were told and, by name,
   who was not (for example a colleague whose role may not open this kind of view).
-- **Quote a value.** Type **{** (or press **Quote a value**) and pick a field: the comment holds `{$.MTM}` and every reader
+- **Quote a value.** Type **{** (or press **Quote a value**) and pick a field: the comment holds `{$.GROWTH}` and every reader
   sees the number *as they may see it*: a reader who may not see the field sees ••• instead. A number you type out by
   hand is checked too: if it copies a value that is hidden from some readers, those readers see ••• (you read your own text as written). If you can see hidden values yourself you get a warning; if you cannot, you are not told, so nobody can test guesses of a hidden value. Email and chat posts about the comment carry the quoted values as each recipient may see them, unless your administrator set the pack to link-only.
 - **What the comment saw.** Every comment shows the data it was written against ("gen 1702 · 29 Sep"). When the page now
@@ -2410,21 +2220,12 @@ On a phone the drawer is a sheet from the bottom edge.
   then reads "Retracted by the author". Nothing is deleted.
 - **Resolve, follow, mute.** Anyone in the thread can **Resolve** and **Reopen** it. You follow threads you write in; **Follow**
   and **Mute** control whether you are told of replies. A reply on a thread you follow shows on your bell and a line is
-  announced in the drawer ("1 new comment on VaR contribution").
+  announced in the drawer ("1 new comment on real growth").
 - **Quoted values.** A quote (`{` then pick a field) shows the value as the page shows that field: `1,875,863`, not the stored `1875863`; a reader
   who may not see the field sees `•••`. If the page now shows newer data than the comment saw, the field's format is applied to the value the comment saw.
 - **Moderation.** Administrators see **Hide** (with a reason; readers see "Hidden by a moderator: <reason>") and **Lock**
   (no new comments). Hidden comments are kept in the record. The whole set of moderation and compliance tools is on one page, **Admin > Collaboration**
   (see [USER_MANAGEMENT](ADMIN_GUIDE.md)).
-
-![Asha's Discussion tab: a comment that mentions @vera, with the trader's id typed and the trader quoted, and the quoted quantity](img/collab/07-discussion-author.jpg)
-
-The same comment for a reader without access to the field: the typed id and the quoted field both read ••• and the quoted quantity stays,
-because the reader may see it. *Open as it was* is offered because this page now shows other data.
-
-![Vera's Discussion tab: the same comment with ••• where the trader's name was](img/collab/08-discussion-viewer.jpg)
-
-![The Discussion sheet on a phone](img/collab/09-discussion-phone.jpg)
 
 Older notes on an entity appear as one-comment threads. Every comment, edit, retraction and hide is in
 the audit log, and every version of a comment is kept: retracting or hiding changes what readers see, never the record.
@@ -2432,7 +2233,7 @@ Discussions are kept on the server for every node of a cluster, so everyone sees
 
 ## Working with several servers
 
-Your organisation may run more than one Drishti server: an open one most people use, and others for a restricted desk
+Your organisation may run more than one Drishti server: an open one most people use, and others for a restricted group
 or a pre-production copy. When the console knows of several, the top bar shows the current one as a coloured dot and
 a name. Click it to switch, or choose **All servers…** to see each one's state, version, how you sign in to it, and
 whether you are signed in there.
@@ -2451,7 +2252,7 @@ and works the same whichever server holds the data. If the server your console u
 on reloads its data, a live view reconnects, and you do not sign in again. A save made at the very moment a server stops says it did not save: save
 again. When the server that holds what you asked for is down, the page says so (`DRS-5052 ... cannot be reached now`) instead of showing nothing.
 A search covers every server's data; when one of them did not answer, the results say they are partial and name the server they are missing.
-A page that groups many records (a counterparty's trades, a book's P&L) counts the records of every server; if one did not answer, the page
+A page that groups many records (a country group's economies) counts the records of every server; if one did not answer, the page
 says it is partial and names the server.
 Your saved searches, layouts, pivots and workspaces follow you to whichever server you are on. Alerts and scheduled reports stay on the server they
 were made on (they act, and would act once per server).
@@ -2466,7 +2267,7 @@ any browser.
 | Setting | Choices | Example |
 |---|---|---|
 | Theme | *This browser's choice* or one of the ten themes | `Wallstreet` |
-| After signing in, open | Any console address | `/t`, `/w/Rates`, `/m/High utilisation`, `/v/trade/MX-20000001` |
+| After signing in, open | Any console address | `/t`, `/w/Rates`, `/m/High utilisation`, `/v/economy/ECON-CAN` |
 | Clock time zone | Default (NY) or a listed zone. Also the zone of every time in comments, shares, the inbox and revision history (labelled with the zone's city, e.g. `Kolkata`); a picture of a share is drawn on the server, in the business-date zone | `Europe/London` |
 | Density | *Comfortable* or *Compact* (more on screen) | `Compact` |
 | Flash changed values | On or off | off for a calmer screen |
@@ -2534,22 +2335,21 @@ A pack brings one domain: its mnemonics, layouts and data. If you may use more t
 **box** tool in the top bar shows how many you have switched on, for example `7`. Hover over it to read
 their names (*Packs shown: core, market-data, …*).
 
-Worked example: see only trading and counterparty risk.
+Worked example: see only the economy and news packs.
 
 1. Click the box. A menu opens headed *Show these packs*, with one line per pack: a tick box, the pack's
-   title (*Core*, *Market data*, *Trading*, …) and one line on what it covers.
+   title (*Core*, *Market data*, *World economy*, …) and one line on what it covers.
 2. Click **none** (top right of the menu): every box is cleared.
-3. Tick *Trading* and *Counterparty credit risk*.
+3. Tick *World economy* and *News and markets*.
 4. Click **Apply**. The page reloads and the box shows `2`.
-5. Type `E`. The suggestions no longer offer `ECON` (world economy), whose pack is now off.
+5. Type `F`. The suggestions no longer offer `FX` (market data), whose pack is now off.
 6. To undo, open the box, click **all**, then **Apply**.
 
 What changes when a pack is off for you:
 
 - its mnemonics leave the suggestions, and its examples leave `/t`, the help centre and the search page;
 - opening one of its entities is refused with `DRS-5002 … may not open … entities`;
-- a pack's parents stay usable through it: with *Counterparty credit risk* on, a netting set still links to
-  its trades and counterparties (see [BUILD_GUIDE.md](BUILD_GUIDE.md#314-who-sees-which-pack)).
+- a pack's parents stay usable through it: with a pack on, the kinds its screens link to stay linkable (see [BUILD_GUIDE.md](BUILD_GUIDE.md#314-who-sees-which-pack)).
 
 **Apply** needs at least one ticked pack; with none ticked it does nothing. The choice is saved to your
 account. You can choose only among the packs an administrator assigned to you, and only among packs that
@@ -2586,27 +2386,27 @@ The workbench has:
 The keys Studio had are still there: `Ctrl+S` saves (or says why not), `Ctrl+Enter` previews. `Ctrl+K` opens a command palette.
 Plain `/studio` opens a scratch design on the showcase example; use **Create → New screen** for your own data.
 
-Worked example: add a one-day P&L figure to the swap's strip.
+Worked example: add the population to an economy's strip.
 
-1. Choose *irs-fixfloat@1* under **Create → New screen → an existing Sutra** (or open `/studio?sutra=irs-fixfloat@1&kind=trade&id=MX-20000001`) and add
-   `MX-20000001` as a stored entity). The YAML tab shows the Sutra; the preview shows `MX-20000001`. The entities you had kept as that Sutra's test entities in
+1. Choose *economy@1* under **Create → New screen → an existing Sutra** (or open `/studio?sutra=economy@1&kind=economy&id=ECON-CAN`) and add
+   `ECON-CAN` as a stored entity). The YAML tab shows the Sutra; the preview shows `ECON-CAN`. The entities you had kept as that Sutra's test entities in
    Studio are already among the samples.
-2. Near the top, under `rachana: 1.2` and `sutra: irs-fixfloat`, change `version: 1` to `version: 2`.
-3. Under `strip:`, after the `MTM (USD)` line, add the line shown below this list
+2. Near the top, under `rachana:` and `sutra: economy`, change `version: 1` to `version: 2`.
+3. Under `strip:`, after the `Debt / GDP` line, add the line shown below this list
    (same indentation as the other strip lines).
-4. Press `Ctrl+Enter`. The preview's strip now has **P&L 1D (USD)**.
-5. Make a mistake on purpose, such as `bind: $.pnl1d +`: the Problems tab names the line and the error. Undo it (Ctrl+Z).
-6. Open **Versions** and compare with the base: you see the two lines you changed. Type a note in *What changed? (for the reviewer)*, such as `Adds 1-day P&L to the strip`, and click **Submit for review** (or **Save** when review is off).
+4. Press `Ctrl+Enter`. The preview's strip now has **Population (M)**.
+5. Make a mistake on purpose, such as `bind: $.POPULATION_M +`: the Problems tab names the line and the error. Undo it (Ctrl+Z).
+6. Open **Versions** and compare with the base: you see the two lines you changed. Type a note in *What changed? (for the reviewer)*, such as `Adds the population to the strip`, and click **Submit for review** (or **Save** when review is off).
    You should see `Submitted for review as …. An approver makes it live.`
 
 The line to add in step 3:
 
 ```yaml
-  - { label: P&L 1D (USD), bind: $.pnl1d, fmt: signed0, tone: sign }
+  - { label: Population (M), bind: $.POPULATION_M, fmt: amount0 }
 ```
 
 Bump the version whenever you change a Sutra that is already live. The saved file goes into the site
-Sutra folder (`./sutras/…/irs-fixfloat.v2.sutra.yaml`), and views use the highest version.
+Sutra folder (`./sutras/…/economy.v2.sutra.yaml`), and views use the highest version.
 
 **Auto-design** (instead of Studio's *Start from inference*) drafts a complete Sutra from the design's samples, with a reason for every choice; it is a new
 revision, and Undo brings the old text back.
@@ -2633,9 +2433,9 @@ record, in order, and audited. It lands in one of three places: a **correction**
 Drishti **owns**, or an **amendment** sent to the source system through its connector.
 
 Everything that waits for a second person, corrections and every other four-eyes item (Sutra proposals, BI items, pivot functions,
-stress windows, report sign-offs, compute packages), is decided in **one Approvals queue**.
+compute packages), is decided in **one Approvals queue**.
 
-This part is for the people who **use** forms and approve changes; the **administrator** who switches write-back on and runs it has [Write-back and approvals](ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run). How to **design** a form (the `form:` YAML, editable cells, the drawer's steps, rules, hints, the Sutra designer and `sutra lint`) is in [BUILD_GUIDE.md](BUILD_GUIDE.md). The worked example with pictures is [tutorial 11](../tutorials/11-correct-and-approve.md). How it is built, and why, is [ARCHITECTURE.md, section 31](../architecture/ARCHITECTURE.md).
+This part is for the people who **use** forms and approve changes; the **administrator** who switches write-back on and runs it has [Write-back and approvals](ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run). How to **design** a form (the `form:` YAML, editable cells, the drawer's steps, rules, hints, the Sutra designer and `sutra lint`) is in [BUILD_GUIDE.md](BUILD_GUIDE.md). How it is built, and why, is [ARCHITECTURE.md, section 31](../architecture/ARCHITECTURE.md).
 
 ### The ways in
 
@@ -2658,20 +2458,17 @@ role with the **edit** power ([Switching write-back on](ADMIN_GUIDE.md#281-switc
 
 #### A form beside the table
 
-The trading pack's book desk carries a form on its trades. Open `/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk` (or
-`PTRD BOOK-RATES-2 <GO>`, then the Book desk screen) and click a trade:
-
-![The form beside the book desk's trades: the counterparty locked, a warning under the notional and the Draft · not saved badge](img/designer/form-beside.jpg)
+A screen whose Sutra carries a form shows it beside a table (for example a stock screen: click a row of it):
 
 What you see:
 
 - **Typed fields.** A number or an amount of money takes `40,000,000`, `40m` or `1.5bn`; a date opens the date picker; a fixed list is
   a list; a lookup lists what its source offers; a long text field takes several lines.
-- **Locked fields say why.** A read-only field shows its value with the reason, *(read-only: set by the booking system)*, or *(locked:
+- **Locked fields say why.** A read-only field shows its value with the reason, *(read-only: set by the source system)*, or *(locked:
   you can view, not change)* when no reason is given. A field your roles may not change is locked the same way. A field hidden from you
   says **Hidden for you** and is never editable.
-- **Messages in words, under the field.** An error stops the draft; a warning is shown and kept with it, for example *Above the desk
-  limit of 30,000,000: a second approver is needed.*
+- **Messages in words, under the field.** An error stops the draft; a warning is shown and kept with it, for example *Above the
+  limit of 30,000: a second approver is needed.*
 - **Draft · not saved** while you have changes; **Save draft** keeps them; **Discard** throws them away (and the saved draft too).
 - Leaving the page with changes not saved asks first. A panel you are editing is not refreshed under your hands.
 
@@ -2679,23 +2476,21 @@ What you see:
 
 - **Money** is an amount and its currency. Type `1.5m`, `250k`, `2bn` or `1,000,000`; it shows grouped (`1,500,000`) once you leave the
   field. The currency sits beside it, fixed or following another field (it changes when you pick a currency). A value that does not read
-  says *Notional is an amount (1,000,000, 1.5m or 250k)*.
+  says *Quantity is an amount (1,000,000, 1.5m or 250k)*.
 - **A date and time** is entered with the browser's date and time picker; the time zone is shown beside it and with the value
   (*2026-10-23 14:05 Europe/London*).
-- **A linked record** (for example the legal entity a trade is booked in) is a search box. Type part of a name or an id, pick with the
-  arrows and **Enter** (or a click); the record's id is kept and its label shown (*Drishti Bank Europe AG · LE-FRA*), with **Open**
+- **A linked record** (for example the warehouse a row is held in) is a search box. Type part of a name or an id, pick with the
+  arrows and **Enter** (or a click); the record's id is kept and its label shown (*North warehouse · WH-N*), with **Open**
   beside it. The box searches the server as you type (*Searching…* meanwhile, *No match for "…"* when nothing holds the text), so every
   record of the kind can be found, read as you may see them; a record whose value is hidden from you is never offered. When the server
-  cannot be reached, the choices the page brought still answer. On saving, an unknown id is refused: *Booked in: no legal entity
-  'LE-NOWHERE' was found*.
-- **A worked-out value** fills itself in a new record from the other fields as you type (*Worked out: notional * 0.001 · type to change
+  cannot be reached, the choices the page brought still answer. On saving, an unknown id is refused: *Warehouse: no warehouse
+  'WH-NOWHERE' was found*.
+- **A worked-out value** fills itself in a new record from the other fields as you type (*Worked out: quantity * 0.001 · type to change
   it*) until you type over it. The server fills it too when a new record leaves it empty, so a draft saved by a script is the same.
 
 #### Editing in the cells
 
-A credit limit's buckets (`/v/credit-limit/LIM-ALDERSHOT`) are edited straight in the table:
-
-![Edited cells: the changed limits tinted with "was", a value below what is used in red with the reason under the row](img/designer/form-cells.jpg)
+A table of a screen whose form is `edit: cells` (the reorder levels of a stock screen) is edited straight in the table:
 
 | Key | Does |
 |---|---|
@@ -2704,17 +2499,15 @@ A credit limit's buckets (`/v/credit-limit/LIM-ALDERSHOT`) are edited straight i
 | **Esc** | undo the cell |
 | **Tab** / **Shift+Tab** | keep the value and move to the next / previous editable cell |
 
-A changed cell is tinted and says *was 337,000,000*; a bad one has a red border and the reason under its row. The bar above the table
+A changed cell is tinted and says *was 337,000*; a bad one has a red border and the reason under its row. The bar above the table
 counts *2 changes not saved*, with **Undo all** and **Review 2 changes**, which lists every change and saves the draft (it says *Fix 1
 problem first* while one is wrong). A cell hidden from you says *Hidden for you*.
 
 #### A new record in the guided drawer
 
-![The New trade drawer over the dimmed book desk: steps Who ✓, What, Check, and the limit after the trade](img/designer/form-drawer.jpg)
-
-**New trade** (or the screen's own label) opens the drawer; the page stays visible behind it, dimmed. **Next** checks the step's fields
-first (*Counterparty is required*); a finished step is ticked; **Back** returns; the last step, **Check**, shows what you entered and
-every message. A hint is worked out as you type: *PFE limit after this trade: 102,400,000 of 120,000,000 (85%)*; a value it reads that is
+**New row** (or the screen's own label) opens the drawer; the page stays visible behind it, dimmed. **Next** checks the step's fields
+first (*Warehouse is required*); a finished step is ticked; **Back** returns; the last step, **Check**, shows what you entered and
+every message. A hint is worked out as you type: *stock after this change: 102,400 of 120,000 (85%)*; a value it reads that is
 hidden from you makes it say *Hidden for you*. **Save as draft** keeps the record from any step, checked up to that step.
 
 ### Drafts
@@ -2729,12 +2522,10 @@ a value for a field hidden from you, or a change to a field you may not edit, is
 
 **Submit…** saves the draft, then opens the **review and confirm sheet**:
 
-![The review and confirm sheet: the difference, where it goes, who approves, what it recomputes, the reason](../tutorials/img/t24/review-sheet.jpg)
-
 | The sheet shows | For example |
 |---|---|
 | For each record and field: what you saw, what is there now, your change | a field that moved since you opened the record is flagged here, before you send anything |
-| Where it goes | *Correction kept … (overlay)*, *Amend in trade-murex (command amend-notional)* |
+| Where it goes | *Correction kept … (overlay)*, *Amend in the warehouse system (command adjust-stock)* |
 | Who must approve | *One approver (not you): K. Rao or M. Diaz* |
 | What it will recompute | the computed panels whose triggers fire on a change to this kind of record, or *Recomputes nothing* |
 | The reason | a box, required when the form asks for one |
@@ -2749,14 +2540,14 @@ The sheet follows each change, and a toast says it too when the sheet is closed:
 |---|---|
 | *Waiting for an approver* | it is in the [Approvals queue](#the-approvals-queue) with the change id |
 | *Approved* | it has taken its place in its record's queue |
-| *Applied* | it is written; your draft is closed with the change id; toast *Your change to trade MX-20000012 was applied* |
-| *Pending at the source* | an amendment sent to the source system, until the source confirms it |
+| *Applied* | it is written; your draft is closed with the change id; toast *Your change to stock B12-4417 was applied* |
+| *Pending at the source* | a change sent to the source system, until the source confirms it |
 | *Conflicted: the record moved* | a field you changed has a newer value than the one you saw: nothing is written over it ([When the record moved](#when-the-record-moved-conflicted)) |
 | *Refused* | with the reason, for example a rule that fails against the record as it is now, or a source that said no |
 
 A conflicted or refused change keeps your draft, and the drafts bar says so, so you can edit it again. People watching the record see the
 new value at once on its page (masked for them), with *Changed by … just now*; the name shows only to those who may see the edit
-history. When the change triggers a recompute (a computed panel, such as a book's VaR), you see its progress and the stamp when it is
+history. When the change triggers a recompute (a computed panel, such as a warehouse's total), you see its progress and the stamp when it is
 done; viewers of the result see the new number. A recompute that fails does not undo the change: the result is marked stale and catches
 up on the next trigger or read.
 
@@ -2780,13 +2571,13 @@ Run these from the Drishti folder (the repository root, or the install folder of
 
 ```bash
 # propose a change to a record's fields (the same request as a form's Submit)
-drishti.py change propose --kind trade --id MX-20000012 --set NOTIONAL=28001250 --from NOTIONAL=28000000 --reason "booking typo: ticket 4411"
-# chg-01M5V881D3K33Z45TWEND1RJAM  trade MX-20000012  AWAITING (1 approval needed)
+drishti.py change propose --kind stock --id B12-4417 --set QTY_ON_HAND=118 --from QTY_ON_HAND=120 --reason "counted again: ticket 4411"
+# chg-01M5V881D3K33Z45TWEND1RJAM  stock B12-4417  AWAITING (1 approval needed)
 
-drishti.py change submit d-4ab964fa3060 --reason "booking typo"     # submit one of your form drafts
+drishti.py change submit d-4ab964fa3060 --reason "counted again"     # submit one of your form drafts
 drishti.py change list --state awaiting --mine                       # changes, newest first
 drishti.py change show chg-01M5V881D3K33Z45TWEND1RJAM                 # one change
-drishti.py change history trade MX-20000012                          # a record's changes from the edit log
+drishti.py change history stock B12-4417                          # a record's changes from the edit log
 ```
 
 | `change propose` option | Means |
@@ -2805,17 +2596,17 @@ server said no; `2` for a usage error. The change is decided with `drishti.py ap
 
 #### When the record moved: conflicted
 
-Two people open the same trade. The first changes the notional and it is applied. The second, still looking at the old value, changes it
+Two people open the same record. The first changes the quantity and it is applied. The second, still looking at the old value, changes it
 too. Their change would overwrite the first without either knowing, so Drishti refuses it as **conflicted**:
 
 ```bash
 drishti.py change show <its id>
-# chg-…  trade MX-20000012  CONFLICTED  (overlay, by kim)
-#   NOTIONAL: you saw 28000000, it is now 28001250, you wanted 28000500
+# chg-…  stock B12-4417  CONFLICTED  (overlay, by kim)
+#   QTY_ON_HAND: you saw 120, it is now 118, you wanted 117
 ```
 
 The check is per field: a change to another field of the same record in between does not conflict. Changes to the source outside
-Drishti (a load, a ticket in the booking system) are detected the same way. Open the record again and edit from what is there now; a
+Drishti (a load, a ticket in the source system) are detected the same way. Open the record again and edit from what is there now; a
 person with the override role may instead apply theirs anyway (`--override`), which is audited with the value it overwrote.
 
 ### Where a change goes
@@ -2844,14 +2635,12 @@ approvals tool (the badge beside the bell).
 | Correction | Data | an approver of changes (the policy may ask for several) | a form's Submit, `drishti.py change propose` ([Submitting a change](#submitting-a-change)) |
 | BI item | Data | a bi-steward, or a member of the workspace with the approve power | *Propose for review* on a dataset, model, report or board ([TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md)) |
 | Pivot function | Data | an approver (a Java plug-in: an administrator); with a sharing scope | `pivot functions submit` |
-| Stress window | Risk | someone who sees every node, never the proposer | *Freeze and propose* on `SWIN` |
-| Report sign-off | Risk | the next step of the chain (maker, checker, approver); one person signs one step | `VAR REPORT <report> <period>`, *Generate* |
 | Compute package | Access | an administrator (and the roles `compute.approval.roles` names) | a connector or pool that needs packages |
 
 #### The list
 
-*Waiting for me* is your inbox: everything you may decide now, never your own. Items with a due date near (a report run's filing date)
-are **pinned on top** under *Due soon*; the rest are newest first. Filter by area (*Data · Screens · Risk · Access*) or by kind; *Mine
+*Waiting for me* is your inbox: everything you may decide now, never your own. Items with a due date near (a scheduled run's due date)
+are **pinned on top** under *Due soon*; the rest are newest first. Filter by area (*Data · Screens · Access*) or by kind; *Mine
 sent* lists what you asked for; *Done* what was decided. How near a due date pins an item is a setting (`drishti.approvals`).
 
 #### One item
@@ -2860,15 +2649,14 @@ Click one:
 
 - **What changes**: a diff, with the maker's reason (for a correction, each field from → to).
 - **Effect if approved**: what changes downstream: the records and views that read a corrected record, the published reports a BI change
-  breaks, a node's stressed VaR under each window, the files a signed run releases.
+  breaks.
 - **Rules**: why you may decide (and what you may not).
 - *More facts*: checks, evidence, history.
 
 #### Deciding
 
 - **Approve.** Some kinds ask one more thing: a pivot function, who may use it (*everyone* or `group:<name>`); a BI dataset change,
-  whether to update the reports that use renamed names, or, as a bi-admin, to approve over a breaking change; a report sign-off, the step
-  you sign.
+  whether to update the reports that use renamed names, or, as a bi-admin, to approve over a breaking change; 
 - **Reject…** with a reason in the comment box (a reason is required).
 - **Withdraw** your own.
 - **Ask a question**: a thread on the item. The maker is told (without the text) and answers in the same place, and whoever asked is
@@ -2881,32 +2669,27 @@ The maker never approves their own. Every decision and every question is in the 
 A correction waits in the queue as kind *Correction* until it has the approvals it needs; only then does it take its place in its
 record's queue, and it is checked against the record as it is then.
 
-![The Approvals queue: the change waiting, with its field, reason and state](../tutorials/img/t24/review-changes.jpg)
-
 - The person who submitted sees it under *Mine sent*, with **Withdraw** and no Approve or Reject, and *0 of 1 approvals*.
 - An approver opens it, reads what changes and its effect, and presses **Approve**. Approving your own change answers `403 DRS-9302`
   *you submitted this change: someone else approves it (four eyes)*.
 - How many approvals each target needs, and who may approve, is the site's policy
   ([The approval policy](ADMIN_GUIDE.md#2813-the-approval-policy)); a form may ask for more, never fewer.
 
-![The sheet says Applied with the change id; the toast says your change was applied](../tutorials/img/t24/applied.jpg)
-
 #### From the command line
 
 ```bash
 drishti.py approvals list                                   # waiting for you, due soon first
-drishti.py approvals list --box sent --group risk            # --box inbox|sent|done|all, --group data|screens|risk|access, --kind ...
+drishti.py approvals list --box sent --group data            # --box inbox|sent|done|all, --group data|screens|access, --kind ...
 drishti.py approvals show sutra P-000042                     # what changes, its effect, the rules, the questions
 drishti.py approvals approve change chg-01M5V881D3K33Z45TWEND1RJAM --comment "checked against ticket 4411"
 drishti.py approvals reject bi it-0042 --comment "name the columns"
 drishti.py approvals withdraw change chg-01M5V881D3K33Z45TWEND1RJAM
-drishti.py approvals approve function asha:wret@1 --comment reviewed --param scope=group:rates
-drishti.py approvals approve var-report annual-report-var:FY2026:v1 --param step=checker
+drishti.py approvals approve function asha:wret@1 --comment reviewed --param scope=group:analysts
 drishti.py approvals ask sutra P-000042 "Why the new title?"
 ```
 
-The kinds are `sutra`, `change`, `bi`, `compute`, `function`, `stress-window` and `var-report`; the id is the item's id within its kind
-(`approvals list` shows it). `--param NAME=VALUE` carries what a kind needs besides: `scope` (a pivot function), `step` (a report run),
+The kinds are `sutra`, `change`, `bi`, `compute` and `function`; the id is the item's id within its kind
+(`approvals list` shows it). `--param NAME=VALUE` carries what a kind needs besides: `scope` (a pivot function),
 `force` or `applyRenames` (a BI item). `approvals list` also names any area it could not read. Exit codes: `0`; `1` when the server said
 no; `2` for a usage error. The API is `/api/v1/approvals` ([API_REFERENCE.md](API_REFERENCE.md)).
 
@@ -2919,8 +2702,8 @@ connectors, artifacts and health are in [The Admin pages at a glance](ADMIN_GUID
 ## Help
 
 - *Help → Help centre* in the top bar opens the help centre (`/help`). Its front door is a search box over all of Help
-  (`/help/search?q=`), a row of the most used pages (*User guide*, *VaR guide*, *Tutorials*, *What's new*) and a tile per section:
-  **Get started**, **Risk measures**, **Analytics and BI**, **Data**, **Build**, **Operate**, **Reference** and **Knowledge**, with
+  (`/help/search?q=`), a row of the most used pages (*User guide*, *Tutorials*, *What's new*) and a tile per section:
+  **Get started**, **Analytics and BI**, **Data**, **Build**, **Operate**, **Reference** and **Knowledge**, with
   **Internal** for administrators. Each tile says in one line what its section holds and how many pages you can open in it, and opens
   the section's own page (`/help/section/<id>`): its pages in groups, every guide on one row with its tutorial beside it, and a search
   box that searches that section only (*all of Help* beside it widens it). Help is documentation, not data: the pages of a compute engine show to anyone who can
@@ -2940,7 +2723,7 @@ screen, use *Share → Add to Home Screen* (iPhone) or *⋮ → Add to Home scre
 full-screen at the terminal.
 
 - **Function keys** become a swipeable row of buttons at the bottom of every view: tap **F9 Raw JSON**,
-  **F7 Netting set**, **← Back**.
+  **F7 grouping**, **← Back**.
 - **Command line:** type a command and tap a suggestion.
 - **Layout:** panels stack in one column, the strip shows two figures per row, and wide tables scroll
   sideways inside their panel. Workspace panes stack too. No page scrolls sideways on a screen 360 px wide or
@@ -2960,11 +2743,11 @@ kinds: one input for each field people search by, each suited to what the field 
 for you, shows it, and runs it as any other search ([Search by value](#search-by-value)), so what you may see is exactly what it was.
 
 ```text
-FORM trading <GO>
+FORM world-economy <GO>
 ```
 
-Type-ahead helps: `FORM tra` completes to `FORM trading`, and after a space it lists the kinds you may open in that pack
-(`FORM trading trade`). Only the packs and kinds you may open are offered. A pack with several kinds shows a row of them under its title;
+Type-ahead helps: `FORM world-e` completes to `FORM world-economy`, and after a space it lists the kinds you may open in that pack
+(`FORM world-economy economy`). Only the packs and kinds you may open are offered. A pack with several kinds shows a row of them under its title;
 pick one to switch forms. `FORM <GO>` alone, or **Forms** in the Views menu, opens the forms home.
 
 ### The forms home
@@ -2976,8 +2759,6 @@ what you may open is listed: the server leaves out kinds your roles cannot open 
 last eight forms you opened in this browser (kept in browser storage, per person); **Your saved searches** are the searches you saved from forms.
 In the top bar **Views** is lit on `/forms` and on any form. The old address `/form` leads here.
 
-![The trading pack's form for trades: a pasted id pattern, tick boxes, a dropdown of many values with two ticked, an amount, a relative date and the Search button](img/form/01-form.jpg)
-
 ### The inputs
 
 | The field holds | The input | What you can ask |
@@ -2985,10 +2766,10 @@ In the top bar **Views** is lit on `/forms` and on any form. The old address `/f
 | text (a name, a description) | a box, an operator and *Match case* | equals, contains, starts with, matches a regular expression (case is ignored unless you tick *Match case*) |
 | a number or an amount | one box, or two for *between* | `=`, between, `>`, `<`, `≥`, `≤`; amounts take `250k`, `1.5m`, `2bn` |
 | a date | a date picker, two for *between*, or text for *relative* | on, between, before, after, or a range on the business-day calendar: `last 5 business days`, `next 10 business days`, `last 30 days`, `this week`, `month to date`, `year to date` |
-| one of a few values (up to 6: direction, status) | a row of tick boxes, one for each value the data holds | is one of the ticked values |
-| one of many values (asset class, product type, book, desk, currency) | **one dropdown the size of a select**, showing "All", the one value, or "3 selected: ABS, CORP_BOND, +1"; open it (`Enter` or `Space`) for a search box (type to filter), *Select all* / *Clear* (they act on the values the search leaves), and a tick box per value (`↓` `↑` move, `Space` ticks, a letter jumps, `Enter` or `Esc` closes). 44 pixels a row on a touch screen | is one of the ticked values; the address is the same as for tick boxes (`v.PRODUCT_TYPE=CORP_BOND&v.PRODUCT_TYPE=GOVT_BOND`) |
-| one of very many values (over 300: counterparties, portfolios on a large book) | the values already chosen, ticked, and a box *Type to find among …* (the count of values): typing lists the values that contain the text (at most 50, with *… and N more: type more*), each with a tick box; ticked values stay when you type something else, so several can be chosen | is one of the ticked values; the same address as for tick boxes |
-| an identifier | a box to paste a list: spaces, commas or lines | is one of them; `MX-2*` is any id starting `MX-2` |
+| one of a few values (up to 6: a status, a type) | a row of tick boxes, one for each value the data holds | is one of the ticked values |
+| one of many values (region, income group, currency) | **one dropdown the size of a select**, showing "All", the one value, or "3 selected: ABS, CORP_BOND, +1"; open it (`Enter` or `Space`) for a search box (type to filter), *Select all* / *Clear* (they act on the values the search leaves), and a tick box per value (`↓` `↑` move, `Space` ticks, a letter jumps, `Enter` or `Esc` closes). 44 pixels a row on a touch screen | is one of the ticked values; the address is the same as for tick boxes (`v.PRODUCT_TYPE=CORP_BOND&v.PRODUCT_TYPE=GOVT_BOND`) |
+| one of very many values (over 300: issuers, companies) | the values already chosen, ticked, and a box *Type to find among …* (the count of values): typing lists the values that contain the text (at most 50, with *… and N more: type more*), each with a tick box; ticked values stay when you type something else, so several can be chosen | is one of the ticked values; the same address as for tick boxes |
+| an identifier | a box to paste a list: spaces, commas or lines | is one of them; `ECON-S*` is any id starting `ECON-S` |
 | yes or no | Any, Yes, No | is |
 
 The values of every list are kept by the server per field, business date and data version, so a form opens without reading the
@@ -3000,37 +2781,33 @@ fine for a few thousand, slow for a million. Below the fields choose how to **so
 
 ### The search it made
 
-![The results: the command the form made with a Copy button, the count, and the table of trades with its column funnels](img/form/02-results.jpg)
-
-The line under the form is the search, in the grammar of [Search by value](#search-by-value). With **Currency** EUR and USD
-ticked and **Quantity** `>= 100m`, on the quick-start server (the demo lakes):
+The line under the form is the search, in the grammar of [Search by value](#search-by-value). With **Income name** High income
+ticked and **GDP USD bn** `>= 1000`, on the quick-start server (the demo lakes):
 
 ```text
-TRD where (CURRENCY = 'EUR' or CURRENCY = 'USD') and QUANTITY >= 100m limit 100
+ECON where INCOME_NAME = 'High income' and GDP_USD_BN >= 1000 limit 100
 ```
 
-It matches 3,398 of the 15,000 trades of the three source systems; the table shows the first 100 (**Show** below the fields).
+It matches 15 of the 213 economies; the table shows the first 100 (**Show** below the fields).
 
 On a business date the sources hold no data for (a date not loaded yet, or before the first), the page does not just say "Nothing
-matches": it says no trade data is loaded for that date, names the newest date that has data, and **Search on** that date runs the
+matches": it says no economy data is loaded for that date, names the newest date that has data, and **Search on** that date runs the
 same search there (the business date changes for the session, as in the top bar). The same note shows on the search page.
 
-**The results are a live result set.** Where the kind has a live binding (trades from Kafka, news from its feed) and the business date is
+**The results are a live result set.** Where the kind has a live binding (a Kafka feed, news from its feed) and the business date is
 today's, the table ticks: a record that changes is updated in place, a new match comes in, one that no longer matches leaves, and **Live**
 shows beside the time it took. On another business date, or for a kind without a live binding, the results are as they were when you
-pressed **Search**; pressing it again reads them afresh. The search page's results (`TRD where ...`) work the same way, and a mnemonic on its
-own (`POS <GO>`, `TRD <GO>`) opens every record of the kind, a page at a time, with **Previous** and **Next** under the table.
+pressed **Search**; pressing it again reads them afresh. The search page's results (`ECON where ...`) work the same way, and a mnemonic on its
+own (`CRV <GO>`, `ECON <GO>`) opens every record of the kind, a page at a time, with **Previous** and **Next** under the table.
 
 **Copy** puts it on the clipboard (paste it into the command line or the search box); **Edit as text** opens it in the search box. The table is the
 console's table: sort by a heading, filter each column with its funnel ([Filter a table like Excel](#filter-a-table-like-excel)), page and walk it by keyboard. The key
 cell opens the view; **Alt+Left** brings you back to the form with your criteria in place and the results again, because everything you filled in is in the
-page's address (`/form/trading?kind=trade&v.CURRENCY=EUR&v.CURRENCY=USD&op.QUANTITY=>=&v.QUANTITY=100m&run=1`): bookmark it or send it.
+page's address (`/form/world-economy?kind=economy&v.INCOME_NAME=High income&op.GDP_USD_BN=>=&v.GDP_USD_BN=1000&run=1`): bookmark it or send it.
 
 ### Give the results the room: hide the form
 
-![After Search the form folds to one line of what you asked, above the command and the results](img/form/06-form-folded.jpg)
-
-When results arrive the form folds to **one line of your criteria** (`Currency in EUR,USD · Quantity >= 100m`; beyond three criteria `· +2 more`) so the table gets the screen.
+When results arrive the form folds to **one line of your criteria** (`Income name in High income · GDP USD bn >= 1000`; beyond three criteria `· +2 more`) so the table gets the screen.
 Click the line, press **Show form**, or press **Alt+F** to open it again with every box as you left it; **Hide form** (or Alt+F again) folds it. The button
 carries `aria-expanded` and `aria-controls`, and on a phone it is a 44 px target. The state is in the page's address (`&form=hidden` or `&form=shown`), so a
 link or **Alt+←** from a result returns to the form as it was; and in this tab a form you opened by hand stays open for the next Search. An administrator who
@@ -3057,14 +2834,10 @@ opens the same form with the same criteria for whoever has the right to see the 
 patterns over 200 characters, and anything too large once expanded, with a message that says which and the code `DRS-4010`; a pattern that takes over 50 ms on one value
 stops with `DRS-4011`.
 
-![A regular expression the search refused (the core pack's counterparty form, Name): the message names the back-reference and the code DRS-4010](img/form/04-regex-refused.jpg)
-
 ### Keyboard and phone
 
 Tab walks the fields in reading order; **Enter** searches (in the list of ids, **Ctrl+Enter**); **Esc** clears every field. Everything is labelled for a screen reader.
 On a phone the fields stack in one column and every control is at least 44 px.
-
-![The form on a phone, 390 px wide](img/form/03-phone.jpg)
 
 ### Who decides what the form offers
 
@@ -3104,8 +2877,6 @@ and the colleague sees the view **with their own permissions**.
    a banner ("Shared by ...") and your note. Anything their role may not see reads •••, including in your note if you typed it.
 3. **Discuss.** Press `Alt+N`. Type `@` to mention a person or a role, `{` to quote a field: each reader sees the quoted number as they may
    see it. **Open as it was** takes a reader to the data the comment was written against.
-
-![A shared view: the banner, the note, and a masked value](/help/files/guides/img/collab/05-shared-view.jpg)
 
 Everything else (the recipient rules, the no-access page, edit and retract, resolve and follow, the email opt-outs on the account page,
 moderation) is in the user guide: [Share a view with a note](/help/user-guide#share-a-view-with-a-note),

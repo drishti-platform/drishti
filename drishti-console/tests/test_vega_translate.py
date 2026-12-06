@@ -21,7 +21,6 @@ import shutil
 import subprocess
 
 import pytest
-import yaml
 
 from conftest import CONSOLE
 from core import elements_pin  # the vendored Drishti Elements
@@ -31,17 +30,39 @@ NODE = shutil.which("node")
 CHART = elements_pin.ROOT / "elements" / "drishti-chart" / "drishti_chart.js"
 
 
+#: a report's vega-lite visual (a bar per desk, red below zero) and a Python BI item that returns a layered strip plot: the two shapes the
+#: banking application ships (its python-desk-risk report and pnl-vega item), kept here as the translator's fixtures
+BAR = {"mark": {"type": "bar", "cornerRadiusEnd": 3},
+       "encoding": {"x": {"field": "DESK", "type": "nominal", "sort": "-y", "title": "Desk"},
+                    "y": {"field": "MTM", "type": "quantitative", "title": "Net MTM"},
+                    "color": {"condition": {"test": "datum.MTM < 0", "value": "#b3261e"}, "value": "#4f7cff"},
+                    "tooltip": [{"field": "DESK"}, {"field": "MTM", "format": ",.0f"}, {"field": "Trades"}]}}
+STRIP = '''
+def render(table, params):
+    limit = int(params.get("max_points", 400))
+    rows = table.dropna(subset=["PNL_1D"]).head(limit)
+    dots = [{"desk": str(r.DESK), "pnl1d": float(r.PNL_1D)} for r in rows.itertuples()]
+    medians = [{"desk": str(d), "median": float(v)} for d, v in rows.groupby("DESK")["PNL_1D"].median().items()]
+    return {
+        "width": "container", "height": "container",
+        "layer": [
+            {"data": {"values": dots}, "mark": {"type": "circle", "opacity": 0.6, "size": 40},
+             "encoding": {"x": {"field": "pnl1d", "type": "quantitative", "title": "One-day P&L"}, "y": {"field": "desk", "type": "nominal", "title": None}}},
+            {"data": {"values": medians}, "mark": {"type": "tick", "thickness": 3, "size": 22, "color": "#d9534f"},
+             "encoding": {"x": {"field": "median", "type": "quantitative"}, "y": {"field": "desk", "type": "nominal"}}},
+        ],
+    }
+'''
+
+
 def _shipped():
-    """The two shipped specifications: the report's vega-lite visual (its rows the wells') and what the pnl-vega Python item returns."""
-    report = yaml.safe_load((ROOT / "modules/banking/bi/reports/python-desk-risk.report.yaml").read_text(encoding="utf-8"))
-    bar = next(v for p in report["pages"] for v in p["visuals"] if v["id"] == "mtm-by-desk")["format"]["spec"]
-    item = yaml.safe_load((ROOT / "modules/banking/bi/python/pnl-vega.python.yaml").read_text(encoding="utf-8"))
+    """The two specifications: the report's vega-lite visual (its rows the wells') and what the Python item returns."""
     pd = pytest.importorskip("pandas")
     scope = {}
-    exec(compile(item["source"], "pnl-vega", "exec"), scope)       # the shipped item's own function, over a known table
+    exec(compile(STRIP, "pnl-vega", "exec"), scope)                 # the item's own function, over a known table
     table = pd.DataFrame({"DESK": ["FX", "FX", "RATES", "RATES", "CREDIT"], "PNL_1D": [10.0, 30.0, -5.0, 7.0, 2.5]})
     strip = scope["render"](table, {"max_points": 400})
-    return bar, strip
+    return BAR, strip
 
 
 def _translate(spec, rows):

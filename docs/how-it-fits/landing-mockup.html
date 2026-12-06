@@ -30,9 +30,9 @@
    brand.tagline, modules). In landing.html these are {{ PRODUCT }}, {{ TAGLINE }} and the distribution's module list. */
 var DIST = {
   all:  {product: "Drishti",      tagline: "Any data. Any domain. One grammar.",
-         modules: ["banking", "market-data", "capitalmarkets", "economy"], cards: [["VAR BANK", "Value at risk"], ["EQ", "Equities"], ["ECON", "Economies"], ["BI", "Reports and boards"]]},
-  risk: {product: "Drishti Risk", tagline: "VaR, exposure and limits from your own pricing data",
-         modules: ["banking", "market-data"], cards: [["VAR BANK", "Value at risk"], ["EXP BANK", "Exposure"], ["SIMM", "Initial margin"], ["BI", "Reports and boards"]]}
+         modules: ["domain", "market-data", "capitalmarkets", "economy"], cards: [["VAR BANK", "risk measure"], ["EQ", "Equities"], ["ECON", "Economies"], ["BI", "Reports and boards"]]},
+  risk: {product: "the domain application", tagline: "risk measure, exposure and limits from your own pricing data",
+         modules: ["domain", "market-data"], cards: [["VAR BANK", "risk measure"], ["EXP BANK", "Exposure"], ["margin model", "Initial margin"], ["BI", "Reports and boards"]]}
 };
 var Q = new URLSearchParams(location.search), D = DIST[Q.get("dist")] || DIST.all;
 document.documentElement.setAttribute("data-theme", Q.get("theme") === "light" ? "light" : "terminal");
@@ -45,7 +45,7 @@ document.documentElement.setAttribute("data-theme", Q.get("theme") === "light" ?
 :root[data-theme="light"]{--d-bg:#f7f5f0;--d-bg-2:#efebe3;--d-surface:#ffffff;--d-surface-2:#faf8f4;--d-border:#e2dcd0;--d-ink:#172440;
   --d-muted:#55607a;--d-accent:#985b0a;--d-accent-strong:#7c4805;--d-accent-tint:rgba(184,110,12,.10);--d-on-accent:#ffffff;--d-link:#1f5fc4;
   --d-ok:#1b784c;--d-cap-violet:#7a45a8;--d-nav:rgba(247,245,240,.9);--d-shadow:0 10px 30px rgba(23,36,64,.10);color-scheme:light}
-:root{--m-banking:var(--d-link);--m-market-data:var(--d-accent);--m-capitalmarkets:var(--d-cap-violet);--m-economy:var(--d-ok);
+:root{--m-domain:var(--d-link);--m-market-data:var(--d-accent);--m-capitalmarkets:var(--d-cap-violet);--m-economy:var(--d-ok);
   --d-font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--d-font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--d-bg);color:var(--d-ink);font-family:var(--d-font-sans);font-size:14px}
@@ -135,7 +135,7 @@ h1 .acc{color:var(--d-accent)}
 <script>
 (function () {
   var NS = "http://www.w3.org/2000/svg";
-  var ALL = [["banking", "banking"], ["market-data", "market data"], ["capitalmarkets", "capital markets"], ["economy", "economy"]];
+  var ALL = [["domain", "domain"], ["market-data", "market data"], ["capitalmarkets", "capital markets"], ["economy", "economy"]];
   var has = function (id) { return D.modules.indexOf(id) >= 0; };
   function el(tag, attrs, parent, text) {
     var e = document.createElementNS(NS, tag);
@@ -185,7 +185,7 @@ h1 .acc{color:var(--d-accent)}
     el("text", {x: cx, y: cy + 18, "text-anchor": "middle", "class": "k-sub"}, s, "one foundation");
     return s;
   }
-  var names = {"banking": "banking", "market-data": "market data", "capitalmarkets": "capital markets", "economy": "economy"};
+  var names = {"domain": "domain", "market-data": "market data", "capitalmarkets": "capital markets", "economy": "economy"};
   var fill = {
     product: D.product, tagline: D.tagline,
     modcount: D.modules.length + " modules on one kernel",

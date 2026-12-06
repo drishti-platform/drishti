@@ -29,8 +29,8 @@
 Examples::
 
     python tools/drishti.py lake demo-all
-    python tools/drishti.py lake demo-all --endur-dir C:\\Users\\me\\drishti-private\\endur
-    python tools/drishti.py lake demo-all --endur-dir ~/private/endur --as-of 2026-10-16 --dry-run
+    python tools/drishti.py lake demo-all --endur-dir <endur folder>
+    python tools/drishti.py lake demo-all --endur-dir <endur folder> --as-of 2026-10-16 --dry-run
 
 One part only, the rest of the lakes kept as they are::
 
@@ -62,7 +62,7 @@ keeps each system it does not name in the store it has.
 
 A server that reads the lake::
 
-    python tools/drishti.py lake demo-all --only trades/murex --server http://192.168.2.77:18480 --token-file ~/drishti-token.txt
+    python tools/drishti.py lake demo-all --only trades/murex --server http://192.168.2.77:18480 --token-file <token file>
 
 No server is told by default (a build ran into the server on localhost:18480 whatever lake it built, QA3A-05): restart yours after a
 build, or let it pick the tables up at its next refresh. ``--server`` names the server that reads this lake; it is told once at the end,
@@ -98,6 +98,17 @@ import procs as _procs  # noqa: E402  (tools/launch/procs.py: the pasteable comm
 import lakewheel  # noqa: F401  (the drishti-lake wheel on the path: tools/lake/lakewheel.py)
 from drishti_lake import filedate  # noqa: E402  (tools/lake/filedate.py: the load rules' names and tar layout)
 REPLACE = "overwrite-dates"                      # the load rules' mode replace (lake build --mode): each date loaded replaced
+
+
+def system_pack(system: str) -> Path:
+    """The pack folder of a source system's trades (its connector trade-<system>), where the pack resolver finds it: the module that ships
+    the system brings it; none installed, the load stops saying so."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from resolved import pack_dir
+    folder = pack_dir(system)
+    if not (folder / "pack.yaml").is_file():
+        raise SystemExit(f"no pack '{system}' is installed (a module that ships the {system.upper()} source system brings it): its files cannot be loaded")
+    return folder
 
 
 def endur_files(folder: Path, system: str = "endur") -> tuple[list[tuple[str, Path]], list[str]]:
@@ -406,7 +417,7 @@ def demo_all(a: argparse.Namespace, ap: argparse.ArgumentParser | None = None) -
             shutil.rmtree(into, ignore_errors=True)
         for day, path in files:                          # each file's dates from its name (a tar's from its folders): the load rules
             run([py, str(DRISHTI), "lake", "build", "--from", str(path),
-                 "--pack", str(ROOT / "modules" / "trading-systems" / "packs" / system), "--connector", f"trade-{system}", "--key", "TRADE_ID",
+                 "--pack", str(system_pack(system)), "--connector", f"trade-{system}", "--key", "TRADE_ID",
                  "--mode", REPLACE, "--lake", "demo", "--lake-root", str(into)], a.dry_run,     # the layout: config/lakes/demo.yaml
                 f"2/3 {path.name} ({day})", into / "trading" / f"trade_{system}")
         if iceberg:

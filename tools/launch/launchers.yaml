@@ -20,8 +20,9 @@
 # $PROJECT_DIR$/..). `group` is the run-configuration folder, by IDE, component and purpose: IntelliJ-drishti-build/-run/-test, PyCharm-console-setup/-data/-run/-check
 # (launchers.GROUPS; the check refuses any other). A launcher carries what to run and which profile
 # (config/profiles/<profile>.ini) only: every setting with a config home is in the profile, the server's JVM options are the one function
-# drishti.py start server runs (serverstart.jvm_flags), written per machine into ~/drishti-envs/jvm-<profile>.args by setup.
-# kind: maven (goals), server (profile), console (profile, args), tool (command, profile optional; prompt: true asks for the file when the launcher runs).
+# drishti.py start server runs (serverstart.jvm_flags), written per machine into <settings folder>/jvm-<profile>.args by setup.
+# kind: maven (goals), attach (profile, debug_port: Remote JVM Debug to the server of that profile), server (profile, debug_port: tools/ide_launch.py starts it in the foreground with that JDWP port), console (profile, args), tool (command, profile optional; prompt: true asks for the file when the launcher runs).
+# Every Python launcher calls tools/ide_launch.py, which reads the settings folder from the environment variable DRISHTI_ENVS: no launcher names a folder.
 # Every Python launcher runs on the project interpreter the user chooses: no launcher names an environment or an interpreter path.
 
 intellij:
@@ -43,26 +44,50 @@ intellij:
     goals: clean package -DskipTests -pl :drishti-modules -am -Pmodules-only
     what: the module packages only, stamped for the jar already in `lib/`
     when: you changed only module code
-  - name: "Drishti: run server (demo)"
+  - name: "Drishti: debug server (demo)"
     group: "IntelliJ-drishti-run"
-    kind: server
+    kind: attach
     profile: demo
-    what: the demo lakes, offline, sign-in on, the data inbox on
-    when: "the normal run, after **Drishti: build demo lakes**"
-  - name: "Drishti: run server (built-in samples)"
+    debug_port: 5005
+    what: "attach the debugger to the server **Drishti: run server (demo)** runs (port 5005, localhost)"
+    when: "after **Drishti: run server (demo)** is up (PyCharm or the terminal starts it), to debug the Java"
+  - name: "Drishti: debug server (built-in samples)"
     group: "IntelliJ-drishti-run"
-    kind: server
+    kind: attach
     profile: samples
-    what: the packs' small built-in samples (generated, ticking), sign-in on
-    when: a first look before any lake is built
-  - name: "Drishti: run server (QA, port 18580)"
+    debug_port: 5006
+    what: "attach the debugger to the server **Drishti: run server (built-in samples)** runs (port 5006, localhost)"
+    when: "after **Drishti: run server (built-in samples)** is up (PyCharm or the terminal starts it), to debug the Java"
+  - name: "Drishti: debug server (QA, port 18580)"
     group: "IntelliJ-drishti-run"
-    kind: server
+    kind: attach
     profile: qa
-    what: the samples on its own port and data folder (`data/qa/data`), sign-in on
-    when: QA, or a second server beside the first
+    debug_port: 5007
+    what: "attach the debugger to the server **Drishti: run server (QA, port 18580)** runs (port 5007, localhost)"
+    when: "after **Drishti: run server (QA, port 18580)** is up (PyCharm or the terminal starts it), to debug the Java"
 
 pycharm:
+  - name: "Drishti: run server (demo)"
+    group: "PyCharm-console-run"
+    kind: server
+    profile: demo
+    debug_port: 5005
+    what: "the demo lakes, offline, sign-in on, the data inbox on; the JVM listens for a debugger on 5005"
+    when: "the normal run, after **Drishti: build demo lakes**"
+  - name: "Drishti: run server (built-in samples)"
+    group: "PyCharm-console-run"
+    kind: server
+    profile: samples
+    debug_port: 5006
+    what: "the packs' small built-in samples (generated, ticking), sign-in on; the JVM listens for a debugger on 5006"
+    when: a first look before any lake is built
+  - name: "Drishti: run server (QA, port 18580)"
+    group: "PyCharm-console-run"
+    kind: server
+    profile: qa
+    debug_port: 5007
+    what: "the samples on its own port and data folder (`data/qa/data`), sign-in on; the JVM listens for a debugger on 5007"
+    when: QA, or a second server beside the first
   - name: "Drishti: run console"
     group: "PyCharm-console-run"
     kind: console
@@ -75,26 +100,19 @@ pycharm:
     profile: qa
     what: the console on 17580 for the QA server on 18580
     when: "with **Drishti: run server (QA, port 18580)**"
-  - name: "Drishti: run console (Risk)"
-    group: "PyCharm-console-run"
-    kind: console
-    profile: demo
-    args: [--distribution=risk]
-    what: the Risk distribution's console on 17480 (temp folder `<data>/tmp/console-risk`)
-    when: "Drishti Risk, with **Drishti: run server (demo)**"
   - name: "Drishti: run console (Finance)"
     group: "PyCharm-console-run"
     kind: console
     profile: demo
     args: [--distribution=finance, --server.port=17481]
     what: the Finance distribution's console on 17481 (temp folder `<data>/tmp/console-finance`)
-    when: Drishti Finance, beside the Risk console
+    when: Drishti Finance, beside the first console
   - name: "Drishti: setup"
     group: "PyCharm-console-setup"
     kind: tool
     settings: false
     command: setup
-    what: "prepare this machine: `~/drishti-envs/dev.ini`, the data folder, the JVM options, then the libraries of the project interpreter (the Python that runs this launcher, written as `drishti.python`): CHECKED, never installed; what is missing is one [FAIL] with the pip command you may run yourself (it makes `dev.ini`, so it names none)"
+    what: "prepare this machine: `<settings folder>/dev.ini`, the data folder, the JVM options, then the libraries of the project interpreter (the Python that runs this launcher, written as `drishti.python`): CHECKED, never installed; what is missing is one [FAIL] with the pip command you may run yourself (it makes `dev.ini`, so it names none)"
     when: after a clone, after a pull that changed `requirements.txt`, or when start says a library is missing
   - name: "Drishti: check setup"
     group: "PyCharm-console-setup"
@@ -121,7 +139,7 @@ pycharm:
     kind: tool
     profile: demo
     command: doctor --acceptance
-    what: "the end-to-end check: signs in to the console on 17480 as the development administrator, asks VAR BANK through it and compares both figures with the release's"
+    what: "the end-to-end check: signs in to the console on 17480 as the development administrator, then asks every check the release and the loaded modules declare (*.acceptance.yaml)"
     when: "after **Drishti: run server (demo)** and **Drishti: run console** are up"
   - name: "Drishti: check environment"
     group: "PyCharm-console-check"

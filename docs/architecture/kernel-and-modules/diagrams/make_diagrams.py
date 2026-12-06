@@ -93,11 +93,11 @@ def label(x, y, s, color=MUTED, size=12, anchor="middle"):
 def layers():
     b = []
     b.append(text(24, 92, "DISTRIBUTIONS · configuration only", 12, MUTED, 700))
-    b.append(box(24, 102, 348, 92, AMBER, head="drishti.finance", lines=["brand · theme · lenses · Home · Help", "modules: banking, capitalmarkets, economy"]))
+    b.append(box(24, 102, 348, 92, AMBER, head="drishti.finance", lines=["brand · theme · lenses · Home · Help", "modules: domain, capitalmarkets, economy"]))
     b.append(box(388, 102, 348, 92, TEAL, head="drishti.sample", lines=["brand · theme · lenses · Home · Help", "modules: sample"]))
     b.append(arrow(198, 194, 198, 222, AMBER)); b.append(arrow(562, 194, 562, 222, TEAL))
     b.append(text(24, 240, "MODULES · signed .dmod packages, loaded from drishti.modules.path", 12, MUTED, 700))
-    mods = [("banking", "VaR · exposure · SIMM", BLUE), ("capitalmarkets", "equities · funds · rates", BLUE),
+    mods = [("domain", "risk measure · exposure · margin model", BLUE), ("capitalmarkets", "equities · funds · rates", BLUE),
             ("economy", "world · public sector", BLUE), ("sample", "a third-party module", TEAL)]
     for i, (m, d, c) in enumerate(mods):
         x = 24 + i * 180
@@ -123,16 +123,16 @@ def layers():
 
 def anatomy():
     b = [box(24, 80, 712, 46, NAVY, fill=NAVY, lines=[], rx=8)]
-    b.append(text(40, 109, "banking-3.0.0.dmod", 17, "#ffffff", 700, mono=True))
-    b.append(text(720, 109, "a signed zip · unpacked into modules/banking/3.0.0/", 13, "#dfe7f2", 400, "end"))
+    b.append(text(40, 109, "domain-3.0.0.dmod", 17, "#ffffff", 700, mono=True))
+    b.append(text(720, 109, "a signed zip · unpacked into modules/<domain>/3.0.0/", 13, "#dfe7f2", 400, "end"))
     groups = [
         ("Manifest & trust", NAVY, [("module.yaml", "id, version, kernel range, needs, licence"),
                                     ("META-INF/", "DMOD.MF hashes · DMOD.SIG Ed25519 · cert")]),
-        ("Code", BLUE, [("java/", "drishti-banking, drishti-compute-banking"), ("python/", "drishti_banking (kernel's pool)")]),
-        ("Data (kinds, not sources)", GREEN, [("data/needs.yaml", "41 needs: trade, scenario-pv …"),
+        ("Code", BLUE, [("java/", "drishti-<app>, drishti-compute-<domain>"), ("python/", "drishti_domain (kernel's pool)")]),
+        ("Data (kinds, not sources)", GREEN, [("data/needs.yaml", "41 needs: trade, scenario-values …"),
                                                ("packs/", "4 packs: contracts, Sutras, samples"),
-                                               ("lakes/", "var-official, ccr-official forms")]),
-        ("Experience", AMBER, [("console/", "routes, templates, static, help.yaml"), ("elements/drishti-risk/", "domain JS library + .d.ts"),
+                                               ("lakes/", "official-results, official-profiles forms")]),
+        ("Experience", AMBER, [("console/", "routes, templates, static, help.yaml"), ("elements/drishti-<app>/", "domain JS library + .d.ts"),
                                ("lenses/ · functions.yaml", "6 lenses · 60 words · Home cards")]),
         ("Content & settings", VIOLET, [("bi/ · feeds/", "reports, models, notebooks"), ("docs/ · i18n/", "guides, tutorials, Help, glossary"),
                                         ("settings/ · tokens/", "JSON Schema · risk:write")]),
@@ -151,7 +151,7 @@ def anatomy():
     b.append(f'<rect x="24" y="{y}" width="712" height="52" rx="8" fill="{TINT[RED]}" stroke="{RED}" stroke-width="2" stroke-dasharray="7 4"/>')
     b.append(text(40, y + 22, "Never inside", 14, RED, 700))
     b.append(text(40, y + 42, "connector files or plugins · hosts · URLs of data · passwords · keys · lake roots", 13, INK))
-    svg("dmod-anatomy", "Anatomy of a module package: banking", "Everything the capability needs, in one signed file; the data comes from the kernel.", y + 72, b)
+    svg("dmod-anatomy", "Anatomy of a module package: domain", "Everything the capability needs, in one signed file; the data comes from the kernel.", y + 72, b)
 
 
 def load_sequence():
@@ -162,7 +162,7 @@ def load_sequence():
              ("5  Bind data", "every need → a source, or DEMO, or UNBOUND (degrades)"),
              ("6  Class loader + context", "own loader · child Spring context · DrishtiModule.start"),
              ("7  Contribute", "SPIs · packs · Sutras · lenses · functions · REST /api/v1/risk"),
-             ("8  Console plugin", "routes · templates · /m/banking/static · Help merged")]
+             ("8  Console plugin", "routes · templates · /m/domain/static · Help merged")]
     b, y = [], 84
     for i, (h, d) in enumerate(steps):
         c = GREEN if i == len(steps) - 1 else BLUE
@@ -183,22 +183,22 @@ def load_sequence():
 
 def data_binding():
     b = []
-    b.append(text(24, 92, "BANKING DECLARES (data/needs.yaml)", 12, MUTED, 700))
+    b.append(text(24, 92, "DOMAIN DECLARES (data/needs.yaml)", 12, MUTED, 700))
     b.append(text(282, 92, "THE KERNEL BINDS (config/bindings.yaml)", 12, MUTED, 700))
     b.append(text(560, 92, "THE SITE'S SOURCES", 12, MUTED, 700))
-    needs = [("trade", "read · live"), ("scenario-pv", "read · live"), ("pnl-vector", "any-of"), ("var-limit", "read"),
-             ("fx-vol-surface", "read"), ("position-sensitivity", "required"), ("var-official", "write")]
+    needs = [("trade", "read · live"), ("scenario-values", "read · live"), ("result-vector", "any-of"), ("measure-limit", "read"),
+             ("fx-vol-surface", "read"), ("position-input", "required"), ("official-results", "write")]
     ys = []
     for i, (k, u) in enumerate(needs):
         y = 102 + i * 62
-        c = RED if k == "position-sensitivity" else BLUE
+        c = RED if k == "position-input" else BLUE
         b.append(box(24, y, 212, 50, c, lines=[], rx=8))
         b.append(text(36, y + 22, k, 14, INK, 700, mono=True)); b.append(text(36, y + 41, u, 12, MUTED))
         ys.append(y + 25)
     b.append(f'<rect x="270" y="102" width="250" height="428" rx="10" fill="#ffffff" stroke="{NAVY}" stroke-width="2"/>')
-    rows = [("trade", "trade-endur + calypso + murex", "live: trade-kafka"), ("scenario-pv", "risk-store", "live: var-pv-kafka"),
-            ("pnl-vector", "risk-store", ""), ("var-limit", "risk-store", ""), ("fx-vol-surface", "demo: true", ""),
-            ("position-sensitivity", "— UNBOUND —", "FRSA, SIMM off"), ("var-official", "write: risklake", "banking.var-official")]
+    rows = [("trade", "trade-endur + calypso + murex", "live: trade-kafka"), ("scenario-values", "risk-store", "live: var-pv-kafka"),
+            ("result-vector", "risk-store", ""), ("measure-limit", "risk-store", ""), ("fx-vol-surface", "demo: true", ""),
+            ("position-input", "— UNBOUND —", "MEASURE, margin model off"), ("official-results", "write: examplelake", "domain.official-results")]
     for i, (k, s1, s2) in enumerate(rows):
         y = ys[i]
         col = RED if "UNBOUND" in s1 else (AMBER if "demo" in s1 else NAVY)
@@ -206,7 +206,7 @@ def data_binding():
         if s2:
             b.append(text(284, y + 13, s2, 12, MUTED))
         b.append(arrow(236, y, 268, y, BLUE if col != RED else RED, dash=col == RED))
-    srcs = [(110, "risklake (Delta)", ["risk-store · trade-endur", "trade-calypso · trade-murex"], GREEN),
+    srcs = [(110, "examplelake (Delta)", ["risk-store · trade-endur", "trade-calypso · trade-murex"], GREEN),
             (222, "demo lake", ["packs' samples", "DEMO badge on screens"], AMBER),
             (334, "Kafka", ["trade-kafka", "var-pv-kafka"], VIOLET)]
     for y, h, ls, c in srcs:
@@ -225,7 +225,7 @@ def data_binding():
         "4  the demo lake while demo is on (DEMO)    5  otherwise UNBOUND",
         "One binding per kind, shared by every module · contract ranges must meet",
         "Changes: four eyes, audited, hot · credentials only in the kernel's secret store"]))
-    svg("data-binding", "Data needs and kernel-controlled binding", "Banking names kinds; the kernel decides which connector or lake table serves each.", 718, b)
+    svg("data-binding", "Data needs and kernel-controlled binding", "Domain names kinds; the kernel decides which connector or lake table serves each.", 718, b)
 
 
 def distributions():
@@ -233,7 +233,7 @@ def distributions():
     b.append(box(24, 84, 340, 214, AMBER, fill="#0e1628", rx=10))
     b.append(f'<rect x="24" y="84" width="340" height="40" rx="10" fill="#0b1a33"/>')
     b.append(text(40, 110, "◆ Drishti Finance", 16, "#ffffff", 700)); b.append(text(350, 110, "Risk lens", 12, AMBER, 700, "end"))
-    for i, (t, v) in enumerate([("VaR 99% 1D", "48.2m"), ("ES 97.5%", "71.9m"), ("Limit use", "64%")]):
+    for i, (t, v) in enumerate([("risk measure 99% 1D", "48.2m"), ("ES 97.5%", "71.9m"), ("Limit use", "64%")]):
         x = 36 + i * 108
         b.append(f'<rect x="{x}" y="138" width="100" height="58" rx="6" fill="#16213a" stroke="#26345a"/>')
         b.append(text(x + 8, 158, t, 11, "#93a0b8")); b.append(text(x + 8, 184, v, 17, "#e7ecf5", 700, mono=True))
@@ -254,12 +254,12 @@ def distributions():
     b.append(box(24, 330, 340, 70, AMBER, head="drishti.finance.yaml", lines=["navy theme · Risk default · Finance Help"], size=13, mono=False))
     b.append(box(396, 330, 340, 70, TEAL, head="drishti.sample.yaml", lines=["teal theme · Research default · Sample Help"], size=13))
     b.append(arrow(194, 330, 194, 302, AMBER)); b.append(arrow(566, 330, 566, 302, TEAL))
-    mods = [(24, "banking", BLUE), (138, "capitalmarkets", BLUE), (252, "economy", BLUE), (566, "sample", TEAL)]
+    mods = [(24, "domain", BLUE), (138, "capitalmarkets", BLUE), (252, "economy", BLUE), (566, "sample", TEAL)]
     for x, m, c in mods:
         b.append(box(x, 432, 108 if m != "sample" else 170, 40, c, lines=[m], size=13, center=True))
     b.append(arrow(78, 432, 120, 404, AMBER)); b.append(arrow(192, 432, 194, 404, AMBER)); b.append(arrow(306, 432, 270, 404, AMBER))
     b.append(arrow(651, 432, 600, 404, TEAL))
-    b.append(text(450, 456, "(not installed here: banking …)", 12, MUTED, italic=True, anchor="middle"))
+    b.append(text(450, 456, "(not installed here: domain …)", 12, MUTED, italic=True, anchor="middle"))
     b.append(f'<rect x="24" y="500" width="712" height="64" rx="10" fill="{NAVY}"/>')
     b.append(text(380, 528, "ONE KERNEL BUILD", 16, "#ffffff", 700, "middle"))
     b.append(text(380, 550, "same jar · same connectors · Pivot, BI, Build, Data, Admin, the command line", 13, "#dfe7f2", 400, "middle"))
@@ -270,13 +270,13 @@ def distributions():
 def phases():
     ph = [("P1", "Foundations: kernel boundary to zero", BLUE, "2.9.11.i1",
            ["data standards · kernel API jar · KindProvider", "domain strings → 0 · drill under 60 min · memory"],
-           "kernel boots with no module · VaR exactly equal"),
+           "kernel boots with no module · risk measure exactly equal"),
           ("P2", "Modules on one node (today's console)", BLUE, "2.9.11.i2",
            [".dmod · declarative pages, route table · clean unload", "Elements control · SDK · deploy CLI + Admin"],
-           "banking as .dmod · install, remove, reinstall clean"),
+           "domain as .dmod · install, remove, reinstall clean"),
           ("P3", "Cluster and white label", TEAL, "2.9.11.i3",
            ["placement per part · singletons · heavy guards", "cluster deploy · rolling · distributions · sample"],
-           "banking on main + b only · sample from config"),
+           "domain on main + b only · sample from config"),
           ("PC", "The Drishti Console on Spring Boot", VIOLET, "2.9.11.i4",
            ["Spring Boot console · Jinjava · runtime host · SSO", "strangler by route group · many kernels · Python console deleted"],
            "browser suite green on Java · latency measured"),
@@ -298,7 +298,7 @@ def phases():
             b.append(text(148, y + 48 + j * 20, "• " + ln, 13, INK))
         b.append(text(148, y + 94, "proof: " + proof, 13, GREEN, 700))
         y += 116
-    svg("phases", "Migration in four releases, banking as the proving ground", "i1, i2, i3, then the console in i4 and trust in j; each phase ends with a proof; VaR exactly equal.", y + 12, b)
+    svg("phases", "Migration in four releases, domain as the proving ground", "i1, i2, i3, then the console in i4 and trust in j; each phase ends with a proof; risk measure exactly equal.", y + 12, b)
 
 
 def analogy():
@@ -330,7 +330,7 @@ def page_flow():
         "1 identity · CSRF · lens", "2 look up the live route table", "3 module on for this person?",
         "   its function allowed?", "4 render in the console shell", "   (module's Jinjava namespace)"]))
     b.append(box(516, 84, 220, 124, VIOLET, head="Live route table", size=12, lines=[
-        "/m/sample/items/{set}", "  → sample:explorer.html", "/m/banking/var  (alias /var)",
+        "/m/sample/items/{set}", "  → sample:explorer.html", "/m/domain/var  (alias /var)",
         "/m/oldmod/…  → TOMBSTONE (410)"]))
     b.append(box(516, 220, 220, 50, MUTED, fill="#ffffff", lines=["rebuilt on module.* events", "no console restart"], size=12, dash=True))
     b.append(arrow(204, 120, 234, 120, NAVY))
@@ -409,9 +409,9 @@ def dev_path():
 
 
 def cluster_modules():
-    """Placement, not everything everywhere: banking api on main+b, compute on b, feeds/jobs on main, nothing on c; sample on the GPU node."""
+    """Placement, not everything everywhere: domain api on main+b, compute on b, feeds/jobs on main, nothing on c; sample on the GPU node."""
     b = []
-    cons = [("console-1", "role: console", "banking ✓ · capitalmarkets ✓ · sample ✓"),
+    cons = [("console-1", "role: console", "domain ✓ · capitalmarkets ✓ · sample ✓"),
             ("console-research", "role: console (+ by name)", "sample ✓ (placed by name)")]
     for i, (h, role, ln) in enumerate(cons):
         x = 24 + i * 362
@@ -420,9 +420,9 @@ def cluster_modules():
     b.append(arrow(560, 158, 560, 190, GREEN)); b.append(label(636, 178, "API proxy calls"))
     b.append(box(24, 194, 712, 44, NAVY, fill=TINT[NAVY], size=13, lines=[
         "Drishti*net routes each part only to nodes where it is placed and active; failover inside the placement"]))
-    nodes = [("drishti-main", "role: data-serving", [("banking  api", GREEN), ("banking  feeds, jobs ★", AMBER), ("sample  api", GREEN)], NAVY),
-             ("drishti-b", "role: risk-compute", [("banking  api", GREEN), ("banking  COMPUTE (heavy)", BLUE), ("  VaR, FRTB, exposure", BLUE)], BLUE),
-             ("drishti-c", "no role", [("banking  not placed", MUTED), ("  no .dmod here;", MUTED), ("  forwards, never computes", MUTED)], MUTED),
+    nodes = [("drishti-main", "role: data-serving", [("domain  api", GREEN), ("domain  feeds, jobs ★", AMBER), ("sample  api", GREEN)], NAVY),
+             ("drishti-b", "role: risk-compute", [("domain  api", GREEN), ("domain  COMPUTE (heavy)", BLUE), ("  risk measure, regulatory capital, exposure", BLUE)], BLUE),
+             ("drishti-c", "no role", [("domain  not placed", MUTED), ("  no .dmod here;", MUTED), ("  forwards, never computes", MUTED)], MUTED),
              ("drishti-gpu", "role: gpu", [("sample  api", GREEN), ("sample  ALIGN", TEAL), ("  heavy, max-nodes 1", TEAL)], TEAL)]
     for i, (h, role, ls, c) in enumerate(nodes):
         x = 24 + i * 182
@@ -438,7 +438,7 @@ def cluster_modules():
     cols = [(140, "main"), (240, "b"), (340, "c"), (440, "gpu"), (540, "console-1"), (640, "con-research")]
     for x, h in cols:
         b.append(text(x, 574, h, 13, MUTED, 700))
-    rows = [("banking", [("api,feeds ✓", GREEN), ("api,comp ✓", GREEN), ("—", MUTED), ("—", MUTED), ("console ✓", GREEN), ("—", MUTED)]),
+    rows = [("domain", [("api,feeds ✓", GREEN), ("api,comp ✓", GREEN), ("—", MUTED), ("—", MUTED), ("console ✓", GREEN), ("—", MUTED)]),
             ("sample", [("api ✓", GREEN), ("—", MUTED), ("present !", AMBER), ("missing ✗", RED), ("console ✓", GREEN), ("console ✓", GREEN)])]
     for j, (m, cells) in enumerate(rows):
         y = 598 + j * 22
@@ -469,7 +469,7 @@ def building_blocks():
         "kernel-managed Python workers (sandboxed)",
         "hosts modules' SERVER parts"]))
     b.append(box(514, 150, 222, 352, BLUE, head="DRISHTI MODULES", size=13, lines=[
-        ".dmod, signed · banking first", "", "packs (kinds, contracts)", "Java + Python compute", "Sutras, composed pages",
+        ".dmod, signed · domain first", "", "packs (kinds, contracts)", "Java + Python compute", "Sutras, composed pages",
         "a domain Elements library", "functions · lenses", "Home cards · Help · feeds", "", "declares its data needs;", "never brings connectors"]))
     b.append(arrow(512, 220, 496, 220, VIOLET)); b.append(label(505, 210, "console part", VIOLET, 11, "end"))
     b.append(arrow(512, 420, 496, 420, NAVY)); b.append(label(505, 410, "server parts", NAVY, 11, "end"))
@@ -501,7 +501,7 @@ def console_tiers():
     b.append(arrow(150, 388, 150, 414, GREEN)); b.append(arrow(420, 388, 420, 414, GREEN))
     b.append(label(290, 406, "HTTPS as the person · one token per kernel"))
     b.append(box(24, 418, 340, 130, NAVY, head="Drishti Kernel · finance cluster", size=12, lines=[
-        "drishti-main · drishti-b · drishti-c", "REST /api/v1 · registry · placement", "banking, capitalmarkets, economy",
+        "drishti-main · drishti-b · drishti-c", "REST /api/v1 · registry · placement", "domain, capitalmarkets, economy",
         "server parts"]))
     b.append(box(396, 418, 340, 130, TEAL, head="Drishti Kernel · sample cluster", size=12, lines=[
         "drishti-gpu · drishti-g2", "REST /api/v1 · registry · placement", "sample", "server parts"]))
@@ -523,7 +523,7 @@ def console_multi_kernel():
     b.append(text(722, 109, "kernel switcher", 11, "#cdd6e3", 400, "end"))
     b.append(box(24, 140, 712, 150, VIOLET, head="One Drishti Console  ·  kernels: [finance, sample]", size=12))
     b.append(box(40, 176, 330, 100, GREEN, fill="#ffffff", head="connection: finance", size=12, lines=[
-        "route table: banking, capitalmarkets, economy", "pool · limit · circuit breaker: closed", "token minted for finance only"]))
+        "route table: domain, capitalmarkets, economy", "pool · limit · circuit breaker: closed", "token minted for finance only"]))
     b.append(box(390, 176, 330, 100, RED, fill="#ffffff", head="connection: sample", size=12, lines=[
         "route table: sample", "pool · limit · circuit breaker: OPEN", "token minted for sample only"]))
     b.append(arrow(205, 290, 205, 320, GREEN)); b.append(label(270, 310, "token A only"))
@@ -531,11 +531,11 @@ def console_multi_kernel():
     b.append(box(24, 324, 350, 70, GREEN, head="Finance production cluster", size=12, lines=["healthy · roles per kernel (/api/v1/me)"]))
     b.append(box(386, 324, 350, 70, RED, head="Sample cluster", size=12, lines=["not answering · only its pages grey"]))
     b.append(box(24, 410, 712, 176, MUTED, fill="#ffffff", head="What a person sees (the union, labelled per kernel)", size=12, lines=[
-        "Analyse menu:  VaR (Finance) | Exposure (Finance) | Explorer (Sample, unavailable)",
-        "Home:  VaR card (Finance) live | Research card (Sample) → notice 'Sample is not answering'",
+        "Analyse menu:  risk measure (Finance) | Exposure (Finance) | Explorer (Sample, unavailable)",
+        "Home:  risk measure card (Finance) live | Research card (Sample) → notice 'Sample is not answering'",
         "Search:  fan-out to both kernels, hits labelled; sample hits omitted with a note",
         "Kernel pages:  /k/finance/pivot, /k/sample/pivot (a link always opens on its kernel)",
-        "Module pages:  /m/banking/…, /m/sample/… (each module belongs to exactly one kernel)",
+        "Module pages:  /m/domain/…, /m/sample/… (each module belongs to exactly one kernel)",
         "Never:  one kernel's token or data sent to another kernel"]))
     svg("console-multi-kernel", "One console, many kernels", "Per-kernel route tables, tokens and breakers; one kernel down greys only its own pages.", 606, b)
 
@@ -543,7 +543,7 @@ def console_multi_kernel():
 def console_strangler():
     """The strangler: the Java console fronts all traffic; un-migrated groups are proxied to the Python console, which shrinks to zero."""
     b = []
-    stages = [("Start of i4", ["G0 shell, sign-in, static", "G1 banking + economy"], ["G2 Admin … G10 notebooks"], 140),
+    stages = [("Start of i4", ["G0 shell, sign-in, static", "G1 domain + economy"], ["G2 Admin … G10 notebooks"], 140),
               ("Middle of i4", ["G0–G1", "G2 Admin · G3 Terminal", "G4 Pivot, BI · G5 Explain"], ["G6 … G10"], 70),
               ("End of i4", ["G0–G10: every group", "", ""], [], 0)]
     for i, (h, java, py, ph) in enumerate(stages):

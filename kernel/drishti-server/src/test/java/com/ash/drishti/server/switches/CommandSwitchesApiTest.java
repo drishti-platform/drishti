@@ -38,8 +38,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * the typed command, search and the API, leaves the type-ahead and the pack catalogue, and shows as "not active" where another page links
  * to it; turned on again, all of it is back. Packs switch through the same ledger, with the reason kept.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db"})
 @AutoConfigureMockMvc

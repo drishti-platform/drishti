@@ -163,11 +163,11 @@ tr.new td{border-left:0} tr.new td.l{box-shadow:inset 3px 0 0 var(--ok)} tr.gone
 <section class="intro"><h1>Pivot: option B, terminal first<span class="alt">alternative</span></h1><p>The command line writes the view; zones are chips under it; the grid takes the width, with nested columns (G10 open, EM closed) as well as rows. What-if, why it moved and provenance live in a right rail, always open. Scene 2 shows the playground as a notebook of the four steps, here for a holistic function.</p></section>
 <div class="bar"><span class="brand">DRISHTI<i>Risk</i></span><div class="cmd wide">PIVOT var:2026-10-30 ROWS DESK COLS CCY_GROUP&gt;CURRENCY VALUES VAR99 NOTIONAL CPTY≈ WHERE REGION=EMEA WHATIF -BOOK:BK-1101 &lt;GO&gt;</div></div>
 <div class="scene"><p class="lbl"><b>Scene 1</b>The pivot screen</p>
-<div class="ctrls" style="margin-bottom:8px"><span class="pick"><b>Rows</b>DESK</span><span class="pick"><b>Columns</b>CCY_GROUP › CURRENCY</span><span class="pick"><b>Values</b>VaR 99 · Notional Σ · Cpty ≈</span><span class="pick"><b>Filter</b>REGION = EMEA</span><span class="pick"><b>What-if</b>−BK-1101</span><span class="pick"><b>Estimate</b>vectors in memory on var-1: ≈3 s</span><span class="btn">Fields<kbd>F</kbd></span><span class="btn">Export<kbd>X</kbd></span></div>
-<div class="layout" style="grid-template-columns:minmax(0,1fr) 360px"><div class="col"><div class="card"><h3>EMEA by desk × currency <span>VaR 99% 1d, USD m · columns nested: G10 open, EM closed · what-if: BK-1101 excluded (amber)</span></h3>
+<div class="ctrls" style="margin-bottom:8px"><span class="pick"><b>Rows</b>DESK</span><span class="pick"><b>Columns</b>CCY_GROUP › CURRENCY</span><span class="pick"><b>Values</b>Risk measure 99 · Notional Σ · Cpty ≈</span><span class="pick"><b>Filter</b>REGION = EMEA</span><span class="pick"><b>What-if</b>−BK-1101</span><span class="pick"><b>Estimate</b>vectors in memory on var-1: ≈3 s</span><span class="btn">Fields<kbd>F</kbd></span><span class="btn">Export<kbd>X</kbd></span></div>
+<div class="layout" style="grid-template-columns:minmax(0,1fr) 360px"><div class="col"><div class="card"><h3>EMEA by desk × currency <span>Risk measure 99% 1d, USD m · columns nested: G10 open, EM closed · what-if: BK-1101 excluded (amber)</span></h3>
 <div class="wrap"><table>
 <tr><th class="l" rowspan="2">DESK</th><th class="grp h" colspan="4"><span class="tw">−</span>G10</th><th class="grp h"><span class="tw">+</span>EM</th><th class="grp h" colspan="3">Total</th><th class="grp m">Mergeable</th><th class="grp s">Sketch</th></tr>
-<tr><th>USD</th><th>EUR</th><th>GBP</th><th>G10</th><th>EM (6)</th><th>VaR</th><th>what-if</th><th>Δ</th><th>Notional Σ</th><th>Cpty ≈±1.6%</th></tr>
+<tr><th>USD</th><th>EUR</th><th>GBP</th><th>G10</th><th>EM (6)</th><th>Risk measure</th><th>what-if</th><th>Δ</th><th>Notional Σ</th><th>Cpty ≈±1.6%</th></tr>
 <tr><td class="l lv2"><span class="tw">+</span>RATES-LDN</td><td>2.10</td><td>2.85</td><td>1.40</td><td>4.21</td><td>0.62</td><td>4.48</td><td><span class="warn">3.02</span></td><td><span class="neg">−1.46</span></td><td>35.80 bn</td><td><span class="ax">391</span></td></tr>
 <tr><td class="l lv2"><span class="tw">+</span>FX-LDN</td><td>1.22</td><td>0.98</td><td>0.71</td><td>2.05</td><td>0.88</td><td>2.36</td><td>2.36</td><td>0.00</td><td>22.15 bn</td><td><span class="ax">310</span></td></tr>
 <tr><td class="l lv2"><span class="tw">+</span>CREDIT-LDN</td><td>0.84</td><td>1.31</td><td>0.40</td><td>1.70</td><td>0.55</td><td>1.87</td><td>1.87</td><td>0.00</td><td>9.62 bn</td><td><span class="ax">402</span></td></tr>
@@ -175,12 +175,12 @@ tr.new td{border-left:0} tr.new td.l{box-shadow:inset 3px 0 0 var(--ok)} tr.gone
 <tr class="sub"><td class="l lv2"><span class="muted">Σ of the desks (not a total)</span></td><td>4.16</td><td>5.14</td><td>2.51</td><td>7.96</td><td>2.05</td><td>8.71</td><td>7.25</td><td></td><td>67.57 bn</td><td></td></tr>
 <tr><td class="l lv2"><span class="div">Diversification</span></td><td><span class="div">1.21</span></td><td><span class="div">1.54</span></td><td><span class="div">0.59</span></td><td><span class="div">2.26</span></td><td><span class="div">0.64</span></td><td><span class="div">2.69</span></td><td><span class="div">2.14</span></td><td></td><td></td><td></td></tr>
 </table></div>
-<div class="note" style="margin-top:6px">Every VaR above is the VaR of its own members' summed vectors; the "Σ of the desks" row is shown only to make diversification visible. Only the 9 cells holding BK-1101 were recomputed for the what-if.</div>
+<div class="note" style="margin-top:6px">Every risk measure above is the risk measure of its own members' summed vectors; the "Σ of the desks" row is shown only to make diversification visible. Only the 9 cells holding BK-1101 were recomputed for the what-if.</div>
 <div class="keys"><span><span class="k">:</span> command</span><span><span class="k">W</span> what-if</span><span><span class="k">Y</span> why it moved</span><span><span class="k">→ ←</span> expand, collapse (rows or columns)</span><span><span class="k">E</span> expand by…</span><span><span class="k">G</span> chart</span><span><span class="k">X</span> export</span></div>
 </div></div><div class="col"><div class="card"><h3>What-if <span>private overlay; nothing written to the lake</span></h3>
 <div class="kv"><b>Change</b><span>exclude book BK-1101 (RATES-LDN, 1,204 trades)</span><b>Recomputed</b><span>9 of 30 cells (those holding it)</span><b>EMEA</b><span class="mono">6.02 → 5.11 m (−0.91)</span><b>RATES-LDN</b><span class="mono">4.48 → 3.02 m (−1.46)</span></div>
 <div class="note" style="margin-top:4px">The desk falls by more than EMEA: BK-1101 partly hedged FX-LDN. <a>Add a change</a> · <a>Scale a column</a> · <a>Override a price</a></div></div>
-<div class="card"><h3>Why it moved <span>EMEA VaR, 2026-09-30 → 2026-10-30</span></h3>
+<div class="card"><h3>Why it moved <span>EMEA risk measure, 2026-09-30 → 2026-10-30</span></h3>
 <div class="kv" style="margin-bottom:4px"><b>Change</b><span class="mono">5.31 → 6.02 m (+0.71)</span></div>
 <svg viewBox="0 0 330 120" width="100%" height="120" role="img" aria-label="steps that add up to the change">
 <g font-size="10.5" fill="var(--ink)">
@@ -193,9 +193,9 @@ tr.new td{border-left:0} tr.new td.l{box-shadow:inset 3px 0 0 var(--ok)} tr.gone
 <line x1="0" y1="100" x2="330" y2="100" stroke="var(--line)"/>
 <text x="0" y="114" font-weight="700">adds up to</text><text x="250" y="114" font-weight="700">+0.71</text>
 </g></svg>
-<div class="note">By child (component VaR, adds up): RATES-LDN +0.49 · FX-LDN +0.15 · CREDIT-LDN +0.07. <a>Open as waterfall</a></div></div>
-<div class="card"><h3>Provenance <span>selected: EMEA total VaR</span></h3>
-<div class="kv"><b>Exact</b><span>holistic; 5,253 trades' vectors, 509 days</span><b>Data</b><span class="mono">pnl-vector v1842, trade v977</span><b>Ran</b><span>var-1, 210 ms</span><b>Ref</b><span class="mono">pivot://asha/emea@2/VaR99[DESK=*]</span></div></div></div></div>
+<div class="note">By child (component risk measure, adds up): RATES-LDN +0.49 · FX-LDN +0.15 · CREDIT-LDN +0.07. <a>Open as waterfall</a></div></div>
+<div class="card"><h3>Provenance <span>selected: EMEA total risk measure</span></h3>
+<div class="kv"><b>Exact</b><span>holistic; 5,253 trades' vectors, 509 days</span><b>Data</b><span class="mono">result-vector v1842, trade v977</span><b>Ran</b><span>var-1, 210 ms</span><b>Ref</b><span class="mono">pivot://asha/emea@2/VaR99[DESK=*]</span></div></div></div></div>
 </div>
 <div class="scene"><p class="lbl"><b>Scene 2</b>Pivot → Functions → New: the playground as a notebook of the four steps</p>
 <div class="two">

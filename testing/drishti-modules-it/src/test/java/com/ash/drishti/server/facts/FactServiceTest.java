@@ -38,9 +38,11 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.yaml.snakeyaml.Yaml;
 
 /**
- * F-T2: the seven shipped facts on the one expression language reproduce, exactly, what the console's own language answered
+ * F-T2: the shipped facts on the one expression language reproduce, exactly, what the console's own language answered
  * ({@code facts/recorded/*.json}, recorded once from the console over fixed engine answers: the answer key): the same figures, the same
- * words, the same picture. Plus the rules of the file and of a fact that the console's {@code test_home_facts.py} held.
+ * words, the same picture. Plus the rules of the file and of a fact that the console's {@code test_home_facts.py} held. The framework's
+ * shipped facts are the funds pack's three (external-data); the four of the banking packs (market-risk, counterparty-risk) went to the banking
+ * application with the banking module, so a fact that needs a second pack and a bars picture are proved here on small fixtures instead.
  */
 @Tag("kernel")
 class FactServiceTest {
@@ -74,15 +76,17 @@ class FactServiceTest {
         return Path.of(System.getProperty("lake.module.root")).resolve("src/test/resources/facts");
     }
 
+    /** The framework's packs that ship a facts file (the stock modules: only external-data's funds pack has one). */
+    static final List<String> SHIPPED_PACKS = List.of("funds");
+
     /** A shipped pack's facts file: where the pack carries it. */
     static Path shippedFile(String pack) {
-        String module = pack.equals("funds") ? "external-data" : "banking";
-        return Path.of(System.getProperty("lake.repo.root")).resolve("modules").resolve(module).resolve("packs").resolve(pack).resolve("config/facts.yaml");
+        return Path.of(System.getProperty("lake.repo.root")).resolve("modules/external-data/packs").resolve(pack).resolve("config/facts.yaml");
     }
 
     static List<Fact> shipped() throws Exception {
         List<Fact> all = new ArrayList<>();
-        for (String pack : List.of("market-risk", "counterparty-risk", "funds")) {
+        for (String pack : SHIPPED_PACKS) {
             try (InputStream in = Files.newInputStream(shippedFile(pack))) {
                 FactFile.Parsed r = FactFile.parse(new Yaml().load(in), pack, ENGINES::contains);
                 assertThat(r.problems()).as(pack).isEmpty();
@@ -99,9 +103,10 @@ class FactServiceTest {
     }
 
     @Test
-    void theSevenShippedFactsAreAllRecorded() throws Exception {
-        assertThat(shipped()).hasSize(7);
-        assertThat(recordedFiles().count()).isEqualTo(7);
+    void theShippedFactsAreAllRecorded() throws Exception {
+        assertThat(shipped()).hasSize(3);
+        assertThat(recordedFiles().map(f -> f.getFileName().toString().replace(".json", "")).toList())
+                .containsExactlyInAnyOrderElementsOf(shipped().stream().map(Fact::id).toList());
         assertThat(shipped()).allSatisfy(f -> assertThat(f.what()).isNotBlank().satisfies(w -> assertThat(f.knowledge()).isNotBlank()));
         assertThat(shipped()).allSatisfy(f -> assertThat(f.picture()).isNotNull());
     }
@@ -179,7 +184,7 @@ class FactServiceTest {
 
     @Test
     void noNumberIsWrittenIntoAShippedSentence() throws Exception {
-        for (String pack : List.of("market-risk", "counterparty-risk", "funds")) {
+        for (String pack : SHIPPED_PACKS) {
             Object doc = new Yaml().load(Files.readString(shippedFile(pack)));
             for (Object item : (List<?>) ((Map<?, ?>) doc).get("items")) {
                 for (String key : List.of("text", "why")) {
@@ -206,19 +211,16 @@ class FactServiceTest {
 
     @Test
     void aFactWhoseConditionDoesNotHoldIsNotShown() throws Exception {
-        JsonNode rec = recorded("book-over-limit-desk-within");
-        // every book inside a desk that is over its own limit too: no surprise
+        JsonNode rec = recorded("most-held-company");
+        assertThat(FactRunner.compute(fact("most-held-company"), recorded(rec.get("answers"), new ArrayList<>()), DAY)).isPresent();
+        // the same answer with the funds owning under 10% of the company: its 'when' does not hold, so nothing is shown
         @SuppressWarnings("unchecked")
-        FactFetcher allBreach = (k, t, p) -> {
-            Map<String, Object> tree = JSON.convertValue(rec.get("answers").get(0).get("answer"), Map.class);
-            ((List<Map<String, Object>>) tree.get("nodes")).forEach(n -> {
-                if (!"book".equals(n.get("level"))) {
-                    n.put("limitStatus", "breach");
-                }
-            });
-            return tree;
+        FactFetcher fewOwners = (k, t, p) -> {
+            Map<String, Object> a = JSON.convertValue(rec.get("answers").get(0).get("answer"), Map.class);
+            ((Map<String, Object>) ((Map<String, Object>) ((List<?>) a.get("rows")).get(0)).get("values")).put("$.PCT_OF_SHARES", 4.5);
+            return a;
         };
-        assertThat(FactRunner.compute(fact("book-over-limit-desk-within"), allBreach, DAY)).isEmpty();
+        assertThat(FactRunner.compute(fact("most-held-company"), fewOwners, DAY)).isEmpty();
     }
 
     @Test
@@ -285,45 +287,61 @@ class FactServiceTest {
         return out;
     }
 
+    /** A fixture pack's facts: one of its own, and one that also needs the funds pack (no stock pack ships a fact with {@code needs}). */
+    private static FactService.PackFacts needing() {
+        Map<String, Object> own = Map.of("id", "own-fact", "domain", "d", "text", "fine", "open", "X 1", "steps", List.of(Map.of("as", "a", "let", "1")));
+        Map<String, Object> both = Map.of("id", "needs-funds", "domain", "d", "text", "fine", "open", "X 1", "needs", List.of("funds"),
+                "steps", List.of(Map.of("as", "a", "let", "1")));
+        return new FactService.PackFacts("fixture", "1", Map.of("facts", 2, "items", List.of(own, both)));
+    }
+
     @Test
     void aFactWhosePackIsOffIsNotEligible() throws Exception {
         FactService svc = new FactService(ENGINES::contains);
-        assertThat(svc.eligible(packs("counterparty-risk")).stream().map(Fact::id)).contains("collateral-raises-exposure").doesNotContain("var-versus-peak-pfe");
-        assertThat(svc.eligible(packs("counterparty-risk", "market-risk")).stream().map(Fact::id)).contains("var-versus-peak-pfe");
+        assertThat(svc.eligible(List.of(needing())).stream().map(Fact::id)).contains("own-fact").doesNotContain("needs-funds");
+        List<FactService.PackFacts> both = new ArrayList<>(packs("funds"));
+        both.add(needing());
+        assertThat(svc.eligible(both).stream().map(Fact::id)).contains("needs-funds", "most-held-company");
         assertThat(svc.eligible(List.of())).isEmpty();
     }
 
     @Test
     void theDaysFactIsFirstAndEveryoneOnTheDateSeesTheSame() throws Exception {
         FactService svc = new FactService(ENGINES::contains);
-        List<FactService.PackFacts> all = packs("market-risk", "counterparty-risk", "funds");
+        List<FactService.PackFacts> all = packs(SHIPPED_PACKS.toArray(String[]::new));
         List<Map<String, Object>> found = new ArrayList<>();
         for (Fact f : svc.eligible(all)) {
             JsonNode rec = recorded(f.id());
             FactRunner.compute(f, recorded(rec.get("answers"), new ArrayList<>()), DAY).ifPresent(found::add);
         }
-        assertThat(found).hasSize(7);
+        assertThat(found).hasSize(3);
         List<Map<String, Object>> rev = new ArrayList<>(found);
         java.util.Collections.reverse(rev);
         assertThat(FactService.rotate(found, LocalDate.of(2026, 10, 27))).isEqualTo(FactService.rotate(rev, LocalDate.of(2026, 10, 27)));
         Set<Object> firsts = new java.util.HashSet<>();
-        for (int d = 0; d < 7; d++) {
+        for (int d = 0; d < 3; d++) {
             firsts.add(FactService.rotate(found, LocalDate.of(2026, 10, 27).plusDays(d)).get(0).get("id"));
         }
-        assertThat(firsts).hasSize(7);                                         // seven days, seven first facts
-        // the console's order for 2026-10-27 over these seven (date.toordinal() % 7 = 2): recorded from core/facts.py rotate
-        assertThat(FactService.rotate(found, LocalDate.of(2026, 10, 27)).stream().map(x -> x.get("id")).toList()).first().isEqualTo("index-twins");
+        assertThat(firsts).hasSize(3);                                         // three days, three first facts
+        // the console's rule (core/facts.py rotate) for 2026-10-27 over these three, sorted by pack then id: date.toordinal() % 3 = 2, the third
+        assertThat(FactService.rotate(found, LocalDate.of(2026, 10, 27)).stream().map(x -> x.get("id")).toList()).first().isEqualTo("weights-over-net-assets");
     }
 
     @Test
     void aFactFileOfTheOldLanguageIsLeftOutAndTheRowsCarryThePicture() throws Exception {
         FactService svc = new FactService(ENGINES::contains);
-        JsonNode rec = recorded("book-over-limit-desk-within");
-        List<Map<String, Object>> facts = svc.today(packs("market-risk"), recorded(rec.get("answers"), new ArrayList<>()), LocalDate.of(2026, 9, 30));
-        assertThat(facts).extracting(x -> x.get("id")).containsExactly("book-over-limit-desk-within");
+        JsonNode rec = recorded("most-held-company");
+        // the fetcher answers this fact only: the pack's other facts are not computed and are left out, never hiding this one
+        List<Map<String, Object>> facts = svc.today(packs("funds"), recorded(rec.get("answers"), new ArrayList<>()), LocalDate.of(2026, 9, 30));
+        assertThat(facts).extracting(x -> x.get("id")).containsExactly("most-held-company");
         List<Map<String, Object>> rows = FactService.rows(facts);
         assertThat(rows).hasSize(1);
-        assertThat(rows.get(0)).containsEntry("PICTURE_KIND", "bars").containsEntry("OPEN", "VAR NODE MGMT~BOOK-COMM-1");
-        assertThat((List<?>) rows.get(0).get("PICTURE")).hasSize(2);
+        assertThat(rows.get(0)).containsEntry("PICTURE_KIND", "share").containsEntry("OPEN", "HELD AAPL");
+        assertThat((List<?>) rows.get(0).get("PICTURE")).hasSize(1);
+        // a bars picture (no stock fact draws one since the banking packs left) carries one row per bar
+        List<Map<String, Object>> bars = FactService.rows(List.of(Map.of("id", "b", "pack", "fixture", "picture", Map.of("type", "bars",
+                "bars", List.of(Map.of("label", "A", "value", 1, "display", "1"), Map.of("label", "B", "value", 2, "display", "2"))))));
+        assertThat(bars.get(0)).containsEntry("PICTURE_KIND", "bars");
+        assertThat((List<?>) bars.get(0).get("PICTURE")).hasSize(2);
     }
 }

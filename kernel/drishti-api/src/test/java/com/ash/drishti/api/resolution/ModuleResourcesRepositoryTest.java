@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
  * Proof 1 of i9e phase 0 (the resolution dump), before and after the file moves: the checkout's module resources, as the resolver answers them
  * ({@link ConfigResolution#repository}, the {@code resolve --json --root} document), are exactly the files each kind's readers read from
  * their folder, the site's and each module's, walked here the way each reader walks it (DataFeeds, KernelLenses/EditionConfiguration, HomeCatalogue, BiFolder's
- * tables and BI kinds, the regulatory report definitions, the lake files, the engine files). The feed folder's notes ({@code *.md}) are the
+ * tables and BI kinds, the regulatory report definitions, the lake files, the engine files, the acceptance checks tools/doctor.py reads). The feed folder's notes ({@code *.md}) are the
  * one addition: they travel with their feed. After the moves the same {@code (kind, name)} set must come back with only the layer and the
  * path changed; {@link #DUMP} writes the dump when asked ({@code -Dresources.dump=<file>}) so the two can be compared.
  */
@@ -45,6 +45,8 @@ class ModuleResourcesRepositoryTest {
 
     static final Path REPO = Path.of(TestRoots.repo()).toAbsolutePath().normalize();
     static final String DUMP = "resources.dump";
+    /** The kinds no stock module and no site file of the framework ships (a domain application brings its own reports). */
+    static final Set<String> NONE_SHIPPED = Set.of("reports");
 
     @Test
     void theCheckoutsResourcesAreWhatTheReadersReadToday() throws IOException {
@@ -60,9 +62,11 @@ class ModuleResourcesRepositoryTest {
         readers.put("reports", list(c.resolve("reports"), 2, f -> f.endsWith(".yaml")));
         readers.put("lakes", list(c.resolve("lakes"), 2, f -> f.endsWith(".yaml")));
         readers.put("engines", list(c.resolve("engines"), 1, f -> f.endsWith(".yaml")));
+        // tools/doctor.py --acceptance: the release's own checks (config/acceptance) and each module's (tests/<id>.acceptance.yaml)
+        readers.put("acceptance", list(c.resolve("acceptance"), 1, f -> f.endsWith(".acceptance.yaml")));
         // the files that moved into the modules (i9e phase 0 R5): each module's folder of the kind, walked the same way
-        try (Stream<Path> modules = Files.list(REPO.resolve("modules"))) {
-            for (Path m : modules.filter(d -> Files.isRegularFile(d.resolve("module.yaml"))).sorted().toList()) {
+        {   // the module homes the resolution found (the walk below is the readers' own, file by file)
+            for (Path m : r.packs().modules().values().stream().map(PackResolver.Module::home).sorted().toList()) {
                 readers.get("feeds").addAll(list(m.resolve("feeds"), 1, f -> f.endsWith(".yaml") || f.endsWith(".md")));
                 readers.get("lenses").addAll(list(m.resolve("lenses"), 2, f -> f.endsWith(".yaml")));
                 readers.get("homes").addAll(list(m.resolve("homes"), Integer.MAX_VALUE,
@@ -72,13 +76,16 @@ class ModuleResourcesRepositoryTest {
                 readers.get("reports").addAll(list(m.resolve("reports"), 2, f -> f.endsWith(".yaml")));
                 readers.get("lakes").addAll(list(m.resolve("lakes"), 2, f -> f.endsWith(".yaml")));
                 readers.get("engines").addAll(list(m.resolve("engines"), 1, f -> f.endsWith(".yaml")));
+                readers.get("acceptance").addAll(list(m.resolve("tests"), 1, f -> f.endsWith(".acceptance.yaml")));
             }
         }
         assertThat(res.read().keySet()).containsExactlyInAnyOrderElementsOf(readers.keySet());
         for (Map.Entry<String, Set<Path>> e : readers.entrySet()) {
             Set<Path> given = res.all(e.getKey()).stream().map(ModuleResources.Located::path).collect(Collectors.toCollection(TreeSet::new));
             assertThat(given).as("the %s files the resolver gives against the readers' own walk", e.getKey()).isEqualTo(e.getValue());
-            assertThat(e.getValue()).as("%s has files", e.getKey()).isNotEmpty();
+            if (!NONE_SHIPPED.contains(e.getKey())) {
+                assertThat(e.getValue()).as("%s has files", e.getKey()).isNotEmpty();
+            }
         }
         assertThat(res.clashes()).isEmpty();
         assertThat(res.problems()).isEmpty();

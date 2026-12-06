@@ -31,7 +31,7 @@ import java.util.Optional;
  * @param module   the module id
  * @param version  its version
  * @param prefix   its REST namespace ({@code /api/v1/<prefix>/})
- * @param inProcess true for a module still built into the server (today's banking): placed on every node until it becomes a module
+ * @param inProcess true for a module still built into the server (a module of the server's own jar): placed on every node until it becomes a module
  * @param parts    the parts by name, in the manifest's order
  */
 public record ModuleParts(String module, String version, String prefix, boolean inProcess, Map<String, Part> parts) {

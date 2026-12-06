@@ -1,13 +1,14 @@
 {
- "date": "2026-11-06",
- "figures": {
-  "BANK": {
-   "var": 167372692.0,
-   "es": 210131972.0
-  },
-  "DESK:DESK-RATES": {
-   "var": 74633680.0,
-   "es": 79246576.0
-  }
- }
+ "modules": [
+  "external-data",
+  "market-data",
+  "news-and-events",
+  "reference-data"
+ ],
+ "manifests": [
+  "external-data",
+  "market-data",
+  "news-and-events",
+  "reference-data"
+ ]
 }

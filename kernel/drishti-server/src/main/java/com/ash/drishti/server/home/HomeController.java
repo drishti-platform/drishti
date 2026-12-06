@@ -91,6 +91,9 @@ public class HomeController {
         this.switches = s;
     }
 
+    /** How long the facts of Home wait for a cold first computation before answering "pending" (the computation goes on). */
+    static final long FACTS_WAIT_MILLIS = 5000;
+
     private HomeFacts facts;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -117,10 +120,12 @@ public class HomeController {
     @GetMapping("/facts")
     public Map<String, Object> facts(@RequestParam(required = false) String asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         java.time.LocalDate day = factDay(asOf, clock.today());
-        List<Map<String, Object>> rows = facts == null ? List.of() : facts.rows(new com.ash.drishti.kernel.api.home.HomeTable.Context(p, null, day, clock.previous()));
+        java.util.Optional<List<Map<String, Object>>> rows = facts == null ? java.util.Optional.of(List.of())
+                : facts.rowsWithin(new com.ash.drishti.kernel.api.home.HomeTable.Context(p, null, day, clock.previous()), FACTS_WAIT_MILLIS);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("date", day.toString());
-        out.put("facts", rows);
+        out.put("facts", rows.orElse(List.of()));
+        out.put("pending", rows.isEmpty());                 // true: still being worked out (a cold first computation), ask again; false with no facts: none hold
         return out;
     }
 

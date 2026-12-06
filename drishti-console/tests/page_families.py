@@ -14,9 +14,9 @@
 
 """The page families of every Jinja template (i9d, lane D1; design: i9d-sutra-capability-design.md, sections 1 and 4).
 
-``FAMILIES`` is the one explicit classification of every template file into the thirteen families; the coverage ratchet
+``FAMILIES`` is the one explicit classification of every template file into the twelve families; the coverage ratchet
 (test_page_families.py) fails a template that is on disk and not listed here, and an entry whose file is gone. A template is named
-``web/<path under web/templates>``, ``banking/<path under plugins/banking/templates>`` or ``mail/<file>`` (the collab mails, which
+``web/<path under web/templates>`` or ``mail/<file>`` (the collab mails, which
 the server substitutes in Java and no browser draws).
 
 ``measure()`` reads each file once and reports what replaces the design's estimates: the kind of each file (page, partial, macro
@@ -31,7 +31,6 @@ from pathlib import Path
 
 CONSOLE = Path(__file__).resolve().parent.parent
 TEMPLATES = CONSOLE / "web" / "templates"
-BANKING = CONSOLE / "plugins" / "banking" / "templates"
 MAILS = CONSOLE.parent / "kernel" / "drishti-server" / "src" / "main" / "resources" / "collab" / "templates"
 
 #: a page with a script of its own (not the chrome scripts) and at most this many if/for/set/call statements is a skeleton: its script fills it
@@ -105,14 +104,6 @@ FAMILIES: dict[str, list[str]] = {
     "genui": [  # 3
         "web/genui/ask.html", "web/genui/board.html", "web/genui/boards.html",
     ],
-    "banking": [  # 17
-        "banking/admin/scopes.html", "banking/terminal/_mr_lens.html", "banking/terminal/_mr_panes.html",
-        "banking/terminal/_risk_elements.html", "banking/terminal/_risk_elements_css.html", "banking/terminal/_smat_link.html",
-        "banking/terminal/exposure.html", "banking/terminal/frtb.html", "banking/terminal/play.html",
-        "banking/terminal/predeal.html", "banking/terminal/simm.html", "banking/terminal/smat.html",
-        "banking/terminal/stress_window.html", "banking/terminal/var.html", "banking/terminal/var_backtesting.html",
-        "banking/terminal/var_reports.html", "banking/terminal/var_statistics.html",
-    ],
     "mail": [  # 8
         "mail/alert.html", "mail/digest.html", "mail/load.html", "mail/mention.html", "mail/reply.html", "mail/share.html",
         "mail/subscription.html", "mail/test.html",
@@ -126,19 +117,18 @@ CHROME_SCRIPTS = {"drishti_command.js", "drishti_view.js", "drishti_theme-init.j
 
 
 def family_of_capture(name: str) -> str | None:
-    """The family of a capture's template name (``terminal/search.html``: a console template, else the banking plug-in's)."""
-    return OF.get(f"web/{name}") or OF.get(f"banking/{name}")
+    """The family of a capture's template name (``terminal/search.html``: a console template)."""
+    return OF.get(f"web/{name}")
 
 
 def path_of(template: str) -> Path:
     root, _, rel = template.partition("/")
-    return {"web": TEMPLATES, "banking": BANKING, "mail": MAILS}[root] / rel
+    return {"web": TEMPLATES, "mail": MAILS}[root] / rel
 
 
 def discover() -> list[str]:
     """Every template file on disk, as ``FAMILIES`` names them."""
     out = [f"web/{p.relative_to(TEMPLATES).as_posix()}" for p in sorted(TEMPLATES.rglob("*.html"))]
-    out += [f"banking/{p.relative_to(BANKING).as_posix()}" for p in sorted(BANKING.rglob("*.html"))] if BANKING.is_dir() else []
     out += [f"mail/{p.name}" for p in sorted(MAILS.glob("*.html"))] if MAILS.is_dir() else []
     return out
 

@@ -25,7 +25,7 @@ settings is [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md) section 14; eve
 
 Use as little heap as possible. Data that can be mapped is mapped, shared, and held in one copy: the caches, the Arrow data and the mapped files
 are shared by the kernel, the modules and the engines. The tiers of data are in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md) and
-[VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md) Part III; they are not restated here.
+VAR_GUIDE.md Part III; they are not restated here.
 
 ## 2. The heap is read in one place
 
@@ -56,8 +56,8 @@ pool) and the engines pool, which is what `squeeze-at` leaves: heap × (0.85 −
 | neither | 0.02 of the heap | none |
 
 Within its floor an engine is always given what it reserves. Above it the engine borrows while the pool has room, up to its ceiling. Bytes over
-the floor are warm by definition and are the first to be asked back. The shipped files: market-risk has a share of 0.10 and a ceiling of 256 MB
-(a floor of 153 MB at a heap of 1536 MB), ccr a share of 0.12 and a ceiling of 768 MB.
+the floor are warm by definition and are the first to be asked back. The shipped files: markets-pack has a share of 0.10 and a ceiling of 256 MB
+(a floor of 153 MB at a heap of 1536 MB), counterparty exposure a share of 0.12 and a ceiling of 768 MB.
 
 **The engines' answers.** The answer cache's total (the `engine.answers` pool's share) is split among the engines on by their floors, and the split
 always adds up to the total: an engine that holds little takes twice what it holds, and the rest goes to the others by floor, or to every engine on
@@ -133,8 +133,8 @@ Which kinds of a Delta, Iceberg or file connector are searched is one rule (`Sea
 1. `layout.<kind>.search: true|false` decides the kind when present;
 2. else a non-empty `layout.<kind>.type-ahead` indexes it, and the columns' words join its entries;
 3. else a kind with neither key is indexed, unless the connector names such a key for some kind (its layout then lists what is searched) or the
-   kind is a bulk kind by name (`pnl-vector`, `scenario-pv`, `exposure-path`, `trade-valuation`, `frtb-sensitivity`,
-   `position-sensitivity`), which is read by its keys and never searched by name.
+   kind is a bulk kind by name (`result-vector`, `scenario-values`, `profile-path`, `trade-valuation`, `regulatory-capital-sensitivity`,
+   `position-input`), which is read by its keys and never searched by name.
 
 An entry keeps the kind, the id, a title that differs from the id and its own subtitle words. The index's bytes are on Admin → Caches as
 `searchIndexBytes`. The how-to is DATA_GUIDE "Which kinds are searched".

@@ -47,7 +47,7 @@ public final class TokenScopes {
 
     /**
      * The settings with the declarations of the modules loaded now ({@code META-INF/drishti/token-scopes.yaml} in a module package's jars,
-     * as banking's): read again when a module comes or goes.
+     * as a domain module's): read again when a module comes or goes.
      */
     private SecurityProperties p() {
         List<ClassLoader> live = com.ash.drishti.common.ModuleLoaders.live();

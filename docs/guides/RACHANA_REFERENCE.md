@@ -18,16 +18,14 @@
 **Rachana** (रचना, *composition*) is Drishti's declarative screen grammar. Because of it, no product ever gets its own coded screen.
 A **Sutra** (सूत्र, *thread*) is one layout written in Rachana: a versioned YAML file (`<name>.v<N>.sutra.yaml`, starting
 `rachana: 1.2`) that describes how to lay out one family of entities. The *How this view was built* panel reads, for example,
-`Sutra irs-fixfloat v1 + inference`, meaning the Sutra `irs-fixfloat`, version 1, completed by inference.
+`Sutra economy v1 + inference`, meaning the Sutra `economy`, version 1, completed by inference.
 
 A Sutra holds no code and no pixels. It is loaded by `SutraRegistry` from `drishti.rachana.dirs` and the enabled packs, and reloads as
 soon as it is saved. If an edit is invalid, the last good version is kept and the problems are reported with line and column.
 
 This page is the authoritative reference. Everything in it was checked against the code in `drishti-rachana` (grammar, parser,
 validator, Rachana-EL, formats), `drishti-engine` (binding) and `drishti-inference` (gaps and labels), and every example was
-previewed against the demo lakes of the seven packs (`drishti.py lake demo`: captured on seven-day lakes ending 2026-10-16; the lakes hold sixty business days): the trades of
-the `trading` pack in the common schema of their source systems (ENDUR, CALYPSO, MUREX), and every other kind, all in the production
-systems' UPPER_SNAKE attribute names. Figures that depend on the business date are marked as such.
+checked against the stock packs' Sutras and samples (`modules/*/packs/*/sutras`, `samples`), whose attributes are UPPER_SNAKE names. Figures that depend on the business date are marked as such.
 
 The `curl` commands use a personal API token (**My account → API tokens**; the `design:write` scope for the preview and save
 calls) and
@@ -58,10 +56,9 @@ AUTH="Authorization: Bearer $DRISHTI_TOKEN"
 
 ## How a Sutra becomes a view
 
-Every request for an entity (`TRD MX-20000001 <GO>`, `GET /api/v1/views/trade/MX-20000001`) goes through the same steps:
+Every request for an entity (`ECON ECON-USA <GO>`, `GET /api/v1/views/economy/ECON-USA`) goes through the same steps:
 
-1. **Fetch** the document (JSON) from the source that holds the kind (for a trade, the Delta connector of its source system:
-   `trade-murex` for `MX-…`).
+1. **Fetch** the document (JSON) from the source that holds the kind (for example the Delta connector of the pack's lake).
 2. **Match**: take the Sutras whose `match.kind` is the entity's kind and pick the first, in priority order, whose `where` holds for
    this document. No match: the whole layout is inferred.
 3. **Merge**: fill the gaps the Sutra leaves (columns it does not list, labels it does not give) by inference. The result is the
@@ -74,11 +71,11 @@ Every request for an entity (`TRD MX-20000001 <GO>`, `GET /api/v1/views/trade/MX
 The result is a ViewModel (JSON) that the console renders. You can see it with:
 
 ```bash
-curl -s -H "$AUTH" $DRISHTI/views/trade/MX-20000001 | python3 -m json.tool | head -40
+curl -s -H "$AUTH" $DRISHTI/views/economy/ECON-USA | python3 -m json.tool | head -40
 ```
 
 You should see `ref`, `mnemonic`, `title`, `strip`, `controls`, `panels`, `keys`, `provenance` and `timings`, with
-`"layout": "Sutra irs-fixfloat v1 + inference"` and `"source": "trade-murex"` under `provenance`.
+`"layout": "Sutra economy v1 + inference"` and the source's name under `provenance`.
 
 ## File format: one YAML file
 
@@ -95,25 +92,23 @@ arithmetic. A Sutra written for a retired level (`rachana: 1.0` or `1.1`) is ref
 
 ```yaml
 rachana: 1.2
-sutra: irs-vanilla
+sutra: economy-growth
 version: 3
-description: Murex fixed/float interest rate swaps, with the legs one key away.
-match: { kind: trade, where: "$.SOURCE_SYSTEM == 'MUREX' && $.PRODUCT_TYPE == 'IRS_FIXFLOAT'", priority: 20 }
+description: economies with positive growth, with the growth path one key away.
+match: { kind: economy, where: "$.GROWTH > 0", priority: 20 }
 panels:
-  - id: legs
+  - id: growth
     kind: table
-    title: Legs
+    title: Growth path
     key: F2
-    rows: $.LEGS
-    description: One row per leg; the rate is the fixed rate or the first period's fixing.
+    rows: $.GROWTH_PATH
+    description: One row per year.
     columns:
-      - { label: Leg, bind: "@.LEG_ECONOMIC_TYPE + ' ' + @.LEG_TYPE" }
-      - { label: Rate, bind: "@.CASH_FLOWS[0].RATE", fmt: pct4 }
+      - { label: Year, bind: "@.YEAR" }
+      - { label: Real growth, bind: "@.GROWTH", fmt: pc2 }
 notes: |
-  Written for the rates desk. The strip is left to inference on purpose:
-  the desk wants every headline field, in the document's order.
-
-  Version 3 moved the legs from a kv panel to a table (review 2026-09).
+  Written for the economics team. The strip is left to inference on purpose:
+  the team wants every headline field, in the document's order.
 ```
 
 The prose has a place of its own, inside the file, as plain text:
@@ -171,12 +166,12 @@ Rules that follow from this:
   ```
 
   You should see one line per file, such as
-  `config/packs/my-pack/sutras/rates/irs-x.v1.sutra.md -> config/packs/my-pack/sutras/rates/irs-x.v1.sutra.yaml`. Without `--delete`
+  `config/packs/my-pack/sutras/economics/growth-x.v1.sutra.md -> config/packs/my-pack/sutras/economics/growth-x.v1.sutra.yaml`. Without `--delete`
   the `.sutra.md` files stay beside the new ones (and are reported as `DRS-2004` until you remove them). The lines that only restated
   the layout (the "Applies to" line, the "Panels" table) are dropped, since tools derive them from the YAML.
-- YAML quoting: a value that starts with `$`, `@` or a letter can usually stay bare (`bind: $.TRADE_ID`). Quote any value that
+- YAML quoting: a value that starts with `$`, `@` or a letter can usually stay bare (`bind: $.ECONOMY_ID`). Quote any value that
   contains `: `, ` #`, `{`, `}`, `[`, `]`, `,` at the start, or begins with `'`, `*`, `&`, `!`, `%`, `@` followed by a space, or `#`:
-  for example `bind: "@.LEG_ID == 1 ? 'Fixed' : 'Float'"` and `highlight: "#index == 0"` (unquoted, `#index` would be a YAML comment).
+  for example `bind: "@.YEAR == '2024' ? 'Latest' : 'Earlier'"` and `highlight: "#index == 0"` (unquoted, `#index` would be a YAML comment).
   Inside a flow mapping (`{ … }`) a comma ends the value, so quote any text with a comma. Inside YAML double quotes a backslash starts
   a YAML escape (`"\d"` is `DRS-2001`).
 
@@ -216,273 +211,86 @@ mistakes while you type; the parser remains the authority (it also compiles ever
 
 ## A complete example, annotated
 
-The Sutra below lays out a vanilla fixed/float interest rate swap from the trading pack (`TRD MX-20000001`, booked in Murex). It uses
-most of the grammar: matching, the title, the strip, a dozen panels of different kinds, expressions, templates, links and function
-keys. Every line is commented. The test suite (`RachanaReferenceExampleTest`) previews this exact block against `MX-20000001` and
-fails if it stops parsing or leaves a panel empty, so it always works as written.
+The Sutra below is the `economy` Sutra of the `world-economy` pack (`ECON ECON-USA`), from `modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml`, with every line commented. It uses
+the core of the grammar: matching, the title, the strip, panels written as uses of shared fragments, expressions, templates, links and function keys.
 
 How to read the notation:
 
-- `$` is the document. `$.LEGS[0].INDEX.NAME` walks into arrays and objects.
-- `@` is the current row inside `rows`, `each` or a column: `@.PAYMENT_DATE` is the row's `PAYMENT_DATE`.
-- A value in `"double quotes"` is a Rachana-EL expression (operators, functions). A bare path such as `$.TRADE_ID` needs no quotes.
-- `${…}` inside text (titles, pills) embeds an expression in a template.
+- `$` is the document. `$.SECTORS[0].SHARE` walks into arrays and objects.
+- `@` is the current row inside `rows`, `each` or a column.
+- A value in `"double quotes"` is a Rachana-EL expression (operators, functions). A bare path such as `$.ECONOMY_ID` needs no quotes.
+- `${...}` inside text (titles, pills) embeds an expression in a template.
 - `#` starts a YAML comment, which the engine ignores.
 
-The trade is in the common schema every source system writes (47 upper-snake attributes, the same for Endur, Calypso and Murex;
-[BUILD_GUIDE.md](BUILD_GUIDE.md#trading-one-schema-three-source-systems)). The fragment of the document that the Sutra reads looks like this (abridged; the full document is
-`GET /api/v1/entities/trade/MX-20000001/raw`):
+The fragment of the document that the Sutra reads looks like this (abridged; the full document is
+`GET /api/v1/entities/economy/ECON-ABW/raw`):
 
 ```json
-{
-  "SOURCE_SYSTEM": "MUREX", "TRADE_ID": "MX-20000001", "TRADE_STATUS": "AMENDED", "TRADE_ACTION": "AMEND", "TRADE_VERSION": "2",
-  "QUANTITY": 242000000.0, "PRICE": 0.040829, "BUY_SELL_CODE": "S", "PRODUCT_TYPE": "IRS_FIXFLOAT",
-  "PRODUCT_SUB_TYPE": "Interest rate swap (fixed/float)", "PRODUCT_GROUP": "Rates", "PRODUCT_SUB_GROUP": "swap",
-  "COUNTERPARTY": "CP-MERIDIAN-RE", "LEGAL_ENTITY": "LE-NY", "PORTFOLIO": "BOOK-RATES-3", "TRADER_ID": "TRDR-ASHAH",
-  "TRADE_DATE": "2025-07-25", "START_DATE": "2025-07-28", "MATURITY_DATE": "2032-06-25", "CURRENCY": "AUD",
-  "DELIVERY_VERSUS_PAYMENT": "NO", "INTERNAL_EXTERNAL_CODE": "External", "TRANSIT": "00107",
-  "LEGS": [ { "LEG_ID": 1, "LEG_TYPE": "FIXED", "LEG_ECONOMIC_TYPE": "Receive", "NOTIONAL": 242000000.0,
-              "DISCOUNT_INDEX": "CRV-AUD-OIS", "RESET_CONVENTION": "Annual", "INDEX": { "NAME": "", "GROUP": "", "SUB_GROUP": "" },
-              "CASH_FLOWS": [ { "FLOW_ID": 20000001001, "NOTIONAL": 242000000.0, "RATE": 0.040829, "START_DATE": "2025-07-28",
-                                "END_DATE": "2026-06-25", "PAYMENT_DATE": "2026-06-29", "RESETS": [] }, … ] },
-            { "LEG_ID": 2, "LEG_TYPE": "FLOAT", "LEG_ECONOMIC_TYPE": "Pay", "INDEX": { "NAME": "AONIA", … },
-              "CASH_FLOWS": [ { …, "RESETS": [ { "RESET_ID": "R-1", "RESET_DATE": "2025-07-28", "RATE": 0.035376 }, … ] }, … ] } ],
-  "EVENTS": [ { "LEG_ID": "", "EVENT_TYPE": "BOOKED", "EVENT_DATE": "2025-07-25", "AMOUNT": "" }, …,
-              { "LEG_ID": 1, "EVENT_TYPE": "CASH_SETTLEMENT", "PAYMENT_TYPE": "Interest", "EVENT_DATE": "2026-06-29", "AMOUNT": 8987301.85 }, … ]
-}
+{ "ECONOMY_ID": "ECON-ABW", "NAME": "Aruba", "ISO3": "ABW", "REGION_NAME": "Latin America & Caribbean", "YEAR": "2024",
+  "GDP_USD_BN": 4.16759, "GDP_PER_CAPITA": 38590.6, "GROWTH": 6.81078, "INFLATION": 4.25746, "DEBT_TO_GDP": 64.8,
+  "GROWTH_PATH": [ { "YEAR": "2015", "GROWTH": 3.61148 }, { "YEAR": "2016", "GROWTH": 1.23434 }, ... ],
+  "GDP_PATH": [ { "YEAR": "2015", "GDP": 2.96291 }, ... ],
+  "SECTORS": [ { "SECTOR": "Services", "SHARE": 76.2798 }, { "SECTOR": "Industry", "SHARE": 10.8379 }, ... ],
+  "REGION_GROUP": "ECG-LCN" }
 ```
 
 ```yaml
-rachana: 1.2
+rachana: 1.3
 # ---- Identity -----------------------------------------------------------------------------------------
-sutra: swap-annotated            # the name: lower-case kebab, 2-64 characters
+sutra: economy                   # the name: lower-case kebab, 2-64 characters
 version: 1                       # name@version is unique; old versions stay loadable, so saved views reproduce
-description: A vanilla fixed/float swap, every line explained.
-domain: rates                    # grouping in the workbench and the catalogue (defaults to the folder the file is in)
+description: "An economy: output, growth, prices, jobs, debt and external balance, and output by sector."
 
-# ---- Which documents this layout is for -------------------------------------------------------------------
-# kind picks the entity family. where is a Rachana-EL predicate over the document; when several Sutras
-# match, the one with the highest priority wins. No match at all: the view is built by inference.
-match:
-  kind: trade
-  where: "$.PRODUCT_TYPE == 'IRS_FIXFLOAT' && size($.LEGS) == 2 && $.TRADE_STATUS != 'MATURED'"
-  priority: 50                   # above the trading pack's irs-fixfloat (10), so this one would win
+# ---- Which documents this layout is for ----------------------------------------------------------------
+# kind picks the entity family. where (optional) is a Rachana-EL predicate over the document; when several
+# Sutras match, the one with the highest priority wins. No match at all: the view is built by inference.
+match: { kind: economy, priority: 10 }
 
-# ---- The title line:  [pill]  ID  with  <counterparty> -------------------------------------------------------
-title:
-  pill: "${$.PRODUCT_GROUP} · ${$.PRODUCT_SUB_TYPE}"   # a template: text with ${expression} parts
-  id: $.TRADE_ID                                       # a path: the big identifier
-  with: "link($.COUNTERPARTY, 'counterparty')"         # link(id, kind, text?) is navigable
+# ---- The title line:  [pill]  ID ----------------------------------------------------------------------
+title: { pill: Economics · Economy, id: $.ECONOMY_ID }
 
-# ---- The strip: up to 8 headline figures under the title ----------------------------------------------------
+# ---- The strip: up to 8 headline figures under the title -----------------------------------------------
 strip:
-  - { bind: "$.LEGS[0].NOTIONAL", fmt: amount0 }   # no label: taken from the glossary, else the field name ("Notional")
-  - { label: Currency, bind: $.CURRENCY }
-  - { label: Side, bind: "$.BUY_SELL_CODE == 'B' ? 'Buy' : 'Sell'" }                # condition ? then : else
-  - { label: Fixed rate, bind: $.PRICE, fmt: pct4 }                                  # 0.040829 shows as 4.0829%
-  - { label: Maturity, bind: $.MATURITY_DATE, fmt: date }
-  - { label: Status, bind: "$.TRADE_STATUS + ' v' + $.TRADE_VERSION", tone: status, emphasis: true }   # coloured by meaning, highlighted
-  - { label: Source, bind: $.SOURCE_SYSTEM }
-  - { label: Portfolio, bind: "link($.PORTFOLIO, 'book')" }  # a link in the strip opens the book
+  - { label: Economy, bind: $.NAME }
+  - { label: Region, bind: $.REGION_NAME }
+  - { label: GDP (USD bn), bind: $.GDP_USD_BN, fmt: amount0 }
+  - { label: Real growth, bind: $.GROWTH, fmt: pc2, tone: sign, emphasis: true }   # tone: sign colours by sign
+  - { label: Inflation, bind: $.INFLATION, fmt: pc2 }
+  - { label: Debt / GDP, bind: $.DEBT_TO_GDP, fmt: pc1 }
 
-# ---- Panels: the body of the view, in order. area: right puts one in the side column ------------------------
+# ---- Panels: the body of the view, in order. area: right puts one in the side column -------------------
 panels:
-
-  # kv: a label/value grid. columns name what to show; bind paths start at $ (the whole document).
-  - id: terms
-    kind: kv
-    title: Terms
-    key: F2                                      # F2 jumps here (keys are unique across the Sutra)
-    code: TRM                                    # a short tag at the right of the panel header
-    description: The economic terms, as booked.   # plain text, shown in the About this page drawer, never evaluated
-    columns:
-      - { label: Trade date, bind: $.TRADE_DATE, fmt: date }
-      - { label: Start, bind: $.START_DATE, fmt: date }
-      - { label: Floating index, bind: "$.LEGS[?@.LEG_TYPE == 'FLOAT'][0].INDEX.NAME" }       # a filter: the floating leg, wherever it sits
-      - { label: Discount curve, bind: "link($.LEGS[0].DISCOUNT_INDEX, 'ir-curve')" }          # links work in any cell
-      - { label: Legs' notional, bind: "sum($.LEGS, 'NOTIONAL')", fmt: amount0 }              # sum(list, 'field') adds a field up
-      - { label: Flows, bind: "size(flatten($.LEGS[*].CASH_FLOWS))" }                         # flatten: every leg's flows as one list
-      - { label: Resets of leg 2, bind: "size(flatten($.LEGS[1].CASH_FLOWS[*].RESETS))" }   # the floating leg's fixings, every period's
-
-  # tabs: one tab per element of each; inside, @ is that element. layout: columns shows them side by side.
-  - id: legs
-    kind: tabs
-    title: Legs
-    key: F3
-    each: $.LEGS
-    layout: columns
-    tabTitle: "'Leg ' + @.LEG_ID + ' · ' + @.LEG_ECONOMIC_TYPE + ' ' + @.LEG_TYPE"   # + joins text
-    body:                                          # the panel drawn for each element
-      kind: kv
-      columns:
-        - { label: Index, bind: "nonblank(@.INDEX.NAME, 'Fixed')" }              # nonblank: the first value that is not empty text
-        - { label: Notional, bind: "@.NOTIONAL", fmt: amount0 }
-        - { label: Frequency, bind: "@.RESET_CONVENTION" }
-        - { label: Calendar, bind: "@.RESET_HOLIDAY_SCHEDULE" }
-        - { label: Periods, bind: "size(@.CASH_FLOWS)" }
-
-  # table: one row per element of rows (here the first leg's cash flows), with a total row.
-  - id: cashflows
-    kind: table
-    title: "Cash flows · leg ${$.LEGS[0].LEG_ID} (${$.LEGS[0].LEG_TYPE})"   # templates work in titles too
-    key: F4
-    rows: $.LEGS[0].CASH_FLOWS
-    limit: 6                                     # show six rows, then "N more"
-    moreLabel: "(size($.LEGS[0].CASH_FLOWS) - 6) + ' later flows'"
-    totalLabel: Total
-    columns:
-      - { label: Flow, bind: "@.FLOW_ID" }
-      - { label: Start, bind: "@.START_DATE", fmt: date }
-      - { label: Payment, bind: "@.PAYMENT_DATE", fmt: date }
-      - { label: Rate, bind: "@.RATE", fmt: pct4 }
-      - { label: Notional, bind: "@.NOTIONAL", fmt: amount0, total: true }   # total: summed into the total row
-
-  # ladder: a dated list with one highlighted row; highlight is evaluated per row.
-  - id: schedule
-    kind: ladder
-    title: Payments to come (both legs)
-    rows: "$.EVENTS[?nonblank(@.AMOUNT) && @.EVENT_DATE > '2026-09-30']"   # a filter: [?condition] keeps matching elements
-    highlight: "#index == 0"                     # #index is the row's position: highlight the first
-    columns:
-      - { label: Date, bind: "@.EVENT_DATE", fmt: date }
-      - { label: Leg, bind: "@.LEG_ID == 1 ? 'Fixed' : 'Float'" }
-      - { label: Amount, bind: "@.AMOUNT", fmt: signed2, tone: sign }
-
-  # status: operational fields, coloured by meaning (AMENDED, VALIDATED, CANCELLED…).
-  - id: operations
-    kind: status
-    title: Booking
-    code: OPS
-    fields:
-      - { label: Status, bind: $.TRADE_STATUS, tone: status }
-      - { label: Last action, bind: "$.TRADE_ACTION + ' (version ' + $.TRADE_VERSION + ')'" }
-      - { label: Source system, bind: $.SOURCE_SYSTEM }
-      - { label: Legal entity, bind: "link($.LEGAL_ENTITY, 'legal-entity')" }
-      - { label: Transit, bind: $.TRANSIT }
-      - { label: Delivery versus payment, bind: $.DELIVERY_VERSUS_PAYMENT }
-
-  # ladder over nested data: the deal's own events (no leg), the latest last.
-  - id: lifecycle
-    kind: ladder
-    title: "Lifecycle (${size($.EVENTS[?!nonblank(@.LEG_ID)])} events)"
-    rows: "$.EVENTS[?!nonblank(@.LEG_ID)]"
-    highlight: "#index == size($.EVENTS[?!nonblank(@.LEG_ID)]) - 1"   # the latest event
-    columns:
-      - { label: Event, bind: "@.EVENT_TYPE" }
-      - { label: Date, bind: "@.EVENT_DATE", fmt: date }
-
-  # markdown: static notes for the people who read this view. The text is shown as written (plain text,
-  # one paragraph); ${...} parts are evaluated, Markdown syntax is not rendered inside the panel.
-  - id: notes
-    kind: markdown
-    title: Reading this view
-    text: |
-      Amounts are in ${$.CURRENCY}. A cash event is signed from the bank's side: negative is paid, positive received.
-      The trade's value is the risk engine's (market-risk's trade valuation, TVAL ${$.TRADE_ID}).
-
-  # provenance: how the view was built (Sutra and version, source, generation, business date).
-  - { id: built, kind: provenance, title: How this view was built }
-
-  # ---- The side column -----------------------------------------------------------------------------------
-
-  # line: a curve from this document's own data. x and y name fields of each row; step holds each value to the next point.
-  - id: pnl
-    kind: line
-    title: Notional profile, leg 1
-    area: right
-    rows: $.LEGS[0].CASH_FLOWS
-    x: START_DATE
-    y: NOTIONAL
-    step: true
-    fmt: amount0
-
-  # line from ANOTHER entity: source reads the discount curve's own document and plots its points.
-  - id: curve
-    kind: line
-    title: Discount curve
-    code: CRV
-    key: F5
-    area: right
-    source: "link($.LEGS[0].DISCOUNT_INDEX, 'ir-curve')"
-    rows: $.POINTS                               # with a source, $ is the curve's document, not the trade
-    x: TENOR
-    y: ZERO_RATE
-    fmt: price2
-    unit: "%"
-
-  # hbar: horizontal bars, one per row: label and value name fields of each row; group() sums a field by another.
-  - id: dv01
-    kind: hbar
-    title: Payments by year
-    code: PAY
-    area: right
-    rows: "group($.EVENTS[?nonblank(@.AMOUNT)], 'EVENT_DATE', 'AMOUNT', 'year')"
-    fmt: signed0
-    tone: sign
-
-  # gauge: one value against a maximum (a limit, a budget). The text is value / max in fmt (pct0 by default).
-  - id: dv01use
-    kind: gauge
-    title: Notional against a 500m counterparty guideline
-    area: right
-    value: "$.LEGS[0].NOTIONAL"
-    max: "500000000"
-    label: Guideline used
-
-  # links: every entity this document refers to, resolved from the reference catalogue, with badges.
-  - { id: refs, kind: links, title: Linked entities, code: REFS, area: right }
+  # a map fragment: this economy highlighted by its ISO3 code, every economy shaded by GDP per capita
+  - use: region-map@1
+    with: { highlight: $.ISO3, link-kind: economy, link-id: "ECON-{iso3}", shade-kind: economy, shade-field: $.GDP_PER_CAPITA,
+            shade-by: $.ISO3, shade-fmt: amount0, shade-label: GDP per capita (USD) }
+  # a line fragment over a list inside the document; key: F2 puts the panel in the function-key bar
+  - { use: series-line@1, with: { id: growthPath, title: "Real GDP growth, % a year", key: F2, rows: $.GROWTH_PATH, x: YEAR, y: GROWTH, fmt: pc2 } }
+  - { use: ranked-bars@1, with: { id: sectors, title: "Output by sector, % of GDP", key: F3, area: right, rows: $.SECTORS, label: SECTOR, value: SHARE, fmt: pc1 } }
+  - { use: source-footer@1 }
 
 # ---- Function keys beyond the panel keys ------------------------------------------------------------------
-keys:
-  F7: "link($.COUNTERPARTY, 'counterparty-trades')"   # F7 opens every trade with the counterparty, from every source system
-  F8: impact                                     # F8: what depends on this trade
-  F9: raw                                        # F9: the raw JSON (field masks for roles without raw)
-
-# ---- Notes for authors and reviewers (plain text; the engine ignores them) ------------------------------------
-notes: |
-  Written to show the grammar, not for a desk. The priority is 50 so that a preview
-  of MX-20000001 picks this layout over the trading pack's irs-fixfloat.
-
-  description (top) and notes are prose for people; a panel's description says what that panel shows.
+keys: { F7: "link($.REGION_GROUP, 'country-group')", F8: impact, F9: raw }
+# F7 opens another entity (here the economy's country group); F8: what depends on this entity; F9: the raw JSON
 ```
 
 What each part does when the view is built:
 
 | Part | What happens |
 |---|---|
-| `match` | The engine takes the `trade` Sutras, highest `priority` first, and uses the first whose `where` holds for `MX-20000001`. |
+| `match` | The engine takes the `economy` Sutras, highest `priority` first, and uses the first whose `where` (if any) holds for the document. |
 | `title`, `strip` | Evaluated once per document: each expression gives a value, which `fmt` formats and `tone` colours. |
 | `rows`, `each` | Evaluated to a list; the panel's columns are evaluated once per element with `@` set to it. |
-| `source` | Follows the link and reads the other entity (the curve) through the same sources and business date; any panel kind that reads data takes it. A source the viewer may not open shows "no access". |
+| `source` | Follows the link and reads another entity through the same sources and business date; any panel kind that reads data takes it. A source the viewer may not open shows "no access". |
 | `key`, `keys` | Become the function-key bar; a panel key scrolls to the panel, a link key opens the entity. |
 | Missing data | A path that is absent evaluates to nothing, and an extract's empty text is nothing to `nonblank`: the cell shows a dash or nothing, and a panel with no data says so. |
-
-You should see, previewing this block against `MX-20000001` in the workbench (or with `POST /api/v1/studio/preview`, kind `trade`, id
-`MX-20000001`):
-
-| Where | Shows |
-|---|---|
-| Title | `[Rates · Interest rate swap (fixed/float)] MX-20000001 with CP-MERIDIAN-RE` (a link to `CPTY CP-MERIDIAN-RE`) |
-| Strip | `Notional 242,000,000` (the label from the field name), `Currency AUD`, `Side Sell`, `Fixed rate 4.0829%`, `Maturity 2032-06-25`, `Status AMENDED v2` (highlighted), `Source MUREX`, `Portfolio BOOK-RATES-3` (a link) |
-| Terms | `Trade date 2025-07-25`, `Start 2025-07-28`, `Floating index AONIA`, `Discount curve CRV-AUD-OIS` (a link), `Legs' notional 484,000,000`, `Flows 35`, `Resets of leg 2 90` |
-| Legs | two columns: `Leg 1 · Receive FIXED` (Index *Fixed*, Frequency *Annual*, Calendar *GBLO*, Periods *7*) and `Leg 2 · Pay FLOAT` (Index *AONIA*, Frequency *Monthly*, Periods *28*) |
-| Cash flows | six of the seven fixed periods (`20000001001 · 2025-07-28 · 2026-06-29 · 4.0829% · 242,000,000` first), a *Total* row of `1,694,000,000`, and `1 later flows` under it |
-| Payments to come | the 29 cash events after 2026-09-30, the first (`2027-06-29 · Fixed · +9,880,618.00`) highlighted |
-| Booking | `Status AMENDED`, `Last action AMEND (version 2)`, `Source system MUREX`, `Legal entity LE-NY`, `Transit 00107`, `Delivery versus payment NO` |
-| Lifecycle | `Lifecycle (7 events)`: `BOOKED`, `CONFIRMED`, `CLEARED`, `AMENDED`, `CASH_SETTLED`, `NEXT_PAYMENT`, `MATURITY`, the last highlighted |
-| Reading this view | `Amounts are in AUD. A cash event is signed from the bank's side: …` (the `${$.CURRENCY}` evaluated) |
-| Notional profile, leg 1 | a flat step line at 242,000,000 from 2025-07-28 over seven periods |
-| Discount curve | twelve points from `1M` (3.5837) to `30Y` (4.2533) and a `CRV-AUD-OIS` link |
-| Payments by year | one bar a year, `2025 −3,713,969` to 2032 |
-| Notional against a 500m counterparty guideline | a bar at 48% (242,000,000 / 500,000,000) |
-| Function keys | `F2 Terms`, `F3 Legs`, `F4 Cash flows`, `F5 Discount curve`, `F7 Counterparty trades`, `F8 Impact`, `F9 Raw JSON` |
 
 ## Top level
 
 | Key | Required | Type | Default | Meaning |
 |---|---|---|---|---|
 | `rachana` | yes | integer | | The Rachana language version: `1`. Missing or another number is `DRS-2009`. Write it first. |
-| `sutra` | yes | text | | Name: lower-case kebab matching `[a-z][a-z0-9-]{1,63}` (2–64 characters, starting with a letter), e.g. `irs-fixfloat`. |
+| `sutra` | yes | text | | Name: lower-case kebab matching `[a-z][a-z0-9-]{1,63}` (2–64 characters, starting with a letter), e.g. `economy-growth`. |
 | `version` | yes | integer ≥ 1 | | `name@version` is unique across all directories (`DRS-2028`). `version: "3"` (quoted) is text and is refused (`DRS-2020`). |
 | `description` | | text | | One paragraph for people: what the layout shows and for which entities. Not used to build the view. |
 | `notes` | | text | | Longer plain-text notes for authors and reviewers (`notes: \|` for several lines). Not used to build the view. |
@@ -500,9 +308,9 @@ the title and strip only.
 
 ## Names, versions and domains
 
-- A Sutra is identified by `name@version`, for example `irs-fixfloat@1`. The workbench, the API
-  (`GET /api/v1/sutras/irs-fixfloat/1`) and the governance log all use this pair.
-- **Several versions of one name can be loaded at once** (`irs-vanilla.v2.sutra.yaml` and `irs-vanilla.v3.sutra.yaml`). Only the
+- A Sutra is identified by `name@version`, for example `economy-growth@1`. The workbench, the API
+  (`GET /api/v1/sutras/economy-growth/1`) and the governance log all use this pair.
+- **Several versions of one name can be loaded at once** (`economy-growth.v2.sutra.yaml` and `economy-growth.v3.sutra.yaml`). Only the
   **latest** version of each name takes part in matching; older versions stay available by `name@version` (the workbench,
   `GET /api/v1/sutras/{name}/{version}`), so a reference to an older layout can still be reproduced. To roll back, delete or rename the
   newer file, or publish a higher version with the old content.
@@ -512,69 +320,56 @@ the title and strip only.
   curl -s -H "$AUTH" $DRISHTI/sutras | python3 -c "
   import json, sys
   for s in json.load(sys.stdin):
-      if s['name'] in ('irs-fixfloat', 'endur-comswap', 'counterparty'): print(s)"
+      if s['name'] in ('economy', 'country-group', 'counterparty'): print(s)"
   ```
 
-  You should see the three entries, for example
-  `{'name': 'irs-fixfloat', 'latest': 1, 'versions': [1], 'domain': 'murex', 'kind': 'trade', 'where': "$.SOURCE_SYSTEM == 'MUREX' && $.PRODUCT_TYPE == 'IRS_FIXFLOAT'", 'priority': 10}`
+  You should see the entries, for example
+  `{'name': 'economy', 'latest': 1, 'versions': [1], 'domain': 'economics', 'kind': 'economy', 'where': None, 'priority': 10}`
   and `{'name': 'counterparty', … 'domain': 'counterparty-and-legal', 'kind': 'counterparty', 'where': None, 'priority': 10}`.
 - `GET /api/v1/sutras/{name}/{version}/source` returns the file's YAML (`text/yaml`), comments included, exactly as loaded (a
   product Sutra's `use:` entries as written; `sutra lint` and a preview see them expanded).
-- The **domain** defaults to the name of the folder holding the file (`modules/trading-systems/packs/murex/sutras/…` → `murex`). It is a label
+- The **domain** defaults to the name of the folder holding the file (`modules/<module>/packs/<pack>/sutras/economics/…` → `economics`). It is a label
   only (the catalog groups by it; the workbench saves back there): it never decides what the Sutra matches
   ([Folders mean nothing](#folders-mean-nothing)).
 
 ### Shared panel blocks (`use:`)
 
-Many Sutras of one pack lay out the same parts: every trade has a deal ticket, legs, cash flows and events, whatever its product. Write
+Many Sutras of one pack lay out the same parts: every economy page has a growth chart, a sector table and a source footer. Write
 those panels once as a **block** and `use:` it from each Sutra. A block is a file `<name>.v<N>.block.yaml` anywhere in a Sutra
-directory (the trading pack keeps its six in `sutras/common/`). This is the start of the shipped `legs` block:
+directory. This is a block of two panels:
 
 ```yaml
 rachana: 1.2
-block: legs                     # the name, as in the file name
+block: growth                   # the name, as in the file name
 version: 1                      # the version, as in the file name
-description: "The legs side by side: each leg's terms, notional profile (a step line), fixings and cash flows opening to their resets."
-params: { rate-fmt: price4 }    # every parameter with its default: pct4 for rates (a fraction a year), price4 for prices per unit
+description: "The growth path as a table and the sectors beside it."
+params: { growth-fmt: pc2 }     # every parameter with its default
 panels:
-  - id: legs
-    kind: tabs
-    title: Legs
-    code: LEGS
-    key: F3
-    each: $.LEGS
-    layout: columns
-    panels:
-      - id: leg-terms
-        kind: kv
-        title: Terms
-        columns:
-          - { label: Index, bind: "nonblank(@.INDEX.NAME, '–')" }
-          - { label: Spread, bind: "@.FLOAT_SPREAD", fmt: "%{rate-fmt}" }   # %{param} is replaced by its value
-          …
+  - id: growth
+    kind: table
+    title: Growth path
+    rows: $.GROWTH_PATH
+    columns:
+      - { label: Year, bind: "@.YEAR" }
+      - { label: Real growth, bind: "@.GROWTH", fmt: "%{growth-fmt}" }   # %{param} is replaced by its value
+  - { id: sectors, kind: hbar, title: Sectors, area: right, rows: $.SECTORS, label: SECTOR, value: SHARE }
 ```
 
-In a Sutra's `panels:` (at the top or inside a tab), `{ use: legs@1, with: { rate-fmt: pct4 } }` is replaced by the block's panels, each
-`%{param}` filled from `with:` or the default. `use: legs` (no version) takes the newest version, so a pack that changes a block in a
-way its Sutras should not follow writes `legs.v2.block.yaml` and moves Sutras one at a time. The panels expanded are ordinary panels:
+In a Sutra's `panels:` (at the top or inside a tab), `{ use: growth@1, with: { growth-fmt: pc1 } }` is replaced by the block's panels, each
+`%{param}` filled from `with:` or the default. `use: growth` (no version) takes the newest version, so a pack that changes a block in a
+way its Sutras should not follow writes `growth.v2.block.yaml` and moves Sutras one at a time. The panels expanded are ordinary panels:
 the Sutra's own rules (unique ids, keys, options) apply to the result, and `sutra lint` / `sutra test` check every Sutra with its blocks
 expanded.
-
-The trading pack's six: `deal-ticket` (the DES ticket; parameters `rate-fmt` and `product`, the product type in words), `legs`,
-`flow-schedule` (every flow of every leg in one table; `rate-fmt`), `events` (the events timeline and the events table that the Sutra's
-`legs` and `when` controls filter), `payments` (the netted payment ladder and payments by month) and `deal-footer` (provenance and
-linked entities). Each of the pack's 130 product Sutras is a title, a strip, the two controls and its `use:` lines, plus a product's own
-panels.
 
 - A block is not a Sutra: it matches nothing and is never chosen; only Sutras that `use:` it show its panels.
 - A block may not `use:` another block, and a `with:` naming a parameter the block does not declare is an error.
 - Blocks load with the Sutras of the same directories (site and packs), before them.
-- Mistakes are `DRS-2048`: `no block deal-ticket@3 (blocks: deal-footer, deal-ticket, events, legs, flow-schedule, payments)`,
-  `block 'legs' has no parameter 'colour'`, `block 'nested' uses another block`, `name it legs.v1.block.yaml`.
+- Mistakes are `DRS-2048`: `no block growth@3 (blocks: growth, sectors)`,
+  `block 'growth' has no parameter 'colour'`, `block 'nested' uses another block`, `name it growth.v1.block.yaml`.
 
 **Fragments (Sutra Next phase 1).** A fragment is a block of the shared library, `<name>.v<N>.fragment.yaml` with
 `fragment: <name>` (the Drishti UI kit, `config/ui-kit/fragments`, loaded whatever packs are enabled; a pack's own are namespaced,
-`use: trading/legs@1`), used exactly like a block (`{ use: series-line@1,
+`use: <pack>/<fragment>@1`), used exactly like a block (`{ use: series-line@1,
 with: {...} }`). It carries a complete `doc:` docstring, checked strictly (`DRS-2055`: a fragment without one is not loaded), and may
 `use:` other fragments at a pinned version (`name@N`), passing parameters explicitly (`with: { title: "%{title}" }`), at most three
 fragments deep and without a cycle. A Sutra may carry a `doc:` too; without one `sutra lint --docs` warns. See
@@ -582,30 +377,29 @@ fragments deep and without a cycle. A Sutra may carry a `doc:` too; without one 
 
 ### Rachana libraries (`libraries:`, `use: core/record-card@1`)
 
-Rachana ships typed fragment libraries: **core** (figures, records, tables, basic charts, forms, states) and **finance** (trading, P&L, market
-risk, limits, counterparty, market data). They are in Drishti's Rachana instance with no setup. A Sutra declares the libraries it uses and uses
+Rachana ships typed fragment libraries: **core** (figures, records, tables, basic charts, forms, states). It is in Drishti's Rachana instance with no setup. A Sutra declares the libraries it uses and uses
 their fragments qualified, with the major:
 
 ```yaml
 rachana: 1.3
-sutra: trade-card
+sutra: record-card-example
 version: 1
 libraries: [core@1]
-match: { kind: trade }
+match: { kind: economy }
 panels:
   - use: core/record-card@1
     with:
-      record: "{name: $.trade.TRADE_ID, subtitle: $.trade.COUNTERPARTY, status: $.trade.TRADE_STATUS, NOTIONAL: $.trade.NOTIONAL, TRADE_DATE: $.trade.TRADE_DATE}"
+      record: "{name: $.NAME, subtitle: $.REGION_NAME, GDP: $.GDP_USD_BN, YEAR: $.YEAR}"
       facts:
-        - { label: Notional, bind: "@.NOTIONAL", fmt: money }
-        - { label: Trade date, bind: "@.TRADE_DATE", fmt: date }
+        - { label: GDP (USD bn), bind: "@.GDP", fmt: amount0 }
+        - { label: Year, bind: "@.YEAR" }
 ```
 
 The long form needs no declaration: `{ use: core@1/record-card@1 }`. A library fragment is always used with its major (`DRS-2048` without
 it). One resolver chain answers every `use:`; a library fragment (`use: core/record-card@1`, a fragment of a declared library) and a pack's own (`pack/fragment@N`)
 cannot collide because a library use is qualified by a library the Sutra declared; the UI kit's plain names (`series-line@1`) are never
 library names. A pack namespace equal to a library name is answered by the library in a Sutra that declares it, and loading warns about it:
-name packs differently from `core`, `finance` and the other library names.
+name packs differently from `core` and the other library names.
 
 More libraries: put an unpacked library folder (`<dir>/<name>/`) or `<name>-<version>.rlib` archives in a folder and name it in
 `drishti.rachana.libraries.dirs` ([CONFIGURATION](../admin/CONFIGURATION.md#drishtirachanalibraries--rachana-fragment-libraries)); nothing in
@@ -633,9 +427,8 @@ The workbench palette lists each library fragment as `core/record-card@1` with t
 
 ### Folders mean nothing
 
-A Sutra directory is read recursively. Sub-folders (`sutras/common/`, `sutras/endur/`, `sutras/calypso/`, `sutras/murex/`,
-`sutras/pages/`) are only for people: Drishti infers **nothing** from a folder's name, not a source system, a kind or a priority. What
-a Sutra lays out is decided by its own `match:` alone (`where: "$.SOURCE_SYSTEM == 'ENDUR' && $.PRODUCT_TYPE == 'ComSwap'"`), so moving
+A Sutra directory is read recursively. Sub-folders (`sutras/economics/`, `sutras/politics-and-society/`, `sutras/pages/`) are only for people: Drishti infers **nothing** from a folder's name, not a kind or a priority. What
+a Sutra lays out is decided by its own `match:` alone (`where: "$.INCOME_NAME == 'High income'"`), so moving
 a file to another folder changes nothing it shows. The folder name is kept only as the Sutra's *domain*, a label the catalog groups by
 and the folder a Sutra saved from the workbench is written back to.
 
@@ -650,7 +443,7 @@ Directories are scanned recursively; files are read in sorted path order. When t
 
 | Both in… | Result |
 |---|---|
-| two packs | the more specific pack (later in the pack order) **overrides** the general one, and the log says `sutra trade-x@1 from … overrides the one in …`. |
+| two packs | the more specific pack (later in the pack order) **overrides** the general one, and the log says `sutra economy-x@1 from … overrides the one in …`. |
 | a site directory and a pack | the site file is kept; the pack's file is reported as `DRS-2028 … is already defined in <site file>`. |
 | two site files | the first in path order is kept; the other is reported as `DRS-2028`. |
 
@@ -658,8 +451,8 @@ Directories are scanned recursively; files are read in sorted path order. When t
 
 ```yaml
 match:
-  kind: trade                                   # required: the entity kind (the mnemonic's kind, e.g. TRD → trade)
-  where: "$.SOURCE_SYSTEM == 'MUREX' && $.PRODUCT_TYPE == 'IRS_FIXFLOAT'"   # optional Rachana-EL predicate over the document
+  kind: economy                                 # required: the entity kind (the mnemonic's kind, e.g. ECON → economy)
+  where: "$.INCOME_NAME == 'High income'"       # optional Rachana-EL predicate over the document
   priority: 10                                  # optional integer, default 0; higher is tried first
 ```
 
@@ -679,54 +472,51 @@ Recommended priorities, as the shipped packs use them:
 | Priority | Use |
 |---|---|
 | 0–1 | catch-alls (no `where`), and drafts started from inference (the workbench's inference draft writes `priority: 1`; `sutra gen --fallback` writes `<kind>-default` at 1) |
-| 10 | the normal Sutras of a pack: one per kind, or for trades one per source system and product type (`where: "$.SOURCE_SYSTEM == 'MUREX' && $.PRODUCT_TYPE == 'IRS_FIXFLOAT'"`) |
-| 20–50 | special cases that must beat the normal Sutra (a desk's own variant, a matured-trade layout) |
+| 10 | the normal Sutras of a pack: one per kind, or one per variant of a kind (`where: "$.INCOME_NAME == 'High income'"`) |
+| 20–50 | special cases that must beat the normal Sutra (a team's own variant, a layout for one subset) |
 
-Example: a layout for matured Murex swaps.
+Example: a layout for the economies with negative growth.
 
 ```yaml
-# irs-matured.v1.sutra.yaml                    # tried first (priority 20)
-match: { kind: trade, where: "$.SOURCE_SYSTEM == 'MUREX' && $.PRODUCT_TYPE == 'IRS_FIXFLOAT' && $.TRADE_STATUS == 'MATURED'", priority: 20 }
+# economy-contraction.v1.sutra.yaml            # tried first (priority 20)
+match: { kind: economy, where: "$.GROWTH < 0", priority: 20 }
 
-# irs-fixfloat.v1.sutra.yaml (trading pack)    # tried second (priority 10)
-match: { kind: trade, where: "$.SOURCE_SYSTEM == 'MUREX' && $.PRODUCT_TYPE == 'IRS_FIXFLOAT'", priority: 10 }
+# economy.v1.sutra.yaml (world-economy pack)   # tried second (priority 10)
+match: { kind: economy, priority: 10 }
 ```
 
-`MX-20000001` has `"TRADE_STATUS": "AMENDED"`, so `irs-matured` does not hold and `irs-fixfloat` is used (on the sixty-day demo
-lakes its last seven days read `CANCELLED`, which is not `MATURED` either: the same Sutra is used). To check which Sutra a
+An economy with `"GROWTH": 6.81` does not satisfy `$.GROWTH < 0`, so `economy-contraction` does not hold and `economy` is used. To check which Sutra a
 document gets:
 
 ```bash
-curl -s -H "$AUTH" $DRISHTI/views/trade/MX-20000001 | python3 -c "import json,sys; print(json.load(sys.stdin)['provenance']['layout'])"
+curl -s -H "$AUTH" $DRISHTI/views/economy/ECON-USA | python3 -c "import json,sys; print(json.load(sys.stdin)['provenance']['layout'])"
 ```
 
-You should see `Sutra irs-fixfloat v1 + inference`. For a whole pack, **Admin → Packs → <pack> → Sutra coverage**
-(`GET /api/v1/packs/{name}/coverage`) lists, for each combination of the fields its Sutras match on (for trades: source system,
-product type and sub type), the number of documents, an example, the Sutra(s) that match and the `when` panels shown, and flags
-combinations with *none* or *several*: on the demo lakes, `trade 132 combinations, none 0, several 0`.
+You should see `Sutra economy v1 + inference`. For a whole pack, **Admin → Packs → <pack> → Sutra coverage**
+(`GET /api/v1/packs/{name}/coverage`) lists, for each combination of the fields its Sutras match on (a field such as a region or a type), the number of documents, an example, the Sutra(s) that match and the `when` panels shown, and flags
+combinations with *none* or *several*.
 
 Things to know:
 
 - `where` is evaluated for every view (and on every live tick), so keep it cheap: compare fields, avoid long filters.
 - `where` sees only `$` (there is no row). Comparing a missing field gives false, never an error.
-- Name the source system with the product type: two systems may book the same product type.
 - `priority` must be a YAML integer; `priority: high` is `DRS-2012`.
-- A product's sub types are best served by `when:` panels in the product's one Sutra ([Keys every panel takes](#keys-every-panel-takes)),
+- A kind's variants are best served by `when:` panels in the kind's one Sutra ([Keys every panel takes](#keys-every-panel-takes)),
   not by Sutras of their own, so every document matches exactly one Sutra.
 
 ## Title
 
 ```yaml
 title:
-  pill: "${$.PRODUCT_GROUP} · ${$.PRODUCT_SUB_TYPE}"   # template text (optional)
-  id: $.TRADE_ID                                       # expression (required in a written title)
-  with: "link($.COUNTERPARTY, 'counterparty')"         # expression (optional)
+  pill: "Economics · ${$.REGION_NAME}"                 # template text (optional)
+  id: $.ECONOMY_ID                                     # expression (required in a written title)
+  with: "link($.REGION_GROUP, 'country-group')"        # expression (optional)
 ```
 
 | Key | Kind of value | Default | Shown as |
 |---|---|---|---|
 | `pill` | template: plain text with `${expression}` parts | none | the small box before the identifier |
-| `id` | expression, required in a written `title` (`DRS-2010 missing 'id' in title` otherwise) | `$.id` when there is no `title` at all | the large identifier; when it evaluates to empty, the entity's own id is shown (the packs' documents carry `TRADE_ID`, `COUNTERPARTY_ID`…, not `id`) |
+| `id` | expression, required in a written `title` (`DRS-2010 missing 'id' in title` otherwise) | `$.id` when there is no `title` at all | the large identifier; when it evaluates to empty, the entity's own id is shown (the packs' documents carry `ECONOMY_ID`, `COUNTERPARTY_ID`…, not `id`) |
 | `with` | expression | none | `with <value>` after the identifier; a `link(...)` value is clickable |
 
 Every part is best effort: if one fails to evaluate on a document, that part is left out and the view still opens. Note that `pill` is
@@ -739,8 +529,8 @@ The strip is the row of up to eight headline figures under the title.
 
 ```yaml
 strip:
-  - { label: Notional, bind: "$.CURRENCY + ' ' + fmt(first($.LEGS).NOTIONAL, 'amount0')", emphasis: true }
-  - { label: Status, bind: "$.TRADE_STATUS + ' v' + $.TRADE_VERSION", tone: status }
+  - { label: GDP, bind: "'USD ' + fmt($.GDP_USD_BN, 'amount0') + ' bn'", emphasis: true }
+  - { label: Real growth, bind: "$.GROWTH", fmt: pc2, tone: sign }
 ```
 
 | Key | Required | Meaning |
@@ -752,22 +542,21 @@ strip:
 | `emphasis` | | `true` highlights the figure (one per strip is the convention). |
 
 More than eight items is `DRS-2026`. An item whose expression fails on a document (a field of the wrong type) shows empty instead of
-failing the view. Each strip cell carries the document path it reads (`"path": "$.TRADE_STATUS"`), which live updates use to flash
+failing the view. Each strip cell carries the document path it reads (`"path": "$.GROWTH"`), which live updates use to flash
 the cell that changed.
 
 ## Labels
 
 Every strip item and column may give a `label`. When it does not, the label is the name of the field it reads (the last segment of the
 first path in the expression), in words: `bind: $.COUNTERPARTY_COUNTRY_OF_RISK` reads as **Counterparty country of risk**,
-`@.PAYMENT_DATE` as **Payment date**, `$.KYC.EMIR_CLASSIFICATION` as **EMIR classification**. Where a label comes from, first match
+`@.GDP_USD_BN` as **GDP USD bn**, `$.KYC.EMIR_CLASSIFICATION` as **EMIR classification**. Where a label comes from, first match
 wins:
 
 1. `label:` in the Sutra;
 2. the **pack taxonomy**: `labels:` in the semantics file of an enabled pack (`modules/<module>/packs/<pack>/config/semantics.yaml`), e.g.
-   `labels: { NET_MTM: Net MTM (USD) }`; a more specific pack wins over a general one;
+   `labels: { GDP_USD_BN: GDP (USD bn) }`; a more specific pack wins over a general one;
 3. the **global taxonomy**: `labels:` in the core semantics (or the site's replacement, `drishti.inference.semantics-file`);
-4. the field name in words, spelled with the packs' and the core's `acronyms:` (the `core` pack lists MTM, PV, DV01, PFE, EE, CVA, VaR,
-   KYC, EMIR, LEI, UEN, FX, OIS…): `PEAK_PFE` → *Peak PFE*, `PD_1Y` → *PD 1y*, a camel-case `dv01ByTenor` → *DV01 by tenor*.
+4. the field name in words, spelled with the packs' and the core's `acronyms:` (the `core` pack lists, among others, KYC, EMIR, LEI, UEN, FX, OIS…): `PD_1Y` → *PD 1y*, a camel-case `gdpByYear` → *GDP by year*.
 
 An expression that reads no field (`"'Fixed'"`) gets the expression text itself as its label, so give such columns a label. Inference
 labels the fields it lays out the same way.
@@ -786,22 +575,22 @@ An entry of `panels:` may also be `{ use: <block>[@<version>], with: { <param>: 
 ### Layout: the grid, areas, split, tabs, sections
 
 The layout grid (`areas`, `columns`, `split`, `tabs`, `sections`, `sticky`, `user-can-arrange`, `phone`, `tablet`), what each key means and what is checked
-(`DRS-2059` here, `RCH-2059` in Rachana): [Rachana, Writing Sutras, 9. Layout: placing panels](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#9-layout-placing-panels) and, for the phone tiers,
-[Phone tiers](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#phone-tiers). What a reader changes (the split, what is folded, panel moves and widths) is kept by the server per reader and
+(`DRS-2059` here, `RCH-2059` in Rachana): [Rachana, Writing Sutras, 9. Layout: placing panels](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/WRITING_SUTRAS.md#9-layout-placing-panels) and, for the phone tiers,
+[Phone tiers](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/WRITING_SUTRAS.md#phone-tiers). What a reader changes (the split, what is folded, panel moves and widths) is kept by the server per reader and
 Sutra (`/api/v1/me/arrange/<sutra>`) and never written into the Sutra; *Reset layout* forgets it. A screen with `layout:` does not offer layout
 mode (Alt+L): the grid replaces it. The design and the build of the grid are in
 [Sutra Next: fragments, events, children, sources, layout and forms](#sutra-next-fragments-events-children-sources-layout-and-forms), its section 13.
 
 ### Keys every panel takes
 
-What `id`, `kind`, `title`, `code`, `order`, `section`, `collapsible`, `span`, `height`, `body`, `panels` and `description` mean, with their checks: the specification, [SPEC 2.3, "What the common panel keys mean"](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/SPEC.md#23-panels). Drishti adds and explains the keys below.
+What `id`, `kind`, `title`, `code`, `order`, `section`, `collapsible`, `span`, `height`, `body`, `panels` and `description` mean, with their checks: the specification, [SPEC 2.3, "What the common panel keys mean"](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/SPEC.md#23-panels). Drishti adds and explains the keys below.
 
 | Key | Required | Default | Meaning |
 |---|---|---|---|
 | `key` | | none | A function key `F1`–`F12`, unique across panels and `keys` (`DRS-2025`). Pressing it scrolls to the panel and flashes it. Avoid `F1`, which the console uses for help. |
 | `area` | | `main` | `main` or `right`, or, on a screen with `layout.areas`, one of its area names (`DRS-2059` for a name the picture does not have, `DRS-2027` for a name without `layout.areas`). On a screen with areas, `main` and `right` go to areas so named, else the first and the last area. |
 | `source` | | | Expression giving a `link(id, kind)`: the panel reads that linked entity's document instead of this one (same sources, business date and field masks), so `$` in its options is the other entity. Every kind but `links` and `provenance` takes it; the title still reads this entity. Example: `{ kind: line, source: "link($.LEGS[0].DISCOUNT_INDEX, 'ir-curve')", rows: $.POINTS, x: TENOR, y: ZERO_RATE }`. A `line` with a source also refreshes live when that entity changes; other kinds refresh with the view. A source of a kind the viewer may not open is never fetched: the panel shows "no access to <kind>" and none of that entity's values. |
-| `when` | | always | An expression over the document: the panel is shown only where it is true (left out, with no empty box, elsewhere). Any kind takes it, and so does a panel inside a tab (`@` is then the tab's element). Use it to give one product's sub types their own panels inside the product's one Sutra: `when: "$.PRODUCT_SUB_TYPE == 'ENGY-B-SWAP'"`, rather than a second Sutra for the sub type; the trading pack's `legs` block shows a leg's *Fixings* chart only `when: "size(flatten(@.CASH_FLOWS[*].RESETS)[?nonblank(@.RATE)]) > 0"`. |
+| `when` | | always | An expression over the document: the panel is shown only where it is true (left out, with no empty box, elsewhere). Any kind takes it, and so does a panel inside a tab (`@` is then the tab's element). Use it to give one variant of a kind its own panels inside the kind's one Sutra: `when: "$.INCOME_NAME == 'High income'"`, rather than a second Sutra for the variant; a panel with `when: "size(flatten(@.POINTS[*].REVISIONS)[?nonblank(@.VALUE)]) > 0"` shows a revisions chart only for a series that has revisions. |
 | `where` | | all rows | On every kind with `rows` except `kv`: a condition on each row (`@` the row); only rows for which it is true are shown, drawn and totalled. Usually reads a control: see [Reading a control](#reading-a-control). |
 | `on-select` | | | On `table`, `ladder` and `hbar`: a click on a row or bar sets a control; see [Reading a control](#reading-a-control). |
 | `infer` | | `false` | Marks the panel as completed by inference (an *inferred* tag in its header). Inference fills a panel's columns whenever it states none, with or without this flag; see [Inference](#sutra-and-inference-together). |
@@ -815,8 +604,8 @@ Every other key of a panel is a **kind option**. Each kind accepts a fixed set (
 ```yaml
 columns:
   - { label: Amount, bind: "@.AMOUNT", fmt: signed2, tone: sign, total: true }
-  - { label: Trade, bind: "@.TRADE_ID" }
-  - { label: Netting set, bind: "@.ID", link: true }
+  - { label: Economy, bind: "@.ECONOMY_ID" }
+  - { label: Group, bind: "@.ID", link: true }
 ```
 
 | Key | Required | Meaning |
@@ -862,7 +651,7 @@ new kind: [Panels: the twenty-two kinds, and developing a new one](#panels-the-t
 | [`metric`](#metric) | `value` | `label`, `fmt`, `tone`, `delta`, `deltaFmt`, `deltaTone`, `unit`, `caption` | a big-number KPI tile with its change | no |
 | [`map`](#map) | | `highlight`, `region`, `link`, `shade`, `fmt`, `unit` | the world with a country highlighted, shaded and clickable; or one country's regions | no |
 
-Which option values are expressions, field names or plain values, kind by kind: [Rachana, Panel kinds](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#expressions-field-names-and-plain-values).
+Which option values are expressions, field names or plain values, kind by kind: [Rachana, Panel kinds](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#expressions-field-names-and-plain-values).
 
 **Field names.** On `line`, `area` and `hbar` a field name is matched exactly as the document writes it: `x: TENOR`, `label: ID`,
 `value: NET_MTM`; `id` does not find `ID`, and an `@` expression there finds nothing (no error, no points). The defaults (`tenor`,
@@ -880,11 +669,11 @@ its `empty:` text) with the reason in a tooltip, and the rest of the view is una
 
 #### kv
 
-Labelled values, one per field: the terms of a trade, an identifier block, any object with named fields. Each value is formatted (`fmt`), toned (`tone`) and, when it is an id a pack recognises, a link.
+Labelled values, one per field: the terms of a record, an identifier block, any object with named fields. Each value is formatted (`fmt`), toned (`tone`) and, when it is an id a pack recognises, a link.
 
 ![A kv panel](img/panels/kind-kv.jpg)
 
-- **Use it when, not when, key options and every option of `kv`:** [Rachana, Panel kinds, `kv`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#kv).
+- **Use it when, not when, key options and every option of `kv`:** [Rachana, Panel kinds, `kv`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#kv).
 - **Empty when** every cell is blank or a dash.
 - **Masked:** the cell reads `•••` with no tone and no link.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -921,7 +710,7 @@ A `kv` panel when it is empty, error, masked, phone, dark:
 
 **The keys of `kv`.**
 
-Every option of `kv` and what it means is in [Rachana, Panel kinds, `kv`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#kv); what Drishti adds or does differently:
+Every option of `kv` and what it means is in [Rachana, Panel kinds, `kv`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#kv); what Drishti adds or does differently:
 
 Without `columns` but with `rows`, inference lists every scalar field of the object (up to 16), labelled in words, and a nested object
 that has a `name` shows that name. Without either, the panel is empty.
@@ -929,22 +718,19 @@ that has a `name` shows that name. Without either, the panel is empty.
 ```yaml
   - id: terms
     kind: kv
-    title: Deal ticket
-    code: DES
+    title: Economy
+    code: ECON
     key: F2
     columns:
-      - { label: Transaction, bind: $.TRANSACTION_ID }
-      - { label: Trade date, bind: $.TRADE_DATE, fmt: date }
-      - { label: Legal entity, bind: "link($.LEGAL_ENTITY, 'legal-entity')" }
-      - { label: Discount curve, bind: "link($.LEGS[0].DISCOUNT_INDEX, 'ir-curve')" }
+      - { label: Economy, bind: $.ECONOMY_ID }
+      - { label: Year, bind: $.YEAR }
+      - { label: Region, bind: "link($.REGION_GROUP, 'country-group')" }
 
-  - { id: kyc, kind: kv, title: KYC, area: right, rows: $.KYC }   # on a counterparty: fields inferred from the object
+  - { id: more, kind: kv, title: More, area: right, rows: $.OUTLOOK_DETAIL }   # fields inferred from the object
 ```
 
-You should see, for `MX-20000001`: `Transaction 20000001002`, `Trade date 2025-07-25`, `Legal entity LE-NY` and
-`Discount curve CRV-AUD-OIS` (both links); and for `CP-MERIDIAN-RE` the inferred `Status Approved`, `Risk rating Standard`,
-`Last review 2026-02-11`, `EMIR classification FC`, `PD 1y 0` (unformatted: list a column with `fmt: pct2` to read `0.06%`). In the view
-JSON a kv panel's data is `{"fields": [{"label": "Transaction", "text": "20000001002", "path": "$.TRANSACTION_ID"}, …]}`.
+You should see the three fields, the region a link. In the view
+JSON a kv panel's data is `{"fields": [{"label": "Economy", "text": "ECON-ABW", "path": "$.ECONOMY_ID"}, …]}`.
 
 #### table
 
@@ -952,7 +738,7 @@ A list of similar rows. The server formats each cell; a total row adds the `tota
 
 ![A table panel](img/panels/kind-table.jpg)
 
-- **Use it when, not when, key options and every option of `table`:** [Rachana, Panel kinds, `table`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#table).
+- **Use it when, not when, key options and every option of `table`:** [Rachana, Panel kinds, `table`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#table).
 - **Empty when** there are no rows (and an object in `rows` is one row, a text is none).
 - **Masked:** a masked cell reads `•••`; a column with a masked value is never added up, its total reads `•••`.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -991,7 +777,7 @@ A `table` panel when it is empty, error, masked, phone, dark:
 
 **The keys of `table`.**
 
-Every option of `table` and what it means is in [Rachana, Panel kinds, `table`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#table); what Drishti adds or does differently:
+Every option of `table` and what it means is in [Rachana, Panel kinds, `table`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#table); what Drishti adds or does differently:
 
 | Option | Required | Default | Meaning |
 |---|---|---|---|
@@ -1000,27 +786,22 @@ Every option of `table` and what it means is in [Rachana, Panel kinds, `table`](
 | `pivot` | | none | Offers **Pivot** (the pivot screen on the table's rows): `true`, or the fields a user may pivot by and the arrangement it opens with ([below](#pivot-pivot-on-a-table-or-ladder)). Without it there is no Pivot. |
 
 ```yaml
-  - id: trades
+  - id: sectors
     kind: table
-    title: Member trades
-    code: TRD
+    title: Output by sector
+    code: SEC
     key: F3
-    rows: $.TRADES
+    rows: $.SECTORS
     limit: 4
-    moreLabel: "(size($.TRADES) - 4) + ' more trades'"
-    totalLabel: Net
+    moreLabel: "(size($.SECTORS) - 4) + ' more sectors'"
+    totalLabel: Total
     columns:
-      - { label: Trade, bind: "@.TRADE_ID" }                # an id column: linked automatically
-      - { label: Product, bind: "@.PRODUCT" }
-      - { label: Notional, bind: "@.NOTIONAL", fmt: compact }
-      - { label: Maturity, bind: "@.MATURITY", fmt: date }
-      - { label: MTM, bind: "@.MTM", fmt: signed0, tone: sign, total: true }
+      - { label: Sector, bind: "@.SECTOR" }
+      - { label: Share of GDP, bind: "@.SHARE", fmt: pc1, total: true }
 ```
 
-This is the counterparty-risk pack's *Member trades* table with a limit and a net row added. You should see, for netting set
-`NS-MERIDIAN-RE-NY` (343 trades), four rows starting `MX-30003114 · Overnight index swap · 832.8m · 2034-06-26 · −286,788,885`, the
-trade ids as links, a `Net` row of `+99,704,064` (all 343, not the four shown), and `339 more trades`. The data is
-`{"columns": [...], "numeric": [false, false, true, false, true], "rows": [{"cells": [...], "highlight": false, "path": "$.TRADES[0]"}], "total": {...}, "more": "…"}`.
+With more than four sectors you should see four rows, a `Total` row over all of them (not only the four shown) and a *more sectors* line. The data is
+`{"columns": [...], "numeric": [false, true], "rows": [{"cells": [...], "highlight": false, "path": "$.SECTORS[0]"}], "total": {...}, "more": "…"}`.
 
 #### `pivot`: Pivot on a table or ladder
 
@@ -1038,19 +819,18 @@ says `pivot:` offers it, and only the fields the Sutra offers can be used. Every
 pivot: true                     # the panel's own columns are the fields; the pivot screen opens with nothing arranged
 pivot: false                    # the same as leaving it out: no Pivot
 pivot:                          # the fields on offer, and the arrangement the pivot screen opens with
-  fields: [PRODUCT, ASSET_CLASS, CURRENCY, BOOK, MATURITY_BUCKET, { field: MATURITY, label: Maturity date },
-           { field: NOTIONAL, fmt: compact }, { field: MTM, label: MTM (USD), fmt: signed0 }, TRADE_ID]
-  rows: [PRODUCT]
-  columns: [MATURITY_BUCKET]
-  values: [{ field: NOTIONAL, agg: sum }]
-  filters: [CURRENCY, ASSET_CLASS]
+  fields: [SECTOR, YEAR, { field: SHARE, label: Share of GDP, fmt: pc1 }, ECONOMY]
+  rows: [SECTOR]
+  columns: [YEAR]
+  values: [{ field: SHARE, agg: avg }]
+  filters: [ECONOMY]
   heat: true
   chart: bar
 ```
 
 | Key | Default | Meaning |
 |---|---|---|
-| `fields` | the panel's columns | The fields a user may pivot by, at most 40, in the order the field list shows them. A field is a **path over the row** (`CURRENCY`, `COUNTERPARTY.NAME`; `@.CURRENCY` is the same), or a mapping `{ field, bind, label, fmt }`: `field` is its name (letters, digits, `_`, `.` and `-`), `bind` an expression over the row (`@`) for a field that is not a plain path, `label` and `fmt` how it is shown. A field without a label takes the label of a column bound to the same expression, else its name in words; likewise its `fmt`. A field need not be a column: a table can show five columns and offer ten fields. |
+| `fields` | the panel's columns | The fields a user may pivot by, at most 40, in the order the field list shows them. A field is a **path over the row** (`SECTOR`, `REGION.NAME`; `@.SECTOR` is the same), or a mapping `{ field, bind, label, fmt }`: `field` is its name (letters, digits, `_`, `.` and `-`), `bind` an expression over the row (`@`) for a field that is not a plain path, `label` and `fmt` how it is shown. A field without a label takes the label of a column bound to the same expression, else its name in words; likewise its `fmt`. A field need not be a column: a table can show five columns and offer ten fields. |
 | `rows` | none | Field names down the side, outermost first; at most 4. |
 | `columns` | none | Field names across the top, outermost first; at most 4. A field may not be in both. |
 | `values` | none | The numbers in the cells, at most 6, each `{ field, agg, show }`. `agg`: `sum` (the default), `count` (rows with a value), `avg`, `min`, `max` or `distinct` (how many different values). `show`: `value` (the default), `pctRow`, `pctColumn` or `pctTotal` (the cell as a share of its row's total, its column's total or the grand total). |
@@ -1060,12 +840,12 @@ pivot:                          # the fields on offer, and the arrangement the p
 | `mode` | `views` | How the pivot screen opens it ([PIVOT.md section 2](bi/PIVOT.md#2-the-screen)): `views` (the View picker in front of the compact line), `compact` (the compact line alone) or `panes` (the Fields and Build panes). A promoted view keeps its mode. |
 | `totals` | `true` | Kept for the arrangement; the pivot screen always shows the totals, each made from its own rows. |
 
-With `pivot: true`, or a mapping without `fields`, the fields are the panel's columns: a column bound to a row path (`"@.MTM"`) is named
-by the path (`MTM`); any other column by its label in kebab case (`Notional in USD` is `notional-in-usd`, `col3` when the label gives
+With `pivot: true`, or a mapping without `fields`, the fields are the panel's columns: a column bound to a row path (`"@.SHARE"`) is named
+by the path (`SHARE`); any other column by its label in kebab case (`Share of GDP` is `share-of-gdp`, `col3` when the label gives
 nothing), and a repeated name gets `-2`. Write `rows`, `columns`, `values` and `filters` with those names.
 
 Group keys are values as text (`(blank)` for a missing one) in natural order: numbers by value, and text with numbers in it by those
-numbers (`2-5Y` before `10Y+`, `BOOK-9` before `BOOK-10`).
+numbers (`2-5Y` before `10Y+`, `ROW-9` before `ROW-10`).
 
 The arrangement becomes the pivot screen's opening view: `agg` is the engine's function (`distinct` is `count_distinct`), `show` its
 show-as (`pctRow` is `pct-row`, `pctColumn` `pct-column`, `pctTotal` `pct-grand`), a filter with `values` an `in` filter. What a user
@@ -1078,14 +858,11 @@ The pivot reads **every row** of the panel (up to `drishti.pivot.max-records`, 5
 short), not only the first `limit` the table shows. It sees what the table sees: the same document, business date and Sutra; a field masked
 for the reader is not read at all.
 
-The shipped [`netting-set`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)) Sutra (counterparty-risk pack) offers this pivot on its *Member trades* (the `pivot:` above without `heat`
-and `chart`). You should see, for `NS-MERIDIAN-RE-NY`, a **Pivot** button under the table; it opens the pivot screen with notional by product
-down the side and the maturity buckets across, with row and column totals, over all 343 trades. In the view JSON the table's data
-carries the offer: `"pivot": {"fields": [{"name": "PRODUCT", "label": "Product", "numeric": false, "fmt": null}, …],
-"rows": ["PRODUCT"], "columns": ["MATURITY_BUCKET"], "values": [{"field": "NOTIONAL", "agg": "sum"}], "filters": [...], "heat": false,
-"chart": null, "totals": true, "maxRows": 50000, "source": "panel/netting-set/trades/NS-MERIDIAN-RE-NY"}`.
+In the view JSON the table's data carries the offer: `"pivot": {"fields": [{"name": "SECTOR", "label": "Sector", "numeric": false, "fmt": null}, …],
+"rows": ["SECTOR"], "columns": ["YEAR"], "values": [{"field": "SHARE", "agg": "avg"}], "filters": [...], "heat": false,
+"chart": null, "totals": true, "maxRows": 50000, "source": "panel/<sutra>/<panel>/<id>"}`.
 
-Mistakes are `DRS-2031` with the reason (*pivot rows name 'DESK', which is not one of its fields (ID, TRADES)*, *pivot value 'agg' must
+Mistakes are `DRS-2031` with the reason (*pivot rows name 'DESK', which is not one of its fields (SECTOR, SHARE)*, *pivot value 'agg' must
 be one of sum, count, avg, min, max, distinct, not 'median'*, *a pivot has at most 4 row fields and 4 column fields*); `pivot` on any
 kind but `table` and ladder is `DRS-2023`; a field's `bind` that does not compile is `DRS-2101` when the Sutra loads. The JSON Schema
 describes the option, so the workbench completes its keys, `agg`, `show` and `chart` and checks them as you type.
@@ -1099,7 +876,7 @@ One tab for each element of a list, whatever the count: the fields of a body pan
 
 ![A tabs panel](img/panels/kind-tabs.jpg)
 
-- **Use it when, not when, key options and every option of `tabs`:** [Rachana, Panel kinds, `tabs`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#tabs).
+- **Use it when, not when, key options and every option of `tabs`:** [Rachana, Panel kinds, `tabs`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#tabs).
 - **Empty when** there are no elements, or every tab is blank (no field with a value and no panel with data).
 - **Masked:** a masked cell in a tab, or in a panel inside it, reads `•••`.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1112,7 +889,7 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 ```yaml
   - id: sets
     kind: tabs
-    title: "10 · tabs: netting sets, one tab each"
+    title: "10 · tabs: groupings, one tab each"
     span: 6
     each: $.NETTING_SETS
     tabTitle: "@.ID"
@@ -1124,72 +901,66 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
         - { label: Net MTM, bind: "@.NET_MTM", fmt: signed0, tone: sign }
 ```
 
-A deep trade: a tab per leg, each with the leg's terms and its cashflows as a tree table that opens to the fixings
-(the [User guide](USER_GUIDE.md#a-deep-trade-legs-cashflows-and-fixings) shows it, the
-[Rachana reference](#tabs) lists every option):
+A tab per element, each with a field block and a table that opens to its children (the [Rachana reference](#tabs) lists every option):
 
 ```yaml
-  - id: legs
+  - id: series
     kind: tabs
-    title: Legs
-    each: $.legs
-    tabTitle: "'Leg ' + @.leg + ' · ' + @.label"
+    title: Series
+    each: $.series
+    tabTitle: "'Series ' + @.id + ' · ' + @.label"
     panels:
-      - id: leg-terms
+      - id: series-terms
         kind: kv
-        title: Leg terms
+        title: Series terms
         columns:
-          - { label: Pay/receive, bind: "@.payReceive" }
-          - { label: Index, bind: "@.index" }
-      - id: leg-cashflows
+          - { label: Unit, bind: "@.unit" }
+          - { label: Source, bind: "@.source" }
+      - id: series-points
         kind: table
-        title: Cashflows and fixings
-        rows: "@.cashflows"
-        children: "@.fixings"
+        title: Points and revisions
+        rows: "@.points"
+        children: "@.revisions"
         expand: 1
         columns:
-          - { label: Period start / fixing, bind: "coalesce(@.periodStart, @.fixingDate)", fmt: date }
-          - { label: Rate, bind: "@.rate", fmt: pct4 }
-          - { label: Amount, bind: "@.amount", fmt: signed0, tone: sign }
+          - { label: Period, bind: "coalesce(@.period, @.revisedOn)", fmt: date }
+          - { label: Value, bind: "@.value", fmt: amount0 }
 ```
 
 **The keys of `tabs`.**
 
-Every option of `tabs` and what it means is in [Rachana, Panel kinds, `tabs`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#tabs); what Drishti adds or does differently:
+Every option of `tabs` and what it means is in [Rachana, Panel kinds, `tabs`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#tabs); what Drishti adds or does differently:
 
 | Option | Required | Default | Meaning |
 |---|---|---|---|
 | `panels` | | | A list of panels shown inside **each** tab, under the body's fields (see [Panels inside a tab](#panels-inside-a-tab)). |
 
 ```yaml
-  - id: legs
+  - id: indicators
     kind: tabs
-    title: Legs
-    each: $.LEGS
+    title: Indicators
+    each: $.INDICATORS
     layout: columns
-    tabTitle: "'Leg ' + @.LEG_ID + ' · ' + @.LEG_ECONOMIC_TYPE + ' ' + @.LEG_TYPE"
+    tabTitle: "'Indicator ' + @.ID"
     body:
       kind: kv
       columns:
-        - { label: Index, bind: "nonblank(@.INDEX.NAME, 'Fixed')" }
-        - { label: Notional, bind: "@.NOTIONAL", fmt: amount0 }
-        - { label: Frequency, bind: "@.RESET_CONVENTION" }
-        - { label: Periods, bind: "size(@.CASH_FLOWS)" }
+        - { label: Name, bind: "@.NAME" }
+        - { label: Unit, bind: "@.UNIT" }
+        - { label: Points, bind: "size(@.POINTS)" }
 ```
 
-You should see, for `MX-20000001`, two boxes, `Leg 1 · Receive FIXED` (`Index Fixed`, `Notional 242,000,000`, `Frequency Annual`,
-`Periods 7`) and `Leg 2 · Pay FLOAT` (`Index AONIA`, `Frequency Monthly`, `Periods 28`). With `layout: tabs`, the selected tab is kept
-when a live update repaints the panel.
+With `layout: tabs`, the selected tab is kept when a live update repaints the panel.
 
 ##### Panels inside a tab
 
 A tab can hold whole panels, not only the fields of a `body`. `panels:` is a list; each entry is an ordinary panel with an `id` that is
-unique among the tab's panels, and it is read with `@` the tab's element, so `rows: "@.CASH_FLOWS"` is the cash flows of *this* leg.
-The tabs come from `each`, one per element, **whatever the count** (a cap has one leg, a commodity swap three or four).
+unique among the tab's panels, and it is read with `@` the tab's element, so `rows: "@.POINTS"` is the points of *this* element.
+The tabs come from `each`, one per element, **whatever the count** (one element or many).
 
 | Rule | Why |
 |---|---|
-| the kind is `kv`, `status`, `table`, `ladder`, `hbar`, `markdown`, `metric`, `line`, `area` or `timeline` | the other charts, `links`, `pivot` and `provenance` draw things of the whole view (`DRS-2023`); a line, area or timeline of one element (a leg's notional profile, its fixings) is drawn in its tab, and with `layout: columns` the legs stand side by side, each with its own charts |
+| the kind is `kv`, `status`, `table`, `ladder`, `hbar`, `markdown`, `metric`, `line`, `area` or `timeline` | the other charts, `links`, `pivot` and `provenance` draw things of the whole view (`DRS-2023`); a line, area or timeline of one element is drawn in its tab, and with `layout: columns` the legs stand side by side, each with its own charts |
 | no `tabs` inside a tab | one level of tabs; deeper structure is a tree table (below) or a table that drills level by level ([`levels`](#levels-drill-down-level-by-level)) (`DRS-2023`) |
 | no `pivot:` on a table inside a tab | Pivot reads the whole panel by its id (`DRS-2023`) |
 | no `span` or `height` | the panels take the size of their tabs panel (`DRS-2030`) |
@@ -1225,109 +996,103 @@ entity's chain, from its ultimate parent down to the entity itself (highlighted)
     highlight: "@.LEI == $.LEI"
 ```
 
-A table inside a tab can be a **tree whose children come from a nested array of the row**: `children: "@.RESETS"` evaluates, for each
-cash flow, to that cash flow's own resets, which open under it. The child rows are another kind of row than the cash flows (a reset has
-a reset date and a rate, no payment date), so the columns read whichever field is there: `nonblank(@.PAYMENT_DATE, @.RESET_DATE, '–')`.
-A cash flow with no resets (a fixed one) is a leaf with no toggle. Do not total a column the resets also carry (the tree adds up only
-the rows with no children). This is the trading pack's `legs` block (shortened):
+A table inside a tab can be a **tree whose children come from a nested array of the row**: `children: "@.REVISIONS"` evaluates, for each
+point, to that point's own revisions, which open under it. The child rows are another kind of row than the points (a revision has
+a revision date and a value, no period), so the columns read whichever field is there: `nonblank(@.PERIOD, @.REVISED_ON, '–')`.
+A point with no revisions is a leaf with no toggle. Do not total a column the revisions also carry (the tree adds up only
+the rows with no children). A sketch:
 
 ```yaml
-  - id: legs
+  - id: series
     kind: tabs
-    title: Legs
-    each: $.LEGS
+    title: Series
+    each: $.SERIES
     layout: columns
-    tabTitle: "'Leg ' + @.LEG_ID + ' · ' + nonblank(@.LEG_ECONOMIC_TYPE + ' ' + @.LEG_TYPE, @.LEG_TYPE, '–')"
+    tabTitle: "'Series ' + @.ID + ' · ' + nonblank(@.LABEL, '–')"
     panels:
-      - id: leg-notional
+      - id: series-values
         kind: line
-        title: Notional profile
-        rows: "@.CASH_FLOWS"
-        x: START_DATE
-        y: NOTIONAL
-        step: true
+        title: Values
+        rows: "@.POINTS"
+        x: PERIOD
+        y: VALUE
         fmt: amount0
-      - id: leg-fixings
+      - id: series-revisions
         kind: line
-        title: Fixings
-        when: "size(flatten(@.CASH_FLOWS[*].RESETS)[?nonblank(@.RATE)]) > 0"
-        rows: "flatten(@.CASH_FLOWS[*].RESETS)[?nonblank(@.RATE)]"
-        x: START_DATE
-        y: RATE
-        fmt: pct4
-      - id: leg-flows
+        title: Revisions
+        when: "size(flatten(@.POINTS[*].REVISIONS)[?nonblank(@.VALUE)]) > 0"
+        rows: "flatten(@.POINTS[*].REVISIONS)[?nonblank(@.VALUE)]"
+        x: REVISED_ON
+        y: VALUE
+        fmt: amount0
+      - id: series-points
         kind: table
-        title: Cash flows and resets
-        rows: "@.CASH_FLOWS"
-        children: "@.RESETS"
+        title: Points and revisions
+        rows: "@.POINTS"
+        children: "@.REVISIONS"
         expand: 1
         columns:
-          - { label: Flow / reset, bind: "nonblank(@.FLOW_ID, @.RESET_ID, '·')" }
-          - { label: Pay / reset date, bind: "nonblank(@.PAYMENT_DATE, @.RESET_DATE, '–')" }
-          - { label: Notional, bind: "@.NOTIONAL", fmt: amount0, total: true }
-          - { label: Rate / price, bind: "@.RATE", fmt: pct4 }
+          - { label: Point / revision, bind: "nonblank(@.POINT_ID, @.REVISION_ID, '·')" }
+          - { label: Period / revision date, bind: "nonblank(@.PERIOD, @.REVISED_ON, '–')" }
+          - { label: Value, bind: "@.VALUE", fmt: amount0 }
 ```
 
-On `MX-20000001` you should see two columns; the fixed leg has its notional profile and seven cash flows and no *Fixings* chart (its
-`when` is false: a fixed leg has no resets); the floating leg (titled `Leg 2 · Pay FLOAT · AONIA`: the block adds the index) has its fixings chart and 28 cash flows, each with a ▸ that
-opens its resets (`R-1 · 2025-07-28 · 3.5376%`, `R-2 …`). A live update repaints the panel, keeps the selected tab and the rows you
-opened, and shows a moved fixing in its nested cell. Without a Sutra, inference lays such a document out the same way: a tab per
+A live update repaints the panel, keeps the selected tab and the rows you opened, and shows a moved value in its nested cell. Without a Sutra, inference lays such a document out the same way: a tab per
 element, the element's fields, and a table for each list it holds, a tree when those rows hold lists again (BUILD_GUIDE.md,
-Modelling deep documents). The worked pictures are in the [User guide](USER_GUIDE.md#a-deep-trade-legs-cashflows-and-fixings).
+Modelling deep documents).
 
 #### levels: drill down level by level
 
-A tree (`children`) opens rows in place with the same columns at every depth. When each level is a different thing (a deal's legs, each
-leg's cash flows, each cash flow's resets) give the table **`levels`**: the table shows one level at a time, each with its own columns,
+A tree (`children`) opens rows in place with the same columns at every depth. When each level is a different thing (a series, each
+series' points, each point's revisions) give the table **`levels`**: the table shows one level at a time, each with its own columns,
 count and total, and a row that has rows under it opens them in place of the level, with the way back on screen:
 
 ```yaml
-  - id: legs-cash-flows
+  - id: series-points
     kind: table
-    title: Cash flows
-    rows: "@.CASH_FLOWS"                         # inside a tab of legs: @ is the leg
-    crumb: "'Cash flow ' + @.FLOW_ID"            # a row's name in the breadcrumb
-    root: "'Deal ' + $.TRADE_ID + ' › Leg ' + @.LEG_ID"
-    empty: No cash flows
+    title: Points
+    rows: "@.POINTS"                             # inside a tab of series: @ is the series
+    crumb: "'Point ' + @.POINT_ID"               # a row's name in the breadcrumb
+    root: "'Series ' + $.SERIES_ID + ' › ' + @.ID"
+    empty: No points
     columns:
-      - { label: Payment date, bind: "@.PAYMENT_DATE", fmt: date }
-      - { label: Notional, bind: "@.NOTIONAL", fmt: amount0, total: true }
-      - { label: Resets, bind: "size(@.RESETS)", fmt: amount0 }
+      - { label: Period, bind: "@.PERIOD", fmt: date }
+      - { label: Value, bind: "@.VALUE", fmt: amount0, total: true }
+      - { label: Revisions, bind: "size(@.REVISIONS)", fmt: amount0 }
     levels:
-      - rows: "@.RESETS"                         # what a cash flow opens to, read with @ the cash flow
-        title: Resets
-        crumb: "'Reset ' + (#index + 1)"
+      - rows: "@.REVISIONS"                      # what a point opens to, read with @ the point
+        title: Revisions
+        crumb: "'Revision ' + (#index + 1)"
         columns:
-          - { label: Reset date, bind: "@.RESET_DATE", fmt: date }
-          - { label: Rate, bind: "nonblank(@.RATE, '-')" }
+          - { label: Revised on, bind: "@.REVISED_ON", fmt: date }
+          - { label: Value, bind: "nonblank(@.VALUE, '-')" }
 ```
 
-You should see the cash flows with a count beside the title; the first cell of each row is a link with the number of resets it holds
-(on the floating leg of `MX-20000001`, `2025-09-29 … 2 ▸`). Opening it (a click, or ↑ ↓ to the row and Enter or →) shows the breadcrumb
-*Deal MX-20000001 › Leg 2 › Cash flow 20000001008 › Resets*, the cash flow's own values as a ticket under it, then its resets with their
+The table shows the points with a count beside the title; the first cell of each row is a link with the number of revisions it holds. Opening it (a click, or ↑ ↓ to the row and Enter or →) shows the breadcrumb
+*Series › Point › Revisions*, the point's own values as a ticket under it, then its revisions with their
 count and total. **Esc**, Backspace or ← goes up one level (the row you came from is selected), a breadcrumb step goes straight to that
-level, and the browser's Back does too: every level is in the address (`?dr.legs-cash-flows=1`, and `~2` for the second tab of a tabs
+level, and the browser's Back does too: every level is in the address (`?dr.series-points=1`, and `~2` for the second tab of a tabs
 panel), so a copied address opens the same level, in the same tab. Every level's table sorts, filters and pages like any table.
 
 | Key of a level | Required | Meaning |
 |---|---|---|
-| `rows` | yes | Expression giving the rows a row of the level above opens to, read with `@` that row (`"@.RESETS"`); a missing or empty list is a level with no rows (it says *No resets*), never an error. |
+| `rows` | yes | Expression giving the rows a row of the level above opens to, read with `@` that row (`"@.REVISIONS"`); a missing or empty list is a level with no rows (it says *No revisions*), never an error. |
 | `title` | | What the rows of the level are; the caption above them and the last step of the breadcrumb. |
 | `crumb` | | Expression naming one row of this level in the breadcrumb (default its number). |
 | `columns` | | As a table's (`label`, `bind`, `fmt`, `tone`, `total`, `link`); a `total: true` column adds up the rows of the level under each row. |
 
 Up to 6 levels; every expression is checked when the Sutra loads (`DRS-2101`), the shape of `levels` too (`DRS-2029`). The rows are bound
 on the server once, bounded like a tree by `drishti.panels.tree-rows`; the console only shows and hides them. Create → New pack writes this
-for a document whose arrays hold arrays ([Schema to pack, A deep trading JSON](BUILD_GUIDE.md#9-a-deep-trading-json-from-one-file-to-a-deployed-pack)).
+for a document whose arrays hold arrays ([Schema to pack, a deep JSON](BUILD_GUIDE.md#9-a-deep-json-from-one-file-to-a-deployed-pack)).
 
 #### line
 
-Points along an axis: a curve by tenor, P&L by date. With `source` the points are read from a linked entity's document (a discount curve), fetched with the same business date and masks.
+Points along an axis: a series by year or by tenor. With `source` the points are read from a linked entity's document, fetched with the same business date and masks.
 
 ![A line panel](img/panels/kind-line.jpg)
 
-- **Use it when, not when, key options and every option of `line`:** [Rachana, Panel kinds, `line`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#line).
-- **Inside a tab:** a line (or area, or timeline) may sit in a tab and read the tab's element with `@`: each leg of a deal, side by side with `layout: columns`, draws its own notional profile (`rows: "@.CASH_FLOWS"`, `x: START_DATE`, `y: NOTIONAL`, `step: true`) and fixings (`rows: "flatten(@.CASH_FLOWS[*].RESETS)"`). Every option and its values: [reference](#line).
+- **Use it when, not when, key options and every option of `line`:** [Rachana, Panel kinds, `line`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#line).
+- **Inside a tab:** a line (or area, or timeline) may sit in a tab and read the tab's element with `@`: each element, side by side with `layout: columns`, draws its own values (`rows: "@.POINTS"`, `x: PERIOD`, `y: VALUE`, `step: true`) and revisions (`rows: "flatten(@.POINTS[*].REVISIONS)"`). Every option and its values: [reference](#line).
 - **Empty when** there are no x values, or no finite number.
 - **Masked:** a masked number is not drawn: a line over a masked measure comes out empty.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1351,40 +1116,38 @@ A `line` panel when it is empty, error, phone:
 
 **The keys of `line`.**
 
-Every option of `line` and what it means is in [Rachana, Panel kinds, `line`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#line); what Drishti adds or does differently:
+Every option of `line` and what it means is in [Rachana, Panel kinds, `line`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#line); what Drishti adds or does differently:
 
 With a `source`, the linked entity is fetched (same sources, same business date) and `rows` is evaluated against **its** document. The
 series is named after the panel title. When `source` names an entity that has not arrived within the link budget, the panel shows *No
-data available* (`waiting for CRV-AUD-OIS`) and fills in on the next build; when it does not exist, `CRV-AUD-OIS unavailable`. The
+data available* (`waiting for <id>`) and fills in on the next build; when it does not exist, `<id> unavailable`. The
 source entity is shown as a link under the chart.
 
 ```yaml
-  - id: curve
+  - id: group-growth
     kind: line
-    title: Discount curve
-    code: CRV
+    title: Region growth
+    code: GRP
     key: F5
     area: right
-    source: "link($.LEGS[0].DISCOUNT_INDEX, 'ir-curve')"
-    rows: $.POINTS                  # a field of the curve's document
-    x: TENOR
-    y: ZERO_RATE
-    mark: "'5Y'"
-    fmt: price2
-    unit: "%"
+    source: "link($.REGION_GROUP, 'country-group')"
+    rows: $.GROWTH_PATH             # a field of the linked document
+    x: YEAR
+    y: GROWTH
+    mark: "'2024'"
+    fmt: pc2
 ```
 
-You should see, for `MX-20000001`, twelve points from `1M` (3.5837) to `30Y` (4.2533), `5Y point 4.03%` under the chart and a
-`CRV-AUD-OIS` link. The data is
-`{"x": ["1M", …], "series": [{"label": "Discount curve", "values": [3.5837, …], "tone": "link"}], "mark": "5Y", "source": {"kind": "ir-curve", "id": "CRV-AUD-OIS", "mnemonic": "CRV"}}`.
+The data is
+`{"x": ["2015", …], "series": [{"label": "Region growth", "values": [...], "tone": "link"}], "mark": "2024", "source": {"kind": "country-group", "id": "…", "mnemonic": "…"}}`.
 
 #### area
 
-Several bands over one axis against a limit: an exposure profile (EE, PFE 95) under the credit limit, which is drawn dashed.
+Several bands over one axis against a limit, which is drawn dashed.
 
 ![A area panel](img/panels/kind-area.jpg)
 
-- **Use it when, not when, key options and every option of `area`:** [Rachana, Panel kinds, `area`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#area).
+- **Use it when, not when, key options and every option of `area`:** [Rachana, Panel kinds, `area`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#area).
 - **Empty when** there are no x values, or no finite number in any series.
 - **Masked:** masked numbers are not drawn.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1397,30 +1160,29 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 ```yaml
   - { id: exposure, kind: area, title: "12 · area: exposure profile (USD)", span: 6,
       rows: $.PROFILE, x: TENOR, limit: $.LIMIT,
-      series: [ { label: EE, value: EE, tone: link }, { label: PFE 95, value: PFE, tone: accent } ] }
+      series: [ { label: EE, value: EE, tone: link }, { label: Peak 95, value: PEAK, tone: accent } ] }
 ```
 
 **The keys of `area`.**
 
-Every option of `area` and what it means is in [Rachana, Panel kinds, `area`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#area); Drishti adds nothing to them.
+Every option of `area` and what it means is in [Rachana, Panel kinds, `area`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#area); Drishti adds nothing to them.
 
 ```yaml
-  - id: exposure
+  - id: band
     kind: area
-    title: Exposure profile
-    code: EXP
+    title: Forecast band
+    code: BAND
     key: F2
-    rows: $.PROFILE
-    x: TENOR
-    limit: $.LIMIT
+    rows: $.BAND
+    x: YEAR
+    limit: $.TARGET
     series:
-      - { label: Expected exposure, value: EE, tone: link }
-      - { label: PFE 95, value: PFE, tone: accent }
+      - { label: Central, value: CENTRAL, tone: link }
+      - { label: Upper, value: UPPER, tone: accent }
 ```
 
-This is the shipped `netting-set` Sutra's. You should see, for `NS-MERIDIAN-RE-NY`, two filled series over ten tenors from `0`, the
-expected exposure peaking at 483.3m and the PFE at 1.1bn, and a dashed line at the limit, 1,696,000,000. The data is
-`{"x": ["0", "1M", …], "series": [{"label": "Expected exposure", "values": [...], "tone": "link"}, …], "limit": 1696000000.0}`.
+The data is
+`{"x": ["2025", "2026", …], "series": [{"label": "Central", "values": [...], "tone": "link"}, …], "limit": 2.0}`.
 
 #### hbar
 
@@ -1428,8 +1190,8 @@ Horizontal bars for a few labelled amounts, scaled to the largest absolute value
 
 ![A hbar panel](img/panels/kind-hbar.jpg)
 
-- **Use it when, not when, key options and every option of `hbar`:** [Rachana, Panel kinds, `hbar`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#hbar).
-- **Grouped rows:** `rows: "group($.TRADES, 'PRODUCT_TYPE', 'NOTIONAL')"` sums a field by another (Rachana-EL `group`), so a payment ladder (`group($.EVENTS, 'EVENT_DATE', 'AMOUNT')`), payments by month (`..., 'month'`) or a maturity ladder (`group($.TRADES, 'MATURITY_DATE', 'NOTIONAL', 'year')`) needs no field of its own in the data.
+- **Use it when, not when, key options and every option of `hbar`:** [Rachana, Panel kinds, `hbar`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#hbar).
+- **Grouped rows:** `rows: "group($.ITEMS, 'KIND', 'AMOUNT')"` sums a field by another (Rachana-EL `group`), so a ladder by date (`group($.ITEMS, 'DATE', 'AMOUNT')`), by month (`..., 'month'`) or by year (`group($.ITEMS, 'DATE', 'AMOUNT', 'year')`) needs no field of its own in the data.
 - **Empty when** there is no bar with a finite number.
 - **Masked:** a masked amount reads `•••` and has no bar.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1445,32 +1207,30 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 **The keys of `hbar`.**
 
-Every option of `hbar` and what it means is in [Rachana, Panel kinds, `hbar`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#hbar); Drishti adds nothing to them.
+Every option of `hbar` and what it means is in [Rachana, Panel kinds, `hbar`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#hbar); Drishti adds nothing to them.
 
 ```yaml
-  - id: by-product
+  - id: by-kind
     kind: hbar
-    title: Notional by product type
-    code: PROD
+    title: Amount by kind
+    code: KIND
     key: F4
     area: right
     shape: donut
-    rows: "group($.TRADES, 'PRODUCT_TYPE', 'NOTIONAL')"
+    rows: "group($.ITEMS, 'KIND', 'AMOUNT')"
     fmt: compact
 ```
 
-This is the trading pack's *counterparty trades* page (`/v/counterparty-trades/CP-NORTHPLAINS`). You should see a ring with
-`288.4bn` in the middle: the counterparty's 1,352 trades are all Endur `ComSwap`. A page of a counterparty with several product types
-shows one slice each. The bars form, `rows: "group($.EVENTS[?nonblank(@.AMOUNT)], 'EVENT_DATE', 'AMOUNT', 'year')"` with
-`fmt: signed0` and `tone: sign`, gives the payments of a trade by year (`2025 −3,713,969` first, on `MX-20000001`).
+With `shape: donut` the shares are drawn as a ring with the total in the middle; each kind of the items is one slice. The bars form, `rows: "group($.ITEMS[?nonblank(@.AMOUNT)], 'DATE', 'AMOUNT', 'year')"` with
+`fmt: signed0` and `tone: sign`, gives the amounts by year.
 
 #### ladder
 
-A table that shows every row and lights the one that matters: a coupon schedule with the next payment highlighted. `highlight` is an expression per row (`@`, `#index`).
+A table that shows every row and lights the one that matters: a schedule with the next date highlighted. `highlight` is an expression per row (`@`, `#index`).
 
 ![A ladder panel](img/panels/kind-ladder.jpg)
 
-- **Use it when, not when, key options and every option of `ladder`:** [Rachana, Panel kinds, `ladder`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#ladder).
+- **Use it when, not when, key options and every option of `ladder`:** [Rachana, Panel kinds, `ladder`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#ladder).
 - **Empty when** there are no rows.
 - **Masked:** as `table`: `•••`, never added up.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1496,7 +1256,7 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 **The keys of `ladder`.**
 
-Every option of `ladder` and what it means is in [Rachana, Panel kinds, `ladder`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#ladder); what Drishti adds or does differently:
+Every option of `ladder` and what it means is in [Rachana, Panel kinds, `ladder`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#ladder); what Drishti adds or does differently:
 
 | Option | Required | Default | Meaning |
 |---|---|---|---|
@@ -1505,18 +1265,17 @@ Every option of `ladder` and what it means is in [Rachana, Panel kinds, `ladder`
 ```yaml
   - id: ladder
     kind: ladder
-    title: Fixed leg, the next payment lit
-    rows: $.LEGS[0].CASH_FLOWS
-    highlight: "@.PAYMENT_DATE == first($.LEGS[0].CASH_FLOWS[?@.PAYMENT_DATE > today()]).PAYMENT_DATE"
+    title: Schedule, the next date lit
+    rows: $.SCHEDULE
+    highlight: "@.DATE == first($.SCHEDULE[?@.DATE > today()]).DATE"
     columns:
-      - { label: Payment, bind: "@.PAYMENT_DATE", fmt: date }
+      - { label: Date, bind: "@.DATE", fmt: date }
       - { label: Rate, bind: "@.RATE", fmt: pct4 }
-      - { label: Status, bind: "@.PAYMENT_DATE < today() ? 'Paid' : 'Future'", tone: status }
-      - { label: Notional, bind: "@.NOTIONAL", fmt: amount0, total: true }
+      - { label: Status, bind: "@.DATE < today() ? 'Past' : 'Future'", tone: status }
+      - { label: Amount, bind: "@.AMOUNT", fmt: amount0, total: true }
 ```
 
-You should see, for `MX-20000001` on the business date 2026-10-16, seven flows: `2026-06-29 · 4.0829% · Paid`, then
-`2027-06-29 … Future` highlighted (the next payment), and a total row of `1,694,000,000`. Pick an earlier date in the top bar and the
+You should see the past rows marked `Past`, the first `Future` row highlighted (the next date) and a total row. Pick an earlier date in the top bar and the
 highlight moves: `today()` is the business date of the view.
 
 #### links
@@ -1545,15 +1304,14 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 Every entity the document refers to, in document order, without duplicates and without the entity itself. No options. Which fields count
 as references, and the kind each points to, comes from the packs' `graph.fields` (for example `COUNTERPARTY → counterparty`,
-`PORTFOLIO → book`); a field may hold an id, a list of ids, or an object with `id` (and `name`, which becomes the text). Each item is
+`DESK → desk`); a field may hold an id, a list of ids, or an object with `id` (and `name`, which becomes the text). Each item is
 fetched within the link budget and shows a **badge** from the pack's `graph.badges` (a counterparty's rating, an economy's growth).
 
 ```yaml
   - { id: refs, kind: links, title: Linked entities, code: REFS, area: right }
 ```
 
-You should see, for `MX-20000001`, items such as `Counterparty CP-MERIDIAN-RE A`, `Legal entity LE-NY`, `Portfolio BOOK-RATES-3` and
-`Trader TRDR-ASHAH`; for `CP-MERIDIAN-RE`, `Economy ECON-BMU +1.89 % growth`, `Group GRP-MERIDIAN` and `Credit limit LIM-MERIDIAN-RE`.
+You should see, for an economy, items such as `Country group ECG-LCN`; for a counterparty, its group and its country's economy.
 An item that did not arrive in time says `pending`; one that does not exist says `missing`. A Sutra with a links panel always reports
 `+ inference` in its layout label, because the links are discovered rather than declared.
 
@@ -1563,7 +1321,7 @@ Statuses and flags, each coloured by what it says. Drawn like `kv`; the colour a
 
 ![A status panel](img/panels/kind-status.jpg)
 
-- **Use it when, not when, key options and every option of `status`:** [Rachana, Panel kinds, `status`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#status).
+- **Use it when, not when, key options and every option of `status`:** [Rachana, Panel kinds, `status`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#status).
 - **Empty when** every cell is blank or a dash.
 - **Masked:** the cell reads `•••` with no tone, so a masked state is never coloured.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1586,26 +1344,24 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 **The keys of `status`.**
 
-Every option of `status` and what it means is in [Rachana, Panel kinds, `status`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#status); Drishti adds nothing to them.
+Every option of `status` and what it means is in [Rachana, Panel kinds, `status`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#status); Drishti adds nothing to them.
 
 ```yaml
-  - id: operations
+  - id: workflow
     kind: status
-    title: Booking
-    code: OPS
+    title: Workflow
+    code: FLOW
     fields:
-      - { label: Status, bind: $.TRADE_STATUS, tone: status }
-      - { label: Last action, bind: "$.TRADE_ACTION + ' (version ' + $.TRADE_VERSION + ')'" }
-      - { label: Delivery versus payment, bind: $.DELIVERY_VERSUS_PAYMENT }
-      - { label: Transit, bind: $.TRANSIT }
+      - { label: Status, bind: $.STATUS, tone: status }
+      - { label: Last action, bind: "$.ACTION + ' (version ' + $.VERSION + ')'" }
+      - { label: Owner, bind: $.OWNER }
 ```
 
-You should see, for `MX-20000001`, `Status AMENDED` in the `ok` colour, `Last action AMEND (version 2)`, `Delivery versus payment NO`
-and `Transit 00107` (captured on seven-day lakes. On the sixty-day lakes `MX-20000001` is cancelled part-way through: on its last seven business days it reads `CANCELLED`, version 7; on an earlier date it reads `AMENDED`, so pick an earlier date to see these values).
+You should see `Status` in the colour its words carry (`ok`, `warn`, `bad`), the last action with its version and the owner.
 
 #### provenance
 
-*How this view was built*: the layout label (`Sutra irs-fixfloat v1 + inference`), the shape fingerprint, and the source with its generation. It describes the view rather than reading the entity, so it takes no options and no `source`.
+*How this view was built*: the layout label (`Sutra economy v1 + inference`), the shape fingerprint, and the source with its generation. It describes the view rather than reading the entity, so it takes no options and no `source`.
 
 ![A provenance panel](img/panels/kind-provenance.jpg)
 
@@ -1633,8 +1389,8 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
   - { id: built, kind: provenance, title: How this view was built }
 ```
 
-You should see three lines: `Layout Sutra irs-fixfloat v1 + inference`, `Fingerprint ddd1…092a` (a short form of the document's shape
-fingerprint) and `Source trade-murex, gen …` (the connector and the document's generation, which goes up on every load or live tick).
+You should see three lines: `Layout Sutra economy v1 + inference`, `Fingerprint ddd1…092a` (a short form of the document's shape
+fingerprint) and `Source <connector name>, gen …` (the connector and the document's generation, which goes up on every load or live tick).
 
 #### markdown
 
@@ -1642,7 +1398,7 @@ A note for the reader. Text may hold `${...}` templates over the document, so it
 
 ![A markdown panel](img/panels/kind-markdown.jpg)
 
-- **Use it when, not when, key options and every option of `markdown`:** [Rachana, Panel kinds, `markdown`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#markdown).
+- **Use it when, not when, key options and every option of `markdown`:** [Rachana, Panel kinds, `markdown`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#markdown).
 - **Empty when** the text is blank.
 - **Masked:** a masked value inside `${...}` reads `•••`.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1662,17 +1418,17 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 **The keys of `markdown`.**
 
-Every option of `markdown` and what it means is in [Rachana, Panel kinds, `markdown`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#markdown); Drishti adds nothing to them.
+Every option of `markdown` and what it means is in [Rachana, Panel kinds, `markdown`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#markdown); Drishti adds nothing to them.
 
 ```yaml
   - id: notes
     kind: markdown
     title: Reading this view
     text: |
-      Amounts are in ${$.CURRENCY}. A cash event is signed from the bank's side: negative is paid, positive received.
+      Figures are in ${$.CURRENCY}. A negative growth figure is a contraction.
 ```
 
-You should see `Amounts are in AUD. A cash event is signed from the bank's side: negative is paid, positive received.` The
+You should see `Figures are in AUD. A negative growth figure is a contraction.` The
 news-and-markets pack's [`listed-company`](../contracts/packs/news-and-markets.md#example-news-and-markets-listed-company) ([contract](../contracts/packs/news-and-markets.md#co-listed-company-listed-company)) Sutra uses one to say where its data comes from and that its connectors are off until a site
 enables them.
 
@@ -1682,7 +1438,7 @@ One number against a maximum, as a filled bar with its percentage.
 
 ![A gauge panel](img/panels/kind-gauge.jpg)
 
-- **Use it when, not when, key options and every option of `gauge`:** [Rachana, Panel kinds, `gauge`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#gauge).
+- **Use it when, not when, key options and every option of `gauge`:** [Rachana, Panel kinds, `gauge`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#gauge).
 - **Empty when** the value is not a number.
 - **Masked:** the bar is empty and the text reads `•••` (so is the panel).
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1698,7 +1454,7 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 **The keys of `gauge`.**
 
-Every option of `gauge` and what it means is in [Rachana, Panel kinds, `gauge`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#gauge); what Drishti adds or does differently:
+Every option of `gauge` and what it means is in [Rachana, Panel kinds, `gauge`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#gauge); what Drishti adds or does differently:
 
 | Option | Required | Default | Meaning |
 |---|---|---|---|
@@ -1707,14 +1463,14 @@ Every option of `gauge` and what it means is in [Rachana, Panel kinds, `gauge`](
 ```yaml
   - id: guideline
     kind: gauge
-    title: Notional used of a 500m guideline
+    title: Debt used of a 100 guideline
     area: right
-    value: "first($.LEGS).NOTIONAL"
-    max: "500000000"
+    value: "$.DEBT_TO_GDP"
+    max: "100"
 ```
 
-You should see, for `MX-20000001`, a bar 48% full with the text `48%`. With `max` omitted, a ratio already in the document
-(`value: $.UTILISATION` on a credit limit, `0.647`) reads directly as `65%`. Do not give a value format such as `compact` here: it would
+You should see a bar as full as the debt-to-GDP ratio, with the text of the percentage. With `max` omitted, a ratio already in the document
+(`value: $.UTILISATION`, `0.647`) reads directly as `65%`. Do not give a value format such as `compact` here: it would
 format the ratio (`0.5`).
 
 #### surface
@@ -1723,7 +1479,7 @@ A grid of values over two axes already in the document: a volatility smile by ex
 
 ![A surface panel](img/panels/kind-surface.jpg)
 
-- **Use it when, not when, key options and every option of `surface`:** [Rachana, Panel kinds, `surface`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#surface).
+- **Use it when, not when, key options and every option of `surface`:** [Rachana, Panel kinds, `surface`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#surface).
 - **Empty when** there is no finite cell.
 - **Masked:** masked cells are not drawn.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1740,7 +1496,7 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 **The keys of `surface`.**
 
-Every option of `surface` and what it means is in [Rachana, Panel kinds, `surface`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#surface); Drishti adds nothing to them.
+Every option of `surface` and what it means is in [Rachana, Panel kinds, `surface`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#surface); Drishti adds nothing to them.
 
 ```yaml
   - id: surface
@@ -1763,11 +1519,11 @@ The data is `{"x": ["80%", …], "y": ["1M", …], "z": [[43.17, 40.35, 37.54, 3
 
 #### waterfall
 
-Ordered signed steps as floating bars: opening level, moves, closing level (P&L attribution). Rises and falls differ by colour **and** by the signed text on each bar; totals are neutral.
+Ordered signed steps as floating bars: opening level, moves, closing level (a bridge from one total to another). Rises and falls differ by colour **and** by the signed text on each bar; totals are neutral.
 
 ![A waterfall panel](img/panels/kind-waterfall.jpg)
 
-- **Use it when, not when, key options and every option of `waterfall`:** [Rachana, Panel kinds, `waterfall`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#waterfall).
+- **Use it when, not when, key options and every option of `waterfall`:** [Rachana, Panel kinds, `waterfall`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#waterfall).
 - **Empty when** there is no step with a number.
 - **Masked:** a masked step is skipped and never added to the running total; the closing total reads `•••`.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1784,33 +1540,32 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 **The keys of `waterfall`.**
 
-Every option of `waterfall` and what it means is in [Rachana, Panel kinds, `waterfall`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#waterfall); Drishti adds nothing to them.
+Every option of `waterfall` and what it means is in [Rachana, Panel kinds, `waterfall`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#waterfall); Drishti adds nothing to them.
 
 ```yaml
-  - id: explain
+  - id: bridge
     kind: waterfall
-    title: "P&L waterfall (risk factors to actual, USD)"
-    code: PNLX
+    title: "GDP bridge, one year to the next (USD bn)"
+    code: BRDG
     key: F3
-    rows: $.EXPLAIN_STEPS
+    rows: $.BRIDGE_STEPS
     label: STEP
-    value: PNL
+    value: CHANGE
     fmt: signed0
-    sum: Actual
-    unit: USD
+    sum: Closing GDP
+    unit: USD bn
 ```
 
-You should see (market-risk pack, `PNL PNL-COMM-1`) ten bars from *Carry −621,562* and *Roll-down −266,384* through the risk factors to
-the closing *Actual*, `−4,309,239` (the strip's *Actual*). The data is `{"steps": [{"label": "Carry", "value": -621562, "from": 0,
-"to": -621562, "text": "−621,562", "tone": "bad", "total": false}, …], "unit": "USD"}`.
+The data is `{"steps": [{"label": "Agriculture", "value": 12, "from": 0,
+"to": 12, "text": "+12", "tone": "good", "total": false}, …], "unit": "USD bn"}`.
 
 #### histogram
 
-The distribution of many numbers, binned on the server, with optional marker lines (VaR, ES, mean) read from the document.
+The distribution of many numbers, binned on the server, with optional marker lines (median, mean) read from the document.
 
 ![A histogram panel](img/panels/kind-histogram.jpg)
 
-- **Use it when, not when, key options and every option of `histogram`:** [Rachana, Panel kinds, `histogram`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#histogram).
+- **Use it when, not when, key options and every option of `histogram`:** [Rachana, Panel kinds, `histogram`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#histogram).
 - **Empty when** there is no number to bin.
 - **Masked:** masked numbers are not binned.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1822,38 +1577,37 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
   - { id: scenarios, kind: histogram, title: "15 · histogram: scenario P&L (USD)", span: 6, height: 9, rows: $.SCENARIO_PNL, fmt: compact,
-      markers: [ { label: VaR 99%, value: "-$.VAR99", tone: neg } ] }
+      markers: [ { label: risk measure 99%, value: "-$.VAR99", tone: neg } ] }
 ```
 
 **The keys of `histogram`.**
 
-Every option of `histogram` and what it means is in [Rachana, Panel kinds, `histogram`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#histogram); Drishti adds nothing to them.
+Every option of `histogram` and what it means is in [Rachana, Panel kinds, `histogram`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#histogram); Drishti adds nothing to them.
 
 ```yaml
-  - id: scenarios
+  - id: spread
     kind: histogram
-    title: "Scenario P&L distribution, 509 days (USD)"
+    title: "Growth across economies, % a year"
     code: DIST
     key: F3
-    rows: $.VAR_ENGINE.PNL
-    fmt: compact
-    unit: USD
+    rows: $.GROWTH_VALUES
+    fmt: pc2
+    unit: "%"
     markers:
-      - { label: VaR 99%, value: "-$.VAR_ENGINE.VAR", tone: neg }
-      - { label: ES 97.5%, value: "-$.VAR_ENGINE.ES", tone: bad }
+      - { label: median, value: "$.MEDIAN", tone: neg }
+      - { label: mean, value: "$.MEAN", tone: bad }
 ```
 
-You should see (market-risk pack, `PORT PF-RATES-DESK`: the engine's figures, added to the page as it opens) 22 bins over 509 values
-and dashed lines at the portfolio's −VaR and −ES. The data is `{"bins": [{"from": …, "to": …, "count": 3, "label": "…"}, …],
-"markers": [{"label": "VaR 99%", "value": …, "text": "…", "tone": "neg"}, …], "count": 509, "dropped": 0}`.
+The data is `{"bins": [{"from": …, "to": …, "count": 3, "label": "…"}, …],
+"markers": [{"label": "median", "value": …, "text": "…", "tone": "neg"}, …], "count": 200, "dropped": 0}`.
 
 #### scatter
 
-Two measures per row as points (risk against return), optionally sized and grouped (coloured).
+Two measures per row as points, optionally sized and grouped (coloured).
 
 ![A scatter panel](img/panels/kind-scatter.jpg)
 
-- **Use it when, not when, key options and every option of `scatter`:** [Rachana, Panel kinds, `scatter`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#scatter).
+- **Use it when, not when, key options and every option of `scatter`:** [Rachana, Panel kinds, `scatter`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#scatter).
 - **Empty when** there is no row with both measures.
 - **Masked:** a masked measure is not drawn; a masked group still shows.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1870,21 +1624,19 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 **The keys of `scatter`.**
 
-Every option of `scatter` and what it means is in [Rachana, Panel kinds, `scatter`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#scatter); what Drishti adds or does differently:
+Every option of `scatter` and what it means is in [Rachana, Panel kinds, `scatter`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#scatter); what Drishti adds or does differently:
 
 | Option | Required | Default | Meaning |
 |---|---|---|---|
 | `label` | | | Field that labels the point; an id a pack recognises (or a `link(…)`) makes the point open that entity. |
 
 ```yaml
-  - { id: riskReturn, kind: scatter, title: "Risk and return (books: VaR against today's P&L, USD)", code: RR, key: F3,
-      rows: $.VAR_ENGINE.BOOKS, x: VAR, y: PNL, label: BOOK, fmt: signed0, size: TRADES, group: DESK, xFmt: compact,
-      xLabel: VaR 99% 1D (USD), yLabel: "P&L 1D (USD)" }
+  - { id: econ, kind: scatter, title: "GDP per capita against growth", code: GG, key: F3,
+      rows: $.ECONOMIES, x: GDP_PER_CAPITA, y: GROWTH, label: ECONOMY, fmt: pc2, size: GDP_USD_BN, group: REGION_NAME, xFmt: compact,
+      xLabel: GDP per capita (USD), yLabel: "Real growth (%)" }
 ```
 
-You should see (core pack, `LE LE-NY`, demo lake of 2026-10-26) fifteen points in five colours (the desks); each opens its book, the
-first `BOOK-RATES-1` at VaR `28.6m`, P&L `−86,448,745`. The rows are the VaR engine's (`VAR_ENGINE.BOOKS`: each book's VaR computed as
-the page opens, beside the record's P&L, MTM and trades); the legal-entity record stores no VaR.
+Each point opens its economy; `size` scales the point and `group` colours it.
 
 #### candlestick
 
@@ -1892,7 +1644,7 @@ Open, high, low and close by date, with optional volume bars; up days and down d
 
 ![A candlestick panel](img/panels/kind-candlestick.jpg)
 
-- **Use it when, not when, key options and every option of `candlestick`:** [Rachana, Panel kinds, `candlestick`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#candlestick).
+- **Use it when, not when, key options and every option of `candlestick`:** [Rachana, Panel kinds, `candlestick`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#candlestick).
 - **Empty when** there is no bar with all four prices.
 - **Masked:** masked prices are not drawn.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1908,7 +1660,7 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 **The keys of `candlestick`.**
 
-Every option of `candlestick` and what it means is in [Rachana, Panel kinds, `candlestick`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#candlestick); what Drishti adds or does differently:
+Every option of `candlestick` and what it means is in [Rachana, Panel kinds, `candlestick`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#candlestick); what Drishti adds or does differently:
 
 | Option | Required | Default | Meaning |
 |---|---|---|---|
@@ -1922,11 +1674,11 @@ You should see (market-data pack, `EQ EQ-CSCA`) 60 bars and *Last 21.84* with *+
 
 #### graph
 
-Entities and the relations between them (a legal-entity hierarchy); a node that names an entity opens it.
+Entities and the relations between them (an organisation hierarchy); a node that names an entity opens it.
 
 ![A graph panel](img/panels/kind-graph.jpg)
 
-- **Use it when, not when, key options and every option of `graph`:** [Rachana, Panel kinds, `graph`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#graph).
+- **Use it when, not when, key options and every option of `graph`:** [Rachana, Panel kinds, `graph`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#graph).
 - **Empty when** there is no node with an id.
 - **Masked:** a masked label shows the mask.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1942,7 +1694,7 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 **The keys of `graph`.**
 
-Every option of `graph` and what it means is in [Rachana, Panel kinds, `graph`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#graph); what Drishti adds or does differently:
+Every option of `graph` and what it means is in [Rachana, Panel kinds, `graph`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#graph); what Drishti adds or does differently:
 
 Nodes and the edges between them. Each node needs an `id`; a node whose id a pack recognises (or that names its `kind`) is a link. The
 node whose id is the viewed entity is ringed. Nodes and edges read `id`, `kind`, `from`, `to` and `label` in lower case or UPPER_SNAKE.
@@ -1950,7 +1702,7 @@ node whose id is the viewed entity is ringed. Nodes and edges read `id`, `kind`,
 ```yaml
   - id: hierarchy
     kind: graph
-    title: Group hierarchy (agreements and netting sets)
+    title: Group hierarchy
     code: HIER
     key: F3
     nodes: $.HIERARCHY.NODES
@@ -1960,8 +1712,7 @@ node whose id is the viewed entity is ringed. Nodes and edges read `id`, `kind`,
     layout: tree
 ```
 
-You should see (core pack, `CPTY CP-MERIDIAN-RE`) the group `GRP-MERIDIAN` over its two counterparties, then the ISDA, its CSA and four
-netting sets, each a link.
+You should see the group at the top over its members, each node a link to its entity.
 
 #### timeline
 
@@ -1969,7 +1720,7 @@ Dated events in order, each with a status tone and a short description, sorted b
 
 ![A timeline panel](img/panels/kind-timeline.jpg)
 
-- **Use it when, not when, key options and every option of `timeline`:** [Rachana, Panel kinds, `timeline`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#timeline).
+- **Use it when, not when, key options and every option of `timeline`:** [Rachana, Panel kinds, `timeline`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#timeline).
 - **Empty when** there is no event with a date or a label.
 - **Masked:** a masked detail reads `•••`.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -1985,7 +1736,7 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 **The keys of `timeline`.**
 
-Every option of `timeline` and what it means is in [Rachana, Panel kinds, `timeline`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#timeline); what Drishti adds or does differently:
+Every option of `timeline` and what it means is in [Rachana, Panel kinds, `timeline`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#timeline); what Drishti adds or does differently:
 
 Dated events, sorted by date on the server (ISO dates and timestamps sort as written), drawn as a vertical list.
 
@@ -1996,17 +1747,16 @@ Dated events, sorted by date on the server (ISO dates and timestamps sort as wri
 ```yaml
   - id: events
     kind: timeline
-    title: Events by leg
+    title: Events
     code: EVT
     key: F5
     rows: "$.EVENTS[?nonblank(@.EVENT_DATE)]"
     date: EVENT_DATE
-    label: "@.EVENT_TYPE + (nonblank(@.LEG_ID) ? ' · leg ' + @.LEG_ID : ' · deal')"
-    detail: "nonblank(@.PAYMENT_TYPE, '') + (nonblank(@.AMOUNT) ? ' ' + @.CURRENCY + ' ' + fmt(@.AMOUNT, 'signed2') : '')"
+    label: "@.EVENT_TYPE + (nonblank(@.PART) ? ' · ' + @.PART : '')"
+    detail: "nonblank(@.NOTE, '') + (nonblank(@.AMOUNT) ? ' ' + fmt(@.AMOUNT, 'signed2') : '')"
 ```
 
-This is the trading pack's `events` block. You should see, for `MX-20000001`, 42 events from *BOOKED · deal* and *CONFIRMED · deal*
-on 2025-07-25 to the last payment of 2032, each payment with its type and signed amount.
+You should see the events from the earliest date to the latest, each with its type, the note and the signed amount.
 
 #### pivot
 
@@ -2014,7 +1764,7 @@ A two-dimensional aggregate of the rows: one row group per `by` field value (a l
 
 ![A pivot panel](img/panels/kind-pivot.jpg)
 
-- **Use it when, not when, key options and every option of `pivot`:** [Rachana, Panel kinds, `pivot`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#pivot).
+- **Use it when, not when, key options and every option of `pivot`:** [Rachana, Panel kinds, `pivot`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#pivot).
 - **Empty when** there is no row with a number (or no row at all, for a count).
 - **Masked:** the groups stay, every value and total reads `•••`, nothing is added up.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -2033,24 +1783,23 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 **The keys of `pivot`.**
 
-Every option of `pivot` and what it means is in [Rachana, Panel kinds, `pivot`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#pivot); what Drishti adds or does differently:
+Every option of `pivot` and what it means is in [Rachana, Panel kinds, `pivot`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#pivot); what Drishti adds or does differently:
 
 > This is the **`pivot` panel kind**: a fixed grid the Sutra defines, written `kind: pivot`. For a table that lets the user pivot its own
 > rows, see the [`pivot:` option](#pivot-pivot-on-a-table-or-ladder) of `table` and `ladder`.
 
 | Option | Required | Default | Meaning |
 |---|---|---|---|
-| `value` | | | Field aggregated; without it the pivot counts rows. Rows whose value is not a number are left out. Or one of the pivot engine's aggregates written in Rachana over the row: `sum(@.MTM)`, `avg(@.PRICE)`, `percentile(@.PNL, 0.99)`, `median`, `variance`, `stddev`, `count(@.X)` (the rows whose `X` is not empty); written so, it replaces `agg`. An aggregate of two inputs (`wavg`, the `_once` forms) or of text (`distinct`) is refused in words: use a table's `pivot:` for it. |
+| `value` | | | Field aggregated; without it the pivot counts rows. Rows whose value is not a number are left out. Or one of the pivot engine's aggregates written in Rachana over the row: `sum(@.GDP)`, `avg(@.PRICE)`, `percentile(@.GROWTH, 0.9)`, `median`, `variance`, `stddev`, `count(@.X)` (the rows whose `X` is not empty); written so, it replaces `agg`. An aggregate of two inputs (`wavg`, the `_once` forms) or of text (`distinct`) is refused in words: use a table's `pivot:` for it. |
 
 ```yaml
-  - { id: mtmGrid, kind: pivot, title: "MTM grid (by book and currency, USD)", code: PIV, key: F3, rows: $.POSITIONS,
-      by: "@.BOOK", across: "@.CURRENCY", value: sum(@.MTM), heat: true, fmt: compact, tone: sign }
+  - { id: gdpGrid, kind: pivot, title: "GDP grid (by region and year, USD bn)", code: PIV, key: F3, rows: $.OUTPUT,
+      by: "@.REGION", across: "@.YEAR", value: sum(@.GDP), heat: true, fmt: compact }
 ```
 
-This is the `core` pack's `desk` Sutra. You should see (`DESK DESK-RATES`) three books across seven currencies (`EUR`, `USD`, `CHF`,
-`GBP`, `JPY`, `CAD`, `AUD`), *BOOK-RATES-1* totalling *6.0bn*, *BOOK-RATES-2* *−1.5bn*, *BOOK-RATES-3* *−393.7m* and the desk *4.1bn*. A
-list `by` nests the rows: `by: [BOOK, FAMILY]` gives a row for each book, with its subtotal, and under it a row for each of its product
-families (`swap 6.2bn`, `linear −161.2m`… under *BOOK-RATES-1*). Heat shading is not drawn on nested pivots.
+The data rows are the `OUTPUT` list of the document: one row per region and year. A
+list `by` nests the rows: `by: [REGION, SECTOR]` gives a row for each region, with its subtotal, and under it a row for each of its sectors.
+Heat shading is not drawn on nested pivots.
 
 #### metric
 
@@ -2058,7 +1807,7 @@ One big headline figure, a KPI tile: the value formatted and toned, with an opti
 
 ![A metric panel](img/panels/kind-metric.jpg)
 
-- **Use it when, not when, key options and every option of `metric`:** [Rachana, Panel kinds, `metric`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#metric).
+- **Use it when, not when, key options and every option of `metric`:** [Rachana, Panel kinds, `metric`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#metric).
 - **Empty when** the value is missing or not shown (a dash); a missing `delta` is simply not drawn, never an error.
 - **Masked:** the figure and the change read `•••` with no tone.
 - **No access:** with a `source` the user may not open it shows *No access to curve* (the kind it names) and no values.
@@ -2069,8 +1818,8 @@ One big headline figure, a KPI tile: the value formatted and toned, with an opti
 From [metric](examples/metric.sutra.yaml):
 
 ```yaml
-  - { id: mtm, kind: metric, title: Mark to market, span: 3, value: $.MTM, fmt: signed0, tone: sign, label: Net MTM,
-      unit: USD, delta: "$.MTM - $.MTM_YESTERDAY", deltaFmt: signed0, caption: "versus yesterday's close" }
+  - { id: headline, kind: metric, title: "21 · metric: mark to market (USD)", area: right, value: $.MTM, fmt: signed0, tone: sign,
+      label: Mark to market, unit: USD, delta: $.PNL1D, deltaFmt: signed0, caption: "change over the last day" }
 ```
 
 The states of a tile, and the same panel in the dark theme and at phone width:
@@ -2091,26 +1840,24 @@ A tile is built end to end in [Panels: the twenty-two kinds, and developing a ne
 
 **The keys of `metric`.**
 
-Every option of `metric` and what it means is in [Rachana, Panel kinds, `metric`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#metric); what Drishti adds or does differently:
+Every option of `metric` and what it means is in [Rachana, Panel kinds, `metric`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#metric); what Drishti adds or does differently:
 
 | Option | Required | Default | Meaning |
 |---|---|---|---|
 | `fmt`, `tone` | | | Format and tone of the figure (see [Formats](#formats), [Tones](#tones)). |
 
 ```yaml
-  - id: pay7
+  - id: growth-now
     kind: metric
-    title: Payments, next 7 days
-    value: "sum(flatten($.TRADES[*].EVENTS)[?nonblank(@.AMOUNT) && nonblank(@.EVENT_DATE)][?days(today(), @.EVENT_DATE) >= 0 && days(today(), @.EVENT_DATE) <= 7], 'AMOUNT')"
-    fmt: signed0
+    title: Real growth
+    value: $.GROWTH
+    fmt: pc2
     tone: sign
-    caption: "${size(flatten($.TRADES[*].EVENTS)[?nonblank(@.AMOUNT) && nonblank(@.EVENT_DATE)][?days(today(), @.EVENT_DATE) >= 0 && days(today(), @.EVENT_DATE) <= 7])} events"
+    caption: "${size($.GROWTH_PATH)} years of history"
     span: 4
 ```
 
-This is the first of the three tiles of the trading pack's counterparty, portfolio, legal-entity and index pages (7, 30 and 90 days).
-You should see, for `CP-NORTHPLAINS` on the business date 2026-10-16, `+2,272,287` in the positive colour with `7 events` under it; the
-30-day tile reads `−62,072,389` (449 events). The runnable version with a `delta` is the [metric example](examples/README.md#metric); its
+You should see the growth figure in the positive or negative colour with the number of years under it. The runnable version with a `delta` is the [metric example](examples/README.md#metric); its
 catalogue entry is [Panels: the twenty-two kinds, and developing a new one](#metric).
 
 #### map
@@ -2119,7 +1866,7 @@ The world with a country highlighted, shaded by a figure and clickable; or, with
 
 ![A map panel](img/panels/kind-map.jpg)
 
-- **Use it when, not when, key options and every option of `map`:** [Rachana, Panel kinds, `map`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#map).
+- **Use it when, not when, key options and every option of `map`:** [Rachana, Panel kinds, `map`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#map).
 - **Empty when** `region` names no country the shapes know; a world map is never empty.
 - **Masked:** a masked `highlight` highlights nothing, a masked shade field shades nothing and the panel says so; which countries have a page is not secret.
 - **No access:** a `link` or `shade` of a kind the user may not open lists nothing and says *no access to <kind>*.
@@ -2137,7 +1884,7 @@ The world-economy pack's `jurisdiction` Sutra and the world-economy pack's `econ
 
 **The keys of `map`.**
 
-Every option of `map` and what it means is in [Rachana, Panel kinds, `map`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#map); what Drishti adds or does differently:
+Every option of `map` and what it means is in [Rachana, Panel kinds, `map`](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#map); what Drishti adds or does differently:
 
 A map of the world with a country highlighted, shaded by a figure and clickable, or of one country's regions. It reads the document for
 the place to show (`highlight`, `region`) and, across a whole kind, for which countries have a page (`link`) and what shades them
@@ -2182,7 +1929,7 @@ is the reference of the keys.
 | Key | On | Value |
 |---|---|---|
 | `source:` (a mapping) | any panel that reads data, a group of children | `{ kind, id \| where \| search, limit, as-of, pack, params }`: `id` an expression for one entity (`$src` the record); `where` a condition over each entity of the kind (`@` the entity as the viewer sees it; at most `limit`, default 20, of the first 500); `search` an expression for the text searched (`$src` the list found); `as-of` a business date; `pack` the pack serving the kind; `params` (only with `id`) a computed kind's parameters, `{ name: expression }`, read as `ID~name=value` by a reactive connector ([REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md#reading-a-computed-kind)); a `params` that is not a mapping, a bad name or a value that is not text, a number or true/false is `DRS-2012`, `params` with `where` or `search` is `DRS-2057`. Written as text (`"link(...)"`) it is the older form: the panel reads that linked entity as `$`. `{ table, where, limit, as-of }` reads a virtual table instead of a kind ([TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md)): its rows as the viewer may read them are `$src`, `where` keeps rows (`@` each row), a table takes no `kind`, `pack`, `id`, `search` or `params` (`DRS-2057`), a name that is not `<domain>.<name>` is `DRS-2012`. |
-| `emits:` | table, ladder (`on: row-click`), hbar (`on: bar-click`) | a list of `{ name, on, payload }`; `payload` maps a field to an expression over the clicked row (`"@.TRADE_ID"`) or to `{ bind, type }`, `type` one of `id`, `text`, `number`, `date`, `bool` |
+| `emits:` | table, ladder (`on: row-click`), hbar (`on: bar-click`) | a list of `{ name, on, payload }`; `payload` maps a field to an expression over the clicked row (`"@.ID"`) or to `{ bind, type }`, `type` one of `id`, `text`, `number`, `date`, `bool` |
 | `waits:` | any wired panel | what the panel says while an event it reads has not fired (default: "Pick a row in <panel> to fill this panel") |
 | `children:` (a list) | any screen or child panel | groups `{ place, show, source, waits, panels }`: `place` `expand-row` (a table or ladder), `detail-right`, `detail-below` (the default), `tabs`; `show` `on-select` (the default), `always`, `on-expand`; `panels` panels or fragment uses with ids unique on the screen; three levels at most. Written as text it is a tree table's `children: "@.KIDS"`. |
 
@@ -2192,126 +1939,127 @@ and `$src` (the panel's or its group's source). An event not fired reads as noth
 ```yaml
 panels:
   - use: row-picker@1
-    with: { id: trades, rows: $.TRADES, event: open, key: TRADE_ID, ref: COUNTERPARTY }
+    with: { id: members, rows: $.MEMBERS, event: open, key: ECONOMY_ID, ref: REGION_GROUP }
     children:
       - place: expand-row
-        source: { kind: trade, id: "@parent.open.id" }
+        source: { kind: economy, id: "@parent.open.id" }
         panels:
-          - use: cashflow-ladder@1
-            with: { id: flows, title: "Cash flows of ${@parent.open.id}", rows: $src.EVENTS, date: EVENT_DATE, type: PAYMENT_TYPE }
-  - id: limit
+          - use: series-line@1
+            with: { id: growth, title: "Growth of ${@parent.open.id}", rows: $src.GROWTH_PATH, x: YEAR, y: GROWTH, fmt: pc2 }
+  - id: group
     kind: kv
     area: right
-    waits: Pick a trade to see its counterparty's limit
-    source: { pack: counterparty-risk, kind: credit-limit, where: "@.COUNTERPARTY == @trades.open.ref", limit: 1 }
-    columns: [ { label: Utilisation, bind: "$src[0].UTILISATION", fmt: pct0 } ]
+    waits: Pick an economy to see its group
+    source: { pack: world-economy, kind: country-group, where: "@.ID == @members.open.ref", limit: 1 }
+    columns: [ { label: Group, bind: "$src[0].NAME" } ]
 ```
 
 A click is evaluated on the server as the reader (`POST /api/v1/views/{kind}/{id}/events`, [API_REFERENCE](API_REFERENCE.md#23-events-and-child-panels-sutra-next));
 what is drawn reads the payload as the reader saw it (a masked field `•••`, which never selects a record), and only a source lookup
 reads the stored value, for the same reader, by an opaque token. `?sutra=<name>` opens a view with another Sutra of its kind
-(`/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk`, the worked screen). Problems: `DRS-2057` (events and sources), `DRS-2056`
+(`/v/economy/ECON-USA?sutra=<name>`). Problems: `DRS-2057` (events and sources), `DRS-2056`
 (children), below.
 
 ## Controls
 
 A Sutra may declare **controls**: dropdowns, date ranges, a slider, a search box. The reader sets them on the screen; panels read their
-values in expressions as `ctl.<id>`, so the same Sutra shows a swap's events for one leg and one quarter, or a netting set's trades for one
-asset class. Controls only choose: they never write. The model is the one of
+values in expressions as `ctl.<id>`, so the same Sutra shows an economy's events for one year and one quarter, or a group's members for one
+region. Controls only choose: they never write. The model is the one of
 [ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 8.1](../architecture/ARCHITECTURE.md#289-reports-boards-and-controls), built once for the
 terminal.
 
-Every trade Sutra of the trading pack declares these two, read by the `events` block's events table:
+A Sutra declares them like this:
 
 ```yaml
 controls:
-  - { id: legs, kind: multi-select, label: Legs, options: "$.LEGS[*].LEG_ID", default: all, placement: header, panel: event-list, remember: user }
+  - { id: years, kind: multi-select, label: Years, options: "$.GROWTH_PATH[*].YEAR", default: all, placement: header, panel: growth-table, remember: user }
   - { id: when, kind: date-range, label: Between, placement: header, panel: event-list }
 panels:
+  - id: growth-table
+    kind: table
+    title: "Growth${ctl.years ? ' · ' + ctl.years : ''}"
+    rows: $.GROWTH_PATH
+    where: "oneOf(@.YEAR, ctl.years)"
+    empty: No years
+    columns: [ ... ]
   - id: event-list
     kind: table
     title: "Events${ctl.when ? ' · ' + ctl.when : ''}"
     rows: $.EVENTS
-    where: "(!nonblank(@.LEG_ID) || oneOf(@.LEG_ID, ctl.legs)) && within(@.EVENT_DATE, ctl.when)"
-    empty: No events booked
+    where: "within(@.EVENT_DATE, ctl.when)"
     columns: [ ... ]
 ```
 
-Open `TRD MX-20000001 <GO>`: the *Events* header holds *Legs* and *Between*; the address
-`.../v/trade/MX-20000001?ctl.legs=1&ctl.when=2026-10-01..2027-12-31` shows leg 1's events (and the deal's own) in that range. The server
-answers (`GET /api/v1/views/trade/MX-20000001?ctl.legs=1&ctl.when=2026-10-01..2027-12-31&panels=event-list`, trimmed; the presets are
-those of the business date 2026-10-16):
+The address `.../v/economy/ECON-ABW?ctl.years=2023&ctl.when=2026-10-01..2027-12-31` shows the rows in that range. The server
+answers `GET /api/v1/views/economy/ECON-ABW?ctl.years=2023&panels=growth-table` with the `controls` (each with its options, its value now and the panels it
+`reads`) and the requested panels, trimmed:
 
 ```json
 {"controls": [
-  {"id": "legs", "kind": "multi-select", "label": "Legs", "placement": "header", "panel": "event-list",
-   "options": [{"value": "1", "label": "1"}, {"value": "2", "label": "2"}], "value": "1", "values": ["1"],
-   "required": false, "remember": true, "range": false, "reads": ["event-list"], "truncated": false},
-  {"id": "when", "kind": "date-range", "label": "Between", "placement": "header", "panel": "event-list",
-   "options": [{"value": "2026-10-16..2026-10-16", "label": "Today"}, {"value": "2026-10-16..2026-10-22", "label": "Next 7 days"}, "..."],
-   "value": "2026-10-01..2027-12-31", "required": false, "remember": false, "range": false, "reads": ["event-list"], "truncated": false}],
- "panels": [{"id": "event-list", "title": "Events · 2026-10-01..2027-12-31", "data": {"rows": [
-   {"cells": [{"label": "Leg", "text": "deal"}, {"label": "Event", "text": "20000001006"}, {"label": "Type", "text": "NEXT_PAYMENT"}, "..."]},
-   {"cells": [{"label": "Leg", "text": "1"}, {"label": "Event", "text": "20000001009"}, {"label": "Type", "text": "CASH_SETTLEMENT"},
-              {"label": "Payment type", "text": "Interest"}, {"label": "Date", "text": "2027-06-29"}, {"label": "Amount", "text": "+9,880,618.00"}, "..."]}]}}]}
+  {"id": "years", "kind": "multi-select", "label": "Years", "placement": "header", "panel": "growth-table",
+   "options": [{"value": "2022", "label": "2022"}, {"value": "2023", "label": "2023"}], "value": "2023", "values": ["2023"],
+   "required": false, "remember": true, "range": false, "reads": ["growth-table"], "truncated": false}],
+ "panels": [{"id": "growth-table", "title": "Growth · 2023", "data": {"rows": [
+   {"cells": [{"label": "Year", "text": "2023"}, {"label": "Real growth", "text": "9.52%"}]}]}}]}
 ```
 
 ### The keys of a control
 
-The keys, their meaning and their checks (`DRS-2034` to `DRS-2039`): [Rachana, SPEC 2.10, control keys](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables) and
-[Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). In Drishti, `options` also takes `{ kind: counterparty }`: the ids of that entity kind
+The keys, their meaning and their checks (`DRS-2034` to `DRS-2039`): [Rachana, SPEC 2.10, control keys](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables) and
+[Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). In Drishti, `options` also takes `{ kind: <kind> }`: the ids of that entity kind
 the sources list (at most 500, and only when the reader may open the kind). More than 500 are cut and the control says so (`truncated`).
 
 ### The kinds, and what `ctl.<id>` holds
 
-The eleven kinds and what `ctl.<id>` holds for each: [Rachana, SPEC 2.10](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables) and
-[Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). The slider and the relative dates are read in Drishti on the **business date of the request**
+The eleven kinds and what `ctl.<id>` holds for each: [Rachana, SPEC 2.10](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables) and
+[Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). The slider and the relative dates are read in Drishti on the **business date of the request**
 (today, or the date picked in the top bar) and the server's business calendar (`drishti.business-date.calendar`; not a calendar per pack). Keys on a slider handle in the console: `←` `↓` and `→` `↑` move one step, `PageDown` and `PageUp` ten, `Home` and `End` to the ends (for two handles, to the other handle); a press or drag on the track or a handle moves the nearest one (a drag follows the pointer and settles on release). Each handle is `role="slider"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` and a label (*Notional at least*, or *… from* and *… to*); the handles are 44 px on a touch screen.
-The shipped `netting-set` Sutra of the counterparty-risk pack uses a slider as a notional threshold on its member trades:
+A slider can be a threshold on a table:
 
 ```yaml
 controls:
-  - { id: minNotional, kind: slider, label: Notional at least, min: 0, max: "max($.TRADES[*].NOTIONAL)", step: 1000000, placement: header, panel: trades }
+  - { id: minShare, kind: slider, label: Share at least, min: 0, max: "max($.SECTORS[*].SHARE)", step: 1, placement: header, panel: sectors }
 panels:
-  - id: trades
+  - id: sectors
     kind: table
-    rows: $.TRADES
-    where: "(ctl.asset == '' || @.ASSET_CLASS == ctl.asset) && oneOf(@.PRODUCT, ctl.product) && oneOf(@.STATUS, ctl.status) && (ctl.minNotional == '' || @.NOTIONAL >= ctl.minNotional)"
+    rows: $.SECTORS
+    where: "ctl.minShare == '' || @.SHARE >= ctl.minShare"
 ```
 
 ### Reading a control
 
-A control is read as `ctl.<id>` in a panel's `rows`, `where`, `limit` and `title`, in a column or strip `bind` and in a control's own `options`, `min` and `max`; the panel options `where`, `limit` and `on-select` exist for controls ([Rachana, Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose); a reference to a control the Sutra does not declare is `DRS-2036`). For a dropdown with an *(all)* entry write `(ctl.asset == '' || @.ASSET_CLASS == ctl.asset)`, as the shipped `netting-set` Sutra does:
+A control is read as `ctl.<id>` in a panel's `rows`, `where`, `limit` and `title`, in a column or strip `bind` and in a control's own `options`, `min` and `max`; the panel options `where`, `limit` and `on-select` exist for controls ([Rachana, Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose); a reference to a control the Sutra does not declare is `DRS-2036`). For a dropdown with an *(all)* entry write `(ctl.asset == '' || @.ASSET_CLASS == ctl.asset)`, as the shipped `grouping` Sutra does:
 
 ```yaml
 controls:
-  - { id: asset, kind: dropdown, label: Asset class, options: "$.BY_ASSET[*].ASSET", placement: header, panel: trades }
-  - { id: product, kind: multi-select, label: Product, options: "$.TRADES[*].PRODUCT", placement: header, panel: trades }
+  - { id: sector, kind: dropdown, label: Sector, options: "$.SECTORS[*].SECTOR", placement: header, panel: sectors }
+  - { id: year, kind: multi-select, label: Year, options: "$.GDP_PATH[*].YEAR", placement: header, panel: gdp }
 panels:
-  - id: trades
+  - id: sectors
     kind: table
-    title: "Member trades (${size($.TRADES)} of ${$.TRADE_COUNT})${ctl.asset ? ' · ' + ctl.asset : ''}"
-    rows: $.TRADES
-    where: "(ctl.asset == '' || @.ASSET_CLASS == ctl.asset) && oneOf(@.PRODUCT, ctl.product)"
-  - id: byAsset
+    title: "Sectors (${size($.SECTORS)})${ctl.sector ? ' · ' + ctl.sector : ''}"
+    rows: $.SECTORS
+    where: "ctl.sector == '' || @.SECTOR == ctl.sector"
+  - id: gdp
     kind: hbar
-    rows: $.BY_ASSET
-    on-select: { by: asset, field: ASSET, filter: [trades] }
-    label: ASSET
-    value: MTM
+    rows: $.GDP_PATH
+    where: "oneOf(@.YEAR, ctl.year)"
+    on-select: { by: sector, field: SECTOR, filter: [sectors] }
+    label: YEAR
+    value: GDP
 ```
 
-On `NS-MERIDIAN-RE-NY`, `?ctl.asset=Rates&ctl.minNotional=250000000` gives the title `Member trades (343 of 343) · Rates` and 55 rows.
+`?ctl.sector=Services` gives the title `Sectors (3) · Services` and one row.
 
 ### Where the values live
 
-- **The address.** `?ctl.legs=1&ctl.when=2026-10-01..2027-12-31`: the console writes a control's value there once the reader has set it
+- **The address.** `?ctl.years=2023&ctl.when=2026-10-01..2027-12-31`: the console writes a control's value there once the reader has set it
   (a control left at its default is not written), a link opens the screen with the same values, and the Share button's link carries them.
 - **The server.** `GET /api/v1/views/{kind}/{id}?ctl.<id>=...` builds the view with the values; a value that is not among a control's
   options is replaced by its default. `&panels=a,b` builds **only those panels** (`panels=-` none); the view always carries `controls`,
   each with its options, its value now and `reads`: the panels (and `strip`, `title`) whose expressions read it, directly or through a
   cascading child. The panel rows are computed by the same expression the browser's request carries; nothing is filtered in the browser.
-- **Live.** A stream opened with the values (`.../stream?ctl.legs=1`) builds every frame with them, so a tick keeps the filter; the
+- **Live.** A stream opened with the values (`../stream?ctl.years=2023`) builds every frame with them, so a tick keeps the filter; the
   console moves its subscription when a control changes.
 - **Remembering.** `remember: user` stores the choice in the browser (`localStorage`, per signed-in user and Sutra) and applies it when
   the address has no value for the control. The server has no per-user store for view preferences yet, so it is per browser, not per
@@ -2324,7 +2072,7 @@ On `NS-MERIDIAN-RE-NY`, `?ctl.asset=Rates&ctl.minNotional=250000000` gives the t
 
 Besides controls, the reader can filter any `table`, `ladder` or one-field `pivot` panel by its column headings (the funnel button, as in
 Excel). This is not declared in the Sutra: every table has it. The filters live in the address as `f.<panel id>.<column heading>=<filter>`
-(`?f.event-list.Type=in:CASH_SETTLEMENT&f.event-list.Amount=gt:1m`), are applied in the browser to the rows the server sent, and a masked
+(`?f.event-list.Type=in:PUBLISHED&f.event-list.Amount=gt:1m`), are applied in the browser to the rows the server sent, and a masked
 cell never satisfies a condition. A share keeps them with the controls (below). The menu, the filter syntax and the keys are in the
 [User guide](USER_GUIDE.md#filter-a-table-like-excel); a filter naming a panel or column the Sutra does not have is ignored.
 
@@ -2341,7 +2089,7 @@ made before this was kept, is unchanged. The values are not copied data: they on
 
 Not to be confused with the pack search form below: a panel's `form:` lets people edit the records the panel shows, or start new ones, and keeps what they type as **drafts**; with `save:` it also submits them as change requests (write-back). A use carries it to the one panel it brings. The worked guide is [ADMIN_GUIDE.md › 28 Write-back and approvals](ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run); the design is Sutra Next: fragments, events, children, sources, layout and forms, its section 10.
 
-The keys of a form and of a field, the field types, the rule language and what is checked (`DRS-2058`, `RCH-2058` in Rachana): [Rachana, Writing Sutras, 11. Forms](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#11-forms-letting-people-edit-records). Drishti adds these:
+The keys of a form and of a field, the field types, the rule language and what is checked (`DRS-2058`, `RCH-2058` in Rachana): [Rachana, Writing Sutras, 11. Forms](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/WRITING_SUTRAS.md#11-forms-letting-people-edit-records). Drishti adds these:
 
 | Key | Meaning |
 |---|---|
@@ -2357,40 +2105,24 @@ Not part of a Sutra: the `form:` section of a pack's `pack.yaml` declares the se
 form). The server compiles the inputs to the ordinary search and runs it as any search, so masks, kinds per role and packs per user apply.
 A kind with no entry gets a form **inferred** from its search columns and the fields its Sutras read. The walk-through, with an example, is
 in [BUILD_GUIDE.md, form](BUILD_GUIDE.md#46-form-the-search-form-of-a-kind). The rules below are the ones the parser
-(`FormSpec`, `FormField`, `FieldType` in `drishti-engine`, `tools/packform.py` for `drishti.py pack check`) applies. The trading pack's
-form of `trade`, shortened:
+(`FormSpec`, `FormField`, `FieldType` in `drishti-engine`, `tools/packform.py` for `drishti.py pack check`) applies. The central-banks pack's
+form of `central-bank`:
 
 ```yaml
 form:
-  trade:                                  # a kind of this pack; the short form: just the list of fields
-  - path: TRADE_ID
-    label: Trade id
-    type: id
-    group: Identity
-    order: 1
-    help: 'One or many: paste a list. MX-2* is any id starting MX-2; Endur ids are numbers.'
-  - path: SOURCE_SYSTEM
-    label: Source system
-    type: enum
-    group: Identity
-    order: 2
-  - { path: PRODUCT_TYPE, label: Product type, type: enum, group: Product, order: 4 }
-  - path: QUANTITY
-    label: Quantity
-    type: amount
-    group: Money
-    order: 12
-    operators: ['>=', '<=', between, '=']
-    help: 'Amounts take k, m and bn: 250k, 1.5m, 2bn.'
-  - { path: TRADE_DATE, label: Trade date, type: date, group: Dates, order: 13 }
+  central-bank:                           # a kind of this pack; the short form: just the list of fields
+    - { path: BANK_ID, label: Bank id, type: id, group: Identity }
+    - { path: NAME, type: text, group: Identity }
+    - { path: POLICY_RATE, label: "Policy rate, %", type: number, group: Policy }
+    - { path: LAST_MOVE_DATE, label: Last move, type: date, group: Policy }
 ```
 
 | Level | Key | Type | Default | Meaning |
 |---|---|---|---|---|
 | `form` | `<kind>` | list, or mapping | | One entry per kind; the kind must be one of the pack's `kinds` (`pack check` refuses another) |
-| kind | `fields` | list | | Required (and non-empty) in the mapping form (`trade: { calendar: USNY, fields: [...] }`); the whole value in the short form |
+| kind | `fields` | list | | Required (and non-empty) in the mapping form (`central-bank: { calendar: USNY, fields: [...] }`); the whole value in the short form |
 | kind | `calendar` | text | server's | A calendar name known to the server (`USNY`, ...); `last 5 business days` runs on it. Another key in the mapping is refused (`use fields and calendar`) |
-| field | `path` | text | | **Required.** A document path (`MTM`, `COUNTERPARTY.NAME`, `LEGS[0].NOTIONAL`); a leading `$.` is dropped. Each path once per kind |
+| field | `path` | text | | **Required.** A document path (`POLICY_RATE`, `COUNTRY.NAME`, `SERIES[0].VALUE`); a leading `$.` is dropped. Each path once per kind |
 | field | `label` | text | the path in words | The heading |
 | field | `type` | `text`, `number`, `amount`, `date`, `enum`, `id`, `bool` | `text` | Decides the input and the operators |
 | field | `operators` | list | all of the type's | A subset of the type's operators; the first is the default. One the type lacks is refused (`between` on text) |
@@ -2411,16 +2143,16 @@ form:
 | `bool` | `is` |
 
 A problem is reported against the key, for example
-`pack.yaml form.trade.fields[2] (QUANTITY): type 'money' is not one of text, number, amount, date, enum, id, bool`; a bad `form:` fails
+`pack.yaml form.central-bank.fields[2] (POLICY_RATE): type 'money' is not one of text, number, amount, date, enum, id, bool`; a bad `form:` fails
 `drishti.py pack check`, and a design's Form tab in the Build workbench reports it as `DRS-2060`.
 
 ## Function keys
 
-Function keys come from a panel's `key:` and from the top-level `keys:` mapping ([Rachana, SPEC 2.10](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables)); in the console a panel key scrolls to the panel and flashes it. The key bar shows the panel title cut at the first ` · ` or ` (` (`Cash flows · leg 1` → `Cash flows`).
+Function keys come from a panel's `key:` and from the top-level `keys:` mapping ([Rachana, SPEC 2.10](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables)); in the console a panel key scrolls to the panel and flashes it. The key bar shows the panel title cut at the first ` · ` or ` (` (`Cash flows · leg 1` → `Cash flows`).
 
 ```yaml
 keys:
-  F7: "link($.COUNTERPARTY, 'counterparty-trades')"   # open another entity (here: every trade with the counterparty)
+  F7: "link($.REGION_GROUP, 'country-group')"        # open another entity (here: the economy's country group)
   F8: impact                                         # what depends on this entity
   F9: raw                                            # the raw JSON drawer (field masks for roles without raw access)
   F10: event-list                                    # any other text: the id of a panel to scroll to
@@ -2430,7 +2162,7 @@ keys:
 |---|---|---|
 | `raw` | `Raw JSON` | toggles the raw JSON drawer (Esc closes it) |
 | `impact` | `Impact` | opens the impact view of this entity |
-| `link(id, kind?, label?)` | the kind in words (`Counterparty trades`) | opens the entity; when the id is empty or its kind cannot be told, the key is left out |
+| `link(id, kind?, label?)` | the kind in words (`Country group`) | opens the entity; when the id is empty or its kind cannot be told, the key is left out |
 | anything else | the text itself | treated as a panel id to scroll to (not checked at load: a wrong id gives a key that does nothing) |
 
 Keys are unique across panels and `keys` (`DRS-2025`). `F1` opens the console's help (and
@@ -2443,19 +2175,19 @@ A Sutra makes something navigable in three ways:
 
 | How | Where | Example |
 |---|---|---|
-| `link(id, kind?, label?)` | any expression: title `with`, strip, columns, status fields, `keys`, a panel's `source` | `bind: "link($.PORTFOLIO, 'book')"` |
-| `link: true` on a column | a column whose value is an identifier | `{ label: Netting set, bind: "@.ID", link: true }` |
-| automatic | a column bound to a plain path whose last field ends in `_ID` or `_REF` (or, camel case, `Id`, `Ref`, `_id`) | `{ label: Trade, bind: "@.TRADE_ID" }` |
+| `link(id, kind?, label?)` | any expression: title `with`, strip, columns, status fields, `keys`, a panel's `source` | `bind: "link($.DESK_ID, 'desk')"` |
+| `link: true` on a column | a column whose value is an identifier | `{ label: Member, bind: "@.ID", link: true }` |
+| automatic | a column bound to a plain path whose last field ends in `_ID` or `_REF` (or, camel case, `Id`, `Ref`, `_id`) | `{ label: Bank, bind: "@.BANK_ID" }` |
 
-How the target kind is found: `link(id, 'book')` names it. `link(id)` without a kind, `link: true` and the automatic case ask the
-reference catalogue, which matches the id against the enabled packs' `graph.id-patterns` (for example `^CP-` → `counterparty`, `^NS-` →
-`netting-set`). When no pattern matches, the value is shown as plain text.
+How the target kind is found: `link(id, 'country-group')` names it. `link(id)` without a kind, `link: true` and the automatic case ask the
+reference catalogue, which matches the id against the enabled packs' `graph.id-patterns` (for example `^CBANK-` → `central-bank`, `^CBSER-` →
+`rate-series`). When no pattern matches, the value is shown as plain text.
 
 The automatic rule (`Binder.namesAnId`) applies when the `bind` is a plain path (`@.x.y`, `$.x[0].y`; no operators, no functions) whose
-last field name is longer than three characters and ends in `_ID` or `_REF` (`@.TRADE_ID`, `$.TRADER_ID`, `$.BOOK_REF`), or longer than
-two and ends in `Id`, `Ref` or `_id` (`@.tradeId`, `@.bookRef`). `@.ID` does not qualify (too short); write `link: true` for it, or for
-any field named otherwise (`@.AGREEMENT`, `@.PORTFOLIO`). An automatic link needs a pattern too: on `MX-20000001`, `$.TRADER_ID` opens
-`TRDR-ASHAH` and `$.TRANSACTION_ID` (`20000001002`) stays text.
+last field name is longer than three characters and ends in `_ID` or `_REF` (`@.BANK_ID`, `$.DESK_ID`, `$.GROUP_REF`), or longer than
+two and ends in `Id`, `Ref` or `_id` (`@.economyId`, `@.groupRef`). `@.ID` does not qualify (too short); write `link: true` for it, or for
+any field named otherwise (`@.AGREEMENT`, `@.PORTFOLIO`). An automatic link needs a pattern too: `$.CENTRAL_BANK` opens
+`CBANK-…` and a number such as `$.SERIAL` stays text.
 
 ## Formats
 
@@ -2470,28 +2202,28 @@ An unknown format name is not an error: the value is shown as plain text.
 
 ### Core formats
 
-The Core format names, their definitions and what each prints: [formats.yaml](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/formats.yaml) and [Rachana, SPEC 2.10, Core formats at work](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables).
+The Core format names, their definitions and what each prints: [formats.yaml](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/formats.yaml) and [Rachana, SPEC 2.10, Core formats at work](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables).
 
 ### Formats added by the packs
 
 | Name | Definition | Example | Packs |
 |---|---|---|---|
-| `pct4` | × 100, 4 decimals, `%` | `0.040829` → `4.0829%` | core, market-data, trading, counterparty-risk, market-risk |
-| `price4` | 4 decimals | `0.040829` → `0.0408` (a price per unit, not scaled) | same |
-| `rate5` | 5 decimals, no grouping | `1.08345` → `1.08345` | same |
-| `pips1` | 1 decimal, `+` on positives | `12.34` → `+12.3` | same |
-| `df4` | 4 decimals | `0.991063` → `0.9911` | same |
-| `bp1` | 1 decimal, `+` on positives, ` bp` | `2.5` → `+2.5 bp`, `0` → `0.0 bp` (no scaling: give it basis points, not a fraction) | same |
+| `pct4` | × 100, 4 decimals, `%` | `0.040829` → `4.0829%` | core, market-data |
+| `price4` | 4 decimals | `0.040829` → `0.0408` (a price per unit, not scaled) | core, market-data |
+| `rate5` | 5 decimals, no grouping | `1.08345` → `1.08345` | core, market-data |
+| `pips1` | 1 decimal, `+` on positives | `12.34` → `+12.3` | core, market-data |
+| `df4` | 4 decimals | `0.991063` → `0.9911` | core, market-data |
+| `bp1` | 1 decimal, `+` on positives, ` bp` | `2.5` → `+2.5 bp`, `0` → `0.0 bp` (no scaling: give it basis points, not a fraction) | core, market-data |
 | `pc1` | 1 decimal, `%` (the value is already a percentage, no scaling) | `3.84` → `3.8%` | world-economy |
-| `pc2` | 2 decimals, `%` | `3.841` → `3.84%` | world-economy; **news-and-markets** defines its own `pc2` with a `+` on positives and a space (`1.2345` → `+1.23 %`), and with the seven packs enabled that one wins |
+| `pc2` | 2 decimals, `%` | `3.841` → `3.84%` | world-economy; **news-and-markets** defines its own `pc2` with a `+` on positives and a space (`1.2345` → `+1.23 %`), and with both packs enabled that one wins |
 
 ### Defining formats
 
 A format file has one `formats:` mapping. Keys of a format:
 
-The keys of a format (`type`, `decimals`, `grouping`, `sign`, `scale`, `suffix`, `pattern`): [Rachana, SPEC 2.10, format files](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables).
+The keys of a format (`type`, `decimals`, `grouping`, `sign`, `scale`, `suffix`, `pattern`): [Rachana, SPEC 2.10, format files](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables).
 
-A pack adds formats in `modules/<module>/packs/<pack>/config/formats.yaml`, as the trading pack does:
+A pack adds formats in `modules/<module>/packs/<pack>/config/formats.yaml`, as the market-data pack does:
 
 ```yaml
 formats:
@@ -2507,11 +2239,11 @@ packs change (an edit of a pack's `config/formats.yaml` is picked up within the 
 
 ## Tones
 
-The tones, their colour classes and the `status` words are in [Rachana, SPEC 2.6](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/SPEC.md#26-formats-and-tones). The console always pairs colour with a sign or glyph. Totals use their column's tone; `hbar` without `tone` colours by sign.
+The tones, their colour classes and the `status` words are in [Rachana, SPEC 2.6](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/SPEC.md#26-formats-and-tones). The console always pairs colour with a sign or glyph. Totals use their column's tone; `hbar` without `tone` colours by sign.
 
 ## Totals, limits and "more"
 
-The effect of `total: true`, `totalLabel`, `limit` and `moreLabel`: [Rachana, Panel kinds, Totals, limits and "more"](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#totals-limits-and-more).
+The effect of `total: true`, `totalLabel`, `limit` and `moreLabel`: [Rachana, Panel kinds, Totals, limits and "more"](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#totals-limits-and-more).
 
 ## Rachana-EL expressions
 
@@ -2543,17 +2275,17 @@ shows the problem and the rest of the view renders.
 |---|---|---|
 | Document | `$` | the whole document (inside a panel with `source`, the source's document) |
 | Current row | `@` | the element of `rows`/`each`/a filter being evaluated; outside a row it is empty |
-| Parent | `^`, `^^` | the element the current one is in (`^^` its parent): inside `$.LEGS[*].CASH_FLOWS[?...]`, `^` is the leg; for a row of a table, the document; empty where there is none |
+| Parent | `^`, `^^` | the element the current one is in (`^^` its parent): inside `$.SECTORS[?...]`, `^` is the economy; for a row of a table, the document; empty where there is none |
 | Row position | `#index` | 0-based position of the row in its list; `-1` outside a row |
-| Field | `.name` | letters, digits and `_`, exactly as the document writes it (`.TRADE_ID`, not `.trade_id`); a name with other characters needs brackets: `$['day-count']` |
-| Element or key | `[expr]` | a number indexes a list (`[0]` first, `[-1]` last); text looks up a field (`$['TRADE_ID']`) |
+| Field | `.name` | letters, digits and `_`, exactly as the document writes it (`.ECONOMY_ID`, not `.economy_id`); a name with other characters needs brackets: `$['day-count']` |
+| Element or key | `[expr]` | a number indexes a list (`[0]` first, `[-1]` last); text looks up a field (`$['ECONOMY_ID']`) |
 | Filter | `[?predicate]` | keeps the list elements for which the predicate (with `@` bound to each) is truthy |
-| Projection | `[*]` | `$.LEGS[*].LEG_ID`: the field of every element, as a list |
+| Projection | `[*]` | `$.SECTORS[*].SECTOR`: the field of every element, as a list |
 | Bare name | `AMOUNT` | a field of the current row inside a row, otherwise of the document |
 | Control | `ctl.<id>` | the value of a control ([Controls](#controls)); `ctl` is reserved and is never a field of the data |
 | Running value | `@acc` | inside `reduce(list, init, expr)`'s `expr` only: the value so far (elsewhere `@acc` is a panel's events) |
 | Named value | `name = expr` | inside `let(...)`: binds `name`, read afterwards as a bare word (it hides a field of that name) |
-| Named argument | `f(x, name = expr)` | an argument given by its name: `round(x, n = 2)`, `calc(sum(trades.MTM), where = trades.DESK == 'DESK-FX')` ([Named arguments](#named-arguments)) |
+| Named argument | `f(x, name = expr)` | an argument given by its name: `round(x, n = 2)`, `calc(sum(trades.AMOUNT), where = trades.DESK == 'DESK-FX')` ([Named arguments](#named-arguments)) |
 | List | `[a, b, c]`, `[]` | a list written in the expression, a trailing comma allowed; at most 1,000 values |
 | Membership | `x in list`, `x not in list` | strict: an empty list holds nothing ([Lists, membership and the parent](#lists-membership-and-the-parent)) |
 | Text | `'single'` or `"double"` quotes | `\` makes the next character literal (`'it\'s'`; so `'\d'` is the letter `d`); there are no `\n` escapes |
@@ -2588,44 +2320,44 @@ So `!$.a == true` means `(!$.a) == true`, and `$.a + $.b * 2` means `$.a + ($.b 
 
 ### Values and truthiness
 
-The kinds of value (empty, boolean, number, text, list, object, link) and their truthiness: [Rachana, SPEC 4.2](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/SPEC.md#42-values). An extract's empty text `""` is a text, not empty: `nonblank(...)` treats it as missing, nothing else does.
+The kinds of value (empty, boolean, number, text, list, object, link) and their truthiness: [Rachana, SPEC 4.2](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/SPEC.md#42-values). An extract's empty text `""` is a text, not empty: `nonblank(...)` treats it as missing, nothing else does.
 
 ### Evaluation rules
 
 - **Missing never throws.** `$.NOTHING.DEEPER[3].X` is empty. A path through a value that is not an object or list is empty too.
-- **`+`** adds when **both** sides are numbers; otherwise it joins their text: `'Leg ' + 1` → `Leg 1`, `$.MISSING + 'x'` → `x`. A number
+- **`+`** adds when **both** sides are numbers; otherwise it joins their text: `'Year ' + 1` → `Year 1`, `$.MISSING + 'x'` → `x`. A number
   inside quotes is text: `'1' + 1` → `11`.
 - **Null in, null out.** Arithmetic on an empty value is empty: `$.MISSING * 2`, `1 - $.MISSING`, `-$.MISSING` and `$.MISSING + 1`
   are empty (as SQL computes it); `+` still joins a text with an empty value (`'x' + $.MISSING` →
   `x`). So are the text and date functions given an empty value: `upper($.MISSING)`, `len($.MISSING)`, `year($.MISSING)`.
 - **`-`, `*`, `/`, `%`, unary `-`** convert both sides to numbers (text that is a number counts; `true` is 1). A text that is not a
   number makes the result NaN, which shows as `NaN`. Two dates (ISO text) subtract to the days between them:
-  `$.MATURITY_DATE - $.TRADE_DATE` → `2408`.
+  `$.END_DATE - $.START_DATE` → the days between them.
 - **Division and remainder by zero** give empty (`1 / 0`).
 - **Comparisons** `<` `<=` `>` `>=` compare numbers numerically (text that reads as a number counts as one). Two texts that are not numbers
-  compare as text, character by character, so ISO dates order correctly: `'2026-01-31' < '2026-02-01'` is true, `$.MATURITY_DATE <
-  '2028-01-01'` is false for `MX-20000001` (2032-06-25), and `@.PAYMENT_DATE < today()` tells a paid flow from one to come. A number
+  compare as text, character by character, so ISO dates order correctly: `'2026-01-31' < '2026-02-01'` is true, `$.END_DATE <
+  '2028-01-01'` is false for an end date of 2032-06-25, and `@.DATE < today()` tells a past row from one to come. A number
   against text that is not a number, or anything against empty, is `false`.
-- **Equality** `==` compares numerically when either side is a number (`1 == '1.0'` is true, so `@.LEG_ID == 1` holds for a leg id
-  written `1` or `"1"`), otherwise as text (`$.TRADE_STATUS == 'amended'` is false for `AMENDED`: use `lower(...)` or `contains(...)` to
+- **Equality** `==` compares numerically when either side is a number (`1 == '1.0'` is true, so `@.YEAR == 2024` holds for a year
+  written `2024` or `"2024"`), otherwise as text (`$.STATUS == 'published'` is false for `PUBLISHED`: use `lower(...)` or `contains(...)` to
   ignore case). **The null rule:** empty equals only empty, so `$.MISSING == null` is true, `$.MISSING == 'X'` is false and
   `$.MISSING != 'X'` is **true** (BI_FOUNDATION_2911E.md Q1: one rule everywhere, BI's SQL included); an extract's `""` is not `null`.
 - **`&&` and `||`** short-circuit and give `true` or `false` (or `•••` when a masked value decides). For a default value use `nonblank` or
   `coalesce`, not `||`: `$.STRATEGY || 'n/a'` gives `true`, `nonblank($.STRATEGY, 'n/a')` gives the strategy or `n/a`.
 - **Masked values.** A field the viewer's role sees masked (`drishti.security.redact`, roles without `raw`) is the value `•••`, and it
-  carries through: a path under it is `•••`, and so is any operator, comparison, `?:` or function given it (`fmt($.NET_MTM, 'signed0')`,
-  `$.NET_MTM / 1e6`, `link($.COUNTERPARTY, …)`, `sum($.TRADES, 'MTM')` when one element's `MTM` is masked). `•••` is never truthy, so a
+  carries through: a path under it is `•••`, and so is any operator, comparison, `?:` or function given it (`fmt($.GDP_USD_BN, 'signed0')`,
+  `$.GDP_USD_BN / 1e6`, `link($.REGION_GROUP, …)`, `sum($.SECTORS, 'SHARE')` when one element's `SHARE` is masked). `•••` is never truthy, so a
   condition on a masked field is never true, `!` included; `coalesce` passes it on only when it is the first non-empty value, and
   `a || b` is still `true` when its other side is. Every format shows it as `•••`.
 - **Whole numbers** print without decimals: `1 + 1` → `2`, `0.5 * 4` → `2`.
-- **Lists and objects** print as `[n]` and `{n}` (their size) when shown as text (`$.LEGS[*].LEG_ID` shows `[2]`); use `size(...)` or a
+- **Lists and objects** print as `[n]` and `{n}` (their size) when shown as text (`$.SECTORS[*].SECTOR` shows `[3]`); use `size(...)` or a
   panel.
 - **Compiled once.** Expressions are compiled once, cached by source text (`drishti.rachana.expression-cache-size`, 10,000), and shared
   across threads.
 - **Checked at load.** Every expression in a Sutra is compiled when the file loads, so a typo is reported against the file (`DRS-2101`),
   not at view time. Field names are not checked: a misspelt field is simply empty.
 - **Bounded.** An expression may nest at most 200 levels and be at most 10,000 characters long; see [Size limits](#size-limits).
-- **Dependency paths.** Each compiled expression reports the document paths it reads (`$.LEGS[0].CASH_FLOWS[0].RATE`). Cells carry that
+- **Dependency paths.** Each compiled expression reports the document paths it reads (`$.GROWTH_PATH[0].GROWTH`). Cells carry that
   path so live updates can flash exactly what changed.
 
 ### List attributes: contains, any of, all of
@@ -2645,30 +2377,30 @@ A list shows as chips: give a column `fmt: list`.
 
 ### Lists, membership and the parent
 
-A list is written in brackets, `['DESK-COMM', 'DESK-RATES']`; a masked item stays masked in its place. `x in list` is true when the
+A list is written in brackets, `['EMEA', 'APAC']`; a masked item stays masked in its place. `x in list` is true when the
 list holds a value equal to `x` (the null rule: `null` equals only `null`); `x not in list` is its opposite. **Membership is strict: an
-empty list, an empty value or nothing at all holds nothing**, so `$.DESK in []` is false and a row rule `$.DESK in user.desks` lets a
-desk-head with no desks see no rows. A value that is not a list is a list of one (`$.DESK in 'DESK-COMM'`). A masked value or list gives
+empty list, an empty value or nothing at all holds nothing**, so `$.REGION in []` is false and a row rule `$.REGION in user.regions` lets a
+reader with no regions see no rows. A value that is not a list is a list of one (`$.REGION in 'EMEA'`). A masked value or list gives
 `•••`. `one_of(x, choices)` stays for controls, where an empty choice means *everything* (nothing chosen yet): the two are not the same
 function on purpose.
 
-| Expression | Result for `MX-20000001` |
+| Expression | Result for `ECON-ABW` |
 |---|---|
-| `$.DESK in ['DESK-COMM', 'DESK-RATES']` | `true` |
-| `$.DESK not in []` | `true` |
-| `$.STRATEGY in [null, 'CARRY']` | `true` (the strategy is empty) |
-| `one_of($.DESK, [])` | `true` (a control's empty choice) |
-| `$.LEGS[?^.DESK == 'DESK-COMM'][*].LEG_ID` | `[1, 2]`: `^` inside the filter is the trade |
-| `map($.LEGS, ^.TRADE_ID)` | `['MX-20000001', 'MX-20000001']` |
+| `$.REGION_NAME in ['Latin America & Caribbean', 'Europe & Central Asia']` | `true` |
+| `$.REGION_NAME not in []` | `true` |
+| `$.CURRENCY in [null, 'AWG']` | `true` (the currency is empty) |
+| `one_of($.REGION_NAME, [])` | `true` (a control's empty choice) |
+| `$.SECTORS[?^.ISO3 == 'ABW'][*].SECTOR` | `['Services', 'Industry', 'Agriculture']`: `^` inside the filter is the economy |
+| `map($.SECTORS, ^.ECONOMY_ID)` | `['ECON-ABW', 'ECON-ABW', 'ECON-ABW']` |
 
 ### Named arguments
 
 An argument may be given by its name, `name = value`, after the positional ones: `round($.PRICE, n = 2)`, `shift_date(asof(), -1,
-unit = 'week')`, `business_days_between($.TRADE_DATE, asof(), calendar = 'GBLO')`. The names are the function's signature's (Help →
+unit = 'week')`, `business_days_between($.START_DATE, asof(), calendar = 'GBLO')`. The names are the function's signature's (Help →
 Functions); a name it does not have, a name given twice, or a value by place after a named one is a compile error
 (`round has no argument named digits; its arguments: [x, n]`). The engine's functions keep their named arguments for the engine:
-`calc(sum(trades.MTM), where = trades.STATUS == 'LIVE')`, `calc(measure('MTM'), ignore = [desks.NAME])`, `rank(sum(trades.PNL), desc =
-false, by = [trades.DESK])`; over a list they are refused in words (`sum: where = belongs to a measure of a model or a column of a
+`calc(sum(rows.AMOUNT), where = rows.STATUS == 'LIVE')`, `calc(measure('AMOUNT'), ignore = [desks.NAME])`, `rank(sum(rows.AMOUNT), desc =
+false, by = [rows.DESK])`; over a list they are refused in words (`sum: where = belongs to a measure of a model or a column of a
 table`).
 
 ### Checked mode: tables, models and typed pivots
@@ -2679,10 +2411,10 @@ same text mean something else. BI's tables, models, measures, filters and row ru
 
 | Code | Refuses | Example |
 |---|---|---|
-| `DRS-9127` | a type or a scope the expression may not have: booleans only for conditions (`&&`, `\|\|`, `!`, `?:`), no implicit casts (a text with `+`, a date compared with `'9 Oct'`), a chained comparison (`0 < x <= 10`: write `0 < x && x <= 10`), an aggregate in a row, a bare column in a measure ("wrap it: sum(trades.MTM)"), a path of the source in a measure, `ctl.x`, `@panel`, `$src`, `#index` (a screen's, not data), an old spelling (`startsWith`), nesting of `calc`, `share_of`, `parent_of`, `as_of` deeper than three | `trades.STATUS + 1` |
-| `DRS-9129` | what is not yet in a table or a model: the rest of tier 1 (`concat`, `let`, `median` …) comes in the next release | `concat(trades.DESK, 'x')` |
-| `DRS-9152` | a name the table or model does not have, with "did you mean" | `sum(trades.MTX)` |
-| `DRS-9161` | a filter, `in`, sort or grouping on a field masked for the reader: a hidden value must not be inferred from what a filter keeps | `trades.DESK == 'DESK-FX'` when DESK is masked |
+| `DRS-9127` | a type or a scope the expression may not have: booleans only for conditions (`&&`, `\|\|`, `!`, `?:`), no implicit casts (a text with `+`, a date compared with `'9 Oct'`), a chained comparison (`0 < x <= 10`: write `0 < x && x <= 10`), an aggregate in a row, a bare column in a measure ("wrap it: sum(rows.AMOUNT)"), a path of the source in a measure, `ctl.x`, `@panel`, `$src`, `#index` (a screen's, not data), an old spelling (`startsWith`), nesting of `calc`, `share_of`, `parent_of`, `as_of` deeper than three | `trades.STATUS + 1` |
+| `DRS-9129` | what is not yet in a table or a model: the rest of tier 1 (`concat`, `let`, `median` …) comes in the next release | `concat(rows.DESK, 'x')` |
+| `DRS-9152` | a name the table or model does not have, with "did you mean" | `sum(rows.AMOUNT_X)` |
+| `DRS-9161` | a filter, `in`, sort or grouping on a field masked for the reader: a hidden value must not be inferred from what a filter keeps | `rows.DESK == 'DESK-FX'` when DESK is masked |
 
 The types are: integer, decimal, number (a measure), text, boolean, date, timestamp; `date - date` is whole days; a text in ISO
 form compared with a date is that date. The signatures checked mode knows are the 53 functions of BI's measures, filters and columns, and
@@ -2694,7 +2426,7 @@ form compared with a date is that date. The signatures checked mode knows are th
 |---|---|---|---|
 | row | a table's column `expr`, its `filter`, `keep:` | the source (`$`, `@`, `^`), a table's columns, `param.x` | refused: "an aggregate belongs in a measure" |
 | rule | a table's `rules[].where`, a model's `security.rows` | the columns, `user.x` and `related_rows('alias')` (the rows sharing a key with the rows of another table of the model the reader sees; bi/TABLES_AND_MODELS.md section 7) | refused; a rule is a condition, never removable by any function |
-| aggregate | a model's measures, MQ `define` and `having`, a report's local measures | `alias.COLUMN` inside an aggregate, `measure('name')`, `param.x` | yes; a bare column is refused ("wrap it: sum(trades.MTM)") |
+| aggregate | a model's measures, MQ `define` and `having`, a report's local measures | `alias.COLUMN` inside an aggregate, `measure('name')`, `param.x` | yes; a bare column is refused ("wrap it: sum(rows.AMOUNT)") |
 | context | the first argument of `calc`, `share_of`, `parent_of`, `as_of` | as aggregate | yes, in an edited filter context |
 
 **The filter-context functions** (computed by the pivot engine, `drishti-bicompute` `context.FilterContext`). A measure is evaluated per
@@ -2725,24 +2457,24 @@ the table layer brings the FX source.
 
 ### Paths and filters, by example
 
-Against `MX-20000001`:
+Against `ECON-ABW` (the world-economy sample: `GROWTH` 6.81078, `GDP_USD_BN` 4.16759, ten years of `GROWTH_PATH`, three `SECTORS`):
 
 | Expression | Result |
 |---|---|
-| `$.TRADE_ID` | `MX-20000001` |
-| `$.COUNTERPARTY` | `CP-MERIDIAN-RE` |
-| `$.LEGS[1].INDEX.NAME` | `AONIA` |
-| `$.LEGS[-1].LEG_ECONOMIC_TYPE` | `Pay` (the last leg) |
-| `$['LEGS'][0]['RESET_CONVENTION']` | `Annual` |
-| `$.LEGS[?@.LEG_TYPE == 'FLOAT'].INDEX.NAME` | empty: a filter gives a list, and `.INDEX` of a list is empty; use `first($.LEGS[?@.LEG_TYPE == 'FLOAT']).INDEX.NAME` → `AONIA` |
-| `size($.EVENTS[?@.EVENT_TYPE == 'CASH_SETTLEMENT'])` | `35` |
-| `size($.EVENTS[?!nonblank(@.LEG_ID)])` | `7` (the deal's own events) |
-| `$.EVENTS[?nonblank(@.AMOUNT) && @.LEG_ID == 1]` | the fixed leg's 7 cash events (a list, for `rows:`); `sum(…, 'AMOUNT')` is `+68,325,150` |
-| `$.LEGS[1].CASH_FLOWS[0].RESETS[0].RATE` | `0.035376` |
+| `$.ECONOMY_ID` | `ECON-ABW` |
+| `$.NAME` | `Aruba` |
+| `$.SECTORS[1].SECTOR` | `Industry` |
+| `$.SECTORS[-1].SECTOR` | `Agriculture` (the last sector) |
+| `$['SECTORS'][0]['SECTOR']` | `Services` |
+| `$.SECTORS[?@.SHARE > 50].SECTOR` | empty: a filter gives a list, and `.SECTOR` of a list is empty; use `first($.SECTORS[?@.SHARE > 50]).SECTOR` → `Services` |
+| `size($.GROWTH_PATH[?@.GROWTH < 0])` | `1` (the year 2020) |
+| `size($.GROWTH_PATH[?@.GROWTH >= 0])` | `9` |
+| `$.GROWTH_PATH[?@.YEAR == '2024']` | the one row of 2024 (a list, for `rows:`) |
+| `$.GROWTH_PATH[9].GROWTH` | `6.81078` |
 | `$.NOTHING.AT.ALL` | empty |
-| `$.LEGS[*].LEG_ID` | `[1, 2]`: **projection**, the field of every element as a list (what a control's `options` read; `[*]` first, then `.field`) |
-| `flatten($.LEGS[*].CASH_FLOWS)` | every cash flow of every leg, 35, as one list |
-| `ctl.legs` | the value of the control `legs` (see [Controls](#controls)) |
+| `$.SECTORS[*].SECTOR` | `['Services', 'Industry', 'Agriculture']`: **projection**, the field of every element as a list (what a control's `options` read; `[*]` first, then `.field`) |
+| `flatten($.SERIES[*].POINTS)` | every point of every series as one list |
+| `ctl.years` | the value of the control `years` (see [Controls](#controls)) |
 
 ### Functions
 
@@ -2759,10 +2491,10 @@ engine's (`drishti-bicompute`), registered into Rachana's one table when it star
 parts 1 to 3): the same function a pivot cell runs, with one treatment of empty values and masks. They are `sum`, `count`, `avg`,
 `min` and `max` over one list (with several arguments `min` and `max` are the old spelling of `least` and `greatest`), `median`,
 `percentile`, `distinct`, `wavg`, `variance`, `stddev`, `variance_pop`, `stddev_pop`, the once-per-parent `sum_once`, `count_once`
-and `avg_once`, the grouping behind `group`, and `measure` and `cell`. Each is written over a list (`sum($.LEGS[*].NOTIONAL)`), over a
-field of each element (`sum($.LEGS, 'NOTIONAL')`, a dotted path), or for two inputs over two lists of one length
-(`wavg($.LEGS[*].PRICE, $.LEGS[*].QUANTITY)`) or two fields (`wavg($.LEGS, 'PRICE', 'QUANTITY')`); a number is the function's parameter
-(`percentile($.TRADES[*].NOTIONAL, 0.95)`). Text that reads as a number counts; anything else that is not a number is skipped; a masked
+and `avg_once`, the grouping behind `group`, and `measure` and `cell`. Each is written over a list (`sum($.SECTORS[*].SHARE)`), over a
+field of each element (`sum($.SECTORS, 'SHARE')`, a dotted path), or for two inputs over two lists of one length
+(`wavg($.ITEMS[*].PRICE, $.ITEMS[*].QUANTITY)`) or two fields (`wavg($.ITEMS, 'PRICE', 'QUANTITY')`); a number is the function's parameter
+(`percentile($.SECTORS[*].SHARE, 0.95)`). Text that reads as a number counts; anything else that is not a number is skipped; a masked
 value makes the result masked; `sum` and `count` of nothing are `0`, every other aggregate of nothing is empty. `sum`, `min`, `max` and
 `group` keep the names and the results they always had: a test evaluates every one of them in every shipped Sutra on every test case of
 its pack, before and after, and finds the same figures (a total of fractional numbers is now compensated, so it can differ from the old
@@ -2782,13 +2514,13 @@ comes only from the pivot engine (drishti-bicompute), which is not on the class 
   value that was already a binary floating-point number (the result of `*` or `/`) is read to 15 significant digits, as Excel reads it,
   so `round_up(0.1 + 0.2, 1)` is `0.3`. `exp`, `ln`, `log10` and fractional powers are real-number functions.
 - **A value of the wrong type is a problem, not a silent empty**: `round_up('abc')` is `DRS-2102 round_up: 'abc' is not a number`,
-  `left($.LEGS, 2)` is `left: a list is not text`, `eomonth('soon')` is `eomonth: 'soon' is not a date (yyyy-mm-dd)`. Text that reads as
+  `left($.SECTORS, 2)` is `left: a list is not text`, `eomonth('soon')` is `eomonth: 'soon' is not a date (yyyy-mm-dd)`. Text that reads as
   a number counts as one (`round_up('12.5')` is `13`); a number counts as the text it prints (`left(20261016, 4)` is `2026`). Wrap a
   value that may be bad in `iferror(x, fallback)`. A wrong argument written in the expression itself (an unknown day-count basis,
   interval or calendar, a refused pattern, a fill of two characters) is found when the Sutra loads (`DRS-2101`).
 - **Dates** are ISO text (`2026-10-16`; a timestamp counts by its date), and a date result is ISO text, like `today()`.
 - **The null rule.** A missing value is not equal to anything present: `null != 'X'` is `true` and `null == 'X'` is `false`, and a
-  function of a missing value is missing, so `left($.STRATEGY, 2) != 'X'` is `true` for a trade without a strategy. Tests answer true or
+  function of a missing value is missing, so `left($.CURRENCY, 2) != 'X'` is `true` for an economy without a currency. Tests answer true or
   false, never empty; `is_blank` is the one that is true for an empty value.
 - **Real-number functions** (logarithms, trigonometry, the distributions, discounting) compute in binary floating point, as Excel does;
   an argument that is already a binary number is taken whole (`sin(pi() / 6)` needs every digit of π).
@@ -2828,7 +2560,7 @@ giving empty, not a problem, for text that is not a date), and `min(a, b, …)`/
 | `sign(x)` | 1 | `-1`, `0` or `1` |
 | `clamp(x, lo, hi)` | 3 | `x` held between `lo` and `hi`; a problem when `lo` is above `hi` |
 | `least(a, b, …)`, `greatest(a, b, …)` | 1–64 | the smallest or largest argument: numbers as numbers; when no argument is a number, as text, so ISO dates order; empty arguments skipped; a mix of numbers and other text is a problem. Old spelling: `min`/`max` with several arguments, which skip anything not a number |
-| `min(list)`, `max(list)` | 1 | the smallest or largest number among a list's elements (non-numbers skipped; empty if none; masked when an element is): `max($.TRADES[*].NOTIONAL)` (a projection) is the largest notional |
+| `min(list)`, `max(list)` | 1 | the smallest or largest number among a list's elements (non-numbers skipped; empty if none; masked when an element is): `max($.SECTORS[*].SHARE)` (a projection) is the largest notional |
 
 #### Text
 
@@ -2838,7 +2570,7 @@ giving empty, not a problem, for text that is not a date), and `min(a, b, …)`/
 | `upper(text)`, `lower(text)` | 1 | upper or lower case (empty → `''`) |
 | `contains(where, part)` | 2 | **case-insensitive**: true when the text contains `part`, or when `where` is a list with an element that does (nested lists are searched) |
 | `starts_with(text, prefix)`, `ends_with(text, suffix)` | 2 | **case-insensitive** prefix or suffix test. Old spelling `startsWith` |
-| `matches(text, pattern)` | 2 | **case-insensitive** regular-expression test, matching anywhere in the text (anchor with `^` and `$`). The pattern is run by a linear-time engine, so no pattern can take exponential time: classes `[a-z]` `\d` `\w` `\s`, groups `( )` and `(?: )`, alternation `\|`, `* + ? {n,m}` (and their lazy forms `*?` …), `^`, `$`, a leading `(?i)`. Back-references, look-around, atomic groups, possessive quantifiers and `\b` are refused (`DRS-4010`), as is a pattern over 200 characters; a value is cut to 8,192 characters and a match over 50 ms is `DRS-4011`. In a Sutra a backslash must survive both YAML and Rachana-EL text, so prefer `[0-9]` to `\d`. In a search: `TRD where COUNTERPARTY matches '^CP-MER'` |
+| `matches(text, pattern)` | 2 | **case-insensitive** regular-expression test, matching anywhere in the text (anchor with `^` and `$`). The pattern is run by a linear-time engine, so no pattern can take exponential time: classes `[a-z]` `\d` `\w` `\s`, groups `( )` and `(?: )`, alternation `\|`, `* + ? {n,m}` (and their lazy forms `*?` …), `^`, `$`, a leading `(?i)`. Back-references, look-around, atomic groups, possessive quantifiers and `\b` are refused (`DRS-4010`), as is a pattern over 200 characters; a value is cut to 8,192 characters and a match over 50 ms is `DRS-4011`. In a Sutra a backslash must survive both YAML and Rachana-EL text, so prefer `[0-9]` to `\d`. In a search: `ECON where COUNTERPARTY matches '^CP-MER'` |
 | `matches_case(text, pattern)` | 2 | `matches`, but upper and lower case differ. Old spelling `matchesCase` |
 | `regex_extract(text, pattern, group?)` | 2–3 | the first match's text, or that of capturing group `group` (1 the first `(`); empty when nothing matches. Case counts (start the pattern with `(?i)` to ignore it); the same linear-time engine and limits as `matches`, choosing the match Java's own engine would (leftmost; greedy repeats longest, lazy ones shortest) |
 | `concat(a, b, …)` | 1–64 | the texts joined; empty arguments add nothing; a list or object is a problem |
@@ -2849,7 +2581,7 @@ giving empty, not a problem, for text that is not a date), and `min(a, b, …)`/
 | `trim(text)` | 1 | the text without the spaces at either end (spaces inside are kept) |
 | `pad(text, n, char?, side?)` | 2–4 | the text widened to `n` characters (at most 10,000) with `char` (one character, a space by default) on the `'left'` (the default) or the `'right'`; a text already that wide is kept whole |
 
-#### Dates, on the bank's calendars
+#### Dates, on the business calendars
 
 Business days come from the platform's own calendars, the ones the business date, the history windows and BI's
 `business_days_between` use: `USNY`, `GBLO`, `EUTA`, `JPTO`, `CATO`, `WEEKENDS` (weekends only), or a joint calendar `USNY+GBLO`
@@ -2865,7 +2597,7 @@ Business days come from the platform's own calendars, the ones the business date
 | `shift_date(d, n, unit?, calendar?)` | 2–4 | `d` moved by `n` units: `business-day` (the default, on the calendar; `business_day`, as `intck` writes it, is the same), `day`, `week`, `month`, `quarter`, `year` (a month's 31st into a shorter month is its last day); a calendar moves only business days, at most 100,000 of them; `shift_date(asof(), -1)` is the business day before the view's |
 | `eomonth(d, n?)` | 1–2 | the last day of the month `n` months after `d`'s (0 by default) |
 | `edate(d, n)` | 2 | the same day `n` months later (earlier for negative `n`); a day the month lacks becomes its last day (`edate('2024-01-31', 1)` is `2024-02-29`) |
-| `yearfrac(a, b, basis)` | 3 | the fraction of a year between two dates (either order, never negative), a decimal of 16 significant digits, on a day-count basis: `'ACT/360'` and `'ACT/365F'` (actual days over 360 or 365), `'30/360'` (US, as Excel's `YEARFRAC` basis 0, February's last day counting as the 30th), `'30E/360'` (European, basis 4), `'ACT/ACT'` (ISDA: each calendar year's days over that year's length). Excel's basis 1 is an average-year rule that differs from ISDA's across a year end; inside one year they agree |
+| `yearfrac(a, b, basis)` | 3 | the fraction of a year between two dates (either order, never negative), a decimal of 16 significant digits, on a day-count basis: `'ACT/360'` and `'ACT/365F'` (actual days over 360 or 365), `'30/360'` (US, as Excel's `YEARFRAC` basis 0, February's last day counting as the 30th), `'30E/360'` (European, basis 4), `'ACT/ACT'` (master agreement: each calendar year's days over that year's length). Excel's basis 1 is an average-year rule that differs from master agreement's across a year end; inside one year they agree |
 | `intck(interval, a, b, calendar?)` | 3–4 | how many interval boundaries lie between `a` and `b`, as SAS's `INTCK`: `'day'`, `'week'` (weeks start on Sunday), `'month'`, `'quarter'`, `'year'`, or `'business_day'` (the business days after `a` up to and including `b`, on the calendar; only this interval takes one); negative when `b` is earlier |
 | `is_business_day(d, calendar?)` | 1–2 | true when `d` is neither a weekend day nor a holiday of the calendar |
 
@@ -2878,8 +2610,8 @@ the document); `reduce` also binds `@acc`, the value so far.
 |---|---|---|
 | `size(x)` | 1 | elements of a list, fields of an object, characters of a text; `0` for anything else (numbers, empty) |
 | `first(list)`, `last(list)` | 1 | the first or last element; empty for a non-list or an empty list |
-| `flatten(list)` | 1 | a list of lists made one list, in order: `flatten($.LEGS[*].CASH_FLOWS)` is every cash flow of every leg; elements that are not lists are kept; empty for anything but a list. One level only |
-| `sort(list, key?, desc?, key2?, desc2?, …)` | 1–17 | the elements ordered by `key` (an expression over `@`; the element itself by default), ascending unless `desc` is true: numbers (and number-like text) as numbers and before text, text character by character (ISO dates order); elements with an empty key last either way; equal keys keep their order. Further keys order what the earlier leave equal, each with its own direction (MATLAB's `sortrows`): `sort($.TRADES, @.DESK, false, @.NOTIONAL, true)`. Masked when a key is |
+| `flatten(list)` | 1 | a list of lists made one list, in order: `flatten($.SERIES[*].POINTS)` is every point of every series; elements that are not lists are kept; empty for anything but a list. One level only |
+| `sort(list, key?, desc?, key2?, desc2?, …)` | 1–17 | the elements ordered by `key` (an expression over `@`; the element itself by default), ascending unless `desc` is true: numbers (and number-like text) as numbers and before text, text character by character (ISO dates order); elements with an empty key last either way; equal keys keep their order. Further keys order what the earlier leave equal, each with its own direction (MATLAB's `sortrows`): `sort($.ITEMS, @.REGION, false, @.AMOUNT, true)`. Masked when a key is |
 | `unique(list)` | 1 | the distinct elements, the first of each, in order (`1` and `1.0` are one; `'1'` is text) |
 | `take(list, n)`, `drop(list, n)` | 2 | the first `n` elements, or all but the first `n`; negative `n` counts from the end (`take(list, -1)` is the last) |
 | `sequence(n, start?, step?)` | 1–3 | `n` numbers (at most 10,000) from `start` (1) by `step` (1), in decimal: `sequence(3, 0.1, 0.1)` is `0.1, 0.2, 0.3` |
@@ -2897,10 +2629,10 @@ the document); `reduce` also binds `@acc`, the value so far.
 | `percentile(list, 'field'?, p)` | 2–3 | the exact `p`-quantile, `p` from 0 to 1 (linear interpolation, Excel's `PERCENTILE.INC`) |
 | `distinct(list, 'field'?)` | 1–2 | how many different values |
 | `wavg(list, 'x', 'w')`, `wavg(xs, ws)` | 2–3 | Σwx / Σw |
-| `sum_once`, `count_once`, `avg_once` `(list, 'field', 'parent')`, `(xs, parents)` | 2–3 | `field` counted once per `parent` (a trade's quantity on each of its legs counted once) |
-| `group(list, key, aggregate?, 'by'?)` | 2–4 | one row `{label, value, count}` per distinct key, in key order, `count` its elements. The key is a field in quotes (a dotted path), as every shipped Sutra writes it, or an expression over `@`: `group($.LEGS, @.CURRENCY, sum(@.NOTIONAL))`. The aggregate is a field in quotes, summed over the group (number-like text counts; a group with a masked value has no value; without a value field, the count), or any aggregate above over expressions of `@`: `avg(@.PRICE)`, `percentile(@.NOTIONAL, 0.95)`, `wavg(@.PRICE, @.QUANTITY)`, `count(@)` (then a masked value masks its group's value). `by` cuts an ISO date key to its `month` (2026-10) or `year` (2026) first. Elements without a key are left out; at most 500 groups. Rachana reads the key and the inputs; the engine groups and aggregates. Feeds a chart: `rows: "group($.EVENTS[?nonblank(@.AMOUNT)], 'EVENT_DATE', 'AMOUNT')"` is a payment ladder |
-| `measure(name, scope?, options?)` | 1–3 | a compute engine's measure for one scope, exactly as its engine computes it, never summed: `measure('VAR', 'DESK:DESK-COMM')`, `measure('ES', 'DESK:DESK-COMM', 'date=2026-09-30')`. Answered by the server's pivot engine for the person viewing (their entitlements and masks); options `date` and `source` (when two engines offer the name). Refused with the reason where no server answers (a tool) or the pivot engine is off |
-| `cell(view, field, member, ...)` | 1–33 | a cell of a saved pivot view the person may open, as the view computes it: `cell('ann/desk-pnl', 'DESK', 'DESK-COMM', 'month', '2026-09')`; a field left out reads its total; `'value', '<label>'` picks one of several values (the first by default) |
+| `sum_once`, `count_once`, `avg_once` `(list, 'field', 'parent')`, `(xs, parents)` | 2–3 | `field` counted once per `parent` (a quantity repeated on each row of a parent counted once) |
+| `group(list, key, aggregate?, 'by'?)` | 2–4 | one row `{label, value, count}` per distinct key, in key order, `count` its elements. The key is a field in quotes (a dotted path), as every shipped Sutra writes it, or an expression over `@`: `group($.ITEMS, @.CURRENCY, sum(@.AMOUNT))`. The aggregate is a field in quotes, summed over the group (number-like text counts; a group with a masked value has no value; without a value field, the count), or any aggregate above over expressions of `@`: `avg(@.PRICE)`, `percentile(@.AMOUNT, 0.95)`, `wavg(@.PRICE, @.QUANTITY)`, `count(@)` (then a masked value masks its group's value). `by` cuts an ISO date key to its `month` (2026-10) or `year` (2026) first. Elements without a key are left out; at most 500 groups. Rachana reads the key and the inputs; the engine groups and aggregates. Feeds a chart: `rows: "group($.EVENTS[?nonblank(@.AMOUNT)], 'EVENT_DATE', 'AMOUNT')"` is a payment ladder |
+| `measure(name, scope?, options?)` | 1–3 | a compute engine's measure for one scope, exactly as its engine computes it, never summed: `measure('GDP', 'REGION:EMEA')`, `measure('GROWTH', 'REGION:EMEA', 'date=2026-09-30')`. Answered by the server's pivot engine for the person viewing (their entitlements and masks); options `date` and `source` (when two engines offer the name). Refused with the reason where no server answers (a tool) or the pivot engine is off |
+| `cell(view, field, member, ...)` | 1–33 | a cell of a saved pivot view the person may open, as the view computes it: `cell('ann/gdp-by-region', 'REGION', 'EMEA', 'month', '2026-09')`; a field left out reads its total; `'value', '<label>'` picks one of several values (the first by default) |
 
 #### The Excel, SAS and MATLAB set
 
@@ -2909,109 +2641,101 @@ So an analyst coming from Excel, SAS or MATLAB rarely misses a function, Rachana
 added and why). Each function's arguments, rules and an example are in the catalogue's sections 1 to 9; the generated list is
 [FUNCTIONS.md](FUNCTIONS.md).
 
-The Core families (math, information and choice, text, dates, MATLAB's list functions, distributions, finance on given flows) and their Excel, SAS and MATLAB equivalents: [Rachana, SPEC 5.12](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/SPEC.md#512-equivalents-in-excel-sas-and-matlab-informative). The engine's list functions, which Drishti's pivot engine supplies, are these:
+The Core families (math, information and choice, text, dates, MATLAB's list functions, distributions, finance on given flows) and their Excel, SAS and MATLAB equivalents: [Rachana, SPEC 5.12](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/SPEC.md#512-equivalents-in-excel-sas-and-matlab-informative). The engine's list functions, which Drishti's pivot engine supplies, are these:
 
-| Family | Functions | Example on the demo trade |
+| Family | Functions | Example on `ECON-ABW` |
 |---|---|---|
-| Lists (the engine's) | `cumsum`, `cumprod`, `cummax`, `cummin`, `movsum`, `movmean`, `movstd`, `movmedian`, `maxk`, `mink`, `bounds`, `zscore`, `rescale`, `isoutlier`, `polyfit` | `cumsum($.LEGS[*].NOTIONAL)` is `242000000, 484000000` |
-| Aggregates (the engine's) | also `sumproduct`, `sumsq`, `product`, `devsq`, `skewness_pop`, `covar_pop`, `steyx`, `avedev`, `percentile_exc`, `rank_avg`, `percent_rank_of`, `mode_multi` | `sumproduct($.LEGS, 'NOTIONAL', 'LEG_ID')` is `726000000` |
+| Lists (the engine's) | `cumsum`, `cumprod`, `cummax`, `cummin`, `movsum`, `movmean`, `movstd`, `movmedian`, `maxk`, `mink`, `bounds`, `zscore`, `rescale`, `isoutlier`, `polyfit` | `cumsum($.SECTORS[*].SHARE)` is `76.2798, 87.1177, 87.1572295` |
+| Aggregates (the engine's) | also `sumproduct`, `sumsq`, `product`, `devsq`, `skewness_pop`, `covar_pop`, `steyx`, `avedev`, `percentile_exc`, `rank_avg`, `percent_rank_of`, `mode_multi` | `sumproduct($.SECTORS, 'SHARE', 'SHARE')` is the sum of the squares of the three shares |
 
 `irr`, `xirr` and `rate` find their root by Newton's method from the guess, then by a scan for a change of sign, to 1e-12; when no rate
 makes the value 0 they say so (`DRS-2102 irr: the flows never change sign …`), never a figure that is not a root. A list of flows with an
 empty element gives an empty figure (a missing flow is never skipped); MATLAB's running and moving forms leave a missing place empty and
-carry on. Pricing a trade from market data is QLRisk's, and VaR and its kin come only through `measure(...)`.
+carry on. A figure that no data holds is never computed here: a compute engine's figures come only through `measure(...)`.
 
 #### Examples
 
-Against `MX-20000001` (the business date 2026-10-16 where it matters):
+Against `ECON-ABW` (`GROWTH` 6.81078, `GDP_USD_BN` 4.16759, `CAPITAL` `Oranjestad`, `CURRENCY` null, three `SECTORS`, ten years of `GROWTH_PATH`; the business date 2026-10-16 where it matters):
 
 | Expression | Result | Shown with a format |
 |---|---|---|
-| `link($.PORTFOLIO, 'book')` | a link to `book BOOK-RATES-3` | `BOOK-RATES-3` (a link) |
-| `link($.TRADER_ID, 'trader', $.TRADER_FIRST_NAME + ' ' + $.TRADER_LAST_NAME)` | a link shown as `A. Shah` | |
-| `link($.COUNTERPARTY)` | a link; the kind comes from the id pattern `^CP-` | |
-| `size($.LEGS)` | `2` | |
-| `size($.CURRENCY)` | `3` | |
-| `sum($.LEGS, 'NOTIONAL')` | `484000000` | `amount0`: `484,000,000` |
-| `sum($.EVENTS[?nonblank(@.AMOUNT)], 'AMOUNT')` | `-1061367.76` (a fraction: always give sums a format) | `signed0`: `−1,061,368` |
-| `fmt($.QUANTITY, 'amount0')` | `242,000,000` (text) | |
-| `$.CURRENCY + ' ' + fmt(first($.LEGS).NOTIONAL, 'amount0')` | `AUD 242,000,000` | |
-| `coalesce($.STRATEGY, 'n/a')` | `n/a` (`STRATEGY` is null) | |
-| `coalesce($.PACKAGE_ID, 'n/a')` | empty text (`PACKAGE_ID` is `""`, which `coalesce` keeps) | |
-| `nonblank($.PACKAGE_ID, 'n/a')` | `n/a` | |
-| `first($.LEGS).LEG_ECONOMIC_TYPE` | `Receive` | |
-| `last($.EVENTS).EVENT_TYPE` | `CASH_SETTLEMENT` | |
-| `if($.TRADE_STATUS == 'AMENDED', 'changed', 'as booked')` | `changed` | |
-| `ifs($.QUANTITY > 1e9, 'large', $.QUANTITY > 1e8, 'medium', 'small')` | `medium` | |
-| `switch(first($.LEGS).LEG_TYPE, 'FIXED', 'F', 'FLOAT', 'V', '?')` | `F` | |
-| `iferror($.QUANTITY / $.NOTHING, 0)` | `0` (`$.NOTHING` is missing, so the division is not a number) | |
-| `let(n = first($.LEGS).NOTIONAL, n / 1e6)` | `242` | |
+| `link($.REGION_GROUP, 'country-group')` | a link to `country-group ECG-LCN` | `ECG-LCN` (a link) |
+| `link($.ECONOMY_ID)` | a link; the kind comes from the id pattern the pack declares | |
+| `size($.SECTORS)` | `3` | |
+| `size($.ISO3)` | `3` | |
+| `sum($.SECTORS, 'SHARE')` | `87.1572295` | `pc2`: `87.16%` |
+| `fmt($.GDP_PER_CAPITA, 'amount0')` | `38,591` (text) | |
+| `$.NAME + ' ' + fmt($.GDP_USD_BN, 'amount0')` | `Aruba 4` | |
+| `coalesce($.CURRENCY, 'n/a')` | `n/a` (`CURRENCY` is null) | |
+| `nonblank($.CURRENCY, 'n/a')` | `n/a` | |
+| `first($.SECTORS).SECTOR` | `Services` | |
+| `last($.GROWTH_PATH).YEAR` | `2024` | |
+| `if($.GROWTH > 5, 'fast', 'steady')` | `fast` | |
+| `ifs($.GDP_USD_BN > 1000, 'large', $.GDP_USD_BN > 100, 'medium', 'small')` | `small` | |
+| `switch(first($.SECTORS).SECTOR, 'Services', 'S', 'Industry', 'I', '?')` | `S` | |
+| `iferror($.GROWTH / $.NOTHING, 0)` | `0` (`$.NOTHING` is missing, so the division is not a number) | |
+| `let(g = first($.SECTORS).SHARE, g / 100)` | `0.762798` | |
 | `abs(-155245)` | `155245` | |
-| `round_up($.PRICE * 100, 2)` | `4.09` | |
-| `round_down($.QUANTITY / 1e6)` | `242` | |
-| `mround($.PRICE, 0.0025)` | `0.04` | `pct4`: `4.0000%` |
-| `ceiling(size($.LEGS), 4)` | `4` | |
-| `mod(intck('month', $.TRADE_DATE, $.MATURITY_DATE), 12)` | `11` | |
-| `power(1 + $.PRICE, 2)` | `1.083325007241` | |
+| `round_up($.GROWTH, 2)` | `6.82` | |
+| `round_down($.GDP_PER_CAPITA / 1000)` | `38` | |
+| `ceiling(size($.SECTORS), 4)` | `4` | |
+| `mod(intck('month', '2024-01-15', '2024-12-01'), 12)` | `10` | |
+| `power(1 + $.INFLATION / 100, 2)` | the square of 1.0425746 | |
 | `sqrt(10)` | `3.162277660168379` | |
-| `log10($.QUANTITY)` | `8.383815365980432` | |
 | `sign(-155245)` | `-1` | |
-| `clamp($.PRICE, 0, 0.04)` | `0.04` | |
-| `least($.MATURITY_DATE, '2030-12-31')` | `2030-12-31` | |
-| `greatest($.MATURITY_DATE, today())` | `2032-06-25` | |
-| `min($.PRICE, 0.05)` (old spelling of `least`) | `0.040829` | `pct4`: `4.0829%` |
+| `clamp($.GROWTH, 0, 5)` | `5` | |
+| `least('2032-06-25', '2030-12-31')` | `2030-12-31` | |
+| `greatest('2032-06-25', today())` | `2032-06-25` | |
+| `min($.GROWTH, 5)` (old spelling of `least`) | `5` | |
 | `max(3, '7', 'x')` (old spelling: `x` is skipped) | `7` | |
-| `max($.LEGS[*].NOTIONAL)` | `242000000` | |
-| `upper($.PRODUCT_SUB_GROUP)` | `SWAP` | |
-| `lower($.TRADE_STATUS)` | `amended` | |
-| `contains($.PRODUCT_SUB_TYPE, 'SWAP')` | `true` | |
-| `contains($.LEGS[*].LEG_TYPE, 'float')` | `true` (a list with an element that contains it) | |
-| `starts_with($.PORTFOLIO, 'book-rates')` | `true` | |
-| `ends_with($.PORTFOLIO, '-3')` | `true` | |
-| `matches($.TRADE_ID, '^MX-2[0-9]+$')` | `true` | |
-| `matches_case($.TRADE_ID, '^mx-')` | `false` | |
-| `regex_extract($.TRADE_ID, '^([A-Z]+)-', 1)` | `MX` | |
-| `concat($.PORTFOLIO, ' / ', $.CURRENCY)` | `BOOK-RATES-3 / AUD` | |
-| `left($.TRADE_ID, 3)`, `right($.TRADE_ID, 8)`, `mid($.TRADE_ID, 4, 4)` | `MX-`, `20000001`, `2000` | |
-| `replace($.TRADE_ID, '-', ' ')` | `MX 20000001` | |
-| `split($.MATURITY_DATE, '-')` | the list `2032`, `06`, `25` | |
-| `pad(first($.LEGS).LEG_ID, 3, '0')` | `001` | |
-| `within($.MATURITY_DATE, '2030-01-01..2035-12-31')` | `true` | |
-| `one_of($.CURRENCY, $.LEGS[*].CURRENCY)` | `true` | |
-| `size(group($.EVENTS[?nonblank(@.AMOUNT)], 'EVENT_DATE', 'AMOUNT', 'year'))` | `8` (2025 to 2032; `'month'` gives 28) | |
-| `days_between($.TRADE_DATE, $.MATURITY_DATE)` | `2527` | |
-| `days_between(today(), $.MATURITY_DATE)` | `2079` | |
+| `max($.SECTORS[*].SHARE)` | `76.2798` | |
+| `upper($.ISO3)` | `ABW` | |
+| `lower($.ISO3)` | `abw` | |
+| `contains($.REGION_NAME, 'Caribbean')` | `true` | |
+| `contains($.SECTORS[*].SECTOR, 'indus')` | `true` (a list with an element that contains it) | |
+| `starts_with($.REGION_GROUP, 'ecg-')` | `true` | |
+| `ends_with($.REGION_GROUP, '-LCN')` | `true` | |
+| `matches($.ECONOMY_ID, '^ECON-[A-Z]+$')` | `true` | |
+| `matches_case($.ECONOMY_ID, '^econ-')` | `false` | |
+| `regex_extract($.ECONOMY_ID, '^([A-Z]+)-', 1)` | `ECON` | |
+| `concat($.NAME, ' / ', $.ISO3)` | `Aruba / ABW` | |
+| `left($.ECONOMY_ID, 4)`, `right($.ECONOMY_ID, 3)`, `mid($.ECONOMY_ID, 6, 3)` | `ECON`, `ABW`, `ABW` | |
+| `replace($.ECONOMY_ID, '-', ' ')` | `ECON ABW` | |
+| `split('2032-06-25', '-')` | the list `2032`, `06`, `25` | |
+| `pad(7, 3, '0')` | `007` | |
+| `within('2032-06-25', '2030-01-01..2035-12-31')` | `true` | |
+| `one_of($.ISO3, ['ABW', 'AFG'])` | `true` | |
+| `size(group($.EVENTS[?nonblank(@.AMOUNT)], 'EVENT_DATE', 'AMOUNT', 'year'))` | the number of different years among the events with an amount | |
+| `days_between('2024-01-01', '2024-12-31')` | `365` | |
 | `today()` | `2026-10-16` | `dmy`: `16 Oct 2026` |
-| `eomonth($.TRADE_DATE)` | `2025-07-31` | |
-| `edate($.MATURITY_DATE, -6)` | `2031-12-25` | |
-| `yearfrac($.TRADE_DATE, $.MATURITY_DATE, 'ACT/365F')` | `6.923287671232877` | |
-| `yearfrac($.TRADE_DATE, $.MATURITY_DATE, '30/360')` | `6.916666666666667` | |
-| `yearfrac($.TRADE_DATE, $.MATURITY_DATE, 'ACT/ACT')` | `6.919230481323452` | |
-| `intck('month', $.TRADE_DATE, $.MATURITY_DATE)` | `83` | |
-| `is_business_day($.MATURITY_DATE, 'USNY')` | `true` | |
+| `eomonth('2024-02-10')` | `2024-02-29` | |
+| `edate('2024-08-31', -6)` | `2024-02-29` | |
+| `yearfrac('2024-01-01', '2024-07-01', '30/360')` | `0.5` | |
+| `yearfrac('2024-01-01', '2024-07-01', 'ACT/365F')` | `0.4986301369863014` | |
+| `intck('month', '2024-01-15', '2024-07-01')` | `6` | |
 | `is_business_day('2026-11-26')` | `false` (Thanksgiving) | |
-| `take(sort($.EVENTS, @.EVENT_DATE, true), 3)` | the three latest events, as a list (for `rows:`) | |
-| `unique($.LEGS[*].CURRENCY)` | the list `AUD` (both legs are in AUD) | |
-| `map($.LEGS, @.NOTIONAL / 1e6)` | the list `242`, `242` | |
-| `reduce($.LEGS, '', concat(@acc, left(@.LEG_TYPE, 2)))` | `FIFL` | |
+| `take(sort($.GROWTH_PATH, @.GROWTH, true), 3)` | the three years of highest growth, as a list (for `rows:`) | |
+| `unique($.SECTORS[*].SECTOR)` | the list `Services`, `Industry`, `Agriculture` | |
+| `map($.SECTORS, @.SHARE / 10)` | the list `7.62798`, `1.08379`, `0.00395295` | |
+| `reduce($.SECTORS, '', concat(@acc, left(@.SECTOR, 2)))` | `SeInAg` | |
 | `sequence(3)` | the list `1`, `2`, `3` | |
 
-`min`/`max` over a list look at the elements themselves, so `max($.LEGS)` (a list of objects) is empty: project the field first,
-`max($.LEGS[*].NOTIONAL)`.
+`min`/`max` over a list look at the elements themselves, so `max($.SECTORS)` (a list of objects) is empty: project the field first,
+`max($.SECTORS[*].SHARE)`.
 
 ### Templates
 
-A template is text with `${expression}` parts: [Rachana, SPEC 4.11](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/SPEC.md#411-templates); an unclosed `${` is `DRS-2101`. Templates are used for panel titles, `title.pill`, `markdown.text`, a metric's `caption` and alert messages. Labels (`label:`) are plain text, not templates.
+A template is text with `${expression}` parts: [Rachana, SPEC 4.11](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/SPEC.md#411-templates); an unclosed `${` is `DRS-2101`. Templates are used for panel titles, `title.pill`, `markdown.text`, a metric's `caption` and alert messages. Labels (`label:`) are plain text, not templates.
 
 ### Grammar
 
-The grammar is [rachana-el.ebnf](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/rachana-el.ebnf) (the specification's EBNF); the Drishti-only parts are the names `ctl`, `@acc` inside `reduce` and the engine functions' named arguments ([Named arguments](#named-arguments)).
+The grammar is [rachana-el.ebnf](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/rachana-el.ebnf) (the specification's EBNF); the Drishti-only parts are the names `ctl`, `@acc` inside `reduce` and the engine functions' named arguments ([Named arguments](#named-arguments)).
 
 ### Size limits
 
 Parsing and evaluation are recursive, so an expression's size is bounded; within the bounds both are safe on any thread, and beyond them
 the expression does not compile (`DRS-2101`, with the position where the bound was passed). The same bounds hold wherever Rachana-EL is
-read: Sutras (at load and in a workbench preview), alert rules, search conditions (`TRD where …`), history paths and derived kinds.
+read: Sutras (at load and in a workbench preview), alert rules, search conditions (`ECON where …`), history paths and derived kinds.
 
 | Bound | Default | Setting | Message |
 |---|---|---|---|
@@ -3032,7 +2756,7 @@ template's `${…}` parts are bounded one by one.
 
 The problem's message is `expression '<source>': <reason> at <offset>` (or `template '<source>': …`), where the offset is the 0-based
 character position inside the expression; `sutra lint` prints it after the file, line and code:
-`counterparty-mine.v1.sutra.yaml:6 DRS-2101 expression 'size($.NETTING_SETS, 'TRADES')': size takes 1 argument(s), got 2 at 0`.
+`economy-mine.v1.sutra.yaml:6 DRS-2101 expression 'size($.SECTORS, 'SHARE')': size takes 1 argument(s), got 2 at 0`.
 Common reasons:
 
 | Message | Cause | Fix |
@@ -3040,7 +2764,7 @@ Common reasons:
 | `unexpected character '&' at 9` | `&` or `\|` alone, `and`/`or` written as symbols of another language | use `&&`, `\|\|` |
 | `unexpected '[' at 18` | a list written in the expression (`one_of($.CURRENCY, ['AUD', 'NZD'])`) | there are no list literals: compare (`$.CURRENCY == 'AUD' \|\| $.CURRENCY == 'NZD'`), or read a list from the document or a control |
 | `unexpected '=' at 10` | `=` written for a comparison (`$.CURRENCY = 'AUD'`) | `==`; a lone `=` only names a value inside `let(...)` |
-| `reduce does not add up a list: use sum(...) …` | `reduce($.LEGS, 0, @acc + @.NOTIONAL)` | `sum($.LEGS, 'NOTIONAL')`; to join text, `reduce($.EVENTS, '', concat(@acc, @.EVENT_TYPE))` |
+| `reduce does not add up a list: use sum(...) …` | `reduce($.SECTORS, 0, @acc + @.SHARE)` | `sum($.SECTORS, 'SHARE')`; to join text, `reduce($.EVENTS, '', concat(@acc, @.EVENT_TYPE))` |
 | `yearfrac: unknown day-count basis 'ACT/365' (known: …)` | a basis, interval or calendar spelt otherwise | the names in [Functions](#functions): `'ACT/365F'` |
 | `unterminated string at 14` | a quote not closed | close it; inside YAML double quotes, use single quotes for EL text |
 | `expected ')' but the expression ends at 20` | a bracket or parenthesis not closed | close it |
@@ -3066,10 +2790,10 @@ family (`DRS-2040` to `DRS-2047`), shared blocks (`DRS-2048`), docstrings (`DRS-
 | `DRS-2001` | `YAML syntax: <parser message>` | the file is not valid YAML (bad indentation, a `:` or `#` in an unquoted value, a tab) | fix the YAML; quote values with `: `, ` #`, or a leading `#`, `@`, `*`, `&` |
 | `DRS-2004` | `Markdown Sutras are no longer read (Sutras are YAML): convert it with python3 tools/rachana/md_to_yaml.py <file> --delete`, or `a Sutra file is named <name>.v<N>.sutra.yaml; rename <file>` | a `.sutra.md` file, or a plain `.yaml`/`.yml` file, in a Sutra directory | convert it with `python3 tools/rachana/md_to_yaml.py <file-or-folder> --delete`, or rename it to `<name>.v<N>.sutra.yaml` (or move a YAML file that is not a Sutra out of the directory) |
 | `DRS-2009` | `missing 'rachana: 1' (the Rachana language version) at the top`, `'rachana: 2' is not a language version this server reads (it reads 1)` | no `rachana:` key, or a version this server does not know | put `rachana: 1.2` first in the file |
-| `DRS-2010` | `missing 'sutra'`, `missing 'version'`, `missing 'kind'`, `missing 'id'`, `missing 'bind'`, `missing 'match' mapping with at least 'kind'`, `missing 'id' in title: the expression for the large identifier, such as $.TRADE_ID`, `a panel inside a tab needs an 'id'` | a required key is absent | add it |
+| `DRS-2010` | `missing 'sutra'`, `missing 'version'`, `missing 'kind'`, `missing 'id'`, `missing 'bind'`, `missing 'match' mapping with at least 'kind'`, `missing 'id' in title: the expression for the large identifier, such as $.ECONOMY_ID`, `a panel inside a tab needs an 'id'` | a required key is absent | add it |
 | `DRS-2011` | `unknown key 'pannels' in top level` (also `in match`, `in title`, `in strip item`, `in column`) | a misspelt or unsupported key | fix the spelling; panel options are reported as `DRS-2023` instead |
 | `DRS-2012` | `'panels' must be a list`, `'keys' must be a mapping of F-key to action`, `a column must be a mapping (label, bind, fmt, tone, total, link)`, `'kind' must be text`, `action for F7 must be text`, `'notes' is plain text`, `'kind' in match is an entity kind written as text (such as trade), not '42'`, `'priority' in match must be a whole number (higher is tried first), not 'high'` | a value of the wrong shape | write the shape shown in the message |
-| `DRS-2020` | `name 'IRS_Vanilla' must be lower-case kebab, 2-64 characters`, `version must be a positive integer up to 2147483647, not '0'` | bad name or version (also a version too large for any number, which is not reported as YAML syntax) | `irs-vanilla`; `version: 3` unquoted |
+| `DRS-2020` | `name 'Economy_Growth' must be lower-case kebab, 2-64 characters`, `version must be a positive integer up to 2147483647, not '0'` | bad name or version (also a version too large for any number, which is not reported as YAML syntax) | `economy-growth`; `version: 3` unquoted |
 | `DRS-2021` | `unknown panel kind 'chart'; expected one of kv, table, tabs, line, area, hbar, ladder, links, status, provenance, markdown, gauge, surface, waterfall, histogram, scatter, candlestick, graph, timeline, pivot, metric, map` | a kind that does not exist | use one of the 22 kinds |
 | `DRS-2022` | `'table' panel 'flows' needs option 'rows'` | a required option is missing | add it (see each kind's table) |
 | `DRS-2023` | `option 'limit' is not valid for 'ladder' panels`, `only 'tabs' panels take a 'body'`, `only 'tabs' panels take 'panels'`, `a 'surface' panel cannot sit inside a tab; use one of kv, status, table, ladder, hbar, markdown, metric, line, area, timeline`, `a panel inside a tab cannot hold tabs of its own`, `a panel inside a tab cannot have Pivot; put the table in a panel of its own`, `option 'pivot' applies only to panels that show a table (table, ladder), not 'kv'` | an option the kind does not accept | remove it, or change the kind |
@@ -3077,7 +2801,7 @@ family (`DRS-2040` to `DRS-2047`), shared blocks (`DRS-2048`), docstrings (`DRS-
 | `DRS-2025` | `'F13' is not a function key (F1-F12)`, `function key F2 is used twice` | a bad or repeated key | use `F1`–`F12` once each, across panels and `keys` |
 | `DRS-2026` | `the strip holds at most 8 figures, found 9` | more than 8 strip items | move figures into a `kv` panel |
 | `DRS-2027` | `area must be 'main' or 'right'` | `area: left`, `area: side` | `main` or `right` |
-| `DRS-2028` | `trade-x@2 is already defined in /…/trade-x.v2.sutra.yaml` | two files define one `name@version` | raise the version, or remove the duplicate |
+| `DRS-2028` | `economy-x@2 is already defined in /…/economy-x.v2.sutra.yaml` | two files define one `name@version` | raise the version, or remove the duplicate |
 | `DRS-2029` | `option 'agg' of 'pivot' panels must be one of sum, count, avg, min, max, not 'median'`, `option 'heat' of 'pivot' panels must be true or false, not 'yes'`, `option 'bins' of 'histogram' panels must be a whole number from 1 to 200, not '0'`, `each histogram marker must be a mapping with a 'value' expression …`, `option 'layout' of 'graph' panels must be one of tree, force, not 'circle'`, `option 'colors' of 'waterfall' panels must be one of gain-loss, theme, not 'rainbow'`, `option 'rows' of 'table' panels is an expression written as text (such as $.cashflows), not '5'`, `option 'limit' of 'table' panels must be a whole number of rows, 1 or more, not 'many'`, `option 'search' of 'table' panels must be true or false, not 'maybe'`, `option 'fields' of 'status' panels must be a list of { label, bind, fmt, tone }, not '5'`, `option 'series' of 'area' panels must be a list of { label, value, tone }, not '5'`, `option 'text' of 'markdown' panels is text (a template with ${expression} parts), not '[1, 2]'` | an option value the kind does not allow, or of the wrong type | use one of the values listed, or the type named |
 | `DRS-2030` | `span must be a whole number from 1 to 12 (columns of the 12-column grid), not '13'`, `height must be a whole number from 1 to 24 (grid rows), not '30'`, `'span' sizes a whole panel: a tabs body takes the size of its panel` | a size outside the grid, not a whole number, or on a `tabs` body or a panel inside a tab | a whole number in range, on the panel itself |
 | `DRS-2031` | `'pivot' is true, false, or a mapping of fields, rows, columns, values, filters, heat, chart, totals; not 'yes please'`, `pivot rows name 'desk', which is not one of its fields (currency, mtm, product)`, `pivot value 'agg' must be one of sum, count, avg, min, max, distinct, not 'median'`, `pivot value 'show' must be one of value, pctRow, pctColumn, pctTotal, not 'pctBook'`, `pivot field 'a' is in both rows and columns`, `a pivot has at most 4 row fields and 4 column fields`, `a pivot shows at most 6 values, found 7`, `pivot field '$.book' is not a field path (letters, digits, _ and dots); for an expression write { field: name, bind: <expression> }`, `pivot field 'a' is listed twice`, `unknown key 'colour' in pivot`, `pivot 'chart' must be one of bar, line, heatmap, not 'pie'`, `pivot 'heat' is true or false, not 'maybe'`, `a pivot filter keeps either 'values' or a range ('min', 'max'), not both`, `pivot 'fields' is a non-empty list of field paths (or { field, bind, label, fmt })` | a `pivot:` Pivot cannot use | use the names its fields have, the values listed, or `pivot: true` ([the option](#pivot-pivot-on-a-table-or-ladder)) |
@@ -3089,10 +2813,10 @@ family (`DRS-2040` to `DRS-2047`), shared blocks (`DRS-2048`), docstrings (`DRS-
 | `DRS-2037` | `a cascading control names the control it depends on: parent: <control id>`, `control 'country' depends on 'region', which must be a control declared before it` | a cascading control without a parent, or a parent that is missing or later | declare the parent first |
 | `DRS-2038` | `on-select of panel 'byAsset': 'by' must name one of the Sutra's controls (asset, product), not 'x'`, `on-select ... filters panel 'ghost', which the Sutra does not have`, `on-select ... has no key 'colour'` | an `on-select` that names nothing real | `{ by: <control id>, filter: [panel ids], field: <row field> }` |
 | `DRS-2039` | `default of control 'when': 'soon' is not a range (2026-10-01..2026-12-31) or a relative one (next-90d, last-30d, this-month, ytd)`, `'7' is not one of its options (5)` | a default the control cannot hold | a value among the options, `first`, `all`, a date or a relative token |
-| `DRS-2040` | `unknown key 'titel' in kind 'var' (expected title, about, guide, glossary or panels)`, `the file must start with 'about: 1' (the schema version)`, `the file is not valid YAML: …` | a pack's `config/about.yaml` ([About text](#about-this-page-the-design-of-context-help)) has an unknown key, a wrong or missing version, a wrongly shaped entry, a duplicate key or broken YAML | fix the line named; only that entry is left out, the view is never affected |
+| `DRS-2040` | `unknown key 'titel' in kind 'economy' (expected title, about, guide, glossary or panels)`, `the file must start with 'about: 1' (the schema version)`, `the file is not valid YAML: …` | a pack's `config/about.yaml` ([About text](#about-this-page-the-design-of-context-help)) has an unknown key, a wrong or missing version, a wrongly shaped entry, a duplicate key or broken YAML | fix the line named; only that entry is left out, the view is never affected |
 | `DRS-2041` | `kind 'stranger' belongs to neither this pack nor a pack it extends` | an about file writes about a kind its pack (or a pack it extends) does not own | name a kind from the pack's `kinds:` or a parent's, or move the entry to the pack that owns the kind |
 | `DRS-2042` | `the template does not compile: …` | an `about` template (a kind's or a panel's) has a `${...}` expression that does not compile | fix the expression; the line and column are those of the text in the file |
-| `DRS-2043` | `use: nope names no vocabulary entry visible to pack market-risk (its own or an extended pack's)` | a glossary entry's `use` names no `vocabulary` entry in the pack's file or its parents' | add the vocabulary entry or fix the name |
+| `DRS-2043` | `use: nope names no vocabulary entry visible to pack world-economy (its own or an extended pack's)` | a glossary entry's `use` names no `vocabulary` entry in the pack's file or its parents' | add the vocabulary entry or fix the name |
 | `DRS-2044` | `text is 700 characters; the limit is 600 (drishti.about.max-text)` | one text of an about entry (term, means, unit, sign, note, formula, a value's meaning, title) is longer than the cap | shorten it |
 | `DRS-2045` | `F1 is bound in keys: it opens About this page on a view, and this binding wins on this view (the drawer stays on '?'); bind another key to keep F1 for help` | a lint warning (`sutra lint`), not a load error: a Sutra binds `F1` | bind a key from `F2` to `F12`, or accept that `F1` runs your binding on this view |
 | `DRS-2046` | `about text for panel 'ghost' of kind 'widget' matches no panel of any Sutra for the kind` | a lint warning: `panels.<id>` in `about.yaml` names no panel | correct the id or delete the entry |
@@ -3129,9 +2853,9 @@ curl -s -H "$AUTH" $DRISHTI/sutras/problems
 You should see `{}` when every file is valid, otherwise a map from file to its problems:
 
 ```json
-{"/srv/drishti/sutras/rates/swap-x.v1.sutra.yaml": [
+{"/srv/drishti/sutras/economics/economy-x.v1.sutra.yaml": [
   {"code": "DRS-2023", "message": "option 'limit' is not valid for 'ladder' panels",
-   "location": {"file": "swap-x.v1.sutra.yaml", "line": 31, "column": 12}}]}
+   "location": {"file": "economy-x.v1.sutra.yaml", "line": 31, "column": 12}}]}
 ```
 
 The same list appears in the server log (`sutra problem …`), on the server health page, in the workbench when you preview or save, and,
@@ -3139,17 +2863,17 @@ without a server, from `drishti.py sutra lint`.
 
 ## Recipes
 
-The general recipes (a table with a filter, totals and "more"; tabs per element; a ladder with the next row lit; a strip that reads well; a donut of shares; panels for one sub type with `when:`) are in [Rachana, Writing Sutras, 12. Recipes](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#12-recipes). These two use Drishti's packs.
+The general recipes (a table with a filter, totals and "more"; tabs per element; a ladder with the next row lit; a strip that reads well; a donut of shares; panels for one sub type with `when:`) are in [Rachana, Writing Sutras, 12. Recipes](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/WRITING_SUTRAS.md#12-recipes). These two use Drishti's packs.
 
 ### A chart from another entity's curve
 
 ```yaml
   - id: curve
     kind: line
-    title: Discount curve (zero rates)
+    title: Interest rate curve (zero rates)
     code: CRV
     area: right
-    source: "link($.LEGS[0].DISCOUNT_INDEX, 'ir-curve')"
+    source: "link($.CURVE_ID, 'ir-curve')"
     rows: $.POINTS
     x: TENOR
     y: ZERO_RATE
@@ -3158,25 +2882,25 @@ The general recipes (a table with a filter, totals and "more"; tabs per element;
     unit: "%"
 ```
 
-You should see the AUD OIS curve from `1M` to `30Y`, the `5Y` point marked, `5Y point 4.03%` under the chart and a `CRV-AUD-OIS` link
-beside it. The mark can follow the trade: `mark: "$.MATURITY_TENOR"` when the document carries one.
+You should see the curve the document names, from its shortest tenor to its longest, the `5Y` point marked with its value under the chart and the curve's id as a link
+beside it. The mark can follow the document: `mark: "$.MARK_TENOR"` when the document carries one.
 
 ### Links: a panel, a column and a key
 
 ```yaml
-  - id: execution
+  - id: references
     kind: kv
-    title: Execution
+    title: References
     columns:
-      - { label: Trader, bind: $.TRADER_ID }                   # ends in _ID: links when a pack knows the pattern (TRDR-)
-      - { label: Transaction, bind: $.TRANSACTION_ID }         # ends in _ID, but no pack knows the pattern: plain text
-      - { label: Book, bind: "link($.PORTFOLIO, 'book')" }     # always a link to the book
+      - { label: Central bank, bind: $.CENTRAL_BANK }          # a pack declares the field: always a link
+      - { label: Serial, bind: $.SERIAL_ID }                   # ends in _ID, but no pack knows the pattern: plain text
+      - { label: Group, bind: "link($.REGION_GROUP, 'country-group')" }   # always a link to the group
   - { id: refs, kind: links, title: Linked entities, code: REFS, area: right }
-keys: { F7: "link($.COUNTERPARTY, 'counterparty')", F8: impact, F9: raw }
+keys: { F7: "link($.REGION_GROUP, 'country-group')", F8: impact, F9: raw }
 ```
 
-You should see `Trader TRDR-ASHAH` and `Book BOOK-RATES-3` as links, `Transaction 20000001002` as plain text, the *Linked entities* list
-on the right, and `F7 Counterparty`, `F8 Impact`, `F9 Raw JSON` in the key bar.
+You should see `Central bank` and `Group` as links, `Serial` as plain text, the *Linked entities* list
+on the right, and `F7 Country group`, `F8 Impact`, `F9 Raw JSON` in the key bar.
 
 ## Hot reload, the workbench and governance
 
@@ -3241,16 +2965,10 @@ wrote, comments included; then it reloads. A `name@version` already defined by a
 
 | File | Open it with | Shows |
 |---|---|---|
-| `modules/trading-systems/packs/murex/sutras/irs-fixfloat.v1.sutra.yaml` | `TRD MX-20000001` | a product Sutra made of shared blocks, two controls on its events table |
-| `modules/trading-systems/packs/endur/sutras/endur-comswap.v1.sutra.yaml` | `TRD 1000001`, `TRD 1000003` | sub types as `when:` panels (`fixed-float`, `basis`) |
-| `modules/trading-systems/packs/trading/sutras/common/*.v1.block.yaml` | (used by every trade Sutra) | blocks with parameters; tabs holding panels; a tree of cash flows and resets; timeline; payment ladder |
-| `modules/trading-systems/packs/trading/sutras/pages/counterparty-trades.v1.sutra.yaml` | `/v/counterparty-trades/CP-NORTHPLAINS` | metric tiles, a donut, ladders over many trades |
-| `modules/reference-data/packs/core/sutras/counterparty-and-legal/counterparty.v1.sutra.yaml` | `CPTY CP-MERIDIAN-RE` | table with totals, kv, graph |
-| `modules/banking/packs/counterparty-risk/sutras/exposure-and-capital/netting-set.v1.sutra.yaml` | `NSET NS-MERIDIAN-RE-NY` | area with a limit, four controls, `on-select`, Pivot, automatic id links |
+| `modules/reference-data/packs/core/sutras/counterparty-and-legal/counterparty.v1.sutra.yaml` | `CPTY CP-ALDERSHOT` | table with totals, kv, graph |
 | `modules/market-data/packs/market-data/sutras/market-data/equity-vol-surface.v1.sutra.yaml` | `EQV EQV-CSCA` | surface, table, line |
-| `modules/banking/packs/market-risk/sutras/market-risk/system-basket.v1.sutra.yaml` | `PORT PF-RATES-DESK` | the engine's figures on a page, a P&L distribution, ranked bars, Pivot |
-| `modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml` | `ECON ECON-AUS` | map with a shade and a link |
-| `docs/guides/examples/*.sutra.yaml` | Help → Examples | twelve self-contained examples with their own small documents, every kind |
+| `modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml` | `ECON ECON-AUS` | map with a shade and a link, fragments of the kit |
+| `docs/guides/examples/*.sutra.yaml` | Help → Examples | self-contained examples with their own small documents, every kind |
 
 For a guided, step-by-step introduction, see [BUILD_GUIDE.md](BUILD_GUIDE.md#11-what-a-sutra-is-and-when-one-applies). For how inference fills what a Sutra
 leaves out, see [Inference: the screens Drishti draws with no Sutra](#inference-the-screens-drishti-draws-with-no-sutra).
@@ -3269,11 +2987,11 @@ A cell whose text is a web address (`https://...` or `http://...`, no spaces) is
 
 ### Choosing a kind
 
-The data-shape to panel-kind table: [Rachana, Panel kinds, Choosing a kind](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#choosing-a-kind). The workbench chooser (Build, Add panel, or the palette) offers the same kinds with one line each, and **auto-design** and the field-drop menu rank them for your data; see [Screen designer and the Build workbench](#screen-designer-and-the-build-workbench).
+The data-shape to panel-kind table: [Rachana, Panel kinds, Choosing a kind](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#choosing-a-kind). The workbench chooser (Build, Add panel, or the palette) offers the same kinds with one line each, and **auto-design** and the field-drop menu rank them for your data; see [Screen designer and the Build workbench](#screen-designer-and-the-build-workbench).
 
 ### How a panel behaves
 
-Each kind below says what is special to it. These hold for all of them. Empty panels, a broken panel and masked values: [Rachana, Panel kinds, How a panel behaves](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md#how-a-panel-behaves). In the console:
+Each kind below says what is special to it. These hold for all of them. Empty panels, a broken panel and masked values: [Rachana, Panel kinds, How a panel behaves](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/PANEL_KINDS.md#how-a-panel-behaves). In the console:
 
 - **Masked.** A user whose roles mask a field sees `•••` where its value would be, never a tone or a link, and a masked number is never added up, charted or used for a total. See the [field masks](INTEGRATION_GUIDE.md#field-masks).
 - **No access.** A panel with `source:` that names an entity of a kind the user may not open is not fetched: it shows *No access to curve* (the kind it names) with a lock and holds none of that entity's values. Every kind but `links` and `provenance` takes `source`.
@@ -3299,8 +3017,8 @@ Each kind below says what is special to it. These hold for all of them. Empty pa
 | `pivot: yes`, or `pivot:` on a `kv` | `DRS-2031`, `DRS-2023` | `pivot: true` on a `table` or `ladder` |
 | `label: "@.bucket"` on an `hbar` | bars without labels (no error) | `label: bucket`: `line`, `area` and `hbar` fields are bare names |
 | a waterfall whose total rows have no flag | the opening amount is drawn as a move from zero | mark the level rows `total: true` |
-| a histogram marker `value: $.var99` when VaR is stored positive | the line falls in the right tail | `value: "-$.var99"` |
-| a title such as `MTM by book and currency` with a key | the key bar reads *F3 MTM by* | put the subject first: `MTM grid (by book and currency)` |
+| a histogram marker `value: $.median` stored as a magnitude when the data are losses | the line falls in the wrong tail | `value: "-$.median"` |
+| a title such as `GDP by region and year` with a key | the key bar reads *F3 GDP by* | put the subject first: `GDP grid (by region and year)` |
 
 Every code is listed with its message in the [reference](#problem-codes); the workbench's Problems tab shows them as you type.
 
@@ -3661,7 +3379,7 @@ What to notice, because each is a rule for your own binder:
 - **Optional parts are absent, not blank.** A `delta` whose expression is missing from the document is `null`, so the
   console draws nothing; a delta that is *masked* is kept (so the tile shows `•••`, not an empty space that would let a
   reader infer something).
-- **`pathOf(expr)`** gives the cell its `path` (for `$.mtm` it is `mtm`): live patches, notes and history address a cell
+- **`pathOf(expr)`** gives the cell its `path` (for `$.gdp` it is `gdp`): live patches, notes and history address a cell
   by it. Set it for every cell that comes from one field.
 - **Do not hard-code** a pack name, a field name or a threshold. A limit or a default is configuration
   (`drishti.panels`, see [CONFIGURATION.md](../admin/CONFIGURATION.md)); a kind that computes over a list takes its
@@ -3687,7 +3405,7 @@ link**, so the figure's colour cannot leak the sign. Your obligations:
 - keep a masked optional part (the metric's `delta`) rather than dropping it.
 
 The test: `MetricPanelTest.aMaskedFigureShowsTheMaskAndNoTone` previews with the 4-argument
-`pipeline.preview(sutra, doc, redact, mayOpen)` and a redactor that masks `mtm`.
+`pipeline.preview(sutra, doc, redact, mayOpen)` and a redactor that masks `gdp`.
 
 **`source`.** Every kind with `readsData()` accepts `source: "link('USD-SOFR', 'curve')"`: the panel reads its
 expressions from a *linked entity's* document, fetched with the view's business date and masks. `ViewPipeline` fetches the sources the document names within the link
@@ -3722,7 +3440,7 @@ Rules for a macro branch:
   `p.error` for every kind (`no_data(p)`), so you never write those states.
 - **First paint must be readable without JavaScript.** Emit the figure as text.
 - **An accessible name.** A tile is a `role="group"` with an `aria-label` that reads the figure, its unit and its change
-  together (`MTM: −1,250 USD, change +1.23%`), so a screen reader says it once instead of three fragments. A chart is
+  together (`GDP: 4.2 USD bn, change +1.23%`), so a screen reader says it once instead of three fragments. A chart is
   `role="img"` with a label that says what it shows.
 - **`data-path`** on the elements that show a field, so live patches, notes and history can address them.
 - **`tone(cell)` and `cell_text(cell)`** are macros that already exist in the file: a tone is only ever a class
@@ -3891,7 +3609,7 @@ it with similar kinds. The same list feeds the **Add panel** chooser and the *Ad
 `drishti-console/web/static/js/build/drishti_actions.js` seeds the required options of a panel just added from the palette from the
 shape of the samples. A required `value` otherwise falls back to a number field (`@.value`, a field *of each row*),
 which is wrong for a kind that reads one document-level figure. `gauge` and `metric` are named so their `value` becomes
-the first number of the samples (`$.mtm`):
+the first number of the samples (`$.gdp`):
 
 ```js
         else if ((kind === 'gauge' || kind === 'metric') && n === 'value') { out[n] = top ? top.path : '$.value'; }
@@ -3936,7 +3654,7 @@ panel. For a lone measure it now offers `metric` (and `gauge` when the field is 
 Each choice has a score (ordering), a **reason** (the user reads it: write one for every choice) and the filled-in
 options. Scores are comparable across kinds only through this class: adding a kind with a high score changes the first
 choice for existing fields, which is why `AutoDesignerTest.suggestReturnsTheExpectedFirstChoicePerRole` changed
-(`$.mtm` gave `gauge`, now `metric`). Decide deliberately, and change the test with a comment.
+(`$.gdp` gave `gauge`, now `metric`). Decide deliberately, and change the test with a comment.
 
 ![The suggestion menu for a measure](img/panels/metric-suggest.jpg)
 
@@ -3991,7 +3709,7 @@ A kind is not done until each of these holds; each has a test or a screenshot yo
    document lacks the data, the fields it reads:
 
    ```yaml
-     - { id: headline, kind: metric, title: "21 · metric: mark to market (USD)", area: right, value: $.mtm, fmt: signed0, tone: sign,
+     - { id: headline, kind: metric, title: "21 · metric: GDP (USD bn)", area: right, value: $.gdp, fmt: signed0, tone: sign,
          label: Mark to market, unit: USD, delta: $.pnl1d, deltaFmt: signed0, caption: "change over the last day" }
    ```
 2. **An example of its own** when the kind needs its own data to be shown well: `metric.sutra.yaml`, `metric.json` and
@@ -4066,8 +3784,8 @@ placeholder), `landing.html` (the statistic and the tooltip that lists the kinds
 | browser: palette, add, seeding, inspector, rendering | `drishti-console/tests/test_workbench_metric_browser.py` | the kind can be added from the palette and edited in the inspector, and the tile draws |
 | docs: anchors, images, YAML | `drishti-console/tests/test_panel_kinds.py`, `test_guide_images.py` | the catalogue |
 
-Use a pack that exists in this repository in a server test (`drishti.packs.enabled=trading,counterparty-risk`, and
-`drishti.sources.plugins.demo.settings.ticking=false` so the data does not move under you): there is no `finance` pack.
+Use a pack that exists in this repository in a server test (`drishti.packs.enabled=world-economy`, and
+`drishti.sources.plugins.demo.settings.ticking=false` so the data does not move under you): the packs are the ones under `modules/*/packs`.
 Always write the Sutra with `rachana: 1.2` first (`DRS-2009` otherwise) and a lower-case kebab name.
 
 ##### 15.2 The guard tests that fail when a kind is half-added
@@ -4131,7 +3849,7 @@ been replaced by this guide). Each line is a trap and where it shows.
 | `PanelChooser` and `AutoDesigner` untouched | the field-drop menu never offers the kind; the draft never contains it | `AutoDesignerTest` once you assert it |
 | the macro without a name or `data-path` | a screen reader hears fragments; notes and history miss the cell | `test_metric.py` |
 | CSV in three places, one found | no ↓ in the heading, or the download is empty, or a metric is exported as a gauge | `test_metric.py`; order of the `panel_rows` branches |
-| a server test with `drishti.packs.enabled=finance` | context fails to start: there is no `finance` pack | use `trading,counterparty-risk` |
+| a server test with a pack name that does not exist | context fails to start | name a pack under `modules/*/packs`, such as `world-economy` |
 | a masked or no-access test with the 2-argument `preview` | no redactor, nothing to mask | use `preview(sutra, doc, redact, mayOpen)` |
 | the showcase gains a panel | five unrelated tests fail with "21 != 22" | [14.1](#141-examples), [14.3](#143-the-counts) |
 | a new scalar choice in `PanelChooser` | `suggestReturnsTheExpectedFirstChoicePerRole` fails (`gauge` became `metric`) | decide on purpose, update with a comment |
@@ -4145,7 +3863,7 @@ For the broader recipes (a new REST endpoint, source plugin, pack, configuration
 
 ## Sutra Next: fragments, events, children, sources, layout and forms
 
-The design and the Drishti implementation of fragments, events, children, sources, layout and forms. The general parts of the language (fragments, events, children, layout, forms) are in [Rachana, Writing Sutras](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#the-rachana-language-level-12); this chapter keeps what is Drishti: the UI kit, sources over packs, lint, security, dynamic screens.
+The design and the Drishti implementation of fragments, events, children, sources, layout and forms. The general parts of the language (fragments, events, children, layout, forms) are in [Rachana, Writing Sutras](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/WRITING_SUTRAS.md#the-rachana-language-level-12); this chapter keeps what is Drishti: the UI kit, sources over packs, lint, security, dynamic screens.
 
 ### 1. Principles
 
@@ -4167,7 +3885,7 @@ The design and the Drishti implementation of fragments, events, children, source
 A **fragment** is `<name>.v<N>.fragment.yaml` with `fragment: <name>`; it is used like a block. The shared library is the
 **Drishti UI kit**'s `fragments/` folder (`config/ui-kit/fragments`, [section 3a](#3a-the-drishti-ui-kit)): platform UI vocabulary,
 not domain content, which the server and the CLI `sutra lint|test` ALWAYS load whatever packs are enabled, so every Sutra may use
-it. A pack may add its own fragments in its Sutra folders, namespaced by the pack (`trading/deal-ticket@1`); kit fragments are
+it. A pack may add its own fragments in its Sutra folders, namespaced by the pack (`<pack>/<fragment>@1`); kit fragments are
 unqualified (`series-line@1`). Later the content store (DATA_ARCHITECTURE.md) holds workspace fragments the same way (phase 7).
 
 ```yaml
@@ -4195,7 +3913,7 @@ panels:
 (`series-line.v2.fragment.yaml`); Sutras move one at a time. Since the doc's `since:` and the file's version travel together, a
 browser can show "v1".
 
-**Phase 1 library** (14 fragments, all `@1`; the last three arrived with the economics screens below):
+**The library** (`config/ui-kit/fragments`, all `@1`):
 
 | Fragment | Panel kind | What it shows |
 |---|---|---|
@@ -4204,11 +3922,10 @@ browser can show "v1".
 | `curve-overview` | composite | `series-line` then `curve-table` over the same rows (section 5) |
 | `field-list` | kv | every field of one object as label and value |
 | `ranked-bars` | hbar | one bar a row, labelled and sized by a value |
-| `cashflow-ladder` | ladder | cash flows by date: date, type, signed amount, currency |
+| `cashflow-ladder` | ladder | flows by date: date, type, signed amount, currency |
 | `event-timeline` | timeline | dated events with a label, a detail line and a status |
 | `key-figure` | metric | one headline number with its label and a caption |
 | `linked-entities` | links | what the record refers to and what refers to it |
-| `risk-links` | kv | a trade's P&L vector, VaR and exposure as links, or why each does not apply (every deal Sutra) |
 | `data-provenance` | provenance | how the view was built: source, freshness, layout, masks |
 | `explainer-note` | markdown | a short note telling the reader how to read the figures |
 | `measure-table` | table | a name column and two measures, the first totalled |
@@ -4218,16 +3935,9 @@ browser can show "v1".
 Phase 2 added `row-picker` (table): a table of records whose rows, clicked, fire an event with `{ id, ref }` (both typed `id`), the
 master of a master-detail screen (section 7).
 
-**The migrated screen.** `market-data/ir-curve` (the test page `/v/ir-curve/CRV-USD-OIS`) is the first screen built from the
-library: `curve-overview` (line and pillars), `series-line` (1Y forwards, right), `data-provenance`, `linked-entities`. It was chosen
-because it is small, used daily, uses five panel kinds' worth of generic shapes (line, table, provenance, links), has masked-field
-cases (zero rates, instruments) and its fragments fit a dozen other market-data screens. `SutraNextEquivalenceTest` draws it with
-the old inline layout and with the fragments, for a full and a masked reader, and the view models are identical (values, masks,
-titles, order); only the layout's own version in "How this view was built" differs.
-
-**The economics screens (phase 1 progress).** The world-economy pack's seven economics Sutras (`country-group`,
-[`economic-forecast`](../contracts/packs/world-economy.md#example-world-economy-economic-forecast) ([contract](../contracts/packs/world-economy.md#fcst-economic-forecast-economic-forecast)), `economy`, [`fiscal-position`](../contracts/packs/world-economy.md#example-world-economy-fiscal-position) ([contract](../contracts/packs/world-economy.md#fisc-fiscal-position-fiscal-position)), [`labour-market`](../contracts/packs/world-economy.md#example-world-economy-labour-market) ([contract](../contracts/packs/world-economy.md#labr-labour-market-labour-market)), [`macro-indicator`](../contracts/packs/world-economy.md#example-world-economy-macro-indicator) ([contract](../contracts/packs/world-economy.md#macro-macro-indicator-macro-indicator)), [`region-economy`](../contracts/packs/world-economy.md#example-world-economy-region-economy) ([contract](../contracts/packs/world-economy.md#rege-region-economy-region-economy))) are built from the library
-too, each with a complete `doc:`. They needed three more generic shapes, added to the library:
+Every pack Sutra is built from the Drishti UI kit and its pack's own fragments where one draws the panel exactly, and carries a `doc:`.
+The world-economy pack's economics Sutras show it: every screen ends with `source-footer`; lines and paths use `series-line`, bars `ranked-bars`,
+facts `field-list`, the economy's map `region-map`, the largest economies and the jobs by sector `measure-table`.
 
 | Fragment | Panel kind | What it shows |
 |---|---|---|
@@ -4235,63 +3945,19 @@ too, each with a complete `doc:`. They needed three more generic shapes, added t
 | `region-map` | map | a world map with the record's country highlighted and every country shaded by one figure, each a click away |
 | `source-footer` | composite | `field-list` (data source and licence, right), then `data-provenance` and `linked-entities`: the foot of any screen over published data |
 
-Every economics screen ends with `source-footer`; lines and paths use `series-line`, bars `ranked-bars`, facts `field-list`, the
-economy's map `region-map`, the largest economies and the jobs by sector `measure-table`. One panel stays written in place: the IMF
-projections table (nine columns), because a fragment's columns are fixed (a parameter is text, not a list). `EconomicsSutraNextEquivalenceTest`
-draws all seven on the pack's committed samples (`ECG-SAS`, `FCST-JPN-WEO`, `ECON-IND`, `FISC-USA`, `LABR-NGA`,
-`MACRO-BRA-GDP-GROWTH`, `REGE-AU-NSW`) with the old generated layouts (test data, as version 2) and with the fragments, for a full
-reader and a masked one (`GDP_USD_BN`, `GROWTH`, `DEBT`, `UNEMPLOYMENT`, `LATEST`, `ISO3` redacted): identical but for the layout's
-own version. The generator leaves them alone (`hand_written` in `tools/packgen/world/make.py`). world-economy extends nothing:
-the fragments come from the Drishti UI kit, which loads whatever packs are enabled (the test enables world-economy alone).
-
-**Migration progress (the generators emit fragments; open question 4).** The pack generators now write the Sutra Next form
-themselves: each panel a kit fragment draws exactly becomes its use (`series-line`, `ranked-bars`, which gained an optional
-`tone`, `field-list`, `curve-table` or `curve-overview`, `data-provenance`, `linked-entities`, `source-footer`), the rest stays
-written in place, and every Sutra gets a generated `doc:` (`tools/packgen/banking/kit_sutras.py`; PACK_DEVELOPER_GUIDE, Generated
-Sutras are fragment Sutras). ir-curve is generated again (its docstring kept by hand in `DOCS`, `HAND_WRITTEN` is empty). Each
-pack is proved by `PackSutraNextEquivalence` (one subclass per pack): every migrated screen drawn on the pack's committed samples
-with the old layout (test data, version 2) and the new, for a full and a masked reader, identical but for the layout's version.
-
-| Pack | Screens migrated | How | Layout lines before → after (no header, no doc) | Proof |
-|---|---|---|---|---|
-| market-data | 20 of 20 | generated (`make_sutras.py`) | 655 → 520 (19) + ir-curve | `MarketDataSutraNextEquivalenceTest`, `SutraNextEquivalenceTest` |
-| world-economy | 13 of 13 (7 economics by hand, 6 politics generated) | `packbuild.py` (`fragments=True`) | 238 → 144 (politics) | `WorldEconomySutraNextEquivalenceTest`, `EconomicsSutraNextEquivalenceTest` |
-| counterparty-risk | 10 of 10 | generated | 328 → 295 | `CounterpartyRiskSutraNextEquivalenceTest` |
-| market-risk | 6 of 6 | generated | 194 → 157 | `MarketRiskSutraNextEquivalenceTest` |
-| core | 10 of 10 (docs and footer; tables and lists stay in place) | generated | 330 → 330 | `CoreSutraNextEquivalenceTest` |
-| news-and-markets | 4 of 4 (news-topic, listed-company; quote and news on the kit and the pack's own fragments) | by hand | 232 → 163 | `NewsAndMarketsSutraNextEquivalenceTest` (quote and news on a synthetic set) |
-| trading | 134 of 134 (130 deal screens, 4 derived pages) | generated (`trades/sutras.py`): the blocks are pack fragments `trading/<name>@1` with docs, the footer the kit's; the derived pages `trading/payments-metrics@1`, `trading/trade-table@1` (its columns a parameter) and the kit's `data-provenance` | 4,055 → 4,078 (the deal footer is two uses) | `TradingSutraNextEquivalenceTest` (the derived pages on a synthetic page each) |
-
-**No screen is left to migrate (2.7.x).** Every pack Sutra is built from the Drishti UI kit and its pack's own fragments where one
-draws the panel exactly, each proved identical to its inline layout. The last six:
-
-- **The trading pack's four derived pages** (`counterparty-trades`, `portfolio-trades`, `legal-entity-trades`, `index-trades`): the
-  payments metrics are `trading/payments-metrics@1`, the trades table `trading/trade-table@1` with its columns passed as a parameter
-  (a fragment parameter may now be a list: `type: columns`, filled in as YAML flow where `%{columns}` stands; PACK_DEVELOPER_GUIDE,
-  A list as a parameter), the footer the kit's `data-provenance@1`. The generator writes them (`trades/sutras.py`, `page_fragments`,
-  `make_sutras.py --check`). Proved on a committed synthetic derived page per kind (`kernel/drishti-server/src/test/resources/sutra-next-data/trading`),
-  served in the test by a file connector of its own with the derived connector off (`PackSutraNextEquivalence.lake`): the same page
-  through the same data path both ways.
-- **news-and-markets `quote` and `news`**: `series-line@1` (the closing price), `field-list@1` (the data source and terms),
-  `ranked-bars@1` (headlines by source), `data-provenance@1`, and the pack's own `quote-ranges@1`, `price-bars@1`, `headlines@1`,
-  `headline-pipeline@1` and `snapshot-note@1` (`sutras/common/`). Proved on a synthetic quote and headline set kept with the test
-  resources (`sutra-next-data/news-and-markets`, a made-up ticker, not the pack's samples, so the demo lake never sees it), served by a
-  file connector in `NewsAndMarketsSutraNextEquivalenceTest`.
-
-Panels still written in place inside migrated screens, because no fragment says them more simply: the derived pages' ladder over a
-computed path and their `group()` bars (`shape: donut`, no label and value fields), surfaces, candlesticks, scatters, areas, graphs,
-waterfalls, pivots, panels with `when:` over a record's own fields, the IMF projections table. Every pack Sutra carries a `doc:`.
+Panels still written in place inside such screens, because no fragment says them more simply: ladders over a
+computed path and `group()` bars (`shape: donut`, no label and value fields), surfaces, candlesticks, scatters, areas, graphs,
+waterfalls, pivots, panels with `when:` over a record's own fields, a table of many columns (a fragment's columns are fixed).
 
 ### 3a. The Drishti UI kit
 
-**Decision (product owner, 2026-10-22).** The fragment library is platform UI vocabulary, not domain content. It is the **Drishti
-UI kit**, which the server always loads whatever packs are enabled, so any screen, dynamic screen or Gen UI stream can rely on it.
-It also holds the assets and the brand Gen UI decorates with. Built: the folder, the loaders, the read API; Gen UI
-streaming of the kit comes later (AI).
+The fragment library is platform UI vocabulary, not domain content. It is the **Drishti
+UI kit**, which the server always loads whatever packs are enabled, so any screen or dynamic screen can rely on it.
+It also holds the assets and the brand a screen decorates with.
 
 ```
 config/ui-kit/                       drishti.ui-kit.dir (DRISHTI_UI_KIT_DIR), default ./config/ui-kit
-  fragments/                         <name>.v<N>.fragment.yaml: series-line, curve-table, key-figure, source-footer, row-picker, ... (15)
+  fragments/                         <name>.v<N>.fragment.yaml: series-line, curve-table, key-figure, source-footer, row-picker, ... (16)
   assets/
     icons/                           favicon.svg, favicon-32.png, icon-192.png, icon-512.png
     images/                          pictures a screen or a Gen UI answer may show
@@ -4310,13 +3976,13 @@ config/ui-kit/                       drishti.ui-kit.dir (DRISHTI_UI_KIT_DIR), de
 | **Brand** | `name`, `tagline`, `logos: {full, mark, icon}`, `icons: {...}`, `themes:` | `GET /api/v1/ui-kit` `brand` (with `urls`: each logo and icon's versioned URL, and `overridden`) |
 
 **Pack-namespaced fragments.** A pack may still ship fragments (and the older blocks) in its Sutra folders. Each is namespaced by
-its pack's name (`trading/deal-ticket@1`) and also answers to its plain name (`deal-ticket@1`), so today's pack Sutras keep working.
+its pack's name (`<pack>/<fragment>@1`) and also answers to its plain name (`<fragment>@1`), so today's pack Sutras keep working.
 On a clash with a kit fragment's name the kit wins: the plain name is the kit's, the pack's answers only qualified, and the load
 warns (`DRS-2048`, a warning: in the server log and on the CLI's error output). A composite may pin a qualified inner fragment
-(`use: trading/legs@1`). Between packs, a later (more specific) pack folder still wins a plain name.
+(`use: <pack>/<fragment>@1`). Between packs, a later (more specific) pack folder still wins a plain name.
 
 **Brand overrides.** A site does not edit the kit: it writes `<data folder>/ui-kit/brand.yaml` with the keys it changes
-(`name: Acme Risk`, `themes: { light: { accent: "#0b5" } }`); maps merge key by key and anything else is the site's value. A site
+(`name: Acme`, `themes: { light: { accent: "#0b5" } }`); maps merge key by key and anything else is the site's value. A site
 logo goes in `<data folder>/ui-kit/assets/logos/` and `brand.yaml` points at it. The data folder (not the content store) is used
 because the brand is per deployment and read at every request; a cluster gives each node the same data folder or the same file.
 
@@ -4407,8 +4073,8 @@ panels:
     with: { id: usd-ois, title: USD OIS, rows: $src.POINTS, x: TENOR, y: ZERO_RATE }
     source: { kind: ir-curve, id: "'CRV-USD-OIS'" }                       # market-data pack
   - use: ranked-bars@1
-    with: { id: desk-dv01, title: DV01 by book, rows: $src.BY_BOOK, label: BOOK, value: DV01 }
-    source: { kind: desk-risk, id: "$.DESK", as-of: ctl.asof }            # market-risk pack
+    with: { id: sectors, title: Output by sector, rows: $src.SECTORS, label: SECTOR, value: SHARE }
+    source: { kind: economy, id: "$.ECONOMY_ID", as-of: ctl.asof }        # world-economy pack
 ```
 
 - `source:` takes `kind`, `id` (an expression), optional `as-of` (history queries, DATA_ARCHITECTURE.md) and `pack` (only when two
@@ -4441,13 +4107,13 @@ is today's option, unchanged (the panel reads that linked entity as `$`).
   time draws the panel's failed state (the connector and why, `compute.state: failed` in the view model), never its `empty` text: "no
   data" is said only when the source answered that it holds nothing.
 - A **group of children** may name the source its panels read (section 8); a panel's own `source:` wins over its group's.
-- A **use** may carry the source: `{ use: field-list@1, with: { rows: $src }, source: { kind: credit-limit, id: "..." } }` puts it on
+- A **use** may carry the source: `{ use: field-list@1, with: { rows: $src }, source: { kind: economy, id: "..." } }` puts it on
   every panel the fragment brings (also `when` and `waits`; `emits`, `children`, `span`, `height` and `area` only on a use that brings
   one panel, else `DRS-2048`).
 - A `kv` panel with `rows` and no columns lists the plain fields of the record its rows name at bind time (`field-list@1` over `$src`),
   since layout inference cannot see a record read at bind time.
-- **Another Sutra of the kind.** `?sutra=<name>` on a view (`GET /api/v1/views/{kind}/{id}?sutra=book-desk`, the console's
-  `/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk`) draws it with that Sutra (the newest version; it must match the kind,
+- **Another Sutra of the kind.** `?sutra=<name>` on a view (`GET /api/v1/views/{kind}/{id}?sutra=<name>`, the console's
+  `/v/economy/ECON-USA?sutra=<name>`) draws it with that Sutra (the newest version; it must match the kind,
   else `DRS-5001`); the screen's events and children use the same one. This is how a screen that is not the kind's default is opened
   before dynamic screens (section 12).
 
@@ -4486,7 +4152,7 @@ panels:
 - **Grammar.** `emits: [{ name, on, payload }]` on a panel: `name` lower-case kebab (by convention `select`, `open`, `drill`,
   `filter`, `change`), `on` one of `row-click` (a table or ladder) and `bar-click` (an hbar); `point-click`, `select`, `submit`,
   `load` and `tick` are refused as later phases (`DRS-2057`). Each payload field is an expression over the clicked row
-  (`trade: "@.TRADE_ID"`) or `{ bind, type }` with `type` one of `id`, `text`, `number`, `date`, `bool` (`any` when unwritten).
+  (`economy: "@.ECONOMY_ID"`) or `{ bind, type }` with `type` one of `id`, `text`, `number`, `date`, `bool` (`any` when unwritten).
 - **Reading.** Rachana-EL reads `@<panel>.<event>.<field>` (panel ids may be kebab: `@by-asset.select.ASSET`) and, in a child,
   `@parent.<event>.<field>`; an event not fired reads as nothing. `$src` is the panel's source record (section 6).
 - **Waiting.** A panel that reads an event not yet fired is drawn waiting: no data, its `waits:` text (or its group's, else "Pick a
@@ -4527,24 +4193,24 @@ A panel may have **children**: panels that populate when the parent fires, place
 
 ```yaml
 panels:
-  - id: trades
+  - id: economies
     kind: table
-    title: Trades on the desk
-    rows: $.TRADES
-    columns: [ { label: Trade, bind: "@.TRADE_ID" }, { label: Product, bind: "@.PRODUCT_TYPE" }, { label: MTM, bind: "@.MTM", fmt: signed0 } ]
-    emits: [ { name: open, on: row-click, payload: { trade: "@.TRADE_ID", system: "@.SOURCE_SYSTEM" } } ]
+    title: Economies of the group
+    rows: $.MEMBERS
+    columns: [ { label: Economy, bind: "@.ECONOMY_ID" }, { label: Name, bind: "@.NAME" }, { label: Growth, bind: "@.GROWTH", fmt: pc2 } ]
+    emits: [ { name: open, on: row-click, payload: { economy: "@.ECONOMY_ID", region: "@.REGION_NAME" } } ]
     children:
       - place: detail-right                       # expand-row | detail-right | detail-below | tabs
         show: on-select                           # on-select (default) | always | on-expand
-        source: { kind: trade, id: "@parent.open.trade" }
+        source: { kind: economy, id: "@parent.open.economy" }
         panels:
-          - { use: field-list@1, with: { id: terms, title: Terms, rows: $src } }
-          - use: cashflow-ladder@1
-            with: { id: flows, rows: $src.CASHFLOWS }
-            children:                              # depth 2: a flow's fixings below it
+          - { use: field-list@1, with: { id: terms, title: Facts, rows: $src } }
+          - use: series-line@1
+            with: { id: growth, rows: $src.GROWTH_PATH, x: YEAR, y: GROWTH }
+            children:                              # depth 2: an indicator below it
               - place: expand-row
-                source: { kind: fixing, id: "@parent.select.FIXING_ID" }
-                panels: [ { use: series-line@1, with: { id: fixings, rows: $src.HISTORY, x: DATE, y: RATE } } ]
+                source: { kind: macro-indicator, id: "@parent.select.INDICATOR_ID" }
+                panels: [ { use: series-line@1, with: { id: indicator, rows: $src.POINTS, x: YEAR, y: VALUE } } ]
 ```
 
 - **Lazy.** A child is fetched only when its parent fires (`show: on-select`) or is expanded (`on-expand`); `always` loads with the
@@ -4569,34 +4235,30 @@ panels:
 - **Depth 3.** Screen panel, child, grandchild; a great-grandchild is `DRS-2056`; so is `@parent` in a panel that is not a child.
 - **Limitation: pack screens nest at most two levels** of panels a click opens (a child and its child). The designer's Grid
   edits those two levels as cells (Screen designer and the Build workbench, its section 31, Grid); anything deeper is edited in Outline or Customize.
-- **Other packs.** A child reads any kind through its or its group's `source:` (the book desk's cash flows read the trade).
+- **Other packs.** A child reads any kind through its or its group's `source:` (a panel of an economy page reads a macro indicator).
 - **Placement in the console.** `expand-row`: a row under the picked one holds the panels; `detail-right`: the parent and a detail
   pane side by side (stacked below 1100 px); `detail-below`: a pane under the parent; `tabs`: a pane with one tab per panel (arrow
   keys move between them). Below 700 px a pane opens as a full-width sheet with a Back button. Theme tokens only, so every theme
   draws them.
 
-**The worked screen: the book desk** (`modules/trading-systems/packs/trading/sutras/pages/book-desk.v1.sutra.yaml`, opened as
-`/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk`): the book's trades (`row-picker@1`, `open` with the trade id and the
-counterparty); a click opens the trade's cash flows under the row (`cashflow-ladder@1` over the `trade` kind, trading pack) and fills
-the right column: the counterparty (core pack, by id) and its credit limit with utilisation by tenor (`ranked-bars@1`, counterparty-risk
-pack, by `where`). For a reader with `COUNTERPARTY` masked the payload's counterparty is `•••`, and the counterparty, limit and
-utilisation panels, which follow it, show nothing but *Hidden for you* (section 15).
-`SutraNextEventsTest` (server) and `test_sutra_wire_browser.py` (console) exercise it.
+**A worked screen.** A table of the economies of a group (`row-picker@1`, `open` with the economy id); a click opens the economy's growth line
+under the row and fills the right column with the economy's facts (`field-list@1`, by id). For a reader with `ECONOMY_ID` masked the
+payload's id is `•••`, and the panels that follow it show nothing but *Hidden for you* (section 15).
 
 ### 9. Live panels, refresh control and freshness
 
-**Built (phase 4, 2.7.x).** A panel, a use, or the whole Sutra says how often it is fetched again; the reader controls it within that,
+A panel, a use, or the whole Sutra says how often it is fetched again; the reader controls it within that,
 and every panel says how fresh it is.
 
 ```yaml
 refresh: 60                                          # the whole screen: every top-level panel without its own refresh
 panels:
   - use: row-picker@1
-    with: { id: trades, rows: $.TRADES }
+    with: { id: members, rows: $.MEMBERS }
     refresh: 10                                      # a use: every panel it brings
   - id: limits
     kind: kv
-    source: { pack: counterparty-risk, kind: credit-limit, id: "@trades.open.ref" }
+    source: { pack: world-economy, kind: economy, id: "@members.open.ref" }
     refresh: { every: 30, user-can-pause: false }    # the reader may slow it down, not pause it
 ```
 
@@ -4614,11 +4276,11 @@ panels:
   the reader may choose a slower interval or pause, never a faster one. Identical requests share the server's view cache.
 - **The reader controls it.** Each refreshing panel has a pause/resume button and an interval picker in its header; the page has
   **Pause all** above the panels (a paused page says "Refresh paused on this page"). The choices are kept per person and per screen
-  (`<kind>/<sutra>`) in the user's settings (`PATCH /api/v1/me/settings {"refresh": {"trade/my-desk": {"all": false, "panels":
+  (`<kind>/<sutra>`) in the user's settings (`PATCH /api/v1/me/settings {"refresh": {"economy/my-view": {"all": false, "panels":
   {"curve": {"paused": true, "every": 60}}}}}`), never in the Sutra. A hidden browser tab fetches nothing and catches up when shown.
 - **Freshness on every panel.** Each panel's header says "updated 12 s ago" (ticking, from the view's `fetchedAt`, then from each
   refresh); "stale" in amber when a refreshing panel is older than twice its interval or the source is behind (the provenance's `stale`,
-  `updatedAt` and `staleAfter`); when a refresh fails, the source is named in words: "trade-endur isn't answering; showing data from
+  `updatedAt` and `staleAfter`); when a refresh fails, the source is named in words: "<source name> isn't answering; showing data from
   10:42". A page the live channel updates (DATA_ARCHITECTURE.md) says "live" on every panel instead of a timer, and runs no timers of its own.
 - **The designer.** Describe's `refresh 30s` writes `refresh: 30` and the page acts on it; Customize has **Refresh** in its side panel
   ("Refresh <part> every <interval>"), which writes `refresh:` on that part (off removes it).
@@ -4637,39 +4299,39 @@ Still to come: a server-side `every` scheduler pushing over the live channel to 
 
 ### 10. Forms and data entry
 
-**Built (phase 5, 2.7.x; drafts only, the write is phase 6).** A panel (or a use, which carries it to the one panel it brings) says how
+A panel (or a use, which carries it to the one panel it brings) says how
 people edit its records or start new ones with `form:`. The worked guide is [ADMIN_GUIDE.md › 28 Write-back and approvals](ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run); every
 key is in [Forms (form: on a panel)](#forms-form-on-a-panel).
 
 ```yaml
 panels:
   - use: row-picker@1
-    with: { id: trades, rows: $.TRADES, key: TRADE_ID, ... }
+    with: { id: members, rows: $.MEMBERS, key: ECONOMY_ID, ... }
     form:
-      key: trade_id
+      key: economy_id
       edit: beside                      # beside: a form beside the table | cells: the table's cells
       new: drawer                       # New opens a guided drawer
       steps: [ { id: who, label: Who }, { id: what, label: What }, { id: check, label: Check } ]
       fields:
-        - { id: trade_id, bind: TRADE_ID, readonly: true, reason: "set by the booking system", new: false }
-        - id: counterparty
-          bind: COUNTERPARTY
+        - { id: economy_id, bind: ECONOMY_ID, readonly: true, reason: "set by the source", new: false }
+        - id: group
+          bind: REGION_GROUP
           type: lookup
           required: true
           step: who
-          options: { source: { pack: counterparty-risk, kind: credit-limit, where: "nonblank(@.COUNTERPARTY)" },
-                     value: COUNTERPARTY, label: COUNTERPARTY_NAME, carry: [LIMIT, USED] }
-        - { id: notional, bind: NOTIONAL, type: number, min: 0, required: true, step: what }
-        - { id: trade_status, bind: TRADE_STATUS, type: enum, options: [PENDING, VALIDATED], editable-by: [middle-office] }
+          options: { source: { pack: world-economy, kind: country-group, where: "nonblank(@.ID)" },
+                     value: ID, label: NAME, carry: [LIMIT, USED] }
+        - { id: amount, bind: AMOUNT, type: number, min: 0, required: true, step: what }
+        - { id: status, bind: STATUS, type: enum, options: [PENDING, VALIDATED], editable-by: [reviewer] }
       rules:
-        - { rule: "notional <= 30000000", severity: warn, fields: [notional], message: "Above the desk limit of 30,000,000: a second approver is needed." }
+        - { rule: "amount <= 30000000", severity: warn, fields: [amount], message: "Above the usual size: a second approver is needed." }
       hints:
-        - { label: "PFE limit after this trade", value: "counterparty.USED + notional", of: "counterparty.LIMIT", step: what }
+        - { label: "used after this entry", value: "group.USED + amount", of: "group.LIMIT", step: what }
 ```
 
 - **Field types**: `text`, `number`, `money`, `date`, `datetime`, `entity`, `enum` (`options:` values or `{value, label}`), `bool`, `textarea`, `lookup` (choices read
   from a `source:` of a kind with `where` or `search`, as the viewer may see it; `carry:` names the values hints read as
-  `counterparty.LIMIT`). Each field: `label`, `bind` (the record field; the id when absent), `required`, `min`/`max` (a number, a date or
+  `group.LIMIT`). Each field: `label`, `bind` (the record field; the id when absent), `required`, `min`/`max` (a number, a date or
   `today`), `pattern`, `max-length`, `editable-by` roles, `readonly` with a `reason`, `step`, `placeholder`, `fmt`, `new: false`.
 - **Rules** (`rules:`) are expressions in a small language the server evaluates (`FormExpr`; fields by id, `+ - * /`,
   comparisons, `and or not`, `empty len abs min max`, `today`): `severity: error` (the default) refuses the draft, `warn` is said and kept.
@@ -4689,19 +4351,17 @@ panels:
   page") to resume or discard, and warns before leaving with changes not saved. A panel being edited is not refreshed under the person.
 - **Lint**: `DRS-2058` for every form problem, in words (an unknown key, a type, a `step` or `key` naming nothing, a rule reading a field
   the form does not have, a pattern that does not compile); the JSON schema describes `form:`.
-- **The designer**: Customize's *Let people edit* (a table, beside or cells, which columns, New in a drawer) and Describe's
-  `edit trades beside|in the cells` and `new trade in a drawer` write it (Screen designer and the Build workbench, its section 31).
-- **On the packs**: the book desk's trades (beside and a New trade drawer) and a credit limit's buckets (cells).
+- **The designer**: Customize's *Let people edit* (a table, beside or cells, which columns, New in a drawer) writes it (Screen designer and the Build workbench, its section 31).
 
-- **The richer fields (built, 2.7.x)** ([BUILD_GUIDE.md › 28.2 Money, a date and time, a linked record, a worked-out default](BUILD_GUIDE.md#282-money-a-date-and-time-a-linked-record-a-worked-out-default)):
+
+- **The richer fields** ([BUILD_GUIDE.md › 28.2 Money, a date and time, a linked record, a worked-out default](BUILD_GUIDE.md#282-money-a-date-and-time-a-linked-record-a-worked-out-default)):
   `money` is an amount typed as `1.5m`, `250k` or `1,000,000` in a fixed currency (`currency: USD`) or the one another field holds
   (`currency: ccy`); `datetime` is a date and a time in a named time zone (`tz`, UTC when absent); `entity` links a record of any
   pack's kind (`options: { source: { pack, kind }, label }`), its id kept and its label shown, found by a live search
   (`/api/v1/forms/lookup`, read as the viewer: a masked value is never offered or matched, the limit capped, a short budget) with the
   page's preloaded choices as the fallback; a draft's entity id is read once on the server and an unknown one refused in words.
-  `default:` starts a new record with a value or an expression (`=notional * 0.001`) worked out as people type, and by the server
-  when a new record leaves the field empty. Describe writes a book's notional as `money` in the trades' currency field, else the
-  record's currency.
+  `default:` starts a new record with a value or an expression (`=amount * 0.001`) worked out as people type, and by the server
+  when a new record leaves the field empty. A module's Describe vocabulary can write an amount as `money` in the record's currency field.
 
 Still to come: `submit` emitting an event (the write itself is section 11).
 
@@ -4761,7 +4421,7 @@ panels:
 
 ### 13. Layout: placing panels
 
-Placement is optional and in grid units: the `layout:` keys, the grid, areas, split, tabs, sections, the responsive rules and what is checked are in [Rachana, Writing Sutras, 9. Layout: placing panels](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#9-layout-placing-panels). What is Drishti's:
+Placement is optional and in grid units: the `layout:` keys, the grid, areas, split, tabs, sections, the responsive rules and what is checked are in [Rachana, Writing Sutras, 9. Layout: placing panels](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/WRITING_SUTRAS.md#9-layout-placing-panels). What is Drishti's:
 
 **Implementation.** `layout:` is read by `LayoutReader` into `ScreenLayout` (rachana) and checked against the panels (`DRS-2059`);
 the view model carries it (`ViewModel.layout`: the layout's keys and each top-level panel's `place`: area, order, section,
@@ -4785,7 +4445,7 @@ collapsible; `ScreenGrid`), and the console draws it (`core/screen_grid.py`, `te
 
 #### Phone: what goes to a phone
 
-The tiers `must`, `glance`, `more` and `desk`, the `phone:` block, the compact options and the kind defaults: [Rachana, Writing Sutras, Phone tiers](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#phone-tiers). The page a phone gets in Drishti ([MOBILE_DISPLAY.md](BUILD_GUIDE.md#32-designing-for-phones), [USER_GUIDE.md, On a phone](USER_GUIDE.md#on-a-phone)):
+The tiers `must`, `glance`, `more` and `desk`, the `phone:` block, the compact options and the kind defaults: [Rachana, Writing Sutras, Phone tiers](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/WRITING_SUTRAS.md#phone-tiers). The page a phone gets in Drishti ([MOBILE_DISPLAY.md](BUILD_GUIDE.md#32-designing-for-phones), [USER_GUIDE.md, On a phone](USER_GUIDE.md#on-a-phone)):
 
 - **The site and the edition** set and cap tiers over every Sutra (`ui.phone` in the console's configuration, `phone:` in an edition
   file); a cap (`max: glance`) wins. A page always has a must panel: with none, the first panel is.
@@ -4801,7 +4461,7 @@ The tiers `must`, `glance`, `more` and `desk`, the `phone:` block, the compact o
 | A composite's `doc.uses` equals the inner fragments it uses | `DRS-2055` | error | 1 (built) |
 | A Sutra's `doc:`: summary, description, examples, since | `DRS-2055` | warning (`sutra lint --docs` counts Sutras without one and prints an incomplete one) | 1 (built) |
 | An older block (`.block.yaml`) without a complete doc | `DRS-2055` | warning | 1 (built) |
-| `sutra lint config/packs` (the packs root): each pack's fragments load under its own namespace, so `trading/deal-ticket@1` resolves as on the server; `<pack>/tests` is skipped and each pack's `history:` is checked | — | — | 3 (built) |
+| `sutra lint config/packs` (the packs root): each pack's fragments load under its own namespace, so `<pack>/<fragment>@1` resolves as on the server; `<pack>/tests` is skipped and each pack's `history:` is checked | — | — | 3 (built) |
 | Every fragment and example expands into panels the Sutra parser accepts | `DRS-2048` and the panel codes | error (tests: `SutraFragmentsTest`) | 1 (built) |
 | An inner use without a version, deeper than 3, a cycle | `DRS-2048` | error | 1 (built) |
 | An event read (`@panel.event.field`) of a panel, event or field the screen does not have; a panel reading its own event; a cycle; `$src` without a source; a source id reading a `number`, `date` or `bool` field; a trigger not built; a source that names none or several of id, where, search | `DRS-2057` | error | 2 (built) |
@@ -4825,7 +4485,7 @@ docstring warnings; neither fails on a docstring warning yet (it will, under `--
   follows a value that is masked for you, so it shows nothing; pick a row whose value you can see.*), never an empty panel or "No
   data available". The stored value kept with the selection is never used to follow a masked one (this replaces the UI Board's
   rule of following a masked id for the same person, decision 14.1 #10). Where a source's id is itself masked at the source, the
-  panel says "Not available to your role". `SutraNextEventsTest` (the book desk: the counterparty and limit panels of a reader with
+  panel says "Not available to your role". `SutraNextEventsTest` (the master-detail screen: the detail panels of a reader with
   `COUNTERPARTY` masked) and `test_wire_masks.py` (the words in the console) prove it.
 - **Sources and children check `kinds`.** A source of a kind the viewer may not open leaves the panel out and says so; links to it are
   not drawn (as today's links panel).
@@ -4839,7 +4499,7 @@ docstring warnings; neither fails on a docstring warning yet (it will, under `--
 New to the workbench? Follow [tutorial 19, Part B · Design a screen](../tutorials/19-build-a-pack-and-a-screen.md#part-b--design-a-screen-in-the-workbench) (and [tutorial 19, Part A](../tutorials/19-build-a-pack-and-a-screen.md#part-a--build-a-pack-from-your-data) to build a pack), with a picture of every step. This page is the reference for everything the workbench does, by mouse or keyboard.
 
 
-You have JSON documents (trades, shipments, patients, sensor readings) and you want a screen for them. The **workbench** (*Create → New screen*, then the design's page) is where you make it: bring your files, let Drishti draft a first screen, then **drag panels and fields onto the real screen**, size them on the grid, fill their options in a form, and watch every sample of your data against it while you work. The result is an ordinary Sutra (the layout file Drishti reads), and the YAML is one tab away when you want it.
+You have JSON documents (economies, shipments, patients, sensor readings) and you want a screen for them. The **workbench** (*Create → New screen*, then the design's page) is where you make it: bring your files, let Drishti draft a first screen, then **drag panels and fields onto the real screen**, size them on the grid, fill their options in a form, and watch every sample of your data against it while you work. The result is an ordinary Sutra (the layout file Drishti reads), and the YAML is one tab away when you want it.
 
 This guide goes step by step, with a picture of each step. The pictures are made by a script (`tools/docs/screenshots.py`), so they match the screen you have.
 
@@ -4893,7 +4553,7 @@ Everything you do is an **operation** on the design (add a panel, move it, set a
 | Role | Meaning |
 |---|---|
 | `id`, `link` | Names an entity, or points at another (a link opens it). |
-| `dimension`, `status` | Something to group by (a book, a currency), and a dimension whose values are states. |
+| `dimension`, `status` | Something to group by (a region, a currency), and a dimension whose values are states. |
 | `measure` | A number to add up or chart. |
 | `date`, `series`, `events` | A date; values over dates or tenors; things that happened on dates (a timeline). |
 | `ohlc`, `distribution`, `grid`, `steps` | Open/high/low/close rows; a list of numbers; a table of numbers on one axis (a surface); signed steps that sum to a total (a waterfall). |
@@ -5031,7 +4691,7 @@ same text, and every change is a step of the design's log: undo, redo and revisi
 
 - **Add** a control: pick its kind next to *Add control* (or `Enter` on the button). *Starter* adds a search box to the header of the first table.
 - **Cards.** Each control is a card: **Id** (what panels read as `ctl.<id>`), **Kind**, **Label**, **Options** (one field: `a, b, c`, or an
-  expression over the record such as `$.LEGS[*].LEG_ID` (the legs of a trade), or `kind: counterparty` for the ids of an entity kind), **Default**, **Placement** (strip, header
+  expression over the record such as `$.SECTORS[*].SECTOR` (the sectors of an economy), or `kind: counterparty` for the ids of an entity kind), **Default**, **Placement** (strip, header
   of a panel, side) with the **Panel**, **Remember per reader**, **Required**; a cascading control has a **Parent** (an earlier control), a number
   range or slider **Min** and **Max**, a slider also **Step** and **Two handles (a range)**. Drag a card by its handle, or focus it and press `Alt+↑` / `Alt+↓` (the buttons do the same); `Delete` removes it. A
   card's fields are named for screen readers by the control's id as you type it.
@@ -5170,9 +4830,9 @@ The tree table has `children` and `expand` options; the shape tree marks the lis
 
 In the pivot, `by` lists the row groups, `across` the columns. Exercise: reorder the entries of `by` and watch the subtotals regroup.
 
-#### Time series, line and area: [exposure-profile](examples/README.md#exposure-profile)
+#### Time series, line and area: [market-charts](examples/README.md#market-charts)
 
-![An area chart over tenor](img/designer/33-family-series.jpg)
+![A line chart of closing prices over dates](img/designer/33-family-series.jpg)
 
 Drop a `series` field on empty canvas: the first suggestion is a line chart with `x` and `y` filled. Exercise: set `limit` to an expression such as `$.LIMIT` to draw the limit line.
 
@@ -5182,23 +4842,11 @@ Drop a `series` field on empty canvas: the first suggestion is a line chart with
 
 The candlestick needs `open`, `high`, `low` and `close`; the surface needs `rows` and `y` (the other axis). Exercise: bind a different field to `close` and see the Tests matrix flag the samples that lack it.
 
-#### Risk, histogram, scatter and gauge: [risk-distribution](examples/README.md#risk-distribution)
-
-![Histogram, scatter and gauge](img/designer/35-family-risk.jpg)
-
-Exercise: change the histogram's `bins`; drag the gauge's right edge to make it narrower and watch the others reflow.
-
-#### P&L, waterfall and horizontal bars: [pnl-explain](examples/README.md#pnl-explain)
-
-![A P&L waterfall and sensitivity bars](img/designer/36-family-pnl.jpg)
-
-The `waterfall`'s `sum` names the step that is the total; the `hbar` panel draws a bar per row. Exercise: change `fmt` to see signed numbers; set `tone` to `sign` on the bars.
-
 #### Relationships, graph, tabs and links: [relationships](examples/README.md#relationships)
 
-![A group graph, tabs per netting set and linked entities](img/designer/37-family-relationships.jpg)
+![A group graph, tabs per grouping and linked entities](img/designer/37-family-relationships.jpg)
 
-`tabs` makes one tab per element of `each`; its body, and the `panels:` it may hold (a table of each leg's cashflows, say), are panels of their own (edit them in the YAML tab: a panel inside a tab is not a canvas target). Exercise: change `tabTitle` to another expression.
+`tabs` makes one tab per element of `each`; its body, and the `panels:` it may hold (a table of each element's points, say), are panels of their own (edit them in the YAML tab: a panel inside a tab is not a canvas target). Exercise: change `tabTitle` to another expression.
 
 #### Operations, timeline and ladder: [operations-status](examples/README.md#operations-status)
 
@@ -5245,8 +4893,8 @@ Sample contents are never logged.
 |---|---|
 | `/studio` | A new unnamed **scratch design** (forgotten after a day) on the all-panels showcase, on its **YAML** tab. The showcase is the one named by `ui.studio_example`. |
 | `/studio?example=tree-table` | A new design that is a **copy** of that example (its Sutra, its JSON as a sample, its notes), on the YAML tab. |
-| `/studio?sutra=irs-vanilla@3` | A new design that **edits that Sutra** (shown as *edits irs-vanilla@3*, with a base to compare with: section 3.21). The entities you kept as that Sutra's *test entities* in Studio are brought along as **stored-entity samples**. |
-| `/studio?kind=trade&id=T-1` | A new design for that kind with a starter Sutra and that **stored entity** as its sample. |
+| `/studio?sutra=economy-growth@3` | A new design that **edits that Sutra** (shown as *edits economy-growth@3*, with a base to compare with: section 3.21). The entities you kept as that Sutra's *test entities* in Studio are brought along as **stored-entity samples**. |
+| `/studio?kind=economy&id=ECON-ABW` | A new design for that kind with a starter Sutra and that **stored entity** as its sample. |
 | `/studio?design=ID&sample=NAME` | That design (if it is yours), with that sample selected. |
 | `/studio?build=1` (with any of the above) | The same, on the **Design** tab instead of the YAML. |
 | `/studio/reviews`, `/studio/reviews/P-000042` | **Views → Approvals** (`/approvals`). The review pages moved there, unchanged. |
@@ -5298,7 +4946,7 @@ It is the same keyboard menu as *Add panel…*: the filter box is a labelled com
 
 The **Versions** tab (right-hand side, next to Tests) answers *what did I change?* in two ways:
 
-- **against the base**: the live Sutra the design came from (a design made with *edits irs-vanilla@3* has one). You see exactly what a proposal of this design would change.
+- **against the base**: the live Sutra the design came from (a design made with *edits economy-growth@3* has one). You see exactly what a proposal of this design would change.
 - **against an earlier version**: every step in the design's log (the last 100) is a version: *Version 0: as it started*, *Version 3: after move, setOption*. Pick one to see what has changed since.
 
 ![The Versions tab: the design against an earlier version; moved panels are described in words, then the lines](img/designer/23-versions.jpg)
@@ -5309,15 +4957,15 @@ The diff is the one the reviewers see: panels that only **moved** are named in w
 
 #### Changing a live Sutra when a colleague changed it first
 
-Open an existing Sutra from the registry (**Create → New screen**, *An existing Sutra*): the design is a **copy**, and the header says *edits rates-trade@1*, its **base**. If a colleague proposes and an
-administrator approves a change to the same Sutra while you work, the live Sutra moves on and the header shows **base moved to rates-trade@2**; **Problems** says *The base rates-trade@1 has a newer live version, rates-trade@2.
+Open an existing Sutra from the registry (**Create → New screen**, *An existing Sutra*): the design is a **copy**, and the header says *edits economy-growth@1*, its **base**. If a colleague proposes and an
+administrator approves a change to the same Sutra while you work, the live Sutra moves on and the header shows **base moved to economy-growth@2**; **Problems** says *The base rates-trade@1 has a newer live version, economy-growth@2.
 Ship, Rebase replays your steps on it.*
 
-![The header says base moved to rates-trade@2, and Problems explains](img/tutorial/p3-06-base-moved.jpg)
+![The header says base moved to economy-growth@2, and Problems explains](img/tutorial/p3-06-base-moved.jpg)
 
-Proposing now would be refused as stale. Open **Ship** and choose **Rebase onto rates-trade@2**: your steps are applied again on top of version 2, so the design has your change **and** the colleague's.
+Proposing now would be refused as stale. Open **Ship** and choose **Rebase onto economy-growth@2**: your steps are applied again on top of version 2, so the design has your change **and** the colleague's.
 
-![The Ship menu: Rebase onto rates-trade@2 first](img/tutorial/p3-07-rebase.jpg)
+![The Ship menu: Rebase onto economy-growth@2 first](img/tutorial/p3-07-rebase.jpg)
 
 ![Rebased: one step replayed on version 2](img/tutorial/p3-08-rebased.jpg)
 
@@ -5481,9 +5129,9 @@ It is switched on by an administrator: `ui.designer: true` in the console's `app
 
 #### Customize this page
 
-![Customize on a trade page](img/designer/customize.jpg)
+![Customize on an entity page](img/designer/customize.jpg)
 
-1. Open any entity page (for example `TRD MX-20000001 <GO>`) and press **Customize** in the page header. A yellow bar says
+1. Open any entity page (for example `ECON ECON-USA <GO>`) and press **Customize** in the page header. A yellow bar says
    *Customizing · only you see changes until you share*, with **Cancel** and **Done**. Every panel gets a dashed outline, a handle
    and its tools; a panel on the right lists what you can do. The data stays live, read as you (your roles and masks).
 2. **Move** a panel: drag its handle onto another panel, or use the ↑ and ↓ arrows. **Hide** it with *Hide*; it is listed under
@@ -5493,19 +5141,17 @@ It is switched on by an administrator: `ui.designer: true` in the console's `app
 4. **When I click** a row in *[table ▾]* show *[what ▾]* in *[under the clicked row / the right column / below the table / tabs ▾]*,
    then **Make it so**. Click a row: what you chose opens where you said. **Stop** removes it. *What* can be:
    - **the row's details** (its fields, as label and value);
-   - **a linked record**, found from the row's own fields the way the packs link entities (their `graph.fields`: `COUNTERPARTY` is a
-     counterparty, `PORTFOLIO` a book, `TRADE_ID` a trade), across packs, each in plain words with the pack that serves it. On a
-     book's trades: *the trade itself (trading)*, *its events* and *its legs* (lists inside the trade), *its counterparty (core)*,
-     *its counterparty's netting sets*, *its counterparty's credit limits* (records of another pack that point at the counterparty),
-     *its portfolio's trades*;
-   - **an existing panel on this page** (*the panel "Notional by product type" (moved here)*): the panel leaves the page and opens
+   - **a linked record**, found from the row's own fields the way the packs link entities (their `graph.fields`), across packs, each in
+     plain words with the pack that serves it: for a row that names a country group, *its group (world-economy)* and *its group's
+     members*;
+   - **an existing panel on this page** (*the panel "Output by sector" (moved here)*): the panel leaves the page and opens
      under the table on a click. Another sentence for the table, or **Stop**, puts it back where it was.
 5. **Add to this page**: search the Drishti UI kit by what a part shows (*limits*, *chart*, *note*); what fits this record is listed
    first, with its settings guessed from the record's fields. Click a card, or drag it onto a panel or onto *Drop here*. One click (or
    one drop) adds one panel: a double click, clicks while the first add is on its way, or a request sent again are the same add (each
    step carries a one-time token, and the console does a draft's steps one at a time).
    - **Its settings open at once** in the side panel, *Settings · Key figure*: one plain-word question for each parameter of the part's
-     docstring, its choices taken from the record's real fields: *Which number? [NOTIONAL ▾]*, *Label*, *Format [amount2 · 1,234.56 ▾]*,
+     docstring, its choices taken from the record's real fields: *Which number? [GDP_USD_BN ▾]*, *Label*, *Format [amount2 · 1,234.56 ▾]*,
      *Caption*; a list part asks *Which list?* (the record's lists of rows, with their counts) and then each field of those rows. The
      panel's code, function key and area are under *More settings*. **Apply** writes them on the part's `with:`; **Settings** in a used
      part's tools opens them again. Every part of the kit is set this way.
@@ -5525,70 +5171,70 @@ What it writes, step by step (**Show the Sutra**, at the foot of the side panel,
 ```yaml
 # My page, saved by the Sutra designer (Customize). Only I see it until I share it; Reset goes back to the pack's page.
 rachana: 1.3
-sutra: my-irs-fixfloat            # your page has its own name, so it never stands for the pack's Sutra
+sutra: my-economy                 # your page has its own name, so it never stands for the pack's Sutra
 version: 1
-match: { kind: trade }
+match: { kind: economy }
 panels:
-  - { use: trading/legs@1, with: { rate-fmt: pct4 } }           # 2. moved above the deal ticket
-  - { use: trading/deal-ticket@1, with: { rate-fmt: pct4 } }
-  - id: flows                                                    # 3. written out from trading/flow-schedule@1, columns chosen
+  - { use: ranked-bars@1, with: { id: sectors, title: Output by sector, rows: $.SECTORS, label: SECTOR, value: SHARE } }   # 2. moved above the growth line
+  - { use: series-line@1, with: { id: growthPath, title: Real growth, rows: $.GROWTH_PATH, x: YEAR, y: GROWTH } }
+  - id: gdp                                                      # 3. written out from a fragment, columns chosen
     kind: table
-    title: Cash-flow schedule, every leg
-    rows: flatten($.LEGS[*].CASH_FLOWS)
+    title: GDP by year
+    rows: $.GDP_PATH
     columns:
-      - { label: Flow, bind: "@.FLOW_ID" }
-      - { label: Payment, bind: "@.PAYMENT_DATE", fmt: date }
+      - { label: Year, bind: "@.YEAR" }
+      - { label: GDP (USD bn), bind: "@.GDP", fmt: amount0 }
     emits:                                                       # 4. when I click a row ...
       - name: open
         on: row-click
-        payload: { FLOW_ID: { bind: "@.FLOW_ID", type: id }, PAYMENT_DATE: { bind: "@.PAYMENT_DATE", type: any } }
+        payload: { YEAR: { bind: "@.YEAR", type: id }, GDP: { bind: "@.GDP", type: any } }
     children:                                                    # ... show the row's details in the right column
       - place: detail-right
-        waits: Pick a row of Cash-flow schedule, every leg to see it here
+        waits: Pick a row of GDP by year to see it here
         panels:
-          - id: flows-row
+          - id: gdp-row
             kind: kv
-            title: "Cash-flow schedule, every leg: ${@parent.open.FLOW_ID}"
+            title: "GDP by year: ${@parent.open.YEAR}"
             columns:
-              - { label: Flow id, bind: "@parent.open.FLOW_ID" }
-              - { label: Payment date, bind: "@parent.open.PAYMENT_DATE" }
+              - { label: Year, bind: "@parent.open.YEAR" }
+              - { label: GDP, bind: "@parent.open.GDP" }
   - { use: explainer-note@1, with: { id: note } }                # 5. added from the kit
 ```
 
 A hidden panel (2) is kept in the design's notes, not in the Sutra, so *Show* restores it exactly (so is a panel moved under a
 table, so that *Stop* puts it back; so are the ids of the parts you added, which only can be removed, and the last removal, for Undo).
-A key figure added and set (*Which number? NOTIONAL*, *Label* Notional) is written
-`- { use: key-figure@1, with: { id: figure, value: $.NOTIONAL, label: Notional } }`. Your page is a design in **the Build home, My drafts** (first called *My page · trade*); which design is
-*my version of this page* is a flag of its own kept by the server for you (`/api/v1/me/pages`: `{trade: <design id>}`), so renaming
+A key figure added and set (*Which number? GDP_USD_BN*, *Label* GDP) is written
+`- { use: key-figure@1, with: { id: figure, value: $.GDP_USD_BN, label: GDP } }`. Your page is a design in **the Build home, My drafts** (first called *My page · economy*); which design is
+*my version of this page* is a flag of its own kept by the server for you (`/api/v1/me/pages`: `{economy: <design id>}`), so renaming
 the design keeps it your page. The server draws it with `?design=<id>` (only for you, only for its kind). Pages kept by name before
 this (2.7 previews) become flags the first time you open Drishti.
 
-![When I click a trade, show its counterparty's credit limits (counterparty-risk pack)](img/designer/customize-linked.jpg)
+![When I click a row, show a linked record](img/designer/customize-linked.jpg)
 
 A linked record writes a child with a `source:` that reads the clicked row (the row's field is added to what the click sends):
 
 ```yaml
-  - id: trades
+  - id: members
     kind: table
     ...
     emits:
       - name: open
         on: row-click
-        payload: { SOURCE_SYSTEM: { bind: "@.SOURCE_SYSTEM", type: id }, COUNTERPARTY: { bind: "@.COUNTERPARTY", type: any }, ... }
+        payload: { ECONOMY_ID: { bind: "@.ECONOMY_ID", type: id }, REGION_GROUP: { bind: "@.REGION_GROUP", type: any }, ... }
     children:
       - place: detail-right
-        waits: Pick a row of Trades to see it here
-        source: { pack: counterparty-risk, kind: credit-limit, where: "@.COUNTERPARTY == @parent.open.COUNTERPARTY", limit: 20 }
+        waits: Pick a row of Members to see it here
+        source: { pack: world-economy, kind: country-group, where: "@.ID == @parent.open.REGION_GROUP", limit: 20 }
         panels:
-          - id: trades-credit-limit
+          - id: members-group
             kind: table
-            title: "Credit limits of ${@parent.open.COUNTERPARTY}"
+            title: "Groups of ${@parent.open.ECONOMY_ID}"
             rows: $src
-            columns: [ { label: Limit id, bind: "@.LIMIT_ID" }, { label: Counterparty name, bind: "@.COUNTERPARTY_NAME" }, ... ]
+            columns: [ { label: Group id, bind: "@.ID" }, { label: Name, bind: "@.NAME" }, ... ]
 ```
 
-*Its counterparty* writes `source: { pack: core, kind: counterparty, id: "@parent.open.COUNTERPARTY" }` with the record's fields
-(`field-list@1`); *its events* reads the trade (`id: "@parent.open.TRADE_ID"`) and lists `rows: $src.EVENTS`.
+*Its group* writes `source: { pack: world-economy, kind: country-group, id: "@parent.open.REGION_GROUP" }` with the record's fields
+(`field-list@1`); a list inside the record is read with `id: "@parent.open.ECONOMY_ID"` and `rows: $src.GROWTH_PATH`.
 
 **On a screen laid out on the grid** (a Sutra with `layout:`, [Layout: the grid, areas, split, tabs, sections](#layout-the-grid-areas-split-tabs-sections)),
 each panel's tools also have **−** and **+** (narrower and wider, in columns of 12; *8/12* between them says the width now) and,
@@ -5596,10 +5242,10 @@ where the screen has named areas, the **area** the panel sits in. They write `sp
 
 #### Outline
 
-![Outline: the book page as a list, a metric nested under the trades table, the live preview beside it](img/designer/outline.jpg)
+![Outline: a page as a list, a metric nested under a table, the live preview beside it](img/designer/outline.jpg)
 
 Outline shows the screen as a list: its **sections**, the **panels** in each, and under a table the panels **a click on a row opens**,
-each with a line in plain words saying what it shows (*A table of trades, 9 columns*; a shared part says what its docstring says).
+each with a line in plain words saying what it shows (*A table of economies, 9 columns*; a shared part says what its docstring says).
 The live preview beside it is the real page, with real data, as you; every change is drawn in it at once, in place.
 
 Open it from **Customize** (*Outline* in the yellow bar), from **Describe** (*Edit in Outline* under the result), or from the mode
@@ -5624,7 +5270,7 @@ the YAML read-only. Outline, Grid, Customize and Describe edit the same Sutra: s
 
 #### Grid
 
-![Grid: the book page as a spreadsheet, the trades in A2 with the cash flows a click opens as cell A2a under it, a counterparty in B2 that fills on a click on a trade; the formula bar above, the live preview beside](img/designer/grid-mode.jpg)
+![Grid: a page as a spreadsheet, a table in A2 with the panel a click opens as cell A2a under it, a record in B2 that fills on a click on a row; the formula bar above, the live preview beside](img/designer/grid-mode.jpg)
 
 Grid is for spreadsheet-minded people. The screen is a sheet: columns **A, B, C** (each header says its width, such as *7/12*) and
 rows **1, 2, 3**. A cell, or a merged range such as *A1:B1*, is an area of the screen (the Sutra's `layout.areas`); the panels in it
@@ -5634,18 +5280,18 @@ panel an area of its own so you can merge and split.
 Pick a cell: the **formula bar** shows its formula, one line a panel.
 
 ```
-A1 = metric(id: pay7, title: "Payments, next 7 days", value: $.PAY_7D, fmt: signed0)
-A2 = row-picker@1(id: trades, title: Trades of the book, rows: $.TRADES, event: open, key: TRADE_ID, ref: COUNTERPARTY)
-A2a = cashflow-ladder@1(id: flows, title: Cash flows, rows: $src.EVENTS, date: EVENT_DATE, amount: AMOUNT) opens from A2
-B2 = field-list@1(id: who, title: Counterparty, rows: $src; source: {pack: core, kind: counterparty, id: @A2.open.ref})
+A1 = metric(id: growth-now, title: "Real growth", value: $.GROWTH, fmt: pc2)
+A2 = row-picker@1(id: members, title: Members, rows: $.MEMBERS, event: open, key: ECONOMY_ID, ref: REGION_GROUP)
+A2a = series-line@1(id: growth, title: Growth, rows: $src.GROWTH_PATH, x: YEAR, y: GROWTH) opens from A2
+B2 = field-list@1(id: group, title: Group, rows: $src; source: {pack: world-economy, kind: country-group, id: @A2.open.ref})
 ```
 
 - A **fragment** of the UI kit is written `name@version(parameters)`; after a `;` come the panel's own settings (such as `source`
   or `when`). A **panel kind** (`table`, `kv`, `metric`...) is written `kind(settings)`.
 - **`@A2.open.ref`** reads what the panel in A2 emits when a row is clicked (`@trades.open.ref` in the Sutra): B2 waits until a
-  trade is picked, then fills. `@parent.` is what a parent panel emitted, in a panel a click opens.
-- Values are written plainly (`$.TRADES`, `BOOK = 'X'`, `12`, `true`); put text with a comma or a `;` in double quotes.
-- **A panel a click opens** (a table's `children`: the cash flows under a trade's row) is a cell of its own, drawn under its
+  row is picked, then fills. `@parent.` is what a parent panel emitted, in a panel a click opens.
+- Values are written plainly (`$.MEMBERS`, `REGION = 'X'`, `12`, `true`); put text with a comma or a `;` in double quotes.
+- **A panel a click opens** (a table's `children`: a growth line under a member's row) is a cell of its own, drawn under its
   parent's cell with ↳ and named after it with a letter: **A2a**, **A2b**... Its formula ends in where it opens from (`opens from
   A2`, or the parent panel's id when A2 holds several); you may leave that out when you type. Pick it with a click, or **Down** from
   the parent cell (**Up** goes back); type its formula as any other; an empty formula removes it. To open it from another table, move
@@ -5680,64 +5326,47 @@ The live preview beside the sheet is drawn again in place after every change (no
 wider screen* and offers Outline. **Open first** (beside the modes) is the mode you open first: with Grid or Outline, Customize on a
 page opens that mode with the page's draft, and Create → New screen goes to it.
 
-![A screen laid out in named areas: a heading across, the trades beside a detail shown as tabs, a split you can drag](img/designer/layout-grid.jpg)
+![A screen laid out in named areas: a heading across, a table beside a detail shown as tabs, a split you can drag](img/designer/layout-grid.jpg)
 
 #### Describe it
 
-![Describe: the book desk from one line](img/designer/describe.jpg)
+![Describe: a screen from one line](img/designer/describe.jpg)
 
 **Build, New screen** offers *describe the screen in one line*, and Customize has **Describe a change**. Type the screen the way you
 would type a command, and press **Build**:
 
 ```
-TRD BOOK-RATES-2 · click a trade → cash flows + CPTY limits · refresh 30s
+ECON ECON-USA · refresh 30s
 ```
 
-- The first part says what the screen is about: a command word of the command line (`TRD`, `CPTY`, `PTRD`, `CTRD`, `CRV` ...) and an
-  id. `TRD` with a book (`BOOK-...`) or a counterparty (`CP-...`) means *the trades of* that book or counterparty.
+- The first part says what the screen is about: a command word of the command line (`ECON`, `CPTY`, `CRV` ...) or a kind's plain
+  name, then an id.
 - Parts are separated by `·` (or `|` or `;`).
-- `click a trade → A + B` says what a click opens: *cash flows*, *trade details*, *CPTY* (the counterparty), *CPTY limits*. Add
-  *below*, *beside*, *under the row* or *as tabs* to say where. `->`, `=>` and *shows* work as well as `→`.
+- A module can add phrasings of its own (a click that opens details, an edit form): it registers a Describe vocabulary
+  (`core/describe.py`, `Vocabulary`), and its words are accepted while the module is on. The framework's own grammar names no domain.
 - `refresh 30s` (or `2m`) is kept in the Sutra as `refresh: 30`, and the page acts on it: every panel is fetched again every 30 seconds
   (see *Refresh and freshness* below).
 
-**Understood as** shows one token per part. A token the parser was unsure of (a bare id, a loose word such as *limits*) has a **fix…**
+**Understood as** shows one token per part. A token the parser was unsure of (a bare id, a loose word) has a **fix…**
 list; anything it could not read is red, with a plain sentence saying why. The parser is deterministic: the same line always gives the
 same screen, and no AI is involved.
 
 While the line has a red part, the live result is cleared and says *Fix the red part to see the screen* (the last good screen
 is not left standing as if it were the answer); fix it and the screen comes back.
 
-The **live result** below draws the screen as you, with real data: click a trade and its cash flows open under the row, the
-counterparty's limits on the right. **Show the Sutra** shows the YAML read-only; **Save to my workspace** keeps it as a named design
-(*My screen · Trades of book BOOK-RATES-2*) in the Build home, My drafts, personal until you share it.
+The **live result** below draws the screen as you, with real data. **Show the Sutra** shows the YAML read-only; **Save to my workspace** keeps it as a named design
+in the Build home, My drafts, personal until you share it.
 
 ```yaml
 # My screen, written by the Sutra designer (Describe). Edit it in Build, or describe it again.
 rachana: 1.3
-sutra: my-portfolio-trades-book-rates-2
+sutra: my-economy-econ-usa
 version: 1
-description: TRD BOOK-RATES-2 · click a trade → cash flows + CPTY limits · refresh 30s
-match: { kind: portfolio-trades }
+description: ECON ECON-USA · refresh 30s
+match: { kind: economy }
 refresh: 30
-title: { pill: Trades of book, id: $.PORTFOLIO }
 panels:
-  - use: row-picker@1
-    with: { id: trades, title: Trades, rows: $.TRADES, event: open, key: TRADE_ID, ref: COUNTERPARTY, ... }
-    children:
-      - place: expand-row
-        waits: Pick a trade to see its cash flows
-        source: { pack: trading, kind: trade, id: "@parent.open.id" }
-        panels:
-          - use: cashflow-ladder@1
-            with: { id: flows, title: "Cash flows of ${@parent.open.id}", rows: $src.EVENTS, date: EVENT_DATE, type: EVENT_TYPE, amount: AMOUNT }
-  - id: limit
-    kind: kv
-    title: Counterparty limits
-    area: right
-    waits: Pick a trade to see its counterparty's limits
-    source: { pack: counterparty-risk, kind: credit-limit, where: "@.COUNTERPARTY == @trades.open.ref", limit: 1 }
-    columns: [ ... ]
+  - { use: series-line@1, with: { id: growthPath, title: Real growth, rows: $.GROWTH_PATH, x: YEAR, y: GROWTH } }
   - { use: data-provenance@1 }
 ```
 
@@ -5745,23 +5374,19 @@ panels:
 
 #### Let people edit (forms)
 
-![A form beside the book desk's trades](img/designer/form-beside.jpg)
+![A form beside a table](img/designer/form-beside.jpg)
 
 Customize's side panel has **Let people edit**: pick a table, *in a form beside it* or *in its cells* (or *not at all*), tick the columns
 people may change and, if you like, *and start new ones in a guided drawer*; **Set** writes `form:` on the table and the page is drawn with
-it. The first column names the record and is read-only; a column with a number format, or a name like NOTIONAL or LIMIT, becomes a number
+it. The first column names the record and is read-only; a column with a number format, or a name like AMOUNT or LIMIT, becomes a number
 field; a date format or a name ending in `_DATE` a date field. A used fragment's table is unpacked first (as for columns).
 
-Describe takes `edit trades beside` (or `edit trades in the cells`) and `new trade in a drawer` on the trades of a book:
-`TRD BOOK-RATES-2 · click a trade → cash flows · edit trades beside · new trade in a drawer`. The form chooses the counterparty from the
-credit limits and shows the limit after the trade as it is typed.
-
-![Editing a credit limit's buckets in the cells](img/designer/form-cells.jpg)
+![Editing in the cells](img/designer/form-cells.jpg)
 
 Saving keeps a **draft** for each person; nothing is sent to the source until it is submitted. Rules, masks and roles, the keys of the cells and the
 drawer are in [ADMIN_GUIDE.md › 28 Write-back and approvals](ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run).
 
-![The New trade drawer](img/designer/form-drawer.jpg)
+![The New drawer](img/designer/form-drawer.jpg)
 
 #### Refresh and freshness
 
@@ -5779,7 +5404,7 @@ move, a panel that did not change is left alone, the picked row stays picked and
 
 ![Freshness: a stale source marked in the light theme](img/designer/freshness.jpg)
 
-- When a refresh fails, the panel keeps what it showed and names the source in words: *trade-endur isn't answering; showing data from
+- When a refresh fails, the panel keeps what it showed and names the source in words: *<source> isn't answering; showing data from
   10:42*. The next refresh tries again.
 
 ### 3.32 Reference: the shape engine, auto-design and the builder API
@@ -5823,10 +5448,10 @@ every role carries the reason it was chosen.
 
 | Role | Detected by | Used by the designer for |
 |---|---|---|
-| `id` | unique per document, id-like name or pattern (`tradeId`, `MX-2000…`) | the title's id, the match rule |
+| `id` | unique per document, id-like name or pattern (`economyId`, `ECON-…`) | the title's id, the match rule |
 | `link` | value matches a known kind's ids, or `{id, kind}`/`{id, name}` objects | links, `source:`, the links panel |
 | `measure` | number with a money/quantity name or spread | strip figures, chart values, totals |
-| `dimension` | low-cardinality text (`book`, `currency`, `status`) | pivot rows/columns, groups, colours |
+| `dimension` | low-cardinality text (`region`, `currency`, `status`) | pivot rows/columns, groups, colours |
 | `status` | dimension whose values are states (`Live`, `Settled`, `Failed`...) | `tone: status`, status panel |
 | `date` | date/date-time | axes, timelines, ladders |
 | `series` | array of `{date or tenor, number}` | line, area |
@@ -5963,7 +5588,7 @@ the shape API, the shape extractor, auto-design and suggest). Owner: the Build m
 Everything in the workbench is a view of one **Design**, owned by one user and kept on the server.
 
 ```
-Design { id, name, owner, kind, base: "trade-blotter@7" | null,
+Design { id, name, owner, kind, base: "economy-growth@7" | null,
          samples: [ {name, document} | {name, ref: {kind, id}} | {name, synthetic: true, document} ],
          shape:   derived from the samples, cached by their hash
          sutra:   YAML text + revision number
@@ -6289,7 +5914,7 @@ How this view was built
 Two things to notice:
 
 - **Linked entities** goes right after the first panel of the right column. Any identifier in the document that
-  matches a known pattern (for example `CP-…` with the banking packs) appears there as a link.
+  matches a known pattern (for example `CP-…` with the domain packs) appears there as a link.
 - **How this view was built** always closes the main column. For this view it says **Layout: inference only**.
 
 #### 4.4 What would change the result
@@ -6411,148 +6036,6 @@ a 20-row history; another document of the same shape with 25 rows gets the same 
 cache is cleared by any Sutra reload and from Admin → Caches. A Sutra avoids the problem with an expression such as
 `highlight: "#index == size($.history) - 1"`.
 
-### A worked example on real data: KRI-COMM-1
-
-This document is a key risk indicator from the operational-risk pack. Fetch it as the server holds it:
-
-```bash
-curl -s http://localhost:18480/api/v1/entities/key-risk-indicator/KRI-COMM-1/raw
-```
-
-You should see (the `data` part, with the history shortened):
-
-```json
-{
-  "kriId": "KRI-COMM-1",
-  "name": "Trade breaks older than 2 days",
-  "deskName": "Commodities",
-  "value": 8.83,
-  "amber": 20.0,
-  "red": 32.0,
-  "status": "Green",
-  "history": [
-    { "date": "2026-09-03", "value": 0 },
-    { "date": "2026-09-04", "value": 2.46 },
-    …
-    { "date": "2026-09-30", "value": 8.83 }
-  ],
-  "definition": { "unit": "count", "frequency": "Daily", "owner": "S. Okafor", "source": "Operations data mart" },
-  "desk": "DESK-COMM"
-}
-```
-
-Ask what inference alone makes of it (the pack's own Sutra is ignored):
-
-```bash
-curl -s "http://localhost:18480/api/v1/studio/inferred/key-risk-indicator/KRI-COMM-1?name=kri-draft"
-```
-
-You should see this Sutra (option lines inside a panel may come in a different order):
-
-```yaml
-# Started from what inference makes of key-risk-indicator KRI-COMM-1. Edit freely.
-rachana: 1.2
-sutra: kri-draft
-version: 1
-description: Started from inference for key-risk-indicator. Edit freely.
-match: { kind: key-risk-indicator, priority: 1 }
-title: { pill: "Key risk indicator", id: "$.name" }
-strip:
-  - { label: "Kri ID", bind: "$.kriId" }
-  - { label: "Desk name", bind: "$.deskName" }
-  - { label: "Value", bind: "$.value", fmt: "amount0" }
-  - { label: "Amber", bind: "$.amber", fmt: "amount0" }
-  - { label: "Red", bind: "$.red", fmt: "amount0" }
-  - { label: "Status", bind: "$.status" }
-  - { label: "Desk", bind: "$.desk" }
-panels:
-  - id: history
-    kind: ladder
-    title: "History"
-    key: "F2"
-    highlight: "#index == 19"
-    rows: "$.history"
-    columns:
-      - { label: "Date", bind: "@.date", fmt: "date" }
-      - { label: "Value", bind: "@.value", fmt: "amount0" }
-  - id: built
-    kind: provenance
-    title: "How this view was built"
-  - id: definition
-    kind: kv
-    title: "Definition"
-    area: right
-    rows: "$.definition"
-    columns:
-      - { label: "Unit", bind: "@.unit" }
-      - { label: "Frequency", bind: "@.frequency" }
-      - { label: "Owner", bind: "@.owner" }
-      - { label: "Source", bind: "@.source" }
-  - id: refs
-    kind: links
-    title: "Linked entities"
-    code: "REFS"
-    area: right
-keys: { F9: "raw" }
-```
-
-Why each part came out this way:
-
-| Part | Result | Reason |
-|---|---|---|
-| Title id | `$.name` | the identifier fields are `keyRiskIndicatorId`, `id`, `code`, `name`; only `name` exists. `kriId` would only be used if none of them did. |
-| Pill | `Key risk indicator` | the kind in words; there is no `product` field |
-| Strip | all 7 remaining scalars | fewer than 8 candidates, so all are kept, in document order |
-| `value` | `amount0` | its name ends in `value`, which the core calls *money*, so `8.83` shows as `9` |
-| `amber`, `red` | `amount0` | no pattern matches; a number gets `amount0` |
-| `kriId` | label `Kri ID` | `ID` is a core acronym; `Kri` is not |
-| `$.history` | **ladder**, `F2` | candidates: ladder 0.72 (TimeSeriesRule: 20 rows led by an ISO date, in order), table 0.65 (HomogeneousArrayRule: 0.55 + 0.01 × 10). No line chart: the dates are not *tenors* (`1M`, `5Y`), and DistributionRule takes at most 12 rows. |
-| `$.definition` | **kv**, right | NestedObjectRule 0.55: 4 scalar fields, 6 or fewer, so the right column |
-
-In the console this view would read `[Key risk indicator] Trade breaks older than 2 days` with the strip
-`Kri ID KRI-COMM-1 · Desk name Commodities · Value 9 · Amber 20 · Red 32 · Status Green · Desk DESK-COMM`, a
-20-row ladder with the last row lit, the definition on the right, and `DESK-COMM` under *Linked entities*.
-
-### A bigger real example: trade MX-20000001
-
-A vanilla swap has 39 top-level fields, five arrays and ten nested objects, so it shows the limits at work.
-
-```bash
-curl -s "http://localhost:18480/api/v1/studio/inferred/trade/MX-20000001?name=swap-draft"
-```
-
-What happens to each part of the document (with the banking packs enabled, which add no roles for trade fields):
-
-| Path | Candidates (score) | Kept? | Why |
-|---|---|---|---|
-| `$.legs` (2 objects × 21 fields, each holding `cashflows`, whose rows hold `fixings`) | tabs with `panels:` 0.92 (deep LegsRule), table 0.57 | **tabs**, main | LegsRule (deep): a short list of records that hold lists of their own; the tab holds a kv of the leg's fields (`terms`) and a tree table of its cashflows (`children: "@.fixings"`) |
-| `$.legs[0].cashflows` (7 rows) | none | | not visited: the leg tabs already hold each leg's cashflows (for legs without lists of their own the first leg's arrays are still offered, titled *Cashflows · Legs 1*) |
-| `$.schedule` (35 rows) | ladder 0.72, table 0.65 | **ladder**, main | dated rows in order; the last (`#index == 34`) is lit |
-| `$.pnlHistory` (20 rows) | ladder 0.72, table 0.65 | **ladder**, main | same; `pnl` is *signed money*, so the column gets `signed0`, a tone and a total |
-| `$.pnlExplain` (8 rows) | table 0.63 | **table**, main | three scalar fields: not a label and an amount, so no bars |
-| `$.sensitivities` (7 rows of `bucket`, `dv01`) | line 0.82, table 0.62, hbar 0.45 | **line**, right | `bucket` values are tenors (`3M` … `7Y`); `dv01` is not money to the core hints, so the line keeps 0.82 and bars only get 0.45 |
-| `$.execution` (8 scalars) | kv 0.55 | **kv**, main | more than 6 scalars: main column |
-| `$.clearing` (7 scalars) | kv 0.55 | **kv**, main | sixth and last main panel |
-| `$.regulatory`, `$.valuation` | kv 0.55 | dropped | the main column is full (6: schedule, P&L history, P&L explain, legs, execution, clearing); ties are kept in the order proposed |
-| `$.terms` (4), `$.lifecycle` (6) | kv 0.55 | **kv**, right | with the line, the three right-column panels |
-| `$.confirmation`, `$.settlementInstructions` | kv 0.55 | dropped | the right column is full (3) |
-| `$.counterparty` | none | | an object of just `id` and `name` is a reference, not a panel; it gives the title's `with` |
-| `$.risk` | none | | one field only |
-
-The strip keeps eight of the top-level scalars by role weight: `Product name`, `Status`, `Currency`, `MTM currency`
-(labels, 65), the three dates (60) and `Notional` (a plain number, 30, ahead of `mtm` because it comes first).
-`mtm` itself does not make the strip: without the finance pack's roles it is just a number.
-
-Things a person would change, and that the trading pack's `irs-fixfloat` Sutra does change:
-
-- `MTM` and `DV01` belong in the strip, signed and coloured;
-- `Rate` should be `pct4`, not `pct2`; `Year fraction` with `amount0` shows `1` or `0`;
-- the sensitivities read better as **bars**, the discount curve (another entity) as a line;
-- the schedule's highlighted row should be the next payment (`#index == $.nextIndex`), not the last.
-
-The finance pack's hints make inference itself closer: its roles make `mtm`, `pv` and `dv01` signed money, so
-`MTM` is emphasised in the strip and `$.sensitivities` scores hbar 0.80 against line 0.50.
-
 ### From an inferred layout to a Sutra
 
 The usual way to write a Sutra for a new kind is to start from inference and correct it.
@@ -6560,57 +6043,53 @@ The usual way to write a Sutra for a new kind is to start from inference and cor
 1. **Get the draft.** In the workbench, bring the entity and start from *auto-design* ([SCREEN_DESIGNER §7](#37-auto-design-and-its-alternatives)), or fetch the draft:
 
    ```bash
-   curl -s "http://localhost:18480/api/v1/studio/inferred/key-risk-indicator/KRI-COMM-1?name=kri-mine" > kri-mine.v1.sutra.yaml
+   curl -s "http://localhost:18480/api/v1/studio/inferred/climate-scenario/NGFS-DELAYED?name=scenario-mine" > scenario-mine.v1.sutra.yaml
    ```
 
    The draft is a complete YAML Sutra (it starts with `rachana: 1.2`) with `priority: 1`, so it loses to any pack
    Sutra at the normal 10 until you raise it. Replace its `description:` with one sentence about the layout, and
    put anything longer (why a panel is there, what to check) in `notes: |`.
 2. **Fix the identity.** Title the view by its real identifier and say what it is:
-   `title: { pill: Operational risk · Key risk indicator, id: $.kriId }`.
-3. **Fix the formats inference could not know.** `value`, `amber` and `red` are measurements, not money:
-   `fmt: price2`. Colour the status: `tone: status`.
-4. **Choose better panels.** A history is a chart, not a ladder:
+   `title: { pill: Climate · Scenario, id: $.scenarioId }`.
+3. **Fix the formats inference could not know.** The `shock` values are fractions: `fmt: pct0`. Colour them by sign: `tone: sign`.
+4. **Choose better panels.** A path over years is a chart, not bars:
 
    ```yaml
-     - id: history
+     - id: carbon
        kind: line
-       title: Last 20 business days
+       title: Carbon price path
        key: F2
-       rows: $.history
-       x: date
-       y: value
+       rows: $.carbonPath
+       x: year
+       y: price
        fmt: price2
    ```
 
 5. **Drop what inference had to spell out.** A kv panel over an object can leave its columns out; inference
-   fills them on every view (and picks up new fields when the source adds them):
-   `- { id: definition, kind: kv, title: Definition, area: right, rows: $.definition }`.
-6. **Add keys.** `keys: { F7: "link($.desk, 'desk')", F8: impact, F9: raw }`.
+   fills them on every view (and picks up new fields when the source adds them).
+6. **Add keys.** `keys: { F8: impact, F9: raw }`.
 7. **Preview** (Ctrl+Enter), then **save**: with governance on it becomes a proposal for an approver. Or put the
    file in a Sutra directory (`drishti.rachana.dirs`, or a pack's `sutras/` folder); it loads at once.
 
-After these steps you have, nearly line for line, the operational-risk pack's own
-`examples/packs/operational-risk/sutras/operational-and-non-financial-risk/key-risk-indicator.v1.sutra.yaml`. Check the
+After these steps you have, nearly line for line, the pack's own
+`examples/packs/climate-risk/sutras/climate/climate-scenario.v1.sutra.yaml`. Check the
 result:
 
 ```bash
-curl -s http://localhost:18480/api/v1/views/key-risk-indicator/KRI-COMM-1 | python3 -c "
+curl -s http://localhost:18480/api/v1/views/climate-scenario/NGFS-DELAYED | python3 -c "
 import json, sys
 v = json.load(sys.stdin)
-print(v['provenance']['layout'])
-print([(s['label'], s['text']) for s in v['strip']])"
+print(v['provenance']['layout'])"
 ```
 
-You should see `Sutra key-risk-indicator v1 + inference` and
-`[('Indicator', 'Trade breaks older than 2 days'), ('Desk', 'Commodities'), ('Value', '8.83'), ('Amber', '20.00'), ('Red', '32.00'), ('Status', 'Green')]`.
-The `+ inference` is there because the *Definition* panel's fields and the *Linked entities* are filled in at view time.
+You should see the layout label `Sutra climate-scenario v1 + inference`.
+The `+ inference` is there because the *Linked entities* are filled in at view time.
 
 ### Seeing why a panel was chosen
 
 **In the terminal.** Any panel laid out (or completed) by inference has a small **inferred** tag in its header.
 Hover over it: the tooltip gives the rule, the score and the reason, for example
-`HomogeneousArrayRule 0.60: 5 rows × 4 columns` or `ColumnInference: 5 fields from $.kyc`.
+`HomogeneousArrayRule 0.60: 5 rows × 4 columns` or `ColumnInference: 5 fields from $.KYC`.
 
 **In "How this view was built"** (the last panel of the main column), *Layout* says which case applies:
 
@@ -6623,7 +6102,7 @@ Hover over it: the tooltip gives the rule, the score and the reason, for example
 **Through the API.** Each panel in a view carries `inferred` and `explanation`:
 
 ```bash
-curl -s http://localhost:18480/api/v1/views/counterparty/CP-NORTHBRIDGE | python3 -c "
+curl -s http://localhost:18480/api/v1/views/counterparty/CP-ALDERSHOT | python3 -c "
 import json, sys
 v = json.load(sys.stdin)
 print(v['provenance']['layout'])
@@ -6636,7 +6115,7 @@ You should see:
 
 ```
 Sutra counterparty v1 + inference
-kyc kv - ColumnInference: 5 fields from $.kyc
+kyc kv - ColumnInference: 5 fields from $.KYC
 ```
 
 **In the workbench.** Bring an entity and start from *auto-design* to load the inferred layout as a Sutra you can edit
@@ -6661,12 +6140,12 @@ declares its KYC panel without columns:
     kind: kv
     title: KYC and classification
     area: right
-    rows: $.kyc
+    rows: $.KYC
 ```
 
-The document has `"kyc": {"status": "Approved", "riskRating": "Enhanced", "lastReview": "2026-02-11",
-"emirClassification": "FC", "pd1y": 0.0042}`, so inference supplies five fields: Status, Risk rating, Last
-review, EMIR classification, Pd1y. Type `CPTY CP-NORTHBRIDGE <GO>` and hover over the panel's *inferred* tag.
+The document has `"KYC": {"STATUS": "Approved", "RISK_RATING": "Standard", "LAST_REVIEW": "2026-02-11",
+"EMIR_CLASSIFICATION": "FC", "PD_1Y": 0.0004}`, so inference supplies five fields: Status, Risk rating, Last
+review, EMIR classification, PD 1y. Type `CPTY CP-ALDERSHOT <GO>` and hover over the panel's *inferred* tag.
 
 Inference never adds to columns you wrote: as soon as a panel lists one column, it shows exactly the columns
 listed. To take control of a panel, list its columns yourself; to let inference choose them, leave `columns:`
@@ -6697,7 +6176,7 @@ objects, for example `$.legs[0].cashflows`. Such a panel is titled *Cashflows ·
 
 | Area | Limit | Rule |
 |---|---|---|
-| Strip | 8 | top-level scalars ranked by role weight, shown in document order; the first signed-money field whose name contains `mtm` is emphasised |
+| Strip | 8 | top-level scalars ranked by role weight, shown in document order; the first signed-money field whose name contains `gdp` is emphasised |
 | Main column | 6 | the best-scoring main panels, in document order; the first five get `F2`–`F6`; *How this view was built* closes the column |
 | Right column | 3 + links | the best-scoring right panels, in document order; *Linked entities* goes after the first one (or alone) |
 | Table columns | 9 | the first column always, then the heaviest by role weight |
@@ -6737,24 +6216,24 @@ and anything else is *plain* (weight 10).
 The same file sets:
 
 - `tenorPattern`: what counts as a chart axis (`1M`, `5Y`, `H1`, `Q3`, `2026-Q3`). Pack patterns are added to
-  it (the finance pack adds `ON`, `TN`, `SN` and contract months such as `Z6`);
+  it (a pack adds its own, such as contract months like `Z6`);
 - `datePattern`: what counts as a date (`yyyy-mm-dd` at the start);
 - `idFields`: the title's identifier fields (`{kind}Id`, `id`, `code`, `name`). Pack entries are tried after
   these;
 - `acronyms` and `labels`: how names read. With `acronyms: [UTI]`, `uti` reads **UTI**; with
-  `labels: { mtm: MTM (USD) }`, `mtm` reads **MTM (USD)**. Pack entries win over the core's;
+  `labels: { gdp: GDP (USD bn) }`, `gdp` reads **GDP (USD bn)**. Pack entries win over the core's;
 - `limits`: the packing limits above.
 
 #### What the shipped packs add
 
 | Pack | Adds |
 |---|---|
-| `finance` (example, `examples/packs`) | roles for `mtm`, `pv`, `dv01` (signed money), `notional`, `exposure`, `pfe` (money), rates, prices, pips, discount factors; contract-month tenors; `tradeId` as an identifier; finance acronyms |
+| `finance` (example, `examples/packs`) | roles for signed money, rates, prices, pips and discount factors; contract-month tenors; identifiers; finance acronyms |
 | `logistics` (example) | roles for delays (hours), weights, temperatures, speed in knots, TEU capacity, ETAs; `shipmentId`, `containerId`, `vesselId`, `portId` as identifiers |
-| `core` (and every banking pack through it) | acronyms (`MTM`, `DV01`, `CVA`, `ISDA`, `LEI`, …) and explicit labels (`mtm` → **MTM (USD)**); no roles |
+| `core` (and every pack through it) | acronyms (`LEI`, `master-agreement`, …) and explicit labels; no roles |
 
-So with the banking packs but not `finance`, a field named `mtm` is a plain *number* to inference. That is
-fine in practice, because every banking kind ships with a Sutra; it matters only for new kinds.
+So with the stock packs but not `finance`, a field named `gdp` is a plain *number* to inference. That is
+fine in practice, because every stock kind ships with a Sutra; it matters only for new kinds.
 
 #### Adding hints for your pack
 
@@ -6905,7 +6384,7 @@ A table with no chartable column (section 5.15) shows the icon disabled with the
 #### 5.5.1 Desktop (wide popup, about 92 vw × 86 vh, at least 960 × 600)
 
 ```
-┌─ Chart · Cash flows (TRD 1000015 · 2026-10-20) ─────────────────────────────────────────────────── [?] [✕] ┐
+┌─ Chart · GDP by year (ECON ECON-ABW · 2026-10-20) ──────────────────────────────────────────────── [?] [✕] ┐
 │ ┌─ chart ──────────────────────────────────────────────────────────────┐ ┌─ settings ────────────────────┐ │
 │ │  AMOUNT (sum)                                         ■ USD ■ EUR ─ PV│ │ Type  [Line][Bar][Area][Pie]  │ │
 │ │  4.0m ┤        ██                                         ─╮          │ │       [Scatter][Combo]        │ │
@@ -7039,16 +6518,16 @@ Every adapter implements the same small interface; `drishti_table-chart.js` neve
 
 ```js
 {
-  identity: 'panel:trade-overview/cashflows',      // the saved arrangement's key (section 5.9); null: not saved
-  title: 'Cash flows',                             // the table's title
-  context: { kind: 'trade', id: '1000015', asOf: '2026-10-20', knownAt: null },
+  identity: 'panel:economy/gdp',      // the saved arrangement's key (section 5.9); null: not saved
+  title: 'GDP by year',                              // the table's title
+  context: { kind: 'economy', id: 'ECON-ABW', asOf: '2026-10-20', knownAt: null },
   filters: 'STATUS = Live',                        // the table's own filters in words (drishti_colfilter.js, the search's where), or ''
   columns: [                                       // in the table's order
     { name: 'PAY_DATE', label: 'Pay date', type: 'date',   fmt: 'date' },
     { name: 'AMOUNT',   label: 'Amount',   type: 'number', fmt: 'signed0' },
     { name: 'CURRENCY', label: 'Currency', type: 'text' },
-    { name: 'CPTY_LIMIT', label: 'Limit',  type: 'number', masked: true },     // offered greyed: hidden for your role
-    { name: 'TRADE_ID', label: 'Trade',    type: 'text', id: true, kind: 'trade' }
+    { name: 'DEBT_LIMIT', label: 'Limit',  type: 'number', masked: true },     // offered greyed: hidden for your role
+    { name: 'ECONOMY_ID', label: 'Economy', type: 'text', id: true, kind: 'economy' }
   ],
   shown: 25,                                       // rows the table shows after its filters
   total: 1340,                                     // rows that exist (null: unknown; equal to shown: nothing more)
@@ -7456,14 +6935,14 @@ shapes), a BI table, a BI matrix and a BI chart shown as a table:
 
 #### 5.19.4 Masks (`test_table_chart_masks_browser.py` and server cases)
 
-A user whose role masks `MTM` and a row-level rule on one desk:
+A user whose role masks `GDP_USD_BN` and a row-level rule on one region:
 
-* `MTM` is greyed in every picker and cannot be chosen by key or by a crafted saved document (the server's `current()` and the console's
+* `GDP_USD_BN` is greyed in every picker and cannot be chosen by key or by a crafted saved document (the server's `current()` and the console's
   `normalise` both refuse it);
 * a chart over a partly masked column leaves the masked rows out and says how many; totals, percentages and *Others* exclude them;
 * Chart all N through records, the search pivot and BI runs never returns the masked values (asserted on the wire, not only on screen);
 * the CSV and Excel exports carry nothing the screen does not;
-* a chart saved by a user who may see `MTM` and opened by one who may not: not applied, defaults used.
+* a chart saved by a user who may see `GDP_USD_BN` and opened by one who may not: not applied, defaults used.
 
 ### 5.20 Docs to update when it is built
 
@@ -7551,7 +7030,7 @@ their buttons out (section 5.5.1: absent, not disabled) until they are.
 What building it settled:
 
 * **Fields are named as the table heads them.** The engine's summary, legend and axis names use a column's *name*; the search's
-  paths (`notional`) and a records answer's field names (`mtm`) would read as code, so the search and records adapters name each field
+  paths (`amount`) and a records answer's field names (`gdp`) would read as code, so the search and records adapters name each field
   by its label (made unique) and keep the path for the search pivot (`asPivot`). Records rows are positional, so only names change.
 * **Records only where the server already gives them.** Without C2 the records endpoint answers only for panels whose Sutra says
   `pivot:`, and only the pivot's fields: those tables (the panel holds a `[data-pivot-panel]` host) chart their raw records, cut to
@@ -7609,22 +7088,22 @@ The drawer is shared with Discussion ([ARCHITECTURE.md §31](../architecture/ARC
 always open (or switch to) *About*; `Alt+N` opens *Discussion*. `F1` again is the guide only when *About* is the tab showing.
 
 ```
-┌ VAR VAR-COMM · Market risk · VaR / expected shortfall ────────────┬ About this page ─────────────── ✕ ┐
-│ VaR 99% 1D 10.96M  ES 97.5% 12.38M  Stressed VaR 20.82M  Limit …  │ ▾ What you are looking at          │
-│ ┌ Hypothetical P&L, last 60 days ──── F2 ? ┐ ┌ VaR contribution ? ┐ │  VAR-COMM is a 1-day 99% historical│
-│ │  (line chart)                             │ │ (bars)             │ │  VaR for Commodities: 10.96M USD, │
-│ └───────────────────────────────────────────┘ └────────────────────┘ │  58% of its 18.94M limit, with 1  │
-│ ┌ Scenario P&L distribution ── DIST F3 ? ┐                           │  exception in 250 days.           │
-│ │  (histogram)                             │                         │ ▾ What each number means  (5)     │
-│ └──────────────────────────────────────────┘                         │  VaR 99% 1D  the loss not exceeded│
-│                                                                      │   on 99 of 100 days … USD, loss>0 │
-│                                                                      │  ES 97.5%   average loss beyond … │
-│                                                                      │ ▾ Where the data came from        │
-│                                                                      │  risk-store · gen 14 · 2026-10-02 │
-│                                                                      │  updated 06:12 · fresh · static   │
-│                                                                      │ ▸ Why the page looks like this    │
-│                                                                      │ ▸ Where next                      │
-│ F2 P&L  F3 Dist  F7 Desk  F8 Impact  F9 Raw            ? About       │ [Ask about this page…] (if on)    │
+┌ ECON ECON-AFG · Economics · Economy ───────────────────────────────┬ About this page ─────────────── ✕ ┐
+│ GDP 18  Real growth 1.87%  Inflation -6.60%  Unemployment 13.35% │ ▾ What you are looking at          │
+│ ┌ Real GDP growth ──── F2 ? ┐ ┌ Output by sector ? ┐                │  Afghanistan (Middle East, North   │
+│ │  (line chart)              │ │ (bars)             │                │  Africa, Afghanistan & Pakistan)   │
+│ └────────────────────────────┘ └────────────────────┘                │  had a GDP of 18 billion USD in    │
+│ ┌ GDP, USD bn ── F4 ? ┐                                              │  2024; real GDP grew 1.87% …       │
+│ │  (line chart)         │                                             │ ▾ What each number means  (5)      │
+│ └───────────────────────┘                                             │  Real GDP growth  the yearly change│
+│                                                                      │   of GDP after removing inflation  │
+│                                                                      │  Inflation  the yearly change of …  │
+│                                                                      │ ▾ Where the data came from         │
+│                                                                      │  world-economy · gen 14 · 2026-10-02│
+│                                                                      │  updated 06:12 · fresh · static    │
+│                                                                      │ ▸ Why the page looks like this     │
+│                                                                      │ ▸ Where next                       │
+│ F2 Growth  F3 Sectors  F7 Group  F8 Impact  F9 Raw    ? About        │ [Ask about this page…] (if on)    │
 └──────────────────────────────────────────────────────────────────────┴───────────────────────────────────┘
 ```
 
@@ -7639,10 +7118,10 @@ Each layer is a `<details>` section; the first two open by default, the rest rem
 | 4 | **Why the page looks like this** | the chosen Sutra and version, its match trace or "inferred", inferred panels and their reasons, panels with no data or errors, masked fields, no-access panels | never (a layout always has a reason) |
 | 5 | **Where next** | the view's `keys` (links, `F8`), the pack guide section for the kind, `PANEL_KINDS.md#<kind>` per panel kind on the page, *Edit in the Build workbench* (authors) | never |
 
-Layer 4 example lines: "Layout: Sutra **var v1** (pack market-risk), chosen because the kind is `var` and it has the
-highest priority (10); 1 other candidate (`var-desk v2`, `where: $.scope == 'desk'` was false)." · "2 panels added by
-inference: *Exceptions* (rule table-of-objects, score 0.82)." · "*Contributions* shows no data: `$.contributions` is
-missing in this document." · "1 field hidden for your role: *Trader*." · "*Curve* is not shown: your roles do not open
+Layer 4 example lines: "Layout: Sutra **economy v1** (pack world-economy), chosen because the kind is `economy` and it has the
+highest priority (10); 1 other candidate (`economy-contraction v1`, `where: $.GROWTH < 0` was false)." · "2 panels added by
+inference: *Exceptions* (rule table-of-objects, score 0.82)." · "*Sectors* shows no data: `$.SECTORS` is
+missing in this document." · "1 field hidden for your role: *Debt / GDP*." · "*Curve* is not shown: your roles do not open
 `curve`."
 
 #### Panel level
@@ -7690,52 +7169,51 @@ gets a load warning `DRS-2045` and its binding wins on that view (the drawer sta
 
 #### Shape
 
-`GET /api/v1/views/{kind}/{id}/explain` answers this (trimmed real-looking example for `VAR VAR-COMM`). Every block is
+`GET /api/v1/views/{kind}/{id}/explain` answers this (trimmed example for `ECON ECON-AFG`). Every block is
 optional and omitted when empty (`@JsonInclude(NON_EMPTY)`), which is what makes the layers hide themselves.
 
 ```json
 {
-  "ref": {"kind": "var", "id": "VAR-COMM"}, "mnemonic": "VAR", "locale": "en", "generation": 14,
+  "ref": {"kind": "economy", "id": "ECON-AFG"}, "mnemonic": "ECON", "locale": "en", "generation": 14,
   "about": {
-    "pack": {"name": "market-risk", "title": "Market risk"},
-    "kindTitle": "Value-at-risk result",
-    "text": "VAR-COMM is a 1-day 99% historical VaR for Commodities: 10.96M USD, 58% of its 18.94M limit, with 1 exception in 250 days.",
-    "sutraDescription": "Historical VaR and ES for a desk or portfolio, with backtesting.",
-    "panels": [{"id": "scenarios", "title": "Scenario P&L distribution, 500 days (USD)",
-                "description": "Each bar counts the days whose revalued P&L fell in that range; the markers are VaR and ES."}]
+    "pack": {"name": "world-economy", "title": "World economy"},
+    "kindTitle": "Economy",
+    "text": "Afghanistan (Middle East, North Africa, Afghanistan & Pakistan) had a GDP of 18 billion USD in 2024; real GDP grew 1.87%, inflation was -6.60% and unemployment 13.35%. Figures are published World Bank, IMF and CIA data.",
+    "sutraDescription": "An economy: output, growth, prices, jobs, debt and external balance, and output by sector.",
+    "panels": [{"id": "growthPath", "title": "Real GDP growth, % a year",
+                "description": "One point a year: the change of GDP after removing inflation."}]
   },
   "glossary": [
-    {"key": "var99", "label": "VaR 99% 1D", "shownIn": ["strip", "scenarios"],
-     "term": "Value at risk, 99%, 1 day", "means": "The loss that the portfolio is expected not to exceed on 99 of 100 days.",
-     "unit": "USD", "sign": "A loss, written as a positive number.", "formula": null,
-     "origin": "market-risk:vocabulary.var99", "masked": false},
-    {"key": "trader", "label": "Trader", "shownIn": ["terms"], "term": "Trader", "means": "The person who booked the trade.",
+    {"key": "GROWTH", "label": "Real growth", "shownIn": ["strip", "growthPath"],
+     "term": "Real GDP growth", "means": "The yearly change of GDP after removing inflation, so it measures the growth of output rather than of prices.",
+     "unit": "% a year", "sign": "Negative is a contraction.", "formula": null,
+     "origin": "world-economy:glossary.GROWTH", "masked": false},
+    {"key": "DEBT_TO_GDP", "label": "Debt / GDP", "shownIn": ["strip"], "term": "Debt to GDP", "means": "Government debt as a share of GDP.",
      "masked": true}
   ],
   "data": {
-    "source": "risk-store", "connector": "delta", "generation": 14, "fetchedAt": "2026-10-03T06:12:09Z",
+    "source": "world-economy", "connector": "delta", "generation": 14, "fetchedAt": "2026-10-03T06:12:09Z",
     "businessDate": "2026-10-02", "current": true, "live": false,
     "updatedAt": "2026-10-03T06:12:00Z", "staleAfter": "PT26H", "stale": false, "health": "up",
     "linked": {"fetched": 2, "pending": 0, "denied": 1, "budgetMs": 40}
   },
   "layout": {
-    "label": "Sutra var v1 + inference", "fingerprint": "a91f…",
-    "sutra": {"name": "var", "version": 1, "pack": "market-risk", "priority": 10, "where": null},
+    "label": "Sutra economy v1 + inference", "fingerprint": "a91f…",
+    "sutra": {"name": "economy", "version": 1, "pack": "world-economy", "priority": 10, "where": null},
     "inferred": false,
-    "candidates": [{"name": "var-desk", "version": 2, "priority": 20, "where": "$.scope == 'desk'", "result": "false"}],
+    "candidates": [{"name": "economy-contraction", "version": 1, "priority": 20, "where": "$.GROWTH < 0", "result": "false"}],
     "inferredPanels": [{"id": "exceptions", "title": "Exceptions", "reason": "table-of-objects, score 0.82"}],
-    "noData": [{"id": "contrib", "title": "VaR contribution by book", "why": "missing", "path": "$.contributions"}],
+    "noData": [{"id": "sectors", "title": "Output by sector", "why": "missing", "path": "$.SECTORS"}],
     "errors": [],
-    "masked": [{"key": "trader", "label": "Trader", "panels": ["terms"]}],
+    "masked": [{"key": "DEBT_TO_GDP", "label": "Debt / GDP", "panels": ["strip"]}],
     "noAccess": [{"id": "curve", "title": "Curve", "kind": "curve"}]
   },
   "next": {
-    "keys": [{"key": "F7", "label": "Desk", "link": {"kind": "desk", "id": "COMM", "mnemonic": "DESK"}},
+    "keys": [{"key": "F7", "label": "Country group", "link": {"kind": "country-group", "id": "ECG-MEA", "mnemonic": "GRP"}},
              {"key": "F8", "label": "Impact", "action": "impact"}],
-    "guide": {"slug": "market-risk", "anchor": "var", "title": "Market risk pack › VaR"},
-    "panelKinds": ["line", "hbar", "histogram", "provenance", "links"],
-    "edit": {"href": "/build/new?sutra=var@1"},
-    "calc": [{"title": "VaR and ES from scenarios", "snippet": "var_es"}]
+    "guide": {"slug": "world-data-guide", "anchor": "economy", "title": "World data guide › economy"},
+    "panelKinds": ["line", "hbar", "provenance", "links"],
+    "edit": {"href": "/build/new?sutra=economy@1"}
   },
   "ask": {"enabled": false},
   "timings": {"view": 3.9, "explain": 0.8}
@@ -7815,7 +7293,7 @@ load (admin *Sutras* page problems list, like Sutra problems) and in lint.
 
 ### Pack schema additions
 
-Kinds are only names in `pack.yaml` (`kinds: [var, ...]`); fields come from documents. So the text goes in a pack file
+Kinds are only names in `pack.yaml` (`kinds: [economy, ...]`); fields come from documents. So the text goes in a pack file
 beside `formats.yaml`, `semantics.yaml` and `help.yaml`, found the same way.
 
 ```yaml
@@ -7826,45 +7304,35 @@ about: config/about.yaml
 `PackLoader.properties()` adds it to an indexed list `drishti.about.pack-files` in **specific-first** order (as
 `semantics` at `PackLoader.java:249`), so a child pack's entry wins over its parents'.
 
-#### `modules/banking/packs/market-risk/config/about.yaml`
+#### `modules/external-data/packs/world-economy/config/about.yaml` (shortened)
 
 ```yaml
 about: 1                                  # schema version (required)
 vocabulary:                               # shared terms: any kind in this pack or a pack that extends it
-  var99:
-    term: Value at risk, 99%, 1 day
-    means: The loss the portfolio is expected not to exceed on 99 of 100 trading days, from historical simulation.
-    unit: USD
-    sign: A loss, written as a positive number.
-  es975:
-    term: Expected shortfall, 97.5%
-    means: The average loss on the worst 2.5% of scenario days; the FRTB capital measure.
-    unit: USD
-    sign: A loss, written as a positive number.
-  svar: { term: Stressed VaR, means: VaR computed over the bank's chosen 12-month stress period., unit: USD }
+  gdp_growth:
+    term: Real GDP growth
+    means: Annual percentage growth rate of GDP at market prices based on constant local currency, so inflation is removed.
+    unit: '% a year'
+  inflation:
+    term: Inflation, consumer prices
+    means: Annual percentage change in the cost to the average consumer of a basket of goods and services (consumer price index).
+    unit: '% a year'
 kinds:
-  var:
-    title: Value-at-risk result
+  economy:
+    title: Economy
     about: >-
-      ${$.resultId} is a 1-day 99% historical VaR for ${coalesce($.deskName, $.desk, 'this portfolio')}:
-      ${fmt($.var99, 'compact')} USD, ${fmt($.var99 / $.limit, 'pct0')} of its ${fmt($.limit, 'compact')} limit,
-      with ${$.exceptions} exception(s) in 250 days.
-    guide: market-risk#value-at-risk          # help slug#anchor in the pack's guide
+      ${$.NAME} (${$.REGION_NAME}) had a GDP of ${fmt($.GDP_USD_BN, 'amount0')} billion USD in ${$.YEAR}; real GDP grew ${fmt($.GROWTH, 'pc2')},
+      inflation was ${fmt($.INFLATION, 'pc2')} and unemployment ${fmt($.UNEMPLOYMENT, 'pc2')}. Figures are published World Bank, IMF and CIA data.
+    guide: world-data-guide                   # help slug#anchor in the pack's guide
     glossary:
-      var99: { use: var99 }                   # from vocabulary (also the default when the key matches)
-      exceptions:
-        term: Backtesting exceptions
-        means: Days in the last 250 whose actual loss was larger than the VaR of the day before.
-        unit: days
-        note: 0–4 is the Basel green zone; 5–9 amber; 10 or more red.
-      limit: { term: VaR limit, means: The desk's approved VaR limit., unit: USD }
-      scenarioPnl: { term: Scenario P&L, means: The portfolio revalued under each of 500 historical days., unit: USD, sign: Positive is a gain. }
-      contributions.var:
-        term: Contribution to VaR
-        means: Euler allocation of the total VaR to each book; contributions add up to the total.
-        formula: "var_book = w_book · ∂VaR/∂w_book"
+      GROWTH:
+        term: Real GDP growth
+        means: The yearly change of GDP after removing inflation, so it measures the growth of output rather than of prices.
+        unit: '% a year'
+        sign: Negative is a contraction.
+      NAME: { term: Economy, means: The country or territory, with the name the World Bank uses. }
     panels:
-      scenarios: { about: "The markers are -VaR (${fmt($.var99, 'compact')}) and -ES; days left of them are tail losses." }
+      growthPath: { about: "One point a year: ${fmt($.GROWTH, 'pc2')} in ${$.YEAR}." }
 ```
 
 #### Keys and rules
@@ -7886,15 +7354,14 @@ kinds:
 Unknown keys are errors (`DRS-2040`), as in Sutras (`DRS-2011`): strict parsing catches typos.
 
 **Resolution of a field's entry**, first hit wins: the kind's `glossary` in the most specific pack → a `vocabulary` entry
-with the field's last name, most specific pack first (so `trading` can define `mtm` once for `market-risk`,
-`counterparty-risk` and `finance`) → for a derived kind, the generated entry from `DerivedKind.Field` ("Sum of `mtm` over
-the trades of the desk") → nothing (the field shows no underline).
+with the field's last name, most specific pack first (so a base pack can define a term once for the packs that extend it) → for a derived kind, the generated entry from `DerivedKind.Field` ("Sum of `amount` over
+the rows of the group") → nothing (the field shows no underline).
 
 **Inheritance.** Through `extends` only, using the pack lineage already computed by `PackLineage` (child first, then
 parents right to left), the same order as `semantics`. A child may override any entry by key; it cannot delete one
 (write `{ term: …, means: … }` to replace). There is no kind inheritance because there is none in packs today.
 
-**Where shared vocabulary lives.** In the lowest pack that owns the concept (`trading` for `mtm`, `market-data` for
+**Where shared vocabulary lives.** In the lowest pack that owns the concept (a base pack for a shared term, `market-data` for
 `fixing`). **Decision 2:** a cross-domain vocabulary file in the server (like `inference/semantics.yaml`) for generic
 words (`currency`, `asOf`, `status`). Recommendation: yes, `compute/drishti-rachana/src/main/resources/about/vocabulary.yaml`,
 lowest priority, small (≤ 40 entries), so inferred views of unknown kinds still explain common fields.
@@ -7919,7 +7386,7 @@ step 5. Recommendation: yes; no translation work until a customer asks.
 
 **Generated packs.** The shipped packs are generated (`tools/packgen/*/make*.py`, "edit the generator, not this
 file"). `about.yaml` is written by the same generators from a hand-maintained source in each generator folder
-(`tools/packgen/banking/about/*.yaml`), copied through `packbuild.py`, so
+(`tools/packgen/<domain>/about/*.yaml`), copied through `packbuild.py`, so
 `--check` in the drill keeps them in step.
 
 ### Masking and security
@@ -8062,99 +7529,60 @@ drishti:
 
 ### About this page, end to end
 
-*A walk through one request, on an older data shape. The trading pack reads trades per source system (`trade-endur`, `trade-calypso`, `trade-murex`) instead of `trading-store`; the flow is unchanged.*
-
-Everything so far answers "show me `MX-20000001`". The About drawer answers the next questions: *what am I looking at,
+Everything so far answers "show me `ECON-AFG`". The About drawer answers the next questions: *what am I looking at,
 can I trust it, and why does it look like this?* It adds no second pipeline: it asks the first one again, for the same
-caller, and writes down what that run decided. Press `?` on the trade view and follow the request.
+caller, and writes down what that run decided. Press `?` on the economy view and follow the request.
 
 | # | What happens | Where | Code |
 |---|---|---|---|
-| 1 | `?` (focus not in a text field) or `F1` opens the drawer; the first time, it fetches its content | browser | `static/js/drishti_about.js` asks the console for `GET /v/trade/MX-20000001/about?generation=1` (the generation of the page you see) |
+| 1 | `?` (focus not in a text field) or `F1` opens the drawer; the first time, it fetches its content | browser | `static/js/drishti_about.js` asks the console for `GET /v/economy/ECON-AFG/about?generation=1` (the generation of the page you see) |
 | 2 | The console asks the server for the explanation as you, and renders the drawer partial | console | `terminal_routes.py` `about()`, `BackendClient.explain`, `terminal/_about.html` over `_macros/about.html` |
-| 3 | The server checks you may open kind `trade` (`DRS-5002` if not), then explains | server | `ExplainController`: `GET /api/v1/views/trade/MX-20000001/explain` |
+| 3 | The server checks you may open kind `economy` (`DRS-5002` if not), then explains | server | `ExplainController`: `GET /api/v1/views/economy/ECON-AFG/explain` |
 | 4 | **The view is re-run for you.** The explanation is built by the same code and with the same masks as the page, so it can say nothing your page does not | engine | `ExplainService.explain` calls `ViewPipeline.built(doc, asOf, redact, mayOpen)`, the method the view itself uses: fetch, redact, match, layout, link, bind |
 | 5 | **Why this Sutra.** Every Sutra of the kind is tried, in priority order | rachana | `SutraMatcher.explain(kind, doc, seen)` returns a `MatchTrace`: a verdict per Sutra (`true`, `false`, `error`, `masked`) with its `where` text and priority. The chosen one is the one the view used |
 | 6 | **Why a panel is empty.** A panel with nothing to draw is named with the reason | engine | `EmptinessReason`: `missing`, `null`, `empty list`, `masked`, `no values` or `no data`, with the document path it looked at |
 | 7 | **Provenance and health.** Source, generation, business date, fetch and update times, freshness, and one word of health | engine | `ViewModel.Provenance`, the `SourceRouter` freshness, `Health` (the connector plugin's own `health()`: a state, reasons and `checkedAt`) |
-| 8 | **The pack's words.** The `about.yaml` entry for the kind is found and its template rendered over the document **after** your redaction | rachana | `AboutCatalog.forKind("trade")`, `AboutText.render` (`Template.renderLenient`: a failing `${...}` reads `—` and counts in `drishti.explain.template-errors`) |
+| 8 | **The pack's words.** The `about.yaml` entry for the kind is found and its template rendered over the document **after** your redaction | rachana | `AboutCatalog.forKind("economy")`, `AboutText.render` (`Template.renderLenient`: a failing `${...}` reads `—` and counts in `drishti.explain.template-errors`) |
 | 9 | **The glossary.** The entries for exactly the fields on the page: the "What each number means" layer and the hover hints. A field's entry is the kind's `glossary` by path, else a pack `vocabulary` entry by name, else a derived kind's own formula, else the core vocabulary | rachana, engine | `GlossaryResolver`, `GlossaryBuilder` (step 4 of [About this page: the design of context help](#about-this-page-the-design-of-context-help)); the answer's `glossary` block |
 | 10 | The answer is a `PageContext`, cached 60 s per (user, entity, business date, generation, locale, about revision) | engine | `PageContext`, `drishti.explain.*` |
 | 11 | The console turns it into the drawer, one `<details>` per layer, and moves focus to its heading | console | `_about.html`, `drishti_about.js`, `drishti_about.css` |
 
-**The request and the answer.** The real answer for `MX-20000001`, from a server started with the QUICKSTART packs
+**The request and the answer.** The answer for `ECON-AFG`, from a server started with the world-economy pack
 (the long lists are cut with `…`; times and the generation differ when you try it):
 
 ```
-GET /api/v1/views/trade/MX-20000001/explain
-{ "ref": {"kind":"trade","id":"MX-20000001"}, "mnemonic": "TRD", "locale": "en", "generation": 1,
-  "about":  { "pack": {"name":"trading","title":"Trading"}, "kindTitle": "Trade",
-              "text": "MX-20000001: Interest rate swap (fixed/float) (Rates) with Meridian Reinsurance Ltd, booked as \"Receive fixed\": 242.0m AUD notional, maturing 2032-06-25. It is marked at +1,875,863 USD and its status is Live.",
-              "sutraDescription": "Exchanges fixed for floating RFR-compounded payments." },
-  "glossary": [ {"key":"mtm","label":"MTM (USD)","shownIn":["strip"],"term":"Mark to market","unit":"USD","sign":"Positive is an asset of the bank.",
-                 "means":"The trade's current fair value, from the bank's side. A positive number is an amount the bank is owed; a negative one is an amount it owes.",
-                 "origin":"trading:glossary.mtm"},
-                {"key":"terms.fixedRate","label":"Fixed rate","shownIn":["terms"],"term":"Fixed rate","unit":"% a year",
-                 "means":"The interest rate fixed in the contract, paid on its day-count basis.","origin":"trading:vocabulary.fixedRate"}, … 18 more ],
-  "data":   { "source": "murex-rates", "generation": 1, "fetchedAt": "2026-10-05T01:56:58Z", "current": true, "live": true,
+GET /api/v1/views/economy/ECON-AFG/explain
+{ "ref": {"kind":"economy","id":"ECON-AFG"}, "mnemonic": "ECON", "locale": "en", "generation": 1,
+  "about":  { "pack": {"name":"world-economy","title":"World economy"}, "kindTitle": "Economy",
+              "text": "Afghanistan (Middle East, North Africa, Afghanistan & Pakistan) had a GDP of 18 billion USD in 2024; real GDP grew 1.87%, inflation was -6.60% and unemployment 13.35%. Figures are published World Bank, IMF and CIA data.",
+              "sutraDescription": "An economy: output, growth, prices, jobs, debt and external balance, and output by sector, from World Bank, IMF and CIA data." },
+  "glossary": [ {"key":"GROWTH","label":"Real growth","shownIn":["strip"],"term":"Real GDP growth","unit":"% a year","sign":"Negative is a contraction.",
+                 "means":"The yearly change of GDP after removing inflation, so it measures the growth of output rather than of prices.",
+                 "origin":"world-economy:glossary.GROWTH"}, … more ],
+  "data":   { "source": "world-economy", "generation": 1, "fetchedAt": "2026-10-05T01:56:58Z", "current": true, "live": false,
               "updatedAt": "2026-10-05T01:56:58Z", "stale": false, "health": "up",
-              "linked": {"fetched": 9, "pending": 0, "denied": 0, "budgetMs": 40} },
-  "layout": { "label": "Sutra irs-fixfloat v1 + inference", "fingerprint": "b597…7cd1", "inferred": true,
-              "sutra": {"name":"irs-fixfloat","version":1,"pack":"trading","priority":10,
-                        "where":"$.productType == 'IRS_FIXFLOAT'", "description":"…"},
-              "candidates": [ {"name":"abs","priority":10,"where":"$.productType == 'ABS'","result":"false"}, … ] },
-  "next":   { "keys": [ {"key":"F2","label":"Terms","action":"panel","panel":"terms"}, …,
-                        {"key":"F7","label":"Netting set","action":"link","link":{"kind":"netting-set","id":"NS-MERIDIAN-RE-NY"}}, … ],
-              "panelKinds": ["kv","tabs","ladder","waterfall","timeline","provenance","line","hbar","links"] },
+              "linked": {"fetched": 2, "pending": 0, "denied": 0, "budgetMs": 40} },
+  "layout": { "label": "Sutra economy v1 + inference", "fingerprint": "b597…7cd1", "inferred": true,
+              "sutra": {"name":"economy","version":1,"pack":"world-economy","priority":10,"where":null, "description":"…"} },
+  "next":   { "keys": [ {"key":"F2","label":"Growth","action":"panel","panel":"growthPath"}, …,
+                        {"key":"F7","label":"Country group","action":"link","link":{"kind":"country-group","id":"ECG-MEA"}}, … ],
+              "panelKinds": ["line","hbar","provenance","links"] },
   "timings": {"view": 30.19, "explain": 1.5} }
 ```
 
-Read it against the earlier sections. `layout.sutra` is section 3.3's choice (`irs-fixfloat v1`, found by its `where`);
-`candidates` are the other Sutras of the kind with what each `where` gave (here `false` for all 124); `data` is the
+Read it against the earlier sections. `layout.sutra` is section 3.3's choice (`economy v1`, the Sutra of the kind);
+`candidates` are the other Sutras of the kind with what each `where` gave; `data` is the
 provenance panel of 3.7 plus health; `next.keys` are the Sutra's F-keys of 3.8, with links already restricted to what
 you may open. Blocks that would be empty are left out: this page has no `noData`, `errors`, `masked` or `noAccess`
 block because nothing on it is empty, hidden or denied. (`layout.inferred` is true because the pipeline's inference
-completes the Sutra, as `layout` in 3.6 says: "Sutra irs-fixfloat v1 + inference".)
+completes the Sutra, as `layout` in 3.6 says: "Sutra economy v1 + inference".)
 
-**The pack's words (steps 8 and 9), and `extends`.** The `about` and `glossary` blocks above are the `trading` pack's: writing
-them is one file in the lowest pack that owns the kind, and it reaches `market-risk` and `counterparty-risk` through
-`extends`. This is the real file, shortened (it is generated, from `tools/packgen/banking/about/trading.yaml`; the
-vocabulary has about 190 terms, one per product field, and the `trade` entry the page-specific ones):
+**The pack's words (steps 8 and 9), and `extends`.** The `about` and `glossary` blocks above are the `world-economy` pack's: writing
+them is one file in the lowest pack that owns the kind (`config/about.yaml`, shown shortened in the design above), and it reaches the packs
+that extend it through `extends`.
 
-```yaml
-# modules/trading-systems/packs/trading/config/about.yaml
-about: 1
-vocabulary:                        # a word defined once, reused by every kind and every pack that extends trading
-  fixedRate:
-    term: Fixed rate
-    means: The interest rate fixed in the contract, paid on its day-count basis.
-    unit: "% a year"
-  dayCount:
-    term: Day-count convention
-    means: How the days of a period are counted to turn an annual rate into an amount, for example Actual/360 or 30/360.
-kinds:
-  trade:
-    title: Trade
-    about: >-
-      ${$.tradeId}: ${$.productName} (${$.assetClass}) with ${coalesce($.counterparty.name, 'no named counterparty')}, booked as "${$.direction}":
-      ${fmt($.notional, 'compact')} ${$.currency} notional, maturing ${$.maturityDate}. It is marked at ${fmt($.mtm, 'signed0')} ${$.mtmCurrency}
-      and its status is ${$.status}.
-    guide: trading
-    glossary:
-      mtm:
-        term: Mark to market
-        means: The trade's current fair value, from the bank's side. A positive number is an amount the bank is owed; a negative one is an amount it owes.
-        unit: USD
-        sign: Positive is an asset of the bank.
-      risk.dv01:
-        term: DV01
-        means: The change in value of the trade for a one basis point (0.01%) rise in interest rates.
-        unit: USD per bp
-        sign: Negative loses when rates rise.
-```
-
-The page text above is that template rendered over the trade: no number is written in the file, only `${...}` over the
-document, so it cannot go stale. A trade's table columns are keyed by their path (`schedule.pv`, `terms.fixedRate`);
+The page text above is that template rendered over the economy: no number is written in the file, only `${...}` over the
+document, so it cannot go stale. A table's columns are keyed by their path (`GROWTH_PATH.YEAR`);
 the ones that are plain field names and mean the same everywhere are vocabulary entries, found by the field's last name.
 
 `AboutCatalog` is built from every loaded pack's file, most specific pack first, using the lineage `PackLineage`
@@ -8163,27 +7591,24 @@ replace any entry by its key; it cannot delete one. `AboutParser` is strict (`DR
 kind outside the lineage, a template that does not compile, a `use:` naming no vocabulary entry, text over the cap); a
 broken entry is left out and listed with the Sutra problems (`GET /api/v1/sutras/problems`, keyed `<pack>/<file>`), and
 never fails the view. **Redaction comes first.** The template is rendered over the document your redactor produced, so
-for a viewer whose role may not see `mtm` (if it were named in `drishti.security.redact`) the sentence above would read
-"…It is marked at ••• USD…", and the glossary never sees a value at all. That is the one rule of the whole feature: *the explanation is derived from your view, never from
-the stored document.* The text that ships today is the VaR page (`modules/banking/packs/market-risk/config/about.yaml`, kind `var`):
+for a viewer whose role may not see `GROWTH` (if it were named in `drishti.security.redact`) the sentence above would read
+"…real GDP grew •••, inflation was …", and the glossary never sees a value at all. That is the one rule of the whole feature: *the explanation is derived from your view, never from
+the stored document.* The text that ships today is the economy page (`modules/external-data/packs/world-economy/config/about.yaml`, kind `economy`):
 
 ```
-VAR-EQD is a 1-day 99% historical VaR for DESK-EQD: 14.7m USD, 70% of its 20.9m limit, with 0 exception(s) in 250 days.
+Afghanistan (Middle East, North Africa, Afghanistan & Pakistan) had a GDP of 18 billion USD in 2024; real GDP grew 1.87%, inflation was -6.60% and unemployment 13.35%. Figures are published World Bank, IMF and CIA data.
 ```
 
-and, with `limit` masked for the asker, "…14.7m USD, ••• of its ••• limit…". (`limit` is masked only in the screenshot
-demo of the [user guide](USER_GUIDE.md#about-this-page); no shipped configuration masks it.)
+and, with `GROWTH` masked for the asker, "…real GDP grew •••, …". (No shipped configuration masks it.)
 
 **The drawer.** The partial lays the answer out as layers: what you are looking at (the pack's sentence, the Sutra
 description, panel notes, "Written by the <pack> pack"), where the data came from (layer 3), why the page looks like
-this (layer 4: "Layout: Sutra irs-fixfloat v1, the one that applies to this kind, priority 10", "1 field hidden for
-your role: Limit", panels with no data and why) and where next (the F-keys, one link per panel kind on the page). `F1`
+this (layer 4: "Layout: Sutra economy v1, the one that applies to this kind, priority 10", "1 field hidden for
+your role: Debt / GDP", panels with no data and why) and where next (the F-keys, one link per panel kind on the page). `F1`
 again, or *The full guide to this screen*, goes to the guide as it always did. When a live frame brings a newer
 generation, `drishti_about.js` asks again, passing the generation it shows; the server marks a still newer one `newer`.
 
-![The drawer on a stress result page](img/about/01-var-drawer.jpg)
-
-**Unchanged for any other kind:** `ExplainController`, `ExplainService`, `PageContext`, the drawer and its keys. Nothing in the code names `trade`: the words are in the pack's `about.yaml`.
+**Unchanged for any other kind:** `ExplainController`, `ExplainService`, `PageContext`, the drawer and its keys. Nothing in the code names a kind: the words are in the pack's `about.yaml`.
 
 Where each part is changed is section 7; the design, the open decisions and the build plan are in
 [About this page: the design of context help](#about-this-page-the-design-of-context-help); how to write the text is in the
@@ -8211,8 +7636,8 @@ A DAX author's first map of Rachana. There is no DAX engine: one grammar. `drish
 | `SELECTEDMEASURE()` in a calculation item | `SELECTED` |
 | a calculated table | a virtual table with `from: { model: ..., query }`; see [Tables](bi/TABLES_AND_MODELS.md) |
 
-Not converted, and named when met: `VAR`/`RETURN`, `RANKX`, `SWITCH`, `FILTER` over a whole table, `SUMX` over a table without `VALUES`. Write those by hand from the patterns above.
+Not converted, and named when met: DAX's `VAR`/`RETURN`, `RANKX`, `SWITCH`, `FILTER` over a whole table, `SUMX` over a table without `VALUES`. Write those by hand from the patterns above.
 
 ## Inline panels on the core fragments
 
-The shipped Sutras draw their tables, record cards and tabs with the core fragments `core/data-table`, `core/record-card` and `core/tabbed-views`; a panel keeps its own id by passing `id:` on the use (a parameter marked `panel-id`). 116 of the 143 inline table, key-value and tabs panels of the non-risk packs are converted by `tools/packgen/common/corefrag.py` (run by every generator through `sutradoc.enrich`); the 27 left inline carry a key the fragments have no parameter for (`pivot`, `phone`) or are charts, maps, graphs and the other panel kinds that have no fragment. The conversion draws exactly what the inline panels drew: `H2PanelEquivalence` in `drishti-modules-it` reads each old Sutra's page and the converted one and compares them for the full and the masked role.
+The shipped Sutras draw their tables, record cards and tabs with the core fragments `core/data-table`, `core/record-card` and `core/tabbed-views`; a panel keeps its own id by passing `id:` on the use (a parameter marked `panel-id`). 116 of the 143 inline table, key-value and tabs panels of the packs are converted by `tools/packgen/common/corefrag.py` (run by every generator through `sutradoc.enrich`); the 27 left inline carry a key the fragments have no parameter for (`pivot`, `phone`) or are charts, maps, graphs and the other panel kinds that have no fragment. The conversion draws exactly what the inline panels drew: `H2PanelEquivalence` in `drishti-modules-it` reads each old Sutra's page and the converted one and compares them for the full and the masked role.

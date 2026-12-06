@@ -30,8 +30,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * The Aerospike connector against Aerospike Community Edition in Docker, loaded with the contract's rows: the same
  * tests as the Delta Lake and PostgreSQL connectors. Skipped where Docker is not reachable.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @Testcontainers(disabledWithoutDocker = true)
 class AerospikeSourcePluginTest extends DatedSourceContract {
 

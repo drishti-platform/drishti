@@ -14,7 +14,7 @@
 
 """Pictures of tutorial 1, Part D, Share and collaborate (docs/tutorials/01-first-15-minutes.md), written to docs/tutorials/img/t08/.
 
-You (the development administrator) share a filtered view of the swap MX-20000001 with Vera (a viewer), write in its discussion and mention her; Vera
+You (the development administrator) share a view of the euro-dollar spot rate FX-EURUSD, pinned to a past date, with Vera (a viewer), write in its discussion and mention her; Vera
 answers. Two people, one browser at a time: each sign-in clears the other's session."""
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from _tut import OUT, SERVER_ENV, VERA, call, go, lake_days, login, people  # no
 from shotlib import Ctx, register
 
 shot = register("t08", OUT / "t08")
-TRADE = "/v/trade/MX-20000001"
+TRADE = "/v/fx-spot/FX-EURUSD"
 PIN = lake_days(2)[0]                      # the business day before the demo lakes' last (2026-10-15 in the tutorial)
 
 
@@ -34,32 +34,24 @@ def done(c: Ctx, action):
 
 
 def filtered_view(c: Ctx, width: int = 1280, height: int = 900, path: str = TRADE):
-    go(c, path, width=width, height=height, wait="[data-ctl]", settle=1500)
+    go(c, path, width=width, height=height, wait="[data-panel]", settle=1500)
 
 
-@shot("00-users.jpg", also=("01-filtered-view.jpg", "02-share-dialog.jpg", "03-share-sent.jpg"))
+@shot("00-users.jpg", also=("02-share-dialog.jpg", "03-share-sent.jpg"))
 def share(c: Ctx):
     people(c)
     login(c, height=900)
     go(c, "/admin/users", height=900, wait="table", settle=800)
     c.save("00-users.jpg")
-    login(c, height=1700)
-    filtered_view(c, height=1700, path=f"{TRADE}?asOf={PIN}")
-    done(c, lambda: (c.page.locator("#p-event-list [data-ctl='when'] .di-range-btn").click(), c.page.locator(".di-range-pop .di-preset", has_text="Next 90 days").click(), c.page.locator(".di-range-pop [data-act=apply]").click()))
-    c.page.locator("#p-event-list [data-ctl='legs'] summary").click()
-    done(c, lambda: c.page.locator("#p-event-list [data-ctl='legs'] input[value='2']").uncheck())
-    c.page.keyboard.press("Escape")
-    c.page.mouse.move(1270, 1650)
-    c.page.wait_for_timeout(400)
-    box = c.page.locator("#p-event-list").bounding_box()
-    c.save("01-filtered-view.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": min(box["y"] + 330, 800)})
+    login(c, height=900)
+    filtered_view(c, height=900, path=f"{TRADE}?asOf={PIN}")
     c.page.set_viewport_size({"width": 1280, "height": 900})
     c.page.keyboard.press("Alt+s")
     c.page.locator("[data-share-dialog]:not([hidden])").wait_for()
     c.page.locator("[data-shr-to]").fill("ver")
     c.page.locator(".di-combo-pop [role=option]").first.wait_for()
     c.page.keyboard.press("Enter")
-    c.page.locator("[data-shr-note]").fill("Vera, these are leg 1's events for the next 90 days. Can you check the next settlement before 16:00?")
+    c.page.locator("[data-shr-note]").fill("Vera, here is the euro-dollar rate on the day before the latest. Can you check it against the desk's fixing?")
     c.page.wait_for_timeout(600)
     c.save("02-share-dialog.jpg")
     c.page.keyboard.press("Control+Enter")
@@ -100,12 +92,12 @@ def write(c: Ctx):
     c.page.keyboard.type("@ver")
     c.page.locator(".di-combo-pop [role=option]").first.wait_for()
     c.page.keyboard.press("Enter")
-    c.page.keyboard.type(" who booked this? the ticket says {")
+    c.page.keyboard.type(" is this the rate we agreed? the page says {")
     c.page.locator(".di-combo-pop [role=option]").first.wait_for()
-    c.page.keyboard.type("trader")
+    c.page.keyboard.type("mid")
     c.page.locator(".di-combo-pop [role=option]").first.wait_for()
     c.page.keyboard.press("Enter")
-    c.page.keyboard.type(". Can you confirm with the desk?")
+    c.page.keyboard.type(" Can you confirm?")
     c.page.wait_for_timeout(500)
     c.save("08-discussion-write.jpg")
     c.page.keyboard.press("Control+Enter")
@@ -124,7 +116,7 @@ def reply(c: Ctx):
     c.page.keyboard.press("Alt+n")
     c.page.locator(".disc-c").first.wait_for(timeout=30000)
     c.until("document.activeElement && document.activeElement.id === 'discBody'", 30)
-    c.page.keyboard.type("Yes, that matches the confirmation. Signing off now.")
+    c.page.keyboard.type("Yes, that matches the fixing. Signing off now.")
     c.page.keyboard.press("Control+Enter")
     c.page.wait_for_timeout(1500)
     c.save("11-reply.jpg")

@@ -436,7 +436,7 @@ yet), and **as YAML** (what the UI writes, which you can keep in git).
 
 ### Step 30 · A dataset that refreshes itself
 
-A dataset keeps its rows in layers it builds from the source. They are rebuilt when a data load arrives ([tutorial 12](../../tutorials/16-load-your-own-data-into-a-new-lake.md)), when someone
+A dataset keeps its rows in layers it builds from the source. They are rebuilt when a data load arrives (tutorial 12), when someone
 asks, and on a **schedule** set on the dataset. A dataset is one table of the **model layer** (`rachana: 2`): it says where the rows come from and
 what one row is, and its measures live in a **model** over it ([BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)).
 
@@ -475,7 +475,7 @@ columns:
   MTM:      { type: decimal, format: signed0 }
 ```
 
-The rows are the `market-risk` pack's **trade valuations** (`risk-store` is its Delta connector, the table `risk/trade-valuation` that
+The rows are the `markets-pack` pack's **trade valuations** (`risk-store` is its Delta connector, the table `risk/trade-valuation` that
 `lake demo` built): one row per trade and business date with its desk, currency, notional and MTM, in the names the data has (`TRADE_ID`, `DESK`, ...).
 The words are the ones of a scheduled report ([Part E](#part-e--scheduled-searches-and-subscriptions)): `daily 06:00`, `weekdays 07:00`, `business-days 06:30` (skips holidays of the
 server's calendar), `hourly`, `cron ...`, or `after-load`. `refresh: { on-load: true }` (what the wizard writes for *when new data loads*) rebuilds only
@@ -948,8 +948,8 @@ BI reports.
 
 ### Step 38 · Start from a search
 
-Run a search that finds what you want to see every day: the trades whose valuation lost more than 200 million. Valuations are their own kind, [`trade-valuation`](../../contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../../contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation))
-(mnemonic `TVAL`, one per trade per day, from the market-risk pack); the trade itself carries no MTM. Type:
+Run a search that finds what you want to see every day: the trades whose valuation lost more than 200 million. Valuations are their own kind, `trade-valuation` (contract)
+(mnemonic `TVAL`, one per trade per day, from the markets-pack pack); the trade itself carries no MTM. Type:
 
 ```text
 TVAL where MTM < -200m order by MTM
@@ -1022,7 +1022,7 @@ business date it was run for and the time.
 
 ```text
 {"at": "2026-10-17T21:46:55.675641667Z", "trigger": "by hand", "businessDate": "2026-10-15", "rows": 7, "bytes": 507,
- "target": "~/drishti/data/reports/drishti-dev-admin/Big_losers/Big_losers-2026-10-15-1746.csv", "status": "ok"}
+ "target": "<your folder>/data/reports/drishti-dev-admin/Big_losers/Big_losers-2026-10-15-1746.csv", "status": "ok"}
 ```
 
 The report as the page saves it (`PUT /api/v1/me/reports/{name}`):
@@ -1067,7 +1067,7 @@ Open **Views** in the top bar and choose **Reports** (it is an entry of Views, w
 
 ![The Views menu with Reports highlighted: Every report you have: scheduled reports, subscriptions, alerts, and BI reports](../../tutorials/img/t09/06-reports-menu.jpg)
 
-You should see **Reports** under **Look up** with the words "Every report you have". It opens **one page** with the links at its top: **My subscriptions**, **My alerts** ([tutorial 12](../../tutorials/16-load-your-own-data-into-a-new-lake.md)), **BI reports and boards** (the published reports of Rūpaka, the catalogue filtered to reports) and, for administrators, **All subscriptions** and **All alerts**; a **Find** box
+You should see **Reports** under **Look up** with the words "Every report you have". It opens **one page** with the links at its top: **My subscriptions**, **My alerts** (tutorial 12), **BI reports and boards** (the published reports of Rūpaka, the catalogue filtered to reports) and, for administrators, **All subscriptions** and **All alerts**; a **Find** box
 (*Find a report or subscription: name, what, when, to...*) narrows the list as you type, and the list is one list:
 
 ![Reports and subscriptions: Big losers (REPORT) and Swap for Vera (SUBSCRIPTION) in one list, each with when, to, next and last run](../../tutorials/img/t09/07-reports-list.jpg)

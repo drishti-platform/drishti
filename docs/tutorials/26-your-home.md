@@ -29,7 +29,7 @@ About 20 minutes.
 
 ## Before you start
 
-- The server and the console running on the demo lakes, with sign-in on ([tutorial 1](01-first-15-minutes.md)), signed in as `drishti-dev-admin` (an administrator is offered every Home whose modules are on).
+- The server and the console running on the demo lakes, with sign-in on ([tutorial 1](01-first-15-minutes.md)), signed in as an administrator (an administrator is offered every Home whose modules are on).
 - For Step 4 and later, a copy of the Homes folder you can edit (Step 4 makes it).
 
 ## What you will learn
@@ -46,13 +46,13 @@ About 20 minutes.
 modules up, each toned), the **key figures** (each with its change, a 30-day line and its limit or what it is counted against), then the panels in columns, exceptions
 and what needs you first, and the **launch bar** of your commands at the bottom. Click any row: it opens its function.
 
-![Your Home as the administrator sees it: status line, key figures, panels and the launch bar](img/yourhome/01-home.jpg)
+![Your Home: the panels of your role](img/yourhome/01-home.jpg)
 
 **From the API.** The Homes you are offered, the one to open first marked, and the Home built for you:
 
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" http://localhost:18480/api/v1/homes
-curl -s -H "Authorization: Bearer $TOKEN" "http://localhost:18480/api/v1/homes/view?home=risk-manager"
+curl -s -H "Authorization: Bearer $TOKEN" "http://localhost:18480/api/v1/homes/view?home=operations"
 ```
 
 **You should see** a list of Homes with one marked first, and a document with the Home's rows read as you (a row you may not see is not in it).
@@ -63,48 +63,54 @@ curl -s -H "Authorization: Bearer $TOKEN" "http://localhost:18480/api/v1/homes/v
 drishti:
   homes:
     roles:
-      risk-manager: [risk-manager]
-      platform-admin: [administrator]
+      <role>: [operations]
+      <admin role>: [administrator]
 ```
 
 ## Step 2 · Pick a layout
 
-**In the UI.** The page head has **Layout**: the Home's variants, for example the risk manager's **Cockpit** and **Wall**. Pick **Wall**; the same panels are placed in columns of monitors.
+**In the UI.** The page head has **Layout**: the Home's variants, for example the operations Home's **Wall** (shown first) and **Cockpit**. Pick **Cockpit**; the same panels are placed with the exceptions first.
 Your choice is kept on the server, so it follows you to every browser.
 
 **From the API.**
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"action":"layout","panel":"wall","keys":["risk-manager"]}' http://localhost:18480/api/v1/homes/state
+  -d '{"action":"layout","panel":"cockpit","keys":["operations"]}' http://localhost:18480/api/v1/homes/state
 ```
 
-**You should see** the state after the change, with `layouts` holding `risk-manager: wall`.
+**You should see** the state after the change, with `layouts` holding `operations: cockpit`.
 
 **The YAML.** The variants are the Home file's `layouts`; `layout` names the one shown first:
 
 ```yaml
-layout: cockpit
+layout: wall
 layouts:
-  cockpit: { columns: [4, 5, 3], areas: ["attention changed rail", "desks counterparties side"], panels: { attention: [exceptions] } }
-  wall:    { columns: [5, 4, 3], areas: ["desks counterparties side"], panels: { desks: [desk-limits] } }
+  wall:                          # the 14-day strip by table beside the load log
+    columns: [6, 3, 3]
+    areas: ["days log side", "days log more"]
+    panels: { days: [table-days], log: [load-log], side: [exceptions, needs], more: [health, components, activity] }
+  cockpit:                       # exceptions first
+    columns: [4, 5, 3]
+    areas: ["side days more", "log days more"]
+    panels: { side: [exceptions], days: [table-days], more: [needs, health, components], log: [load-log, activity] }
 ```
 
 ## Step 3 · Arrange and hide a panel
 
 **In the UI.** Press **Arrange my Home**. Each panel shows its own buttons in its header: **Pin**, **Up**, **Down**, **Hide** and, on a panel that needs attention, **Snooze for 4 hours**.
-Press **Hide** on the backtest panel: it leaves the page, and **Hidden: Show backtest** above the page brings it back. **Reset layout** puts the Home's own layout back.
+Press **Hide** on the engines and modules panel: it leaves the page, and **Hidden: Show components** above the page brings it back. **Reset layout** puts the Home's own layout back.
 
-![Arrange my Home: the buttons in each panel's header](img/yourhome/03-arrange.jpg)
+![Arrange: move, hide and show the panels](img/yourhome/03-arrange.jpg)
 
 **From the API.**
 
 ```bash
-curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"action":"hide","panel":"backtest"}' http://localhost:18480/api/v1/homes/state
-curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"action":"show","panel":"backtest"}' http://localhost:18480/api/v1/homes/state
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"action":"hide","panel":"components"}' http://localhost:18480/api/v1/homes/state
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"action":"show","panel":"components"}' http://localhost:18480/api/v1/homes/state
 ```
 
-**You should see** `hidden` in your state hold `backtest`, then empty again. What you pin, hide, move or snooze is **your own setting** on the server: nobody else sees it.
+**You should see** `hidden` in your state hold `components`, then empty again. What you pin, hide, move or snooze is **your own setting** on the server: nobody else sees it.
 
 **The YAML.** `arrange: allow` in the Home file lets a person do this; `arrange: locked` takes the buttons away for everyone.
 
@@ -113,10 +119,10 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/
 **In the UI.** Admin → Roles shows which Home each role opens; the Home picker in the page head lists the Homes you are offered.
 
 **From the file.** A Home is three files beside each other under `config/homes/<module>/`: the Home, its measures, and the panel library of its module and the kernel.
-Read the risk manager's:
+Read the operations Home's:
 
 ```bash
-sed -n 18,40p modules/banking/homes/risk-manager.home.yaml
+sed -n 17,50p config/homes/core/operations.home.yaml
 sed -n 17,28p config/homes/core/operations.measures.yaml
 ```
 
@@ -124,25 +130,25 @@ sed -n 17,28p config/homes/core/operations.measures.yaml
 `fmt`, `open`), `follow` and `events`. Now make a site copy you can edit:
 
 ```bash
-mkdir -p ~/drishti-site && cp -r config/homes ~/drishti-site/homes
-export DRISHTI_HOMES_DIR=$HOME/drishti-site/homes      # then start the server as in tutorial 1
+mkdir -p <site folder> && cp -r config/homes <site folder>/homes
+export DRISHTI_HOMES_DIR=<site folder>/homes      # then start the server as in tutorial 1
 ```
 
 **What it uses.** `drishti.homes.dir` (`DRISHTI_HOMES_DIR`) is the folder the server reads; the shipped one is `<config>/homes`.
 
 ## Step 5 · Add a layout of your own
 
-**In the file.** In `~/drishti-site/homes/banking/risk-manager.home.yaml` add a third variant under `layouts`, placing panels of the library in areas:
+**In the file.** In `<site folder>/homes/core/operations.home.yaml` add a third variant under `layouts`, placing panels of the library in areas:
 
 ```yaml
   focus:
     columns: [6, 6]
-    areas: ["attention desks", "changed counterparties"]
+    areas: ["attention days", "health log"]
     panels:
       attention: [exceptions]
-      desks: [desk-limits]
-      changed: [changes]
-      counterparties: [exposure]
+      days: [table-days]
+      health: [health]
+      log: [load-log]
 ```
 
 **From the API.** Ask the server to read the Home files again (administrator):
@@ -162,21 +168,19 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" http://localhost:18480/api/v1/
 sed -n 15,40p config/homes/core/core.panels.yaml
 ```
 
-**You should see** keys `tables`, `requires`, `place{present, draw, rows, open}` and `sutra`. A panel with `requires: mnemonic.VAR` is left out when the VAR function is switched off for
-the site or the role (Admin → Functions); a panel whose table nobody serves is left out too, and its neighbours take its room. Try it: switch **VAR** off in Admin → Functions, reload your Home,
-and see **desks** go; switch it on again and it returns.
+**You should see** keys `tables`, `place{present, draw, rows, open}` and `sutra`, and, on a panel that has one, `requires`. A panel with `requires: <mnemonic>` is left out while that mnemonic is not active for the site or the role (Admin → Functions); a panel whose table nobody serves is left out too, and its neighbours take its room (the `calendar` and `news` panels are absent until a module serves their tables).
 
 ## Step 7 · The same Home on a phone
 
 **In the UI.** Open your Home on a phone, or narrow the window under 640 pixels. The panels stack in the order the layout lists them, the buttons are 44 pixels tall, and nothing scrolls sideways.
 
-![Your Home on a phone: the status line, the key figures and the first panels in one column](img/yourhome/07-phone.jpg)
+![The same Home on a phone](img/yourhome/07-phone.jpg)
 
 **You should see** one column of panels, no sideways scroll, and the same status line and figures as on the desktop.
 
 ## Next steps
 
-- Read [ROLE_HOME_SUTRAS.md](../architecture/ROLE_HOME_SUTRAS.md) for the twelve Homes and the home tables.
+- Read [ROLE_HOME_SUTRAS.md](../architecture/ROLE_HOME_SUTRAS.md) for the Homes and the home tables.
 - Add a panel of your own to a module's library ([BUILD_GUIDE.md](../guides/BUILD_GUIDE.md)).
 
 ## If something goes wrong

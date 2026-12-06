@@ -17,7 +17,7 @@ package com.ash.drishti.module.runtime;
 
 /**
  * A module refused (KERNEL_AND_MODULES.md section 4.3): the check that failed ({@code V1} to {@code V8}, or {@code START}) and the plain
- * words an administrator reads (<i>banking 3.0.0: built for kernel API >=2.0; this kernel is 1.4</i>). A refused module is absent everywhere.
+ * words an administrator reads (<i>sample 3.0.0: built for kernel API >=2.0; this kernel is 1.4</i>). A refused module is absent everywhere.
  */
 public class ModuleRefusedException extends RuntimeException {
 

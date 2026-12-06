@@ -160,16 +160,16 @@ tr.new td{border-left:0} tr.new td.l{box-shadow:inset 3px 0 0 var(--ok)} tr.gone
 </head>
 <body>
 <div class="page">
-<section class="intro"><h1>Pivot: option A, Excel-familiar, with the field list on the right<span class="rec">recommended</span></h1><p>Excel's PivotTable as people know it (fields and four zones on the right), and beyond it in place: sums beside ≈ sketch figures and VaR computed per cell from its members, rows opened lazily and expanded by a different dimension per member, a correct Others row, a provenance popover, the scan estimate, a chart that never stacks VaR, the Export menu. Scene 2: the custom-function playground.</p></section>
-<div class="bar"><span class="brand">DRISHTI<i>Risk</i></span><div class="cmd">PIVOT asha/desk-risk &lt;GO&gt;</div><div class="menus"><span class="on">Views</span><span>VaR</span><span>Exposure</span><span>BI</span><span>Admin</span><span>Help</span></div></div>
+<section class="intro"><h1>Pivot: option A, Excel-familiar, with the field list on the right<span class="rec">recommended</span></h1><p>Excel's PivotTable as people know it (fields and four zones on the right), and beyond it in place: sums beside ≈ sketch figures and risk measure computed per cell from its members, rows opened lazily and expanded by a different dimension per member, a correct Others row, a provenance popover, the scan estimate, a chart that never stacks risk measure, the Export menu. Scene 2: the custom-function playground.</p></section>
+<div class="bar"><span class="brand">DRISHTI<i>Risk</i></span><div class="cmd">PIVOT asha/desk-risk &lt;GO&gt;</div><div class="menus"><span class="on">Views</span><span>Risk measure</span><span>Exposure</span><span>BI</span><span>Admin</span><span>Help</span></div></div>
 <div class="scene"><p class="lbl"><b>Scene 1</b>The pivot screen</p>
-<div class="head" style="margin-bottom:6px"><h2>Pivot · desk-risk @4</h2><span class="meta">trading.trades + VaR · business date 2026-10-30 · USD (FX close) · 3 nodes · shared with Rates risk</span></div>
+<div class="head" style="margin-bottom:6px"><h2>Pivot · desk-risk @4</h2><span class="meta">trading.trades + risk measure · business date 2026-10-30 · USD (FX close) · 3 nodes · shared with Rates risk</span></div>
 <div class="ctrls" style="margin-bottom:8px"><span class="pick"><b>Date</b>2026-10-30 ▾</span><span class="pick"><b>As of</b>latest (trade v977) ▾</span><span class="pick"><b>Compare</b>off ▾</span><span class="pick"><b>Layout</b>compact ▾</span><span class="pick"><b>Subtotals</b>below ▾</span><span class="pick"><b>What-if</b>none ▾</span><span class="btn">Chart<kbd>G</kbd></span><span class="btn">Export<kbd>X</kbd></span><span class="btn">Save view</span><span class="btn">Share</span><span class="btn">Explain…</span></div>
-<div class="msg calm" style="margin-bottom:8px"><span><b class="t">≈ figures</b>from the sketches in the rollup REGION × DESK × BOOK; VaR and ES exact. Exact reads ≈180 GB (41,220 of 96,400 files; 6 of 58 columns), ≈2 min on 3 nodes.</span><span class="btn p">Make exact (≈2 min)</span><span class="btn">Narrow to last 3 months (≈18 s)</span><span class="btn">Run in background</span></div>
-<div class="layout"><div class="col"><div class="card rel"><h3>Trades and VaR by region <span>rows REGION › DESK › BOOK (AMERICAS expanded by CURRENCY) · compact layout · subtotals below · 18 of 18 cells computed (lazy: closed nodes not computed)</span></h3>
+<div class="msg calm" style="margin-bottom:8px"><span><b class="t">≈ figures</b>from the sketches in the rollup REGION × DESK × BOOK; risk measure and ES exact. Exact reads ≈180 GB (41,220 of 96,400 files; 6 of 58 columns), ≈2 min on 3 nodes.</span><span class="btn p">Make exact (≈2 min)</span><span class="btn">Narrow to last 3 months (≈18 s)</span><span class="btn">Run in background</span></div>
+<div class="layout"><div class="col"><div class="card rel"><h3>Trades and risk measure by region <span>rows REGION › DESK › BOOK (AMERICAS expanded by CURRENCY) · compact layout · subtotals below · 18 of 18 cells computed (lazy: closed nodes not computed)</span></h3>
 <div class="wrap"><table>
 <tr><th class="l" rowspan="2" style="min-width:250px">REGION › DESK › BOOK</th><th class="grp m" colspan="2">Mergeable · exact</th><th class="grp s" colspan="2">Sketch · ≈ (exact on request)</th><th class="grp h" colspan="3">Holistic · each cell from its members' vectors</th></tr>
-<tr><th>Notional Σ</th><th>Trades #</th><th>Counterparties ≈±1.6%</th><th>P&amp;L p99 ≈±1.65% rank</th><th>VaR 99% 1d</th><th>ES 97.5% 1d</th><th>Diversification</th></tr>
+<tr><th>Notional Σ</th><th>Trades #</th><th>Counterparties ≈±1.6%</th><th>P&amp;L p99 ≈±1.65% rank</th><th>Risk measure 99% 1d</th><th>ES 97.5% 1d</th><th>Diversification</th></tr>
 
 <tr><td class="l lv1"><span class="tw">−</span><b>EMEA</b> <span class="by">by DESK</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td class="l lv2"><span class="tw">−</span>RATES-LDN <span class="by">by BOOK</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -190,18 +190,18 @@ tr.new td{border-left:0} tr.new td.l{box-shadow:inset 3px 0 0 var(--ok)} tr.gone
 </table></div>
 <div class="keys"><span><span class="k">→</span> expand</span><span><span class="k">←</span> collapse</span><span><span class="k">Shift+→</span> all below</span><span><span class="k">1</span>–<span class="k">9</span> to level</span><span><span class="k">E</span> expand by…</span><span><span class="k">Enter</span> rows</span><span><span class="k">G</span> chart the selection</span><span><span class="k">X</span> export</span><span><span class="k">I</span> provenance</span><span><span class="k">?</span> all keys</span></div>
 <div class="pop" style="right:10px;top:292px">
-<h4>VaR 99% 1d · EMEA = 6.02 m USD <span class="pill b">exact</span> <span class="pill n">holistic</span></h4>
-<div class="r"><b>How</b><span>the VaR of the summed scenario vectors of EMEA's 5,253 trades (509 days, rank 6); never the desks' VaR added</span></div>
+<h4>Risk measure 99% 1d · EMEA = 6.02 m USD <span class="pill b">exact</span> <span class="pill n">holistic</span></h4>
+<div class="r"><b>How</b><span>the risk measure of the summed scenario vectors of EMEA's 5,253 trades (509 days, rank 6); never the desks' risk measure added</span></div>
 <div class="r"><b>Diversification</b><span>Σ desks 8.71 m − 6.02 m = 2.69 m</span></div>
-<div class="r"><b>Data</b><span class="mono">pnl-vector v1842 · trade v977 · batches: full + intraday 2</span></div>
+<div class="r"><b>Data</b><span class="mono">result-vector v1842 · trade v977 · batches: full + intraday 2</span></div>
 <div class="r"><b>Scenario set</b><span>HS-509, 2024-10-02 to 2026-10-30, equal weights</span></div>
 <div class="r"><b>Filters</b><span>PRODUCT_GROUP in RATES, FX, CREDIT · your row rules: LE-UK, LE-US, LE-SG</span></div>
 <div class="r"><b>Computed</b><span>var-1 (EMEA shard) 210 ms · cache: miss</span></div>
 <div class="r"><b>Reference</b><span class="mono">pivot://asha/desk-risk@4/VaR99[REGION=EMEA]</span></div>
-<div class="acts"><span class="btn">Rows (5,253)</span><span class="btn">Why it moved vs 10-29</span><span class="btn">Ask the VaR engine</span><span class="btn">Copy reference</span></div>
+<div class="acts"><span class="btn">Rows (5,253)</span><span class="btn">Why it moved vs 10-29</span><span class="btn">Ask the risk measure engine</span><span class="btn">Copy reference</span></div>
 </div>
-</div><div class="card"><h3>Chart of the selection: VaR 99% by region <span>column VaR, level REGION · suggested: waterfall (VaR does not add up) · <a>bar</a> · treemap not offered for VaR · pinned · linked to the pivot</span></h3>
-<svg viewBox="0 0 760 145" width="760" height="145" style="max-width:100%" role="img" aria-label="waterfall of VaR by region with diversification">
+</div><div class="card"><h3>Chart of the selection: risk measure 99% by region <span>column risk measure, level REGION · suggested: waterfall (risk measure does not add up) · <a>bar</a> · treemap not offered for risk measure · pinned · linked to the pivot</span></h3>
+<svg viewBox="0 0 760 145" width="760" height="145" style="max-width:100%" role="img" aria-label="waterfall of risk measure by region with diversification">
 <g font-size="11" fill="currentColor">
 <line x1="40" y1="120" x2="740" y2="120" stroke="var(--line)"/>
 <rect x="60" y="78.4" width="90" height="41.6" fill="var(--link)" opacity=".85"/><text x="105" y="72" text-anchor="middle" fill="var(--ink)">EMEA 6.02</text>
@@ -209,8 +209,8 @@ tr.new td{border-left:0} tr.new td.l{box-shadow:inset 3px 0 0 var(--ok)} tr.gone
 <rect x="320" y="19.8" width="90" height="19.9" fill="var(--link)" opacity=".85"/><text x="365" y="14" text-anchor="middle" fill="var(--ink)">APAC 2.88</text>
 <rect x="450" y="19.8" width="90" height="32.2" fill="var(--neg)" opacity=".8"/><text x="495" y="66" text-anchor="middle" fill="var(--ink)">Diversification −4.66</text>
 <rect x="580" y="52" width="90" height="68" fill="var(--amber)" opacity=".9"/><text x="625" y="46" text-anchor="middle" fill="var(--ink)">Bank 9.84</text>
-<text x="40" y="138" fill="var(--muted)">USD m · exact · Σ regions 14.50 m; the bank's VaR is its own figure, so diversification is drawn as its own step, never stacked</text>
-</g></svg></div></div><div class="col"><div class="card fl"><h3>Fields <span>trading.trades + VaR engine</span></h3>
+<text x="40" y="138" fill="var(--muted)">USD m · exact · Σ regions 14.50 m; the bank's risk measure is its own figure, so diversification is drawn as its own step, never stacked</text>
+</g></svg></div></div><div class="col"><div class="card fl"><h3>Fields <span>trading.trades + risk measure engine</span></h3>
 <div class="srch">Search fields…  <span class="k">/</span></div>
 <div class="g">Trade</div>
 <div class="f"><i class="on">✓</i>REGION<span class="t">hierarchy</span></div>
@@ -220,8 +220,8 @@ tr.new td{border-left:0} tr.new td.l{box-shadow:inset 3px 0 0 var(--ok)} tr.gone
 <div class="f"><i></i>TRADE_DATE<span class="t">date</span></div>
 <div class="f"><i class="on">✓</i>NOTIONAL_USD<span class="t">USD</span></div>
 <div class="f"><i class="on">✓</i>COUNTERPARTY_ID<span class="t s">≈ distinct</span></div>
-<div class="g">VaR engine</div>
-<div class="f"><i class="on">✓</i>VaR 99% 1d<span class="t h">holistic</span></div>
+<div class="g">Risk measure engine</div>
+<div class="f"><i class="on">✓</i>Risk measure 99% 1d<span class="t h">holistic</span></div>
 <div class="f"><i class="on">✓</i>ES 97.5% 1d<span class="t h">holistic</span></div>
 <div class="g">Custom functions</div>
 <div class="f"><i></i>wavg_return · asha @3<span class="t c">approved</span></div>
@@ -230,7 +230,7 @@ tr.new td{border-left:0} tr.new td.l{box-shadow:inset 3px 0 0 var(--ok)} tr.gone
 <div class="zone"><div class="zl">Filters</div><span class="chip">PRODUCT_GROUP (3)</span></div>
 <div class="zone"><div class="zl">Columns</div><span class="chip">Σ Values</span></div>
 <div class="zone"><div class="zl">Rows</div><span class="chip">REGION</span><span class="chip">DESK</span><span class="chip">BOOK</span></div>
-<div class="zone"><div class="zl">Values</div><span class="chip">Notional Σ</span><span class="chip">Trades #</span><span class="chip s">Cpty ≈</span><span class="chip s">p99 ≈</span><span class="chip h">VaR</span><span class="chip h">ES</span></div>
+<div class="zone"><div class="zl">Values</div><span class="chip">Notional Σ</span><span class="chip">Trades #</span><span class="chip s">Cpty ≈</span><span class="chip s">p99 ≈</span><span class="chip h">Risk measure</span><span class="chip h">ES</span></div>
 </div></div><div class="card exp"><h3>Export <span class="k">X</span> <span>as you see it, masks applied</span></h3>
 <div class="o"><span class="rb on"></span>The pivot as shown (outline, subtotals)</div>
 <div class="o"><span class="rb"></span>The underlying rows (11,825 trades)</div>
@@ -285,7 +285,7 @@ tr.new td{border-left:0} tr.new td.l{box-shadow:inset 3px 0 0 var(--ok)} tr.gone
 <div class="ctrls" style="margin-top:8px"><span class="btn">Try in a pivot</span><span class="btn">Save @4 (private)</span><span class="btn p">Submit for approval</span></div>
 <div class="note" style="margin-top:4px">Shown as <span class="mono">wavg_return · asha @4</span> wherever it is used; never an official measure.</div></div>
 </div></div>
-<div class="why"><div class="card"><h3>How it feels</h3><ul><li>Excel's PivotTable, field for field: drag, nest, expand, double-click for rows.</li><li>Everything Excel gets wrong is visibly right: VaR per cell, ≈ marked, diversification, Others computed.</li><li>One key for every action; the popover answers "where does this number come from" in place.</li></ul></div><div class="card"><h3>Why recommended</h3><ul><li>Nothing new to learn for anyone who has used Excel; adoption first.</li><li>The beyond-Excel parts sit where Excel's equivalents would be, so they are found.</li><li>B's command line is always in the bar, and C's compare is the Compare picker.</li></ul></div><div class="card"><h3>Trade-offs</h3><ul><li>The right rail takes 330 px; it folds away with <span class="k">F</span>.</li><li>Explain and what-if open as panels, not side by side (B shows them always).</li><li>On a phone: the grid's top left and the chart; the field list is desk only.</li></ul></div></div>
+<div class="why"><div class="card"><h3>How it feels</h3><ul><li>Excel's PivotTable, field for field: drag, nest, expand, double-click for rows.</li><li>Everything Excel gets wrong is visibly right: risk measure per cell, ≈ marked, diversification, Others computed.</li><li>One key for every action; the popover answers "where does this number come from" in place.</li></ul></div><div class="card"><h3>Why recommended</h3><ul><li>Nothing new to learn for anyone who has used Excel; adoption first.</li><li>The beyond-Excel parts sit where Excel's equivalents would be, so they are found.</li><li>B's command line is always in the bar, and C's compare is the Compare picker.</li></ul></div><div class="card"><h3>Trade-offs</h3><ul><li>The right rail takes 330 px; it folds away with <span class="k">F</span>.</li><li>Explain and what-if open as panels, not side by side (B shows them always).</li><li>On a phone: the grid's top left and the chart; the field list is desk only.</li></ul></div></div>
 <footer>Mock-up. Design, not built (docs/architecture/ARCHITECTURE.md#26-the-pivot-engine). Names, numbers, versions and nodes are illustrative. A ≈ figure states its error; a holistic figure is computed from its own members, never from other cells; masks and row rules are applied before anything is grouped.</footer>
 </div>
 </body>

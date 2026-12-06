@@ -47,7 +47,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
-        "drishti.packs.enabled=market-risk",
+        "drishti.packs.enabled=world-economy",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/sutra-cli-help-${random.uuid}/identity.db",
         "drishti.builder.designs.dir=${drishti.test.dir}/sutra-cli-help-files-${random.uuid}"})
 class SutraCliHelpTest {
@@ -199,7 +199,7 @@ class SutraCliHelpTest {
 
     @Test
     void theRecordedCoverageFloorOfAShippedPackHolds() throws IOException {
-        Path pack = Path.of(TestRoots.repo(), "modules", "banking", "packs", "market-risk");
+        Path pack = Path.of(TestRoots.repo(), "modules", "external-data", "packs", "world-economy");   // the stock pack with a recorded floor
         assertThat(pack.resolve("tests/help-coverage.txt")).exists();
         Run r = run(shipped, "test", pack.toString());
         assertThat(r.err()).isEmpty();

@@ -46,12 +46,28 @@ public final class DrishtiLibraries {
     private DrishtiLibraries() {
     }
 
+    /** {@code r} restricted to the libraries named {@code names} (the framework's own of the bundled ones). */
+    static LibraryResolver only(LibraryResolver r, List<String> names) {
+        java.util.Set<String> keep = java.util.Set.copyOf(names);
+        return new LibraryResolver() {
+            @Override
+            public java.util.Optional<com.ash.rachana.lib.LibraryBundle> resolve(String name, String version) {
+                return keep.contains(name) ? r.resolve(name, version) : java.util.Optional.empty();
+            }
+
+            @Override
+            public List<com.ash.rachana.lib.LibraryRef> list() {
+                return r.list().stream().filter(l -> keep.contains(l.name())).toList();
+            }
+        };
+    }
+
     /** The libraries these settings name (not yet loaded: a library is read when a Sutra declares it). */
     public static LibrarySet of(LibraryProperties props) {
         LibraryProperties p = props == null ? LibraryProperties.defaults() : props;
         List<LibraryResolver> chain = new ArrayList<>();
         if (p.bundled()) {
-            chain.add(LibraryResolver.classpath(DrishtiLibraries.class.getClassLoader()));
+            chain.add(only(LibraryResolver.classpath(DrishtiLibraries.class.getClassLoader()), p.bundledNames()));
         }
         for (String d : p.dirs()) {
             Path dir = anchored(d);

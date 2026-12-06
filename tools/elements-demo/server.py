@@ -69,6 +69,7 @@ def sign_rs256(key: dict, claims: dict) -> str:
 
 
 class Host(BaseHTTPRequestHandler):
+    defaults: dict = {"__MAIN_KIND__": "bond", "__MAIN_ID__": "BND-BRVERD054608", "__SIDE_KIND__": "bond", "__SIDE_ID__": "BND-BRVERD178449", "__MNEMONICS__": "{}", "__HINT__": "BND BND-BRVERD054608"}
     console = "http://127.0.0.1:17969"       # the audience of the tokens: the console that serves the views
     drishti = "http://127.0.0.1:18969"       # the Drishti server: the token exchange is made here, server to server
     secret = ""
@@ -119,6 +120,8 @@ class Host(BaseHTTPRequestHandler):
             return self.json(200, REPORTS)
         if path in ("/", "/index.html"):
             html = (HERE / "index.html").read_text(encoding="utf-8").replace("__CONSOLE__", self.console)
+            for token, value in self.defaults.items():              # the entities the page opens with (--main, --side) and the host's search habits (--mnemonics)
+                html = html.replace(token, value)
             return self.send(200, html.encode(), "text/html; charset=utf-8", trusted_types="tt=1" in self.path)     # /?tt=1: a host that enforces Trusted Types (names only drishti-elements)
         if path.startswith("/samples/"):                    # the framework sample pages (docs/guides/examples/embed); the Angular one runs the JIT compiler, so only it gets 'unsafe-eval'
             rel = path[len("/samples/"):]
@@ -184,10 +187,18 @@ def main():
     ap.add_argument("--server", default="http://127.0.0.1:18969", help="the Drishti server's URL (the token exchange is made there)")
     ap.add_argument("--secret", required=True, help="the client secret Drishti showed once when the host application was registered")
     ap.add_argument("--app", default="elements-demo", help="the host application's id as registered")
+    ap.add_argument("--main", default="bond:BND-BRVERD054608", help="KIND:ID the main element shows first (a live kind: it ticks)")
+    ap.add_argument("--side", default="bond:BND-BRVERD178449", help="KIND:ID the watched element shows")
+    ap.add_argument("--mnemonics", default="bond=BND,fx-spot=FX,ir-curve=CRV,equity=EQ", help="KIND=MNEMONIC, comma separated: how the host writes an entity in its search box")
     ap.add_argument("--key", default=str(Path(__file__).resolve().parent / "demo-host-key.json"), help="the host's signing key (JSON n, e, d, kid)")
     a = ap.parse_args()
     Host.console, Host.drishti, Host.secret, Host.app = a.console.rstrip("/"), a.server.rstrip("/"), a.secret, a.app
     Host.key = json.loads(Path(a.key).read_text())
+    (main_kind, _, main_id), (side_kind, _, side_id) = a.main.partition(":"), a.side.partition(":")
+    mnemonics = dict(x.split("=", 1) for x in a.mnemonics.split(",") if "=" in x)
+    first = next(iter(mnemonics.values()), "")
+    Host.defaults = {"__MAIN_KIND__": main_kind, "__MAIN_ID__": main_id, "__SIDE_KIND__": side_kind, "__SIDE_ID__": side_id,
+                     "__MNEMONICS__": json.dumps(mnemonics).replace('"', "&quot;"), "__HINT__": f"{mnemonics.get(main_kind, first)} {main_id}"}
     print(f"host app on http://{a.host}:{a.port}  (Drishti console {Host.console})")
     ThreadingHTTPServer((a.host, a.port), Host).serve_forever()
 

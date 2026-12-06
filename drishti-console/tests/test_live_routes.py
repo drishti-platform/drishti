@@ -132,14 +132,6 @@ def test_the_hub_passes_the_tables_msg_and_gap_events():
     assert "'msg'" in types and "'gap'" in types
 
 
-def test_the_trading_modules_menu_opens_the_blotter():
-    import yaml
-    plugin = yaml.safe_load((CONSOLE.parent / "modules" / "trading-systems" / "console" / "plugin.yaml").read_text(encoding="utf-8"))
-    manifest = yaml.safe_load((CONSOLE.parent / "modules" / "trading-systems" / "module.yaml").read_text(encoding="utf-8"))
-    assert str(plugin["format"]) == "2" and manifest["console"]["plugin"] == "console/plugin.yaml"
-    assert [(m["label"], m["href"]) for m in plugin["menus"]] == [("Trade blotter", "/live/trade")]
-
-
 def test_the_pivot_takes_the_layout_a_live_grid_hands_over(client, backend):
     lay = {"rows": ["PORTFOLIO"], "columns": [], "values": [{"measure": "sum(QUANTITY)", "as": "QUANTITY"}], "filters": {"PORTFOLIO": {"in": ["BOOK-A"]}}, "evil": 1}
     page = client.get("/pivot", params={"source": "trade", "lay": json.dumps(lay), "live": "1"})
@@ -150,18 +142,14 @@ def test_the_pivot_takes_the_layout_a_live_grid_hands_over(client, backend):
     assert plain.status_code == 200 and "data-preset" not in plain.text and "data-live-start" not in plain.text
 
 
-def test_a_set_of_a_module_this_distribution_lacks_answers_a_plain_page_not_a_404(client, backend, monkeypatch):
+def test_an_unknown_table_is_the_plain_not_found_page_naming_no_module(client, backend, monkeypatch):
+    """The console names no module for a live table it cannot find (i9e M5): the plain not-found page, whatever is loaded."""
     calls = []
     serve(backend, monkeypatch, calls)
-    state = client.app.state.editions.modules                         # this app's own state (core/modules.py State), the one its requests read
-    before = state.loaded, state.parts
-    state.loaded = frozenset({"core", "sample-domain"})                   # the server's about: the trading module is not loaded
-    state.parts = None                                                # and no module part hosted here (a hosted trading part would count as on)
-    try:
-        page = client.get("/live/trade-gone")
-        assert page.status_code == 200 and "Not part of this distribution" in page.text
-    finally:
-        state.loaded, state.parts = before
+    page = client.get("/live/trade-gone")
+    assert page.status_code == 404 and "trading-systems" not in page.text
+    import routes.live_routes as lr
+    assert not hasattr(lr, "LIVE_MODULE")
 
 
 def test_signed_out_a_blotter_is_behind_sign_in_and_returns_to_itself():

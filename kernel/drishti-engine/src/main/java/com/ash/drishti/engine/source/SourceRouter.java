@@ -1000,7 +1000,7 @@ public final class SourceRouter implements com.ash.drishti.common.LiveSettings {
      */
     private java.util.Set<String> listed(String kind, AsOf asOf, SourceFailures failures) {
         List<SourcePlugin> ordered = candidates(kind);
-        // a source system whose table is not there (a site without SwapOne, a lake not loaded) holds none and leaves the listing, as it
+        // a source system whose table is not there (a site without that system, a lake not loaded) holds none and leaves the listing, as it
         // leaves the whole-kind read: it is no failure of the search. Kept only when every source would be left out (the search says why)
         List<SourcePlugin> holding = ordered.stream().filter(p -> !registry.union(p.manifest().name()) || !holdsNone(p, kind))
                 .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
@@ -1127,7 +1127,7 @@ public final class SourceRouter implements com.ash.drishti.common.LiveSettings {
             return List.of();
         }
         readOrder(candidates, asOf);
-        // a source system whose table is not there (a site without Calypso) holds none and leaves the whole-kind read, as it leaves the columns
+        // a source system whose table is not there (a site without that system) holds none and leaves the whole-kind read, as it leaves the columns
         List<SourcePlugin> union = candidates.stream().filter(p -> registry.union(p.manifest().name()) && !holdsNone(p, kind)).toList();
         return union.isEmpty() ? List.of(candidates.get(0)) : union;
     }

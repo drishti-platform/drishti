@@ -46,7 +46,7 @@
 #   tools/drill.sh --affected [--base REF] [--dry-run]   only the Maven modules and test files the diff against REF (default origin/develop) can reach
 #                               (tools/drillkit/affected.py; for builders, never a release proof; working-tree edits included; no push)
 #   DRILL_MVN_ARGS="..."        extra Maven arguments for every Maven run (e.g. -Ddrishti.test.forks=1 to run the test classes serially)
-#   DRILL_BROWSER_WORKERS, DRILL_OTHER_WORKERS, DRILL_TOOLS_WORKERS   the pytest workers of the console lanes and of each tools lane (default by
+#   DRILL_BROWSER_WORKERS, DRILL_OTHER_WORKERS, DRILL_TOOLS_WORKERS   the pytest workers of the console lanes and of each tools lane (DRILL_BROWSER_WORKERS also caps every browser part's workers; default by
 #                               the machine: browser max(2, CPUs/3) at most 12, other max(2, CPUs/4), tools max(2, CPUs/6); 24 CPUs: 8, 6 and 4;
 #                               tools/drillkit/drill_plan.py sized). The browser workers share the lane servers (TEST_HARNESS.md, "Lane servers")
 #   Priorities (nice): browser 0; other, tools-a, tools-b, containers, anywhere, dropin 5; the Java lanes 10 (their test forks inherit it)
@@ -160,7 +160,7 @@ if (( DRY )); then
   _rev=$(sed -n 's/^-Drevision=//p' .mvn/maven.config 2>/dev/null | head -1)
   _m2=$(grep -o -e '-Dmaven\.repo\.local=[^ ]*' <<< "${MAVEN_OPTS:-} ${DRILL_MVN_ARGS:-}" | head -1 | cut -d= -f2-)
   _v "maven.config revision" "${_rev:-none}"
-  if [[ -z "$_m2" ]]; then _v "maven repository" "FAIL no -Dmaven.repo.local (Maven would use ~/.m2)"
+  if [[ -z "$_m2" ]]; then _v "maven repository" "FAIL no -Dmaven.repo.local (Maven would use its default repository)"
   elif [[ -n "$_rev" ]] && compgen -G "$_m2/com/ash/drishti/*/$_rev" >/dev/null; then _v "maven repository" "FAIL $_m2 holds revision $_rev (delete com/ash/drishti/*/$_rev)"
   else _v "maven repository" "ok $_m2 (holds no $_rev)"; fi
   [[ -d "${DRISHTI_LAKE_CACHE:-}" ]] && _v "lake cache" "ok $DRISHTI_LAKE_CACHE" || _v "lake cache" "MISSING ${DRISHTI_LAKE_CACHE:-DRISHTI_LAKE_CACHE not set}"
@@ -257,9 +257,9 @@ PYEOF
 for v in $removed; do unset "$v"; done
 [[ -z "$removed" ]] || echo "drill: removed from the environment (the caller's product settings): $removed"
 pre_fail() { echo "drill: pre-check failed: $*" >&2; exit 1; }
-# Maven reads its repository from -Dmaven.repo.local, never ~/.m2
+# Maven reads its repository from -Dmaven.repo.local, never Maven's default repository
 m2=$(grep -o -e '-Dmaven\.repo\.local=[^ ]*' <<< "${MAVEN_OPTS:-} ${DRILL_MVN_ARGS:-}" | head -1 | cut -d= -f2-)
-[[ -n "$m2" ]] || pre_fail "no -Dmaven.repo.local in MAVEN_OPTS or DRILL_MVN_ARGS (set DRISHTI_LOCAL_MAVEN_REPO in tools/drill-i9b.env); Maven would use ~/.m2"
+[[ -n "$m2" ]] || pre_fail "no -Dmaven.repo.local in MAVEN_OPTS or DRILL_MVN_ARGS (set DRISHTI_LOCAL_MAVEN_REPO in tools/drill-i9b.env); Maven would use its default repository"
 # a repository that holds this revision's own artefacts is read before the reactor's (and the SDK build test puts it ahead of the SDK's own)
 rev=$(sed -n 's/^-Drevision=//p' .mvn/maven.config | head -1)
 if [[ -n "$rev" ]]; then
@@ -295,8 +295,9 @@ if [[ "$MODE" != docs ]] && (( ! PLAN_ONLY )); then
 fi
 if [[ "$MODE" != docs ]]; then
   # one drill at a time on the fixed cluster ports 18783-18785 (the lock lives as long as this drill), then nobody else may hold them
-  mkdir -p "$HOME/.cache/drishti-lanes"; exec 9>"$HOME/.cache/drishti-lanes/cluster-ports.lock"
-  flock -w "${DRILL_PORT_LOCK_WAIT:-0}" 9 || pre_fail "another drill holds ~/.cache/drishti-lanes/cluster-ports.lock (the fixed cluster ports 18783-18785): wait for it, or set DRILL_PORT_LOCK_WAIT=<seconds> to queue"
+  : "${DRILL_PORT_LOCK:?DRILL_PORT_LOCK is not set: name the lock file the drills share (an absolute path outside every checkout)}"
+  mkdir -p "$(dirname "$DRILL_PORT_LOCK")"; exec 9>"$DRILL_PORT_LOCK"
+  flock -w "${DRILL_PORT_LOCK_WAIT:-0}" 9 || pre_fail "another drill holds $DRILL_PORT_LOCK (the fixed cluster ports 18783-18785): wait for it, or set DRILL_PORT_LOCK_WAIT=<seconds> to queue"
   "$PY" tools/drillkit/drill_readiness.py check --stage pre || exit 1   # pyarrow, BOMs offline, disk, DRISHTI_LOCAL_MAVEN_REPO, ports: each failure says its fix
 fi
 DURATIONS="$LOGS/durations.json"; KNOWN=tools/drill-known.txt; PLAN=tools/drillkit/drill_plan.py
@@ -439,6 +440,9 @@ gate_static() {   # most of these run the server jar (resolve --json): they wait
   # (tools/test_no_hidden_names.py runs in the tool tests only: its pack-make case needs the server jar, which the gate runs before)
   local gen
   for gen in $(grep -l -- "--check" modules/*/packs/*/tools/make_*.py tools/packgen/*/make*.py 2>/dev/null); do
+    # a domain application's generators read the application's own packs and data: in a tree with no module of its own (none has command-line tools) they have nothing to check
+    case "$gen" in tools/packgen/world/*|tools/packgen/funds/*|tools/packgen/us_equities/*|tools/packgen/economics/*|tools/packgen/politics/*|tools/packgen/publicsector/*|tools/packgen/gleif/*|tools/packgen/common/*|modules/*) ;;
+      *) compgen -G 'modules/*/tools/test_*.py' >/dev/null || continue ;; esac
     checks+=("python3 $gen --check")   # generated pack content is current
   done   # generated pack content is current
   all_of "${checks[@]}"
@@ -509,7 +513,7 @@ gate_docs() {   # the gate's console tests: they run the server jar (resolve --j
 
 # One Java 21 build of the working tree: compiles every module once (Error Prone, Javadoc with doclint, Spotless, the enforcer's
 # bytecode rule), packages the jars the console and the tool tests start, and runs only the rule tests. Maven threads build the
-# modules side by side; nothing is installed into ~/.m2.
+# modules side by side; nothing is installed into Maven's default repository.
 gate_java() {
   set -e
   local rules; rules=$(cd testing/drishti-it/src/test/java && find . -name '*Test.java' -printf '%f\n' | sed 's/\.java$//' | sort | paste -sd, -)
@@ -542,12 +546,13 @@ tool_test_files() {   # lane (a or b): its test files and folders
   local f all=()
   # .venv here is an IGNORE pattern only: a user's own virtual environment inside the tree is never scanned
   mapfile -t all < <(find tools \( -name .venv -o -name cache -o -name node_modules \) -prune -o -name 'test_*.py' -print | grep -v '/tests/' | sort)
+  mapfile -t -O "${#all[@]}" all < <(compgen -G 'modules/*/tools/test_*.py' | sort)   # a module's own command-line tools (modules/banking/tools): lane a
   local gate; gate=" $(python3 "$PLAN" static --kind tools | tr '\n' ' ') "   # the quick file checks: the gate ran them
   for f in "${all[@]}"; do
     [[ $gate == *" $f "* ]] && continue
     case "$f" in
       tools/test_schemapack.py|tools/test_sample_docs.py|tools/test_generators_write_jsonl.py) [[ $1 == b ]] && echo "$f" ;;   # balancing the lanes
-      tools/test_*.py) [[ $1 == a ]] && echo "$f" ;;
+      tools/test_*.py|modules/*/tools/test_*.py) [[ $1 == a ]] && echo "$f" ;;   # N-tools is tools-a (drill_parts)
       *) [[ $1 == b ]] && echo "$f" ;;
     esac
   done
@@ -672,12 +677,12 @@ copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ 
   # each finished test class reaches the journal as Surefire writes its report (a watcher; the last scan after Maven ends)
   local wpid=""
   python3 "$REPO/$JOURNAL_PY" java-watch --root "$copy" --lane "$name" & wpid=$!
-  if (( ${COPY_FROM_GATE:-0} )); then   # each run of the part (MVN_RUNS, quoted words): only its tests, on the gate's classes (no recompile)
+  if (( ${COPY_FROM_GATE:-0} )); then   # each run of the part (MVN_RUNS, quoted words): only its tests, on the gate's classes (no recompile, and the kernel's build-info.properties is the gate's, not stamped again: the modules the gate packed are stamped for it, a new stamp would have the in-process server refuse them)
     local run
     for run in "${MVN_RUNS[@]}"; do
       eval "local -a words=($run)"
       DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o test-compile "surefire:test@${COPY_EXEC:-default-test}" -Dmaven.compiler.useIncrementalCompilation=false \
-        --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "${words[@]}" "$@" ${DRILL_MVN_ARGS:-} || rc=$?
+        -Dspring-boot.build-info.skip=true --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "${words[@]}" "$@" ${DRILL_MVN_ARGS:-} || rc=$?
     done
   else
     DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} || rc=$?
@@ -729,7 +734,8 @@ java_part() {
   local -a MVN_RUNS=() args
   for line in "${runs[@]}"; do
     IFS=$'\t' read -r pl tests excl <<< "$line"
-    args=(-pl "$pl" -Ddrishti.timing.skip=$skip -Dsurefire.failIfNoSpecifiedTests=false)
+    # the heap stays the drill's measured 2g in every part, also in a one-fork part (the pom's single-fork-heap profile gives 4g to a hand run of one fork)
+    args=(-pl "$pl" -Ddrishti.timing.skip=$skip -Dsurefire.failIfNoSpecifiedTests=false -Ddrishti.test.heap="${DRILL_TEST_HEAP:-2g}")
     if [[ $pl == testing/drishti-modules-it ]]; then args+=(-am -Ddrishti.only-modules-it -Ddrishti.modules-it.forks="$forks")
     else args+=(-Ddrishti.test.forks="$forks"); fi
     exf="$LOGS/excludes-$part-$i.txt"; i=$(( i + 1 )); : > "$exf"
@@ -1070,9 +1076,12 @@ fi
 if [[ "$MODE" != docs ]]; then   # the gate's build placed the exec jar server_jar() expects and the module packages
   "$PY" tools/drillkit/drill_readiness.py check --stage post || exit 1
 fi
-if [[ "$MODE" != docs ]]; then   # the gate's build placed the engine JARs: two Drishti Risk and five platform engines (DRISHTI_ENGINES_HOME), and which ones answered is in this log
+if [[ "$MODE" != docs ]]; then   # the gate's build placed the framework's platform engine JARs (packaging/dist: capacity, indicators, query, the Python worker; DRISHTI_ENGINES_HOME); an application's engines (e.g. Risk) are the application's, never the framework drill's
   mapfile -t engine_jars < <(ls "$REPO"/lib/engines/*.jar 2>/dev/null)
-  (( ${#engine_jars[@]} == 7 )) || { echo "drill: pre-check failed: $REPO/lib/engines holds ${#engine_jars[@]} engine JARs, expected 7: 2 Risk + 5 platform engines (python tools/drishti.py build all)" >&2; exit 1; }
+  for want in engine-capacity engine-indicators engine-query engines-python; do
+    ls "$REPO"/lib/engines/"$want"-*.jar >/dev/null 2>&1 || { echo "drill: pre-check failed: $REPO/lib/engines has no $want JAR (python tools/drishti.py build all)" >&2; exit 1; }
+  done
+  (( ${#engine_jars[@]} == 4 )) || { echo "drill: pre-check failed: $REPO/lib/engines holds ${#engine_jars[@]} engine JARs, expected the 4 platform engines only (an application's engines are never in the framework drill)" >&2; exit 1; }
   echo "drill: engine JARs (sha256):"; sha256sum "${engine_jars[@]}" | sed 's/^/  /'
 fi
 if [[ "$MODE" != docs ]]; then   # the gate's "lake" step: the ONE shared lake verified (built only with DRILL_BUILD_LAKE=1, alone, at the drill's CPU budget)

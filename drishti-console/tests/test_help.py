@@ -189,19 +189,17 @@ def test_a_help_page_has_one_h1_whatever_the_guide_headings_are(client):
         assert html.count("<h1") == 1, slug
 
 
-def test_the_help_centre_has_eight_sections_and_internal_and_about_sixty_pages():
-    """The decided structure (2.9.11.a, mock-up help-hub/A): eight sections and Internal for administrators; Risk measures is the banking
-    module's (plugins/banking/help.yaml, placed after Get started)."""
+def test_the_help_centre_has_seven_sections_and_internal_and_about_sixty_pages():
+    """The decided structure (2.9.11.a, mock-up help-hub/A): the framework's seven sections and Internal for administrators; an
+    application's module adds its own section through its plugin's help.yaml (none ships with the framework)."""
     from core import menus, modules
     core_catalogue = yaml.safe_load((CONSOLE / "config" / "help.yaml").read_text())
     by_id = {s["id"]: s for s in [*core_catalogue["sections"], *modules.help_pages()]}
     heads = [h for h in menus.help_sections(CONSOLE) if not h["id"].startswith("module-")]   # the sitemap's sections (a hosted module's own Help section is its own)
     catalogue = {**core_catalogue, "sections": [by_id[h["id"]] for h in heads]}
-    assert "risk" not in [c["id"] for c in core_catalogue["sections"]], "the risk section is the banking module's"
-    assert next(h for h in heads if h["id"] == "risk")["domain"] == "banking"
-    assert [c["id"] for c in catalogue["sections"]] == ["get-started", "risk", "analytics", "data", "build", "operate", "reference",
+    assert [c["id"] for c in catalogue["sections"]] == ["get-started", "analytics", "data", "build", "operate", "reference",
                                                          "knowledge", "internal"]
-    assert [c["name"] for c in heads] == ["Get started", "Risk measures", "Analytics and BI", "Data", "Build", "Operate",
+    assert [c["name"] for c in heads] == ["Get started", "Analytics and BI", "Data", "Build", "Operate",
                                                            "Reference", "Knowledge", "Internal"]
     assert next(c for c in heads if c["id"] == "internal")["roles"] == ["admin"]
     total = len(_pages(catalogue))
@@ -272,33 +270,33 @@ def test_the_front_door_has_search_most_used_and_a_tile_per_section(client):
     hub = client.get("/help").text
     assert 'action="/help/search"' in hub and "data-help-q" in hub and "F1" in hub
     most = hub[hub.index("data-help-most"):hub.index("data-help-tiles")]
-    assert re.findall(r'href="/help/([\w-]+)"', most) == ["user-guide", "docs-guides-var-guide", "tutorials", "release-notes"]
+    assert re.findall(r'href="/help/([\w-]+)"', most) == ["user-guide", "tutorials", "release-notes"]
     assert "What&#39;s new" in most or "What's new" in most
     tiles = [t for t in re.findall(r'href="/help/section/([\w-]+)"', hub) if not t.startswith("module-")]    # a hosted module adds its own tile
-    assert tiles == ["get-started", "risk", "analytics", "data", "build", "operate", "reference", "knowledge", "internal"]
+    assert tiles == ["get-started", "analytics", "data", "build", "operate", "reference", "knowledge", "internal"]
     assert "data-help-sections=" in hub and "get-started" in hub[hub.index("data-help-sections="):hub.index("data-help-sections=") + 400]
 
 
 def test_a_section_page_pairs_each_guide_with_its_tutorial_and_searches_only_itself(client):
-    page = client.get("/help/section/risk").text
-    assert "Value at risk" in page and "Counterparty" in page and "Capital" in page and ">VAR<" in page
-    row = page[page.index('href="/help/docs-guides-var-guide"'):]
+    page = client.get("/help/section/operate").text
+    assert "Clusters and scale" in page and "Install and operate" in page
+    row = page[page.index('href="/help/cluster"'):]
     row = row[:row.index("</li>")]
-    assert 'href="/help/docs-tutorials-02-var-from-the-bank-to-a-trade"' in row and "data-help-pair" in row
-    assert page.count('href="/help/docs-tutorials-02-var-from-the-bank-to-a-trade"') == 1      # the tutorial has no row of its own
-    assert 'name="section" value="risk"' in page and "each guide beside its tutorial" in page
-    hits = client.get("/help/search", params={"q": "backtesting", "section": "risk"}).text
+    assert 'href="/help/docs-tutorials-22-a-cluster-of-three"' in row and "data-help-pair" in row
+    assert page.count('href="/help/docs-tutorials-22-a-cluster-of-three"') == 1      # the tutorial has no row of its own
+    assert 'name="section" value="operate"' in page and "each guide beside its tutorial" in page
+    hits = client.get("/help/search", params={"q": "cluster", "section": "operate"}).text
     found = set(re.findall(r'<li><a href="/help/([\w-]+)"', hits))
-    risk = {x["slug"] for g in _pages({"sections": [s for s in _catalogue()["sections"] if s["id"] == "risk"]}) for x in (g, *g.get("children", ()))}
-    assert found and found <= risk, found
-    assert "data-section-search" in hits and 'href="/help/section/risk"' in hits
+    operate = {x["slug"] for g in _pages({"sections": [s for s in _catalogue()["sections"] if s["id"] == "operate"]}) for x in (g, *g.get("children", ()))}
+    assert found and found <= operate, found
+    assert "data-section-search" in hits and 'href="/help/section/operate"' in hits
 
 
 def test_an_unknown_section_is_not_found_and_a_guide_links_its_section(client):
     assert client.get("/help/section/no-such-section").status_code == 404
-    guide = client.get("/help/docs-guides-var-guide").text
-    assert 'href="/help/section/risk">Risk measures</a>' in guide                          # the breadcrumb opens its section
-    assert client.get("/help/context/var", follow_redirects=False).headers["location"] == "/help/docs-guides-var-guide"   # F1
+    guide = client.get("/help/cluster").text
+    assert 'href="/help/section/operate">Operate</a>' in guide                          # the breadcrumb opens its section
+    assert client.get("/help/context/pivot", follow_redirects=False).headers["location"] == "/help/bi-pivot"   # F1
 
 
 def test_a_lens_hides_no_help_page():

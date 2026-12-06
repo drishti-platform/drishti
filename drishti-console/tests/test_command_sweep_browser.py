@@ -64,7 +64,7 @@ def signed_in_stack(tmp_path_factory):
     lake = sweep_lake(tmp_path_factory)
     for st in var_server(tmp_path_factory, lake, auth=True, heap=SWEEP_HEAP, DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=TOKEN_SECRET,
                          DRISHTI_DATALOAD_ENABLED="true", DRISHTI_DATALOAD_DIR=str(tmp_path_factory.mktemp("sweep-dataload")),
-                         DRISHTI_PACKS=SWEEP_PACKS, DRISHTI_LENSES="risk,world,market,trading,markets", **SWEEP_ENV):
+                         DRISHTI_PACKS=SWEEP_PACKS, DRISHTI_LENSES="world,market,markets", **SWEEP_ENV):
         _packs_ready(st.server, SWEEP_PACKS.split(","), token_secret=TOKEN_SECRET)
         role = os.environ.get("DRISHTI_SWEEP_ROLE", "")        # a role user is swept only when asked for: report-only
         if role:
@@ -73,11 +73,11 @@ def signed_in_stack(tmp_path_factory):
 
 
 def _make_role_user(base: str) -> None:
-    """The administrator makes the role user the sweep signs in as: a trader of the trading, counterparty-risk and market-risk packs."""
+    """The administrator makes the role user the sweep signs in as: a trader of the market-data and core packs."""
     import http.cookiejar
     op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     op.open(urllib.request.Request(base + "/login", data=urllib.parse.urlencode({"user": ADMIN, "password": ADMIN_PASSWORD}).encode()), timeout=60).read()
-    body = {"username": ROLE, "displayName": "Sweep Trader", "roles": ["trader"], "packs": ["trading", "counterparty-risk", "market-risk"], "enabled": True,
+    body = {"username": ROLE, "displayName": "Sweep Trader", "roles": ["trader"], "packs": ["market-data", "core"], "enabled": True,
             "password": ROLE_PASSWORD, "mustChangePassword": False}
     req = urllib.request.Request(base + "/admin/api/users", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     assert op.open(req, timeout=60).status == 201

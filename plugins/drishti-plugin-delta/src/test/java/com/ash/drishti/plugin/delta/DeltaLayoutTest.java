@@ -40,8 +40,7 @@ import org.junit.jupiter.api.Test;
  * column, columns for searches and reverse lookups) answer exactly what the documents say. Native engine here,
  * Hadoop's in {@link DeltaLayoutHadoopTest}.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class DeltaLayoutTest {
 
     static Path root;

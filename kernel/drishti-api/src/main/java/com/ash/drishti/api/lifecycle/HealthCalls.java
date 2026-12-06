@@ -81,7 +81,7 @@ public final class HealthCalls {
     }
 
     /**
-     * {@code part}'s verdict ({@code connector:trades}, {@code module:banking}) from {@code check}, within the bound: the answer, or the
+     * {@code part}'s verdict ({@code connector:trades}, {@code module:sample}) from {@code check}, within the bound: the answer, or the
      * last verdict once, or DEGRADED late; DEGRADED failed when the check throws. Never throws, never waits longer than the bound.
      */
     public Health bounded(String part, Supplier<Health> check) {

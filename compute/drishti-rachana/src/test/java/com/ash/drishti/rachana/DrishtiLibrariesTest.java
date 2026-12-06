@@ -107,7 +107,7 @@ class DrishtiLibrariesTest {
 
     @Test
     void withoutTheBundledLibrariesCoreIsNotFound() {
-        DrishtiRachana.libraries(DrishtiLibraries.of(new LibraryProperties(false, null, null)));
+        DrishtiRachana.libraries(DrishtiLibraries.of(new LibraryProperties(false, null, null, null)));
         assertThatThrownBy(() -> parse(sutra("libraries: [core@1]\n", CARD))).isInstanceOf(SutraException.class)
                 .satisfies(e -> assertThat(codes((SutraException) e)).contains("DRS-2110"));
     }
@@ -124,7 +124,7 @@ class DrishtiLibrariesTest {
     void aLibraryFolderNamedInTheSettingsResolves() throws Exception {
         Path libs = dir.resolve("libs");
         copyBundled("core", libs.resolve("core"));
-        DrishtiRachana.libraries(DrishtiLibraries.of(new LibraryProperties(false, List.of(libs.toString()), null)));
+        DrishtiRachana.libraries(DrishtiLibraries.of(new LibraryProperties(false, List.of(libs.toString()), null, null)));
         assertThat(parse(sutra("libraries: [core@1]\n", CARD)).panels()).extracting(p -> p.id()).contains("card");
         assertThat(DrishtiLibraries.fragments(DrishtiRachana.libraries())).extracting(m -> m.get("origin")).contains("library:core");
     }
@@ -136,7 +136,7 @@ class DrishtiLibrariesTest {
         Files.writeString(libs.resolve("core/README.md"), "changed\n", StandardCharsets.UTF_8);       // not the bundled bytes
         Path manifest = libs.resolve("core/core.rachana-lib.yaml");
         Files.writeString(manifest, Files.readString(manifest) + "\n# changed\n");
-        DrishtiRachana.libraries(DrishtiLibraries.of(new LibraryProperties(true, List.of(libs.toString()), null)));
+        DrishtiRachana.libraries(DrishtiLibraries.of(new LibraryProperties(true, List.of(libs.toString()), null, null)));
         assertThatThrownBy(() -> parse(sutra("libraries: [core@1]\n", CARD))).isInstanceOf(SutraException.class);
     }
 
@@ -146,7 +146,15 @@ class DrishtiLibrariesTest {
         assertThat(all).extracting(m -> m.get("ref")).contains("core/record-card@1");
         java.util.Map<String, Object> card = all.stream().filter(m -> "core/record-card@1".equals(m.get("ref"))).findFirst().orElseThrow();
         assertThat(String.valueOf(card.get("summary"))).contains("record as a card");
-        assertThat(all).extracting(m -> m.get("library")).contains("finance");
+        // the framework offers its own bundled libraries only: the domain libraries the Rachana jars also carry come with an application
+        assertThat(all).extracting(m -> String.valueOf(m.get("library"))).isSubsetOf(LibraryProperties.FRAMEWORK_LIBRARIES);
+    }
+
+    @Test
+    void aSiteMayOfferMoreOfTheBundledLibrariesByName() {
+        DrishtiRachana.libraries(DrishtiLibraries.of(new LibraryProperties(true, null, null, List.of("core", "finance"))));
+        assertThat(DrishtiLibraries.fragments(DrishtiRachana.libraries())).extracting(m -> String.valueOf(m.get("library"))).contains("core", "finance")
+                .isSubsetOf(List.of("core", "finance"));
     }
 
     @Test

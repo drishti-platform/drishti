@@ -18,7 +18,7 @@ menus, words, Home cards), its ``docs/`` (Help) and its ``elements/<lib>/`` (a d
 reads them and runs nothing of them: no module Python is imported, no route is registered by a module. Two sources, one way:
 
 * the server's module registry (``GET /public/modules/console``): every module this server booted, active or off; an active version's part arrives as a zip
-  (``/public/modules/console/<id>/<version>``) and is kept under ``<cache>/<id>/<version>/``. The console reads no modules folder
+  (``/public/modules/console/<id>/<version>``) and is kept under ``<cache>/<id>/<version>-<hash16>/`` (the version alone when the server gives no content hash). The console reads no modules folder
   (THIN_CONSOLE_DESIGN.md, step S2).
 
 What a snapshot holds is swapped whole (copy-on-write, no lock on the request path) and holds nothing of any person (session isolation):
@@ -29,6 +29,7 @@ the console part, a template that reaches past ``kernel/`` and its own namespace
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import hashlib
 import io
 import logging
@@ -138,10 +139,19 @@ class Part:
     api: object = None           # its declared API (``api:`` of plugin.yaml, core/module_api.py): the endpoints its pages may call, nothing else
     hooks: object = None         # what it declares for the core's hooks (core/module_hooks.py): words, phone pages, Build types, ...
     visuals: tuple = ()          # its own visual types (``visuals:`` of plugin.yaml): kinds its domain library registers (the custom-visual SDK)
+    presets: dict = field(default_factory=dict, hash=False, compare=False)       # its Pivot presets (``console/pivot-presets.yaml``, ``presets:``), by name, as the file has them
+    in_context: dict = field(default_factory=dict, hash=False, compare=False)   # pages that open from another page (``in-context:`` of plugin.yaml): address -> where from
+    chash: str = ""             # the first 16 hex of the SHA-256 of its DMOD.MF the server lists (empty: a development folder or an older server)
+    admin_pages: tuple = ()      # its Admin pages (``admin-pages:`` of plugin.yaml): ``{id, label, href, icon, desc}``, an administrator's tabs beside the kernel's
+
+    @property
+    def tag(self) -> str:
+        """The version as its URLs and cache folder name it: ``<version>-<hash16>`` when the server gave a content hash, else the version."""
+        return f"{self.version}-{self.chash}" if self.chash else self.version
 
     def visual_list(self) -> list[dict]:
         """Each visual with the address of the library file that registers it (``/m/<id>/elements/<lib>/<version>/<file>``)."""
-        return [dict(v, module=self.id, version=self.version, script=f"/m/{self.id}/elements/{v['library']}/{self.version}/{v['file']}")
+        return [dict(v, module=self.id, version=self.version, script=f"/m/{self.id}/elements/{v['library']}/{self.tag}/{v['file']}")
                 for v in self.visuals]
 
     @property
@@ -152,8 +162,13 @@ class Part:
     def pages(self) -> Path:
         return self.folder / "console" / "pages"
 
+    @property
+    def knowledge(self) -> Path:
+        """Where its Knowledge pages and glossary sit (``docs/knowledge/``: ``*.md`` pages and ``glossary.yaml``, the kernel's own layout)."""
+        return self.folder / "docs" / "knowledge"
+
     def asset(self, path: str) -> str:
-        return f"/m/{self.id}/static/{self.version}/{path.lstrip('/')}"
+        return f"/m/{self.id}/static/{self.tag}/{path.lstrip('/')}"
 
     def route(self, rid: str) -> Route | None:
         return next((r for r in self.routes if r.id == rid), None)
@@ -226,6 +241,15 @@ def _alias_problem(alias: str, reserved=frozenset()) -> str | None:
     return None
 
 
+def _admin_href(mid: str, page: dict, plugin: dict) -> str:
+    """An Admin page's address: its ``route:`` (a route of the module, under /m/<id>/), else its ``href``, else ``/admin/<id>``."""
+    if page.get("route"):
+        r = next((r for r in _routes(mid, plugin.get("routes")) if r.id == str(page["route"])), None)
+        if r is not None:
+            return r.url(mid)
+    return str(page.get("href") or f"/admin/{page['id']}")
+
+
 def _yaml(f: Path) -> dict:
     try:
         return dict(yaml.safe_load(f.read_text(encoding="utf-8")) or {})
@@ -293,9 +317,11 @@ class ModuleParts:
             if listed is None and self.snapshot is not EMPTY:
                 return False
             entries = [m for m in (listed or {}).get("modules") or [] if isinstance(m, dict) and m.get("id")]
-            key = repr(sorted((str(m.get("id")), str(m.get("version")), str(m.get("state"))) for m in entries)) + "|" + repr(sorted(loaded or []))
-            if key == self.snapshot.fingerprint:
-                return False
+            key = repr(sorted((str(m.get("id")), str(m.get("version")), str(m.get("state")), str(m.get("contentHash") or "")[:16])
+                              for m in entries)) + "|" + repr(sorted(loaded or []))
+            unhashed = any(m.get("console") and str(m.get("state")) == "active" and not m.get("contentHash") for m in entries)
+            if key == self.snapshot.fingerprint and not (force and unhashed):
+                return False                                    # (no hash to tell a changed copy: ``force`` fetches again)
             parts, gone, refused = {}, {}, {}
             for m in entries:
                 mid, ver, st = str(m["id"]), str(m.get("version") or ""), str(m.get("state") or "")
@@ -304,19 +330,49 @@ class ModuleParts:
                     continue
                 if not m.get("console"):
                     continue
-                folder = self.cache / mid / ver
-                if not (folder / "module.yaml").is_file():
+                h16 = str(m.get("contentHash") or "")[:16]
+                folder = self.cache / mid / (f"{ver}-{h16}" if h16 else ver)
+                if h16 and (folder / "module.yaml").is_file():
+                    pass                                        # the same content: kept
+                else:
                     try:
-                        await self._fetch(backend, mid, ver, folder)
+                        await self._fetch(backend, mid, ver, folder, replace=not h16)
                     except Exception as e:  # noqa: BLE001 - not handed over: absent here, said in the log
                         LOG.warning("module parts: %s %s not fetched (%s)", mid, ver, e)
                         continue
                 self._read(mid, folder, "server", parts, refused)
+                if mid in parts and h16:
+                    parts[mid] = dataclasses.replace(parts[mid], chash=h16)
             self.snapshot = Snapshot(parts, gone, refused, key)
             self.publish_hooks()
-            self._envs = {k: v for k, v in self._envs.items() if k[0] in parts and parts[k[0]].version == k[1]}
+            self._envs = {k: v for k, v in self._envs.items() if k[0] in parts and parts[k[0]].tag == k[1]}
+            if listed is not None:
+                self._cleanup({str(m["id"]) for m in entries}, {mid: p.folder.name for mid, p in parts.items()})
             LOG.warning("module parts: hosted %s; gone %s; refused %s", sorted(parts), sorted(gone), sorted(refused))
             return True
+
+    def _cleanup(self, listed: set[str], current: dict[str, str]) -> None:
+        """Deletes what the swap left behind: older folders of a hosted module, the whole folder of a module the server no longer lists.
+        A fetch another worker is making (``*.incoming-*`` younger than a few minutes) stays."""
+        try:
+            ids = [d for d in self.cache.iterdir() if d.is_dir()]
+        except OSError:
+            return
+        for d in ids:
+            if d.name not in listed:
+                shutil.rmtree(d, ignore_errors=True)
+                continue
+            if d.name not in current:
+                continue
+            for c in d.iterdir():
+                if c.name == current[d.name]:
+                    continue
+                try:
+                    if ".incoming-" in c.name and time.time() - c.stat().st_mtime < 300:
+                        continue
+                except OSError:
+                    continue
+                shutil.rmtree(c, ignore_errors=True) if c.is_dir() else c.unlink(missing_ok=True)
 
     def publish_hooks(self) -> None:
         """Hands the hosted parts' declared hooks to the core's registries (core/plugins.py, core/build_registry.py), replacing the last set."""
@@ -326,7 +382,7 @@ class ModuleParts:
         plugins.declare(hooks, self.part)
         build_registry.REGISTRY.declare(module_hooks.object_types(list(hooks.values()), build_registry.ObjectType, build_registry.Item))
 
-    async def _fetch(self, backend, mid: str, ver: str, folder: Path) -> None:
+    async def _fetch(self, backend, mid: str, ver: str, folder: Path, replace: bool = False) -> None:
         data = await backend.public(f"/public/modules/console/{quote(mid, safe='')}/{quote(ver, safe='')}", raw=True, timeout=60.0)
         if len(data) > MAX_ZIP:
             raise ValueError("the console part is larger than 64 MB")
@@ -341,8 +397,8 @@ class ModuleParts:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(z.read(info))
         folder.parent.mkdir(parents=True, exist_ok=True)
-        if not (folder / "module.yaml").is_file():
-            shutil.rmtree(folder, ignore_errors=True)               # a copy left half-made
+        if replace or not (folder / "module.yaml").is_file():
+            shutil.rmtree(folder, ignore_errors=True)               # a copy left half-made, or one without a hash to vouch for it
             try:
                 tmp.rename(folder)
                 return
@@ -367,8 +423,14 @@ class ModuleParts:
         visuals = tuple({k: str(x.get(k) or "") for k in ("kind", "library", "file", "title", "summary")}
                         for x in plugin.get("visuals") or [] if isinstance(x, dict) and x.get("kind") and x.get("library") and x.get("file")
                         and (folder / "elements" / str(x["library"]) / str(x["file"])).is_file())
+        presets = _yaml(folder / "console" / "pivot-presets.yaml").get("presets")
+        in_context = {str(k): str(v or "") for k, v in (plugin.get("in-context") or {}).items()} if isinstance(plugin.get("in-context"), dict) else {}
+        admin = tuple({"id": str(x["id"]), "label": str(x.get("label") or x["id"]), "href": _admin_href(mid, x, plugin),
+                       "icon": str(x.get("icon") or "puzzle"), "desc": str(x.get("desc") or ""), "module": mid}
+                      for x in plugin.get("admin-pages") or [] if isinstance(x, dict) and x.get("id"))
         parts[mid] = Part(mid, str(manifest.get("version") or ""), title, folder, _routes(mid, plugin.get("routes")), menus, cards, lenses,
-                          _help(mid, title, folder, manifest), source, api=module_api.parse(mid, plugin.get("api")), hooks=module_hooks.parse(mid, plugin), visuals=visuals)
+                          _help(mid, title, folder, manifest), source, api=module_api.parse(mid, plugin.get("api")), hooks=module_hooks.parse(mid, plugin), visuals=visuals,
+                          presets=dict(presets) if isinstance(presets, dict) else {}, in_context=in_context, admin_pages=admin)
 
     @staticmethod
     def _alias_clashes(mid: str, plugin: dict, parts: dict) -> list[str]:
@@ -481,9 +543,23 @@ class ModuleParts:
     def cards(self, lens: str | None = None) -> list[dict]:
         return [c for p in self.snapshot.parts.values() for c in p.cards if not c.get("lens") or c.get("lens") == lens]
 
+    def ordered(self, shown=None) -> list[Part]:
+        """The hosted parts in the one order every merge reads them (by module id), only those ``shown(id)`` keeps (None: every one)."""
+        return [p for _i, p in sorted(self.snapshot.parts.items()) if shown is None or shown(p.id)]
+
     def visuals(self) -> list[dict]:
         """Every hosted module's own visuals (the Elements gallery shows them while the module is on, and only then)."""
         return [v for p in self.snapshot.parts.values() for v in p.visual_list()]
+
+    def knowledge_pages(self) -> list[dict]:
+        """The Knowledge pages the hosted modules carry (``docs/knowledge/*.md`` of each, the kernel's own layout): ``{slug, title, path, module,
+        module_title}`` in module-id then file order, each slug ``knowledge-<module>-<file>``. The Help library adds them to the Knowledge section."""
+        out = []
+        for p in self.ordered():
+            for f in sorted(p.knowledge.glob("*.md")) if p.knowledge.is_dir() else []:
+                title = next((ln[2:].strip() for ln in f.read_text(encoding="utf-8").splitlines() if ln.startswith("# ")), f.stem)
+                out.append({"slug": f"knowledge-{p.id}-{f.stem.lower()}", "title": title, "path": f, "module": p.id, "module_title": p.title})
+        return out
 
     def help_heads(self) -> list[dict]:
         return [h for p in self.snapshot.parts.values() for h in p.help.get("help-sections") or []]
@@ -504,7 +580,7 @@ class ModuleParts:
     def env(self, part: Part, base):
         """The module's own Jinja environment: the console's filters and globals, autoescape on, a loader that reads ``<id>:<path>`` from
         the module's templates and anything else from the console's (its templates reach only ``kernel/``: :meth:`check`)."""
-        key = (part.id, part.version)
+        key = (part.id, part.tag)
         hit = self._envs.get(key)
         if hit is not None:
             return hit

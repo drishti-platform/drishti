@@ -13,13 +13,13 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-/* Why it moved as a page, layout A (the approved mock-up docs/lenses/mockups/var/why-it-moved.html; VAR_GUIDE.md section 3.11): the
+/* Why it moved as a page, layout A (the approved mock-up and its guide are the domain application's): the
    full Explain page opened at tab=why for a number whose explanation has steps (the server's why.answer: lines, states, steps,
    sentences). Top down: the compare line (this date against Previous day, 1 week, Month end or a picked date), four figures (the
    number on each date, the change, the tail scenario), the waterfall first and wide with, on its right, the clicked step's biggest
    contributors and its plain words, then Formula, Inputs & lineage and Checks folded below. Every figure is the server's; the browser
    only places it. A number whose explanation has no steps keeps the four-card page. */
-import { url as drishtiUrl } from '../../../vendor/drishti-elements/3.6.0-dev/elements/drishti-core/src/drishti_index.js';
+import { url as drishtiUrl } from '../../../vendor/drishti-elements/3.6.0/elements/drishti-core/src/drishti_index.js';
 
 /** True when an answer's why it moved can be drawn as layout A (it has the engine's steps). @param {Object} a @returns {boolean} */
 export function whyPageFits(a) {

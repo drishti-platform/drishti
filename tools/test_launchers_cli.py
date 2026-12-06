@@ -46,7 +46,7 @@ def test_list_parses_every_committed_launcher_none_skipped():
         assert l.words and all(w for w in l.words), l.name
         assert l.group and l.name.startswith("Drishti: ")
         assert l.name in launchrun.listing(got, False)
-    assert {l.kind for l in got} == {"MavenRunConfiguration", "JarApplication", "PythonConfigurationType"}
+    assert {l.kind for l in got} == {"MavenRunConfiguration", "Remote", "PythonConfigurationType"}
 
 
 def run_stub(monkeypatch, name, found="/jdk/bin/java", env=None):
@@ -66,20 +66,24 @@ def test_run_maven_launcher(monkeypatch):
 
 def test_run_python_launcher(monkeypatch):
     l, words, kw = run_stub(monkeypatch, "Drishti: run console", env={"DRISHTI_PYTHON": "/my/python"})
-    assert words[:2] == ["/my/python", str(ROOT / "drishti-console" / "run_drishti_web.py")]
-    assert words[2:] == ["--settings", "/home/u/drishti-envs/dev.ini", "--profile", "demo"]
+    assert words[:2] == ["/my/python", str(ROOT / "tools" / "ide_launch.py")]
+    assert words[2:] == ["console", "--profile", "demo"]
     assert kw["cwd"] == str(ROOT)
     assert kw["env"]["PYTHONUNBUFFERED"] == "1" and kw["env"]["DRISHTI_TOKEN_SECRET"]
 
 
-def test_run_jar_launcher(monkeypatch):
-    l, words, kw = run_stub(monkeypatch, "Drishti: run server (demo)")
-    assert words[0] == "/jdk/bin/java" and words[-2:] == ["-jar", str(ROOT / "lib" / "drishti-server-exec.jar")]
-    assert any(w.startswith("@") and w.endswith("jvm-demo.args") for w in words) and f"-Ddrishti.home={ROOT}" in words
-    assert kw["cwd"] == str(ROOT) and kw["env"]["MALLOC_ARENA_MAX"] == "2"
+def test_a_remote_debug_launcher_is_listed_and_never_run(monkeypatch):
+    got = launchrun.find(items(), "Drishti: debug server (demo)")
+    assert got.kind == "Remote" and got.words == ["attach-debugger", "localhost:5005"]
+    with pytest.raises(procs.LaunchError) as e:
+        launchrun.run(got)
+    assert "runs nothing of its own" in str(e.value)
+    l, words, kw = run_stub(monkeypatch, "Drishti: run server (demo)", env={"DRISHTI_PYTHON": "/my/python"})
+    assert words[1:] == [str(ROOT / "tools" / "ide_launch.py"), "server", "--profile", "demo", "--debug-port", "5005"]
+    assert kw["cwd"] == str(ROOT) and kw["env"]["DRISHTI_TOKEN_SECRET"]
 
 
-@pytest.mark.parametrize("name, why", [("Drishti: run", "8 launchers"), ("nonesuch", "no launcher has that name"), ("", "no name given")])
+@pytest.mark.parametrize("name, why", [("Drishti: run", "7 launchers"), ("nonesuch", "no launcher has that name"), ("", "no name given")])
 def test_ambiguous_unknown_and_empty_fail_with_fix(name, why, capsys):
     a = argparse.Namespace(run=name, list=False)
     assert launchrun.main(a, ROOT) == 1
@@ -98,7 +102,7 @@ def test_a_launcher_that_prompts_needs_input(monkeypatch, tmp_path):
     import launchrun, procs, pytest
     l = launchrun.Launcher.__new__(launchrun.Launcher)
     monkeypatch.setattr(l, "argv", lambda: ["python", "tools/drishti.py", "lake", "build", "--from", "$Prompt$"], raising=False)
-    for k, v in (("name", "Drishti: run loader"), ("group", "PyCharm-console-data"), ("cwd", tmp_path), ("env", {}), ("java", None)):
+    for k, v in (("name", "Drishti: run loader"), ("group", "PyCharm-console-data"), ("cwd", tmp_path), ("env", {}), ("java", None), ("kind", "PythonConfigurationType")):
         object.__setattr__(l, k, v) if hasattr(type(l), "__dataclass_fields__") else setattr(l, k, v)
     with pytest.raises(procs.LaunchError) as e:
         launchrun.run(l)

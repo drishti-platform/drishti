@@ -60,12 +60,12 @@ tr.sel td{background:var(--sf2)}
 <div class="hdr"><div><div class="crumb">Admin › Modules</div><h1>Modules</h1></div>
 <span class="mu">Kernel 2.9.11.i · kernel API 1.4 (serves 1.3–1.4) · drishti.finance 1.0.0 · licence ACME-BANK-2026 to 2027-10-31</span><span class="sp"></span>
 <span class="btn">Distribution</span><span class="btn">Trusted publishers</span><span class="btn p">Install module…</span></div>
-<div class="banner"><span class="pill p-wa">RESTART NEEDED</span><span>banking 3.0.0 → 3.0.1 approved by bob 10:42 · applies on a rolling restart of 3 nodes</span><span class="sp"></span><span class="btn">Rolling restart…</span></div>
+<div class="banner"><span class="pill p-wa">RESTART NEEDED</span><span>domain 3.0.0 → 3.0.1 approved by bob 10:42 · applies on a rolling restart of 3 nodes</span><span class="sp"></span><span class="btn">Rolling restart…</span></div>
 <div class="banner" style="border-color:var(--ln)"><span class="pill" style="color:var(--ln);border-color:var(--ln)">WAITING FOR A SECOND ADMINISTRATOR</span><span>alice proposes <b>remove sample 0.1.0</b> · reason "sample only"</span><span class="sp"></span><span class="btn">Review</span></div>
 <div class="grid">
 <div class="card tw"><h3>Installed (5)</h3>
 <table><tr><th>Module</th><th>Version</th><th>Publisher</th><th>State</th><th>Licence</th><th>Data needs</th><th>Taint</th></tr>
-<tr class="sel"><td><b>banking</b><div class="mu">Banking and risk</div></td><td>3.0.0 <span class="mu">(3.0.1 staged)</span></td><td>drishti ✓</td><td><span class="pill p-ok">LOADED</span></td><td class="ok">banking</td><td>37/41 <span class="wa">· 1 demo</span></td><td>–</td></tr>
+<tr class="sel"><td><b>domain</b><div class="mu">Domain and risk</div></td><td>3.0.0 <span class="mu">(3.0.1 staged)</span></td><td>drishti ✓</td><td><span class="pill p-ok">LOADED</span></td><td class="ok">domain</td><td>37/41 <span class="wa">· 1 demo</span></td><td>–</td></tr>
 <tr><td><b>capitalmarkets</b><div class="mu">Capital markets</div></td><td>1.3.0</td><td>drishti ✓</td><td><span class="pill p-ok">LOADED</span></td><td class="ok">capmkts</td><td>12/12</td><td>–</td></tr>
 <tr><td><b>economy</b><div class="mu">Economy and public sector</div></td><td>1.4.0</td><td>drishti ✓</td><td><span class="pill p-ok">LOADED</span></td><td class="ok">economy</td><td>9/9</td><td>–</td></tr>
 <tr><td><b>riskx-climate</b><div class="mu">Climate stress (partner)</div></td><td>0.4.2</td><td>acme-dev <span class="bad">✗</span></td><td><span class="pill p-bad">REFUSED</span></td><td class="mu">–</td><td class="mu">–</td><td>–</td></tr>
@@ -75,10 +75,10 @@ tr.sel td{background:var(--sf2)}
 <div><b>V2 signature:</b> the publisher <code>acme-dev</code> is not trusted on this site. The module is absent everywhere: no page, function, Help or file.</div>
 <div class="mu" style="margin-top:4px">To load it: an administrator adds acme-dev's certificate under Trusted publishers (the instance is then tainted <b>U</b>), or acme-dev re-signs under the Drishti root.</div></div>
 </div>
-<div class="card"><h3>banking 3.0.0</h3>
+<div class="card"><h3>domain 3.0.0</h3>
 <div class="kv"><div>Publisher</div><div>Drishti modules · Ed25519 ✓ · cert to 2028-01-01</div>
 <div>Kernel range</div><div>&gt;=1.0 &lt;2.0 <span class="ok">✓ 1.4</span></div><div>Requires</div><div>– · optional capitalmarkets ✓</div>
-<div>Contributes</div><div>6 engines · 60 functions · 6 lenses · API /api/v1/risk · 14 Help pages · drishti-risk</div>
+<div>Contributes</div><div>6 engines · 60 functions · 6 lenses · API /api/v1/risk · 14 Help pages · drishti-<app></div>
 <div>Needs</div><div>36 bound · <span class="wa">1 demo</span> · 4 optional unbound · <a style="color:var(--ln)">Data bindings ›</a></div>
 <div>Memory</div><div>5.2 of 6.0 GB declared</div><div>Deprecated</div><div class="wa">HealthFigures.contribute(Map): gone in kernel API 2.0</div></div>
 <h3 style="margin-top:12px">Verify report</h3>
@@ -95,12 +95,12 @@ tr.sel td{background:var(--sf2)}
 <div class="col"><h2>Needs your attention</h2>
 <div class="cards">
 <div class="mc r"><h4>riskx-climate <span class="mu">0.4.2</span></h4><div class="meta">Climate stress · acme-dev</div><div class="row"><span class="pill p-bad">REFUSED</span></div><div style="margin-top:8px">The publisher acme-dev is not trusted on this site.</div><div class="row"><span class="btn">Trust publisher…</span><span class="btn">Remove…</span></div></div>
-<div class="mc" style="border-top-color:var(--wa)"><h4>banking <span class="mu">3.0.0 → 3.0.1</span></h4><div class="meta">Banking and risk</div><div class="row"><span class="pill p-wa">RESTART NEEDED</span></div><div style="margin-top:8px">Upgrade approved by bob at 10:42.</div><div class="row"><span class="btn p">Rolling restart…</span></div></div>
+<div class="mc" style="border-top-color:var(--wa)"><h4>domain <span class="mu">3.0.0 → 3.0.1</span></h4><div class="meta">Domain and risk</div><div class="row"><span class="pill p-wa">RESTART NEEDED</span></div><div style="margin-top:8px">Upgrade approved by bob at 10:42.</div><div class="row"><span class="btn p">Rolling restart…</span></div></div>
 <div class="mc" style="border-top-color:var(--ln)"><h4>sample <span class="mu">0.1.0</span></h4><div class="meta">Sample module</div><div class="row"><span class="pill" style="color:var(--ln);border-color:var(--ln)">REMOVAL PROPOSED</span></div><div style="margin-top:8px">alice: "sample only". You can approve.</div><div class="row"><span class="btn p">Approve</span><span class="btn">Reject</span></div></div>
 </div>
 <h2>Running</h2>
 <div class="cards">
-<div class="mc"><h4>banking <span class="mu">3.0.0</span></h4><div class="meta">Banking and risk · drishti ✓</div><div class="row"><span class="pill p-ok">LOADED</span><span class="pill p-wa">1 DEMO NEED</span></div><div class="row mu">VAR · EXP · FRSA · SIMM · MCUBE · +55</div><div class="row"><span class="btn">Open</span><span class="btn">Data bindings</span></div></div>
+<div class="mc"><h4>domain <span class="mu">3.0.0</span></h4><div class="meta">Domain and risk · drishti ✓</div><div class="row"><span class="pill p-ok">LOADED</span><span class="pill p-wa">1 DEMO NEED</span></div><div class="row mu">VAR · EXP · MEASURE · margin model · cube · +55</div><div class="row"><span class="btn">Open</span><span class="btn">Data bindings</span></div></div>
 <div class="mc"><h4>capitalmarkets <span class="mu">1.3.0</span></h4><div class="meta">Capital markets · drishti ✓</div><div class="row"><span class="pill p-ok">LOADED</span></div><div class="row mu">USEQ · FUND · CRV · FX · +28</div><div class="row"><span class="btn">Open</span></div></div>
 <div class="mc"><h4>economy <span class="mu">1.4.0</span></h4><div class="meta">Economy and public sector · drishti ✓</div><div class="row"><span class="pill p-ok">LOADED</span></div><div class="row mu">ECON · WDI · CB · GDELT · +12</div><div class="row"><span class="btn">Open</span></div></div>
 </div>
@@ -116,17 +116,17 @@ tr.sel td{background:var(--sf2)}
 <div class="term"><span class="m">KERNEL 2.9.11.i  API 1.4 (1.3–1.4)  DIST drishti.finance 1.0.0  LIC ACME-BANK-2026 → 2027-10-31  NODES 3/3 fp 9b1e…</span>
 
 <span class="k">MODULE          VER     PUB       STATE     LIC       NEEDS     TAINT  MEM</span>
-banking         3.0.0   drishti   <span class="g">LOADED</span>    banking   37/41 <span class="y">D1</span>  -      5.2/6.0G   <span class="y">↑3.0.1 staged · RESTART</span>
+domain         3.0.0   drishti   <span class="g">LOADED</span>    domain   37/41 <span class="y">D1</span>  -      5.2/6.0G   <span class="y">↑3.0.1 staged · RESTART</span>
 capitalmarkets  1.3.0   drishti   <span class="g">LOADED</span>    capmkts   12/12     -      0.4/0.5G
 economy         1.4.0   drishti   <span class="g">LOADED</span>    economy   9/9       -      0.3/0.5G
 riskx-climate   0.4.2   acme-dev  <span class="r">REFUSED</span>   -         -         -      -          <span class="r">V2 publisher not trusted</span>
 sample          0.1.0   drishti   <span class="m">OFF</span>       <span class="y">no lic</span>    -         -      -          <span class="y">removal proposed (alice) · F5 approve</span>
 
-<span class="k">› INFO banking</span>
+<span class="k">› INFO domain</span>
   sig      Ed25519 OK  DMOD.MF 6f1c…d3e4  cert drishti-modules-2026
   range    kernel &gt;=1.0 &lt;2.0 ✓  rachana 1 ✓  contracts 1 ✓  plugin-api 1 ✓  elements 2.3 ✓
-  gives    engines 6  functions 60  lenses 6  api /api/v1/risk  help 14  js drishti-risk
-  needs    BOUND 36  DEMO 1 fx-vol-surface  UNBOUND(opt) pnl-history desk-pnl var-limit portfolio
+  gives    engines 6  functions 60  lenses 6  api /api/v1/risk  help 14  js drishti-<app>
+  needs    BOUND 36  DEMO 1 fx-vol-surface  UNBOUND(opt) pnl-history desk-pnl measure-limit portfolio
   <span class="y">deprec   HealthFigures.contribute(Map) → removed in API 2.0</span></div>
 <div class="note"><b>C, terminal.</b> The Bloomberg-bar look the risk users and operators like: everything on one screen, keys for actions, exactly what <code>drishti.py module list / info</code> print. Weak spot: least discoverable for a new administrator. Recommended as the <b>terminal layout of A</b> (one screen, one API, a layout switch), not a separate page.</div>
 </div>

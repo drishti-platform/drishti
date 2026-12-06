@@ -294,27 +294,33 @@ public class EngineHostConfiguration {
                 "drishti.engines." + h.id() + ".enabled", "", List.of(), h.enabled(), true, true, lists);
     }
 
-    /** One engine's series, tagged {@code type=engine,name=<id>}: state, health, counters and latencies, read from the last poll. */
+    /**
+     * One engine's series, tagged {@code type=engine,name=<id>}: state, health, counters and latencies, read from the last poll. The
+     * registry holds the measured host and engine weakly (Micrometer's contract); the functions capture the engine's id only, never the
+     * engine or the host, so a registry that outlives its context (logback's and Spring Boot's process-wide holders keep it) does not
+     * keep the context.
+     */
     static void metrics(MeterRegistry m, EngineHost host, HostedEngine h) {
-        Tags tags = Tags.of("type", "engine", "name", h.id());
+        String id = h.id();
+        Tags tags = Tags.of("type", "engine", "name", id);
         Gauge.builder("drishti_lifecycle_state", h, x -> state(x.lifecycle())).tags(tags).register(m);
-        Gauge.builder("drishti_lifecycle_health", host, x -> health(x, h.id())).tags(tags).register(m);
-        counter(m, "drishti_lifecycle_requests", host, h, tags, e -> e.stats().sinceStart().asked());
-        counter(m, "drishti_lifecycle_errors", host, h, tags, e -> e.stats().sinceStart().failed());
-        counter(m, "drishti_lifecycle_refusals", host, h, tags, e -> e.stats().sinceStart().refused());
-        counter(m, "drishti_lifecycle_rows_written", host, h, tags, e -> e.stats().sinceStart().rowsOut());
-        counter(m, "drishti_lifecycle_cache_hits", host, h, tags, e -> e.stats().sinceStart().cacheHits());
+        Gauge.builder("drishti_lifecycle_health", host, x -> health(x, id)).tags(tags).register(m);
+        counter(m, "drishti_lifecycle_requests", host, id, tags, e -> e.stats().sinceStart().asked());
+        counter(m, "drishti_lifecycle_errors", host, id, tags, e -> e.stats().sinceStart().failed());
+        counter(m, "drishti_lifecycle_refusals", host, id, tags, e -> e.stats().sinceStart().refused());
+        counter(m, "drishti_lifecycle_rows_written", host, id, tags, e -> e.stats().sinceStart().rowsOut());
+        counter(m, "drishti_lifecycle_cache_hits", host, id, tags, e -> e.stats().sinceStart().cacheHits());
         FunctionCounter.builder("drishti_lifecycle_rows_read", h, HostedEngine::rowsDelivered).tags(tags).register(m);
         FunctionCounter.builder("drishti_lifecycle_host_refusals", h, HostedEngine::refusedByHost).tags(tags).register(m);
-        Gauge.builder("drishti_lifecycle_latency_p50", host, x -> nanos(x, h.id(), 50)).tags(tags).baseUnit("milliseconds").register(m);
-        Gauge.builder("drishti_lifecycle_latency_p95", host, x -> nanos(x, h.id(), 95)).tags(tags).baseUnit("milliseconds").register(m);
-        Gauge.builder("drishti_lifecycle_latency_p99", host, x -> nanos(x, h.id(), 99)).tags(tags).baseUnit("milliseconds").register(m);
-        Gauge.builder("drishti_lifecycle_in_flight", host, x -> last(x, h.id()).map(e -> (double) e.stats().sinceStart().inFlight()).orElse(0d))
+        Gauge.builder("drishti_lifecycle_latency_p50", host, x -> nanos(x, id, 50)).tags(tags).baseUnit("milliseconds").register(m);
+        Gauge.builder("drishti_lifecycle_latency_p95", host, x -> nanos(x, id, 95)).tags(tags).baseUnit("milliseconds").register(m);
+        Gauge.builder("drishti_lifecycle_latency_p99", host, x -> nanos(x, id, 99)).tags(tags).baseUnit("milliseconds").register(m);
+        Gauge.builder("drishti_lifecycle_in_flight", host, x -> last(x, id).map(e -> (double) e.stats().sinceStart().inFlight()).orElse(0d))
                 .tags(tags).register(m);
     }
 
-    private static void counter(MeterRegistry m, String name, EngineHost host, HostedEngine h, Tags tags, ToDoubleFunction<HealthBoard.Entry> f) {
-        FunctionCounter.builder(name, host, x -> last(x, h.id()).map(f::applyAsDouble).orElse(0d)).tags(tags).register(m);
+    private static void counter(MeterRegistry m, String name, EngineHost host, String id, Tags tags, ToDoubleFunction<HealthBoard.Entry> f) {
+        FunctionCounter.builder(name, host, x -> last(x, id).map(f::applyAsDouble).orElse(0d)).tags(tags).register(m);
     }
 
     private static java.util.Optional<HealthBoard.Entry> last(EngineHost host, String id) {

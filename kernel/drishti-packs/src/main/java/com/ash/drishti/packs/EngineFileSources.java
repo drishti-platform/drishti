@@ -33,7 +33,7 @@ import org.springframework.core.io.Resource;
 /**
  * The engine files of the modules that are on, as property sources (KERNEL_AND_MODULES.md 18.3, i9e phase 0 R4): the kernel's
  * {@code application.yaml} names only the kernel's own engines; each module engine ({@code compute.engines} of an on module's
- * {@code module.yaml}) gets its two layers here, from the one resolution, at the place an import of {@code application.yaml} has (above it,
+ * the module's manifest) gets its two layers here, from the one resolution, at the place an import of {@code application.yaml} has (above it,
  * below {@code application.local.yaml} and every other setting):
  * <ol>
  *   <li>the module's default: its {@code engines/<id>.yaml} (the resolution's module layer; no copy rides in a jar);</li>
@@ -91,7 +91,7 @@ public final class EngineFileSources {
     static List<String> engines(PackResolver.Module m) {
         Map<String, Object> manifest;
         try {
-            manifest = com.ash.drishti.api.resolution.ResolutionSettings.yaml(m.home().resolve("module.yaml"));
+            manifest = com.ash.drishti.api.resolution.ResolutionSettings.yaml(m.home().resolve(com.ash.drishti.module.runtime.DmodManifest.FILE));
         } catch (RuntimeException e) {
             return List.of();
         }

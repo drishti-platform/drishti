@@ -17,23 +17,23 @@
 reads the keys and runs nothing of them; one reader for every module, no module's name, word or path is in it::
 
     words:                   # reserved command words and the console paths they open (the edition switch and the 404 follow them)
-      - {word: VAR, paths: [/var, /m/banking/api/var/], mnemonic: false}
+      - {word: SCAN, paths: [/scan, /m/sample/api/scan/], mnemonic: false}
     console-commands:        # FUNC's lines, with a pack's, shown while the edition keeps every word of needs
-      - {word: SMAT, pack: market-risk, label: Scenario matrix, what: "...", example: "SMAT DESK:RATES 20", kind: var-result, needs: [VAR]}
+      - {word: GRID, pack: sample-pack, label: Grid view, what: "...", example: "GRID DESK:RATES 20", kind: scan-result, needs: [SCAN]}
     figure-explainers:       # figures that carry the one Explain: the rule as drishti-insight reads it
-      - {kind: var, pages: {desk: DESK}, paths: {VAR_ENGINE.VAR: var}, scope: [CANONICAL], date: BUSINESS_DATE}
+      - {kind: scan, pages: {desk: DESK}, paths: {SCAN_ENGINE.SCAN: scan}, scope: [CANONICAL], date: BUSINESS_DATE}
     phone-pages:             # a page's parts on the phone: part -> [tier, name in "More on this page"]
-      var: {tiles: [must, "Headline VaR"], tree: [more, Scopes]}
+      scan: {tiles: [must, "Headline"], tree: [more, Scopes]}
     connector-actions:       # a button on Admin -> Connectors for a running connector of the plugin (POSTs url; {name} is the connector's)
-      - {plugin: var-pv-stream, label: Apply now, aria: "Apply {name} now", title: "...", url: "/m/banking/api/var/intraday/streams/{name}/apply"}
+      - {plugin: scan-stream, label: Apply now, aria: "Apply {name} now", title: "...", url: "/m/sample/api/scan/intraday/streams/{name}/apply"}
     type-ahead:              # a word's own line in the type-ahead: the typed text after the word is {text}
-      - {pattern: '^\\s*smat(?:\\s+(.*))?$', needs: [SMAT], title: "Scenario matrix {text}", subtitle: "SMAT <id> [N]", complete: "SMAT {text}", route: smat, param: id}
+      - {pattern: '^\\s*grid(?:\\s+(.*))?$', needs: [GRID], title: "Grid view {text}", subtitle: "GRID <id> [N]", complete: "GRID {text}", route: grid, param: id}
     retired:                 # a retired stored record's link: where /v/<kind>/<id> lives now
       - {kind: portfolio, to: "/v/system-basket/{id}"}
     build-types:             # an object type on the Build home, its rows listed from one of the module's own GET endpoints
-      - {id: var-baskets, group: analysis, label: VaR baskets, icon: basket, task: shape, requires: ["word:VAR"], new: /var, new-label: VaR basket,
-         blurb: "...", list: {api: /var/baskets, rows: baskets, name: name, title: title, kind: VaR basket, by: owner, version: version,
-         changed: [updated, saved], href: "/var?scope={ref}"}}
+      - {id: scan-baskets, group: analysis, label: Scan baskets, icon: basket, task: shape, requires: ["word:SCAN"], new: /scan, new-label: Scan basket,
+         blurb: "...", list: {api: /scan/baskets, rows: baskets, name: name, title: title, kind: Scan basket, by: owner, version: version,
+         changed: [updated, saved], href: "/scan?scope={ref}"}}
 
 What is not declared here is a typed word's grammar (command words, hints, a Pivot preset's words): the server resolves those (the word
 resolver of the module's Java), so no module code runs in the console. Nothing here holds a person.

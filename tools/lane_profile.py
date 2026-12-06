@@ -33,9 +33,11 @@ What the profile holds, in one place:
   BI query store inside the server's folder).
 - ``prepare(work)``: the server's own config folders: ``config/bi`` and ``config/tables`` are copies of the committed ones (a test adds its own
   named items there; the folder is watched), with the read-only test fixtures beside the shipped content: the connectors ``test-trades`` (60
-  trades x 2 days under the tests' lower-case names, kind trade) and ``test-valuations`` (the same trades as market-risk valuations, kind
-  trade-valuation), and the model ``test-trades-basic`` and report ``test-trades-overview`` (the shipped trades-basic and trades-overview over
-  ``test-valuations``). No fixture connector is a route of its kind (config/bindings.yaml is not touched): a kind reads the shared lake.
+  trades x 2 days under the tests' lower-case names, kind trade) and ``test-valuations`` (the same trades as valuations, kind
+  trade-valuation), and the model ``test-trades-basic`` and report ``test-trades-overview`` (tools/lanefixture: the lane's own, over
+  ``test-valuations``). The fixture kind ``trade`` (pack ``test-trades``) is the one kind a lane test reads that no stock pack holds: a
+  record with a masked non-key field (TRADER_ID) and a quantity, on two more days (PIN_DAYS); ``prepare`` writes the pack and a route
+  for it (config/bindings.yaml: trade reads ``test-trades-pin``, the same 60 trades on the two PIN_DAYS; ``test-trades`` keeps the October days). Every other kind reads the shared lake.
 - ``ROLES`` and ``USERS``: the cast, seeded once when a sign-in server starts (wb_live): the BI people of the BI tests and one user per
   lane and worker, ``t-<lane>-<n>`` (an administrator, as the one desk user of sign-in off was), as whom a worker's browsers and API calls
   are signed in (the lane: DRILL_LANE, ``browser`` outside a drill).
@@ -45,7 +47,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import sys
 from pathlib import Path
@@ -79,8 +80,7 @@ ROLES = {
     "risk": {"kinds": ["*"], "raw": True, "bi": ["bi"]},
     "bi-writer": {"kinds": ["*"], "raw": True, "bi": ["bi", "bi-author"]},
     "bi-analyst": {"kinds": ["*"], "raw": False, "bi": ["bi"]},      # "analyst" is a built-in role of the default distribution
-    # reads the trading-risk rows with the raw values (counterparty names) MASKED: the built-in "analyst" the shipped row rules name has the raw power
-    # and cannot be redefined, so the lane's copy of those rules names this role too (:data:`MASKED_READER_RULES`)
+    # a reader without the raw power (masked columns stay masked)
     "risk-reader": {"kinds": ["*"], "raw": False, "bi": ["bi"]},
     "desk-head": {"kinds": ["*"], "raw": True, "bi": ["bi"]},
     "bi-none": {"kinds": ["*"], "raw": False, "bi": []},
@@ -88,20 +88,17 @@ ROLES = {
     "bi-reviewer": {"kinds": ["*"], "raw": True, "approve": True, "bi": ["bi", "bi-author"]},
     "bi-steward": {"kinds": ["*"], "raw": True, "bi": ["bi", "bi-steward"]},
     "bi-stew": {"kinds": ["*"], "bi": ["bi", "bi-steward"]},
-    "risk-manager": {"kinds": ["*"], "raw": False, "bi": []},        # the Home's restricted person: opens the risk manager's Home, sees masked columns masked
+    "operations": {"kinds": ["*"], "raw": False, "bi": []},          # the Home's restricted person: opens the operations Home, sees masked columns masked
 }
-PACKS = ["trading", "counterparty-risk", "market-risk"]
+PACKS = ["core", "market-data"]
 #: user -> (roles, desk); the desk users are added by :func:`users`
 CAST = {
     "wes": (["bi-writer"], ""), "rita": (["risk"], ""), "hana": (["desk-head"], "DESK-FX"), "ann": (["bi-analyst"], ""), "nobi": (["bi-none"], ""),
     "bob": (["bi-reviewer"], ""), "cat": (["bi-reader"], ""), "sue": (["bi-steward"], ""), "rex": (["risk", "bi-writer"], ""),
-    "stew": (["bi-stew"], ""), "ada": (["admin"], ""), "root": (["admin"], ""), "rik": (["risk-manager"], ""),
+    "stew": (["bi-stew"], ""), "ada": (["admin"], ""), "root": (["admin"], ""), "rik": (["operations"], ""),
     "ana": (["risk-reader"], ""),
 }
 
-
-#: the lane's copy of the trading-risk tables' row rules (modules/banking/bi/tables/trading_risk_*.table.yaml) also names the masked reader
-MASKED_READER_RULES = ("role: [risk, analyst, admin", "role: [risk, analyst, risk-reader, admin")
 
 
 def lane() -> str:
@@ -142,7 +139,11 @@ def user_body(name: str, roles: list[str], desk: str) -> dict:
 DESKS = ["DESK-FX", "DESK-FI", "DESK-EQD"]
 BOOKS = ["BOOK-FX-1", "BOOK-FI-1", "BOOK-EQ-1"]
 DAYS = ("2026-10-07", "2026-10-08")
+#: the two business days of the shared lake the fixture trades also hold (a test pins a view to a past date of the lake)
+PIN_DAYS = ("2026-11-05", "2026-11-06")
 ROWS = 60
+#: the trader names of the fixture trades (TRADER_ID is masked for a reader without the raw power)
+TRADERS = ["FROSSI", "KUMAR", "NG"]
 
 
 def trade(day: str, i: int) -> dict:
@@ -151,18 +152,26 @@ def trade(day: str, i: int) -> dict:
     tid = f"BBG-{day.replace('-', '')[4:]}{i:03d}"
     return {"id": tid, "tradeId": tid, "desk": DESKS[i % 3], "book": BOOKS[i % 3], "productType": ["FX_FORWARD", "GOVT_BOND", "EQ_OPTION"][i % 3],
             "currency": ["USD", "EUR", "GBP"][i % 3], "status": "Live", "notional": 1_000_000.0 * (1 + i % 7), "mtm": ((i % 9) - 4) * 25_000,
-            "pnl1d": ((i % 5) - 2) * 4_000, "tradeDate": day, "n": n}
+            "pnl1d": ((i % 5) - 2) * 4_000, "tradeDate": day, "n": n,
+            "TRADER_ID": f"TRDR-{TRADERS[i % 3]}-{i:03d}", "QUANTITY": 100 * (1 + i % 11)}
+
+
+def pin_trade(day: str, i: int) -> dict:
+    """Trade ``i`` of ``day`` with its ``lines`` (connector test-trades-pin: the collab files): four records under the trade, so a view of it,
+    inferred without a Sutra, holds a table whose ``status`` column repeats (test_share_view_state_browser.py filters that column)."""
+    return {**trade(day, i), "lines": [{"line": n, "status": ["Open", "Closed"][n % 2], "amount": 1_000.0 * (n + 1 + i % 5)} for n in range(4)]}
 
 
 def valuation(t: dict) -> dict:
-    """A trade as the risk engine's valuation (market-risk kind trade-valuation, UPPER_SNAKE names; connector test-valuations)."""
+    """A trade as a valuation (kind trade-valuation, UPPER_SNAKE names; connector test-valuations)."""
     return {"id": "TVAL-" + t["tradeId"], "VALUATION_ID": "TVAL-" + t["tradeId"], "TRADE_ID": t["tradeId"], "SOURCE_SYSTEM": "ENDUR", "DESK": t["desk"],
             "PORTFOLIO": t["book"], "PRODUCT_TYPE": t["productType"], "CURRENCY": t["currency"], "TRADE_STATUS": t["status"], "NOTIONAL": t["notional"],
             "MTM": t["mtm"], "PNL_1D": t["pnl1d"], "TRADE_DATE": t["tradeDate"]}
 
 
-def write_lake(root: Path, days=DAYS, rows=ROWS) -> None:
-    """``root/risk`` the valuations, ``root/trade`` the trades (JSON lines, one folder a business day)."""
+def write_lake(root: Path, days=DAYS, rows=ROWS, trade_days=PIN_DAYS) -> None:
+    """``root/risk`` the valuations, ``root/trade`` the trades (JSON lines, one folder a business day); ``root/pin/<day>`` the SAME trades
+    (those of ``trade_days[0]``: same ids, same tradeDate, with their lines: :func:`pin_trade`) on every day of ``trade_days`` (the connector test-trades-pin: the collab files)."""
     for day in days:
         for sub, name, row in (("risk", "trade-valuation.jsonl", valuation), ("trade", "trade.jsonl", lambda t: t)):
             folder = root / sub / day
@@ -170,6 +179,12 @@ def write_lake(root: Path, days=DAYS, rows=ROWS) -> None:
             with open(folder / name, "w", encoding="utf-8") as f:
                 for i in range(rows):
                     f.write(json.dumps(row(trade(day, i))) + "\n")
+    for day in trade_days:
+        folder = root / "pin" / day
+        folder.mkdir(parents=True, exist_ok=True)
+        with open(folder / "trade.jsonl", "w", encoding="utf-8") as f:
+            for i in range(rows):
+                f.write(json.dumps(pin_trade(trade_days[0], i)) + "\n")
 
 
 VALUATION_CONNECTOR = """plugin: file
@@ -189,7 +204,7 @@ settings:
   rescan-seconds: 3600
   layout:
     trade:
-      columns: [tradeId, desk, book, productType, currency, status, notional, mtm, pnl1d, tradeDate]
+      columns: [tradeId, desk, book, productType, currency, status, notional, mtm, pnl1d, tradeDate, TRADER_ID, QUANTITY]
 """
 
 #: the fixtures' names (a test opens these, never the shipped ones, when it checks figures of its own)
@@ -198,22 +213,42 @@ FIXTURE_TABLE = "bi.test_trades_basic_trade"
 FIXTURE_REPORT = "test-trades-overview"
 
 
-def _fixture_content(config: Path) -> None:
-    """The model, its table and the report over test-valuations (copies of the shipped trades-basic and trades-overview, renamed)."""
-    shipped_table = (ROOT / "modules" / "banking" / "bi" / "tables" / "trades_basic_trade.table.yaml").read_text(encoding="utf-8")
-    table = (shipped_table.replace("table: banking.trades_basic_trade", f"table: {FIXTURE_TABLE}")
-             .replace("connector: risk-store", "connector: test-valuations"))
-    assert FIXTURE_TABLE in table and "test-valuations" in table, "the shipped trades_basic_trade table changed: update lane_profile"
-    model = (ROOT / "modules" / "banking" / "bi" / "tables" / "trades-basic.model.yaml").read_text(encoding="utf-8")
-    model = model.replace("model: trades-basic", f"model: {FIXTURE_MODEL}").replace("table: banking.trades_basic_trade", f"table: {FIXTURE_TABLE}")
-    assert f"table: {FIXTURE_TABLE}" in model, "the shipped trades-basic model changed: update lane_profile"
-    report = (ROOT / "modules" / "banking" / "bi" / "reports" / "trades-overview.report.yaml").read_text(encoding="utf-8")
-    report = re.sub(r"^report: trades-overview\b", f"report: {FIXTURE_REPORT}", report, flags=re.M).replace("model: trades-basic@", f"model: {FIXTURE_MODEL}@")
-    assert f"report: {FIXTURE_REPORT}" in report and f"model: {FIXTURE_MODEL}@" in report, "the shipped trades-overview report changed: update lane_profile"
-    for rel, text in ((f"tables/bi/{FIXTURE_TABLE.split('.')[1]}.table.yaml", table), (f"tables/bi/{FIXTURE_MODEL}.model.yaml", model),
-                      (f"bi/reports/{FIXTURE_REPORT}.report.yaml", report)):
+#: the fixtures' own model, table and report (read-only test content, never shipped)
+FIXTURE_DIR = ROOT / "tools" / "lanefixture"
+
+
+def fixture_content(config: Path, report: bool = True) -> None:
+    """The model, its table and (unless ``report`` is false) the report over test-valuations (tools/lanefixture: the lane's own, never shipped) in ``config`` (a server's config folder)."""
+    files = [(f"tables/bi/{FIXTURE_TABLE.split('.')[1]}.table.yaml", f"{FIXTURE_TABLE.split('.')[1]}.table.yaml"),
+             (f"tables/bi/{FIXTURE_MODEL}.model.yaml", f"{FIXTURE_MODEL}.model.yaml")]
+    if report:
+        files.append((f"bi/reports/{FIXTURE_REPORT}.report.yaml", f"{FIXTURE_REPORT}.report.yaml"))
+    for rel, name in files:
         (config / rel).parent.mkdir(parents=True, exist_ok=True)
-        (config / rel).write_text(text, encoding="utf-8")
+        (config / rel).write_bytes((FIXTURE_DIR / name).read_bytes())
+
+
+#: the pack of the fixture connectors' kinds (``trade``, ``trade-valuation``): a stack that announces a load of them (the alerts' stack) enables it beside the stock packs
+FIXTURE_PACK = "test-trades"
+
+
+def fixture_pack(config: Path) -> None:
+    """Writes the fixture pack into ``config/packs`` (the site's packs folder): its two kinds, nothing else."""
+    folder = config / "packs" / FIXTURE_PACK
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "pack.yaml").write_text(f"pack: {FIXTURE_PACK}\nversion: 1.0.0\ntitle: Test trades\n"
+                                      "description: The kinds of the lane fixture's connectors (60 trades and their valuations on two days).\n"
+                                      "kinds: [trade, trade-valuation]\n", encoding="utf-8")
+    samples = folder / "samples"                     # the kind's fields as a pack's sample documents (a Transform lists a kind that has fields)
+    samples.mkdir(exist_ok=True)
+    (samples / "trade.jsonl").write_text("".join(json.dumps(trade(DAYS[0], i)) + "\n" for i in range(2)), encoding="utf-8")
+
+
+def fixture_route(config: Path) -> None:
+    """``config/bindings.yaml``: the fixture kind ``trade`` reads the connector ``test-trades-pin`` (a site's own file, written once; an existing one is kept)."""
+    f = config / "bindings.yaml"
+    if not f.exists():
+        f.write_text("format: 1\nbindings:\n  trade: { read: [test-trades-pin] }\n", encoding="utf-8")
 
 
 #: the shared lake's lakes of their own beside its ``delta/`` (config/lakes: ${drishti.data.dir}/delta/<name>)
@@ -250,21 +285,16 @@ def prepare(work: Path, lake: Path | None = None) -> None:
             dst.unlink()
         if not dst.exists():
             shutil.copytree(ROOT / "config" / name, dst, symlinks=False)
-    _fixture_content(config)
-    # the lane's masked reader: the banking module's own trading-risk tables, changed in the override folder at the module's path
-    # (KERNEL_AND_MODULES.md 18.10; the one rule: a site copy under the module's file name would be a clash and not read)
-    over = work / "overrides" / "banking" / "bi" / "tables"
-    over.mkdir(parents=True, exist_ok=True)
-    for f in sorted((ROOT / "modules" / "banking" / "bi" / "tables").glob("trading_risk_*.table.yaml")):
-        text = f.read_text(encoding="utf-8")
-        assert MASKED_READER_RULES[0] in text, f"the shipped row rules of {f.name} changed: update lane_profile"
-        (over / f.name).write_text(text.replace(*MASKED_READER_RULES), encoding="utf-8")
+    fixture_content(config)
     lake = work / "test-lake"
     write_lake(lake)
     connectors = config / "connectors"
     connectors.mkdir(parents=True, exist_ok=True)
     (connectors / "test-valuations.yaml").write_text(VALUATION_CONNECTOR.format(root=lake / "risk"), encoding="utf-8")
     (connectors / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"), encoding="utf-8")
+    (connectors / "test-trades-pin.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "pin"), encoding="utf-8")
+    fixture_pack(config)                                       # the pack of the fixture kinds, and the route of ``trade``
+    fixture_route(config)
     if _tls_possible():
         flight_tls(work)
     if lake is not None:
@@ -317,7 +347,6 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
     out = {
         # the one lake, read only; the server's own results inside its folder
         "DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_BUSINESS_TODAY": AS_OF,
-        "DRISHTI_VAR_SYSTEM_BASKETS_SEED": "true",
         "DRISHTI_VAR_HOT_DIR": str(data / "var" / "hot"), "DRISHTI_VAR_OFFICIAL_ROOT": str(data / "var" / "official"),
         "LAKE_VAR_OFFICIAL_ROOT": str(data / "var" / "official"), "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": str(data / "ccr" / "official"),
         "LAKE_CCR_OFFICIAL_ROOT": str(data / "ccr" / "official"),
@@ -335,15 +364,19 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         # the page walk's and the snapshots' set-up (the pristine phase): the data inbox on over an empty folder of the server's own (Admin ->
         # Data loads -> Inbox and Upload are its pages; nothing is dropped there), the Markets lens beside the four default ones
         "DRISHTI_DATALOAD_ENABLED": "true", "DRISHTI_DATALOAD_DIR": str(work / "dataload"),
-        "DRISHTI_LENSES": "risk,world,market,trading,markets",
+        "DRISHTI_LENSES": "world,market,markets",
         # a share may carry a picture of the view (the share dialog's Include a picture: test_share_picture_browser.py)
         "DRISHTI_COLLAB_SNAPSHOTS_ENABLED": "true",
     }
     if _tls_possible():                              # Arrow Flight on (a free port) with TLS (prepare writes the PKI): the Data out page's service
         out.update({"DRISHTI_FLIGHT_ENABLED": "true", "DRISHTI_FLIGHT_PORT": "0", "DRISHTI_FLIGHT_TLS_CERT": str(work / "flight-tls" / "server.pem"),
                     "DRISHTI_FLIGHT_TLS_KEY": str(work / "flight-tls" / "server.key")})
+    if BASKETS_ENV:                                  # the application's own seed of the system baskets (none in the framework alone)
+        out[BASKETS_ENV] = "true"
     if profile == "var-all":
-        out["DRISHTI_VAR_SCENARIO_WINDOW"] = "all"
+        if not WINDOW_ENV:
+            raise ValueError("the profile var-all needs the application whose VaR window it sets: DRISHTI_LANE_MODULE=<module id>")
+        out[WINDOW_ENV] = "all"
     if profile == "in-tree":                         # the four risk route switches (var_stack.var_server's route="in-tree")
         out.update({k: "in-tree" for k in ("DRISHTI_VAR_ROUTE", "DRISHTI_VAR_CONSUMERS_ROUTE", "DRISHTI_EXPOSURE_ROUTE", "DRISHTI_SIMM_ROUTE")})
     return out
@@ -354,20 +387,27 @@ def args(work: Path) -> list[str]:
     return ["--drishti.security.registered-users-only=false", "--drishti.bi.refresh.tick=2s", f"--drishti.bi.query.store-dir={work / 'data' / 'bi-store'}"]
 
 
+#: the module of the application whose lane servers the ``var-all`` profile starts, named by ``DRISHTI_LANE_MODULE`` (an application's own drill sets it:
+#: the framework alone names none) and the module key of its VaR scenario window and its system baskets seed; the
+#: name is the module's own setting (a module's manifest names it), built here so no framework variable index lists an application's key
+LANE_MODULE = os.environ.get("DRISHTI_LANE_MODULE", "").strip().lower()
+WINDOW_ENV = f"DRISHTI_MODULE_{LANE_MODULE.upper()}_VAR_WINDOW" if LANE_MODULE else ""
+BASKETS_ENV = f"DRISHTI_MODULE_{LANE_MODULE.upper()}_VAR_SYSTEM_BASKETS_SEED" if LANE_MODULE else ""
+
 #: the settings a not-yet-converted file may still pass to wb_live._stack(shared=True) and land on the common server: each is the
 #: profile's own value (var_stack.var_server's); anything else is refused
-SAME_AS_PROFILE = {"DRISHTI_DELTA_ROOT", "DRISHTI_DEMO_ENABLED", "DRISHTI_OFFLINE", "DRISHTI_VAR_SYSTEM_BASKETS_SEED", "DRISHTI_BUSINESS_TODAY",
+SAME_AS_PROFILE = {"DRISHTI_DELTA_ROOT", "DRISHTI_DEMO_ENABLED", "DRISHTI_OFFLINE", BASKETS_ENV, "DRISHTI_BUSINESS_TODAY",
                    "DRISHTI_VAR_HOT_DIR", "DRISHTI_VAR_OFFICIAL_ROOT", "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", "LAKE_VAR_OFFICIAL_ROOT",
-                   "LAKE_CCR_OFFICIAL_ROOT", "DRISHTI_SECURITY_ENABLED", "DRISHTI_TOKEN_SECRET"}
+                   "LAKE_CCR_OFFICIAL_ROOT", "DRISHTI_SECURITY_ENABLED", "DRISHTI_TOKEN_SECRET"} - {""}
 
 
 def profile_of(extra_env: dict) -> str | None:
     """The profile a shared browser request's settings name: ``var-all`` for the VaR window ``all``, ``auth`` when every other setting is the
     profile's own; None when a setting is not the profile's (the file needs a server of its own)."""
-    rest = {k: v for k, v in extra_env.items() if k != "DRISHTI_VAR_SCENARIO_WINDOW"}
+    rest = {k: v for k, v in extra_env.items() if not (WINDOW_ENV and k == WINDOW_ENV)}
     if any(k not in SAME_AS_PROFILE for k in rest):
         return None
-    window = extra_env.get("DRISHTI_VAR_SCENARIO_WINDOW")
+    window = extra_env.get(WINDOW_ENV) if WINDOW_ENV else None
     if window in (None, "250"):
         return "auth"
     return "var-all" if window == "all" else None

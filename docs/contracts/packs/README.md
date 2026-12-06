@@ -19,7 +19,7 @@
 
 Every command (mnemonic) of every pack has a data contract: a YAML file beside its pack (`modules/<module>/packs/<pack>/contracts/<kind>.contract.yaml`, checked against `tools/contracts.schema.json`) and a section of its pack's page here. The shared rules are in [the contracts README](../README.md); the computed measures that replace the retiring kinds have their own contracts there.
 
-115 contracts, 390 points still to review. Check them with `drishti.py contract check`; draft a new one with `drishti.py contract bootstrap KIND --write`.
+74 contracts, 270 points still to review. Check them with `drishti.py contract check`; draft a new one with `drishti.py contract bootstrap KIND --write`.
 
 | Command | Kind | Pack | Class | Status | Replaced by | To review |
 |---|---|---|---|---|---|---|
@@ -35,22 +35,6 @@ Every command (mnemonic) of every pack has a data contract: a YAML file beside i
 | `TRDR` | `trader` | [core](core.md#trdr-trader-trader) | fundamental | active |  | 3 |
 | `CAL` | `calendar` | [core](core.md#cal-holiday-calendar-calendar) | fundamental | active |  | 4 |
 | `CLR` | `clearing-account` | [core](core.md#clr-clearing-account-clearing-account) | fundamental | active |  | 6 |
-| `AGR` | `agreement` | [counterparty-risk](counterparty-risk.md#agr-master-agreement-agreement) | fundamental | active |  | 4 |
-| `CSA` | `csa` | [counterparty-risk](counterparty-risk.md#csa-credit-support-annex-csa) | fundamental | active |  | 5 |
-| `NSET` | `netting-set` | [counterparty-risk](counterparty-risk.md#nset-netting-set-netting-set) | fundamental | active |  | 9 |
-| `LIM` | `credit-limit` | [counterparty-risk](counterparty-risk.md#lim-credit-limit-credit-limit) | fundamental | active |  | 5 |
-| `CVA` | `cva` | [counterparty-risk](counterparty-risk.md#cva-cva--xva-cva) | fundamental | active |  | 6 |
-| `SACCR` | `sa-ccr` | [counterparty-risk](counterparty-risk.md#saccr-sa-ccr-exposure-sa-ccr) | fundamental | active |  | 8 |
-| `COLL` | `collateral-balance` | [counterparty-risk](counterparty-risk.md#coll-collateral-balance-collateral-balance) | fundamental | active |  | 5 |
-| `MC` | `margin-call` | [counterparty-risk](counterparty-risk.md#mc-margin-call-margin-call) | fundamental | active |  | 6 |
-| `SIMM` | `simm` | [counterparty-risk](counterparty-risk.md#simm-isda-simm-initial-margin-simm) | fundamental | active |  | 4 |
-| `SIMMP` | `simm-parameters` | [counterparty-risk](counterparty-risk.md#simmp-isda-simm-parameter-files-simm-parameters) | input | active |  | 1 |
-| `XRUN` | `simulation-run` | [counterparty-risk](counterparty-risk.md#xrun-exposure-simulation-run-simulation-run) | input | active |  | 3 |
-| `XPATH` | `exposure-path` | [counterparty-risk](counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path) | input | active |  | 6 |
-| `EXP` | `exposure-result` | [counterparty-risk](counterparty-risk.md#exp-exposure-profile-of-a-scope-computed-exposure-result) | computed | active |  | 0 |
-| `XOFC` | `exposure-official-cpty` | [counterparty-risk](counterparty-risk.md#xofc-exposure-official-results-by-netting-set-and-counterparty-published-exposure-official-cpty) | computed | active |  | 0 |
-| `NSMTM` | `nset-mtm` | [counterparty-risk](counterparty-risk.md#nsmtm-netting-set-mtm-totals-derived-from-the-trade-valuations-nset-mtm) | computed | active |  | 0 |
-| `CPMTM` | `cpty-mtm` | [counterparty-risk](counterparty-risk.md#cpmtm-counterparty-mtm-totals-derived-from-the-trade-valuations-cpty-mtm) | computed | active |  | 0 |
 | `FUND` | `fund` | [funds](funds.md#fund-fund-or-etf-fund) | fundamental | active |  | 0 |
 | `HELD` | `fund-holder` | [funds](funds.md#held-funds-holding-a-company-fund-holder) | fundamental | active |  | 0 |
 | `TRACK` | `index-funds` | [funds](funds.md#track-funds-tracking-an-index-index-funds) | fundamental | active |  | 0 |
@@ -82,26 +66,6 @@ Every command (mnemonic) of every pack has a data contract: a YAML file beside i
 | `CORR` | `correlation-matrix` | [market-data](market-data.md#corr-correlation-matrix-correlation-matrix) | fundamental | active |  | 4 |
 | `CORRC` | `correlation-result` | [market-data](market-data.md#corrc-correlations-of-a-factor-set-computed-from-price-history-correlation-result) | computed | active |  | 0 |
 | `EQB` | `equity-beta` | [market-data](market-data.md#eqb-an-equitys-beta-against-its-index-computed-from-price-history-equity-beta) | computed | active |  | 0 |
-| `SCN` | `stress-scenario` | [market-risk](market-risk.md#scn-stress-scenario-stress-scenario) | fundamental | active |  | 4 |
-| `STR` | `stress-result` | [market-risk](market-risk.md#str-stress-result-stress-result) | fundamental | active |  | 4 |
-| `FRTB` | `frtb-sensitivity` | [market-risk](market-risk.md#frtb-frtb-sensitivities-frtb-sensitivity) | fundamental | active |  | 5 |
-| `PNL` | `pnl-explain` | [market-risk](market-risk.md#pnl-pl-explain-pnl-explain) | fundamental | active |  | 5 |
-| `TVAL` | `trade-valuation` | [market-risk](market-risk.md#tval-trade-valuation-trade-valuation) | fundamental | active |  | 6 |
-| `POS` | `position` | [market-risk](market-risk.md#pos-position-position) | drishti-owned | active |  | 5 |
-| `PORT` | `system-basket` | [market-risk](market-risk.md#port-system-basket-the-banks-baskets-kept-in-drishti-system-basket) | drishti-owned | active |  | 0 |
-| `PNLV` | `pnl-vector` | [market-risk](market-risk.md#pnlv-pl-vector-one-pl-per-scenario-pnl-vector) | input | active |  | 5 |
-| `SPV` | `scenario-pv` | [market-risk](market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv) | input | active |  | 5 |
-| `FXS` | `fx-scenario` | [market-risk](market-risk.md#fxs-scenario-fx-of-a-currency-one-rate-per-scenario-fx-scenario) | input | active |  | 3 |
-| `SSET` | `scenario-set` | [market-risk](market-risk.md#sset-scenario-set-scenario-set) | input | active |  | 3 |
-| `VLIM` | `var-limit` | [market-risk](market-risk.md#vlim-var-limit-of-a-hierarchy-node-var-limit) | input | active |  | 0 |
-| `DPNL` | `desk-pnl` | [market-risk](market-risk.md#dpnl-desk-pl-actual-and-hypothetical-daily-desk-pnl) | input | active |  | 0 |
-| `PNLH` | `pnl-history` | [market-risk](market-risk.md#pnlh-long-history-pl-of-a-hierarchy-node-stress-window-selection-pnl-history) | input | active |  | 0 |
-| `SENS` | `position-sensitivity` | [market-risk](market-risk.md#sens-position-sensitivities-position-sensitivity) | input | active |  | 1 |
-| `RFAC` | `risk-factor` | [market-risk](market-risk.md#rfac-risk-factor-dictionary-risk-factor) | fundamental | active |  | 1 |
-| `VRES` | `var-result` | [market-risk](market-risk.md#vres-var-of-a-scope-computed-var-result) | computed | active |  | 0 |
-| `VOFF` | `var-official` | [market-risk](market-risk.md#voff-var-official-results-published-var-official) | computed | active |  | 0 |
-| `VOFS` | `var-official-synthetic` | [market-risk](market-risk.md#vofs-var-official-results-synthetic-demo-history-published-var-official-synthetic) | computed | active |  | 0 |
-| `SSPNL` | `stress-scenario-pnl` | [market-risk](market-risk.md#sspnl-stress-pl-of-a-scenario-across-desks-derived-from-the-stress-results-stress-scenario-pnl) | computed | active |  | 0 |
 | `NSTAT` | `statistics-series` | [national-statistics](national-statistics.md#nstat-national-statistic-statistics-series) | fundamental | active |  | 0 |
 | `TOPIC` | `news-topic` | [news-and-markets](news-and-markets.md#topic-news-topic-news-topic) | fundamental | active |  | 6 |
 | `NEWS` | `news` | [news-and-markets](news-and-markets.md#news-headlines-news) | fundamental | active |  | 3 |
@@ -111,11 +75,6 @@ Every command (mnemonic) of every pack has a data contract: a YAML file beside i
 | `OECDS` | `oecd-series` | [oecd](oecd.md#oecds-oecd-series-oecd-series) | fundamental | active |  | 0 |
 | `PRESS` | `release-source` | [official-news](official-news.md#press-official-press-releases-release-source) | fundamental | active |  | 0 |
 | `PREL` | `press-release` | [official-news](official-news.md#prel-press-release-press-release) | fundamental | active |  | 0 |
-| `TRD` | `trade` | [trading](trading.md#trd-trade-trade) | fundamental | active |  | 7 |
-| `CTRD` | `counterparty-trades` | [trading](trading.md#ctrd-counterparty-trades-derived-from-trades-counterparty-trades) | computed | active |  | 1 |
-| `PTRD` | `portfolio-trades` | [trading](trading.md#ptrd-portfolio-trades-derived-from-trades-portfolio-trades) | computed | active |  | 1 |
-| `LTRD` | `legal-entity-trades` | [trading](trading.md#ltrd-legal-entity-trades-derived-from-trades-legal-entity-trades) | computed | active |  | 1 |
-| `ITRD` | `index-trades` | [trading](trading.md#itrd-index-trades-derived-from-trades-index-trades) | computed | active |  | 1 |
 | `USEQ` | `us-company` | [us-equities](us-equities.md#useq-us-company-us-company) | fundamental | active |  | 4 |
 | `IDX` | `index-membership` | [us-equities](us-equities.md#idx-index-members-index-membership) | fundamental | active |  | 3 |
 | `SIC` | `sic-sector` | [us-equities](us-equities.md#sic-sic-sector-sic-sector) | computed | active |  | 0 |
@@ -138,11 +97,3 @@ Every command (mnemonic) of every pack has a data contract: a YAML file beside i
 | `ELEC` | `election` | [world-economy](world-economy.md#elec-election-election) | fundamental | active |  | 4 |
 | `REGN` | `region` | [world-economy](world-economy.md#regn-world-region-region) | fundamental | active |  | 4 |
 | `SOCI` | `social-indicator` | [world-economy](world-economy.md#soci-social-indicator-social-indicator) | fundamental | active |  | 6 |
-| `CAPI` (proposed) | `capital-input` | [market-risk](market-risk.md#capi-market-risk-capital-inputs-per-filer-and-date-capital-input) | input | planned: no command or data yet |  | 1 |
-| `DRCI` (proposed) | `default-risk` | [market-risk](market-risk.md#drci-default-risk-inputs-the-drc-per-position-and-obligor-default-risk) | input | planned: no command or data yet |  | 1 |
-| `FPNL` (proposed) | `finance-pnl` | [market-risk](market-risk.md#fpnl-finance-trading-pl-by-legal-entity-daily-finance-pnl) | input | planned: no command or data yet |  | 1 |
-| `RDSK` (proposed) | `regulatory-desk` | [market-risk](market-risk.md#rdsk-regulatory-trading-desk-definitions-regulatory-desk) | input | planned: no command or data yet |  | 1 |
-| `RRAI` (proposed) | `residual-risk` | [market-risk](market-risk.md#rrai-residual-risk-inputs-the-rrao-per-trade-residual-risk) | input | planned: no command or data yet |  | 1 |
-| `RTYP` (proposed) | `risk-type-map` | [market-risk](market-risk.md#rtyp-var-risk-type-mapping-risk-type-map) | input | planned: no command or data yet |  | 1 |
-| `TCF` (proposed) | `trade-cash-flow` | [market-risk](market-risk.md#tcf-trade-cash-flows-daily-trade-cash-flow) | input | planned: no command or data yet |  | 2 |
-| `VTRD` (proposed) | `volcker-trade` | [market-risk](market-risk.md#vtrd-volcker-trade-attributes-volcker-trade) | input | planned: no command or data yet |  | 1 |

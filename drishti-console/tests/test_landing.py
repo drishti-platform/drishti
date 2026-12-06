@@ -57,7 +57,7 @@ def test_security_headers(client):
 
 
 def test_static_assets_served(client):
-    for path in ("/static/js/drishti_landing.js", "/static/vendor/drishti-elements/3.6.0-dev/css/drishti_tokens.css", "/static/vendor/bootstrap/css/bootstrap.min.css"):
+    for path in ("/static/js/drishti_landing.js", "/static/vendor/drishti-elements/3.6.0/css/drishti_tokens.css", "/static/vendor/bootstrap/css/bootstrap.min.css"):
         assert client.get(path).status_code == 200
 
 
@@ -68,6 +68,6 @@ def test_health(client):
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

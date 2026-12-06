@@ -22,8 +22,6 @@
 domains:
   - { id: trades, title: Trades, packs: [trading] }
   - { id: organisation, title: Organisation, packs: [core] }
-  - { id: market-risk, title: Market risk, packs: [market-risk] }
-  - { id: counterparty-credit, title: Counterparty credit, packs: [counterparty-risk] }
   - { id: market-data, title: Market data, packs: [market-data] }
   - { id: legal-entities, title: Legal entities, packs: [gleif] }
   - { id: companies, title: Companies, packs: [us-equities] }

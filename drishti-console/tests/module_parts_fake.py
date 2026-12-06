@@ -35,7 +35,7 @@ def archetype_zip(extra: dict[str, bytes] | None = None) -> bytes:
     with zipfile.ZipFile(out, "w") as z:
         for f in sorted(ARCHETYPE.rglob("*")):
             rel = f.relative_to(ARCHETYPE).as_posix()
-            if not f.is_file() or not (rel == "module.yaml" or rel.startswith(("console/", "docs/"))):
+            if not f.is_file() or rel in (extra or {}) or not (rel == "module.yaml" or rel.startswith(("console/", "docs/"))):
                 continue
             text = f.read_text(encoding="utf-8")
             for k, v in FILL.items():
@@ -55,12 +55,14 @@ class Registry:
         self.state: str | None = None
         self.version = "1.0.0"
         self.extra = extra
+        self.chash: str | None = "a" * 64      # the SHA-256 of the package's DMOD.MF the server lists; None: a development folder
+        self.fetched = 0                       # how often the zip was handed over
 
     def listing(self) -> dict:
         if self.state is None:
             return {"modules": [], "fingerprint": "0"}
         return {"modules": [{"id": "greeter", "version": self.version, "state": self.state, "title": "greeter", "console": self.state == "active",
-                             "claims": self.CLAIMS}], "fingerprint": self.state}
+                             "claims": self.CLAIMS, "contentHash": self.chash}], "fingerprint": self.state}
 
     def listed(self, app, monkeypatch=None) -> None:
         """The installation's answer lists the module, as the server's lists an installed package beside the shipped ones (a module the
@@ -97,6 +99,7 @@ class Registry:
                 return {"modules": mine["modules"] + [m for m in theirs["modules"] if m["id"] != "greeter"],
                         "fingerprint": f"{mine['fingerprint']}|{theirs['fingerprint']}"}
             if path == f"/public/modules/console/greeter/{self.version}" and self.state == "active":
+                self.fetched += 1
                 return archetype_zip(self.extra)
             if shipped is not None and not path.startswith("/public/modules/console/greeter/"):
                 return await shipped(path, raw=raw, timeout=timeout)

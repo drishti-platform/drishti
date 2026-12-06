@@ -28,15 +28,9 @@ HERE = Path(__file__).resolve().parent
 
 #: files that are no test but may name the writer, each with its reason
 ALLOWED = {
-    "bi_report_stack.py": "make_lake: the BI sample lake of the parked BI tests and the docs' screenshots (bi_report_shots.py)",
-    "bi_exposure_fixture.py": "the script make_lake runs (the BI samples' official exposure table)",
     "test_admin_lakes.py": "Admin -> Lakes builds a lake: under the test's tmp_path only (owner 2026-11-22)",
     "trade_grain_stack.py": "the trade-grain copy of the shared lake, built once per source hash in the cache's own folder",
     "test_public_sector_browser.py": "the recorded feeds loaded into lakes of its own: under the test's mktemp folder only",
-    "test_bi_multi_dataset_browser.py": "the BI sample lake (bi_report_stack.make_lake): under the test's mktemp folder only",
-    "test_bi_reports_cross_browser.py": "the BI sample lake (bi_report_stack.make_lake): under the test's mktemp folder only",
-    "test_var_explorer_browser.py": "the trade-grain copy (trade_grain_stack): the cache's own folder only",
-    "test_var_currency_browser.py": "the trade-grain copy (trade_grain_stack): the cache's own folder only",
     "test_lake_builds_cached.py": "this guard",
 }
 #: the Python writer, or a lake built, loaded or copied by a test

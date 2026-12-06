@@ -30,7 +30,7 @@
 #   engine:<id>          the compute engine runs on a server of the cluster
 #   module:<id>          the domain module is on for the person (KERNEL_AND_MODULES.md)
 # Visibility tags, on an item, a column or a menu (the innermost wins): domain: the domain module it belongs to (core when not said;
-# banking, economy: drawn while the module is on for the person, as the server says: core/modules.py). What a person sees follows
+# external-data, market-data: drawn while the module is on for the person, as the server says: core/modules.py). What a person sees follows
 # their role (requires:), per request: nothing is kept per person; a lens arranges the menus and hides nothing.
 # also: [ids] on a menu draws items listed elsewhere in it (the Admin strip's BI settings and Commands, the BI rail's Pivot) without
 # listing them twice. rail: false on a BI item keeps it out of the BI rail (the top bar's BI menu only).
@@ -47,12 +47,12 @@ menus:
       - title: Look up
         items:
           - { id: terminal, href: /t, icon: terminal, label: Terminal, desc: "Type a command or an id, then <GO>", match: /t }
-          - { id: search, href: /s, icon: search, label: "Search & pick lists", desc: "TRD MX-200000, TRD PRODUCT_TYPE=FX_QUANTO, TRD where …", match: /s }
+          - { id: search, href: /s, icon: search, label: "Search & pick lists", desc: "CPTY north, USEQ SECTOR=Technology, CRV where …", match: /s }
           - { id: forms, href: /forms, icon: card-checklist, label: Forms, desc: "Query by form: every pack with a search form, your recent forms and saved searches. Also: FORM <GO>", match: /form, requires: [feature:forms, word:FORM] }
           - { id: functions, href: /func, icon: list-ul, label: Functions, desc: "Every command you can use, what it does · also FUNC <GO>", match: /func, requires: [word:FUNC] }
           - { id: datamap, href: /datamap, icon: diagram-3, label: Data map, desc: "Every kind of data, how it joins and how much there is · also DATAMAP <GO>", match: /datamap, requires: [feature:datamap, word:DATAMAP] }
           - { id: data, href: /data, icon: cloud-arrow-down, label: Export data, desc: "Every dataset, its dates; choose columns and filters, download a day as .jsonl.gz · also EXPORT <GO> (or DATA)", match: /data/, requires: [feature:data, word:DATA] }
-          - { id: pivot, cmd: PIVOT, href: /pivot, icon: grid-3x3-gap, label: Pivot, desc: "Any table, any entity document or VaR as a pivot: nested rows opened lazily, right totals, provenance, charts, Excel with formulas · also PIVOT <GO>", match: /pivot, requires: [word:PIVOT, route:/pivot] }
+          - { id: pivot, cmd: PIVOT, href: /pivot, icon: grid-3x3-gap, label: Pivot, desc: "Any table, any entity document or VaR as a pivot: nested rows opened lazily, right totals, provenance, charts, Excel with formulas · also PIVOT <GO>", match: /pivot, requires: [word:PIVOT, route:/pivot, engine:pivot] }
           - { id: reports, href: /reports, icon: file-earmark-bar-graph, label: Reports, desc: "Every report you have: scheduled reports, subscriptions, alerts, and BI reports", match: /reports, requires: [feature:reports] }
           - { id: boards, href: /genui/boards, icon: columns-gap, label: My boards, desc: "Views generated for you, private to you: open one, keep it, delete it", match: /genui/boards, requires: [genui] }
       - title: Watch
@@ -139,7 +139,6 @@ menus:
           - { id: tokens, href: /admin/tokens, icon: key, label: API tokens, desc: "Every person's tokens for programs and the command line; revoke", match: /admin/tokens, requires: [admin, admin-page:tokens] }
           - { id: access, href: /admin/access, icon: eye, label: Who looked at what, desc: "Every view of sensitive data, by person and page", match: /admin/access, requires: [admin, admin-page:access] }
           - { id: audit, href: /admin/audit, icon: journal-text, label: Audit log, desc: "Every sign-in and change, by whom", match: /admin/audit, requires: [admin, admin-page:audit] }
-          - { id: scopes, href: /admin/scopes, icon: basket, label: Saved VaR baskets, desc: "Everyone's saved VaR baskets: filter by owner, delete with a reason", match: /admin/scopes, domain: banking, requires: [admin, admin-page:scopes, word:VAR] }
       - title: Data
         items:
           - { id: packs, href: /admin/packs, icon: box-seam, label: Packs, desc: "Switch domain packs on and off; deploy archives; the connectors each uses", match: /admin/packs, requires: [admin, admin-page:packs] }
@@ -170,11 +169,11 @@ menus:
       - title: Learn
         items:
           - { id: help-centre, href: /help, icon: question-circle, label: Help centre, desc: "Guides, concepts and reference (F1)", match: /help }
-          - { id: knowledge, href: /what, icon: lightbulb, label: Knowledge, desc: "Market risk, counterparty risk and more, in plain words · WHAT <term>", requires: [word:WHAT] }
+          - { id: knowledge, href: /what, icon: lightbulb, label: Knowledge, desc: "Market data, entities, economies and more, in plain words · WHAT <term>", requires: [word:WHAT] }
           - { id: install, href: /help/operations-start#2-install-and-run-on-one-machine, icon: flag, label: Install and run, desc: From nothing to your first view }
           - { id: release-notes, href: /help/release-notes, icon: tag, label: "What's new", desc: "The release notes: what changed in each release" }
           - { id: about, href: /about, icon: info-circle, label: "About {product}", desc: "Version, licence and credits", match: /about }
-          - { id: competitive-analysis, href: /help/competitive-analysis, icon: binoculars, label: Competitive analysis, desc: "Vendor by vendor: banking and risk, and data platforms · internal, administrators only", requires: [admin] }
+          - { id: competitive-analysis, href: /help/competitive-analysis, icon: binoculars, label: Competitive analysis, desc: "Vendor by vendor: finance and risk, and data platforms · internal, administrators only", requires: [admin] }
   # The person's own menu (the account button at the right of the top bar, not a top menu): listed here so the Admin strip can link to it.
   - id: me
     label: Me
@@ -192,7 +191,7 @@ footer:
   - { id: release-notes, item: release-notes, label: Release notes }
 
 # The command line's placeholder (an edition's menus.placeholder, or ui.placeholder, wins)
-placeholder: "TRD MX-20000001, CPTY north, TRD PRODUCT_TYPE=FX_QUANTO …  then <GO>"
+placeholder: "CRV CRV-USD-OIS, CPTY north, USEQ AAPL, ECON CAN …  then <GO>"
 
 # Help's sections, in order: a tile each on the help centre's front door, opening /help/section/<id>; their pages are listed in
 # config/help.yaml (sections[].groups, by the section's id). roles: only those people (and administrators) see the section; domain: as
@@ -204,7 +203,7 @@ help-sections:
   - { id: build, name: Build, icon: braces, blurb: "Packs, Sutras, write-back, connectors, views in any web page" }
   - { id: operate, name: Operate, icon: hdd-stack, blurb: "Configuration, editions, lenses, clusters, deploy, users, troubleshooting" }
   - { id: reference, name: Reference, icon: book, blurb: "API, command line, tools, the Rachana and ViewModel references, release notes" }
-  - { id: knowledge, name: Knowledge, icon: lightbulb, blurb: "What the words of a bank's data mean: eight domains and the glossary" }
+  - { id: knowledge, name: Knowledge, icon: lightbulb, blurb: "What the words in your data mean: the knowledge pages and the glossary" }
   - { id: internal, name: Internal, icon: binoculars, roles: [admin], blurb: "Administrators only: the competitive analysis" }
 
 # Pages the menus do not list because they open from another page (the guard, tests/test_sitemap.py, holds each to a page of a menu):
@@ -235,9 +234,7 @@ in-context:
   /reports/all: "Reports"
   /reports/subscribe: "Reports"
   /servers: "the server button of the top bar"
-  /var/statistics: "VaR explorer"
   /w/new: "Workspaces"
-  /mcube: "Engines → VaR → Market-risk cube (MCUBE)"
   /explain: "Explain › Open as a page, on any explained number (the one Explain's drawer)"
 
 # Addresses that are not pages: data for a page's script, redirects of old addresses, sign-in, health and files.

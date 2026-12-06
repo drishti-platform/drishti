@@ -1,0 +1,401 @@
+{
+  "commands" : { },
+  "distribution" : {
+    "all" : false,
+    "brand" : {
+      "copyright" : "Copyright © 2026 Ashutosh Sinha. All rights reserved. Proprietary and confidential.",
+      "notice" : "Unauthorised copying, use or distribution is prohibited.",
+      "owner" : "Ashutosh Sinha",
+      "product" : "Drishti Kernel",
+      "product_native" : "दृष्टि",
+      "tagline" : "The kernel, with no module"
+    },
+    "domains" : { },
+    "feature-keys" : {
+      "ai" : [ ],
+      "alerts" : [ "features.alerts" ],
+      "bi" : [ "bi.enabled" ],
+      "build" : [ "features.build" ],
+      "calc" : [ "labs.calc" ],
+      "collaboration" : [ "features.collaboration" ],
+      "data" : [ "features.data" ],
+      "datamap" : [ "features.datamap" ],
+      "designer" : [ "ui.designer" ],
+      "embed" : [ "embed.enabled" ],
+      "facts" : [ "ui.facts.enabled" ],
+      "forms" : [ "features.forms" ],
+      "governance" : [ ],
+      "internal-only-data" : [ ],
+      "lakes" : [ "features.lakes" ],
+      "layouts" : [ "layouts.enabled" ],
+      "mcp" : [ ],
+      "monitors" : [ "features.monitors" ],
+      "pivot" : [ ],
+      "python" : [ ],
+      "reports" : [ "features.reports" ],
+      "workspaces" : [ "features.workspaces" ]
+    },
+    "filter" : {
+      "branding" : {
+        "product" : "Drishti Kernel",
+        "tagline" : "The kernel, with no module"
+      },
+      "commands" : {
+        "allow" : [ ],
+        "words" : {
+          "BND" : "off",
+          "BOOK" : "off",
+          "CAL" : "off",
+          "CBANK" : "off",
+          "CBNK" : "off",
+          "CBSER" : "off",
+          "CCP" : "off",
+          "CDS" : "off",
+          "CLR" : "off",
+          "CMD" : "off",
+          "CMDC" : "off",
+          "CMDV" : "off",
+          "CO" : "off",
+          "CORE" : "off",
+          "CORR" : "off",
+          "CORRC" : "off",
+          "CPTY" : "off",
+          "CPV" : "off",
+          "CRV" : "off",
+          "DESK" : "off",
+          "DIV" : "off",
+          "ECG" : "off",
+          "ECON" : "off",
+          "EDGAR" : "off",
+          "ELEC" : "off",
+          "EQ" : "off",
+          "EQB" : "off",
+          "EQV" : "off",
+          "EQX" : "off",
+          "FACT" : "off",
+          "FCST" : "off",
+          "FILING" : "off",
+          "FISC" : "off",
+          "FIX" : "off",
+          "FUND" : "off",
+          "FUNDS" : "off",
+          "FX" : "off",
+          "FXF" : "off",
+          "FXV" : "off",
+          "GDELT" : "off",
+          "GDLT" : "off",
+          "GLEIF" : "off",
+          "GRP" : "off",
+          "HELD" : "off",
+          "IDX" : "off",
+          "INF" : "off",
+          "INFC" : "off",
+          "IRV" : "off",
+          "ISS" : "off",
+          "JUR" : "off",
+          "LABR" : "off",
+          "LE" : "off",
+          "LEI" : "off",
+          "LEIC" : "off",
+          "LEIG" : "off",
+          "LEIM" : "off",
+          "LEIR" : "off",
+          "MACRO" : "off",
+          "MKT" : "off",
+          "NEWS" : "off",
+          "NSTAT" : "off",
+          "NWMK" : "off",
+          "OECD" : "off",
+          "OECDP" : "off",
+          "OECDS" : "off",
+          "OFFC" : "off",
+          "ONEWS" : "off",
+          "PARTY" : "off",
+          "PREL" : "off",
+          "PRESS" : "off",
+          "PXH" : "off",
+          "QUOTE" : "off",
+          "REGE" : "off",
+          "REGN" : "off",
+          "REPO" : "off",
+          "SIC" : "off",
+          "SOCI" : "off",
+          "STCAN" : "off",
+          "TOPIC" : "off",
+          "TRACK" : "off",
+          "TRDR" : "off",
+          "USEQ" : "off",
+          "USEQS" : "off",
+          "WDEV" : "off",
+          "WDI" : "off",
+          "WDIS" : "off",
+          "WRLD" : "off"
+        }
+      },
+      "distribution" : true,
+      "edition" : "drishti.kernel",
+      "features" : { },
+      "help" : {
+        "domains" : [ ],
+        "knowledge" : [ ],
+        "title" : "Drishti Kernel Help"
+      },
+      "menus" : {
+        "placeholder" : "",
+        "top" : [ "views", "create", "admin", "help" ]
+      },
+      "packs" : {
+        "none" : true
+      },
+      "title" : "Drishti Kernel"
+    },
+    "help-title" : "Drishti Kernel Help",
+    "id" : "drishti.kernel",
+    "lenses" : {
+      "default" : "",
+      "offered" : [ ],
+      "specs" : {
+        "market" : {
+          "description" : "Curves, surfaces, fixings and prices, the market data that feeds risk and valuations, in one place",
+          "edition" : "market",
+          "home" : {
+            "home" : "market-data",
+            "sections" : {
+              "capabilities" : false,
+              "grammar" : false,
+              "pipeline" : false,
+              "stats" : false,
+              "views" : false
+            }
+          },
+          "menus" : {
+            "footer" : [ "help", "about", "release-notes" ],
+            "help" : [ "help-centre", "knowledge", "install", "about" ],
+            "placeholder" : "CRV CRV-USD-OIS, FXV FXV-EURUSD, IRV IRV-USD, CDS where SPREAD_5Y > 100 …  then <GO>",
+            "top" : [ "views", "markets", "bi", "admin", "help" ],
+            "views" : [ "terminal", "search", "forms", "functions", "datamap", "data", "reports", "workspaces", "monitors", "alerts" ]
+          },
+          "quality" : {
+            "stale-days" : 2
+          },
+          "title" : "Drishti Market"
+        },
+        "markets" : {
+          "description" : "Companies, funds and ETFs, indices and the market data around them, in one place",
+          "edition" : "markets",
+          "menus" : {
+            "footer" : [ "help", "about", "release-notes" ],
+            "help" : [ "help-centre", "knowledge", "install", "about" ],
+            "placeholder" : "USEQ AAPL, FUND SPY, IDX SP500, CRV CRV-USD-OIS, FXV FXV-EURUSD …  then <GO>",
+            "top" : [ "views", "markets", "companies", "bi", "admin", "help" ],
+            "views" : [ "terminal", "search", "forms", "functions", "datamap", "data", "reports", "workspaces", "monitors", "alerts" ]
+          },
+          "offered-by-default" : false,
+          "title" : "Drishti Markets"
+        },
+        "world" : {
+          "description" : "Economies, markets, companies, legal entities and funds, from public data, in one place",
+          "edition" : "world",
+          "home" : {
+            "home" : "economist",
+            "sections" : {
+              "capabilities" : false,
+              "grammar" : false,
+              "pipeline" : false,
+              "stats" : false,
+              "views" : false
+            }
+          },
+          "menus" : {
+            "footer" : [ "help", "about", "release-notes" ],
+            "help" : [ "help-centre", "knowledge", "install", "about" ],
+            "markets" : [ "news", "quote", "idx" ],
+            "placeholder" : "ECON CAN, NEWS rates, USEQ AAPL, LEIC US, FUND SPY …  then <GO>",
+            "top" : [ "views", "economies", "markets", "companies", "bi", "admin", "help" ],
+            "views" : [ "terminal", "search", "forms", "functions", "datamap", "data", "reports", "workspaces", "monitors", "alerts" ]
+          },
+          "title" : "Drishti World"
+        }
+      }
+    },
+    "modules" : [ ],
+    "name" : "kernel",
+    "packs" : [ ],
+    "settings" : {
+      "layer" : {
+        "ui" : {
+          "default_density" : "comfortable",
+          "default_mode" : "light",
+          "default_theme" : "light",
+          "help_title" : "Drishti Kernel Help",
+          "product_native" : "दृष्टि"
+        }
+      },
+      "pinned" : {
+        "ui" : {
+          "copyright" : "Copyright © 2026 Ashutosh Sinha. All rights reserved. Proprietary and confidential.",
+          "notice" : "Unauthorised copying, use or distribution is prohibited.",
+          "owner" : "Ashutosh Sinha",
+          "product" : "Drishti Kernel",
+          "tagline" : "The kernel, with no module"
+        }
+      },
+      "presets" : {
+        "ui" : {
+          "product" : "Drishti Kernel",
+          "tagline" : "The kernel, with no module"
+        }
+      }
+    },
+    "theme" : {
+      "density" : "comfortable",
+      "mode" : "light",
+      "tokens" : "light"
+    },
+    "title" : "Drishti Kernel"
+  },
+  "engines" : [ {
+    "api" : [ "/api/v1/admin/lakes/memory" ],
+    "cluster" : true,
+    "console" : [ "/admin/api/lakes/memory" ],
+    "help" : [ ],
+    "here" : true,
+    "id" : "memory-lake",
+    "landings" : [ ],
+    "lenses" : [ ],
+    "menus" : [ ],
+    "opens" : [ ],
+    "playgrounds" : [ ],
+    "tiles" : [ ],
+    "title" : "In-memory lake",
+    "words" : [ ]
+  }, {
+    "api" : [ "/api/v1/admin/dataload" ],
+    "cluster" : true,
+    "console" : [ "/admin/loads/inbox", "/admin/loads/upload", "/admin/api/dataload/" ],
+    "help" : [ ],
+    "here" : true,
+    "id" : "dataload",
+    "landings" : [ ],
+    "lenses" : [ ],
+    "menus" : [ ],
+    "opens" : [ ],
+    "playgrounds" : [ ],
+    "tiles" : [ ],
+    "title" : "Data inbox",
+    "words" : [ ]
+  }, {
+    "api" : [ "/api/v1/pivot" ],
+    "cluster" : true,
+    "console" : [ "/pivot", "/api/pivot/" ],
+    "help" : [ "bi-guide" ],
+    "here" : true,
+    "id" : "pivot",
+    "landings" : [ ],
+    "lenses" : [ ],
+    "menus" : [ "pivot" ],
+    "opens" : [ ],
+    "playgrounds" : [ ],
+    "tiles" : [ ],
+    "title" : "Pivot",
+    "words" : [ "PIVOT" ]
+  }, {
+    "api" : [ "/api/v1/admin/data-out" ],
+    "cluster" : true,
+    "console" : [ "/admin/data-out", "/admin/api/data-out" ],
+    "help" : [ "integration-guide" ],
+    "here" : true,
+    "id" : "flight",
+    "landings" : [ ],
+    "lenses" : [ ],
+    "menus" : [ ],
+    "opens" : [ ],
+    "playgrounds" : [ ],
+    "tiles" : [ ],
+    "title" : "Arrow Flight",
+    "words" : [ ]
+  }, {
+    "api" : [ ],
+    "cluster" : true,
+    "console" : [ ],
+    "help" : [ ],
+    "here" : true,
+    "id" : "openblas",
+    "landings" : [ ],
+    "lenses" : [ ],
+    "menus" : [ ],
+    "opens" : [ ],
+    "playgrounds" : [ ],
+    "tiles" : [ ],
+    "title" : "Linear algebra: OpenBLAS",
+    "words" : [ ]
+  } ],
+  "limits" : {
+    "builder" : {
+      "maxFileMb" : 5,
+      "maxSamples" : 50,
+      "maxTotalMb" : 25
+    },
+    "controls" : {
+      "maxControls" : 32,
+      "maxKey" : 40,
+      "maxValue" : 2000
+    },
+    "form" : {
+      "maxRows" : 1000
+    }
+  },
+  "modules" : [ ],
+  "schema" : 1,
+  "under-construction" : [ {
+    "help" : [ ],
+    "id" : "counterparty-stored-net-mtm",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "flight-cluster-end-to-end",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "approvals-access-kinds",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "approvals-effect-on-risk",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "platform-alert-lifecycle-shared",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "explain-pivot-workbook",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "explain-more-kinds",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "build-home-model-lineage",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "config-editor-cluster",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "reporting-currency-setting",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  } ]
+}

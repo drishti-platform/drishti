@@ -53,10 +53,20 @@ def test_every_owner_pattern_is_real():
     assert not db._glob_match("tools/pvgen/x/y.py", "tools/pvgen/*")
 
 
-def test_the_vocabulary_comes_from_the_manifests():
+def test_the_vocabulary_comes_from_the_manifests(tmp_path, monkeypatch):
+    """A domain module's words are its manifest's (the framework ships none: the domain applications live in their own repositories),
+    so the test reads a domain module's manifest of its own: engine ids, packs and hyphenated kinds count, a plain word (var) does not."""
+    (tmp_path / "modules" / "banking").mkdir(parents=True)
+    (tmp_path / "modules" / "banking" / "module.yaml").write_text(
+        "id: banking\ncompute:\n  engines: [frtb-sa, mr-cube, var]\npacks:\n  list: [market-risk]\n"
+        "provides:\n  kinds:\n    market-risk: [scenario-set, var]\n", encoding="utf-8")
+    (tmp_path / "modules" / "market-data").mkdir()
+    (tmp_path / "modules" / "market-data" / "module.yaml").write_text("id: market-data\ncompute:\n  engines: [curve-builder]\n", encoding="utf-8")
+    monkeypatch.setattr(db, "ROOT", tmp_path)
     v = db.vocabulary()
-    assert "frtb-sa" in v["banking"] and "mr-cube" in v["banking"]
-    assert "var" not in v["banking"]
+    assert set(v) == {"banking"}                                              # a stock module is no domain module
+    assert {"frtb-sa", "mr-cube", "scenario-set"} <= v["banking"]
+    assert "var" not in v["banking"] and "market-risk" not in v["banking"]
 
 
 
@@ -107,12 +117,22 @@ def test_g20_names_new_stale_and_a_missing_ceiling():
     assert any("no ceiling" in b for b in db.g20_problems(ok, {}))
 
 
+def test_g20_tier1_shipped_is_zero_apart_from_the_named_allow_list():
+    """The ceiling is 0; the documented exceptions are named files with their reason, never a raised ceiling."""
+    assert db.ceilings()["G20.tier1.shipped"] == 0
+    assert set(db.G20_TIER1_ALLOW) == {"config/lakes/demo.yaml", "docs/admin/TABLE_CATALOGUE.md",
+                                       "kernel/drishti-server/src/main/resources/capacity/**"}
+    assert all(r == "i9f: M2 Lake per-module tables / F2 planner" for k, r in db.G20_TIER1_ALLOW.items())
+    assert not [r for r in db.g20_scan() if r[0] == "tier1" and r[1] == "shipped"]
+
+
 def test_the_tree_holds_no_more_identity_or_measure_words_than_the_ceilings():
     bad = db.g20_problems(db.g20_counts(), db.ceilings())
     assert not bad, "\n".join(bad)
 
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

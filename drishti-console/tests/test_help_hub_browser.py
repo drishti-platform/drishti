@@ -34,7 +34,7 @@ from test_live_tabs_browser import browser, console_url  # noqa: E402,F401 - the
 pytestmark = pytest.mark.browser
 THEMES = ("terminal", "light")
 SHOTS = os.environ.get("DRISHTI_HELP_SHOTS")
-TILES = ["Get started", "Risk measures", "Analytics and BI", "Data", "Build", "Operate", "Reference", "Knowledge", "Internal"]
+TILES = ["Get started", "Analytics and BI", "Data", "Build", "Operate", "Reference", "Knowledge", "Internal"]
 MODULE_TILES = {"Capital markets", "Economy and public sector", "Market data", "Trading"}   # modules/*/console/plugin.yaml
 
 
@@ -79,12 +79,12 @@ def test_a_signed_out_visitor_reads_every_running_engines_help(browser, public_c
     try:
         page.goto(public_console + "/help", wait_until="load")
         tiles = [t.strip() for t in page.locator("[data-help-tiles] .hub-tile-t").all_text_contents()]
-        assert "Risk measures" in tiles and "Internal" not in tiles, tiles
-        page.goto(public_console + "/help/section/risk", wait_until="load")
-        for slug in ("docs-guides-var-guide", "docs-guides-exposure-guide", "docs-guides-frtb-sa-guide", "docs-guides-simm-guide"):
+        assert "Analytics and BI" in tiles and "Internal" not in tiles, tiles
+        page.goto(public_console + "/help/section/analytics", wait_until="load")
+        for slug in ("bi-pivot", "bi-reports", "bi-live", "bi-distribution"):
             assert page.locator(f"a[href='/help/{slug}']").count() == 1, slug
-        page.locator("a[href='/help/docs-guides-exposure-guide']").click()
-        page.wait_for_url("**/help/docs-guides-exposure-guide")
+        page.locator("a[href='/help/bi-pivot']").click()
+        page.wait_for_url("**/help/bi-pivot")
         assert page.locator(".help-article").is_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1")
     finally:
@@ -114,31 +114,31 @@ def test_the_front_door_and_a_section(browser, console_url, theme):
         page.goto(console_url + "/help", wait_until="load")
         assert page.locator("[data-help-q]").is_visible()
         most = [t.strip() for t in page.locator("[data-help-most] a").all_text_contents()]
-        assert most == ["User guide", "VaR guide", "Tutorials", "What's new"], most
+        assert most == ["User guide", "Tutorials", "What's new"], most
         tiles = [t.strip() for t in page.locator("[data-help-tiles] .hub-tile-t").all_text_contents()]
         # the core's sections, then a section for each module whose console parts this console hosts (its plugin.yaml title)
         assert tiles[:len(TILES)] == TILES and set(tiles[len(TILES):]) <= MODULE_TILES, tiles
         tops = page.evaluate("[...document.querySelectorAll('[data-help-tiles] .hub-tile')].map(t => Math.round(t.getBoundingClientRect().top))")
         assert len(set(tops)) < len(tops)                                       # several tiles to a row on a desktop
         _shot(page, f"01-help-front-door-{theme}")
-        page.locator("[data-help-tiles] a[data-section='risk']").click()
-        page.wait_for_url("**/help/section/risk")
-        assert page.locator("[data-help-group]").count() == 3
-        assert page.locator("[data-help-pair]").count() >= 4                    # each guide beside its tutorial
+        page.locator("[data-help-tiles] a[data-section='build']").click()
+        page.wait_for_url("**/help/section/build")
+        assert page.locator("[data-help-group]").count() >= 1
+        assert page.locator("[data-help-pair]").count() >= 1                    # each guide beside its tutorial
         _shot(page, f"02-help-section-{theme}")
         box = page.locator("[data-help-filter]")
-        box.fill("simm")
+        box.fill("computed")
         page.wait_for_timeout(100)
         rows = page.locator("[data-help-row]:visible")
-        assert rows.count() == 1 and "SIMM guide" in rows.first.inner_text()
+        assert rows.count() == 1 and "Computed" in rows.first.inner_text()
         assert page.locator("[data-help-group]:visible").count() == 1            # the other groups fold away
         box.fill("nothing matches this at all")
         page.wait_for_timeout(100)
         assert page.locator("[data-help-none]").is_visible()
-        box.fill("backtesting")
+        box.fill("pack")
         box.press("Enter")
         page.wait_for_url("**/help/search?**")
-        assert "section=risk" in page.url and page.locator("[data-section-search]").is_visible()
+        assert "section=build" in page.url and page.locator("[data-section-search]").is_visible()
         assert not errors, errors
     finally:
         ctx.close()
@@ -150,10 +150,10 @@ def test_a_section_address_opens_its_section(browser, console_url):
     try:
         page.goto(console_url + "/help#cat-knowledge", wait_until="load")
         page.wait_for_url("**/help/section/knowledge", timeout=10000)
-        page.goto(console_url + "/help/docs-guides-var-guide", wait_until="load")   # an old page address: still the page
+        page.goto(console_url + "/help/bi-pivot", wait_until="load")   # an old page address: still the page
         assert page.locator(".help-article").is_visible()
-        page.locator(".help-crumbs a[href='/help/section/risk']").click()
-        page.wait_for_url("**/help/section/risk")
+        page.locator(".help-crumbs a[href='/help/section/analytics']").click()
+        page.wait_for_url("**/help/section/analytics")
     finally:
         ctx.close()
 
@@ -164,7 +164,7 @@ def test_f1_opens_the_screens_guide(browser, console_url):
     try:
         # each screen's own guide, as help.yaml's contextual: says (a pack may name its own: the stand-in's finance pack names
         # getting-started for the help pages and the terminal); the help hub and a section's page are the "help" screen
-        for start, screen in (("/help", "help"), ("/help/section/risk", "help"), ("/t", "terminal")):
+        for start, screen in (("/help", "help"), ("/help/section/analytics", "help"), ("/t", "terminal")):
             target = page.request.get(console_url + f"/help/context/{screen}", max_redirects=0).headers["location"].split("#")[0]
             assert target.startswith("/help/") and target != "/help/", target
             page.goto(console_url + start, wait_until="load")
@@ -208,6 +208,6 @@ def test_the_help_centre_on_a_phone(browser, console_url, theme):
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

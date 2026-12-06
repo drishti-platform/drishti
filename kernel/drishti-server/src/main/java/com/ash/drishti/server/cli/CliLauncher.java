@@ -124,7 +124,6 @@ public final class CliLauncher {
         {"drishti.tmp-dir", "tmp"}, {"DRISHTI_CACHE_ROOT", "data/cache"}, {"drishti.store.file", "store.yaml"},
         {"drishti.store.root", "data/fstore"}, {"drishti.index.dir", "data/index"}, {"drishti.collab.dir", "data/collab"},
         {"drishti.admin.uninstalled-dir", "data/uninstalled"}, {"drishti.reports.folder", "data/reports"},
-        {"drishti.var.tier.dir", "data/var/hot"}, {"drishti.ccr.exposure.hot-folder", "data/ccr/hot"},
         {"drishti.bi.query.store-dir", "data/bi-store"}, {"drishti.identity.users-file", "data/identity/users.json"},
         {"drishti.identity.audit-file", "data/identity/audit.jsonl"}, {"drishti.ui-kit.site-dir", "data/ui-kit"},
         {"drishti.governance.dir", "data/governance"}, {"drishti.builder.designs.dir", "data/designs"},
@@ -135,7 +134,7 @@ public final class CliLauncher {
     /**
      * The settings that keep one command off the site: the data folder and every folder a server writes in {@code scratch}
      * (a missing store, compute, write-back or net file means that feature's defaults: a local store, compute, write-back and
-     * Drishti*net off), the official captures, ticking and hot reload off, and the site's lakes and added packs read where they
+     * Drishti*net off; a module's own folders default under the data folder, so they are the scratch folder's too), ticking and hot reload off, and the site's lakes and added packs read where they
      * are, unless {@code given} (the command line's packs), a system property or {@code env} names them already.
      */
     static java.util.Map<String, String> scratchProperties(java.nio.file.Path scratch, java.util.Map<String, String> given, java.util.Map<String, String> env) {
@@ -154,10 +153,6 @@ public final class CliLauncher {
             out.put(w[0], scratch.resolve(w[1]).toString());
         }
         out.put("drishti.identity.database-url", "jdbc:sqlite:" + scratch.resolve("data/identity/drishti.db"));
-        out.put("drishti.var.official.enabled", "false");
-        out.put("drishti.var.official.on-start", "false");
-        out.put("drishti.ccr.exposure.official.enabled", "false");
-        out.put("drishti.ccr.exposure.official.on-start", "false");
         out.put("drishti.rachana.hot-reload", "false");
         out.put("drishti.sources.plugins.demo.settings.ticking", "false");
         out.put("spring.main.lazy-initialization", "true");

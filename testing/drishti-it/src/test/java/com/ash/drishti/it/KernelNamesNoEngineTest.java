@@ -36,8 +36,7 @@ import org.junit.jupiter.api.Test;
  * only shrinks. Settings keys of the form {@code drishti.var.*} / {@code drishti.ccr.*} are a separate, larger class (the module-owned keys
  * move under {@code drishti.module.<id>.}) and are not scanned here.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class KernelNamesNoEngineTest {
 
     /** The engine ids, the engine product's package, engine kind names and the outputs the host asks of the engines. */
@@ -50,14 +49,6 @@ class KernelNamesNoEngineTest {
 
     /** File (below the repository root) to the reason it still names an engine. */
     static final java.util.Map<String, String> KNOWN = java.util.Map.of(
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/cli/CliLauncher.java",
-            "the command line's offline defaults name the exposure engine's settings and its data/ccr/hot folder; the module should bring its CLI defaults (i9)",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/genui/GenUiConfiguration.java",
-            "the GenUI default for drishti.genui.risk-packs names the banking module's packs (market-risk, counterparty-risk); the module should declare which packs carry risk figures (i9)",
-            "kernel/drishti-server/src/main/resources/application.yaml",
-            "the same default of drishti.genui.risk-packs (market-risk, counterparty-risk); moves with it to the module (i9)",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/profile/DemoAccounts.java",
-            "the demo risk account is granted the banking module's packs by name (market-risk, counterparty-risk); the module should declare its demo accounts (i9)",
             "kernel/drishti-server/src/main/resources/capacity/planner.yaml",
             "the sizing planner sizes the exposure engine's settings and its ccr/hot folder; the module should bring its sizing lines (i9)",
             "kernel/drishti-server/src/main/resources/capacity/template/xl/worksheets/sheet1.xml",

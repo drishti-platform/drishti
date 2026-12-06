@@ -74,8 +74,6 @@
     <module>plugins/drishti-plugin-s3</module>
     <module>examples/connector</module>
     <module>kernel/drishti-server</module>
-    <module>modules/banking</module>
-    <module>modules/trading-systems</module>
     <module>modules/market-data</module>
     <module>packaging/drishti-app</module>
     <module>packaging/dist</module>
@@ -100,23 +98,19 @@
     <drishti.modules.ids></drishti.modules.ids>
     <!-- the pinned Drishti Elements (an external component, vendored: drishti-console/web/static/vendor/drishti-elements/<version>/,
          docs/architecture/THIN_CONSOLE_DESIGN.md); drishti-rachana reads its two tables from there; a guard holds it to the folder's name -->
-    <drishti.elements.version>3.6.0-dev</drishti.elements.version>
+    <drishti.elements.version>3.6.0</drishti.elements.version>
     <!-- G4 rehearsal: the pinned Rachana release (SPLIT_PLAN step 11). A tag. -->
-    <drishti.rachana.version>1.5.0-i9d-SNAPSHOT</drishti.rachana.version>
+    <drishti.rachana.version>1.5.0</drishti.rachana.version>
     <!-- Drishti Tools (github.com/drishti-platform/drishti-tools): the shared, domain-free utilities (settings and placeholders, TLS and proxy, single-flight,
          the load guard, the xlsx writer, test fixtures); one version for every module, through tools-bom. -->
     <drishti.tools.version>1.1.0</drishti.tools.version>
-    <!-- the pinned Drishti Lake release (DRISHTI_LAKE_DESIGN D1): the tag v0.9.3; 0.9.4-SNAPSHOT here: Drishti reads the lake files of the modules that are on through lake.lakes.files (i9e phase 0), a Lake 0.9.4 API; the pin goes to v0.9.4 when Lake releases -->
-    <drishti.lake.version>0.9.4-SNAPSHOT</drishti.lake.version>
+    <!-- the pinned Drishti Lake release (DRISHTI_LAKE_DESIGN D1): the tag v0.9.4 (Drishti reads the lake files of the modules that are on through lake.lakes.files, a Lake 0.9.4 API) -->
+    <drishti.lake.version>0.9.4</drishti.lake.version>
     <!-- Drishti Engine (github.com/drishti-platform/drishti-engine, docs/architecture/ENGINES_IN_DRISHTI.md): engine-api and engine-host, the
          server's own, shared with every engine JAR of <home>/lib/engines; provided in each module (the exec jar carries them). the released tag v0.1.3 (every artefact and engine-api 0.1.3: the split ends). -->
     <drishti.engine.version>0.1.3</drishti.engine.version>
     <!-- engine-api is 0.1.3 too: one version for every artefact again -->
     <drishti.engine.api.version>0.1.3</drishti.engine.api.version>
-    <!-- Drishti Risk (github.com/drishti-platform/drishti-risk): the market-risk and ccr engine JARs the build places in <home>/lib/engines (packaging/dist), the
-         ones the R2 default route (the engine is the default route; var.route = in-tree asks the in-tree path) asks. Pinned like the other products: i9c builds against 0.2.3 (the tag v0.2.3, branch i9c/risk-023 until it is tagged; 0.1.0 is the released v0.1.0 that i8 ships). drishti.risk.home is the built drishti-risk checkout (its java/risk-engine-*/target holds the JARs); -Ddrishti.risk.home=... names another. -->
-    <drishti.risk.version>0.2.3</drishti.risk.version>
-    <drishti.risk.home>${maven.multiModuleProjectDirectory}/../drishti-risk</drishti.risk.home>
     <!-- drishti-engines (github.com/drishti-platform/drishti-engines): the four platform engines (capacity, indicators, query, python) the build places in
          <home>/lib/engines beside Risk's two (packaging/dist, execution install-platform-engines). Pinned to the released tag v0.1.0 (version 0.1.0). drishti.engines.home is the built drishti-engines checkout (java/engine-*/target and python/*/target hold the JARs). -->
     <drishti.engines.version>0.1.0</drishti.engines.version>
@@ -477,6 +471,16 @@
     </profile>
     <!-- TestRoots: where a test finds the repository and its module, with or without surefire's properties. Only a module with tests of
          its own takes it (a module built alone then needs nothing from the local repository) -->
+    <profile>
+      <!-- every test class of a module in ONE JVM (-Ddrishti.test.forks=1, as an owner runs a module serially): the server tests there share
+           one heap, so the busy protection (DRS-9502, an open date waits) fired ten times in a single-fork banking-service run on 2g. The
+           heap is the cap of JvmStartsBoundedTest, 4g, only then; the usual forks keep 2g each. A -Ddrishti.test.heap on the command line wins. -->
+      <id>single-fork-heap</id>
+      <activation><property><name>drishti.test.forks</name><value>1</value></property></activation>
+      <properties>
+        <drishti.test.heap>4g</drishti.test.heap>
+      </properties>
+    </profile>
     <profile>
       <id>testroots</id>
       <activation><file><exists>${project.basedir}/src/test/java</exists></file></activation>

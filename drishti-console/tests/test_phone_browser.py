@@ -17,12 +17,11 @@ dark (terminal) and light themes:
 
 * a phone gets the phone page (must, then glance in its compact form, More on this page, On desktop) without scrolling sideways, each
   control at least 44 px; a More row loads its panel in place, Show all brings the whole panel, Show everything the whole page;
-* the desktop is unchanged: every panel, no phone page;
-* in Drishti Trading the subject menus fold into one Trading menu on a phone, and stand in the bar on a desktop (Drishti Risk folds Risk and
-  Counterparties the same way: test_phone.py).
+* the desktop is unchanged: every panel, no phone page.
+
+The risk pages on a phone (the VaR page) are the banking application's tests.
 
 DRISHTI_PHONE_SHOTS=<folder> also saves the screenshots the user guide shows. Skipped when Playwright or its Chromium is missing."""
-import server_answers
 import os
 import threading
 import time
@@ -69,51 +68,6 @@ def _shot(page, name):
     if SHOTS:
         Path(SHOTS).mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(Path(SHOTS) / f"{name}.png"), full_page=False)
-
-
-@pytest.fixture(scope="module")
-def risk_console():
-    """A Drishti Risk console over the stand-in server: the edition whose subject menus (VaR, Exposure) fold on a phone."""
-    import uvicorn
-
-    from core.app import create_app
-    from core.config import load_settings
-
-    app = create_app(load_settings(CONSOLE / "config"))
-    app.state.backend = TickingBackend()
-    server_answers.follow(app, {"product": "Drishti Risk", "edition": {"name": "drishti.risk", "title": "Drishti Risk"}, "lenses": ["risk"]})   # a distribution names itself drishti.<x>
-    port = _free_port()
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", timeout_graceful_shutdown=2))
-    threading.Thread(target=server.run, daemon=True).start()
-    deadline = time.monotonic() + 15
-    while not server.started and time.monotonic() < deadline:
-        time.sleep(0.05)
-    assert server.started, "the Risk console did not start"
-    yield f"http://127.0.0.1:{port}"
-    server.should_exit = True
-
-
-@pytest.fixture(scope="module")
-def trading_console():
-    """A Drishti Trading console over the stand-in server: the edition whose subject menus (Markets, Blotter, Positions, Risk, Counterparties)
-    fold on a phone."""
-    import uvicorn
-
-    from core.app import create_app
-    from core.config import load_settings
-
-    app = create_app(load_settings(CONSOLE / "config"))
-    app.state.backend = TickingBackend()
-    server_answers.follow(app, {"product": "Drishti Trading", "edition": {"name": "trading", "title": "Drishti Trading"}})
-    port = _free_port()
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", timeout_graceful_shutdown=2))
-    threading.Thread(target=server.run, daemon=True).start()
-    deadline = time.monotonic() + 15
-    while not server.started and time.monotonic() < deadline:
-        time.sleep(0.05)
-    assert server.started, "the Trading console did not start"
-    yield f"http://127.0.0.1:{port}"
-    server.should_exit = True
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -164,38 +118,6 @@ def test_the_desktop_page_is_unchanged(browser, console_url, theme):
             assert page.locator(f"#p-{pid}").count() == 1, pid
         assert page.locator("[data-phone-compact]").count() == 0
         assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1")
-    finally:
-        ctx.close()
-
-
-@pytest.mark.parametrize("theme", THEMES)
-def test_the_var_page_on_a_phone(browser, risk_console, theme):
-    ctx = _context(browser, 390, theme)
-    page = ctx.new_page()
-    try:
-        _open(page, risk_console + "/var?scope=BANK")
-        assert page.locator("[data-phone-page=phone]").count() == 1
-        assert not page.locator(".vx-tab[data-tab=contrib]").is_visible()        # more: under More on this page
-        assert not page.locator("[data-vx-whatif]").is_visible()                 # desk: named under On desktop
-        assert not page.evaluate(AUDIT), page.evaluate(AUDIT)
-        page.locator(".ph-parts").scroll_into_view_if_needed()
-        _shot(page, f"05-var-page-{theme}")
-        page.locator("[data-phone-reveal=contrib]").click()
-        page.locator(".vx-tab[data-tab=contrib]").wait_for(state="visible")
-        assert page.locator(".vx-tab[data-tab=contrib]").get_attribute("aria-selected") == "true"
-    finally:
-        ctx.close()
-
-
-@pytest.mark.parametrize("theme", THEMES)
-def test_the_var_page_on_a_desktop_is_unchanged(browser, risk_console, theme):
-    ctx = _context(browser, 1280, theme)
-    page = ctx.new_page()
-    try:
-        _open(page, risk_console + "/var?scope=BANK")
-        assert page.locator("[data-phone-tier]").count() == 0 and page.locator(".ph-parts").count() == 0
-        assert page.locator(".vx-tab[data-tab=contrib]").is_visible()
-        assert page.locator("[data-vx-whatif]").is_visible()                       # What-if… in the toolbar
     finally:
         ctx.close()
 

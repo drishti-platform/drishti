@@ -39,25 +39,16 @@ import org.junit.jupiter.api.Test;
  * kind and connector) whose files are committed; or by a Delta connector of the pack, enabled by default, reading the lake an enabled
  * feed loads the kind into ({@code config/feeds/<feed>.yaml}: its {@code lake:} and a {@code datasets:} entry of the pack and kind; the
  * economy module's public-sector packs, whose lakes worldlake and newslake are filled daily and never committed: WORLD_DATA_GUIDE.md
- * section 5); or by the pack's derived connector (the trading pack's pages). The demo connector never counts. Exempt: {@code us-equities/price-history}, live prices that are internal only and ship no data, and the inputs no demo data carries (EXEMPT).
+ * section 5); or by the pack's derived connector. The demo connector never counts. Exempt: {@code us-equities/price-history}, live prices that are internal only and ship no data, and the inputs no demo data carries (EXEMPT).
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class PacksServedWithoutDemoTest {
 
     static final Path PACKS = Path.of(TestRoots.repo(), "config", "packs");
     static final Path TESTDATA = Path.of(TestRoots.repo(), "data", "testdata");
     static final Path FEEDS = Path.of(TestRoots.repo(), "config", "feeds");
-    /** price-history: internal-only prices, off as shipped. The published official results (sample-official, exposure-official-cpty) are
-     *  written by the server's own official captures into risk-results, never delivered as test data (VAR_GUIDE.md section 19).
-     *  pnl-vector: the bank's alternative to scenario-pv, served by risk-store; the demo ships scenario PVs at position grain instead
-     *  (its sample is the pack's samples/pnl-vector.jsonl; the generator's trade-grain flag still writes it). */
-    static final Set<String> EXEMPT = Set.of("us-equities/price-history", "sample-pack/sample-official", "sample-partner/exposure-official-cpty",
-            "sample-pack/pnl-vector",
-            // the seeded synthetic history: demo-only by decision (i9a D1), written by the server's own seeding into its own table, never test data
-            "sample-pack/sample-official-synthetic",
-            // SIMM's licensed parameter files: a site loads the version it licenses, nothing is shipped (DOMAIN_APP: SIMM inputs)
-            "sample-partner/simm-parameters");
+    /** price-history: internal-only prices, off as shipped. (The banking packs' exemptions moved out with the banking application.) */
+    static final Set<String> EXEMPT = Set.of("us-equities/price-history");
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
 
     @Test
@@ -93,7 +84,8 @@ class PacksServedWithoutDemoTest {
                 }
             }
         }
-        assertThat(packs).contains("core", "trading", "us-equities", "gleif", "world-economy");
+        // the stock modules' packs (the trading pack left with the banking application)
+        assertThat(packs).contains("core", "market-data", "us-equities", "gleif", "world-economy");
         assertThat(unserved).as("kinds no non-demo connector serves (PACK_DEVELOPER_GUIDE: never rely on the demo connector)").isEmpty();
     }
 

@@ -67,6 +67,8 @@ class BiFoundationParityTest {
         }
         now.keySet().stream().filter(k -> !Files.exists(BiFoundationCases.FIXTURES.resolve(k))).forEach(k -> problems.add(k + ": answered now, not recorded"));
         assertThat(problems).as(files + " fixture files compared").isEmpty();
-        assertThat(files).isGreaterThan(10);
+        // the stock content: the two economics models, their two reports and live.json (the banking models, reports and boards left with the
+        // banking application, and their fixture files with them)
+        assertThat(files).isGreaterThanOrEqualTo(5);
     }
 }

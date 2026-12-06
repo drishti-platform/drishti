@@ -41,8 +41,7 @@ import org.sqlite.SQLiteDataSource;
  * requirements file one request; the person who asked can neither approve nor reject it (four eyes); an approval needs a reason; a revoked
  * approval stops covering its items; a new version or hash is a new item; every step is audited.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class ApprovalsTest {
 
     @TempDir

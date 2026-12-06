@@ -116,7 +116,7 @@ const E={
  'grid':{lib:'drishti-grid',n:'Grid',d:'Rows and columns, formatted.',data:desk,opts:[['thousands','bool',true]],code:code('Grid')},
  'kpi':{lib:'drishti-chart',n:'KPI tile',d:'One figure and its change.',data:[{day:'2026-11-06',var:8450000},{day:'2026-11-05',var:7910000}],opts:[['value','select','var',['day','var']],['size','num',44]],code:code('Kpi')}
 };
-const NAV=[['drishti-chart',['chart.bar','chart.line','chart.heatmap','kpi','Sunburst','Icicle','Calendar','Decomposition tree']],['drishti-grid',['grid','Pivot']],['drishti-inputs',['Filter','Date range','Code editor']],['drishti-risk',['VaR ladder','Limit bar']]];
+const NAV=[['drishti-chart',['chart.bar','chart.line','chart.heatmap','kpi','Sunburst','Icicle','Calendar','Decomposition tree']],['drishti-grid',['grid','Pivot']],['drishti-inputs',['Filter','Date range','Code editor']],['drishti-<app>',['risk measure ladder','Limit bar']]];
 let S={opt:'A',k:'chart.bar',data:null,o:{},code:'',state:'ok',errLine:null};
 function reset(){const e=E[S.k];S.data=JSON.parse(JSON.stringify(e.data));S.o={};e.opts.forEach(x=>{if(x[2]!=='')S.o[x[0]]=x[2];});S.code=S.state==='error'?e.code.replace('element.setData(DATA);','element.setData(DATAA);'):e.code;S.errLine=null;}
 function hl(t){return esc(t).replace(/(\/\/.*)/g,'\u0001c$1\u0002').replace(/('[^']*'|"[^"]*")/g,'\u0001s$1\u0002').replace(/(&lt;\/?)(\w+)/g,'$1\u0001k$2\u0002').replace(/\b(const|let|new|function|return)\b/g,'\u0001k$1\u0002').replace(/\u0001(\w)/g,'<span class=$1>').replace(/\u0002/g,'</span>');}

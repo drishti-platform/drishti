@@ -58,13 +58,10 @@ You should see folders named for business dates (`2026-09-17`, `2026-09-18`, ...
 
 ## Step 2 · Open Admin → Connectors
 
-Choose **Admin**, then **Connectors**. Type `trade` in the filter box.
+Choose **Admin**, then **Connectors**. Type `feed` in the filter box.
 
-![Admin → Connectors filtered to trade: the three trade stores, one per booking system, the trade pages and the Kafka stream, all of the trading pack](img/t04/01-connectors-list.jpg)
-
-You should see every connector, one row each, with its origin (`file` means a file in the connector folder, `config/connectors/`), plugin, kinds, state, which packs use it and
-when it last changed. Filtered by `trade` there are five, all used by the trading pack: `trade-calypso`, `trade-endur` and `trade-murex` (one Delta store per booking system,
-all serving the kind `trade`), `trade-pages` (derived) and `trading-stream` (a Kafka stream, disabled until you configure it).
+You should see every connector, one row each, with its origin (`pack` is a pack's template, read in memory; `admin` a connector saved in Admin, kept in the database; `file` a file you placed in the connector folder, `config/connectors/`: the server only reads it), plugin, kinds, state, which packs use it and
+when it last changed. Filtered by `feed` there are five, all used by the market-data pack and all `disabled` until you switch them on: `ecb-estr-feed`, `ecb-fx-feed`, `fred-feed`, `nyfed-sofr-feed` and `us-treasury-feed`.
 
 **From the command line** the same list is `connector list` (Step 7 shows it whole).
 
@@ -84,9 +81,8 @@ You should see *Reachable: health UP* with the time it took, an amber note, and 
 The note says `kind 'desk-quote' is not owned by a loaded pack`: Drishti reads the data, but no pack yet knows what a desk quote *is*, so no screen exists for it. Tutorial 19, Part A builds
 that pack. Test never changes what runs. Press **Save**.
 
-![The connectors list after saving: desk-quotes, file, kind desk-quote, running](img/t04/04-saved.jpg)
 
-You should see `desk-quotes` in the list as origin `file`, plugin `file`, state `running`. The server applied it without a restart. On disk it is the file `config/connectors/desk-quotes.yaml`:
+You should see `desk-quotes` in the list as origin `admin`, plugin `file`, state `running`. The server applied it without a restart. Saved here, it is kept in the database as an Admin override: the server writes no connector file (connectors are read only; a file in `config/connectors/` is yours to place). Its definition, as text:
 
 ```yaml
 plugin: file
@@ -101,9 +97,9 @@ settings:
 
 Click the connector's name for its own page.
 
-![The page of desk-quotes: plugin, origin and file, state, the file as text, and its history](img/t04/05-detail.jpg)
+![The page of desk-quotes: plugin, origin, state, the definition as text, and its history](img/t04/05-detail.jpg)
 
-You should see its summary (plugin, where it is defined, whether it is switched on, its status and when the file changed), the kinds it serves, the settings in effect, the file as read-only text and the history of kept versions, with **Edit**, **Test connection**, **Disable** and **Delete** under the summary.
+You should see its summary (plugin, where it is defined, whether it is switched on, its status and when it changed), the kinds it serves, the settings in effect, the definition as read-only text and the history of kept versions, with **Edit**, **Test connection**, **Disable** and **Delete** under the summary.
 
 ## Step 4 · The same from the command line
 
@@ -136,14 +132,14 @@ plugin file
   union                 boolean                 false               This connector holds one slice of its kinds (one source system of several, ids unique across them): reads, searches, type-ahead and BI tables ask every union connector of the kind together
 ```
 
-(`union` is how the trading pack's three trade stores serve one kind: each is one booking system's slice.) Delete the connector you just made
+(`union` is for a kind served by several connectors, each holding one slice of it: reads, searches and type-ahead then ask them all together.) Delete the connector you just made
 (`python3 tools/drishti.py connector delete desk-quotes`) and make it from the file in the repository instead, **testing first**: `--test-first` starts a
 throwaway instance and applies the file only if it works.
 
 ```text
 $ python3 tools/drishti.py connector apply docs/tutorials/data/connectors/desk-quotes.yaml --test-first
 applied desk-quotes: running; changed (new connector), id-field, root, lookback-days, rescan-seconds; version 8d514db5f63a52da
-  note kinds: kind 'desk-quote' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, collateral-balance, and 60 more)
+  note kinds: kind 'desk-quote' is not owned by a loaded pack (loaded: the kinds of the packs that are on)
 ```
 
 You should see `applied desk-quotes: running`, which settings changed, a version (the file's ETag), and the same note about the kind. `connector get` shows what is in effect and keeps the
@@ -151,8 +147,7 @@ file's text in its history:
 
 ```text
 $ python3 tools/drishti.py connector get desk-quotes
-connector desk-quotes   origin file   plugin file   running   version 8d514db5f63a52da
-  file ~/drishti/config/connectors/desk-quotes.yaml
+connector desk-quotes   origin admin   plugin file   running   version 8d514db5f63a52da
   kinds desk-quote
   settings (credentials masked):
   setting         value
@@ -169,7 +164,7 @@ And `connector test` is Test connection:
 ```text
 $ python3 tools/drishti.py connector test desk-quotes
 desk-quotes (file): reachable, health UP, 2 ms
-  note: kinds: kind 'desk-quote' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, collateral-balance, and 60 more)
+  note: kinds: kind 'desk-quote' is not owned by a loaded pack (loaded: the kinds of the packs that are on)
   kind        business date  rows  note
   ----------  -------------  ----  ----
   desk-quote  2026-09-30     6
@@ -199,7 +194,7 @@ not have, so it can fail safely. Test first:
 ```text
 $ python3 tools/drishti.py connector apply docs/tutorials/data/connectors/desk-ledger.yaml --test-first
 desk-ledger (jdbc): PROBLEM: DOWN: Connection to 127.0.0.1:59997 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections. (reconnecting)
-  note: kinds: kind 'ledger-entry' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, collateral-balance, and 60 more)
+  note: kinds: kind 'ledger-entry' is not owned by a loaded pack (loaded: the kinds of the packs that are on)
 
 not applied: the test failed
 [exit 1]
@@ -211,7 +206,7 @@ it anyway, as you would a connector for a database that is down for maintenance,
 ```text
 $ python3 tools/drishti.py connector apply docs/tutorials/data/connectors/desk-ledger.yaml
 applied desk-ledger: running; changed (new connector), url, user, table, pool-size, pool-connection-timeout, tls.enabled; version 086f9413013aa740
-  note kinds: kind 'ledger-entry' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, collateral-balance, and 60 more)
+  note kinds: kind 'ledger-entry' is not owned by a loaded pack (loaded: the kinds of the packs that are on)
 ```
 
 ![Test connection on desk-ledger: a problem, in words, with the reason](img/t04/07-ledger-test.jpg)
@@ -237,7 +232,7 @@ The server's side of the same story, from the command line:
 ```text
 $ python3 tools/drishti.py connector test desk-ledger
 desk-ledger (jdbc): PROBLEM: DOWN: Connection to 127.0.0.1:59997 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections. (reconnecting)
-  note: kinds: kind 'ledger-entry' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, collateral-balance, and 60 more)
+  note: kinds: kind 'ledger-entry' is not owned by a loaded pack (loaded: the kinds of the packs that are on)
 [exit 1]
 ```
 
@@ -261,37 +256,11 @@ The page then shows the effective proxy, masked, and where it came from; **Test 
 
 **In the UI**, Admin → Connectors without a filter. **From the command line:**
 
-```text
-$ python3 tools/drishti.py connector list --origin file
-23 connector(s) in ~/drishti/config/connectors   (watching: WATCHING)
-  name              origin  plugin    kinds                                                        state     used by            problems
-  ----------------  ------  --------  -----------------------------------------------------------  --------  -----------------  --------
-  civic-store       file    delta     jurisdiction,party,office-holder +3                          running   world-economy
-  collateral-store  file    delta     collateral-balance,margin-call,simm                          running   counterparty-risk
-  credit-store      file    delta     netting-set,credit-limit,cva +1                            running   counterparty-risk
-  desk-ledger       file    jdbc      ledger-entry                                                 down
-  desk-quotes       file    file      desk-quote                                                   running
-  ecb-estr-feed     file    feed      rate-fixing                                                  disabled  market-data
-  ecb-fx-feed       file    feed      fx-spot                                                      disabled  market-data
-  fred-feed         file    feed      rate-fixing                                                  disabled  market-data
-  legal-store       file    delta     agreement,csa                                                running   counterparty-risk
-  macro-store       file    delta     economy,macro-indicator,economic-forecast +4                 running   world-economy
-  market-store      file    delta     ir-curve,repo-curve,fx-spot +17                              running   market-data
-  news              file    news      news                                                         disabled  news-and-markets
-  news-store        file    delta     news-topic,listed-company                                    running   news-and-markets
-  nyfed-sofr-feed   file    feed      rate-fixing                                                  disabled  market-data
-  reference-store   file    delta     counterparty,counterparty-group,issuer +7                    running   core
-  risk-store        file    delta     stress-scenario,stress-result,frtb-sensitivity +6            running   market-risk
-  trade-calypso     file    delta     trade                                                        running   trading
-  trade-endur       file    delta     trade                                                        running   trading
-  trade-murex       file    delta     trade                                                        running   trading
-  trade-pages       file    derived   counterparty-trades,portfolio-trades,legal-entity-trades +1  running   trading
-  trading-stream    file    kafka     trade                                                        disabled  trading
-  us-treasury-feed  file    feed      ir-curve                                                     disabled  market-data
-  yfinance          file    yfinance  quote                                                        disabled  news-and-markets
+```bash
+python3 tools/drishti.py connector list --origin admin
 ```
 
-You should see one row for each connector: the stores of the seven packs over the demo lakes, the feeds that are off until you switch them on, `desk-quotes` running and, if you
+You should see the number of connectors and, for each, its name, origin, plugin, kinds, state, the pack that uses it and its problems: the stores of the packs over the demo lakes (`market-store`, `macro-store`, `civic-store`, `centralbank-store` and the others), the feeds that are off until you switch them on, `desk-quotes` running and, if you
 left it, `desk-ledger` down. The packs' connectors come from their templates, read in memory (the server writes no connector file). Every apply is kept in the connector's
 history (in the database), and `connector history` lists the versions, which you can restore in the page's **History** tab or with the API:
 
@@ -302,7 +271,7 @@ $ python3 tools/drishti.py connector history desk-quotes
   20261017T213952520  2026-10-17T21:39:52.519270886Z  826
 ```
 
-Switch the ledger connector off, then delete it (a connector a pack uses asks first; one that is not used goes at once, its text kept in the history folder):
+Switch the ledger connector off, then delete it (a connector a pack uses asks first; one that is not used goes at once, its earlier text kept in the database's history):
 
 ```text
 $ python3 tools/drishti.py connector disable desk-ledger

@@ -47,12 +47,12 @@ Windows   py -3.13 tools\drishti.py feed run oecd --dry-run
 
 The feed's own time is 07:00 local, daily (`config/feeds/oecd.yaml`, `schedule:`). `--trigger schedule` only marks the ledger line as the scheduler's.
 
-**Linux cron** (`mkdir -p $HOME/drishti-feeds-logs` once, then `crontab -e` and paste):
+**Linux cron** (`mkdir -p <log folder>` once, then `crontab -e` and paste):
 
 ```text
 SHELL=/bin/bash
-DRISHTI_FEEDS_USER_AGENT=Example Bank market data team marketdata@bank.example
-0 7 * * * cd /opt/drishti && python3.13 tools/drishti.py feed run oecd --trigger schedule >> $HOME/drishti-feeds-logs/oecd.log 2>&1
+DRISHTI_FEEDS_USER_AGENT=Example Corp data team data@example.com
+0 7 * * * cd /opt/drishti && python3.13 tools/drishti.py feed run oecd --trigger schedule >> <log folder>/oecd.log 2>&1
 ```
 
 Put `SHELL`, the environment and the working folder in the crontab itself: cron starts with an empty environment, so a variable you exported in your login shell is not there. Use your own organisation's contact in `DRISHTI_FEEDS_USER_AGENT`: the SEC and others require a real one. `python3.13 tools/drishti.py feed schedule --cron oecd` prints the same line for this machine (with the interpreter's full path); `--systemd` prints a service and a timer instead (a missed day runs at the next boot).
@@ -60,7 +60,7 @@ Put `SHELL`, the environment and the working folder in the crontab itself: cron 
 **Windows Task Scheduler**, from a command prompt as the user the job runs as:
 
 ```text
-setx DRISHTI_FEEDS_USER_AGENT "Example Bank market data team marketdata@bank.example"
+setx DRISHTI_FEEDS_USER_AGENT "Example Corp data team data@example.com"
 mkdir C:\drishti-logs
 schtasks /Create /F /TN "Drishti load oecd" /SC DAILY /ST 07:00 /TR "cmd /c cd /d C:\drishti && py -3.13 tools\drishti.py feed run oecd --trigger schedule >> C:\drishti-logs\oecd.log 2>&1"
 schtasks /Run /TN "Drishti load oecd"

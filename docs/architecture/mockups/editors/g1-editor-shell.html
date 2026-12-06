@@ -67,7 +67,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1p
    <table><tr><th>Name</th><th>Formula (Rachana)</th><th>Format</th><th>Adds up?</th><th></th></tr>
    <tr><td>MTM</td><td><code>sum(trade.MTM)</code></td><td>#,##0</td><td class="ok">yes</td><td class="ok">✓</td></tr>
    <tr><td>Notional</td><td><code>sum(trade.QUANTITY)</code></td><td>#,##0.0,,"m"</td><td class="ok">yes</td><td class="ok">✓</td></tr>
-   <tr><td>VaR 99</td><td><code>var(scope, 0.99)</code></td><td>#,##0</td><td class="wa">no · computed per total</td><td class="ok">✓</td></tr>
+   <tr><td>Risk measure 99</td><td><code>var(scope, 0.99)</code></td><td>#,##0</td><td class="wa">no · computed per total</td><td class="ok">✓</td></tr>
    <tr><td>Avg MTM / trade</td><td><code>MTM / count()</code></td><td>#,##0</td><td class="wa">ratio</td><td class="ok">✓</td></tr>
    </table><div style="margin-top:8px"><span class="btn">+ Measure</span> <span class="mu">Type a formula; the function list and each column's type appear as you type.</span></div></div>
  </div></div>
@@ -75,7 +75,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1p
 <span class="k">tables</span>: [trade, desk]
 <span class="k">measures</span>:
   - { <span class="k">name</span>: MTM, <span class="k">formula</span>: "sum(trade.MTM)", <span class="k">format</span>: "#,##0" }
-<span class="hl">  - { <span class="k">name</span>: VaR 99, <span class="k">formula</span>: "var(scope, 0.99)", <span class="k">additive</span>: false }</span>
+<span class="hl">  - { <span class="k">name</span>: risk measure 99, <span class="k">formula</span>: "var(scope, 0.99)", <span class="k">additive</span>: false }</span>
   - { <span class="k">name</span>: Avg MTM / trade, <span class="k">formula</span>: "MTM / count()" }</div>
 <div class="note"><b>A, sections.</b> One page; a section list on the left (with counts), the chosen section on the right, the live YAML under it with the line you're on highlighted. Best for <b>editing</b> something that already exists; experts jump straight to a section. A layman sees the same page with the YAML collapsed.</div>
 </div>
@@ -89,7 +89,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1p
  <p class="mu" style="margin:0 0 8px">Pick a column and how to combine it, or write a formula. Drishti tells you whether a total can be summed.</p>
  <table><tr><th>Name</th><th>Built from</th><th>How</th><th>Adds up?</th></tr>
  <tr><td>MTM</td><td><span class="chip">trade.MTM</span></td><td>Sum</td><td class="ok">yes</td></tr>
- <tr><td>VaR 99</td><td><span class="chip">scope</span></td><td>VaR 99%</td><td class="wa">no · each total computed</td></tr></table>
+ <tr><td>Risk measure 99</td><td><span class="chip">scope</span></td><td>Risk measure 99%</td><td class="wa">no · each total computed</td></tr></table>
  <div style="margin-top:10px;display:flex;gap:8px"><span class="btn">‹ Back</span><span class="sp"></span><span class="btn p">Next: rules &amp; masks ›</span></div></div>
 <div class="yaml"><div class="yh">▸ YAML · collapsed for this person (open with Y)</div></div>
 <div class="note"><b>B, steps.</b> A guided wizard for <b>creating</b>; plain-language questions per step; the YAML is still there, collapsed. After creation the same object opens in a section layout for edits. Easiest for a layman; slower for experts.</div>
@@ -102,12 +102,12 @@ table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1p
 <div class="grid3">
  <div class="card"><h3>Objects</h3><ul class="list"><li>▾ Semantic models</li><li class="on">&nbsp;&nbsp;risk-by-desk</li><li>&nbsp;&nbsp;trades-basic</li><li>▾ Tables</li><li>&nbsp;&nbsp;trade</li><li>&nbsp;&nbsp;desk</li><li>&nbsp;&nbsp;fx-rates (Python)</li></ul><div style="margin-top:8px"><span class="btn">+ New</span></div></div>
  <div><div class="card"><h3>Measures</h3><table><tr><th>Name</th><th>Formula</th><th>Adds up?</th></tr>
-  <tr><td>MTM</td><td><code>sum(trade.MTM)</code></td><td class="ok">yes</td></tr><tr><td>VaR 99</td><td><code>var(scope, 0.99)</code></td><td class="wa">no</td></tr></table></div>
+  <tr><td>MTM</td><td><code>sum(trade.MTM)</code></td><td class="ok">yes</td></tr><tr><td>Risk measure 99</td><td><code>var(scope, 0.99)</code></td><td class="wa">no</td></tr></table></div>
   <div class="yaml"><div class="yh">▾ YAML · live</div><span class="k">measures</span>:
   - { <span class="k">name</span>: MTM, <span class="k">formula</span>: "sum(trade.MTM)" }
-<span class="hl">  - { <span class="k">name</span>: VaR 99, <span class="k">formula</span>: "var(scope, 0.99)" }</span></div></div>
- <div class="card prev"><h3>Live preview · first 5 rows</h3><table><tr><th>DESK</th><th>MTM</th><th>VaR 99</th></tr><tr><td>RATES</td><td>12,480,113</td><td>7,463,368</td></tr><tr><td>FX</td><td>-2,104,550</td><td>3,118,902</td></tr><tr><td>CREDIT</td><td>5,331,020</td><td>4,002,117</td></tr><tr><td><b>Total</b></td><td><b>15,706,583</b></td><td><b>9,884,410</b></td></tr></table>
- <p class="mu" style="font-size:11px">Totals computed by the pivot engine (VaR is not the sum).</p>
+<span class="hl">  - { <span class="k">name</span>: risk measure 99, <span class="k">formula</span>: "var(scope, 0.99)" }</span></div></div>
+ <div class="card prev"><h3>Live preview · first 5 rows</h3><table><tr><th>DESK</th><th>MTM</th><th>Risk measure 99</th></tr><tr><td>RATES</td><td>12,480,113</td><td>7,463,368</td></tr><tr><td>FX</td><td>-2,104,550</td><td>3,118,902</td></tr><tr><td>CREDIT</td><td>5,331,020</td><td>4,002,117</td></tr><tr><td><b>Total</b></td><td><b>15,706,583</b></td><td><b>9,884,410</b></td></tr></table>
+ <p class="mu" style="font-size:11px">Totals computed by the pivot engine (risk measure is not the sum).</p>
  <h3 style="margin-top:12px">Checks</h3><div class="ok">✓ formulas valid</div><div class="ok">✓ joins one-to-many</div><div class="wa">! 2 reports use the old MTM name</div></div>
 </div>
 <div class="note"><b>C, three panes.</b> A workbench: every object on the left, the editor and YAML in the middle, a <b>live preview with checks</b> on the right. The richest for authors and power users, and it's the Build shell's layout (where 2.9.11.e's Build home lands). Dense for a casual user.</div>

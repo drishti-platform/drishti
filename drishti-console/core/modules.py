@@ -428,7 +428,7 @@ def path_refusal(path: str) -> str | None:
 
 
 def asset_module(rel: str) -> Plugin | None:
-    """The module a static file belongs to (``js/drishti_var-charts.js``, ``elements/drishti-risk/drishti_risk.js``), or None (core)."""
+    """The module a static file belongs to (``js/drishti_var-charts.js``, ``elements/drishti-sample/drishti_sample.js``), or None (core)."""
     rel = rel.lstrip("/")
     for p in plugins():
         if any(fnmatch.fnmatchcase(rel, g) for g in p.assets):
@@ -467,7 +467,7 @@ def modules_for_page(lens: str | None = None) -> list[str]:
 
 
 def tag_hidden(domain: str | None) -> bool:
-    """A sitemap entry, Help section or Build type tagged with a domain (``domain: banking``) whose module is off."""
+    """A sitemap entry, Help section or Build type tagged with a domain (``domain: sample``) whose module is off."""
     return bool(domain) and str(domain) != CORE and not module_on(str(domain))
 
 

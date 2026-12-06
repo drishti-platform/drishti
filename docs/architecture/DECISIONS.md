@@ -352,7 +352,7 @@ the server holds users, roles and the audit log, and trusts the console only to 
 ### Context
 Packs already built on each other (`requires:`): a parent loaded first, and its kinds could be opened from the child.
 But any two packs defining the same mnemonic, role, route, connector or Sutra stopped the server, so a risk pack
-could not adjust what it builds on (another label for MTM, a trader role that also sees VaR, the trading domain read
+could not adjust what it builds on (another label for MTM, a trader role that also sees risk measure, the trading domain read
 from PostgreSQL). Real domains layer: counterparty risk *is* trading and market data, with more.
 
 ### Decision
@@ -370,7 +370,7 @@ from PostgreSQL). Real domains layer: counterparty risk *is* trading and market 
   still take precedence over every pack.
 
 ### Consequences
-- The banking risk packs declare `extends: [market-data, trading]`.
+- The domain risk packs declare `extends: [market-data, trading]`.
 - A pack author can specialise a parent without forking it; a reader finds what won, and why, in one place.
 
 ## ADR-016: One console, many servers; the user picks one and signs in to it
@@ -814,7 +814,7 @@ Drishti is a domain-free kernel that hosts modules; these are the decisions that
 | Q4 | Per-module bindings of one kind (`for:`) | **not in i**: one binding per kind; per-person views are row rules; revisit with a real case |
 | Q5 | Java isolation without a Security Manager: accept review + tests, or run untrusted modules out of process | **in process for Drishti-signed and partner modules**; out-of-process modules (a gRPC/Flight boundary) only if a third-party marketplace is wanted (not built) |
 | Q7 | Who signs: one Drishti key for everything, or publisher certificates under a Drishti root | **a root + publisher certificates** (Drishti, then partners), revocation list per release |
-| Q9 | Repository layout: banking's sources stay in this repository under `modules/banking/` or move to their own repository | **stay in this repository** (one drill, one history) but build separately into a `.dmod`; a separate repository when a partner module exists |
+| Q9 | Repository layout: domain's sources stay in this repository under `modules/<domain>/` or move to their own repository | **stay in this repository** (one drill, one history) but build separately into a `.dmod`; a separate repository when a partner module exists |
 | Q10 | Default distribution of the repo's build | **`drishti.finance`** (today's product) |
 | Q12 | HTTP status for a missing module's pages and APIs: 410 Gone or 404 | **404** for off, refused, unlicensed or not installed (a module is never removed while the server runs, so there is no *gone* to tell apart; nothing reveals what a site installed); all `no-store` (section 12.10) |
 | Q13 | Hot page install: which parts are hot | **off, on and remove are hot** (the guarantee needs it) **and for declarative console parts** (Sutras, templates, static, menus); console context builders (Java, from i5) and server code at the rolling restart (section 9.8) |

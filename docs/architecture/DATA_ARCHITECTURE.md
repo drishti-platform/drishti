@@ -25,10 +25,10 @@ write-back tables are built), **loading** (section 7: the data inbox), **the lak
 | Section | Status |
 |---|---|
 | 1. Live updates | built |
-| 2. History queries | built and built |
+| 2. History queries | built |
 | 3. lake-iceberg | built (`native` is the default engine) |
-| 4. Reactive connectors | R1 to R4 built and built; R5 and R6 planned |
-| 5. The content store | built, built |
+| 4. Reactive connectors | R1 to R4 built; R5 and R6 planned |
+| 5. The content store | built |
 | 6. The one Drishti database | design, not built (the write-back tables are built) |
 | 7. Loading: the data inbox and the load rules | built (internal notes; the guide is DATA_LAKE_GUIDE.md) |
 | 8. The lake file | built |
@@ -37,7 +37,7 @@ write-back tables are built), **loading** (section 7: the data inbox), **the lak
 | 11. Arrow Flight | built |
 
 The people who load data read [DATA_LAKE_GUIDE.md](../guides/DATA_LAKE_GUIDE.md) and [DATA_GUIDE.md](../guides/DATA_GUIDE.md); the connectors are [../guides/DATA_GUIDE.md section 8](../guides/DATA_GUIDE.md#8-connectors)
-and the per-store documents; VaR's intake is the parallel lake loader ([section 10](#10-the-parallel-lake-loader-lake-load)). Each section keeps its own numbering.
+and the per-store documents; bulk intake is the parallel lake loader ([section 10](#10-the-parallel-lake-loader-lake-load)). Each section keeps its own numbering.
 
 ## Contents
 
@@ -72,10 +72,7 @@ and the per-store documents; VaR's intake is the parallel lake loader ([section 
     - [15. Extras: DIFF, export, CLI, BI, plain words](#15-extras-diff-export-cli-bi-plain-words)
     - [16. Errors](#16-errors)
     - [17. The data flow](#17-the-data-flow)
-    - [18. Build steps H1..H14](#18-build-steps-h1h14)
     - [19. Tests](#19-tests)
-    - [20. Docs to update when it is built](#20-docs-to-update-when-it-is-built)
-    - [21. Where the code forced a change from the agreed design](#21-where-the-code-forced-a-change-from-the-agreed-design)
     - [22. Open questions](#22-open-questions)
 3. [lake-iceberg: Apache Iceberg on iceberg-core](#3-lake-iceberg-apache-iceberg-on-iceberg-core-with-no-hadoop)
     - [3.15 Two connectors: Drishti tables and external tables](#315-two-connectors-drishti-tables-and-external-tables)
@@ -102,7 +99,6 @@ and the per-store documents; VaR's intake is the parallel lake loader ([section 
     - [4.19 Tests](#419-tests)
     - [4.20 Open questions for the product owner](#420-open-questions-for-the-product-owner)
     - [4.21 Built: R1 to R4](#421-built-r1-to-r4)
-    - [4.22 How the VaR engine plugs in](#422-how-the-var-engine-plugs-in)
 5. [The content store: user content every node reaches](#5-the-content-store-user-content-every-node-reaches)
     - [5.1 The problem](#51-the-problem)
     - [5.2 The interface](#52-the-interface)
@@ -134,12 +130,10 @@ and the per-store documents; VaR's intake is the parallel lake loader ([section 
 10. [The parallel lake loader (lake-load)](#10-the-parallel-lake-loader-lake-load)
 11. [Arrow Flight: Drishti's data to any client](#11-arrow-flight-drishtis-data-to-any-client)
 12. [Computed and derived attributes](#12-computed-and-derived-attributes)
-13. [VaR sharding: how it is built](#13-var-sharding-how-it-is-built)
-14. [VaR sharding for operators](#14-var-sharding-for-operators)
 
 ## 1. Live updates
 
-Some entities change while you look at them: a trade's mark-to-market, a curve, an FX spot. When the source
+Some entities change while you look at them: an equity price, a curve, an FX spot. When the source
 that holds such an entity can push changes, Drishti keeps the open view up to date. Only the cells that
 changed are repainted, and each one flashes briefly. This document explains how that works, how to watch it
 happen with `curl`, what the events look like, and which settings control it.
@@ -150,11 +144,11 @@ If you only want to *use* live views, read the first section and stop. Operators
 
 ### What you see in the browser
 
-1. Open a live entity, for example type `TRD END-1000008 <GO>` (a commodity forward in the `trading` pack's samples).
+1. Open a live entity, for example type `EQ EQ-CSCA <GO>` (an equity in the `market-data` pack's samples).
 2. The top bar shows **`Live, p99 N ms`**. N is the 99th percentile, over the last 30 seconds and across the
    whole server, of the time from a source tick to a finished frame. Single-digit milliseconds is normal.
-3. The `MTM (USD)` figure in the header strip changes every few hundred milliseconds and flashes when it does.
-   The *How this view was built* panel shows the source generation going up (`endur-comm, gen 29`, `gen 30`, …).
+3. The `Price` figure in the header strip changes every few hundred milliseconds and flashes when it does.
+   The *How this view was built* panel shows the source generation going up (`md-hub, gen 29`, `gen 30`, …).
 4. Other states of the same indicator:
 
    | Top bar | Meaning |
@@ -179,7 +173,7 @@ header (see [API_REFERENCE.md](../guides/API_REFERENCE.md)).
 #### 1. Stream one view from the server
 
 ```bash
-curl -N http://localhost:18480/api/v1/views/trade/END-1000008/stream
+curl -N http://localhost:18480/api/v1/views/equity/EQ-CSCA/stream
 ```
 
 You should see one `view` event, then a `frame` event about every 400 ms (the demo source's tick rate).
@@ -188,19 +182,19 @@ Abbreviated:
 ```text
 event:view
 id:0
-data:{"ref":{"kind":"trade","id":"END-1000008"},"mnemonic":"TRD","title":{"pill":"Commodity · Commodity forward","id":"END-1000008","with":{"text":"Harbor Point Bank",…}},"strip":[{"label":"Notional","text":"USD 231,000,000","path":"$.currency"},…,{"label":"MTM (USD)","text":"+2,148,146","tone":"pos","emphasis":true,"path":"$.mtm"}],"panels":[…],"provenance":{"layout":"Sutra cmd-forward v1 + inference","fingerprint":"205d…ad0d","source":"endur-comm","generation":29,"fetchedAt":"2026-10-01T01:01:40.877Z","live":true,"businessDate":null},"timings":{"fetch":0.09,"layout":0.13,"links":0.21,"bind":0.15,"total":0.57}}
+data:{"ref":{"kind":"equity","id":"EQ-CSCA"},"mnemonic":"EQ","title":{"pill":"Equity","id":"EQ-CSCA","with":{"text":"Cascadia Airlines Inc.",…}},"strip":[{"label":"Price","text":"21.84","path":"$.PRICE"},…],"panels":[…],"provenance":{"layout":"Sutra equity v1 + inference","fingerprint":"205d…ad0d","source":"md-hub","generation":29,"fetchedAt":"2026-10-01T01:01:40.877Z","live":true,"businessDate":null},"timings":{"fetch":0.09,"layout":0.13,"links":0.21,"bind":0.15,"total":0.57}}
 
 event:frame
 id:1
-data:{"seq":1,"generation":30,"patches":[{"op":"strip","index":4,"cell":{"label":"MTM (USD)","text":"+2,101,143","tone":"pos","emphasis":true,"path":"$.mtm"}},{"op":"panel","panel":{"id":"built","kind":"provenance",…}},{"op":"provenance","provenance":{…,"generation":30,"live":true}}],"latencyMs":1.197765,"p99Ms":1.198}
+data:{"seq":1,"generation":30,"patches":[{"op":"strip","index":4,"cell":{"label":"Price","text":"21.86","path":"$.PRICE"}},{"op":"panel","panel":{"id":"built","kind":"provenance",…}},{"op":"provenance","provenance":{…,"generation":30,"live":true}}],"latencyMs":1.197765,"p99Ms":1.198}
 
 event:frame
 id:2
-data:{"seq":2,"generation":31,"patches":[{"op":"strip","index":4,"cell":{"label":"MTM (USD)","text":"+2,095,229",…}},…],…}
+data:{"seq":2,"generation":31,"patches":[{"op":"strip","index":4,"cell":{"label":"Price","text":"21.85",…}},…],…}
 ```
 
 Press Ctrl+C to stop. The server notices the closed connection, releases the stream's slot and, if you were
-the last viewer of END-1000008, closes the source subscription.
+the last viewer of EQ-CSCA, closes the source subscription.
 
 When nothing changes for 15 seconds you see a heartbeat line instead. It is an SSE comment, which clients ignore:
 
@@ -211,7 +205,7 @@ When nothing changes for 15 seconds you see a heartbeat line instead. It is an S
 #### 2. Ask for a past business date
 
 ```bash
-curl -N "http://localhost:18480/api/v1/views/trade/END-1000008/stream?asOf=2026-09-28"
+curl -N "http://localhost:18480/api/v1/views/equity/EQ-CSCA/stream?asOf=2026-09-28"
 ```
 
 You should see exactly one `view` event whose provenance says `"live":false,"businessDate":"2026-09-28"`,
@@ -247,23 +241,23 @@ to the console, shared by all its tabs and workspace panes, which relays the ser
 patches into ready HTML:
 
 ```bash
-curl -N "http://localhost:17480/api/channel?s=view:trade/END-1000008&s=alerts"
+curl -N "http://localhost:17480/api/channel?s=view:equity/EQ-CSCA&s=alerts"
 ```
 
 (With console sign-in on, add your session cookie: `-b "drishti_session=…"`.) You should see:
 
 ```text
 event: channel
-data: {"ch": "", "d": {"id": "NavddrgbWaTX_LlT", "subs": ["view:trade/END-1000008", "alerts"], "who": "5f0c9e2a7d1b4c3e8a6f2d10"}}
+data: {"ch": "", "d": {"id": "NavddrgbWaTX_LlT", "subs": ["view:equity/EQ-CSCA", "alerts"], "who": "5f0c9e2a7d1b4c3e8a6f2d10"}}
 
 event: hello
 data: {"ch": "alerts", "d": {"user": "ash"}}
 
 event: view
-data: {"ch": "view:trade/END-1000008", "d": {"generation": 18}}
+data: {"ch": "view:equity/EQ-CSCA", "d": {"generation": 18}}
 
 event: frame
-data: {"ch": "view:trade/END-1000008", "d": {"seq": 1, "generation": 19, "patches": [{"op": "strip", "index": 4, "cell": {"label": "MTM (USD)", "text": "+2,110,140", …}}, {"op": "panel", "panel": {"id": "built", "kind": "provenance"}, "html": "<section class=…"}, …]}}
+data: {"ch": "view:equity/EQ-CSCA", "d": {"seq": 1, "generation": 19, "patches": [{"op": "strip", "index": 4, "cell": {"label": "Price", "text": "21.88", …}}, {"op": "panel", "panel": {"id": "built", "kind": "provenance"}, "html": "<section class=…"}, …]}}
 ```
 
 Every event says which subscription it belongs to (`ch`). The first `channel` event carries the channel id and
@@ -321,7 +315,7 @@ With security off and no `X-Drishti-User` header the user is `anonymous`; the co
 ```text
 event:notice
 id:12
-data:{"seq":12,"at":"2026-09-30T14:02:11.120Z","type":"alert","kind":"alert","id":"/alerts/measure/mtm-limit","title":"mtm-limit — holds (trade/END-1000008 · $.mtm > 2100000)", ...}
+data:{"seq":12,"at":"2026-09-30T14:02:11.120Z","type":"alert","kind":"alert","id":"/alerts/measure/price-above","title":"price-above — holds (equity/EQ-CSCA · $.PRICE > 21.5)", ...}
 ```
 
 The alerts stream does not count against `drishti.live.max-streams`.
@@ -352,20 +346,20 @@ exist, `DRS-1001` on the server; a kind you may not open, `DRS-5002`) arrives as
 console that cannot reach the server as `DRS-5003 backend unreachable: …`. For example:
 
 ```bash
-curl -sN --max-time 3 "http://localhost:17480/api/channel?s=view:trade/END-1000008&s=view:trade/NOPE-1"
+curl -sN --max-time 3 "http://localhost:17480/api/channel?s=view:equity/EQ-CSCA&s=view:equity/NOPE-1"
 ```
 
-You should see, among the frames of `END-1000008`:
+You should see, among the frames of `EQ-CSCA`:
 
 ```text
 event: gone
-data: {"ch": "view:trade/NOPE-1", "d": {"code": "DRS-5003", "detail": "stream refused"}}
+data: {"ch": "view:equity/NOPE-1", "d": {"code": "DRS-5003", "detail": "stream refused"}}
 ```
 
-To see the real reason, ask the server directly: `curl -s http://localhost:18480/api/v1/views/trade/NOPE-1/stream`
-answers `404` with `"code":"DRS-1001"` and `no source holds trade/NOPE-1`.
+To see the real reason, ask the server directly: `curl -s http://localhost:18480/api/v1/views/equity/NOPE-1/stream`
+answers `404` with `"code":"DRS-1001"` and `no source holds equity/NOPE-1`.
 
-`POST /api/channel/{id}` with `{"add": ["view:trade/MX-20000001"], "remove": ["view:trade/END-1000008"]}` changes the
+`POST /api/channel/{id}` with `{"add": ["view:equity/EQ-GRNT"], "remove": ["view:equity/EQ-CSCA"]}` changes the
 subscriptions of an open channel and answers `{"ok": true}`. A workspace uses it as its panes load one by one.
 It answers `404` with `DRS-5001` "no such channel: open a new one" when the channel has closed or belongs to
 another user. Removing a subscription closes its upstream stream on the server; adding one that is already
@@ -396,15 +390,15 @@ SourcePlugin.subscribe ─► TopicHub topic (one per entity, one source subscri
             drishti_channel.js → drishti_live.js: strip cells updated in place, panels swapped, charts moved; changes flash
 ```
 
-Step by step, for one tick of END-1000008:
+Step by step, for one tick of EQ-CSCA:
 
-1. The demo source moves the trade's price one random-walk step and raises its generation (29 → 30).
+1. The demo source moves the equity's price one random-walk step and raises its generation (29 → 30).
 2. The entity's **topic** in `TopicHub` receives the new document. If no frame went out in the last 50 ms it
    is delivered at once; otherwise it waits in a one-slot "latest wins" holder until the frame is due.
-3. Each **ViewStream** watching END-1000008 rebuilds the view from the new document and diffs it against the
+3. Each **ViewStream** watching EQ-CSCA rebuilds the view from the new document and diffs it against the
    previous ViewModel. The rebuild re-evaluates the Sutra's `match` (cheap) and takes the effective layout from
    the layout cache, so inference does not run again unless the document's shape changed or a Sutra was
-   reloaded. Here only the MTM cell, the provenance panel and the provenance changed, so the frame has three
+   reloaded. Here only the price cell, the provenance panel and the provenance changed, so the frame has three
    patches. If a rebuild fails (the source is down, the entity is gone), the stream retries after 0.5 s,
    doubling to 30 s, and any new tick retries at once.
 4. The frame goes into that client's **FrameMailbox**. The client's writer (a virtual thread) takes it and
@@ -417,9 +411,9 @@ Step by step, for one tick of END-1000008:
 
 Browsers open at most six connections to one site over HTTP/1.1, shared by all the site's tabs. A stream per view
 and one for the alerts bell used them up with three tabs open; a channel per tab used them up with six tabs on
-live views (several screens on a desk), and after that **no** page of the console loaded at all, with no message
+live views (several screens at one workstation), and after that **no** page of the console loaded at all, with no message
 (QA finding UX-01). So the number of live connections no longer grows with tabs or panes: each browser holds
-**one** channel (`/api/channel?s=view:trade/MX-20000001&s=alerts`), shared by all its tabs, and a workspace's panes
+**one** channel (`/api/channel?s=view:equity/EQ-GRNT&s=alerts`), shared by all its tabs, and a workspace's panes
 share their page's subscriptions. Subscriptions that arrive later are added to the open channel
 (`POST /api/channel/{id}`) instead of reconnecting. Five of the six connections are always left for pages,
 searches and suggestions, however many tabs are open.
@@ -486,7 +480,7 @@ Tabs talk to the hub with small messages (over the worker's port, or the `Broadc
 single call, `subscribe(key, handlers)`, which returns a function that unsubscribes:
 
 ```js
-var off = window.Drishti.Channel.subscribe('view:trade/END-1000008', {
+var off = window.Drishti.Channel.subscribe('view:equity/EQ-CSCA', {
   view:   function (d) { /* first event: d.generation */ },
   frame:  function (f) { /* f.patches, f.p99Ms */ },
   gone:   function (d) { /* d.code, d.detail: this subscription ended */ },
@@ -574,7 +568,7 @@ views that show it, through the same subscription that carries its updates:
    included). The server also forgets the entity in every user's "recent" list, so the command line stops offering
    it. Alerts on the entity do not evaluate a deletion.
 3. The console relays the patch unchanged. `drishti_live.js` keeps the view's last state, greys its panels and strip, puts a
-   banner over it, *"MX-29000001 was deleted at 1 Oct 2026, 09:30:05 by its source. What you see is its last state;
+   banner over it, *"EQ-NEWCO was deleted at 1 Oct 2026, 09:30:05 by its source. What you see is its last state;
    it no longer updates."*, and sets the top bar to `Deleted`. It is not an error page: links still work, and the
    last values can still be read and copied.
 4. If the entity comes back (a new message for it), the next frame starts with a `restored` patch and the page
@@ -603,39 +597,39 @@ off; `X-Drishti-User` says whose monitor it is (with security on, your token doe
 1. Save a monitor of three live entities:
 
    ```bash
-   curl -s -X PUT http://localhost:18480/api/v1/me/monitors/rates-desk \
+   curl -s -X PUT http://localhost:18480/api/v1/me/monitors/watch \
         -H 'Content-Type: application/json' -H 'X-Drishti-User: ash' \
-        -d '{"entities": [{"kind": "trade", "id": "MX-20000001"}, {"kind": "trade", "id": "END-1000008"},
-                          {"kind": "netting-set", "id": "NS-MERIDIAN-RE-NY"}]}'
+        -d '{"entities": [{"kind": "equity", "id": "EQ-GRNT"}, {"kind": "equity", "id": "EQ-CSCA"},
+                          {"kind": "fx-spot", "id": "FX-AUDUSD"}]}'
    ```
 
-   You should see the saved list echoed back: `{"entities":[{"kind":"trade","id":"MX-20000001"},…]}`. Between 1 and 50
+   You should see the saved list echoed back: `{"entities":[{"kind":"equity","id":"EQ-GRNT"},…]}`. Between 1 and 50
    entities are allowed (`DRS-5001 a monitor has 1 to 50 entities` otherwise), and each must be a kind you may open.
-2. Read its rows once: `curl -s -H 'X-Drishti-User: ash' http://localhost:18480/api/v1/me/monitors/rates-desk`.
+2. Read its rows once: `curl -s -H 'X-Drishti-User: ash' http://localhost:18480/api/v1/me/monitors/watch`.
    You should see one object per entity with `ref`, `mnemonic`, `title`, `strip` and `live`; an entity that cannot
    be shown has `error` instead (`DRS-1001 no source holds …`).
 3. Stream it:
 
    ```bash
-   curl -N -H 'X-Drishti-User: ash' http://localhost:18480/api/v1/me/monitors/rates-desk/stream
+   curl -N -H 'X-Drishti-User: ash' http://localhost:18480/api/v1/me/monitors/watch/stream
    ```
 
    You should see `event:hello` with `{"rows":3}`, then `event:row` events such as
-   `{"kind":"trade","id":"END-1000008","patches":[{"op":"strip","index":4,"cell":{"label":"MTM (USD)","text":"+2,104,880",…}}],"p99Ms":1.2}`.
+   `{"kind":"equity","id":"EQ-CSCA","patches":[{"op":"strip","index":4,"cell":{"label":"Price","text":"21.87",…}}],"p99Ms":1.2}`.
    Only strip patches are sent. The stream counts as one live stream against `drishti.live.max-streams`, however
    many rows it has.
-4. In the console, the monitor page subscribes with `monitor:rates-desk` on the tab's channel.
+4. In the console, the monitor page subscribes with `monitor:watch` on the tab's channel.
 
 #### Worked example: an alert that fires
 
-1. Look at the value you want to watch. `END-1000008`'s MTM moves around 2.1 million:
+1. Look at the value you want to watch. `EQ-CSCA`'s price moves around 21.8:
 
    ```bash
-   curl -s http://localhost:18480/api/v1/views/trade/END-1000008 | python3 -c "
-   import json, sys; print([c['text'] for c in json.load(sys.stdin)['strip'] if 'MTM' in c['label']])"
+   curl -s http://localhost:18480/api/v1/views/equity/EQ-CSCA | python3 -c "
+   import json, sys; print([c['text'] for c in json.load(sys.stdin)['strip'] if 'Price' in c['label']])"
    ```
 
-   You should see something like `['+2,102,537']`.
+   You should see something like `['21.84']`.
 2. Keep a stream open in a second terminal, so you see the alert arrive:
 
    ```bash
@@ -647,29 +641,26 @@ off; `X-Drishti-User` says whose monitor it is (with security on, your token doe
    and the condition `rule`, looked at live (the demo source pushes its ticks):
 
    ```bash
-   curl -s -X PUT http://localhost:18480/api/v1/alerts/rules/mtm-above-2-1m \
+   curl -s -X PUT http://localhost:18480/api/v1/alerts/rules/price-above-21-5 \
         -H 'Content-Type: application/json' -H 'X-Drishti-User: ash' \
-        -d '{"title": "END-1000008 MTM above 2.1m", "severity": "warn",
-             "source": {"type": "field", "kind": "trade", "id": "END-1000008", "field": "$.mtm > 2100000"},
+        -d '{"title": "EQ-CSCA price above 21.5", "severity": "warn",
+             "source": {"type": "field", "kind": "equity", "id": "EQ-CSCA", "field": "$.PRICE > 21.5"},
              "condition": {"type": "rule"}, "trigger": {"mode": "live"}}'
    ```
 
-   You should see the rule echoed back with `"describe": "holds: $.mtm > 2100000"`. Saving checks the condition (`DRS-2101` for a typo,
+   You should see the rule echoed back with `"describe": "holds: $.PRICE > 21.5"`. Saving checks the condition (`DRS-2101` for a typo,
    `DRS-9062` for anything else wrong, such as a severity other than `info`, `warn` or `critical`), then looks **at once** at the current
    document.
-4. If MTM is already above 2.1 m, an alert is raised immediately; otherwise on the first tick that crosses the line (after the rule's
+4. If the price is already above 21.5, an alert is raised immediately; otherwise on the first tick that crosses the line (after the rule's
    quiet time, `trigger.debounce`). In the second terminal you should see an `event:notice` of type `alert`. It is not raised again while
-   MTM stays above 2.1 m; when MTM falls below and rises above again, it is raised again.
+   the price stays above 21.5; when it falls below and rises above again, it is raised again.
 5. The alerts raised for you are listed by `curl -s -H 'X-Drishti-User: ash' 'http://localhost:18480/api/v1/alerts'` (stage `raised`,
    then `acknowledged` or `resolved`: `POST /api/v1/alerts/acknowledge {"id": ...}`); the bell in the console shows the same. Delete the
-   rule with `curl -s -X DELETE -H 'X-Drishti-User: ash' http://localhost:18480/api/v1/alerts/rules/mtm-above-2-1m`.
+   rule with `curl -s -X DELETE -H 'X-Drishti-User: ash' http://localhost:18480/api/v1/alerts/rules/price-above-21-5`.
 
-Packs can suggest rules for a kind (`alerts:` in `pack.yaml`), which the console offers when you create one:
-`GET /api/v1/alerts/suggestions/netting-set` returns, with the retired example pack `finance` enabled,
-`{"kind": "netting-set", "name": "PFE near limit", "when": "$.utilisation > 0.8", "severity": "warn", …}`. With the
-banking packs enabled, no pack suggests rules for `trade`, so `GET /api/v1/alerts/suggestions/trade` returns `[]`.
+Packs can suggest rules for a kind (`alerts:` in `pack.yaml`), which the console offers when you create one: `GET /api/v1/alerts/suggestions/<kind>` lists them, and returns `[]` for a kind no pack suggests rules for.
 
-Because a rule raises on the false → true edge, you get one alert when MTM crosses 2.1 m, not one per tick while it stays above. Users
+Because a rule raises on the false → true edge, you get one alert when the price crosses 21.5, not one per tick while it stays above. Users
 normally create rules from the console's Alerts page; see [USER_GUIDE.md](../guides/USER_GUIDE.md#alerts).
 
 ### Live BI: a report's live tables
@@ -702,7 +693,7 @@ Pause, the "last update" time and the stale and disconnected states of the indic
 
 A live table keeps the current rows of a kind and recomputes measures over them; it does not maintain heavy aggregates over a large stream
 incrementally (only the plain rollups a dataset declares, [ARCHITECTURE.md §28](ARCHITECTURE.md#28-business-intelligence-on-the-table-layer) section 20.11). That belongs in a **producer**: Pravaha, Flink,
-ksqlDB or a custom BI server computes keyed result rows (a total per desk, per desk and currency) and owns its arithmetic; Drishti **serves**
+ksqlDB or a custom BI server computes keyed result rows (a total per sector, per sector and currency) and owns its arithmetic; Drishti **serves**
 them: a screen per result, live delivery to many browsers, field masks, alerts, sharing and embedding, as for any kind.
 
 This needs no Drishti code. The producer writes each result row to a **compacted Kafka topic** as an envelope keyed `<kind>/<id>`
@@ -710,27 +701,27 @@ This needs no Drishti code. The producer writes each result row to a **compacted
 
 ```yaml
 kinds:
-- desk-exposure                             # a result kind, declared like any other
+- sector-summary                            # a result kind, declared like any other
 mnemonics:
-  DEXP:
-    kind: desk-exposure
-    label: Desk exposure (live)
+  SSUM:
+    kind: sector-summary
+    label: Sector summary (live)
 connectors:
-  risk-results:
+  summary-results:
     plugin: kafka
     kinds:
-    - desk-exposure
+    - sector-summary
     settings:
       broker: default
-      topics: ${DRISHTI_RISK_RESULTS_TOPIC:risk.results}
+      topics: ${DRISHTI_<APP>_RESULTS_TOPIC:summary.results}
       stale-after: 2m                       # amber in Health if the producer goes quiet
       disk-cache.enabled: true
 ```
 
-`DEXP RATES <GO>` then opens a live view of the desk's exposure that ticks as the producer upserts, and a dataset table with `mode: live` over
-`desk-exposure` puts the rows in a report. The rows follow a few rules:
+`SSUM AIRLINES <GO>` then opens a live view of the sector's summary that ticks as the producer upserts, and a dataset table with `mode: live` over
+`sector-summary` puts the rows in a report. The rows follow a few rules:
 
-- **Stable ids from the group-by key**: `RATES` for a desk, `RATES|USD` for desk and currency (`|` between key parts, distinct from other kinds'
+- **Stable ids from the group-by key**: `AIRLINES` for a sector, `AIRLINES|CAD` for sector and currency (`|` between key parts, distinct from other kinds'
   ids); a grand total is a row like any other with the id `ALL`.
 - **State, not deltas**: each message is the whole current row (an upsert); a row that leaves the result is deleted with a tombstone, not sent
   as zeros. A producer that thinks in weighted deltas (+1 / −1) turns them into state before it writes.
@@ -800,67 +791,66 @@ message to the views that are open on that entity, through the same TopicHub, fr
 For Live, the router asks live sources first, and a real stream before the demo samples; a picked business date
 never streams.
 
-`GET /api/v1/sources` lists every source with `"live": true` or `false`. In the sample configuration only
-`demo` is live; the `trading` pack's Kafka connector `trading-stream` becomes live when you set
-`DRISHTI_STREAM_TRADING=true` and point the default broker at your brokers (`[broker.default] bootstrap-servers=` in the settings file, or `BROKER_DEFAULT_BOOTSTRAP_SERVERS`).
+`GET /api/v1/sources` lists every source with `"live": true` or `false`. In the sample configuration only `demo` is live. A Kafka
+connector is declared by the pack that owns the kind and is live once its broker is set (`[broker.default] bootstrap-servers=` in the settings file, or
+`BROKER_DEFAULT_BOOTSTRAP_SERVERS`).
 
-#### Worked example: making trades live from Kafka
+#### Worked example: making a kind live from Kafka
 
-The trading pack declares the connector in `modules/trading-systems/packs/trading/pack.yaml`:
+A pack declares the connector in its `pack.yaml` (the topic, setting and kind names below are placeholders for your own):
 
 ```yaml
 connectors:
-  trading-stream:
+  quote-stream:
     plugin: kafka
-    enabled: ${DRISHTI_STREAM_TRADING:false}
-    kinds: [trade]
+    enabled: ${DRISHTI_STREAM_QUOTES:false}
+    kinds: [equity]
     settings:
       broker: default
-      topics: ${DRISHTI_TRADING_TOPIC:drishti.trading.trades}
-      kind: trade                 # "mapped" messages: the whole value is the trade document …
-      id-field: tradeId           # … and its tradeId is the entity id
+      topics: ${DRISHTI_QUOTES_TOPIC:drishti.quotes}
+      kind: equity                # "mapped" messages: the whole value is the equity document …
+      id-field: TICKER            # … and its TICKER is the entity id
       disk-cache.enabled: ${DRISHTI_STREAM_DISK_CACHE:true}
 ```
 
-1. Create the topic (compacted, so the latest message per trade is kept):
+1. Create the topic (compacted, so the latest message per entity is kept):
 
    ```bash
-   kafka-topics.sh --bootstrap-server localhost:9092 --create --topic drishti.trading.trades \
+   kafka-topics.sh --bootstrap-server localhost:9092 --create --topic drishti.quotes \
      --partitions 3 --config cleanup.policy=compact
    ```
 2. Start the server with the connector on:
 
    ```bash
-   DRISHTI_STREAM_TRADING=true BROKER_DEFAULT_BOOTSTRAP_SERVERS=localhost:9092 java -jar lib/drishti-server-*-exec.jar
+   DRISHTI_STREAM_QUOTES=true BROKER_DEFAULT_BOOTSTRAP_SERVERS=localhost:9092 java -jar lib/drishti-server-*-exec.jar
    ```
 
-   `curl -s http://localhost:18480/api/v1/sources` should now list `trading-stream` with `"live":true` and
+   `curl -s http://localhost:18480/api/v1/sources` should now list `quote-stream` with `"live":true` and
    `"health":"UP"` (`"UP (catching up)"` while it reads the topic from the beginning).
-3. Publish a trade. In mapped mode the message **value** is the document; the key should be the trade id (it is
+3. Publish a document. In mapped mode the message **value** is the document; the key should be the entity id (it is
    used for deletes):
 
    ```bash
-   echo 'MX-29000001|{"tradeId":"MX-29000001","productType":"IRS_FIXFLOAT","productName":"Interest rate swap (fixed/float)","assetClass":"Rates","status":"Live","currency":"USD","notional":50000000,"mtm":12500,"counterparty":{"id":"CP-MERIDIAN-RE","name":"Meridian Reinsurance Ltd"}}' \
-     | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic drishti.trading.trades \
+   echo 'EQ-NEWCO|{"TICKER":"EQ-NEWCO","NAME":"Newco plc","PRICE":10.5,"CURRENCY":"USD"}' \
+     | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic drishti.quotes \
          --property parse.key=true --property key.separator='|'
    ```
-4. Open `TRD MX-29000001 <GO>` (or `curl -N http://localhost:18480/api/v1/views/trade/MX-29000001/stream`). The view uses
-   the `irs-fixfloat` Sutra (its `where` matches), `How this view was built` says `trading-stream, gen <offset>`
-   (the generation of a Kafka document is its offset), and the top bar says `Live`. This small document lacks
-   the legs, schedule and risk the Sutra reads, so those panels say *No data available*; a real feed carries
-   them. All live sources that serve `trade` are asked, live ones first, so a trade held both in Kafka and in the
+4. Open `EQ EQ-NEWCO <GO>` (or `curl -N http://localhost:18480/api/v1/views/equity/EQ-NEWCO/stream`).
+   `How this view was built` says `quote-stream, gen <offset>` (the generation of a Kafka document is its offset), and the top bar says
+   `Live`. This small document lacks the fields the Sutra reads, so those panels say *No data available*; a real feed carries
+   them. All live sources that serve the kind are asked, live ones first, so an entity held both in Kafka and in the
    Delta Lake store is read (and ticks) from Kafka.
-5. Publish the same trade again with `"mtm":13750`. Within a frame (50 ms) the stream sends
-   `event:frame` with a `strip` patch for `MTM (USD)` (`+13,750`) and the provenance's new generation, and the
+5. Publish the same document again with `"PRICE":10.7`. Within a frame (50 ms) the stream sends
+   `event:frame` with a `strip` patch for `Price` and the provenance's new generation, and the
    cell flashes in the browser.
 6. Publish a *tombstone*: a **null** value, not an empty one (an empty value is not a delete). With
-   `kafka-console-producer` use `--property null.marker=NULL` and send `MX-29000001|NULL`. The trade is deleted from
+   `kafka-console-producer` use `--property null.marker=NULL` and send `EQ-NEWCO|NULL`. The entity is deleted from
    the connector, and a new view of it is `DRS-1001`. The delete is pushed: a view already open gets a `deleted`
-   patch and says *"MX-29000001 was deleted at …"* over its last state, greyed ([Deleted entities](#deleted-entities)),
+   patch and says *"EQ-NEWCO was deleted at …"* over its last state, greyed ([Deleted entities](#deleted-entities)),
    and the id leaves type-ahead at once.
 
 Other shapes: without `kind`/`id-field` the connector expects **envelopes**,
-`{"kind": "trade", "id": "MX-20000001", "doc": {…}}`, and a tombstone's key is `kind/id`. `mode: ticks` keeps nothing in
+`{"kind": "equity", "id": "EQ-GRNT", "doc": {…}}`, and a tombstone's key is `kind/id`. `mode: ticks` keeps nothing in
 memory (although it still replays the topic from the beginning at start, `UP (catching up)`) and only drives the
 ticks of open views while a store (Delta Lake, a database) serves the documents: such a
 view is live although its document came from the store, because a live connector declares that it pushes the kind
@@ -869,10 +859,9 @@ See [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md#10-connectors-choosing-com
 
 ### The demo source
 
-The `demo` plugin ticks entities whose fixture says `live` (for example the `trading` pack's sample trades,
-curves, spot, netting sets) every `tick-ms` (400 ms), but only while someone watches. It takes a random-walk
-step and keeps dependent values consistent: for the future, MTM follows the last price, and the intraday
-settlement row and variation margin follow too. Its settings:
+The `demo` plugin ticks entities whose fixture says `live` (for example the `market-data` pack's sample equities,
+curves and spot rates) every `tick-ms` (400 ms), but only while someone watches. It takes a random-walk
+step and keeps dependent values consistent (the sample's `_meta.walk` says how). Its settings:
 
 ```yaml
 drishti:
@@ -900,25 +889,23 @@ Status: **built**; the implementation notes say where
 the build differs from the design. Written 2026-10-20 from the
 design agreed with the product owner, checked against the code on `develop` and against the two connector branches that are not merged
 yet (lake-iceberg and iceberg-external; Cassandra). Related: [ARCHITECTURE.md section 5](ARCHITECTURE.md#5-walk-through-one-request) (a command becomes a screen),
-[CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet) (forwarding), [CLUSTER_GUIDE.md](ARCHITECTURE.md#3213-super-scale-design-not-built) section 10 (slices and owners),
+[CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet) (forwarding), CLUSTER_GUIDE.md section 10 (slices and owners),
 [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#14-scale-strategy-for-one-server) (the history row of its table), [section 3](#3-lake-iceberg-apache-iceberg-on-iceberg-core-with-no-hadoop),
 [CASSANDRA_CONNECTOR.md](../../plugins/drishti-plugin-cassandra/README.md).
 
 ### 1. The ask
 
-The product owner (2026-10-20): *"if someone says `trd dffgg 30` then we should show top level attributes for that trade for last 30
-days; if someone says `eq` and `30` then we should show latest 30 days of data for that equity and so on."* It is called a killer
-feature. Traders and risk managers compare Drishti with Bloomberg, so the bar is a terminal: typed, keyboard-first, dense, fast and
-beautiful in every theme.
+Typing a mnemonic, an id and a number should show the top-level attributes of that entity for the last N days: `eq EQ-CSCA 30` shows the
+latest 30 days of data for that equity. The bar is a terminal: typed, keyboard-first, dense, fast and beautiful in every theme.
 
 One sentence: **add a range after the id, and the screen becomes that entity over time.**
 
 ```text
-TRD 1000015 30 <GO>          the trade, one row per business day, the last 30 days it has data
+EQ EQ-CSCA 30 <GO>          the equity, one row per business day, the last 30 days it has data
 EQ EQ-CSCA 3M <GO>           the equity: a price chart, the high, low and change, and the same table
 FX FX-AUDUSD YTD <GO>        the FX spot since 1 January
 CRV CRV-USD-SOFR FROM 2026-09-01 TO 2026-09-30 <GO>
-TRD 1000015 30 DIFF <GO>     only the fields that changed, day by day
+EQ EQ-CSCA 30 DIFF <GO>     only the fields that changed, day by day
 ```
 
 ### 2. What exists already
@@ -972,8 +959,8 @@ day in the span that has data, so `30D` gives about 21 rows and `30` gives 30.
 
 #### 4.2 Where it is parsed, and every clash checked
 
-Today `CommandParser.parse` splits the text in two (`split("\\s+", 2)`): the mnemonic and **everything else as the id**. So `TRD 1000015 30`
-is read now as the id `1000015 30`; `CommandController.resolve` then finds no such trade and, because `SearchQuery.looksLikePick` is true for
+Today `CommandParser.parse` splits the text in two (`split("\\s+", 2)`): the mnemonic and **everything else as the id**. So `EQ EQ-CSCA 30`
+is read as the id `EQ-CSCA 30`; `CommandController.resolve` then finds no such entity and, because `SearchQuery.looksLikePick` is true for
 any id containing a space, shows a pick list. The range must therefore be taken off **before** that, in a new class
 `engine/command/HistoryRange` (parse and render, about 150 lines), called from `CommandController.resolve` after `CommandMemory.expand`.
 
@@ -981,31 +968,31 @@ The rule: **a range is the last one to four words, never the first word after th
 
 | Typed | Today | With history | Why it cannot clash |
 |---|---|---|---|
-| `TRD 1000015` | opens the trade | the same | no range word |
-| `TRD 1000015 30` | pick list (id `1000015 30` not found) | history, 30 days | the range is the third word |
-| `TRD 30` | opens trade `30` | the same | the range is never the first word after the mnemonic, so a numeric id is always an id |
-| `TRD MX-20000001 30` | pick list | history | as above |
-| `TRD MX-2000 30` (a prefix) | pick list | the id is resolved as today first: one match opens its history; several give the pick list `/s?q=TRD MX-2000&days=30`, whose rows open history | the range is kept on the pick list |
+| `EQ EQ-CSCA` | opens the equity | the same | no range word |
+| `EQ EQ-CSCA 30` | pick list (id `EQ-CSCA 30` not found) | history, 30 days | the range is the third word |
+| `EQ 30` | opens equity `30` | the same | the range is never the first word after the mnemonic, so a numeric id is always an id |
+| `EQ EQ-GRNT 30` | pick list | history | as above |
+| `EQ EQ-G 30` (a prefix) | pick list | the id is resolved as today first: one match opens its history; several give the pick list `/s?q=EQ EQ-G&days=30`, whose rows open history | the range is kept on the pick list |
 | `BOND UST 2030` where `UST 2030` **is** an id | opens it | opens it | the whole rest is tried as an id first (the existing `exists()` read); only when it is not an entity is a trailing range taken off |
-| `TRD MX-2* 30`, `TRD desk=rates 30` | pick list or search | the same, unchanged | a `*`, an operator (`SearchQuery.OPERATOR`) or `where / order by / limit` (`looksLikeSearch`) means a search; ranges apply to one entity only |
-| `TRD limit 30` | search (`SUFFIX`) | the same | `looksLikeSearch` is checked first |
-| `MYBOOK 30` (alias for `BOOK BOOK-RATES-1`) | `BOOK BOOK-RATES-1 30`, a pick list | history of the book | `CommandMemory.expand` appends trailing words (`MYBOOK F3` becomes `BOOK BOOK-RATES-1 F3`), so the range survives the alias |
-| `MYPICK 30` (alias for `TRD desk=rates`) | search | the same | an alias that expands to a search stays a search |
-| `MX-20000001 30` (bare id) | not read (two words), plain words | history | allowed only when `ReferenceCatalog.kindOf(id)` names the kind (the pack's `graph.id-patterns`), as for a bare id today |
-| `1000015 30` (bare, no id pattern) | plain words | plain words, which now understand it (section 15.5): an id that names one entity of one kind, then a range or a time phrase | no id pattern for `1000015` |
+| `EQ EQ-G* 30`, `EQ sector=airlines 30` | pick list or search | the same, unchanged | a `*`, an operator (`SearchQuery.OPERATOR`) or `where / order by / limit` (`looksLikeSearch`) means a search; ranges apply to one entity only |
+| `EQ limit 30` | search (`SUFFIX`) | the same | `looksLikeSearch` is checked first |
+| `MYEQ 30` (alias for `EQ EQ-CSCA`) | `EQ EQ-CSCA 30`, a pick list | history of the equity | `CommandMemory.expand` appends trailing words, so the range survives the alias |
+| `MYPICK 30` (alias for `EQ sector=airlines`) | search | the same | an alias that expands to a search stays a search |
+| `EQ-GRNT 30` (bare id) | not read (two words), plain words | history | allowed only when `ReferenceCatalog.kindOf(id)` names the kind (the pack's `graph.id-patterns`), as for a bare id today |
+| `1000015 30` (bare, no id pattern) | plain words | plain words, which understand it (section 15.5): an id that names one entity of one kind, then a range or a time phrase | no id pattern for `1000015` |
 | `MKT`, `RUPAKA …`, `FORM …`, `FUNC …`, `WHAT …`, `DATAMAP …` | pack overview, BI, form, functions, Knowledge, data map | the same | single words and reserved first words are handled before the command in `/go` |
-| `TRD 1000015 FROM 2026-09-01` | pick list | history from that date to the date box | `FROM` and `TO` are keywords only in the last four words and only followed by a date |
-| `TRD YTD` | opens trade `YTD` | the same | first word after the mnemonic |
+| `EQ EQ-CSCA FROM 2026-09-01` | pick list | history from that date to the date box | `FROM` and `TO` are keywords only in the last four words and only followed by a date |
+| `EQ YTD` | opens equity `YTD` | the same | first word after the mnemonic |
 
 `HistoryRange.trailing(String rest)` returns `Optional<Split(String id, HistoryRange range, boolean diff)>`; it never throws. A range that is
 read but not allowed (too large, `TO` before `FROM`, a future `FROM`) fails with its own code (section 16), not with a pick list.
 `HistoryRange.malformed` names what reads as a range but is none (`0`, `-5`, `99999`, `1.5M`, `3X`, `FROM yesterday`,
 `FROM 2026-02-30`, `DIFF DIFF`, a bare `DIFF`, `30 30`, and since QA1-203 `30.`, `1e3`, a dangling `FROM` or `TO`
-(`FROM 2026-10-01 TO`: *TO needs a date*), `TO` without `FROM` (*TO follows FROM*), `DIFF 30` (*DIFF follows a range: TRD 1000001 30
+(`FROM 2026-10-01 TO`: *TO needs a date*), `TO` without `FROM` (*TO follows FROM*), `DIFF 30` (*DIFF follows a range: EQ EQ-CSCA 30
 DIFF*)); `CommandController` answers it with `DRS-4022` (`DRS-4021` for a number of days
 past `max-days`) and what to type when what is before it is one entity the caller may open and the whole text is not itself an entity.
 `TO` before `FROM` and a date that does not exist are `DRS-4022` too, as at the endpoint. The console's `/go` shows the message on the
-terminal page. Digits of another script are read as digits first (`TRD 1000001 ３0` is `TRD 1000001 30`, `０` is *0 days is empty*), as
+terminal page. Digits of another script are read as digits first (`EQ EQ-CSCA ３0` is `EQ EQ-CSCA 30`, `０` is *0 days is empty*), as
 the endpoint reads `days=０`. A bare id with such a range (`1000015 -5`, `1000015 since yesterday`) goes to plain words, which answer the
 same `DRS-4022` (section 15.5); the console shows it on the terminal page too.
 
@@ -1014,7 +1001,7 @@ same `DRS-4022` (section 15.5); the console shows it on the terminal page too.
 `ApiDtos.CommandResponse` gains one field, `history` (null when there is no range):
 
 ```json
-{ "ref": {"kind": "trade", "id": "1000015"}, "mnemonic": "TRD", "list": null, "matched": null, "pack": null,
+{ "ref": {"kind": "equity", "id": "EQ-CSCA"}, "mnemonic": "EQ", "list": null, "matched": null, "pack": null,
   "history": {"range": "30", "days": 30, "from": null, "to": null, "diff": false} }
 ```
 
@@ -1028,13 +1015,12 @@ declared before `/v/{kind}/{id_:path}`, as `/about` and `/panels` are. A pick li
   first suggestions are ranges: `30 — last 30 days`, `3M — last 3 months`, `YTD — since 1 January`, `30 DIFF — what changed`. `Tab`
   completes, as today. The kind's `history.default-days` is the first one offered. Across Drishti*net the peers' suggestions are
   merged with one row per range (each completes differently) and the ranges first, then the entity whose id was typed, from whichever
-  node holds it (on a node that does not hold `1000002`, `TRD 1000002` lists the peer's `1000002` before this node's `10000020`…;
-  QA1-204), then the rest; for a caller with field masks the range rows keep
-  their labels (only entity rows are described again from the document as the caller sees it). A partial range (`TRD 1000015 3`)
+  node holds it (on a node that does not hold `EQ-GRNT`, `EQ EQ-GRNT` lists the peer's `EQ-GRNT` before this node's longer ids), then the rest; for a caller with field masks the range rows keep
+  their labels (only entity rows are described again from the document as the caller sees it). A partial range (`EQ EQ-CSCA 3`)
   offers the ranges that start with it to every caller.
-- `CommandMemory.remember` keeps the typed text, so `↑` recalls `TRD 1000015 30` as typed.
-- Aliases store any command text, so `MYTRD = TRD 1000015 30` works without change.
-- Share links carry the range and pin the end: `/v/trade/1000015/history?days=30&to=2026-10-19` (and `&knownAt=` when pinned), so the
+- `CommandMemory.remember` keeps the typed text, so `↑` recalls `EQ EQ-CSCA 30` as typed.
+- Aliases store any command text, so `MYEQ30 = EQ EQ-CSCA 30` works without change.
+- Share links carry the range and pin the end: `/v/equity/EQ-CSCA/history?days=30&to=2026-10-19` (and `&knownAt=` when pinned), so the
   recipient sees the same rows a week later. A link without `to` is live: it moves with the business date.
 
 ### 5. The history view
@@ -1043,37 +1029,20 @@ declared before `/v/{kind}/{id_:path}`, as `/about` and `/panels` are. A pick li
 
 | Shape | When | Screen |
 |---|---|---|
-| `document` | default (trades, counterparties, agreements) | header, the table, the drawer of the day opened |
+| `document` | default (a kind with several top-level fields and parts) | header, the table, the drawer of the day opened |
 | `market` | `history.<kind>.chart` is set (equity, curves, FX), or `shape: market` | header, headline numbers, a chart, the same table |
 | none | no source of the kind keeps daily history and no embedded series (section 6) | today's view with a banner: *"FX-AUDUSD keeps no daily history here: its connector holds today's data only."* (`DRS-1012`) |
 
-#### 5.2 Trade history (document shape)
+#### 5.2 Document shape
 
-```text
-┌─ TRD 1000015 ▸ HISTORY ─────────────────────────────────────────────────────────────────────── 30 business days ─┐
-│ ComSwap ENGY-SWAP · S 72,000 · CP-HARBORPT · BOOK-COMM-2          2026-09-08 → 2026-10-19 · trade-endur (delta)  │
-│ 30 rows · 6 days changed · 1 day restated · known: latest                       [C] changes only  [D] diff  [E] ⤓ │
-├────────────┬───────────┬─────┬──────────┬────────────┬──────────────┬─────────────┬───────────┬──────┬──────────┤
-│ Date       │ Status    │ Ver │ Quantity │ Price      │ Maturity     │ Portfolio   │ Cpty      │ Legs │ Events   │
-├────────────┼───────────┼─────┼──────────┼────────────┼──────────────┼─────────────┼───────────┼──────┼──────────┤
-│▶2026-10-19 │ VALIDATED │  3  │   72,000 │ 2,341.0500▲│ 2028-07-31   │ BOOK-COMM-2 │ CP-HARBOR…│  2 ▸ │  5 ▸     │
-│ 2026-10-16 │ VALIDATED │  3  │   72,000 │ 2,336.1200▼│ 2028-07-31   │ BOOK-COMM-2 │ CP-HARBOR…│  2 ▸ │  5 ▸     │
-│ 2026-10-15 │ VALIDATED │ ░3░ │ ░75,000░ │ 2,338.4000 │ 2028-07-31   │ BOOK-COMM-2 │ CP-HARBOR…│  2 ▸ │ ░5░▸ ⟲2  │
-│ 2026-10-14 │ VALIDATED │  2  │   72,000 │ 2,332.9131 │ 2028-07-31   │ BOOK-COMM-2 │ CP-HARBOR…│  2 ▸ │  4 ▸     │
-│ 2026-10-13 │ ·         │  ·  │        · │          · │ ·            │ ·           │ ·         │  ·   │  ·       │
-│ …          │           │     │          │            │              │             │           │      │          │
-├────────────┴───────────┴─────┴──────────┴────────────┴──────────────┴─────────────┴───────────┴──────┴──────────┤
-│ ░ changed from the day before   ⟲2 two versions that day (the latest shown)   · same as the day before (dimmed) │
-│ ↑↓ row  ←→ column  Enter open the day  C changes only  D diff  F fields  E export  R range  ? keys  Esc view   │
-└────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-```
+The screen is the header, then one table with a row per business day (changed cells shaded, nested parts as counts with `▸`), then the drawer of the day opened.
 
 - **One row per business day**, newest first on screen (the JSON is oldest first, section 8). A day with no data for this entity is left
   out; it is listed in the header's tooltip ("no data on 2026-09-14").
 - **Columns** are the kind's top-level scalars: the pack's `history.<kind>.columns` when given, otherwise the kind's search key columns
   (`drishti.search.columns`, from `columns:` in pack.yaml) first and then every other top-level scalar, labelled as the view labels them.
   A column empty on every row is hidden (`F` shows it). Values use the pack's formats (`fmt($.PRICE, 'price2')`).
-- **Nested parts** (top-level lists and objects: `LEGS`, `EVENTS`) show as a count with `▸`. Clicking, or `Enter` on the cell, opens
+- **Nested parts** (top-level lists and objects) show as a count with `▸`. Clicking, or `Enter` on the cell, opens
   that day's part in the drawer. A count that changed is highlighted like any changed cell.
 - **Changed cells** (different from the previous day, the day before the range included, section 7.3) use the `--d-warn` tint and a
   `▲`/`▼` for numbers; unchanged cells after the first change are dimmed with `--d-muted`, so the eye finds the moves.
@@ -1131,7 +1100,7 @@ declared before `/v/{kind}/{id_:path}`, as `/about` and `/panels` are. A pick li
 | `?` | the keys | `Esc` | close the drawer, else back to today's view |
 
 The table is a real `<table>` (`.tbl`, `data-plain`) with a roving `tabindex` on rows, `aria-selected` on the selected row and
-`aria-sort` on the date column. A changed cell carries `data-changed` and visible text in its title ("changed from 75,000") so colour is
+`aria-sort` on the date column. A changed cell carries `data-changed` and visible text in its title ("changed from the day before") so colour is
 never the only signal. The chart has an `aria-label` with the headline numbers and a "table" fallback (the table below it). Keys are
 ignored while focus is in an input, as the command line's `/` is. Reduced motion turns off the chart's animation.
 
@@ -1142,25 +1111,25 @@ in `web/static/css/*.css` must be a text token or `on-accent` / `on-fill`; 4.5:1
 
 ### 6. The `history:` block in pack.yaml
 
-Kinds are declared in `pack.yaml` as a list (`kinds: [trade, …]`), and per-kind settings live in top-level maps keyed by kind:
-`ingest: {trade: …}`, `form: {ir-curve: […]}`, `mnemonics:`. `history:` follows the `form:` pattern exactly: read through
+Kinds are declared in `pack.yaml` as a list (`kinds: [equity, …]`), and per-kind settings live in top-level maps keyed by kind:
+`ingest: {<kind>: …}`, `form: {ir-curve: […]}`, `mnemonics:`. `history:` follows the `form:` pattern exactly: read through
 `Pack.manifest()` by a new server component `server/design/HistoryDefinitions` (as `FormDefinitions` reads `form:`), parsed by a new
 `engine/history/HistorySpec.parse(kind, raw, problems)` (as `engine/search/form/FormSpec.parse`).
 
 ```yaml
 history:
-  trade:
-    columns: [TRADE_STATUS, TRADE_VERSION, QUANTITY, PRICE, MATURITY_DATE, PORTFOLIO, COUNTERPARTY]   # default: top-level scalars
-    exclude: [SOURCE_UPDATE_TIME, _meta]          # never shown
-    ignore-changes: [SOURCE_UPDATE_TIME]          # shown, but a change here is not "a change" (changes only, DIFF)
-    parts: [LEGS, EVENTS]                         # default: every top-level list or object
+  my-kind:                                        # a document-shaped kind (placeholder names)
+    columns: [STATUS, VERSION, QUANTITY, PRICE]   # default: top-level scalars
+    exclude: [UPDATE_TIME, _meta]                 # never shown
+    ignore-changes: [UPDATE_TIME]                 # shown, but a change here is not "a change" (changes only, DIFF)
+    parts: [LINES, EVENTS]                        # default: every top-level list or object
     default-days: 30
     max-days: 250                                  # at most drishti.history.max-days
   equity:
     shape: market                                  # implied by chart:
     chart: [PRICE]
     headline: PRICE                                # high, low, change; default: the first chart field
-    columns: [PRICE, CHANGE_1D, MARKET_CAP, BETA]
+    columns: [PRICE, CHANGE_1D, MARKET_CAP]
     series: {path: HISTORY, date: DATE, value: CLOSE}   # used when no source keeps daily documents
   ir-curve:
     chart: [TEN_Y, SLOPE_2S_10S]
@@ -1175,7 +1144,7 @@ history:
 |---|---|---|---|
 | `enabled` | boolean | `true` | `false` turns history off for the kind |
 | `shape` | `document` \| `market` | `market` when `chart` is set, else `document` | |
-| `columns` | list of a path, or `{path \| expr, label?, format?}` | key columns first, then top-level scalars | a path is a top-level field; `expr` is Rachana-EL (as the series' `path` is today, e.g. `first($.LEGS).NOTIONAL`); at most `drishti.history.max-columns` |
+| `columns` | list of a path, or `{path \| expr, label?, format?}` | key columns first, then top-level scalars | a path is a top-level field; `expr` is Rachana-EL (as the series' `path` is today, e.g. `first($.LINES).AMOUNT`); at most `drishti.history.max-columns` |
 | `exclude` | list of paths | `[]` | |
 | `ignore-changes` | list of paths | `[]` | |
 | `parts` | list of paths | every top-level list or object | each must be a list or object in the sample documents (a warning otherwise) |
@@ -1202,9 +1171,8 @@ series row only the series' own fields count as changes.
 
 #### 6.3 Shipped packs
 
-H13 adds `history:` to `trading` (trade), `market-data` (equity, equity-index, fx-spot, ir-curve, credit-curve, commodity, bond,
-inflation-index), `counterparty-risk` and `market-risk` (their headline measures), with `enabled: false` on derived kinds whose pages
-are rebuilt per day at a cost (`counterparty-trades`, `portfolio-trades`: open question 2).
+The `market-data` pack declares `history:` for equity, equity-index, fx-spot, ir-curve, credit-curve, commodity and bond. A derived kind whose
+pages are rebuilt per day at a cost is declared `enabled: false` (open question 2).
 
 ### 7. The server endpoint
 
@@ -1212,18 +1180,18 @@ are rebuilt per day at a cost (`counterparty-trades`, `portfolio-trades`: open q
 
 ```text
 GET /api/v1/history/{kind}/{id}?days=30 | range=3M | from=yyyy-mm-dd&to=yyyy-mm-dd
-    [&fields=PRICE,TRADE_STATUS] [&diff=true] [&knownAt=<ISO-8601>] [&order=asc|desc]
+    [&fields=PRICE,CHANGE_1D] [&diff=true] [&knownAt=<ISO-8601>] [&order=asc|desc]
 GET /api/v1/history/{kind}/~?id=<id>&…          an id a path cannot carry ("/", "\", ".."), as entity_path() does today
 ```
 
 It sits in the existing `HistoryController` (`@RequestMapping("/api/v1/history")`) beside `/series` and `/diff`, not under
-`/api/v1/entities` (section 21). The date box's `AsOf` (resolved by `AsOfResolver` from `X-Drishti-As-Of`) is the default end;
+`/api/v1/entities`. The date box's `AsOf` (resolved by `AsOfResolver` from `X-Drishti-As-Of`) is the default end;
 `to` overrides it. The access log gets `"/api/v1/history/{kind}/{id}" → "history"` in `AccessRecorder.ACTIONS`.
-A mnemonic or a plural in place of the kind is `DRS-4004` saying which kind to use (*TRD is a mnemonic: use the kind trade*, *unknown
-kind trades: did you mean trade?*). Kinds are matched exactly, as everywhere in the API: one in another case is `DRS-4004` too
-(*unknown kind Trade: kinds are written in lower case, did you mean trade?*), and one that no pack, source or mnemonic knows names the
+A mnemonic or a plural in place of the kind is `DRS-4004` saying which kind to use (*EQ is a mnemonic: use the kind equity*, *unknown
+kind equities: did you mean equity?*). Kinds are matched exactly, as everywhere in the API: one in another case is `DRS-4004` too
+(*unknown kind Equity: kinds are written in lower case, did you mean equity?*), and one that no pack, source or mnemonic knows names the
 kinds there are (*unknown kind nokind: the kinds here are …*), unless a source that serves any kind holds that entity. A field in `fields` that is no column but a top-level field of the documents is shown as a column;
-one that no day's document has is `DRS-4004` (*no trade has a field NOPE on these days*), never dropped silently.
+one that no day's document has is `DRS-4004` (*no equity has a field NOPE on these days*), never dropped silently.
 
 #### 7.2 What it does
 
@@ -1271,77 +1239,57 @@ history), so the field dialog gets the fast paths and the 260-day constant becom
 
 ### 8. The JSON contract
 
-This is the contract between the two builders (section 18). Builder B builds the console against a fixture of exactly this shape
-(`testing/drishti-testkit/src/main/resources/history/trade-1000015-30.json`, added in H1) and the server's tests assert it.
+This is the contract between the server and the console.
 
 ```json
 {
-  "ref": {"kind": "trade", "id": "1000015"},
-  "mnemonic": "TRD",
-  "title": "ComSwap ENGY-SWAP · CP-HARBORPT",
-  "shape": "document",
+  "ref": {"kind": "equity", "id": "EQ-CSCA"},
+  "mnemonic": "EQ",
+  "title": "Cascadia Airlines Inc. · TSX · CAD",
+  "shape": "market",
   "basis": "documents",
   "window": {
-    "asked": "30",
-    "from": "2026-09-08",
+    "asked": "3M",
+    "from": "2026-07-20",
     "to": "2026-10-19",
-    "days": 30,
-    "mode": "data-days",
-    "baseline": "2026-09-07",
-    "missing": ["2026-09-14"],
+    "days": 66,
+    "mode": "calendar",
+    "baseline": "2026-07-17",
+    "missing": [],
     "knownAt": null,
     "loadedTo": null,
     "loadedFrom": null
   },
   "columns": [
-    {"path": "TRADE_STATUS", "label": "Trade status", "type": "text", "format": null, "masked": false, "key": true},
-    {"path": "QUANTITY", "label": "Quantity", "type": "number", "format": "compact", "masked": false, "key": true},
-    {"path": "PRICE", "label": "Price", "type": "number", "format": null, "masked": false, "key": false},
-    {"path": "TRADER_ID", "label": "Trader", "type": "text", "format": null, "masked": true, "key": false}
+    {"path": "PRICE", "label": "Price", "type": "number", "format": "price2", "masked": false, "key": true},
+    {"path": "CHANGE_1D", "label": "Chg 1D", "type": "number", "format": "pct2", "masked": false, "key": false},
+    {"path": "MARKET_CAP", "label": "Market cap", "type": "number", "format": "int", "masked": false, "key": false}
   ],
-  "parts": [
-    {"path": "LEGS", "label": "Legs"},
-    {"path": "EVENTS", "label": "Events"}
-  ],
-  "chart": [],
+  "parts": [],
+  "chart": [{"path": "PRICE", "label": "Price", "format": "price2"}],
   "rows": [
     {
-      "date": "2026-09-08",
-      "dataDate": "2026-09-08",
+      "date": "2026-07-20",
+      "dataDate": "2026-07-20",
       "carried": false,
-      "values": {"TRADE_STATUS": "VALIDATED", "QUANTITY": 72000.0, "PRICE": 2332.9131, "TRADER_ID": "•••"},
-      "display": {"TRADE_STATUS": "VALIDATED", "QUANTITY": "72K", "PRICE": "2,332.9131", "TRADER_ID": "•••"},
-      "parts": {"LEGS": 2, "EVENTS": 4},
-      "changed": [],
+      "values": {"PRICE": 19.04, "CHANGE_1D": 0.0, "MARKET_CAP": 29923916501},
+      "display": {"PRICE": "19.04", "CHANGE_1D": "+0.00%", "MARKET_CAP": "29,923,916,501"},
+      "parts": {},
+      "changed": ["PRICE", "CHANGE_1D", "MARKET_CAP"],
       "changes": null,
       "versions": 1,
       "restated": false,
-      "generation": 41,
-      "source": "trade-endur",
-      "deleted": false
-    },
-    {
-      "date": "2026-10-15",
-      "dataDate": "2026-10-15",
-      "carried": false,
-      "values": {"TRADE_STATUS": "VALIDATED", "QUANTITY": 75000.0, "PRICE": 2338.4, "TRADER_ID": "•••"},
-      "display": {"TRADE_STATUS": "VALIDATED", "QUANTITY": "75K", "PRICE": "2,338.4000", "TRADER_ID": "•••"},
-      "parts": {"LEGS": 2, "EVENTS": 5},
-      "changed": ["QUANTITY", "PRICE", "parts.EVENTS"],
-      "changes": null,
-      "versions": 2,
-      "restated": true,
-      "generation": 58,
-      "source": "trade-endur",
+      "generation": 100,
+      "source": "market-store",
       "deleted": false
     }
   ],
   "summary": {
-    "field": null,
-    "last": null, "first": null, "change": null, "changePct": null,
-    "high": null, "highDate": null, "low": null, "lowDate": null, "range": null, "average": null
+    "field": "PRICE",
+    "last": 21.84, "first": 19.04, "change": 2.8, "changePct": 14.7,
+    "high": 22.26, "highDate": "2026-09-30", "low": 17.78, "lowDate": "2026-08-04", "range": 4.48, "average": 19.9
   },
-  "changedDays": 6,
+  "changedDays": 40,
   "partial": false,
   "problems": [],
   "truncated": false,
@@ -1350,6 +1298,8 @@ This is the contract between the two builders (section 18). Builder B builds the
   "tookMs": 184
 }
 ```
+
+The figures are illustrative; the fixture of this shape is `testing/drishti-testkit/src/main/resources/history/equity-EQ-CSCA-3M.json`, and the server's tests assert it.
 
 | Field | Meaning |
 |---|---|
@@ -1370,11 +1320,11 @@ This is the contract between the two builders (section 18). Builder B builds the
 | `rows[].versions`, `restated` | section 7.3; `null` when the connector cannot say |
 | `rows[].deleted` | the entity was deleted that day (a tombstone); its values are empty |
 | `summary` | market shape: the headline field's numbers; all null for the document shape |
-| `partial`, `problems` | some days could not be read: `[{"code": "DRS-1014", "source": "trade-endur", "days": ["2026-09-21"], "message": "…"}]` |
+| `partial`, `problems` | some days could not be read: `[{"code": "DRS-1014", "source": "market-store", "days": ["2026-09-21"], "message": "…"}]` |
 | `truncated` | the row cap cut the answer (the oldest rows are dropped and the header says so) |
 | `dataVersion` | the kind's `dataVersion` at the time of the read (the cache key's last part) |
 
-A market answer differs only in `shape`, `chart` (`[{"path": "PRICE", "label": "Price", "format": "price2"}]`) and a filled `summary`.
+A document answer differs only in `shape`, an empty `chart`, `parts` (`[{"path": "LINES", "label": "Lines"}]`, counted in each row's `parts`) and an all-null `summary`.
 Errors use the existing problem shape of `ApiExceptionHandler` (`code`, `message`, `fix`).
 
 ### 9. The connector SPI
@@ -1477,12 +1427,12 @@ is the same signature). A caller with another signature misses it and reads the 
 gets a viewer's `•••` and a viewer never gets an administrator's raw values. A read whose days were all this node's own is kept under
 the shared key, and a lookup tries the shared key first, then the caller's. A caller without a signature (`Viewer.of(redact, masked)`)
 is never cached when a peer answered. Before, the first caller's masked days were served to everyone for the life of the entry: in soak 2,
-77 administrator histories of peer-held trades showed `PRICE` as `•••` in a column marked `masked: false`, with the price's changes
+77 administrator histories of peer-held entities showed `PRICE` as `•••` in a column marked `masked: false`, with the price's changes
 missing. `purgeCaches` (Admin → Cache) empties it.
 
 **One budget, in real heap**. The cache is one `HistoryCache` per server: every key, shared or signed,
 counts against the same `cache-mb`, and the least recently used entries are dropped to stay under it (`HistoryCacheBoundTest`: forty
-signatures of a hundred peer-held trades each stay under the budget). An answer over a quarter of the budget is never kept. The size of an
+signatures of a hundred peer-held entities each stay under the budget). An answer over a quarter of the budget is never kept. The size of an
 entry is the heap its days take on a 64-bit JVM (`HistoryCache.estimate`: 56 bytes a field of an object, its value's box and a string's
 characters, the day's records; within a few per cent of the measured heap). Before, it counted 48 bytes a node, 2.3 to 3.2 times under
 the heap, so `cache-mb: 64` held 150 to 210 MB. What a steady server looks like: the cache grows while new entities and ranges are asked,
@@ -1514,7 +1464,7 @@ a key of `application.yaml` or a `@ConfigurationProperties` binding is not in th
 - **A down node counts only for the dates it may hold**. Each source of a node's digest carries `earliestDate` and
   `latestDate` for the kind (the oldest and newest business dates its table holds), and the last digest heard before the node went down
   is kept. A date outside every one of its sources' ranges cannot be there, so it is not named (`Fallback.downHolders(kind, date)`,
-  `NetRouting.downHolders(kind, date)`). A `range=3M` history of a CALYPSO trade asked while the MUREX holder is down, whose lake starts
+  `NetRouting.downHolders(kind, date)`). A `range=3M` history of an entity asked while the node that holds it is down, whose lake starts
   on 2026-10-02, is complete: the 54 days before 10-02 are before any lake, as the window's `loadedFrom` says. A source that keeps no
   dates, or a digest without the two dates (a node of an older release), may hold any date.
 - **A peer that refuses the connection** (it just died and gossip has not said so yet, or it is restarting and its port is not open:
@@ -1522,9 +1472,9 @@ a key of `application.yaml` or a `@ConfigurationProperties` binding is not in th
   dates, and the dates no one answered are `DRS-5052` naming it, `… cannot be reached now: drishti-c (not answering: the connection
   failed)`, for the dates its digest says it may hold. Never `DRS-1003`.
 - A peer that is asked but does not answer in time (frozen, overloaded) is a time-out of those days: `504 DRS-1014` *the node qa1-b did
-  not answer the history of trade/10000901 within 10 s* when no day was read, else a `problems` entry with `DRS-1014`. Any other failure
-  of the peer (it answered with its own error) is about that node too: `DRS-5052` *the node qa1-b that holds trade failed reading the
-  history of trade/10000901: …*, as a view says, never `DRS-1003`, which names a source of the server that answered. A date that one
+  not answer the history of equity/EQ-GRNT within 10 s* when no day was read, else a `problems` entry with `DRS-1014`. Any other failure
+  of the peer (it answered with its own error) is about that node too: `DRS-5052` *the node qa1-b that holds equity failed reading the
+  history of equity/EQ-GRNT: …*, as a view says, never `DRS-1003`, which names a source of the server that answered. A date that one
   peer failed and another answered is not failed.
 
 **Super scale (CLUSTER_GUIDE.md › Super scale: 500 GB of JSON a day for seven years (design, not built), section 10, not built).** A slice is `(table, business day, group)`; each slice has owners on the ring
@@ -1555,28 +1505,28 @@ owner that does not answer within `forward-timeout` from S3 itself (section 10.3
 
 | Case | Target | Reasoning |
 |---|---|---|
-| 30 days of one trade, Delta, 10K trades a day, laptop, cold (first read since start) | **< 1 s** at the browser; < 400 ms at the server | `days()` reads nothing; 30 id maps of 10K ids are small; 30 row groups at about 20 ms cold, 8 at a time ≈ 80 ms; formatting and masks < 20 ms |
+| 30 days of one entity, Delta, 10K entities a day, laptop, cold (first read since start) | **< 1 s** at the browser; < 400 ms at the server | `days()` reads nothing; 30 id maps of 10K ids are small; 30 row groups at about 20 ms cold, 8 at a time ≈ 80 ms; formatting and masks < 20 ms |
 | the same, warm (documents in the doc cache) | < 150 ms at the server | Delta's warm single read is 4.3 ms median (DELTA_CONNECTOR.md); 30 / 8 × 4.3 ≈ 20 ms |
 | the same, cached answer | < 30 ms at the server | the cache key needs only `dataVersion`, which is cheap by contract |
 | 250 days, Delta, promoted fields only | < 1.5 s cold | column reads of one row group per day, no `doc` |
 | 30 days, lake-iceberg | < 400 ms cold | see below |
 | 30 days, Cassandra | < 100 ms (estimate) | one `entity_days` read and 30 point reads of about 5 ms in parallel |
 
-**Iceberg.** The Iceberg builder measured one trade at **54 ms** median (native engine, doc cache emptied; 94 ms for a past date not yet
+**Iceberg.** The Iceberg builder measured one entity at **54 ms** median (native engine, doc cache emptied; 94 ms for a past date not yet
 read) against Delta's **4.3 ms** warm (ICEBERG_CONNECTOR.md section 17 on the branch). Thirty single reads would cost 1.6 s one after
 another, or about 300–600 ms eight at a time, and each new day also reads its whole id column for the id map. History must not go that
 way on Iceberg: the planned scan (section 10) prunes to one file per day by the manifests' id bounds, reads no id map, and reads only the
 needed columns, so the per-day cost is a footer (cached by the native engine) and one row group.
 
-The benchmark (section 19.4) measures these at 10K trades × 30 days and records them in CLUSTER_GUIDE.md's history row.
+The benchmark (section 19.4) measures these at 10K entities × 30 days and records them in CLUSTER_GUIDE.md's history row.
 
-**Measured (2026-10-20, H14).** `HistoryBench` (`drishti-benchmarks`), 10,000 synthetic trades × 30 business days (2026-08-19 ..
-2026-09-30, about 6% amended a day) written with Drishti's writer under `target/`, the native Delta engine, 200 random trades, the 30-day
+**Measured.** `HistoryBench` (`drishti-benchmarks`), 10,000 synthetic entities × 30 business days (2026-08-19 ..
+2026-09-30, about 6% amended a day) written with Drishti's writer under `target/`, the native Delta engine, 200 random entities, the 30-day
 history at the service (`HistoryService.read`, columns, changes and all), laptop, one process, `-Xmx4g`:
 
 | Case | Median | p95 | Target |
 |---|---|---|---|
-| cold (each trade's documents read for the first time, the table's id maps loaded) | **13.2 ms** | 19.1 ms | < 400 ms |
+| cold (each entity's documents read for the first time, the table's id maps loaded) | **13.2 ms** | 19.1 ms | < 400 ms |
 | warm (documents in the caches) | **0.83 ms** | 1.6 ms | < 150 ms |
 | cached answer | **0.29 ms** | 0.49 ms | < 30 ms |
 | default per-day loop (the connector's `days()` hidden), cold | 11.1 ms | 18.5 ms | |
@@ -1584,14 +1534,14 @@ history at the service (`HistoryService.read`, columns, changes and all), laptop
 
 The write took 7.6 s. **The fast path is 1.3× the default loop here, not the 3× of section 19.4**: on Delta the default loop already
 costs nothing for a date without the entity (its id map, cached, answers "not here" without a read), and in this table every date holds
-every trade, so both read the same 30 row groups. The fast path's gain is in the reads it never starts: dates the entity was not loaded,
+every entity, so both read the same 30 row groups. The fast path's gain is in the reads it never starts: dates the entity was not loaded,
 and stores where a per-date call is a network round trip. The first fast-path run, before the default loop, measured 13.2 ms against the
 default's 11.1 ms (an order effect: the file pages were cold for the first run), so the table reports both. Not measured yet: 250 days
-of promoted fields only (that read is not built, section 21), and the other stores (H6 and the rest of H5).
+of promoted fields only (that read is not built), and the other stores.
 
 ### 15. Extras: DIFF, export, CLI, BI, plain words
 
-#### 15.1 `TRD X 30 DIFF`
+#### 15.1 `EQ X 30 DIFF`
 
 `diff=true` adds `rows[].changes`, each row against the one before, with `DocumentDiff` (the "What changed" engine, nested paths
 included, `LIMIT` 2000 per row). The screen (`D`) becomes a change log: one block per changed day, each change on its own line
@@ -1606,7 +1556,7 @@ included, `LIMIT` 2000 per row). The screen (`D`) becomes a change log: one bloc
 | `GET /export/history/{kind}/{id}.json?…` | the server's answer as it is (section 8) |
 | `GET /export/history/{kind}/{id}.xlsx?…` | through `to_xlsx` (one sheet, bold frozen header, numbers stay numbers) |
 
-Names follow `export.filename()`: `1000015-history-2026-09-08-2026-10-19.csv`. The specific routes are declared before
+Names follow `export.filename()`: `EQ-CSCA-history-2026-09-08-2026-10-19.csv`. The specific routes are declared before
 `/export/{kind}/{id}/{panel}.csv`. Row caps are the server's `max-rows`.
 
 #### 15.3 CLI
@@ -1616,11 +1566,11 @@ In `tools/drishti.py`, a new group `history` (argparse, `cmd_history_get(a, extr
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```text
-drishti.py history trade 1000015 --days 30
+drishti.py history equity EQ-CSCA --days 30
 drishti.py history equity EQ-CSCA --range 3M --fields PRICE,CHANGE_1D
-drishti.py history trade 1000015 --from 2026-09-01 --to 2026-09-30 --diff
-drishti.py history trade 1000015 --days 30 --changes-only --json
-drishti.py history trade 1000015 --days 30 --csv > trade-1000015.csv
+drishti.py history equity EQ-CSCA --from 2026-09-01 --to 2026-09-30 --diff
+drishti.py history equity EQ-CSCA --days 30 --changes-only --json
+drishti.py history equity EQ-CSCA --days 30 --csv > equity-EQ-CSCA.csv
 ```
 
 Text output is a table, newest first, changed cells marked `*`; `--json` prints the answer (`say_json`); `--csv` writes the CSV of
@@ -1629,11 +1579,11 @@ Text output is a table, newest first, changed cells marked `*`; `--json` prints 
 
 #### 15.4 A BI data source "history"
 
-A dataset could chart a field over time: `source: {history: {kind: trade, ids: [1000015], fields: [PRICE], range: 3M}}`, giving the
+A dataset could chart a field over time: `source: {history: {kind: equity, ids: [EQ-CSCA], fields: [PRICE], range: 3M}}`, giving the
 table `(business_date, id, PRICE, …)`. It needs a new `DatasetDef.Source` type `HISTORY`, `DatasetDefParser` (its own `DRS-91xx` code),
 `bi/mq/DatasetSources.answer()` and `fingerprint()` (the fingerprint is the history cache key), and `core/model_layer.py` in the console.
 The BI time machinery (`bi/dataset/Histories.java`, live-table history with a `ts` column) is the precedent. **It is specified here and
-built as step H12**, which is not built yet; nothing else depends on it.
+not built yet**; nothing else depends on it.
 
 #### 15.5 Plain words
 
@@ -1644,25 +1594,25 @@ built as step H12**, which is not built yet; nothing else depends on it.
 The id is the word that names one entity of the kind (`Vocabulary.entityId`: its id in any case, or the one id ending `-<word>`, so `audusd`
 is `FX-AUDUSD`), even when it is also a field's value (`EQ-CSCA`, the ticker); else a word with a digit or a dash that is no field's value.
 Without a kind word, an id that names one entity of one kind (`Vocabulary.kindOfEntity`) followed by a range or a time phrase is that
-entity's history (`1000015 30`, `BOOK-RATES-3 last week`); followed by what reads as a range but is none it is `DRS-4022` with what to type
-(`1000015 -5`, `1000015 since yesterday`). A kind word and one id with no time phrase open that entity (`fx audusd` is `FX FX-AUDUSD`).
-A search reads one business date, so a time phrase in one (`trades in BOOK-RATES-3 last week`) is never dropped silently: it is listed as
+entity's history (`EQ-CSCA 30`, `EQ-CSCA last week`); followed by what reads as a range but is none it is `DRS-4022` with what to type
+(`EQ-CSCA -5`, `EQ-CSCA since yesterday`). A kind word and one id with no time phrase open that entity (`fx audusd` is `FX FX-AUDUSD`).
+A search reads one business date, so a time phrase in one (`equities in EQ-CSCA last week`) is never dropped silently: it is listed as
 not understood, with the step *left out: a search reads one business date (the date box); for one entity over time name it with the time
-phrase alone (BOOK-RATES-3 last week)*, and the console does not run the search on its own. `since <date>` in a search stays a condition
-on the kind's date (`trades in BOOK-RATES-3 since 2026-01-01`).
+phrase alone (EQ-CSCA last week)*, and the console does not run the search on its own. `since <date>` in a search stays a condition
+on the kind's date (`equities in EQ-CSCA since 2026-01-01`).
 
 ```text
-trade 1000015 last month                 TRD 1000015 FROM 2026-09-01 TO 2026-09-30
+equity EQ-CSCA last month                 EQ EQ-CSCA FROM 2026-09-01 TO 2026-09-30
 equity EQ-CSCA last 3 months             EQ EQ-CSCA 3M
 fx audusd since 2026-10-01               FX FX-AUDUSD FROM 2026-10-01
-trade 1000015 since 2026-10-01 until 2026-10-10   TRD 1000015 FROM 2026-10-01 TO 2026-10-10
+equity EQ-CSCA since 2026-10-01 until 2026-10-10   EQ EQ-CSCA FROM 2026-10-01 TO 2026-10-10
 fx audusd                                FX FX-AUDUSD
-1000015 30                               TRD 1000015 30
-what changed on trade 1000015 this week  TRD 1000015 FROM 2026-10-19 DIFF
+EQ-CSCA 30                               EQ EQ-CSCA 30
+what changed on equity EQ-CSCA this week  EQ EQ-CSCA FROM 2026-10-19 DIFF
 ```
 
 The console's `/go` already sends a failed command of two or more words to `/s?words=`; the search page shows *"Read as
-`TRD 1000015 FROM 2026-09-01 TO 2026-09-30` — Enter to open"*, with the steps, as phrases are explained today, and opens it directly
+`EQ EQ-CSCA FROM 2026-09-01 TO 2026-09-30` — Enter to open"*, with the steps, as phrases are explained today, and opens it directly
 when the phrase was read fully (no ignored words).
 
 ### 16. Errors
@@ -1672,8 +1622,8 @@ New codes in `drishti-common` `ErrorCode` (none of them used before):
 | Code | Name | HTTP | When | Message (example) |
 |---|---|---|---|---|
 | `DRS-1012` | `HISTORY_NOT_KEPT` | 404 | the kind has no daily history: history off for it (`enabled: false`), or every connector of the kind is undated and no `series:` is declared | "equity keeps no daily history here: market-store holds today's data only" |
-| `DRS-1013` | `HISTORY_NO_DATA` | 404 | the entity exists but has no data in the window | "TRD 1000015 has no data from 2026-01-02 to 2026-01-30; its days with data run from 2026-06-20 to 2026-10-19" |
-| `DRS-1014` | `HISTORY_TIMEOUT` | 504 (or 200 with `partial`) | a connector, or a Drishti*net peer (an HTTP time-out of its one call), did not answer within the budget: the whole request when no day was read, otherwise a `problems` entry | "trade-endur did not answer 4 of 30 days within 10 s" |
+| `DRS-1013` | `HISTORY_NO_DATA` | 404 | the entity exists but has no data in the window | "EQ EQ-CSCA has no data from 2026-01-02 to 2026-01-30; its days with data run from 2026-06-20 to 2026-10-19" |
+| `DRS-1014` | `HISTORY_TIMEOUT` | 504 (or 200 with `partial`) | a connector, or a Drishti*net peer (an HTTP time-out of its one call), did not answer within the budget: the whole request when no day was read, otherwise a `problems` entry | "market-store did not answer 4 of 30 days within 10 s" |
 | `DRS-2061` | `HISTORY_INVALID` | 422 | the pack's `history:` block is wrong | "history.equity.headline: PRICE2 is not one of chart" |
 | `DRS-4021` | `HISTORY_RANGE_TOO_LARGE` | 400 | more than `max-days` (the kind's or the server's) | "366 business days at most (asked 500): narrow it with FROM … TO" |
 | `DRS-4022` | `HISTORY_BAD_RANGE` | 400 | `TO` before `FROM`, a future `FROM`, an unreadable date | "FROM 2026-10-15 is after TO 2026-10-01"; "FROM 2026-10-30 is in the future (the business date is 2026-10-20)" |
@@ -1692,11 +1642,11 @@ with the fix: the largest allowed range as a link, the first day with data as a 
 ```text
  Browser                 Console (FastAPI)                 Server (Spring)                                    Connectors
  ┌────────────────┐ GET  ┌──────────────────────┐ POST    ┌───────────────────────────────┐
- │ TRD 1000015 30 │────▶ │ /go                  │───────▶ │ CommandController.resolve     │
+ │ EQ EQ-CSCA 30 │────▶ │ /go                  │───────▶ │ CommandController.resolve     │
  │ <GO>           │      │ (terminal_routes.py) │ command │  CommandMemory.expand (alias) │
  └────────────────┘      │                      │◀─────── │  HistoryRange.trailing        │
-                         │ 303 → /v/trade/      │ history │  exists() / pick as today     │
-                         │  1000015/history     │         └───────────────────────────────┘
+                         │ 303 → /v/equity/      │ history │  exists() / pick as today     │
+                         │  EQ-CSCA/history     │         └───────────────────────────────┘
  ┌────────────────┐ GET  │  ?days=30            │
  │ history page   │────▶ │ history route        │  GET    ┌───────────────────────────────┐
  │ (history.html, │      │  backend.history()   │───────▶ │ ViewForwardFilter (net: owner)│──▶ peer node
@@ -1716,33 +1666,6 @@ with the fix: the largest allowed range as a link, the first day with data as a 
 ```
 
 The same service answers `drishti.py history` (REST), the export routes, the field dialog (`/series`) and, later, the BI source.
-
-### 18. Build steps H1..H14
-
-Two builders in parallel. **Builder A**: server, SPI, connectors (Java). **Builder B**: command, console, CLI (Java in
-`engine/command` and `engine/search/PhraseParser` only, Python, JavaScript, CSS). The contract between them is section 8, fixed in H1
-as a fixture file; neither touches the other's files. Each step is one push with its tests and docs; the drill runs once, at the end.
-
-| Step | Builder | What | Done when (its own tests) | Docs in the same push |
-|---|---|---|---|---|
-| **H1** | A | The contract: `HistoryRequest`, `HistoryDay`, `HistoryRead`, `SourcePlugin.history` and `days` defaults, `HistoryReads.perDay`; `ConnectorInstance` delegation; the fixture `testing/drishti-testkit/src/main/resources/history/trade-1000015-30.json` (and an equity one); `DatedSourceContract` history cases | every plugin that extends `DatedSourceContract` passes the new cases with the default | `docs/guides/DEVELOPER_GUIDE.md` (the SPI) |
-| **H2** | A | `engine/history`: `HistoryProperties`, `HistoryWindow` (ranges, business days, baseline), `HistoryRows` (latest per day, `changed`, parts, summary, diff), `HistoryCache`, `HistorySpec` (+ `DRS-2061`), `HistoryService`; `SourceRouter.history` (read order, coverage, budget, partial) | unit tests (section 19.1) | CONFIGURATION (settings), API_GUIDE and TROUBLESHOOTING (codes) |
-| **H3** | A | `HistoryController.rows` (`/{kind}/{id}` and `/~`), the new `ErrorCode`s, masks, `AccessRecorder.ACTIONS`; `series` re-pointed at the service (260 becomes `max-days`); `HistoryDefinitions` reading `history:`; deploy and `sutra lint` checks | controller tests with a fake router: masks per row, rights, every error, the JSON equals the fixture's shape | API_GUIDE endpoint, PACK_DEVELOPER_GUIDE `history:` |
-| **H4** | A | Drishti\*net: `PeerSource.history`, `NetDataController` `/net/history`, merge by date | in-process cluster test (two nodes, a kind's dates split across them) | OPERATIONS_GUIDE.md routing table |
-| **H5** | A | Fast paths: delta (with promoted-column row read and versions), jdbc table and query mode, duckdb, mongodb, aerospike, redis, file | the contract test per plugin with the fast path, plus "reads no document when the fields are promoted" for delta | each connector's document in `docs/connectors/` |
-| **H6** | A | Fast paths on the merged branches: lake-iceberg / iceberg-external (planned scan), cassandra (`entity_days`) | their contract tests; starts only after those branches are on develop | ICEBERG_CONNECTOR, CASSANDRA_CONNECTOR |
-| **H7** | B | The command: `HistoryRange`, `CommandController.resolve` (range after alias expansion, before pick), `CommandResponse.history`, `SuggestionService` range suggestions | `HistoryRangeTest` (every row of section 4.2's table), `CommandControllerTest` cases | USER_GUIDE command line |
-| **H8** | B | Console: `/v/{kind}/{id}/history` route, `/v/…?days=` redirect, `/go` redirect, `backend.history()`, `terminal/history.html`, `web/static/js/drishti_history-page.js`, `web/static/css/drishti_history.css`; document shape, keys, changes only, drawer, open the day | `FakeBackend.history` from the fixture; route and template tests; `test_contrast.py` passes | USER_GUIDE history section |
-| **H9** | B | Market shape: chart, headline numbers, range buttons, crosshair, embedded series | template tests with the equity fixture | USER_GUIDE |
-| **H10** | B | DIFF mode, export routes (csv, json, xlsx), share links and pick lists carrying the range | export tests (names, BOM, formula guard, masked values as served) | USER_GUIDE, API_GUIDE "console's own JSON routes" |
-| **H11** | B | `drishti.py history`, the Python client's `history()`, `PhraseParser` time phrases | `test_drishti_cli.py` cases, `PhraseParserTest` cases | CLI_GUIDE, USER_GUIDE plain words |
-| **H12** | A | BI source `history` (not built, section 15.4) | dataset parser and `DatasetSources` tests | bi/README.md |
-| **H13** | A + B | The shipped packs' `history:` blocks (section 6.3); help card; tutorial 21; CHANGELOG | `sutra lint` of every shipped pack clean | PACKS, tutorial 21, help |
-| **H14** | B, then both | Browser test and the benchmark (section 19.3, 19.4); then the release drill, once | both green under the 10K-trade cap | SCALE_STRATEGY history row, RELEASE_NOTES |
-
-Order: H1 first (a day; it fixes the contract). Then A runs H2 → H3 → H4 → H5 (→ H6 when the branches land) and B runs H7 → H8 → H9 →
-H10 → H11 at the same time against the fixture. They meet at H13 and H14, when B's console points at A's real endpoint. At most two
-builders, one heavy test process each, as the house rule says.
 
 ### 19. Tests
 
@@ -1779,7 +1702,7 @@ Cassandra's and the new Iceberg plugins' tests extend the class when their branc
 #### 19.3 Browser
 
 `drishti-console/tests/test_history_browser.py` (Playwright, as the other `*_browser.py`), on the demo stack with the sample packs:
-type `TRD 1000015 30` in the command line, Enter; the page shows the dates in the header and 30 rows (or the days the sample holds);
+type `EQ EQ-CSCA 30` in the command line, Enter; the page shows the dates in the header and 30 rows (or the days the sample holds);
 `↓` `↓` moves the selection (`aria-selected`); `C` hides unchanged days and the count in the header changes; `Enter` opens the view of
 that day with the pinned banner; `Esc` returns. `EQ EQ-CSCA 3M` draws the chart and the headline numbers; `1` switches to 1M and the URL
 follows. Repeated in `light` and `terminal` themes. It waits for the page's own "loaded" marker (`data-history-ready`), never fixed sleeps,
@@ -1787,52 +1710,14 @@ so the test is deterministic.
 
 #### 19.4 Performance
 
-`drishti-benchmarks` `HistoryBench`: **10K trades × 30 business days** in a Delta table under the build's temporary folder (never
-`data/`, never more than 10K trades locally), cleaned at the end. It measures, for 200 random trades: cold and warm 30-day history at the
+`drishti-benchmarks` `HistoryBench`: **10K entities × 30 business days** in a Delta table under the build's temporary folder (never
+`data/`, never more than 10K entities locally), cleaned at the end. It measures, for 200 random entities: cold and warm 30-day history at the
 service, the cached answer, 250 days with promoted fields only, and the default loop against the fast path (the fast path must be at
 least 3× faster cold). It fails when the warm median passes 150 ms or the cold p95 passes 400 ms. One heavy job at a time.
 
 *Implementation:* a plain `main` (not JMH), run as
-`java -Xmx4g -cp <the module's class path> com.ash.drishti.benchmarks.HistoryBench [trades=10000] [days=30] [sample=200]`; it refuses more
-than 10,000 trades, deletes its folder at the end and exits 1 on a missed target. The numbers are in section 14.
-
-### 20. Docs to update when it is built
-
-| Document | What |
-|---|---|
-| `docs/guides/USER_GUIDE.md` › The command line | the range after the id (section 4), the history page, keys, changes only, DIFF, plain words |
-| `docs/guides/API_REFERENCE.md` | `GET /api/v1/history/{kind}/{id}` with the JSON of section 8; `/net/history`; the codes in "Error code table"; the console's export routes |
-| `docs/guides/CLI_REFERENCE.md` | `drishti.py history` |
-| `docs/guides/BUILD_GUIDE.md`, `docs/guides/BUILD_GUIDE.md` | the `history:` block (section 6), with the shipped packs' blocks as examples |
-| `docs/admin/CONFIGURATION.md` | `drishti.history.*` (test_docs_settings.py) |
-| `docs/guides/OPERATIONS_GUIDE.md` | the six codes, each with its fix (test_docs_error_codes.py) |
-| `docs/guides/OPERATIONS_GUIDE.md` | `/net/history` in the routing section |
-| `docs/guides/DEVELOPER_GUIDE.md` and each connector's document | the SPI methods and each connector's fast path |
-| help cards | `drishti-console/config/help.yaml` (a "History" guide under the command line category) and the trading and market-data packs' `config/help.yaml` |
-| `CHANGELOG.md`, `RELEASE_NOTES.md` | each step's line |
-| `docs/guides/CLUSTER_GUIDE.md` | the history row with the new measurements |
-| this document | implementation notes, as APPROVALS_GUIDE.md and CLUSTER_GUIDE.md keep them |
-| **tutorial 21** `docs/tutorials/01-first-15-minutes.md` | hands-on and complete: (1) `TRD 1000015 30` in the UI, the same with `drishti.py history trade 1000015 --days 30`, and the `history:` YAML that shapes it; (2) changes only and DIFF (UI, `--changes-only`, `--diff`); (3) open a day (UI; `drishti.py view get trade/1000015 --date …`); (4) `EQ EQ-CSCA 3M`, the chart and the numbers (UI, CLI, YAML `chart:`, `headline:`); (5) add `history:` to your own pack and `sutra lint` it (YAML, CLI, Admin → Packs); (6) export (UI, `--csv`); (7) plain words; (8) limits and errors (`max-days`, `DRS-4021`). Every step shows the UI, the CLI where there is one, and the YAML, with screenshots in `img/` |
-
-### 21. Where the code forced a change from the agreed design
-
-| Agreed | In this design | Why |
-|---|---|---|
-| `GET /api/v1/entities/{kind}/{id}/history` | `GET /api/v1/history/{kind}/{id}` | `HistoryController` already owns `/api/v1/history/{kind}/{id}/series` and `/diff`; `ViewForwardFilter`, `AccessRecorder` and `NetRouting` already treat the `history` area; `/entities/{kind}/{id}/raw` is the raw document. One area for history keeps forwarding, audit and rights in one place. |
-| link `/v/trade/1000015?days=30` | canonical `/v/trade/1000015/history?days=30`; the short form redirects to it | the view route `/v/{kind}/{id_:path}` renders panels; history is its own page (as `/about` and `/panels` are sub-routes); the short link still works |
-| the parser takes a third word | the range is taken off **after** the alias is expanded and **after** the whole rest is tried as an id | `CommandParser` reads everything after the mnemonic as the id, and ids may hold spaces; `CommandMemory.expand` appends trailing words |
-| `history(kind, id, from, to, fields)` | `history(HistoryRequest)` returning `HistoryRead`, plus `days(ref, from, to)` | the read also needs `knownAt`, "the last N days with data", a budget, and must say which dates it covers so the router can ask the next connector (Redis in front of Delta); `days()` lets Delta, Cassandra, Aerospike, Redis and files list dates without reading |
-| a row cap and a timeout | also `parallel-days` and `max-concurrent` | the existing series fires every day's read at once with no bound |
-| market kinds from daily documents | also an embedded `series:` | the shipped market samples keep their history inside today's document (`HISTORY: [{DATE, CLOSE}]`) |
-| Cassandra: `entity_days` gives the days | it gives the days; the documents still need one point read per day | `business_date` is part of the data table's partition key |
-| default columns: top-level scalars | key columns first, empty columns hidden | a trade has about 45 top-level scalars (`modules/trading-systems/packs/trading/samples/trade.jsonl`) |
-| *Implementation (H1):* `HistoryRequest(ref, from, to, fields, knownAt, lastDays, budget)` | `HistoryRequest(ref, from, to, dates, fields, knownAt, lastDays, budget, parallelDays)` | a plugin has no calendar, so the business dates travel in the request (`dates`, empty means every calendar day); the default loop's parallelism is the server's `parallel-days`, so it travels too |
-| *Implementation (H5):* Delta: `days()`, a promoted-column row read, and `versions` from the log | `days()` only | the demo came first; with `days()` a history reads only the dates that hold the entity. The column-only read (no `doc` decode) and the per-day version count are still to build, so Delta's `versions` is `null` |
-| *Implementation (H3):* effective kinds: every business day a row, carried days marked | the change days only | a source's history leaves out a date answered by an earlier date's document, so the rows of an effective kind are its change dates; `carried` is always false. Filling the days between is a later step |
-| *Implementation (H14):* the fast path at least 3× the default loop | 1.3× on Delta | the default loop is already cheap on Delta (section 14) |
-| *Implementation (H3):* `series:` only when no source keeps daily documents | also to fill the days before the oldest stored day; `window.loadedFrom` | the demo cluster's market lake keeps 7 days: `EQ EQ-CSCA 3M` drew 7 points and said "no data on 55 days" |
-| *Implementation (H3):* `window.to` is the date box | `data-days` ends at the newest day with data; `loadedTo` added | found in the first integration run: a lake loaded up to Friday, read on Tuesday, said "no data on 2 days" for Monday and Tuesday, which are only not loaded yet |
-| *Implementation (H1):* `window.missing` only for `calendar` and `between` | filled in every mode | the document screen's header lists the days with no data for a bare number too (section 5.2: "no data on 2026-09-14"); the fixture's 30 rows span 31 business days |
+`java -Xmx4g -cp <the module's class path> com.ash.drishti.benchmarks.HistoryBench [entities=10000] [days=30] [sample=200]`; it refuses more
+than 10,000 entities, deletes its folder at the end and exits 1 on a missed target. The numbers are in section 14.
 
 ### 22. Open questions
 
@@ -1841,12 +1726,12 @@ All five were decided by the product owner on 2026-10-20, before the build start
 1. **"As first reported."** Should a mode show each day as it was known at the end of that day (bitemporal, for audit), beside "latest"
    and "known at K"? It needs one time-travel layout per day on Delta and Iceberg: affordable for 30 days, not for 366.
    **Decided: later.** Today there is "latest" and "known at K" only.
-2. **Derived kinds** (`counterparty-trades`, `portfolio-trades`): their pages are rebuilt from every member trade per day. History is off
-   for them in the shipped packs; turn it on later with a per-day page cache?
-   **Decided: off in the shipped packs** (`enabled: false`); a per-day page cache is not planned yet.
+2. **Derived kinds**: their pages are rebuilt from every member document per day. History is off
+   for them; turn it on later with a per-day page cache?
+   **Decided: off** (`enabled: false`); a per-day page cache is not planned yet.
 3. **The Build workbench:** a History tab to edit `history:` with a preview, now or with write-back's forms?
    **Decided: with write-back's forms.** The block is edited as YAML and checked by `sutra lint` and the deploy check.
-4. **Ranges over a pick list** (`TRD desk=rates 30`: many trades over time) are BI's job; keep them out of the command for good?
+4. **Ranges over a pick list** (`EQ sector=airlines 30`: many equities over time) are BI's job; keep them out of the command for good?
    **Decided: left to BI** (the `history` data source, section 15.4). The command takes a range for one entity only.
 5. **Tutorial numbering:** the ask names tutorial 1, Part E; 20 is not used on develop today. Keep 21?
    **Decided: 21** (`docs/tutorials/01-first-15-minutes.md`).
@@ -1886,7 +1771,7 @@ it does not write**. Both run on `lake-iceberg` (the `iceberg` connector also on
 |---|---|---|
 | Tables | written in Drishti's layout by Drishti Lake's loader (ICEBERG_CONNECTOR.md section 3): `id`, `doc`, `business_date`, promoted columns, sorted by id | written by Spark, Flink, Trino, Snowflake, Glue, dbt, pyiceberg, in any layout |
 | The document | the `doc` column, exactly as loaded | **the row**, as JSON (every column; structs as objects, lists as arrays, maps as objects), or a JSON column named by `document: column:<name>` |
-| The id | the `id` column | one column or several (`id: [SOURCE_SYSTEM, TRADE_ID]`, joined by `id-separator`, `:`); by default the table's **identifier fields** (Iceberg v2's `identifier-field-ids`) |
+| The id | the `id` column | one column or several (`id: [SOURCE_SYSTEM, ENTITY_ID]`, joined by `id-separator`, `:`); by default the table's **identifier fields** (Iceberg v2's `identifier-field-ids`) |
 | The business date | `business_date` | a date column, or a timestamp column with `date-from: day` (in `date-zone`); by default the partition spec's date (`identity` of a date, or `day(ts)`); none: the table is **current only** (every read is the current snapshot) |
 | Searchable fields | the promoted columns the pack declares | **every primitive column** (nested ones flattened to `depth`, 2): the table is already columnar, nothing to promote |
 | One entity | id map or range map: one row group | pushed-down filter on the id columns with partition, metric and row-group pruning; for a table **not sorted by id**, an **id index** built by Drishti on first use per snapshot and day (id → file and row group, bounded by `id-index-mb`), so later reads are one row group |
@@ -1906,7 +1791,7 @@ was 15.1 *Configuration* is its [section 2](../../plugins/drishti-plugin-iceberg
 
 ### 3.16 Vector columns and orphan files
 
-**`list<double>` columns.** The layout's vector column (`layout.<kind>.vectors`, a P&L vector of 509 values) is an optional
+**`list<double>` columns.** The layout's vector column (`layout.<kind>.vectors`, a vector of hundreds of values) is an optional
 `list<double>` whose elements are optional: field ids are assigned after the promoted columns, the column's then its element's. The
 writer (`ParquetDataWriter`) writes a three-level list; a null element is written as an empty element group, so it reads back as null
 (never 0). The reader's list converter (`Converters.ListConverter`) gives a `List` with the nulls in place; the connector turns it into a
@@ -1943,20 +1828,20 @@ Other connectors, reviewed against the rule that each format or protocol comes f
 
 ## 4. Reactive connectors
 
-Status: **R1 to R4 built and built (2026-10-26); R5 and R6 planned, in no release yet.** Designed with the product owner (2026-10-24). What is built, and
+Status: **R1 to R4 built; R5 and R6 planned, in no release yet.** What is built, and
 where it differs from the design below, is in [section 4.21](#421-built-r1-to-r4); the reference for people who write and run reactive
 connectors is [the reactive connector's README](../connectors/types/reactive/README.md) and [tutorial 19, Part C](../tutorials/25-computed-panels.md).
 Everything named below that section 4.21 does not list as built is **planned**. Related designs:
 [README.md](../guides/bi/README.md) (the workers that run the computations, `requires:` and approval),
-[VAR_GUIDE.md Part III](../../modules/banking/guides/VAR_GUIDE.md#24-where-the-engine-lives) (the first reactive connector: a generic VaR engine), [ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) (a saved change
+the `compute-demo` sample pack (`examples/packs/compute-demo`: two reactive connectors over synthetic series), [ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) (a saved change
 can trigger a computation), [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#sutra-next-fragments-events-children-sources-layout-and-forms) (screens that read many sources), [section 1](#1-live-updates) (how results reach
 the screen), [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md#10-connectors-choosing-combining-and-writing-one) (the connector SPI).
 
 ### 4.1 The ask, in one paragraph
 
 Today a connector brings data that already exists somewhere: a lake, a database, a queue, a web service. The product owner wants
-connectors that **compute** their answer: a VaR for any group of trades, a what-if price for a trade that is not booked, the effect of
-an amendment on a desk's risk. The computation runs **when someone asks**, and **again when something changes** (a saved edit, a
+connectors that **compute** their answer: a sum over any group of series, a what-if figure for a record that is not saved, the effect of
+an amendment on a group's total. The computation runs **when someone asks**, and **again when something changes** (a saved edit, a
 message on Kafka, a schedule). Packs stay exactly as they are (kinds, routes, screens); the connector carries the execution and the
 libraries it needs. A screen can combine as many connectors as it likes: stored data, live data and computed data side by side, all
 for the same business date, and each panel says on its own if its source failed.
@@ -1980,7 +1865,7 @@ for the same business date, and each panel says on its own if its source failed.
 | **static** | read stored records | in the store, written by a loader | yes, from the store's dated partitions | only when a new load is published (the data version moves) | `delta`, `iceberg`, `jdbc`, `duckdb`, `cassandra`, `file` |
 | **live** | read the latest value and subscribe to its changes | in a stream or a cache fed by one | through a lake behind it, if any | yes, every message | `kafka`, `rabbitmq`, `activemq`, `redis` in subscribe mode |
 | **on-demand** | call a service; the id is the question | nowhere: the answer is fetched or worked out per call, then cached | only if the service can answer for a date | no | `news`, `yfinance`, `rest` |
-| **reactive** (new) | **run a computation** parameterised by the request, over data read from other connectors | the result is computed, stamped and cached; nothing is stored unless the connector says so | yes: the computation is run on the inputs **as of** the picked date | **yes: the result is recomputed and pushed when a declared trigger fires** | planned: `var-engine` ([VAR_GUIDE.md Part III](../../modules/banking/guides/VAR_GUIDE.md#24-where-the-engine-lives)) |
+| **reactive** (new) | **run a computation** parameterised by the request, over data read from other connectors | the result is computed, stamped and cached; nothing is stored unless the connector says so | yes: the computation is run on the inputs **as of** the picked date | **yes: the result is recomputed and pushed when a declared trigger fires** | planned: `sum-engine` |
 
 - The first three exist today and do not change. Writing `mode:` in their connector files is optional (the plugin's manifest already
   says what it can do: `live`, `search`, `dated`); a planned `mode` field in the manifest makes it visible in Admin →
@@ -1995,7 +1880,7 @@ A reactive connector is **a connector whose answer is a computation**. It has fi
 
 | Part | Says | Section |
 |---|---|---|
-| **kinds** | the kinds it answers (`var-result`, `var-contribution`, `what-if` …), each with its parameters and the shape of its result | [5](#45-the-connector-file) |
+| **kinds** | the kinds it answers (`series-sum`, `series-contribution`, `what-if` …), each with its parameters and the shape of its result | [5](#45-the-connector-file) |
 | **inputs** (`reads:`) | which kinds of which connectors it reads, always **as the requesting user** | [6](#46-the-request-and-its-lifecycle) |
 | **engine** | where the code runs: a Python worker, a Java worker, or (trusted, light code only) in the server's own process | [README.md](../guides/bi/README.md) |
 | **requires** | the libraries the engine needs, pinned, approved by an administrator | [README.md](../guides/bi/README.md) |
@@ -2010,8 +1895,8 @@ connector and not a new concept.
                                      │
                      ┌───────────────┼──────────────────────────────┐
                      ▼               ▼                              ▼
-              static connector   live connector            reactive connector  (var-engine)
-              (risk-store,       (trade-kafka)              │ 1. key + cache + single flight
+              static connector   live connector            reactive connector  (sum-engine)
+              (series-store,     (quote-stream)              │ 1. key + cache + single flight
                Delta lake)                                  │ 2. admission (interactive | event | batch)
                      ▲                                      │ 3. reads inputs AS THE USER through the router ──┐
                      └──────────────────────────────────────┼──────────────────────────────────────────────────┘
@@ -2028,63 +1913,60 @@ A reactive connector is a connector file in `config/connectors/` like any other 
 generic planned `reactive` plugin; what is specific to the computation is configuration plus the code the `engine:` names.
 
 ```yaml
-# config/connectors/var-engine.yaml                           (planned)
+# config/connectors/sum-engine.yaml                           (planned)
 plugin: reactive
 mode: reactive
 enabled: true
-description: Generic VaR, ES and what-if over precomputed 509-day P&L vectors
+description: Sums and what-ifs over precomputed series
 kinds:
-  var-result:                          # one answer: VaR, ES and the headline numbers for one scope
+  series-sum:                              # one answer: the sum and the headline numbers for one scope
     params:
-      scope:      { type: scope, required: true }          # a hierarchy node, a saved basket, or a scope expression (VAR_GUIDE.md section 5)
-      confidence: { type: decimal, default: 0.99, allowed: [0.95, 0.975, 0.99] }
-      horizon:    { type: int, default: 1, allowed: [1, 10] }
-      method:     { type: enum, default: historical, options: [historical, age-weighted, filtered] }
-      whatif:     { type: sandbox-ref, required: false }   # a private what-if sandbox of the requester (section 4.9)
-    result: { schema: schemas/var-result.v1.json }
-  var-contribution: { params: { scope: { type: scope, required: true }, by: { type: enum, options: [child, position, risk-class] } } }
-  var-path:         { params: { scope: { type: scope, required: true } } }     # the 509 scenario P&Ls
-  var-history:      { params: { scope: { type: scope, required: true }, days: { type: int, default: 250, max: 750 } } }
-  what-if:          { params: { sandbox: { type: sandbox-ref, required: true } } }
+      scope:   { type: scope, required: true }              # a group, a saved selection, or a scope expression
+      window:  { type: int, default: 250, allowed: [250, 500] }
+      method:  { type: enum, default: plain, options: [plain, weighted] }
+      whatif:  { type: sandbox-ref, required: false }       # a private what-if sandbox of the requester (section 4.9)
+    result: { schema: schemas/series-sum.v1.json }
+  series-contribution: { params: { scope: { type: scope, required: true }, by: { type: enum, options: [child, member] } } }
+  series-path:         { params: { scope: { type: scope, required: true } } }     # the whole series of the scope
+  series-history:      { params: { scope: { type: scope, required: true }, days: { type: int, default: 250, max: 750 } } }
+  what-if:             { params: { sandbox: { type: sandbox-ref, required: true } } }
 reads:                                  # the inputs, always read as the requesting user, through the normal routing
-  - { kind: pnl-vector }                # served by the static connector risk-store (Delta)
-  - { kind: scenario-set }
-  - { kind: trade }                     # only for what-if: the trade to amend
-  - { kind: pnl-hypothetical }          # backtesting
+  - { kind: series }                    # served by a static connector (Delta)
+  - { kind: member }                    # a member of a group; for what-if, the one to amend
 engine:
   type: python                          # python | java | in-process (trusted Java only)
-  entry: drishti_var.connector:VarEngine
-  pool: risk                            # a worker pool of config/compute/compute.yaml (bi/README.md)
+  entry: sum_engine.connector:SumEngine
+  pool: compute                         # a worker pool of config/compute/compute.yaml (bi/README.md)
 requires:                               # bi/README.md section 4; nothing runs until an administrator approves it
   python:
     version: "3.12"
-    lock: requires/var-engine.lock      # pinned wheels with sha256
+    lock: requires/sum-engine.lock      # pinned wheels with sha256
   java: []
 triggers:                               # section 4.7
   - on: write-back
-    kinds: [trade]
-    affects: "scopes_of(trade.TT_BOOK)"           # the book and every node above it
-    recompute: [var-result, var-contribution]
+    kinds: [member]
+    affects: "scopes_of(member.GROUP)"            # the group and every group above it
+    recompute: [series-sum, series-contribution]
   - on: data-version
-    kinds: [pnl-vector]
+    kinds: [series]
     affects: all
-    recompute: [var-result, var-contribution, var-history]
+    recompute: [series-sum, series-contribution, series-history]
   - on: schedule
     cron: "0 */15 7-19 * * MON-FRI"
     zone: America/New_York
     affects: "subscribed"                         # only scopes someone is watching
-    recompute: [var-result]
+    recompute: [series-sum]
 coalesce: { quiet: 250ms, max-wait: 2s }          # section 4.10
 cache:   { results: 20000, bytes: 512MB, ttl: 8h, store: disk }  # section 4.11
-limits:  { timeout: 30s, timeout-batch: 10m, max-inflight-per-user: 4, max-scope-positions: 5000000 }
+limits:  { timeout: 30s, timeout-batch: 10m, max-inflight-per-user: 4, max-scope-members: 5000000 }
 history: { dated: true }                          # a picked business date computes on that date's inputs
 ```
 
-- **The pack does not change** except for routes: `var-result: var-engine` beside `pnl-vector: risk-store`, as for any kind.
+- **The pack does not change** except for routes: `series-sum: sum-engine` beside `series: series-store`, as for any kind.
 - **`reads:` is checked at load:** each kind must be routed to a connector; a reactive connector may read another reactive connector,
   but a cycle is refused at load with the cycle named.
 - **`params:` is checked twice:** at load (types, defaults, allowed values) and per request (a value outside `allowed` is refused in
-  words: *confidence 0.9 is not allowed for var-result; allowed: 0.95, 0.975, 0.99*).
+  words: *window 100 is not allowed for series-sum; allowed: 250, 500*).
 - **`result:` names a JSON schema** in the connector's folder of supporting files; every result is validated against it before it is
   cached or sent. A result that does not match is an error of the connector, never shown as data.
 - **Off until approved.** A reactive connector whose `requires:` is not approved loads as *waiting for approval*: Admin → Connectors
@@ -2102,7 +1984,7 @@ panels:
   - use: kpi-tiles@1
     with: { id: headline, rows: $src }
     source:
-      kind: var-result
+      kind: series-sum
       id: "'DESK:' + $.DESK_ID"                       # the scope, written as an id: readable, linkable, cacheable
       params: { confidence: ctl.confidence, horizon: 1, method: ctl.method }
       as-of: ctl.asof
@@ -2113,12 +1995,12 @@ Inside the server every read of a reactive kind becomes one **compute request**:
 ```json
 {
   "requestId": "req-01JB4C2Q…",               // ULID, the correlation id: the answer goes back to this and nothing else
-  "connector": "var-engine", "kind": "var-result",
-  "id": "DESK:RATES-NY",
-  "params": { "confidence": 0.99, "horizon": 1, "method": "historical" },
+  "connector": "sum-engine", "kind": "series-sum",
+  "id": "GROUP:NORTH",
+  "params": { "window": 250, "method": "plain" },
   "asOf": { "businessDate": "2026-10-23", "knownAt": null, "pin": "pin-7f3c…" },     // section 4.8
-  "viewer": { "user": "asha", "roles": ["risk"], "viewSignature": "vs-91a2…" },      // section 4.9
-  "origin": { "type": "panel", "screen": "desk/var-explorer", "panel": "headline" }, // or trigger, api, bi
+  "viewer": { "user": "asha", "roles": ["analyst"], "viewSignature": "vs-91a2…" },      // section 4.9
+  "origin": { "type": "panel", "screen": "group/sum-explorer", "panel": "headline" }, // or trigger, api, bi
   "class": "interactive"                     // interactive | event | batch (section 4.10)
 }
 ```
@@ -2128,14 +2010,14 @@ Inside the server every read of a reactive kind becomes one **compute request**:
 | Step | What happens | Where |
 |---|---|---|
 | 1. **Receive** | The router sends the read to the connector the kind is routed to, exactly as today. | server |
-| 2. **Authorise** | The viewer's roles may open the kind; the viewer holds the planned `compute` power for computed kinds; the scope is within the viewer's entitlements ([VAR_GUIDE.md section 9](../../modules/banking/guides/VAR_GUIDE.md#9-who-sees-what-entitlements-and-audit)). Refused in words, before any work. | server |
-| 3. **Pin the as-of** | The request's as-of is resolved to concrete input versions (the Delta table version of `pnl-vector` for the date, the edit-log watermark), once, and recorded as a **pin** ([section 4.8](#48-point-in-time-stamping-ordering-and-idempotence)). | server |
+| 2. **Authorise** | The viewer's roles may open the kind; the viewer holds the planned `compute` power for computed kinds; the scope is within the viewer's entitlements (section 4.9). Refused in words, before any work. | server |
+| 3. **Pin the as-of** | The request's as-of is resolved to concrete input versions (the Delta table version of `result-vector` for the date, the edit-log watermark), once, and recorded as a **pin** ([section 4.8](#48-point-in-time-stamping-ordering-and-idempotence)). | server |
 | 4. **Key** | The canonical key: connector, kind, id, normalised params, pin, the viewer's **view signature** ([section 4.9](#49-isolation-two-users-never-see-each-others-answers)), engine version, environment lock hash. | server |
 | 5. **Cache and single flight** | A cached result for the key is answered at once. A request for a key already being computed **joins** that computation (one computation, many waiters, each answered under its own request id). | server, then the key's owner node ([section 4.14](#414-several-servers-drishtinet)) |
 | 6. **Admit** | The request takes a slot in its class's queue; a full queue answers *busy, try again* (interactive) or waits (event, batch) ([section 4.10](#410-coalescing-incremental-recompute-and-back-pressure)). | server |
 | 7. **Read the inputs as the user** | Each `reads:` kind is read through the normal router **as the requesting viewer**: kinds, row entitlements and field masks applied before a byte reaches the computation. Bulk inputs travel as Arrow (the existing `scan` SPI). | server |
 | 8. **Compute** | The request, the inputs and a scratch folder go to a worker of the connector's pool. The worker never fetches data itself and holds no credentials. | worker ([README.md](../guides/bi/README.md)) |
-| 9. **Progress** | A long computation sends partial results (*desks 7 of 12 done*, a first estimate) on the requester's live channel; the panel paints them, marked *computing 58%*. | worker → server → console |
+| 9. **Progress** | A long computation sends partial results (*groups 7 of 12 done*, a first estimate) on the requester's live channel; the panel paints them, marked *computing 58%*. | worker → server → console |
 | 10. **Stamp, validate, cache** | The result is validated against the kind's schema, stamped (pin, computedAt, engine and environment), and cached under its key. | server |
 | 11. **Answer** | The result goes to the request id that asked, and to every request id that joined it, each masked for its own viewer. | server |
 | 12. **Audit** | Who asked what, with which pin, how long it took, which result hash ([section 4.15](#415-observability-and-audit)). | server |
@@ -2155,10 +2037,10 @@ watch it.
 | `on:` | Fires when | The event carries | Typical use |
 |---|---|---|---|
 | `request` (always on) | a panel, a BI query or an API call reads the kind | the request | every computed kind |
-| `write-back` | a change is **applied** in the edit log ([ARCHITECTURE.md › 31.7 The applied event, triggers and viewers](ARCHITECTURE.md#317-the-applied-event-triggers-and-viewers)) | change id, kind, entity, lane, seq, by, the fields changed | an amended trade recomputes the VaR of its book and every node above it |
-| `live` | a live connector delivers a message for one of the listed kinds (Kafka, MQ, Redis) | kind, id, the source's offset or sequence | a trade booked in the source system recomputes its book's VaR intraday |
+| `write-back` | a change is **applied** in the edit log ([ARCHITECTURE.md › 31.7 The applied event, triggers and viewers](ARCHITECTURE.md#317-the-applied-event-triggers-and-viewers)) | change id, kind, entity, lane, seq, by, the fields changed | an amended member recomputes the sum of its group and every node above it |
+| `live` | a live connector delivers a message for one of the listed kinds (Kafka, MQ, Redis) | kind, id, the source's offset or sequence | a member delivered by the source system recomputes its group's sum intraday |
 | `data-version` | a static connector's data version moves for a kind and date (a new lake load is published) | kind, business date, old and new version | the overnight vectors land: every cached result of that date is stale, the watched ones recompute |
-| `schedule` | a cron expression, in a named zone | the tick time | refresh the watched scopes every 15 minutes in trading hours |
+| `schedule` | a cron expression, in a named zone | the tick time | refresh the watched scopes every 15 minutes in working hours |
 
 #### 4.7.1 From an event to the scopes it affects
 
@@ -2166,16 +2048,16 @@ Each trigger says which results it affects with `affects:`:
 
 - `all`: every cached result of the connector for the event's business date is marked stale; those somebody watches recompute.
 - `subscribed`: only results some open screen is watching.
-- an **expression** over the event (Rachana-EL, as panels use): `"scopes_of(trade.TT_BOOK)"` returns the keys the event touches. The
-  function `scopes_of` is supplied by the connector (for VaR: the book and its ancestors in the hierarchy, plus every saved ad-hoc
-  scope that contains the trade; [VAR_GUIDE.md section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)).
+- an **expression** over the event (Rachana-EL, as panels use): `"scopes_of(member.GROUP)"` returns the keys the event touches. The
+  function `scopes_of` is supplied by the connector (for a sum: the group and its ancestors in the hierarchy, plus every saved ad-hoc
+  scope that contains the member).
 
 Only affected results that **somebody is watching** are recomputed at once; the others are only marked stale and recompute on their
 next read. A trigger never computes for a screen nobody has open.
 
 #### 4.7.2 What a trigger may and may not do
 
-- It recomputes **shared** results (a book's VaR as seen by the risk role) and pushes them; it never recomputes a user's private
+- It recomputes **shared** results (a group's sum as seen by the analyst role) and pushes them; it never recomputes a user's private
   what-if sandbox, which changes only when its owner acts.
 - It runs under the **connector's service identity** for reading inputs that every subscriber shares, and the result is then
   **re-masked per subscriber** before it is pushed ([section 4.9.3](#493-pushing-one-recomputed-result-to-many-viewers)). A subscriber
@@ -2194,14 +2076,13 @@ next read. A trigger never computes for a screen nobody has open.
   "knownAt": null,                                      // or an instant, for "as known at" reads (section 2)
   "pin": "pin-7f3c…",
   "inputs": {                                           // exactly what the computation read
-    "risk-store/pnl-vector":   { "version": "delta:v41", "date": "2026-10-23" },
-    "risk-store/scenario-set": { "version": "delta:v12" },
+    "series-store/series":      { "version": "delta:v41", "date": "2026-10-23" },
     "edit-log":                { "watermark": { "L17": 3412, "L42": 988 } },   // the last applied change per lane included
-    "trade-kafka/trade":       { "offsets": { "p3": 182277 } }
+    "quote-stream/member":     { "offsets": { "p3": 182277 } }
   },
   "trigger": { "type": "write-back", "eventId": "chg-01JB3Z…" },               // absent for a plain request
   "computedAt": "2026-10-23T14:02:13.418Z",
-  "engine": { "connector": "var-engine", "entry": "drishti_var.connector:VarEngine", "package": "drishti-var 0.1.0" },
+  "engine": { "connector": "sum-engine", "entry": "sum_engine.connector:SumEngine", "package": "sum-engine 0.1.0" },
   "environment": "env-sha256:7f3c9a…",                    // the locked environment (bi/README.md section 5)
   "resultHash": "sha256:…"
 }
@@ -2245,7 +2126,7 @@ make sure of it.
    that asked for it or joined it, over the requester's own live channel. There is no broadcast of a computed result to "everyone on
    the page".
 2. **The cache key includes the viewer's view signature.** A view signature is a hash of what decides what the viewer may see: the
-   roles' kinds, row entitlements (for VaR: the hierarchy nodes the viewer may see position by position or only in aggregate) and
+   roles' kinds, row entitlements (for a sum: the hierarchy nodes the viewer may see member by member or only in aggregate) and
    field masks. Two people with the same rights share a cached result (that is the point of the cache); two people with different
    rights never do.
 3. **What-ifs are private sandboxes.** A what-if is a sandbox owned by one user (`sandbox:asha:01JB…`); only its owner can read, change
@@ -2257,18 +2138,18 @@ make sure of it.
    between requests ([bi/README.md section 7](ARCHITECTURE.md#292-pools-and-workers)); a Python global, a cached object or a temp
    file of one request is never seen by the next.
 
-#### 4.9.2 Two traders, two amendments, the same second
+#### 4.9.2 Two users, two amendments, the same second
 
-Asha (RATES-NY) amends MX-50000001 at 14:02:11.200; Ben (also RATES-NY) books CLY-30000002 at 14:02:11.350. Both changes apply in the
+Asha amends a member of group NORTH at 14:02:11.200; Ben (also reading NORTH) saves another change at 14:02:11.350. Both changes apply in the
 edit log (different lanes, `L17:3412` and `L42:988`).
 
-| | Asha sees | Ben sees | Everybody watching RATES-NY sees |
+| | Asha sees | Ben sees | Everybody watching NORTH sees |
 |---|---|---|---|
 | Their own change's state | *applied* on her row (her change id) | *applied* on his row | the updated records, with a "changed by" mark |
-| **Impact of their own change** | *your change: incremental VaR +1.8m on RATES-NY*, computed against the state just before her event | *your change: incremental VaR −0.4m*, against the state just before his | nothing private |
-| **Shared VaR** | one number including **both** changes, in event order, stamped `L17:3412, L42:988` | the same number, the same stamp | the same number, the same stamp |
+| **Impact of their own change** | *your change: incremental sum +1.8m on NORTH*, computed against the state just before her event | *your change: incremental sum −0.4m*, against the state just before his | nothing private |
+| **Shared sum** | one number including **both** changes, in event order, stamped `L17:3412, L42:988` | the same number, the same stamp | the same number, the same stamp |
 
-- The **incremental impact** is attributed per event: the connector computes the vector of the scope before and after each event, in
+- The **incremental impact** is attributed per event: the connector computes the series of the scope before and after each event, in
   watermark order, and sends each submitter the difference for **their** event, under their change id. Ben never receives Asha's
   impact, and neither receives the other's private what-ifs.
 - The **shared** number is one result for the scope and signature, coalesced over both events ([section 4.10](#410-coalescing-incremental-recompute-and-back-pressure)),
@@ -2278,8 +2159,8 @@ edit log (different lanes, `L17:3412` and `L42:988`).
 
 ```
  trigger (event) ─▶ affected keys ─▶ for each key: group the subscribers by view signature
-                                      ├─ signature A (risk, all positions): compute once ─▶ mask per subscriber ─▶ push to A1, A2, A3
-                                      └─ signature B (desk head, aggregate only): compute once ─▶ mask ─▶ push to B1
+                                      ├─ signature A (analysts, all members): compute once ─▶ mask per subscriber ─▶ push to A1, A2, A3
+                                      └─ signature B (aggregate only): compute once ─▶ mask ─▶ push to B1
 ```
 
 Subscribers are the open live channels that read the key (section 1's one subscription per entity, kept per key and signature).
@@ -2288,21 +2169,21 @@ Subscribers are the open live channels that read the key (section 1's one subscr
 
 #### 4.10.1 Coalescing bursts
 
-A burst of events for one key (twenty amendments to one book in a second) must not mean twenty computations.
+A burst of events for one key (twenty amendments to one group in a second) must not mean twenty computations.
 
 - **Quiet window** (`coalesce.quiet`, default 250 ms): after an event, wait until no new event for the key arrives for this long.
 - **Maximum wait** (`coalesce.max-wait`, default 2 s): never wait longer than this after the first event of a burst; compute with what
   has arrived. A steady stream therefore still yields a result every two seconds.
 - **At most one computation per key at a time**; events that arrive during it cause **exactly one more** afterwards (the same rule
   section 1 uses for view rebuilds, [section 1, guarantees](#guarantees-and-limits)).
-- Per-event impacts ([section 4.9.2](#492-two-traders-two-amendments-the-same-second)) are still computed per event, because they are
+- Per-event impacts ([section 4.9.2](#492-two-users-two-amendments-the-same-second)) are still computed per event, because they are
   cheap (a difference of vectors), even when the shared result is coalesced.
 
 #### 4.10.2 Incremental recompute
 
 A connector may declare that a kind is **incremental**: given the previous result and the events since, it can produce the new result
-without starting again. For VaR this is natural: the P&L vector of a scope is a sum, so an amended trade changes the scope's vector by
-(new vector − old vector), and only the scopes above the trade change ([VAR_GUIDE.md section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)).
+without starting again. For a sum this is natural: the series of a scope is a sum of its members' series, so an amended member changes the scope's series by
+(new series − old series), and only the scopes above the member change.
 The connector's entry point receives `previous` (result plus stamp) and `events`; it may answer *full recompute needed* when the
 events are too many or of a kind it cannot apply incrementally. Every Nth incremental result (`incremental.verify-every`, default 50)
 is checked against a full recompute in the background; a difference beyond tolerance is a health warning and the full result wins.
@@ -2316,8 +2197,8 @@ is checked against a full recompute in the background; a difference beyond toler
 | `batch` | schedules, BI runs, precomputation | lowest priority, a fixed share of workers (`pool.batch-share`, default 25%) | waits |
 
 - **Per-user fairness:** at most `limits.max-inflight-per-user` requests of one user run at once; the rest queue behind other users'.
-- **Admission by cost:** a request declares (or the connector estimates) its size (for VaR: the number of positions in the scope); one
-  over `limits.max-scope-positions` is refused before any read, with the size in the message, or sent as a BI run job
+- **Admission by cost:** a request declares (or the connector estimates) its size (for a sum: the number of members in the scope); one
+  over `limits.max-scope-members` is refused before any read, with the size in the message, or sent as a BI run job
   ([ARCHITECTURE.md §28](ARCHITECTURE.md#287-bi-runs-every-bi-query-as-a-bounded-visible-job)) if the caller allows.
 
 ### 4.11 Caching
@@ -2326,11 +2207,11 @@ is checked against a full recompute in the background; a difference beyond toler
 |---|---|---|---|
 | **in memory** (per node) | recent results | the key of [section 4.6.2](#462-the-lifecycle) step 4 | a trigger that affects the key; size and age limits |
 | **on disk** (`store: disk`) | expensive results, under `<data dir>/compute/results/<connector>/` | the same | the same; a restart keeps it |
-| **inputs** | Arrow batches of inputs read for a pin (the P&L vectors of a desk) | connector, kind, scope, pin, signature | a new data version of the input |
+| **inputs** | Arrow batches of inputs read for a pin (the series of a group) | connector, kind, scope, pin, signature | a new data version of the input |
 
 - **The pin is in the key**, so a cached result is never served for another state of the inputs; a new load or an applied edit yields
   a new pin and therefore a new key. Old keys age out.
-- **The engine version and the environment hash are in the key**: upgrading the VaR package or a pinned wheel never serves a result
+- **The engine version and the environment hash are in the key**: upgrading the engine package or a pinned wheel never serves a result
   computed by the previous code.
 - **Single flight** (one computation per key, others join) holds within a node and, through the key's owner
   ([section 4.14](#414-several-servers-drishtinet)), across a cluster.
@@ -2343,32 +2224,32 @@ is checked against a full recompute in the background; a difference beyond toler
 A pack already combines connectors: each kind is routed to one connector, and each panel can name its own `source:`. This design
 makes combining **computed** results first-class.
 
-#### 4.12.1 An example: the desk VaR screen
+#### 4.12.1 An example: a group screen
 
 ```yaml
-# modules/banking/packs/market-risk/sutras/pages/desk-var.v1.sutra.yaml       (planned)
-match: { kind: desk }
-title: "VaR · ${$.DESK_ID}"
+# a Sutra page of a pack that declares the kinds below                          (planned)
+match: { kind: group }
+title: "sums · ${$.GROUP_ID}"
 consistency: snapshot                       # one pin for the whole screen (12.2)
 controls:
-  - { id: confidence, type: enum, options: [0.99, 0.975], default: 0.99 }
+  - { id: window, type: enum, options: [250, 500], default: 250 }
 panels:
-  - id: headline                            # reactive: var-engine
+  - id: headline                            # reactive: sum-engine
     use: kpi-tiles@1
-    source: { kind: var-result, id: "'DESK:' + $.DESK_ID", params: { confidence: ctl.confidence } }
-  - id: books                               # reactive: var-engine, contributions by child
+    source: { kind: series-sum, id: "'GROUP:' + $.GROUP_ID", params: { window: ctl.window } }
+  - id: members                             # reactive: sum-engine, contributions by child
     use: ranked-bars@1
-    source: { kind: var-contribution, id: "'DESK:' + $.DESK_ID", params: { by: child } }
+    source: { kind: series-contribution, id: "'GROUP:' + $.GROUP_ID", params: { by: child } }
     emits: [ { name: select, on: bar-click, payload: { scope: "@.SCOPE_ID" } } ]
-  - id: path                                # reactive: the 509 scenario P&Ls of the picked book
+  - id: path                                # reactive: the whole series of the picked member
     use: series-bars@1
-    source: { kind: var-path, id: "@books.select.scope" }
-  - id: limits                              # static: core pack, a Delta table
+    source: { kind: series-path, id: "@members.select.scope" }
+  - id: details                             # static: a Delta table
     use: field-list@1
-    source: { kind: desk, id: "$.DESK_ID" }
-  - id: blotter                             # live: trades ticking from Kafka
+    source: { kind: group, id: "$.GROUP_ID" }
+  - id: updates                             # live: entities ticking from Kafka
     use: row-picker@1
-    source: { kind: portfolio-trades, id: "$.DESK_ID" }
+    source: { kind: member, id: "$.GROUP_ID" }
     refresh: 10
 ```
 
@@ -2391,10 +2272,9 @@ Five panels, three kinds of connector, one screen. Nothing in the pack names a l
 
 Two ways, and the design keeps both:
 
-1. **On the screen**, through events: a click on a book in a reactive panel opens static and live panels for the same book (as the
-   book desk does today). No join engine is needed; each panel reads its own source.
-2. **In the reactive connector**, through `reads:`: when the answer itself needs data from several connectors (VaR over vectors from
-   the lake and intraday vectors computed from Kafka trades), the connector reads them all as the user, on one pin, and returns one
+1. **On the screen**, through events: a click on a member in a reactive panel opens static and live panels for the same member. No join engine is needed; each panel reads its own source.
+2. **In the reactive connector**, through `reads:`: when the answer itself needs data from several connectors (a sum over series from
+   the lake and intraday series computed from Kafka messages), the connector reads them all as the user, on one pin, and returns one
    result. The join is the connector's code and is tested with it.
 
 #### 4.12.4 Partial failure, per panel
@@ -2405,9 +2285,9 @@ Each panel has its own state, drawn in place, never as an error page:
 |---|---|
 | `computing` | the last good result, dimmed, with *computing 58%* and the partial result if the connector sends one |
 | `ready` | the result; the header's freshness from the result's stamp |
-| `stale` | the last good result in amber: *stale · var-engine is recomputing after 3 changes* |
-| `failed` | the connector named in words: *var-engine could not compute this: the worker ran out of memory (request req-01JB…)*; with the last good result if there is one |
-| `refused` | why, in words: *not approved yet*, *your role cannot see positions of RATES-LDN*, *the scope has 6.2 million positions; the limit is 5 million* |
+| `stale` | the last good result in amber: *stale · sum-engine is recomputing after 3 changes* |
+| `failed` | the connector named in words: *sum-engine could not compute this: the worker ran out of memory (request req-01JB…)*; with the last good result if there is one |
+| `refused` | why, in words: *not approved yet*, *your role cannot see the members of NORTH*, *the scope has 6.2 million members; the limit is 5 million* |
 | `hidden` | *Hidden for you* (masks), as today |
 
 The other panels are unaffected. *How this view was built* lists each panel's source, pin, state and request id.
@@ -2418,7 +2298,7 @@ The other panels are unaffected. *How this view was built* lists each panel's so
 |---|---|---|
 | a worker crashes or is killed (memory, time) | the request fails; the worker is replaced; the same request is retried **once** on a fresh worker if it is interactive and the crash was not a limit | `failed` with the reason and request id; the last good result |
 | the same request crashes workers twice | the key is **quarantined** for `limits.quarantine` (default 10 min): further requests are refused at once instead of crashing more workers | *this computation keeps failing; an administrator has been told* |
-| an input connector is down | the request fails with that connector named; triggers from it stop | `failed`: *risk-store isn't answering* |
+| an input connector is down | the request fails with that connector named; triggers from it stop | `failed`: *series-store isn't answering* |
 | the worker pool is exhausted | interactive requests queue up to their timeout; event keys are coalesced; batch waits | `computing`, then `failed: busy` |
 | requirements are revoked by an administrator | in-flight requests finish; new ones are refused | `refused: not approved` |
 | a result fails its schema | an error of the connector, logged with the request; never cached or shown | `failed: the computation returned an invalid result` |
@@ -2449,8 +2329,8 @@ the cache (marked stale) or refused, for 30 s, then one probe is let through. He
 - **Audit:** every computed answer delivered to a person is an audit entry: who, which kind and id, params, pin, signature, result
   hash, duration, and the trigger if any. What-if sandboxes record every change and computation. Entries are signed like all audit
   entries and kept as the site's audit retention says.
-- ***How this view was built*** on a computed panel shows the stamp of [section 4.8.1](#481-the-stamp-on-every-result) in words: *VaR
-  computed by var-engine (drishti-var 0.1.0) at 14:02:13 over 18,412 P&L vectors of 2026-10-23 (lake version 41) and 3 changes
+- ***How this view was built*** on a computed panel shows the stamp of [section 4.8.1](#481-the-stamp-on-every-result) in words: *sum
+  computed by sum-engine (sum-engine 0.1.0) at 14:02:13 over 18,412 series of 2026-10-23 (lake version 41) and 3 changes
   applied since (L17:3412, L42:988)*.
 
 ### 4.16 The SPI and the APIs
@@ -2524,7 +2404,7 @@ The worker pools themselves are configured once per site, in the planned `config
 | R1 (**built**) | the `reactive` plugin and `ComputeEngine` SPI; typed `params:` on `source:` (lint, view model); the compute request, key, pin and stamp; cache and single flight on one node; an **in-process Java** test engine | a panel reads a computed kind with params; two panels asking the same key cause one computation; a new data version gives a new key |
 | R2 (**built**) | the worker bridge to the Python pool ([NOTEBOOK_AND_PYTHON.md](../guides/bi/NOTEBOOK_AND_PYTHON.md) steps C1–C3); progress on the live channel; per-panel states | a Python engine computes a result for a panel, with *computing N%* shown, and a crash shows `failed` in that panel only |
 | R3 (**built**; `write-back` from the edit log since W6/W7, 2026-10-25, and through the events API) | triggers: `write-back`, `live`, `data-version`, `schedule`; `affects:`; coalescing; ordering by watermark; dedupe | 200 events for one key in a second cause at most 2 computations; an older result never replaces a newer; a redelivered event is ignored |
-| R4 (**built**, except per-event impacts: W6/V5) | isolation: view signatures in keys, per-recipient masks on push, per-event impacts, private sandboxes | the two-traders test of [section 4.19](#419-tests) passes |
+| R4 (**built**, except per-event impacts: W6/V5) | isolation: view signatures in keys, per-recipient masks on push, per-event impacts, private sandboxes | the two-users test of [section 4.19](#419-tests) passes |
 | R5 (planned) | `consistency: snapshot` and `freshest`; *Newer data · Update all* | a screen of five panels on three connectors shows one pin; an applied edit offers *Update all* and re-pins all panels together |
 | R6 (planned) | Drishti\*net: key owners, forwarding, cluster single flight, trigger routing; Admin → Compute; audit; circuit and quarantine | three nodes, one key requested on each at once: one computation; a node killed mid-computation: the next read recomputes on the new owner |
 
@@ -2532,12 +2412,12 @@ The worker pools themselves are configured once per site, in the planned `config
 
 - **Isolation (the product owner's question):** two users with different entitlements request the same scope at the same instant; each
   receives only the result for their own signature, under their own request id; a third user with the first user's rights shares the
-  first's cached result. Two users submit write-backs to one book within 100 ms; each receives only their own incremental impact;
+  first's cached result. Two users submit write-backs to one group within 100 ms; each receives only their own incremental impact;
   both see one shared result stamped with both watermarks. A request naming another user's sandbox is *not found*.
 - **Ordering:** random event streams over many keys and lanes; results for a key are never replaced by one with a lower watermark.
 - **Coalescing:** a burst of N events yields at most ⌈burst length / max-wait⌉ + 1 computations per key.
 - **Idempotence:** a redelivered Kafka message and a resent change id do not recompute.
-- **Incremental equals full:** for VaR, a random sequence of amendments applied incrementally equals a full recompute to 1e-9.
+- **Incremental equals full:** for a sum, a random sequence of amendments applied incrementally equals a full recompute to 1e-9.
 - **Failure:** a crashing engine is retried once and quarantined after the second crash; the circuit opens and closes.
 - **Masks:** a field masked for a subscriber never appears in a pushed result.
 - **Cluster:** the R6 acceptance tests, plus a network split (results stay correct; late, never mixed).
@@ -2550,11 +2430,11 @@ The worker pools themselves are configured once per site, in the planned `config
    should `freshest` be the default and snapshot opt-in?
 2. **Triggers under the service identity.** Is it acceptable that shared recomputes read inputs as the connector's service identity
    and then compute once per distinct view signature, or must every recompute run as a named user?
-3. **Kafka-triggered intraday VaR?** The `write-back` and `data-version` triggers are needed; is the `live`
+3. **Kafka-triggered intraday sums?** The `write-back` and `data-version` triggers are needed; is the `live`
    (Kafka) trigger too, or later?
 4. **Where private sandboxes live.** The content store (survives nodes, per user) is proposed; is a time limit wanted (for example
    sandboxes expire after 30 days unless saved)?
-5. **Limits.** Are 5 million positions per interactive request and 4 in-flight requests per user the right starting limits?
+5. **Limits.** Are 5 million members per interactive request and 4 in-flight requests per user the right starting limits?
 6. **In-process Java engines.** Allow trusted, light Java engines inside the server process (with their own classloader), or require
    every engine to run in a worker?
 
@@ -2587,34 +2467,6 @@ per kind; a `compute` power (any role that may open the kind may compute it); th
 connector 4.7 µs at p50 (p99 9.6 µs); a miss with an engine that does nothing 47 µs (p99 183 µs); a miss through a Python worker (fork,
 trivial engine) 2.3 ms; through the server, one computed panel from the cache 2.7 ms, the same as a plain panel (2.6 ms); the
 compute-demo book screen, two computed sources and two 250-point charts, 5.0 ms. A panel never waits longer than `limits.wait`.
-
-### 4.22 How the VaR engine plugs in
-
-The VaR engine ([VAR_GUIDE.md Part III](../../modules/banking/guides/VAR_GUIDE.md#24-where-the-engine-lives), steps V0 to V3) becomes the `var-engine` reactive connector (R5/V4) without new
-machinery:
-
-1. **The file.** `config/connectors/var-engine.yaml` with `plugin: reactive`, the kinds of section 4.5 (`var-result`, `var-contribution`,
-   `var-path`, `var-history`, `what-if`) and their `params:` (`scope` as `type: scope`, `confidence` as `decimal` with `allowed`,
-   `horizon` as `int`, `method` as `enum`, `whatif` as `sandbox-ref`), and `result:` rules (`required: [VAR, ES]`).
-2. **The engine, either of two ways.**
-   - *Java, in the server* (the vector store is Java): a class implementing `ComputeEngine` in `com.ash.drishti…` (so it may run in
-     process), `engine: { type: java, class: …VarComputeEngine }`, with **no `reads:`**: the VaR builder's in-memory vector store is its
-     input, and it must read it **for `request.viewer()`** (the entitlement filter of VAR_GUIDE.md section 9) and **for
-     `request.asOf()`**. `compute` aggregates the scope's vectors and answers `VAR`, `ES` and the path as a table; `incremental`
-     applies a write-back's `delta` vector (`ComputeEvent.payload`); `affected(event, "scopes_of(trade.TT_BOOK)")` returns the book and
-     its ancestors' scope ids from the hierarchy. The vector store's version for the date goes into the pin through `dataVersion` of
-     the kind it serves (`pnl-vector`), so a new load is a new key.
-   - *Python, in a pool* (a Python package, `drishti_var`): `engine: { type: python, entry: drishti_var.connector:VarEngine, pool: risk }` with
-     `reads: [{ kind: pnl-vector, as: vectors, ids: "{inputs.scope.MEMBERS}" }]` after a read of the scope's members; vectors arrive as
-     fixed-size Arrow vectors; `split: vectors` and `reduce: { tables: { path: [PNL] }, then: { VAR: … } }` spread a bank-wide scope over
-     every worker. Its `requires:` locks numpy and the package and waits for approval.
-3. **What-if.** A `sandbox-ref` parameter names the trader's private sandbox; its items (the hypothetical trades) reach the engine as the
-   input `sandbox`; the key holds the owner, so it is never shared. Pricing those items is C4/C5 (QLRisk) or C6 (QuantLib Java).
-4. **Triggers.** `{ on: write-back, kinds: [trade], affects: "scopes_of(trade.TT_BOOK)", recompute: [var-result, var-contribution] }`
-   (W6 publishes `edit.applied` to `ReactiveHub.publish`), `{ on: data-version, kinds: [pnl-vector], affects: all }`, and a schedule.
-5. **Screens.** The explorer's panels name the kinds with `source: { kind: var-result, id: "'DESK:' + $.DESK_ID", params: { confidence:
-   ctl.confidence } }` and get the computing, stale, failed and refused states for free. The pack routes `var-result: var-engine` beside
-   `pnl-vector: <its store>`.
 
 ## 5. The content store: user content every node reaches
 
@@ -2925,25 +2777,6 @@ fresh read, so two nodes receiving announcements at once lose none, a batch anno
 a late notice goes out once. A pack's old file `<data>/loads/<pack>.json` is imported the first time the pack is read (the document's
 existence is the marker) and left in place. Per-pack overrides saved through Admin are the shared documents `loads/config/<pack>.yaml` (section 5.11; `drishti.loads.config-store`: `content`, default, or `file`); the folder `<data>/loads/config` is imported once (`system/imports/loads-config.json`) and kept.
 
-#### 10.6a The VaR engine's baskets: people's and the system's
-
-The basket store of the VaR engine ([VAR_GUIDE.md sections 5.7 and 5.8](../../modules/banking/guides/VAR_GUIDE.md#57-system-baskets)) is two scopes of
-this store, one shape of document, read by every server:
-
-| Key | Holds | Who writes it |
-|---|---|---|
-| `var/baskets/<owner>/<name>.json` | a person's basket (`BASKET:<owner>/<name>`): its sheet or scope, sharing, versions | its owner; an administrator (audited, the owner told) |
-| `var/system-baskets/<ID>.json` | a **system basket** (`PORT:<ID>`), the system scope: id, name, description, owner, type (`hierarchy`, `rule`, `basket`) with its node, rule or members, rolls-up-to, valid-from and valid-to, its version and history | a holder of `var:system-baskets` (the sheet's System basket, the API, an import); audited, the owner told |
-| `var/system-baskets-seq` | a counter raised by every system-basket write: each server's cache of the system scope follows it, so an edit on one server is read at the next request on every other | the store, with each write |
-| `var/system-baskets-seeded` | written once when a pack's seed was imported into the empty system scope, so a server never seeds it twice | the first server to seed |
-
-The system scope's name is visible (no leading dot or underscore) and no person's basket can take it: people's baskets live under
-`var/baskets/`, the system's under `var/system-baskets/`. A document that does not read as a system basket is listed (the API's
-`skipped`) and left out, never an error. The system baskets are no data and no configuration: YAML is only how they are imported and
-exported (`drishti.py var baskets import | export`); the demo's come from the market-risk pack's seed file, imported once. Moving the
-store to the one Drishti database ([section 6](#6-the-one-drishti-database-design-not-built)) moves both scopes together, as rows of
-`drishti_content`.
-
 #### 5.10.7 Left on each node, on purpose
 
 Alerts and monitors (each node evaluates its own); the BI store's Parquet (a derived cache); users, roles, tokens and preferences
@@ -2996,7 +2829,7 @@ All relational state that Drishti owns lives in **one database**, the *Drishti d
 the write-back edit log, its lanes, overlays and Drishti-owned data live in the same one, and so does anything relational added later.
 There is no second store to back up, secure, size or switch.
 
-- **PostgreSQL is the long-term choice** (several servers, a real deployment, backups by the bank's DBAs).
+- **PostgreSQL is the long-term choice** (several servers, a real deployment, backups by the site's DBAs).
 - **SQLite is the default**, for single-node setups: a Windows laptop, a demo machine, a developer. One file, nothing to install.
 - **You switch by configuration at any time**, through the planned `drishti.py db copy` (section 6.6). The code path is the same on both: the
   same tables, the same SQL (with the few dialect differences kept in the two schema files and one small dialect class).
@@ -3020,7 +2853,7 @@ There is no second store to back up, secure, size or switch.
 | Identity: users, roles, packs per user, preferences, API tokens, sessions, the audit trail | **DuckDB**, the BI engine: it is compute over the lakes and BI files, rebuilt from them, never a system of record |
 | Collaboration: notes, shares, threads, comments, mentions, inbox and outbox | The **lakes** (Delta, Iceberg): source data, written only by the loader (`lake build`, `lake publish`) |
 | BI workspaces, items, versions, usage and BI runs only with `drishti.bi.store: jpa` / `drishti.bi.runs.store: local` (one node); by default they live in the content store and the `drishti_bi_*` and `drishti_bi_run*` tables are read only by a node on `jpa` ([section 5](#5-the-content-store-user-content-every-node-reaches) section 6.9); the content store's table `drishti_content` when `config/store/store.yaml` says `sqlite` or `postgres` ([section 5](#5-the-content-store-user-content-every-node-reaches)) | **Caches** (RocksDB, layout and fingerprint caches): derived, safe to delete |
-| Write-back (built): `drishti_edit_lane`, `drishti_edit_log`, `drishti_edit_request` (changes awaiting approval), `drishti_overlay`, `drishti_owned`, `drishti_edit_version` (each record's version) and `drishti_edit_cursor` (how far the reactive triggers and a follower of an edit primary have read each lane) ([ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) sections 6.5, 6.7, 6.11 and 19). New tables only: the schema version does not move | **Source systems** (ENDUR, CALYPSO, MUREX, connector databases): Drishti reads them, and writes to them only through a connector's `writes:` |
+| Write-back (built): `drishti_edit_lane`, `drishti_edit_log`, `drishti_edit_request` (changes awaiting approval), `drishti_overlay`, `drishti_owned`, `drishti_edit_version` (each record's version) and `drishti_edit_cursor` (how far the reactive triggers and a follower of an edit primary have read each lane) ([ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) sections 6.5, 6.7, 6.11 and 19). New tables only: the schema version does not move | **Source systems** (connector databases and other systems of record): Drishti reads them, and writes to them only through a connector's `writes:` |
 | Compute approvals (built): `drishti_compute_request` (requests to approve what a connector or pool requires) and `drishti_compute_approval` (the approved items, revocable) ([README.md](../guides/bi/README.md) section 6.6) | Locked Python environments, staged jars and request scratch folders: files under `<data dir>/compute/` |
 | Administrators' switches (built): `drishti_switch` (commands and packs on or off, each with its hybrid-logical-clock stamp and node) and `drishti_switch_log` (every change, with who and why); the system of record that Drishti*net gossip spreads ([ADMIN_GUIDE.md (Functions)](../guides/ADMIN_GUIDE.md#206-where-it-is-kept)). New tables only: the schema version does not move | |
 | Anything relational added later | Files that are documents by nature (Sutras, packs, connector and net configuration): they stay files under `config/` |
@@ -3292,7 +3125,7 @@ How the lake configuration is built. Every key of the file, with examples, is
 **A lake is configuration of its own**, not part of a connector: a Delta or Iceberg lake can be anywhere, and a reader must not own what
 only a writer decides. One file per lake, `config/lakes/<lake>.yaml`, says where the lake is (`root`: a folder, `s3://…`, or
 `mem://<store>`), how to reach it (`storage`, `catalog`) and every table in it. **Writers** (the data inbox, `lake build`, the parallel
-loader, the demo lakes, the official-record publishers) create and write tables exactly as it says; **readers** (the Delta and Iceberg
+loader, the demo lakes) create and write tables exactly as it says; **readers** (the Delta and Iceberg
 connectors, BI, the pivot engine, Arrow Flight) find tables through it. Nobody else holds a root, a path, a partition or a promoted
 column, so one table can never be described in several places that disagree.
 
@@ -3327,7 +3160,7 @@ forms are permanent.
 |---|---|---|
 | The reader | the lake core `lake-io`, package `lakeconfig` (`Lakes`, `Lake`, `LakeTable`, `LakeCheck`, `LakeFiles`, `ConnectorLake`, `PackEntry`, `LakesCli`) | a module of its own with Jackson as its only dependency: its users sit on both sides of the plugin boundary (the source registry, the loader run alone, the data inbox, the in-memory lake, the server); drishti-api stays dependency-free and drishti-common brings Spring |
 | Python | `tools/lake/lakeconfig.py` runs `LakesCli` (`dump`, `table`, `add-entry`, `pack-tables`) and Lake's `LakeCheck` (`check`) and reads their JSON | one reader, the Java one. The one exception is `tools/lake/memory_caps.py`, which sizes the JVM before any JVM runs and reads two keys (`root`, `memory.max-mb`) |
-| Several tables of one kind | an entry is `<domain>.<table>` with `kind:` (`trading.trade_endur`, `kind: trade`); connectors name entries with `lake-tables:`; the loader picks with `target.table` | the demo lake has three trade tables (ENDUR, CALYPSO, MUREX); a kind with several tables is never guessed |
+| Several tables of one kind | an entry is `<domain>.<table>` with `kind:` (`<domain>.<table-name>`, `kind: <kind>`); connectors name entries with `lake-tables:`; the loader picks with `target.table` | a kind with several tables is never guessed |
 | Readers | `SourceRegistry.ownSettings` expands `lake:` into the settings the plugins already read (`root`, `domain`, `table.<kind>`, `layout.<kind>.columns`, `layout.<kind>.vectors`, `s3.<key>`, `catalog`, `uri`, `warehouse`) | one point every connector's settings pass, whatever file or template they came from; the plugins keep one way of reading. A connector that names a lake and also sets one of those keys is refused |
 | Writers | `LoadConfig` (`target.lake`), `LoaderProcess` (the inbox), `lake build --lake NAME [--lake-root DIR]`, `lake demo --lake-name demo`, `lake demo-all` | `--lake-root` lets a scratch or test lake take a lake's layout |
 | Append | `TableTarget.appended`; `DeltaTarget` (`withTransactionId(drishti-batch:<batch>:<date>, 1)`); `IcebergTarget` (`drishti.batch` in the snapshot summary) | the batch is per date, so a crash after some dates' commits retries only the rest. The batch rule exists once, in the Java loader: the Python writer refuses an append into a lake-file append table |
@@ -3335,7 +3168,6 @@ forms are permanent.
 | Packs | every shipped pack's `lake:` block; its Delta templates `lake: demo` + `lake-tables`; `tools/packlake.py` (`lake_form` for the generators, `view` for the tools that read a template's layout); `PackEntry` | one transformation each way, so the generators and every reader of a template agree |
 | Shipped copy | `lake/drishti-lake-host/src/main/resources/drishti/lakes/demo.yaml`, checked equal by `settings_catalogue.py` | a server in another working folder (a container, a stack node) knows the demo lake |
 | References | nested `${A:${B:x}/delta}`, resolved with the server's settings (`Lakes.useProperties`, installed by `PackEnvironmentPostProcessor`), else a dotted name as a system property or its environment form | the demo root follows the data folder and a `--setting` or test property |
-| Official results | `modules/banking/lakes/var-official.yaml`, `ccr-official.yaml`; `OfficialReaders` only switches the plugin | the readers follow the publisher without a second description of its store |
 | Inbox loader | `Lakes.environment()`: the settings the lake files name, as the server resolves them, handed to the child process | nothing resolved twice |
 | Iceberg demo store | `stores.py`: lake `demo-iceberg`, its file beside the connector folder from the packs' entries | no path-form connector left |
 | Maintenance | `maintconfig.from_lake_entry` into `maintain.py`'s own keys; lake file over the maintenance file, never under the retention floor | the Delta and Iceberg maintain paths unchanged |
@@ -3361,20 +3193,20 @@ memory instead of on a disk or in S3. Every reader and writer reaches a lake thr
 from off-heap memory under a **hard byte cap**). A server **replenish job** reads the feed (any connector) and writes the table with the
 Java lake writer, exactly as it writes a disk lake; the Delta connector reads it with `root: mem://…` like any other. When memory runs
 short the store gives up what it can lose without harm, in a fixed order, and asks the job to refill it; it never writes a byte to disk,
-and a guard refuses every other way the data could reach one. It is a general lake, not a VaR feature, though VaR may read from it.
+and a guard refuses every other way the data could reach one. It is a general lake: any connector may read from it.
 
 ### 9.2 Why Parquet on an in-memory file system
 
 | Way to hold it | Memory per row | What it costs | Verdict |
 |---|---|---|---|
-| **Parquet files in memory** (compressed, dictionary-encoded) | the smallest: the same bytes as on disk, typically 5 to 15 times smaller than the decoded columns for trade-like data | a read decodes the pages it needs, as from disk, with no I/O | **chosen** |
+| **Parquet files in memory** (compressed, dictionary-encoded) | the smallest: the same bytes as on disk, typically 5 to 15 times smaller than the decoded columns for record-like data | a read decodes the pages it needs, as from disk, with no I/O | **chosen** |
 | Decoded Arrow columns | 5 to 15 times more | none to read; every append and every column held whole | only as an optional bounded cache of hot columns |
 | DuckDB in-memory tables (`memory_limit`) | in between | spills to temporary files when full, which the contract forbids; a whole table reloads on every change | no |
 | Java objects (documents in a map) | 10 to 50 times Parquet | garbage-collection pressure | no |
 
 Keeping the format brings the rest for free: time travel and versions, atomic commits, the same loaders, the same connector, the same
 footer and page codecs as the disk lake, and a table can be moved between `mem://` and disk by copying its files when a contract allows
-it. The measured ratios are in [CLUSTER_GUIDE.md 5.8](../admin/BENCHMARK.md#216-bounded-resources-of-one-server).
+it.
 
 ### 9.3 The memory store: `mem://` on Java 21
 
@@ -3498,8 +3330,7 @@ lake runtime for a path's storage; none of them names a class of the memory lake
 - The cluster-wide *its node is restarting* words (a peer's screen shows the usual peer-unavailable words); a standby second owner.
 - Iceberg on `mem://` end to end: replenish jobs write Delta only; Iceberg's table commit, catalog and maintenance on `mem://` are not
   tested.
-- The guard's derived-data tag on VaR and exposure captures, official records and write-back from memory-only inputs; the memory-only
-  VaR hot tier (VaR inputs on `mem://` still build their hot file on disk).
+- The guard's derived-data tag on computed captures and write-back from memory-only inputs.
 - The *refilling* words on the Sutra pages themselves (the connector's health and Admin → Lakes have them).
 - Native Memory Tracking compared with the store's own count over a long soak.
 
@@ -3507,8 +3338,8 @@ lake runtime for a path's storage; none of them names a class of the memory lake
 
 How the Java loader is built: module `lake-load`, main class `com.ash.drishti.lakehost.DrishtiLakeCli`, in the server's exec jar. How to
 run it: [DATA_LAKE_GUIDE.md 3.3](../guides/DATA_LAKE_GUIDE.md#33-the-parallel-loader); every key of a load file:
-[CLI_REFERENCE.md section 4.13](../guides/CLI_REFERENCE.md#713-the-parallel-lake-loader). Its target: the bank's full scenario-PV load (2.3 million
-positions × about 510 scenarios, about 1.2 billion doubles, 20+ GB of JSON Lines) in at most 10 minutes on a real server, into Delta or
+[CLI_REFERENCE.md section 4.13](../guides/CLI_REFERENCE.md#713-the-parallel-lake-loader). Its target: a load of 2.3 million
+rows of about 510 doubles each (about 1.2 billion doubles, 20+ GB of JSON Lines) in at most 10 minutes on a real server, into Delta or
 Iceberg, from a folder or S3, with memory bounded by configuration whatever the input's size.
 
 ### 10.1 Where it lives
@@ -3616,7 +3447,7 @@ that is an object is its compact JSON.
 
 ### 10.5 Commits: one per business date
 
-A reader (the connectors, the VaR loader, the cluster's shards) must see a date whole or not at all, and a re-run must replace the date,
+A reader (the connectors, the loaders, the cluster's shards) must see a date whole or not at all, and a re-run must replace the date,
 never add to it. One commit per date does both; N committers would race on the table's log and could leave a date half-replaced. The
 commit lists files, never rows, so it is cheap.
 
@@ -3642,11 +3473,10 @@ counted in the file also for byte ranges.
 
 ### 10.6 Shard-aligned layout and the load manifest
 
-`target.layout.sort-by` orders each date's rows: the pack's `layout.<kind>.sort-by` if it names one, else **`LEGAL_ENTITY`, `DESK`, `id`**
-(those the rows promote; the id alone when neither is). Every file is a contiguous key range, so its Parquet statistics (and the Delta
-`stats`, the Iceberg manifest bounds) of `LEGAL_ENTITY` and `DESK` let a reader skip every file outside its legal entities and desks. With
+`target.layout.sort-by` orders each date's rows: the pack's `layout.<kind>.sort-by` if it names one, then `id`. Every file is a contiguous key range, so its Parquet statistics (and the Delta
+`stats`, the Iceberg manifest bounds) of the sort fields let a reader skip every file outside the groups it needs. With
 `shard-aligned: true` (default) a file is also cut where the group (the sort fields before the id) changes once it holds a quarter of
-`file-size-mb`: a large desk gets files of its own, small desks share one. Range bounds between writers fall on any key, so a desk may
+`file-size-mb`: a large group gets files of its own, small groups share one. Range bounds between writers fall on any key, so a group may
 span the last file of one range and the first of the next.
 
 The **load manifest** (`<summary>.manifest.json`, or `report.manifest`) lists, per committed date, the commit's version and every file
@@ -3655,10 +3485,10 @@ in key order: `path`, `rows`, `bytes`, `partition` (Delta), and `first` and `las
 statistics say the same for a reader without the manifest.
 
 ```json
-{"table": "s3://bank-lake/risk/scenario-pv", "format": "iceberg", "sortBy": ["LEGAL_ENTITY", "DESK", "id"], "groupBy": ["LEGAL_ENTITY", "DESK"],
+{"table": "s3://lake/example/readings", "format": "iceberg", "sortBy": ["REGION", "SECTOR", "id"], "groupBy": ["REGION", "SECTOR"],
  "dates": {"2026-10-28": {"version": 6012998402214350812, "files": [
    {"path": "s3://…/data/business_date=2026-10-28/2026-10-28-r000-00000-….parquet", "rows": 31840, "bytes": 268170210,
-    "first": {"LEGAL_ENTITY": "LE-LDN", "DESK": "DESK-COMM", "id": "P-1000017"}, "last": {"LEGAL_ENTITY": "LE-LDN", "DESK": "DESK-COMM", "id": "P-1799862"}}]}}}
+    "first": {"REGION": "EMEA", "SECTOR": "ENERGY", "id": "R-1000017"}, "last": {"REGION": "EMEA", "SECTOR": "ENERGY", "id": "R-1799862"}}]}}}
 ```
 
 An Iceberg table sorted by more than the id gets the table property `layout.sort-by`; `lake maintain`'s relayout (which re-sorts days
@@ -3701,10 +3531,9 @@ the Python path's.
 
 ### 10.10 Measured, and the 2.3M estimate
 
-`ThroughputTest` loads 10,000 positions × 510 scenarios (53.7 MB of JSON Lines) into Delta: warm, 0.19 to 0.29 s, 34,000 to 52,000
-rows/s, about 92 µs of CPU a position over decompress, parse and write. Scaled to 2.3M positions that is about 345 CPU-seconds: about 1 to
-2 minutes on a 32 vCPU server with local NVMe, 4 to 5 minutes on 16 vCPU with a slow spill disk, inside the 10-minute target. The stages,
-the server table, the spill and heap advice: [BENCHMARK.md section 7](../admin/BENCHMARK.md#7-the-loaders).
+`ThroughputTest` loads 10,000 rows of 510 doubles each (53.7 MB of JSON Lines) into Delta: warm, 0.19 to 0.29 s, 34,000 to 52,000
+rows/s, about 92 µs of CPU a row over decompress, parse and write. Scaled to 2.3M rows that is about 345 CPU-seconds: about 1 to
+2 minutes on a 32 vCPU server with local NVMe, 4 to 5 minutes on 16 vCPU with a slow spill disk, inside the 10-minute target.
 
 ### 10.11 Tests
 
@@ -3712,7 +3541,7 @@ the server table, the spill and heap advice: [BENCHMARK.md section 7](../admin/B
 
 | Test | What |
 |---|---|
-| `PythonPathEqualityTest` | `drishti.py lake build` both ways (the Python path, Delta and Iceberg; the loader) on synthetic positions (escapes, non-ASCII, number ids, nulls in vectors, a reject, duplicate records with and without `COMPUTED_AT`, an uncompressed copy beside its `.gz`) and on the market-risk pack's scenario PVs: equal tables, rejects, rows, sample; the Delta and Iceberg connectors read both alike |
+| `PythonPathEqualityTest` | `drishti.py lake build` both ways (the Python path, Delta and Iceberg; the loader) on synthetic rows (escapes, non-ASCII, number ids, nulls in vectors, a reject, duplicate records with and without `COMPUTED_AT`, an uncompressed copy beside its `.gz`): equal tables, rejects, rows, sample; the Delta and Iceberg connectors read both alike |
 | `LakeLoadTest` | one commit per date and a re-run replacing only its date; a load stopped after its first files leaving the table as it was; rejects counted, named, written and `max-pct`; identical tables from one file, byte ranges, one `.gz`, a multi-member `.gz`, six `.gz` files, `.zst`, 1 thread vs many, a 1 MB budget (spills) |
 | `S3LoadTest` | S3Mock in the JVM: a glob of `.gz` objects and a plain object read as ranged GETs, written to `s3://` as Delta and as Iceberg, equal to the local load; keys in the file refused |
 | `ThroughputTest` | the measurements above, BYTE_STREAM_SPLIT and ZSTD on the vector column, the manifest's key order, a 24 MB budget and a `-Xmx192m` JVM giving the identical table |
@@ -3736,7 +3565,7 @@ every request form and the clients: [INTEGRATION_GUIDE.md](../guides/INTEGRATION
 ### 11.1 Principles
 
 1. **One service, a transport only.** Module `drishti-flight` answers Arrow Flight over the existing query layer (kinds, BI model queries,
-   the pivot engine, VaR and the other measures, the in-memory lake) with the same entitlements, masks, busy protection and audit. No
+   the pivot engine, the engines' answers, the in-memory lake) with the same entitlements, masks, busy protection and audit. No
    query logic is written twice.
 2. **Any client:** Python (`pyarrow.flight`), Java, C#, R, Go; JDBC and ODBC tools through Flight SQL. Browsers keep Arrow over HTTP and
    live views over Server-Sent Events.
@@ -3750,12 +3579,12 @@ every request form and the clients: [INTEGRATION_GUIDE.md](../guides/INTEGRATION
 | Question | Design |
 |---|---|
 | What a request names | **Rachana, with SQL beside it, one layer under both:** a ticket is a Rachana request (the same JSON as `POST /api/v1/pivot/query`, a kind with paths, or a measure call); Flight SQL accepts read-only SQL over models (DSQL), compiled to the same plans |
-| What is exposed | kinds, BI models, pivot views, VaR vectors and the in-memory lake; exposure paths, FRTB-SA and SIMM detail planned |
+| What is exposed | kinds, BI models, pivot views and the in-memory lake |
 | Who may call | **API tokens only** (scope `data:read` or `data:read:<domain>`), an application's token on behalf of a person, embed tokens; never a browser cookie |
 | Port and TLS | its own port (default 18815), **TLS always** (the server's certificate), mutual TLS optional; the engine `flight`, off as shipped (`config/engines/flight.yaml`, Admin → Engines) |
 | The cluster | `GetFlightInfo` lists the endpoints (each node's real address); the client reads them in parallel; a part on a node that is down is read from a peer that holds it |
-| VaR precision | as the engine computes: scope and node vectors float64; position and trade rows float32 as stored, the schema saying so; a test proves a client's sum of the rows equals the engine's vector within the parity rule |
-| Live streams | `DoGet` with `stream: true` (intraday batches, in-memory lake appends), resumable by a sequence number; resume is stateless (VaR: the date's intraday stamp; lake: a cursor column) |
+| Precision | as the engine computes: vectors float64; stored rows as stored (float32 where the schema says so); a test proves a client's sum of the rows equals the engine's figure within the parity rule |
+| Live streams | `DoGet` with `stream: true` (intraday batches, in-memory lake appends), resumable by a sequence number; resume is stateless (a lake stream: a cursor column) |
 | Limits | per read, from the token's role: rows, bytes, time, Arrow off-heap memory; per node: total Arrow memory; counted by busy protection (`Work.FLIGHT`) |
 | Audit | every read: who, on behalf of whom, the request, rows and bytes, the node (`data.flight`); Admin → Data out shows live streams and the last day's readers |
 | Java 21 | `arrow-memory` needs `--add-opens=java.base/java.nio=ALL-UNNAMED`: in the server jar's manifest (`Add-Opens`) and the test forks |
@@ -3766,7 +3595,7 @@ every request form and the clients: [INTEGRATION_GUIDE.md](../guides/INTEGRATION
 |---|---|
 | The service | `FlightService` (TLS always, its own port), `DrishtiFlightProducer`, `FlightBackend` (all the server provides) |
 | Tickets | `FlightRequest`: a form (`kind`, `model`, `pivot`, `measure`, `lake`) and a Rachana request |
-| The forms | `server.flight`: `KindFlightForm` (Export data's reader, a download's checks), `AnswerFlightForms` (MQ, the pivot engine), `VarFlightForm` (`var.scenarios` float64, `var.parts` float32 for positions and trades), `LakeFlightForm` (a table found through the lake file, [section 8](#8-the-lake-file-one-description-of-every-lake)) |
+| The forms | `server.flight`: `KindFlightForm` (Export data's reader, a download's checks), `AnswerFlightForms` (MQ, the pivot engine), `LakeFlightForm` (a table found through the lake file, [section 8](#8-the-lake-file-one-description-of-every-lake)) |
 | Tokens | `TokenAuthenticator` (the handshake, a session after it) over `ServerFlightBackend.authenticate` |
 | The cluster | `FlightNodes`: this node and the live Drishti\*net members by their real addresses; the Python client reads parts in parallel and tries the next address of a part |
 | Limits | `FlightLimits` per role; Arrow memory per read and per node (`ArrowMemory`, Health's `arrow-flight`) |
@@ -3775,49 +3604,43 @@ every request form and the clients: [INTEGRATION_GUIDE.md](../guides/INTEGRATION
 
 ## 12. Computed and derived attributes
 
-Every number on a market-risk or counterparty-risk page is one of three classes, and the class decides where it is made. This is the rule
-the packs follow and the mechanisms that apply it; the open steps (the engines still to build, the stored figures still to retire) are in
-[the release notes](../../RELEASE_NOTES.md).
+Every number on a page is one of three classes, and the class decides where it is made. This is the rule packs follow and the mechanisms that apply it.
 
 ### 12.1 Three classes, and the rule for deciding which
 
 | Class | What it is | Who makes it | Stored? | Examples |
 |---|---|---|---|---|
-| **Fundamental** | a fact delivered by a source system or an upstream engine at the grain that engine owns; not reproducible from anything Drishti holds | source systems, upstream pricing and simulation engines | **yes**, with a contract | a trade's `MTM`, a CSA's thresholds, a collateral holding, a limit amount, an exposure path, a P&L vector |
-| **Derived** | a deterministic function of fields Drishti holds: a sum, count, max, difference, ratio or pick; no model, no parameters beyond a filter | Drishti, from configuration: a Sutra expression (one document) or a derived kind (across documents) | **no** | a netting set's net MtM = Σ trade MtM; utilisation = used ÷ limit; held collateral = Σ holdings' values |
-| **Computed** | needs an engine: scenarios, paths, quantiles, correlations, regulatory parameter tables, any scope, any date, what-if, per-reader entitlements | the engines (reactive connectors, Java or Python) | **no** (only as an immutable capture or a published official result) | VaR, ES, EE, PFE, EPE, SA-CCR EAD, SIMM IM, the FRTB charge, CVA |
+| **Fundamental** | a fact delivered by a source system or an upstream engine at the grain that engine owns; not reproducible from anything Drishti holds | source systems, upstream engines | **yes**, with a contract | a quoted price, a published indicator value, a reference record |
+| **Derived** | a deterministic function of fields Drishti holds: a sum, count, max, difference, ratio or pick; no model, no parameters beyond a filter | Drishti, from configuration: a Sutra expression (one document) or a derived kind (across documents) | **no** | a group's total = Σ its members' values; a share = part ÷ whole; a count of members |
+| **Computed** | needs an engine: scenarios, paths, quantiles, correlations, parameter tables, any scope, any date, what-if, per-reader entitlements | the engines (reactive connectors, Java or Python) | **no** (only as an immutable capture or a published official result) | a quantile over a window, a correlation matrix, a what-if figure |
 
 The contracts' four data kinds ([contracts README section 3](../contracts/README.md#3-four-kinds-of-data)) map onto these: fundamental
-and input are fundamental; Drishti-owned covers Drishti's derived records (positions) and definitions kept in Drishti (the system baskets, people's baskets);
-computed is computed. Ask in order; the first "yes" decides:
+and input are fundamental; Drishti-owned covers Drishti's derived records and definitions kept in Drishti; computed is computed. Ask in order; the first "yes" decides:
 
 1. Delivered by a system of record and not reproducible from anything Drishti holds? **Fundamental**: stored, with a contract.
 2. A pure function of fields of **one** document? **Derived, in the Sutra** (Rachana-EL), never stored on the document.
 3. A pure, additive function of fields of **several** documents of one kind grouped by a key, shared alike by every reader? **Derived
    kind** (`plugin: derived`).
-4. Needs a non-additive statistic, a parameter table, per-path or per-scenario arithmetic, FX by scenario, a join across kinds with rules,
+4. Needs a non-additive statistic, a parameter table, per-path or per-scenario arithmetic, a join across kinds with rules,
    an arbitrary scope, a what-if or per-reader entitlements? **Computed** by an engine.
 
-Two corollaries: **a derived attribute over a computed input is computed** (the utilisation of a PFE limit divides by a quantile of
-summed paths, so it belongs to the limits engine; a Sutra may still show the division of two numbers already on the page as a *check*);
-**membership is fundamental, totals are not** (which trade is in which netting set is a legal fact; the set's net MtM is a derived
-total). Stored copies of derived or computed numbers are avoided because they give two numbers for one thing, go stale when the members
-move, cannot be rebuilt or explained, leak sums over trades a reader may not see, and freeze a method the measure's definition forbids.
+Two corollaries: **a derived attribute over a computed input is computed** (a ratio whose denominator is a quantile of summed series belongs to the engine;
+a Sutra may still show the division of two numbers already on the page as a *check*); **membership is fundamental, totals are not** (which member
+is in which group is a fact; the group's total is a derived figure). Stored copies of derived or computed numbers are avoided because they give two numbers for one thing, go stale when the members
+move, cannot be rebuilt or explained, and leak sums over members a reader may not see.
 
 ### 12.2 The mechanisms
 
-| Mechanism | Example | Runs | Refreshes | Scope | Entitlements | Limits |
-|---|---|---|---|---|---|---|
-| **Sutra expression** (Rachana-EL in `bind:`, `title:`, `when:`) | `size($.DEFINITION.MEMBERS)` on the system basket page | in the server, as the page is built from one document | every render | one document | the reader's | Rachana's function set |
-| **Derived kind** (`plugin: derived`, `DerivedSourcePlugin`) | `counterparty-trades` grouped by `$.COUNTERPARTY` from `trade`; `nset-mtm`, `cpty-mtm`, `stress-scenario-pnl` | in the server, reading every member through the router | once per business date and data version, else every `refresh`; a reader never waits (served stale, refreshed behind) | one page per group key | **built once per date and shared by every reader** | `max-scan` documents per kind; aggregates `count`, `sum`, `avg`, `median`, `min`, `max`, `distinct`, `first`; no join to another kind |
-| **Reactive engine** (`plugin: reactive`) | `var-engine`, `exposure-engine` and their what-ifs | Java in the server or Python on the compute pools | on request; cached; recomputed on `data-version` triggers of its input kinds, coalesced | any scope, any date, parameters | **as the requesting user** | timeouts, in-flight limits per user, scope sizes |
-| **Engine figures on a stored page** | `VarFigures` (`$.VAR_ENGINE` on position and system basket pages), `ExposureFigures` (`$.EXPOSURE_ENGINE` on netting-set and counterparty pages) | as the page opens | the engine's cache | the page's own entity as a scope | as the reader | the engine's |
-| **BI measure** | `MTM: sum(trades.MTM)` in a model | the BI engine over datasets | on load | any slice | dataset row rules and masks | additive measures only; a non-additive figure comes from an engine's published result |
+| Mechanism | Example | Runs | Refreshes | Scope | Entitlements |
+|---|---|---|---|---|---|
+| **Sutra expression** (Rachana-EL in `bind:`, `title:`, `when:`) | `size($.MEMBERS)` on a group page | in the server, as the page is built from one document | every render | one document | the reader's |
+| **Derived kind** (`plugin: derived`, `DerivedSourcePlugin`) | a total per group key over the members of one kind | in the server, reading every member through the router | once per business date and data version, else every `refresh`; a reader never waits (served stale, refreshed behind) | one page per group key | built once per date and shared by every reader who may open the kind |
+| **Reactive engine** (`plugin: reactive`) | `sum-engine` and its what-ifs ([section 4](#4-reactive-connectors)) | Java in the server or Python on the compute pools | on request; cached; recomputed on `data-version` triggers of its input kinds, coalesced | any scope, any date, parameters | **as the requesting user** |
+| **BI measure** | `sum(values.AMOUNT)` in a model | the BI engine over datasets | on load | any slice | dataset row rules and masks |
 
 Where each class belongs: fundamental, a stored kind with a contract; derived within one document, a Sutra expression; derived across
-documents, a derived kind bound by a panel's `source:` (or the measure's engine when per-reader totals or arbitrary scopes are needed);
-computed, a reactive engine and its figures on the stored page (BI only over an engine's published official results). Never: a page
-working out a fundamental, a derived figure stored beside its inputs, a computed figure stored on a fundamental record or summed in BI
+documents, a derived kind bound by a panel's `source:`; computed, a reactive engine.
+Never: a page working out a fundamental, a derived figure stored beside its inputs, a computed figure stored on a fundamental record or summed in BI
 when it does not add up.
 
 ### 12.3 Shared definitions
@@ -3825,245 +3648,9 @@ when it does not add up.
 | Symbol | Definition |
 |---|---|
 | *d* | the business date asked for (`asOf`), else the newest date present |
-| **Live**(*t*, *d*) | `TRADE_STATUS` ∈ {`NEW`, `VALIDATED`, `AMENDED`} **and** `MATURITY_DATE` ≥ *d* (or empty): one rule for every figure. A live-status trade past its maturity date is in no total and is counted and listed as a data-quality warning (the exposure engine flags its set `PAST_MATURITY`) |
-| MTM(*t*, *d*) | `trade-valuation.MTM` of trade *t* on *d*, USD, dirty, the bank's side, positive = asset |
-| NS(*t*, *d*) | the netting set of *t* on *d*: `trade-valuation.NETTING_SET` |
 | Σ over a set | float64 accumulation; a member with no value is **counted as missing**, never as 0 |
 | Fraction | a ratio is stored and passed as a fraction (0.667), formatted as a percentage only on screen |
 
-**Sum currency.** Every sum (net and gross MtM, collateral, exposure, limits used, stress P&L, notionals, counterparty and group totals)
-is made in **USD by default**, the currency said beside it (`SUM_CURRENCY`); each member is converted at the market-data pack's close mid
-for *d* **before** it is added, never added unconverted, and a member that cannot be converted is counted as missing. Ratios take both
-amounts in one currency first. A derived kind reads one source kind and cannot join FX, so a derived total over members in more than one
-currency says *not converted* (`CURRENCY_NOTE`); the converted figure is an engine's. The per-entity override (a netting set or
-counterparty asking for CAD or EUR) is designed in the open steps.
-
-### 12.4 What the packs build this way
-
-- **`nset-mtm` (`NSMTM`)**, connector `ccr-derived` of the counterparty-risk pack (generated by `tools/packgen/banking/ccr_kinds.py`):
-  one page per netting set from the trade valuations of a live status: net MtM, trade count, gross positive and negative MtM,
-  uncollateralised current exposure, netting benefit, net-to-gross, by product group, the member rows, the past-maturity count and MtM,
-  the sum currency. Fields: [its contract](../contracts/packs/counterparty-risk.md).
-- **`cpty-mtm` (`CPMTM`)**, the same connector: one page per counterparty from the trade valuations directly (a derived kind cannot read
-  another kind of its own connector): net MtM, trade count, gross parts, the netting sets as `group()` rows, uncollateralised CE = Σ over
-  the sets of max(set net, 0).
-- **`stress-scenario-pnl` (`SSPNL`)**, connector `mr-derived` of the market-risk pack (`tools/packgen/banking/var_kinds.py`): one page per
-  scenario: the bank's P&L (Σ desks), the desks' P&L, limit use and status, the worst desk, the breaches.
-- **Pages** (`tools/packgen/banking/risk_data.py`): the netting set shows *Computed from the trade valuations, beside the stored figures*
-  (computed, stored and difference), net MtM by product group and the live-status trades past maturity; the counterparty shows its
-  computed figures and netting sets; **checks** panels on the collateral balance (held, posted and net after haircut from the positions),
-  the credit limit (headroom, utilisation and its difference from the stored one), SA-CCR (the EAD identity α(RC + multiplier × add-on)
-  and add-on = Σ by asset class) and the stress result (limit use, status, headroom, Σ P&L by book). The derived pages are built once per
-  business date and data version and shared: every user who may open the kind sees them.
-- **The data rules** the generators and contracts apply: stress limits are positive magnitudes; collateral balances (`HELD`, `POSTED`,
-  `NET`) and `netting-set.COLLATERAL` are the positions' values after haircut; one CSA per agreement and legal entity
-  (`CSA-<counterparty>-<legal entity>`, named by the netting set, the collateral balance and the margin call; an agreement lists its
-  `CSAS`); CSA terms are numeric with a currency (`CSA_CURRENCY`, `MTA_US`, `MTA_THEM`, `MARGIN_FREQUENCY_DAYS`, `MPOR_DAYS`); maturity
-  buckets are named sets per purpose (`display`, `limit`) in `modules/banking/packs/counterparty-risk/config/maturity-buckets.yaml`; every
-  VaR limit lives in `var-limit` (MGMT, LEGAL and limit-letter nodes, and each system basket as hierarchy `PORTFOLIO`; the system
-  baskets themselves are kept in the basket store, section 5, not data), and the hierarchies themselves are built from the trades' promoted columns (no hierarchy feed); a counterparty group's `LIMIT` is its own approved limit; `netting-set.UTILISATION` is not delivered. The
-  retirement guard (`tools/contracts.policy.yaml`, `removed:`) fails the build if a retired field returns.
-- **The exposure engine's inputs** (`ExposureLoader`): a netting set's members and their current MtM come from `trade-valuation` (a live
-  status, the set in `NETTING_SET`), not the set's stored `TRADES[]` (a date without valuations reads the stored members and logs it); the
-  collateral held today is the balance's holdings after haircut (held positive, posted negative; a balance without positions gives its
-  `NET`); the limit is the counterparty's `credit-limit.LIMIT`; `trade-valuation` and `credit-limit` are among its data-version triggers.
-  On the test data's 2026-09-30, 55 of 76 sets' derived net MtM equal the stored `NET_MTM`; the other 21 hold 827 live-status trades past
-  maturity, and with those added back all 76 agree to the dollar.
-
-## 13. VaR sharding: how it is built
-
-One date of a large bank is 509 scenario P&L values for every trade: 2 GB of float32 rows a million positions. Sharding spreads a date's
-rows over the Drishti\*net members so each holds and reads from the lake only its part, while every member still answers every scope:
-adding a fourth member moves only about a quarter of the rows. It is **off by default** (no `sharding:` block in the market-risk pack and
-no `drishti.var.sharding.enabled`: every server holds whole dates). What a VaR user sees of it is
-[VAR_GUIDE.md section 28](../../modules/banking/guides/VAR_GUIDE.md#28-sharding-across-drishtinet); running it is
-[section 14](#14-var-sharding-for-operators).
-
-```
-              lake (Delta or Iceberg): pnl-vector, scenario-pv, ... (every member reads the same tables)
-                │ each owner reads only its shards' key ranges (files skipped by their statistics, every row checked)
-   ┌────────────┼──────────────────────────────┬───────────────────────────────┐
-   ▼            ▼                              ▼                               ▼
- member A: S0, S2 (hot files)        member B: S0, S1                 member C: S1, S2         coordinator-only D: none
-   │  every member puts the date together: its own shards + the others' skeletons (ids, columns, book aggregates)
-   │  -> the same trades, positions, nodes and node aggregates (to the bit) as one server
-   ▼
- a request for scope X on any member:
-   node of a hierarchy  -> its aggregate, here (VAR BANK and the desks stay instant)
-   anything else        -> the planner's rows split by shard; each shard's part to one ready owner
-                           (POST /api/v1/risk/var/partial, signed, one hop, as the caller), partial float64 vectors back,
-                           exactly one per shard, added in shard order; VaR and ES taken once
-```
-
-**The shard map** (`ShardMap`, `com.ash.drishti.compute.shard`): per business date, the rows counted per value of the shard key (VaR:
-`LEGAL_ENTITY`, then `DESK`), read as columns with no vector, both trade kinds (`pnl-vector`, `scenario-pv`) together; walked in key order,
-a shard closed when the next key would take it over `target-shard-mb` (a row's size is the measure's: 4 × scenarios bytes). A desk is never
-split: a desk larger than the target is a shard of its own. The ranges cover the whole key space (shard 0 also everything before, the last
-everything after), so every row has exactly one shard. The map is a pure function of the counts: every member reading the same data
-version computes the same map. Its `digest` names the cut, not the data, so an intraday batch that adds rows without moving a cut keeps
-it. A source that cannot answer the key as columns gives one shard (the whole date, with a note), owned by `replicas` members.
-
-**Owners by rendezvous hashing, no consensus protocol** (`ShardOwners`): a shard's owners are the top `replicas` members by rendezvous
-weight (the first 60 bits of SHA-256 of `node|key`, the key the shard's range, so the same desks keep the same owners from day to day
-while the cut does not move); a second replica goes to another zone when members carry zones; a pinned shard is owned by its pin first. The
-members that may own shards (`ShardMembership`) are this server and the live, routable Drishti\*net members whose capability digest says
-VaR sharding is on and that are not `coordinator-only`; the view moves only once the eligible members have been the same for
-`stable-seconds`; a draining member leaves it at once. Ownership is a pure function of shared inputs (the map from the same data, the
-membership gossip converges on), and a shard is served only by a member that **holds** it at the data version the asker put the date
-together from, so two members briefly disagreeing cost at most a refused call and a try on the next member, never a wrong number; a quorum
-and a leader would add nothing to correctness.
-
-**Shard books** (`VarShardBooks`, `VarLoader.loadShard`): an owner reads the date's inputs for its shard's key range only.
-`SourcePlugin.vectors(kind, column, texts, asOf, KeyRange, sink)` lets a connector skip files whose statistics hold none of the range's
-keys (Delta: the add action's `minValues`, `maxValues` and `nullCount` of the first key column; Iceberg: the data file's bounds and null
-count; a statistic not stated, or a Delta string of 32 characters or more, is not used), and the loader checks every row again. The rows go
-through the same intake as a whole date's and are written as an ordinary hot file (`<hot>/<date>-shard-<i>/inputs-<digest>.vhot`, header
-flag `RANGE`, a `RANG` section with the map, the shard, its range and the digest of its inputs). A reporting currency's shard book is
-built from the USD one (`<date>-<CCY>-shard-<i>/`).
-
-**The skeleton** (`ShardSkeleton`): the hot file without its matrices (`META`, `SCEN`, `TIDS`, `TCOL`, `BOOK`, `AKEY`, `AGGS`, `CTOT`,
-`CELL`, `RANG`, each with its CRC32C; flag `SKELETON`), sent by an owner (`GET /api/v1/risk/var/shards/skeleton`) to members that put the
-date together without holding the shard; written with positional reads into a buffer and the servlet stream's own `write`, so a slow
-reader never pins a virtual thread's carrier. Every member holds the whole skeleton (ids, columns, positions, books, nodes and their
-aggregates), because a question names positions by their attributes and node figures come from aggregates; skeletons are fetched from
-owners, never rebuilt from the lake by non-owners. Measured at 1,000,000 positions: 0.72 KB a position a date on the heap
-([BENCHMARK.md section 4.8](../admin/BENCHMARK.md#48-1000000-positions-the-heap-and-what-the-formula-missed)); at 2.3 million positions
-about 1.7 GB a date, the same on every member (adding members does not reduce it). Memory-mapping it, dictionary-encoding it, or sharding
-it too are the ways to shrink it ([CLUSTER_GUIDE.md section 5.1](ARCHITECTURE.md#3212-bounded-resources-inside-one-server)).
-
-**Putting a date together** (`ShardAssembly`): the shards' trades side by side in shard order are the whole date's trades in one server's
-order (a shard is a range of that order), so positions, books, cells and nodes are derived by the same code (`Cells.layout`,
-`Cells.derive`, `VarBook.nodes`); every book's and cell's aggregate is the one its shard summed (float64, from the lake's rows) and every
-node's is summed from them bottom-up as `VarBook.Builder` does: **a node's vector is the unsharded date's to the bit**, on every member.
-The rows stay where they are (`ShardedVectors`: shards held here from their mapped files, the others through their owners). The intake's
-checks are made again across shards (`VarShardIntake`: one batch id, the date's scenario set, one form and one grain per source system);
-then the day's intraday updates are read from the lake and applied as one server applies them (a trade's morning row read back by its
-id, never from a shard). A date with a book (or, with a hierarchy built from columns, a position) under two shards is refused
-(`DRS-5217`) rather than answered differently from one server.
-
-**Queries: scatter-gather with a completeness check** (`ShardGather`). A scope resolves on the coordinator (any member a request reaches)
-as the caller. A node is its aggregate, here. For any other set the planner adds the aggregates it can and gathers the rows it needs into
-one set to add and one to take away; each is summed shard by shard: a shard held here from its mapped rows; else its part (a bitmap of the
-shard's ordinals) goes to one member, in order: the shard's owners ready at the date's data version, any other member ready at it (an old
-owner during a handover), then owners not ready yet (they build from the lake). The call (`POST /api/v1/risk/var/partial`) is signed with
-the cluster key, one hop, with the caller's on-behalf-of token; the owner applies the caller's rights again and answers the float64 sum,
-labelled with the shard, the map's digest, the shard's data digest and the number of rows; an answer labelled otherwise is refused, a
-member on another data version answers `409 DRS-5216`. **Exactly one answer per shard**, added in shard order; a shard nobody answers fails
-the whole sum (`503 DRS-5215`, naming the shard, its range and what each member said): never a partial VaR. What-if, contributions,
-backtests, history, the official records and the reporting currencies all go through this path. The answer's `provenance.shards` gives
-`shards`, `heldHere`, `shardsAsked`, `answeredHere`, `answeredByOwners`, `answeredByReplicas` and `nodes`.
-
-**Contributions under load.** A contribution table needs one vector per part; read part by part, a desk of 2,000 positions held elsewhere
-would be 2,000 calls. The reads are **fetched ahead** (`VarBook.readAhead`, `ShardedVectors.batched`, `VarShardRows.sumAll`): cut at shard
-boundaries, the local ones left alone, the others grouped by shard and asked once each through `POST /api/v1/risk/var/partials` (up to
-1,024 row sets a call as run pairs, every shard's calls side by side on virtual threads), each set's sum the one `/partial` gives, added in
-the same order, so the numbers are the same to the bit (`ShardReadAheadTest`). The calls of one answer share one deadline,
-`call-timeout-seconds` from when the answer's context is taken; each member tried for a shard gets its share of the time left, so a stalled
-owner leaves time for its replica. Measured on three members at 200,000 positions: contributions' p95 0.88 s at 50 users and 2.53 s at 200,
-no errors, about 230 requests a second ([BENCHMARK.md section 4.3](../admin/BENCHMARK.md#43-users-50-100-and-200)).
-
-**Handover.** Readiness travels in the capability digest (service `var-shards`): whether sharding is on, whether the member owns shards or
-drains, per date the maps held and per shard the data digest it is ready to serve; a change raises the digest's hash in gossip and peers
-pull it within a round. Every `rebalance-seconds`, once the membership has settled, each member (1) builds from the lake (never from a
-peer) the shards of dates in use that it owns and does not hold, and announces them (a date is in use while open on any member and for
-`release-after-seconds` after); (2) releases what `ShardHandover` allows: a shard it no longer owns once **every** owner has announced it
-ready for `grace-seconds`, an older data version once the newer has been ready here for the grace period, a shard of a replaced cut after
-the grace period; (3) puts together again a date whose remote shards' owners announce newer data, or nobody announces any more, or whose
-cut changed; (4) releases for age shard books of dates not in use, outside the newest `hot-dates` and unread for `release-after-seconds`.
-A replacement date is put together beside the loaded one and swapped in in one step only when complete (`VarService.swap`); until then
-the loaded date answers, so even with both owners of a shard down `BANK` answers from its aggregate. The old owner's release always
-waits for the new owner's readiness. An intraday batch moves no shard: each member reads the day's updates from the lake on its own
-data-load signal; a full run puts the date together again at the new data version. A reporting currency keeps its morning run per date
-and data version and puts the USD date's intraday layer on it per answer. A date whose updates cannot be read answers from its morning
-run with a warning until the next signal. `provenance.intraday.batches` lists the batches in one order on every member (by each batch's
-newest `COMPUTED_AT`, then `BATCH_ID`).
-
-**Measure-agnostic machinery.** Free of Spring and of the VaR engine, in `com.ash.drishti.compute.shard`: `ShardMap` (the cut; the key a
-prefix of the measure's row order, the row size the measure's), `ShardOwners`, `ShardHandover`, `ShardGather` (scatter-gather with its
-exactly-once check and the measure's `Combine`); in the server, `com.ash.drishti.server.shard`: `ShardMembership`, `ShardPeers`
-(readiness in the digest under the measure's service, signed one-hop calls as the caller) and `ShardedMeasure<P>` (its name, digest
-service, key order, bytes per row, partial type and how two combine). VaR's is `VarMeasure` (`double[]` partials added element by
-element); the VaR-specific parts are `VarShards`, `VarShardBooks`, `VarShardRows`, `ShardAssembly`, `ShardSkeleton` and `ShardedVectors`.
-The pivot engine's ordered merge is the same combine, lifted into its core ([ARCHITECTURE.md section 26.6](ARCHITECTURE.md#266-scale)).
-Owners only sum rows; the coordinator plans and adds, so node aggregates are used once and a node's figures are the same bits (other
-scopes' summation order differs from one server's within a cent). Both trade kinds are always sharded together; every other kind is read
-whole by each member.
-
-**Tests.** `ShardMapTest`, `ShardOwnersTest` (a fourth member takes 20 to 30% of first owners and replica slots over 2,000 shards; a
-member leaving moves only its shards), `ShardGatherTest`, `ShardAssemblyTest` (1,800 trades in six shards: every node's aggregate to the
-bit, every scope's vector exactly equal), `ShardReadAheadTest`, `VarShardHandoverTest` (a handover played second by second never leaves a
-shard without a ready holder), `VarShardingSettingsTest`, `VarShardSingleNodeTest` and `VarShardClusterTest`: three real members and a
-reference server, 13 scopes in USD and EUR (headline, contributions, the P&L path, every member's tree) equal the reference **to the cent**
-on Delta and Iceberg, with two and three members; an intraday batch applied live equals the reference; the official record has the same
-figures; while a third member joins and takes shards no request fails or differs; with one owner stopped its replica answers, with both a
-scope needing the shard answers `503 DRS-5215` and `BANK` still answers, and 15 s later the shard has a new owner.
-
-**Not built.** An Admin → Health "Shards" panel (mock-ups first; until then `GET /api/v1/risk/var/shards` and `drishti.py var shards`);
-read-ahead for an intraday batch's morning rows and an intraday date's overlay store (read one call each); exact file skipping from a
-sorted lake loader's per-file key ranges (today the first key column's statistics); exposure and BI sharding on the same machinery.
-
-## 14. VaR sharding for operators
-
-Everything an operator does with VaR sharding; how it works is [section 13](#13-var-sharding-how-it-is-built). Every key below, with its
-default and environment variable, is in [CONFIGURATION.md](../admin/CONFIGURATION.md).
-
-**Switch it on.** In the market-risk pack (no block: off):
-
-```yaml
-# modules/banking/packs/market-risk/pack.yaml (or the pack's settings): off without it
-sharding:
-  enabled: true
-  key: [LEGAL_ENTITY, DESK]          # ranges cut along this order; a desk is never split ([LEGAL_ENTITY] also allowed)
-  kinds: [scenario-pv, pnl-vector]    # the trades' scenario P&L; every other kind is read whole by each member
-  target-shard-mb: 2048
-  replicas: 2
-```
-
-The same five keys under `drishti.var.sharding.*` (application.yaml) win over the block when set (a value that is not valid refuses the
-start). Sharding needs the tiered memory (`drishti.var.tier.mode: mapped`, the default).
-
-**How many shards, and where.** The number of shards follows from the date's size and `target-shard-mb` (a date of 2.3 million positions
-at 2,048 MB makes a few shards; a desk is never split, so the largest desk sets the smallest useful target). `replicas: 2` keeps every
-shard on two members (an owner can stop without a refusal). Placement:
-
-| Setting | Use |
-|---|---|
-| `coordinator-only` | this member owns no shard: it puts dates together and coordinates queries only (a member for users' requests) |
-| `zone-tag` | the member tag prefix naming its zone (`az`: a tag `az:us-east-1a`): a shard's second owner goes to another zone |
-| `pins` | a shard (`S3`, or its range) pinned to a member as its first owner, the same on every member (tests) |
-| `stable-seconds` | members unchanged this long before shards move to new owners |
-| `grace-seconds` | a new owner ready this long before the old one releases a shard |
-| `rebalance-seconds` | how often a member looks at the members and its shards |
-| `release-after-seconds` | a shard book of a date nobody has open, outside the newest `hot-dates`, unread this long, is released |
-| `call-timeout-seconds`, `skeleton-timeout-seconds` | an answer's deadline for its partials; an owner's time to build and send a skeleton |
-| `drain` | start drained (takes no shard) |
-
-Every member also needs heap for the date's whole skeleton (about 0.72 KB a position a date, the same on every member) besides its own
-shards' rows on local disk; the shard books are hot files under the same disk budget.
-
-**Rebalancing.** Nothing to run: when a member joins or leaves and the membership has been stable for `stable-seconds`, the new owners
-build their shards from the lake and announce them; the old owners release theirs once every new owner has been ready for
-`grace-seconds`. A fourth member takes about a quarter of the shards.
-
-**Stop a member safely** (a scale-in, a deploy): `drishti.py var shards --drain` (or `POST /api/v1/risk/var/shards/drain {on: true}`, from
-a task's stop hook), then wait until `GET /api/v1/risk/var/shards` says `"safeToStop": true`. The draining member leaves the owners' view
-at once, keeps answering and serving its shards until each is handed over. Give a Fargate task's `stopTimeout` at least the time to build
-its largest shard plus `grace-seconds`. `--undrain` takes it back.
-
-**See it.** `GET /api/v1/risk/var/shards?asOf=` (anyone who may open `pnl-vector`) and `drishti.py var shards [--date D] [--json]`: the
-settings, the members (owner, in the view, draining, zone, what each announces ready), the shard books held here, and the date's map with
-each shard's range, rows, owners and ready members. Every answer's `provenance.shards` says how many shards were asked and who answered;
-`provenance.intraday.batches` which intraday batches it includes. `POST /api/v1/risk/var/partial`, `/partials` and
-`/shards/skeleton` are the members' own signed channel and `/shards/drain` an administrator's action: all are in `token-never` (no
-personal API token opens them).
-
-**When something goes wrong.**
-
-| Case | What happens | What to do |
-|---|---|---|
-| an owner of a shard stops | its replica answers; after `stable-seconds` a new owner builds the shard from the lake | nothing |
-| every owner of a shard down | a scope needing its rows answers `503 DRS-5215` (naming the shard and what each member said); node figures (`BANK`, desks) keep answering; once the membership is stable the new owners build it and it answers again | bring a member back, or wait `stable-seconds` plus the shard's build |
-| a load lands between members | `409 DRS-5216`, the next member asked; the date is put together again at the new version and swapped in whole | nothing |
-| a book (or, with a hierarchy from columns, a position) under two shards | the date is refused, `422 DRS-5217`, naming it | shard by `LEGAL_ENTITY` only, correct the data, or switch sharding off |
-| an unsigned call to `/partial` or `/shards/skeleton` | `401 DRS-5051` | check the cluster key on every member |
-| Drishti\*net off | the server owns every shard; the date is still cut and put together | — |
+**Sum currency.** A sum over members in more than one currency is made in one stated currency, each member converted at the market-data pack's close mid
+for *d* **before** it is added, never added unconverted, and a member that cannot be converted is counted as missing. A derived kind reads one source kind and cannot
+join FX, so a derived total over members in more than one currency says *not converted*; the converted figure is an engine's.

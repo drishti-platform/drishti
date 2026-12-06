@@ -14,7 +14,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """``drishti.py dev bicompute-unit``: a light check of the pivot engine (drishti-bicompute) without Maven, for when a drill or a benchmark
-holds the machine: javac and the JUnit launcher with -Xmx768m, against the jars of the last installed release in ~/.m2 (drishti-api,
+holds the machine: javac and the JUnit launcher with -Xmx768m, against the jars of the last installed release in the local Maven repository (drishti-api,
 drishti-common) and this checkout's ErrorCode. Never a substitute for the module's Maven build; a quick compile and the named test classes only.
 
     python tools/drishti.py dev bicompute-unit                       compile the module's main and test sources

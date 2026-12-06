@@ -27,8 +27,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class PackLoaderTest {
 
     static final Path PACKS = Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath().normalize();

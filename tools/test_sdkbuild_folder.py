@@ -126,26 +126,44 @@ def test_the_framework_tier_lists_the_reactor_without_the_application_and_the_pa
     assert not any(rel.startswith(sdkbuild.FRAMEWORK_SKIP) for rel, _, _ in sdkbuild.framework_artifacts(ROOT))
 
 
-def test_the_framework_tier_copies_the_test_jars_that_the_modules_build(tmp_path):
+def _framework_root(tmp_path, server_in_reactor=True):
+    """A reactor of two modules (aa, bb with a test-jar) and, unless told not to, drishti-server with its jar and test-jar in target/."""
     root = tmp_path / "root"
     (root / ".mvn").mkdir(parents=True)
     (root / ".mvn" / "maven.config").write_text("-Drevision=1.2.3")
-    (root / "pom.xml").write_text("<project><modules><module>m/a</module><module>m/b</module><module>modules/x</module></modules>"
+    mods = "<module>m/a</module><module>m/b</module>" + ("<module>k/s</module>" if server_in_reactor else "")
+    (root / "pom.xml").write_text(f"<project><modules>{mods}<module>modules/x</module></modules>"
                                   "<properties><drishti.rachana.version>1</drishti.rachana.version><drishti.lake.version>1</drishti.lake.version>"
                                   "<drishti.tools.version>1</drishti.tools.version></properties></project>")
-    for rel, a in (("m/a", "aa"), ("m/b", "bb")):
+    for rel, a in (("m/a", "aa"), ("m/b", "bb"), *((("k/s", "drishti-server"),) if server_in_reactor else ())):
         (root / rel / "target").mkdir(parents=True)
         (root / rel / "pom.xml").write_text(f"<project><artifactId>{a}</artifactId></project>")
         (root / rel / "target" / f"{a}-1.2.3.jar").write_bytes(b"j")
     (root / "m/b/target/bb-1.2.3-tests.jar").write_bytes(b"t")
+    if server_in_reactor:
+        (root / "k/s/target/drishti-server-1.2.3-tests.jar").write_bytes(b"t")
     (root / "drishti-sdk" / "drishti-module-parent").mkdir(parents=True)
     (root / "drishti-sdk" / "drishti-module-parent" / "pom.xml").write_text("<project><properties/></project>")
     (root / "tools").mkdir()
     (root / "tools" / "sdk_harness.py").write_text("")
+    (root / "tools" / "domain_foreign_words.yaml").write_text((ROOT / "tools" / "domain_foreign_words.yaml").read_text(encoding="utf-8"))
     local = tmp_path / "m2"
     for group, version in (("com.ash.rachana", "1"), ("com.ash.lake", "1"), ("com.ash.tools", "1")):
         _installed(local, group, version)
-    written = sdkbuild.assemble(root, tmp_path / "sdk", None, lenient=True, local_repo=local, framework=True)
+    return root, local
+
+
+def _exec_jar(path, libs):
+    with zipfile.ZipFile(path, "w") as z:
+        for name, data in libs.items():
+            z.writestr(f"BOOT-INF/lib/{name}", data)
+    return path
+
+
+def test_the_framework_tier_copies_the_test_jars_that_the_modules_build(tmp_path):
+    root, local = _framework_root(tmp_path)
+    jar = _exec_jar(tmp_path / "exec.jar", {"drishti-server-1.2.3.jar": b"s"})
+    written = sdkbuild.assemble(root, tmp_path / "sdk", jar, lenient=True, local_repo=local, framework=True)
     base = tmp_path / "sdk" / "repo" / "com" / "ash" / "drishti"
     assert (base / "bb" / "1.2.3" / "bb-1.2.3-tests.jar").is_file()
     assert (base / "aa" / "1.2.3" / "aa-1.2.3.jar").is_file()
@@ -153,8 +171,61 @@ def test_the_framework_tier_copies_the_test_jars_that_the_modules_build(tmp_path
     assert "README.md" in written and "lockstep" in (tmp_path / "sdk" / "README.md").read_text().lower()
 
 
+def test_the_framework_tier_takes_every_jar_the_exec_jar_carries_from_it_not_from_a_later_build(tmp_path):
+    root, local = _framework_root(tmp_path)
+    jar = _exec_jar(tmp_path / "exec.jar", {"drishti-server-1.2.3.jar": b"the exec jar's build", "aa-1.2.3.jar": b"x"})
+    sdkbuild.assemble(root, tmp_path / "sdk", jar, lenient=True, local_repo=local, framework=True)
+    base = tmp_path / "sdk" / "repo" / "com" / "ash" / "drishti"
+    assert (base / "drishti-server" / "1.2.3" / "drishti-server-1.2.3.jar").read_bytes() == b"the exec jar's build"
+    assert (base / "drishti-server" / "1.2.3" / "drishti-server-1.2.3-tests.jar").read_bytes() == b"t"
+    assert (base / "aa" / "1.2.3" / "aa-1.2.3.jar").read_bytes() == b"j"      # only the framework's drishti-* jars come out of the exec jar
+
+
+def test_the_framework_tier_needs_the_exec_jar_and_refuses_one_without_the_server_jar(tmp_path):
+    import pytest
+    root, local = _framework_root(tmp_path)
+    with pytest.raises(sdkbuild.LaunchError, match="exec jar"):
+        sdkbuild.assemble(root, tmp_path / "sdk", None, lenient=True, local_repo=local, framework=True)
+    other = _exec_jar(tmp_path / "other.jar", {"drishti-server-9.9.9.jar": b"s"})
+    with pytest.raises(sdkbuild.LaunchError, match="carries no drishti-server-1.2.3.jar"):
+        sdkbuild.assemble(root, tmp_path / "sdk", other, lenient=True, local_repo=local, framework=True)
+
+
+def test_two_builds_are_refused():
+    import pytest
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        tmp = Path(d)
+        repo = tmp / "repo"
+        sdk_jar = repo / "com" / "ash" / "drishti" / "drishti-server" / "1.2.3" / "drishti-server-1.2.3.jar"
+        sdk_jar.parent.mkdir(parents=True)
+        sdk_jar.write_bytes(b"a later build")
+        jar = _exec_jar(tmp / "exec.jar", {"drishti-server-1.2.3.jar": b"the exec jar's build"})
+        with pytest.raises(sdkbuild.LaunchError, match="two builds"):
+            sdkbuild.check_one_build(jar, repo, "1.2.3")
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_the_harness_folder_carries_every_module_the_harness_imports(tmp_path):
+    """<home>/sdk/harness runs alone: the start harness and each repository module it imports (at any depth, a function's own import too)."""
+    root = tmp_path / "r"
+    (root / "tools" / "launch").mkdir(parents=True)
+    (root / "tools" / "sdk_harness.py").write_text("import json\nif True:\n    import javacmd\n")
+    (root / "tools" / "javacmd.py").write_text("import os\ndef f():\n    import procs\n")
+    (root / "tools" / "launch" / "procs.py").write_text("import hostaddr\n")
+    (root / "tools" / "hostaddr.py").write_text("from pathlib import Path\n")
+    (root / "tools" / "unused.py").write_text("")
+    names = sorted(p.name for p in sdkbuild.harness_files(root))
+    assert names == ["hostaddr.py", "javacmd.py", "procs.py", "sdk_harness.py"]
+
+
+def test_the_real_harness_closure_holds_javacmd():
+    names = {p.name for p in sdkbuild.harness_files(ROOT)}
+    assert {"sdk_harness.py", "javacmd.py"} <= names, names
+

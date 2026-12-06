@@ -25,7 +25,7 @@
   <h1>{% if picking and data %}Pick {{ 'an' if (data.kind or 'x')[0] in 'aeiou' else 'a' }} {{ data.kind | replace('-', ' ') }}{% else %}Search by value{% endif %}</h1>
   <form class="srch-form" method="get" action="{{ BASE }}/s" role="search">
     <label for="srchQ" class="visually-hidden">Search</label>
-    <input id="srchQ" class="srch-q mono" name="q" value="{{ q }}" placeholder="TRD MX-200000 · TRD PRODUCT_TYPE=FX_QUANTO · TRD where QUANTITY > 1m order by QUANTITY desc" autocomplete="off" spellcheck="false">
+    <input id="srchQ" class="srch-q mono" name="q" value="{{ q }}" placeholder="ECON ECON-C · ECON INCOME_NAME='High income' · ECON where GROWTH > 5 order by GROWTH desc" autocomplete="off" spellcheck="false">
     {% if q %}<a class="srch-vs lnk" href="{{ BASE }}/reports?q={{ q | urlencode }}" title="Run this search on a schedule and deliver it as CSV">Schedule…</a>{% endif %}
     <label for="srchVs" class="srch-vs" title="Run the same search on another business date: each number shows its change">Compare with
       <input id="srchVs" name="vs" type="date" class="mono" value="{{ vs or '' }}"></label>
@@ -33,7 +33,7 @@
   </form>
   <form class="srch-form srch-words" method="get" action="{{ BASE }}/s">
     <label for="srchWords" class="srch-vs">In words</label>
-    <input id="srchWords" class="srch-q" name="words" value="{{ words }}" placeholder="live trades over 5m in BOOK-RATES-3, biggest first" autocomplete="off">
+    <input id="srchWords" class="srch-q" name="words" value="{{ words }}" placeholder="economies with growth over 5, biggest first" autocomplete="off">
     <button type="submit" class="btn btn-sm btn-outline-secondary">Make the search</button>
   </form>
   {% if phrase %}<section class="pnl phrase" aria-live="polite"><div class="pnl-b">
@@ -52,10 +52,10 @@
     {% else %}<p class="t-warn">{{ phrase.problem or 'These words do not make a search.' }}</p>{% endif %}
   </div></section>{% endif %}
   <p class="srch-help text-muted-d">
-    <span class="mono">&lt;mnemonic&gt; &lt;start of an id or a name&gt;</span> lists what it names (<span class="mono">MX-2*0</span>: <span class="mono">*</span> is any text) ·
+    <span class="mono">&lt;mnemonic&gt; &lt;start of an id or a name&gt;</span> lists what it names (<span class="mono">ECON-C*A</span>: <span class="mono">*</span> is any text) ·
     <span class="mono">&lt;mnemonic&gt; &lt;field&gt;=&lt;value&gt;</span> lists by value · case never matters · one match opens at once.<br>
     <span class="mono">&lt;mnemonic&gt; [where] &lt;condition&gt; [order by &lt;field&gt; [desc]] [limit N]</span> · fields by name or path
-    (<span class="mono">COUNTERPARTY</span>, <span class="mono">LEGS[0].NOTIONAL</span>) · <span class="mono">= != &lt; &lt;= &gt; &gt;=</span>
+    (<span class="mono">GROWTH</span>, <span class="mono">GROWTH_PATH[0].YEAR</span>) · <span class="mono">= != &lt; &lt;= &gt; &gt;=</span>
     · <span class="mono">and or not</span> · <span class="mono">contains</span> · <span class="mono">startswith</span> · amounts <span class="mono">250k 1.5m 2bn</span>.
     It follows the date in the top bar.</p>
   {% if error %}
@@ -63,7 +63,7 @@
   {% elif data %}
     <div class="cmp-sum">
       {# what is shown is counted once, by the grid (live); the header says only what the grid cannot: how many of those scanned matched, or that the list is cut #}
-      {% if data.matched != data.scanned or (data.matched > rows | length and not pages) or vs or not grid_spec %}<span><b>{{ data.matched }}</b> of {{ data.scanned }} {% set k = data.kind | replace('-', ' ') %}{% if data.scanned == 1 %}{{ k }}{% elif k[-1:] == 'y' and k[-2:-1] not in 'aeiou' %}{{ k[:-1] }}ies{% else %}{{ k }}s{% endif %} match{% if data.matched > rows | length and not pages %}; the first {{ rows | length }} are shown{% endif %}</span>{% endif %}
+      {% if data.matched != data.scanned or (data.matched > rows | length and not pages) or vs or not grid_spec %}<span><b>{{ data.matched }}</b> of {{ data.scanned }} {{ data.kind | kind_for(data.scanned) }} match{% if data.matched > rows | length and not pages %}; the first {{ rows | length }} are shown{% endif %}</span>{% endif %}
       <span class="text-muted-d mono" data-elapsed>{{ data.elapsedMs }} ms</span>
       {% if data.live and data.live.live %}<span class="live-pill" data-live-badge title="The kind has a live binding: these rows change as its records do"><i class="bi bi-broadcast" aria-hidden="true"></i> Live</span>{% endif %}
       {% if rows %}<a class="lnk" href="{{ BASE }}/export/search.csv?q={{ q | urlencode }}" title="Download the results as CSV"><i class="bi bi-download" aria-hidden="true"></i> CSV</a>
@@ -93,11 +93,11 @@
   {% else %}
     <h2 class="ws-h">Examples</h2>
     <ul class="srch-ex">
-      {% for ex in ["TRD MX-200000", "TRD PRODUCT_TYPE=FX_QUANTO", "TRD MX-2000* CURRENCY=usd order by QUANTITY desc", "CPTY north",
-                    "TRD where QUANTITY >= 250m and PRODUCT_GROUP = 'Rates' order by QUANTITY desc limit 20",
-                    "TRD where COUNTERPARTY contains 'MERIDIAN'",
-                    "TVAL where MTM < 0 and MATURITY_DATE < '2027-01-01' order by MTM",
-                    "LIM where UTILISATION > 0.8 order by UTILISATION desc"] %}
+      {% for ex in ["ECON ECON-C", "ECON INCOME_NAME='High income'", "ECON ECON-C* GROWTH>3 order by GDP_USD_BN desc", "ECON canada",
+                    "ECON where GDP_USD_BN >= 500 and INCOME_NAME = 'High income' order by GDP_USD_BN desc limit 20",
+                    "ECON where REGION_NAME contains 'Europe'",
+                    "ECON where INFLATION > 10 and DEBT_TO_GDP < 60 order by INFLATION",
+                    "FX where MID > 1 order by MID desc"] %}
       <li><a class="lnk mono" href="{{ BASE }}/s?q={{ ex | urlencode }}">{{ ex }}</a></li>{% endfor %}
     </ul>
   {% endif %}

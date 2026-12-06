@@ -951,6 +951,7 @@ def drift(contract: dict, packs_dir: Path = PACKS, testdata: Path = TESTDATA) ->
     if (contract.get("id-pattern") or None) != pats:
         out.append(f"id-pattern {contract.get('id-pattern')} differs from the pack graph's {pats}")
     links = graph_links(all_m, pack, packs_dir)
+    installed = {k for m in all_m.values() for k in m.get("kinds") or [] if isinstance(k, str)}   # a link to a kind no installed pack defines belongs to an application not installed here
     samples, tdocs, _ = read_documents(PP.pack_dir(pack, packs_dir), kind, testdata)
     shape = shape_of(samples + tdocs)
     for path, fs in [("", contract.get("fields") or [])] + list((contract.get("nested") or {}).items()):
@@ -958,7 +959,7 @@ def drift(contract: dict, packs_dir: Path = PACKS, testdata: Path = TESTDATA) ->
         names = {f["name"] for f in fs}
         for f in fs:
             full = f"{path}.{f['name']}" if path else f["name"]
-            if f.get("link") and links.get(f["name"]) != f["link"]:
+            if f.get("link") and links.get(f["name"]) != f["link"] and (links.get(f["name"]) or f["link"] in installed):
                 out.append(f"{full} links to {f['link']} but the pack graph says {links.get(f['name'])}")
             if seen is None:
                 continue

@@ -167,9 +167,9 @@ footer{font-size:12px;color:var(--faint);line-height:1.5;border-top:1px solid va
 <div><span class="pill g">ready</span> <span class="sub">stable 4 min · marker empty</span></div>
 <div class="sub">rule 1 → <b>trading / trade</b> · trade-endur · 2026-11-03 from the name</div>
 <div class="sub ok">taken at the next cycle, 14:50</div></div>
-<div class="fc amb"><div class="t"><span class="fn">scenario-pv-2026-11-03-b.jsonl.gz</span><span class="sz">1.8 GB</span></div>
+<div class="fc amb"><div class="t"><span class="fn">scenario-values-2026-11-03-b.jsonl.gz</span><span class="sz">1.8 GB</span></div>
 <div><span class="pill a">not yet stable</span> <span class="sub">grew 9 s ago · marker present</span></div>
-<div class="sub">rule 2 → <b>market-risk / scenario-pv</b> · each row's BUSINESS_DATE</div>
+<div class="sub">rule 2 → <b>markets-pack / scenario-values</b> · each row's BUSINESS_DATE</div>
 <div class="sub">taken once unchanged for 30 s (stable-seconds)</div></div>
 <div class="fc mute"><div class="t"><span class="fn">positions-2026-11-03.jsonl</span><span class="sz">22 MB</span></div>
 <div><span class="pill n">no marker</span> <span class="sub">since 13:58</span></div>
@@ -180,7 +180,7 @@ footer{font-size:12px;color:var(--faint);line-height:1.5;border-top:1px solid va
 Last run <span class="mono">20261103T144000Z-drishti-main</span> took 1 min 12 s.</div></div><div class="colm d"><h3>Last cycles <span class="n">today 6</span><span class="f">outbox/2026-11-03/</span></h3>
 <div class="cyc"><span class="tm">14:40</span><div class="bd"><span><span class="pill g">loaded</span> <a class="mono" href="#">20261103T144000Z-drishti-main</a></span>
 <span class="sub">3 files · 2 tables · 2026-11-02, 2026-11-03 · <b class="mono">1,284,551</b> rows · 0 rejects · 1 min 12 s</span>
-<span class="sub">trading/trade v416 · market-risk/scenario-pv v88, v89 · <a href="#">reports</a></span></div></div>
+<span class="sub">trading/trade v416 · markets-pack/scenario-values v88, v89 · <a href="#">reports</a></span></div></div>
 <div class="cyc"><span class="tm">14:30</span><div class="bd"><span><span class="pill n">nothing ready</span></span></div></div>
 <div class="cyc"><span class="tm">14:20</span><div class="bd"><span><span class="pill b">duplicate</span> <a class="mono" href="#">20261103T142000Z-drishti-main</a></span>
 <span class="sub">1 file, already loaded: moved to the outbox, not loaded again · 2 s</span></div></div>
@@ -194,8 +194,8 @@ Last run <span class="mono">20261103T144000Z-drishti-main</span> took 1 min 12 s
 <div class="card"><h3>Routing rules in effect <span>read-only</span></h3><div class="wrap"><table>
 <tr><th class="l">#</th><th class="l">match (file name)</th><th class="l">pack / kind</th><th class="l">table</th><th class="l">business date</th></tr>
 <tr><td class="lm">1</td><td class="lm">trades-endur-*.jsonl.gz</td><td class="lm">trading / trade</td><td class="lm">trade-endur <span class="faint">(trading/trade_endur)</span></td><td class="l">from the name</td></tr>
-<tr><td class="lm">2</td><td class="lm">scenario-pv-*.jsonl.gz</td><td class="lm">market-risk / scenario-pv</td><td class="lm">the pack's <span class="faint">(market-risk/scenario_pv)</span></td><td class="l">each row's BUSINESS_DATE</td></tr>
-<tr><td class="lm">3</td><td class="lm">scenario-pv-*.tar.gz</td><td class="lm">market-risk / scenario-pv</td><td class="lm">the pack's</td><td class="l">each row's BUSINESS_DATE</td></tr>
+<tr><td class="lm">2</td><td class="lm">scenario-values-*.jsonl.gz</td><td class="lm">markets-pack / scenario-values</td><td class="lm">the pack's <span class="faint">(markets-pack/scenario_pv)</span></td><td class="l">each row's BUSINESS_DATE</td></tr>
+<tr><td class="lm">3</td><td class="lm">scenario-values-*.tar.gz</td><td class="lm">markets-pack / scenario-values</td><td class="lm">the pack's</td><td class="l">each row's BUSINESS_DATE</td></tr>
 <tr><td class="lm faint">–</td><td class="l faint" colspan="4">anything else: <span class="mono">unmatched: fail</span>, to failed/ with the reason, never guessed</td></tr>
 </table></div>
 <p class="note">Read-only, from <span class="mono">config/dataload.yaml</span> (read again every cycle). A file's <span class="mono">.ready</span> may name its own pack, kind, table and date over these.</p>
@@ -211,9 +211,9 @@ Last run <span class="mono">20261103T144000Z-drishti-main</span> took 1 min 12 s
 <div class="fc"><div class="t"><span class="fn">trades-endur-2026-11-03-1505.jsonl.gz</span><span class="sz">388 MB</span></div>
 <div><span class="pill g">ready</span> <span class="sub">stable 16 min · arrived during the run</span></div>
 <div class="sub">rule 1 → <b>trading / trade</b> · 2026-11-03 from the name</div></div>
-<div class="fc amb"><div class="t"><span class="fn">scenario-pv-2026-11-03-c.jsonl.gz</span><span class="sz">2.4 GB</span></div>
+<div class="fc amb"><div class="t"><span class="fn">scenario-values-2026-11-03-c.jsonl.gz</span><span class="sz">2.4 GB</span></div>
 <div><span class="pill a">not yet stable</span> <span class="sub">grew 4 s ago · ready via ready.all</span></div>
-<div class="sub">rule 2 → <b>market-risk / scenario-pv</b></div></div>
+<div class="sub">rule 2 → <b>markets-pack / scenario-values</b></div></div>
 <div class="fc"><div class="t"><span class="fn">positions-2026-11-03.jsonl</span><span class="sz">22 MB</span></div>
 <div><span class="pill b">ready via ready.all</span> <span class="sub">no marker of its own</span></div>
 <div class="sub bad">no rule matches this name: it will go to failed/ (never guessed)</div></div>
@@ -223,8 +223,8 @@ Last run <span class="mono">20261103T144000Z-drishti-main</span> took 1 min 12 s
 <div class="tblk"><div class="h"><span class="pill g">committed</span><b>1 of 2 · trading / trade</b><span class="sub">2 min 40 s</span></div>
 <ul><li><span class="mono">trades-endur-2026-11-03.jsonl.gz</span></li><li><span class="mono">trades-endur-2026-11-03-noon.jsonl.gz</span></li></ul>
 <div class="sub">2026-11-03 → v418 · 96,410 rows · 0 rejects</div></div>
-<div class="tblk"><div class="h"><span class="pill a">loading</span><b>2 of 2 · market-risk / scenario-pv</b><span class="sub">20 min 30 s</span></div>
-<ul><li><span class="mono">scenario-pv-2026-11-03.tar.gz</span> <span class="faint">6.2 GB</span></li><li><span class="mono">scenario-pv-2026-11-02-rerun.jsonl.gz</span> <span class="faint">410 MB</span></li></ul>
+<div class="tblk"><div class="h"><span class="pill a">loading</span><b>2 of 2 · markets-pack / scenario-values</b><span class="sub">20 min 30 s</span></div>
+<ul><li><span class="mono">scenario-values-2026-11-03.tar.gz</span> <span class="faint">6.2 GB</span></li><li><span class="mono">scenario-values-2026-11-02-rerun.jsonl.gz</span> <span class="faint">410 MB</span></li></ul>
 <div class="sub">2026-11-02 → v90 committed (618,169 rows) · 2026-11-03 writing</div>
 <div class="sub">loader process pid 48211 · heap 4g · nice · <a href="#">load-2.log</a></div></div>
 <div class="sub">The pack signals go out when the run ends (connectors refresh, checks, alerts, notices).</div></div><div class="colm d"><h3>Last cycles <span class="n">today 9</span><span class="f">outbox/2026-11-03/</span></h3>
@@ -238,10 +238,10 @@ Last run <span class="mono">20261103T144000Z-drishti-main</span> took 1 min 12 s
 <div class="cyc"><span class="tm">14:40</span><div class="bd"><span><span class="pill g">loaded</span> <a class="mono" href="#">20261103T144000Z-drishti-main</a></span>
 <span class="sub">3 files · 2 tables · <b class="mono">1,284,551</b> rows · 0 rejects · 1 min 12 s</span></div></div>
 <a href="#" class="sub">All cycles (ledger) ▸</a></div></div>
-<div class="below"><div class="card"><h3>Failures <span>1, needs a person</span></h3><div class="ff"><span class="pill r">failed</span><div class="tx"><span class="fn">scenario-pv-2026-11-02-eod.jsonl.gz</span>
-<span class="sub">run 20261103T145000Z-drishti-main · 14:50:31 · market-risk / scenario-pv</span>
+<div class="below"><div class="card"><h3>Failures <span>1, needs a person</span></h3><div class="ff"><span class="pill r">failed</span><div class="tx"><span class="fn">scenario-values-2026-11-02-eod.jsonl.gz</span>
+<span class="sub">run 20261103T145000Z-drishti-main · 14:50:31 · markets-pack / scenario-values</span>
 <span>3,212 of 229,400 rows (1.4 %) rejected (no BUSINESS_DATE), over reject-max-percent 0. Nothing committed (loader exit 1).</span>
-<span class="links"><a href="#">failed/2026-11-03/20261103T145000Z-drishti-main/scenario-pv-2026-11-02-eod.jsonl.gz.failed.json</a><a href="#">rejects</a></span></div>
+<span class="links"><a href="#">failed/2026-11-03/20261103T145000Z-drishti-main/scenario-values-2026-11-02-eod.jsonl.gz.failed.json</a><a href="#">rejects</a></span></div>
 <a class="btn" href="#" title="Moves the file and its .ready back to inbox/">Retry</a></div>
 <p class="note">Retry puts the file and its marker back in the inbox; the next cycle or Load now loads it. Fix the file or the rules first.</p>
 <h3 style="margin-top:12px">Duplicates <span>today</span></h3><div class="ff"><span class="pill b">duplicate</span><div class="tx"><span class="fn">trades-endur-2026-11-02.jsonl.gz</span>
@@ -250,8 +250,8 @@ Last run <span class="mono">20261103T144000Z-drishti-main</span> took 1 min 12 s
 <div class="card"><h3>Routing rules in effect <span>read-only</span></h3><div class="wrap"><table>
 <tr><th class="l">#</th><th class="l">match (file name)</th><th class="l">pack / kind</th><th class="l">table</th><th class="l">business date</th></tr>
 <tr><td class="lm">1</td><td class="lm">trades-endur-*.jsonl.gz</td><td class="lm">trading / trade</td><td class="lm">trade-endur <span class="faint">(trading/trade_endur)</span></td><td class="l">from the name</td></tr>
-<tr><td class="lm">2</td><td class="lm">scenario-pv-*.jsonl.gz</td><td class="lm">market-risk / scenario-pv</td><td class="lm">the pack's <span class="faint">(market-risk/scenario_pv)</span></td><td class="l">each row's BUSINESS_DATE</td></tr>
-<tr><td class="lm">3</td><td class="lm">scenario-pv-*.tar.gz</td><td class="lm">market-risk / scenario-pv</td><td class="lm">the pack's</td><td class="l">each row's BUSINESS_DATE</td></tr>
+<tr><td class="lm">2</td><td class="lm">scenario-values-*.jsonl.gz</td><td class="lm">markets-pack / scenario-values</td><td class="lm">the pack's <span class="faint">(markets-pack/scenario_pv)</span></td><td class="l">each row's BUSINESS_DATE</td></tr>
+<tr><td class="lm">3</td><td class="lm">scenario-values-*.tar.gz</td><td class="lm">markets-pack / scenario-values</td><td class="lm">the pack's</td><td class="l">each row's BUSINESS_DATE</td></tr>
 <tr><td class="lm faint">–</td><td class="l faint" colspan="4">anything else: <span class="mono">unmatched: fail</span>, to failed/ with the reason, never guessed</td></tr>
 </table></div>
 <p class="note">Read-only, from <span class="mono">config/dataload.yaml</span> (read again every cycle). A file's <span class="mono">.ready</span> may name its own pack, kind, table and date over these.</p>
@@ -265,8 +265,8 @@ Last run <span class="mono">20261103T144000Z-drishti-main</span> took 1 min 12 s
 <div class="sumrow" style="border-left:3px solid var(--warn)"><span>Loading <span class="sub">23 min · table 2 of 2</span></span><span class="c">4 ▾</span></div>
 <div class="tblk" style="margin-bottom:6px"><div class="sub mono">20261103T150000Z-drishti-main</div>
 <div class="sub"><span class="pill g">committed</span> trading / trade · v418 · 96,410 rows</div>
-<div class="sub"><span class="pill a">loading</span> market-risk / scenario-pv · 20 min</div></div>
-<div class="sumrow" style="border-left:3px solid var(--bad)"><span>Failed <span class="sub">scenario-pv-…-eod</span></span><span class="c">1 ▸</span></div>
+<div class="sub"><span class="pill a">loading</span> markets-pack / scenario-values · 20 min</div></div>
+<div class="sumrow" style="border-left:3px solid var(--bad)"><span>Failed <span class="sub">scenario-values-…-eod</span></span><span class="c">1 ▸</span></div>
 <div class="sumrow"><span>Last cycles <span class="sub">2 skipped</span></span><span class="c">9 ▸</span></div>
 <div class="sumrow"><span>Rules and settings</span><span class="c">▸</span></div></div></div>
 

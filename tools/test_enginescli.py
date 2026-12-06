@@ -101,11 +101,11 @@ class Engines(unittest.TestCase):
         self.assertIn("give --reason", err)
 
     def test_an_engines_command_running_nowhere_exits_3(self):
-        FakeServer.routes[("GET", "/api/v1/risk/frtb/sa")] = (404, {"code": "DRS-1020", "engine": "frtb-sa",
-                                                              "detail": "DRS-1020 FRTB-SA is not running on this server, and no other server of this cluster runs it."})
-        code, _, err = self.go("frtb", "sa", "EXAMPLE")
+        FakeServer.routes[("GET", "/api/v1/admin/dataload")] = (404, {"code": "DRS-1020", "engine": "dataload",
+                                                                 "detail": "DRS-1020 Data inbox is not running on this server, and no other server of this cluster runs it."})
+        code, _, err = self.go("dataload", "status")
         self.assertEqual(3, code, err)
-        self.assertIn("FRTB-SA is not running on this server", err)
+        self.assertIn("Data inbox is not running on this server", err)
 
 
 if __name__ == "__main__":
@@ -114,6 +114,6 @@ if __name__ == "__main__":
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

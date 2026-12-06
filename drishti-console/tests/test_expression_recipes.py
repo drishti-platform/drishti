@@ -14,7 +14,7 @@
 
 """Every expression recipe (tests/resources/expression_recipes.yaml, written in Rachana: RACHANA_REFERENCE.md) runs on the demo lake
 (docs/architecture/ARCHITECTURE.md §28 section 12.2, wave A acceptance 6): the real server and console of tests/bi_report_stack.py on ports 18912 and
-17912 with the cross-pack Delta lake (tools/packgen/banking/make_data.py --lake, a few thousand rows) and the trading-risk sample. Each recipe has
+17912 with the lane fixture's trade table (tools/lanefixture) under the model test-recipes. Each recipe has
 its expression, the fields it is grouped by and its scope. A measure is asked as a model query with ``define`` (as the risk reader, who sees every row) and must
 answer rows; a row expression is checked by the server and asked inside ``distinct(...)`` (a value) or ``calc(count(...), where=...)`` (a condition); a rule
 is checked by the server in rule scope.
@@ -35,7 +35,27 @@ import yaml
 import bi_report_stack as rs  # noqa: E402
 
 RECIPES = Path(__file__).resolve().parent / "resources" / "expression_recipes.yaml"
-MODEL = "trading-risk"
+MODEL = "test-recipes"
+MODEL_YAML = """rachana: 3
+model: test-recipes
+version: 1.0.0
+title: "Test recipes"
+description: "The lane fixture's trade table under the alias the recipes use, with the measures and the hierarchy they name."
+tables:
+  trades: { table: bi.test_trades_basic_trade, role: fact }
+measures:
+  MTM:      { expr: sum(trades.MTM), format: signed0 }
+  Notional: { expr: sum(trades.NOTIONAL), format: amount0 }
+  Trades:   { expr: count(trades) }
+hierarchies:
+  Desk and book: [trades.DESK, trades.PORTFOLIO]
+"""
+
+
+class RecipeStack(rs.ReportStack):
+    def prepare(self, work):
+        (work / "config/tables/bi").mkdir(parents=True, exist_ok=True)
+        (work / "config/tables/bi" / "test-recipes.model.yaml").write_text(MODEL_YAML, encoding="utf-8")
 
 
 def recipes() -> list[dict]:
@@ -58,7 +78,7 @@ def test_there_are_forty_and_more_recipes_each_with_its_expression_in_rachana():
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    s = rs.ReportStack(tmp_path_factory).start()
+    s = RecipeStack(tmp_path_factory).start()
     yield s
     s.close()
 

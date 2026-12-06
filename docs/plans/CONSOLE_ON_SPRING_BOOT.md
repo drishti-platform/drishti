@@ -25,7 +25,7 @@ modules document links here from its section  Where the text below says "today's
 | # | Question | Decision |
 |---|---|---|
 | 1 | The console: keep Python, fold it into the kernel, or a separate Java application | **A separate Spring Boot web application** (owner, 2026-11-08): WebMVC on virtual threads, Jinjava, Spring Session and Security; **separate from the kernel** for isolation, independent scaling and restart, a smaller kernel attack surface and **one console in front of many kernels**; one module runtime shared with the kernel; Python only on kernel-managed workers (this plan) |
-| 2 | When does the console move | **Eventually, not now** (owner, 2026-12-01): its own release after the Python console is thin ([THIN_CONSOLE_DESIGN.md](../architecture/THIN_CONSOLE_DESIGN.md)): the Spring Boot console, the console host of the runtime, Elements served from Java, the strangler migration of every route group (banking's pages first), one console in front of many kernels, consoles as placement nodes, Python only on kernel workers, the Python console deleted at the end |
+| 2 | When does the console move | **Eventually, not now** (owner, 2026-12-01): its own release after the Python console is thin ([THIN_CONSOLE_DESIGN.md](../architecture/THIN_CONSOLE_DESIGN.md)): the Spring Boot console, the console host of the runtime, Elements served from Java, the strangler migration of every route group (domain's pages first), one console in front of many kernels, consoles as placement nodes, Python only on kernel workers, the Python console deleted at the end |
 | 3 | Where enterprise single sign-on is built | **In the console release**, in the Spring Boot console's security chain: OIDC and SAML 2.0 with optional LDAP and Kerberos, the identity map with four eyes, a token per kernel, device code and client credentials, single logout, the SSO guide and tutorial (section 11). j keeps roles, licensing, module signing, audit and hardening; if i5 is skipped, SSO falls back to j on the Python console |
 
 ## Open questions (with recommendations)
@@ -37,7 +37,7 @@ modules document links here from its section  Where the text below says "today's
 | O3 | Session store | **Spring Session JDBC**: SQLite for one console, the site's PostgreSQL for several; the tables in the two complete schema files, no migrations; **not Redis** (one more server to run, against the database rules) |
 | O4 | i5's start | **After i3's tag**, with the Jinjava spike (the 10 hardest templates, render equality and timing) front-loaded during i3 when a builder slot is free; the O1 engine choice is made before i5 starts |
 | O5 | Where the Python console runs during the migration | **On the same machine as the Java console, loopback only**, in front mode (identity only from the Java console's header); never reachable from the network; gone at the end of i5 |
-| O6 | Should the same module run on two kernels behind one console (production and UAT) | **Refused by default; allowed with a `prefix:` on the second kernel** (`/k/uat/m/banking/…`), labelled everywhere; a UAT console of its own is the cleaner setup and is what the deployment guide recommends |
+| O6 | Should the same module run on two kernels behind one console (production and UAT) | **Refused by default; allowed with a `prefix:` on the second kernel** (`/k/uat/m/domain/…`), labelled everywhere; a UAT console of its own is the cleaner setup and is what the deployment guide recommends |
 | O7 | Which protocols first | **OIDC first** (every listed provider speaks it, and it is built today), **SAML 2.0 second** in the same release for sites that require it; LDAP bind and Kerberos as options, off by default |
 | O8 | Token to the kernels: OAuth token exchange (RFC 8693) or a console-signed JWT | **A console-signed JWT** (ES256, audience per kernel, 2 minutes, the console's JWKS): it works with every IdP, adds no IdP round trip per kernel and removes today's shared HS256 secret. **Token exchange as an option** for sites whose policy requires IdP-issued tokens at every hop |
 | O9 | SCIM provisioning | **Later** (after i5): JIT creation and the per-request session check cover joiners and leavers within seconds; SCIM is added when a site asks for pushed de-provisioning or group sync |
@@ -79,7 +79,7 @@ answers the thin console adds are the ones a Java console would ask too.
 
 | Concern | In the kernel | Separate console (decided) |
 |---|---|---|
-| Isolation | a heavy page render, a template bug or the console's garbage collection shares the heap and CPU with VaR and pivot compute | UI load, GC pauses and crashes **never touch compute**; a console restart drops no computation |
+| Isolation | a heavy page render, a template bug or the console's garbage collection shares the heap and CPU with risk measure and pivot compute | UI load, GC pauses and crashes **never touch compute**; a console restart drops no computation |
 | Scaling and restart | one unit: scaling the UI scales the compute, and restarting for a template change restarts the engines | consoles scale out on cheap machines and restart (rolling) on their own; kernels keep their caches warm |
 | Attack surface | sign-in pages, uploads, templates and the static file server would live inside the data and compute process | the kernel exposes only its REST API to consoles and clients; the browser-facing surface lives in the console |
 | Many kernels | a kernel's UI shows only that kernel | **one console in front of many kernels** (10.6): finance production and a sample cluster side by side |
@@ -116,7 +116,7 @@ answers the thin console adds are the ones a Java console would ask too.
 |---|---|---|
 | Standard filters (`urlencode`, `length`, `join`, `replace`, `tojson`, `forceescape`, `round`, `lower`, `map`, `format`, `selectattr`, `default`, `sort`, `first`, `last`, …) | about 750 uses | Jinjava's built-in filters of the same names. A **render-equality test** renders every template with recorded contexts in both engines and diffs the HTML, so each difference is found by a test, not by a person. |
 | Drishti's own filters (`product`, `half_up`, `the`, `live`, `connector`, `both`, `bi`) | about 20 uses | Jinjava `Filter` classes in Java with the same names and the same unit tests. |
-| Python callables as globals (`admin_form`, `when_local`, `known_local`, `edition_of(request)`, `design_on`, `smat_on`, settings values) | per page | `ELFunctionDefinition`s or values in the template context. Nothing receives the raw request: `edition_of(request)` becomes a `lens` value in the context (section 9.4). |
+| Python callables as globals (`admin_form`, `when_local`, `known_local`, `edition_of(request)`, `design_on`, `matrix_on`, settings values) | per page | `ELFunctionDefinition`s or values in the template context. Nothing receives the raw request: `edition_of(request)` becomes a `lens` value in the context (section 9.4). |
 | Python methods called on values (`.items()`, `.get(…)`, `.startswith(…)`, `.split(…)`, `%`-formatting) | a few hundred | Jinjava supports `.items()` and dictionary access. Python string methods become filters (`startswith`, `split`), found by a scan and rewritten by a script during the port. |
 | `{% set ns = namespace(…) %}`, loop scoping, `{% call %}` with arguments, `{% filter %}` blocks | a few | checked one by one in the week-1 spike. Where Jinjava differs, the template is rewritten to the plain form that both engines read the same way. |
 | `safe` and `Markup` (7 uses) | 7 | allowed only in the console's own templates for markup that Elements macros build; module namespaces have no `safe` (section 9.6) |
@@ -141,7 +141,7 @@ The runtime is the glue drawn in section 1.1's picture.
   load order (`DependencyResolver`), the class loader per module (`ModuleClassLoader`, a Spring `SmartClassLoader` so no Spring cache keeps a
   module's classes), the child Spring context, the live route table (`RouteTable`), the registry of contributions with the unload order of
   KERNEL_AND_MODULES section 12.2 (`Contributions`) and the leak check (`LeakCheck`), behind one facade (`ModuleRuntime`) and the host's hooks (`ModuleHost`).
-  Its tests build a module at test time and load, route and unload it leak-free. The kernel's start calls it once banking is a module.
+  Its tests build a module at test time and load, route and unload it leak-free. The kernel's start calls it once domain is a module.
 - **Two hosts.** The **kernel** uses it for a module's server parts: Java and its child Spring context, Python items, packs, REST. The
   **console** uses it for the `console/` part: declared routes, the per-module Jinjava namespace, static files and the domain Elements
   library, Help pages and **context builders**. Each host adds only its own kind of contribution. No check, loader or route table exists
@@ -186,7 +186,7 @@ The runtime is the glue drawn in section 1.1's picture.
   limits (connections, timeouts). One kernel is the **identity kernel**, which verifies sign-in and maps identity to access (section 11).
 - **Each connection has its own module set.** The console keeps a **route table per kernel** (from that kernel's registry). Menus, Home
   cards, Help, search and command words are the **union**, and each entry is **labelled with its kernel** when the console has more than
-  one (*VaR · Finance*, *Sample explorer · Sample*). A module id must be unique across the console's kernels. The same module on two
+  one (*risk measure · Finance*, *Sample explorer · Sample*). A module id must be unique across the console's kernels. The same module on two
   kernels (production and UAT) is refused unless the second kernel's entry sets `prefix: uat`, which serves it at `/k/uat/m/<id>/…`.
 - **The kernel switcher** in the header chooses the **current kernel** for kernel pages (Pivot, BI, Build, Data, Admin). With one kernel
   there is no switcher and today's addresses are unchanged. With several, kernel pages carry the kernel in the address (`/k/sample/pivot`),
@@ -255,7 +255,7 @@ the route-group migration order (this plan).
 | # | Group | Route files (lines · routes) | Templates | Why this place |
 |---|---|---|---|---|
 | G0 | **Shell and serving**: sign-in, sessions, static, Elements, live channel, the proxy, module page hosting | 4 files (521 · 15) + `core/app.py`, `auth.py`, `channel*.py`, `backend.py`, `cluster.py` | `base.html`, `_macros/` (6), `auth/` (2) | the front itself; nothing works without it |
-| G1 | **Banking and economy pages**: the proving ground | `plugins/banking` (3,548 lines of Python, 65 routes) | 20 | the first module pages on the Java host, through the shared runtime, declared routes and the API proxy |
+| G1 | **Domain and economy pages**: the proving ground | `plugins/<domain>` (3,548 lines of Python, 65 routes) | 20 | the first module pages on the Java host, through the shared runtime, declared routes and the API proxy |
 | G2 | **Admin** | 18 files (3,868 · 200) | `admin/` (44), `monitor/` (2), `servers.html` | large but plain forms over kernel APIs; administrators test it first |
 | G3 | **Terminal, Home, data and search** | 8 files (1,750 · 50) | `terminal/` (26), `landing.html` | the daily screens; moves after the Admin group has proved the patterns |
 | G4 | **Pivot and BI** | 9 files (1,715 · 98) | `bi/` (20), `workspace/` (2), reports (2) | heavy fan-out; the virtual-thread gain shows here |
@@ -272,7 +272,7 @@ the route-group migration order (this plan).
 |---|---|
 | **Browser suite, unchanged** | the full Playwright suite passes against the Java front at every merge, and at the end against the Java console alone |
 | **Render equality** | each template rendered by Jinja2 and by Jinjava from recorded contexts gives the same HTML (whitespace normalised), until the group moves |
-| **Latency per page** | for the 30 most used pages, p50 and p95 server time and time to first byte, Python console against Java console, on the benchmark machine with the demo lake. The budget is **no page slower**, and the fan-out pages (Home, Pivot, BI report, VaR explorer) **at least 30% faster** at 50 concurrent people. Recorded in [BENCHMARK.md](../admin/BENCHMARK.md). |
+| **Latency per page** | for the 30 most used pages, p50 and p95 server time and time to first byte, Python console against Java console, on the benchmark machine with the demo lake. The budget is **no page slower**, and the fan-out pages (Home, Pivot, BI report, risk measure explorer) **at least 30% faster** at 50 concurrent people. Recorded in [BENCHMARK.md](../admin/BENCHMARK.md). |
 | **Two people at once** | every group's MockMvc tests run two people concurrently and fail on any shared per-person state (the session-isolation rule; architecture test on singletons) |
 | **Kernel isolation** | with two kernels, stop one: its pages show the notice and the other kernel's pages and Home answer within budget; no token for one kernel ever reaches the other (a recording kernel stub) |
 | **Windows** | the console runs on the Windows QA machine as a jar with Java only: no Python and no native binary for the UI |

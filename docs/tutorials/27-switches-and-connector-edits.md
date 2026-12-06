@@ -43,7 +43,7 @@ About 25 minutes.
 **In the UI.** Admin → Engines. Pick the **pivot** engine, press **Switch off**, give a reason ("tutorial 27") and confirm. The card says what happened in words (`live`, or `restart needed`).
 Open **History**: one line with who, when and why. Press **Switch on** and read the second line.
 
-![Admin → Engines: every engine with its switch, the layer that decided it and its History](img/switches/01-engine-off.jpg)
+![Admin, Engines: an engine switched off](img/switches/01-engine-off.jpg)
 
 **From the API.**
 
@@ -66,6 +66,8 @@ git status --short config/engines/pivot.yaml
 
 **In the UI.** On the engine's card the **source** column names the layer that decided: `setting`, `ledger: this node`, `ledger: all nodes`, `site file`, `release file` or `shipped`.
 
+![Admin, Modules: the modules and what each one switches](img/switches/03-modules.jpg)
+
 **On the command line.** Start the server with the launch setting that wins over everything else, as a Java system property:
 
 ```bash
@@ -74,24 +76,22 @@ java -Ddrishti.engines.pivot.enabled=true -jar lib/drishti-server-*-exec.jar
 
 Switch the engine off in Admin again.
 
-![Admin → Modules: a module's switch, set the same way and kept in the same ledger](img/switches/03-modules.jpg)
-
 **You should see** the card say the switch is **recorded** and the source `setting`: the launch setting still decides; the ledger entry is kept and takes effect when the setting is gone.
 The order is the launch setting, the ledger entry for this node, the ledger entry for every node, your site file, the release's file, the shipped default.
 
 ## Step 3 · Edit a connector in Admin
 
-![Admin → Connectors: every connector, where it is defined and how it is doing](img/switches/02-connectors.jpg)
-
-**In the UI.** Admin → Connectors, pick the `trade-endur` connector, **Edit**, change the `description:` line, **Save**. The page shows the layers it is built from: the pack's template,
+**In the UI.** Admin → Connectors, pick the `macro-store` connector, **Edit**, change the `description:` line, **Save**. The page shows the layers it is built from: the pack's template,
 your site file (read only), your Admin override, and the secrets layer. **Save** stores only what differs from the layers below.
+
+![Admin, Connectors: the connectors and where each one is defined](img/switches/02-connectors.jpg)
 
 **On the command line.**
 
 ```bash
-python3 tools/drishti.py connector get trade-endur
-python3 tools/drishti.py connector export trade-endur --effective --out trade-endur.effective.yaml
-python3 tools/drishti.py connector history trade-endur
+python3 tools/drishti.py connector get macro-store
+python3 tools/drishti.py connector export macro-store --effective --out macro-store.effective.yaml
+python3 tools/drishti.py connector history macro-store
 ```
 
 **You should see** the effective settings (credentials masked), the effective document written to the file, and the kept earlier texts of the override.
@@ -109,8 +109,8 @@ description: "tutorial 27"
 **On the command line.**
 
 ```bash
-python3 tools/drishti.py connector reset trade-endur
-python3 tools/drishti.py connector history trade-endur
+python3 tools/drishti.py connector reset macro-store
+python3 tools/drishti.py connector history macro-store
 ```
 
 **You should see** the override gone from `connector get`, and the history keeping every earlier text (the newest 50 for a name).
@@ -122,11 +122,11 @@ python3 tools/drishti.py connector history trade-endur
 **On the command line.**
 
 ```bash
-python3 tools/drishti.py connector delete trade-endur
+python3 tools/drishti.py connector delete macro-store
 ```
 
 **You should see** the answer in words: `<name> is switched off and hidden; <where> still defines it: remove that file ...`. Drishti never removes your file: the connector is switched
-off and hidden, and you remove the file yourself when you want it gone. Enable it again with `connector enable trade-endur`.
+off and hidden, and you remove the file yourself when you want it gone. Enable it again with `connector enable macro-store`.
 
 ## Step 6 · Restart and see both kept
 

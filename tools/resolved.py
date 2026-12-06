@@ -267,7 +267,7 @@ def _inputs(args: tuple) -> list[Path]:
     home = javacmd.find_home()[0]
     roots = []
     for r in named + [home]:                                  # a checkout or site named, and this install, each with its layers
-        roots += [r, r / "config" / "packs", r / "modules", r / "config" / "modules", r / "config" / "connectors"]
+        roots += [r, r / "config" / "packs", r / "modules", r / "config" / "modules", r / "config" / "connectors", r / "config" / "acceptance"]
     out: list[Path] = []
     for b in dict.fromkeys(roots):
         out.append(b)

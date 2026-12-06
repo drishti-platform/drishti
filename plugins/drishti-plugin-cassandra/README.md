@@ -67,7 +67,7 @@ A connector file in `config/connectors/` with `plugin: cassandra` turns it on (r
 
 ## What it reads
 
-A data domain (`trading`) is a **keyspace**; each kind is one table, one row per entity per business day, the whole JSON document in
+A data domain (`world`) is a **keyspace**; each kind is one table, one row per entity per business day, the whole JSON document in
 `doc` plus the promoted fields as narrow columns. The kinds are learnt from the schema (each table's comment `drishti kind: <kind>`),
 never by scanning. It is read-only: its role needs `SELECT` on the keyspace.
 
@@ -82,7 +82,7 @@ never by scanning. It is read-only: its role needs `SELECT` on the keyspace.
 No secondary index is used (SAI or otherwise): every read names a whole partition key and searches run on columns in Drishti, so the
 connector behaves the same on every store above. The engine side (columns, searches, derived kinds, impact) is shared with Delta Lake
 ([the delta connector](../drishti-plugin-delta/README.md)). The settings are also summarised in
-[CONFIGURATION.md › Connector settings](../../docs/admin/CONFIGURATION.md#cassandra).
+[CONFIGURATION.md › Connector settings](../../docs/admin/CONFIGURATION.md#cassandra-tls).
 
 ## Settings
 
@@ -124,29 +124,28 @@ Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `un
 The expected layout (the loader writes it with `--create`):
 
 ```sql
-CREATE TABLE "trading"."trade" (                         -- one table per kind; netting-set becomes netting_set
+CREATE TABLE "world"."economy" (                         -- one table per kind
     "business_date" date, "generation" int, "bucket" smallint, "id" text,
     "doc" text,                                          -- the whole JSON document, exactly what a view shows
-    "trade_id" text, "portfolio" text, "quantity" double, "legs__currency" text,   -- promoted fields (layout.<kind>.columns)
+    "economy_id" text, "iso3" text, "region_name" text, "growth_path__year" text,   -- promoted fields (layout.<kind>.columns)
     PRIMARY KEY (("business_date", "generation", "bucket"), "id")
-) WITH comment = 'drishti kind: trade';
+) WITH comment = 'drishti kind: economy';
 
-CREATE TABLE "trading"."entity_days" ("kind" text, "id" text, "business_date" date,
+CREATE TABLE "world"."entity_days" ("kind" text, "id" text, "business_date" date,
     PRIMARY KEY (("kind", "id"), "business_date")) WITH CLUSTERING ORDER BY ("business_date" DESC);
 
-CREATE TABLE "trading"."kind_days" ("kind" text, "business_date" date, "generation" int, "buckets" int, "rows" bigint,
+CREATE TABLE "world"."kind_days" ("kind" text, "business_date" date, "generation" int, "buckets" int, "rows" bigint,
     "loaded_at" timestamp, PRIMARY KEY ("kind", "business_date")) WITH CLUSTERING ORDER BY ("business_date" DESC);
 ```
 
 - **Id rule:** the `id` clustering column is the entity id; one entity is one row of one partition, and a partition's ids come out
   sorted.
 - **A partition per day per bucket.** Cassandra wants partitions well under 100 MB. A day's rows are spread over `buckets` partitions
-  (128 by default) by `murmur3(id) mod buckets` (Murmur3 x86 32-bit, seed 0, of the id's UTF-8 bytes: any client can compute it). A
-  million trades of about 7 KB in 128 buckets is about 7,800 rows and 55 MB a partition. The bucket count is recorded with each day in
-  `kind_days`, so it can grow for a larger book without touching old days.
-- **Document:** `doc` holds the JSON document as the pack's kind defines it (for `trade`: `LEGS[].CASH_FLOWS[].RESETS[]`, `EVENTS[]`,
-  see the trading pack's README); nested lists stay inside the document. New tables use `ZstdCompressor`.
-- **Promoted columns:** a path `LEGS.CURRENCY` is the column `legs__currency` (lower case, other characters `_`; a name longer than 48
+  (128 by default) by `murmur3(id) mod buckets` (Murmur3 x86 32-bit, seed 0, of the id's UTF-8 bytes: any client can compute it). The
+  bucket count is recorded with each day in `kind_days`, so it can grow for a larger kind without touching old days.
+- **Document:** `doc` holds the JSON document as the pack's kind defines it (for `economy`: `GROWTH_PATH[]`,
+  see the world-economy pack's README); nested lists stay inside the document. New tables use `ZstdCompressor`.
+- **Promoted columns:** a path `GROWTH_PATH.YEAR` is the column `growth_path__year` (lower case, other characters `_`; a name longer than 48
   characters is cut and given 4 hex digits of its SHA-1; `id` or `doc` as a path becomes `f_id`, `f_doc`). Numbers are `double`,
   everything else `text`. They let searches, pick lists, derived kinds, impact and reverse lookups read a day's few narrow columns and
   never the documents.
@@ -156,26 +155,25 @@ CREATE TABLE "trading"."kind_days" ("kind" text, "business_date" date, "generati
   documents). Effective kinds are never read as columns (their days hold changes only).
 - **Generations:** `generation` is part of the partition key so that a reload writes new partitions beside the old ones; a day appears
   whole or not at all, and readers follow `kind_days`, which names the generation to read ([Loading](#loading)).
-- **The table comment** `drishti kind: <kind>` names the kind a table holds (`netting-set` becomes the table `netting_set`).
+- **The table comment** `drishti kind: <kind>` names the kind a table holds.
 
 ## Examples
 
 ```yaml
-# config/connectors/trade-endur.yaml
+# config/connectors/economy-store.yaml
 plugin: cassandra
-kinds: [trade]
+kinds: [economy]
 settings:
-  domain: trading                                   # the keyspace
+  domain: world                                     # the keyspace
   contact-points: ${DRISHTI_CASSANDRA_CONTACT_POINTS:localhost:9042}
   local-datacenter: ${DRISHTI_CASSANDRA_DATACENTER:datacenter1}
   username: ${DRISHTI_CASSANDRA_USERNAME:}
   password: ${DRISHTI_CASSANDRA_PASSWORD:}
-  layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,PORTFOLIO,COUNTERPARTY,CURRENCY,QUANTITY
+  layout.economy.columns: ECONOMY_ID,ISO3,REGION_NAME,INCOME_NAME,YEAR
 ```
 
 The `username` and `password` defaults are empty, which is a development node with no sign-in: set both for a node that asks for
-one. Ready-made files: `config/connectors.examples/cassandra/` (the six banking domains; `trade-endur.yaml` replaces the trading pack's
-Delta connector of that name and serves every system's trades the loader wrote), `other/cassandra-tls.yaml` (mutual TLS) and
+one. Ready-made files: `config/connectors.examples/cassandra/` (one per data domain, e.g. `market-store.yaml`, `reference-store.yaml`), `other/cassandra-tls.yaml` (mutual TLS) and
 `other/cassandra-astra.yaml` (Astra). Copy them to `config/connectors/` (or create one in Admin → Connectors → New, plugin
 `cassandra`); the server picks the files up without a restart.
 
@@ -183,17 +181,12 @@ Delta connector of that name and serves every system's trades the loader wrote),
 
 1. Run Cassandra: `docker run -d --name cass -p 9042:9042 cassandra:5.0.6` (ScyllaDB: `scylladb/scylla:6.2 --smp 1
    --developer-mode 1`). Wait until `cqlsh` answers.
-2. Load the samples and a small book: `python3.13 tools/drishti.py data load --store cassandra localhost:9042 datacenter1 --create --create-keyspace 1 --trades 10000
-   --days 3`. The last line reads `cassandra: loaded … rows (… days)`.
+2. Load the samples: `python3.13 tools/drishti.py data load --store cassandra localhost:9042 datacenter1 --create --create-keyspace 1`. The last line reads `cassandra: loaded … rows (… days)`.
 3. `cp config/connectors.examples/cassandra/*.yaml config/connectors/`.
-4. Check: Admin → Connectors → `trade-endur` → **Test connection** lists the days and their rows; Admin → Health says `UP`.
-5. Use it: `TRD ` in the command line offers the trades; open one; a search such as `TRD PORTFOLIO=BOOK-RATES-3` reads the day's
-   columns.
+4. Check: Admin → Connectors → `market-store` → **Test connection** lists the days and their rows; Admin → Health says `UP`.
+5. Use it: type a mnemonic of a kind the connector serves in the command line; it offers the entities; open one; a search on a
+   promoted field reads the day's columns.
 6. Reload a day with the same command: readers switch to the new generation when the load ends, never seeing half a day.
-
-If the Delta `trade-endur` is disabled and the Cassandra file has another name (`trading-store`), the kind is still read from it; an
-id it does not hold answers `DRS-1001 no source holds trade/… (asked trading-store; trade-endur, which kind 'trade' is routed to, is
-disabled)`.
 
 ## Troubleshooting
 
@@ -220,7 +213,7 @@ found after a colon. With nothing added, the node answers CQL: look at `local-da
 | searches say `partial: true` | a field the query reads is not a promoted column | add it to `layout.<kind>.columns` and reload with `--create` |
 | loader: `… does not exist: run the CQL above` | no `--create` | have an administrator run the printed CQL, or pass `--create` |
 | loader: `retention would drop …` | `--keep-days` would drop more than half of the days | check the dates of the load, or pass `--force-drop` |
-| loader warning `a partition holds about … MB` | `buckets` too low for the book | load with the `--buckets KIND=N` it names |
+| loader warning `a partition holds about … MB` | `buckets` too low for the kind | load with the `--buckets KIND=N` it names |
 
 ## How it reads
 
@@ -230,22 +223,22 @@ scans a table: no `ALLOW FILTERING`, no token range.
 - **The catalogue.** Every `refresh-seconds` (60) the connector reads each kind's `kind_days` partition (a few hundred small rows for
   years of history). A kind's ids for type-ahead are re-read only when its newest day or that day's generation changed. The newest
   day's promoted columns are then read in the background, so the first search finds them ready.
-- **One entity** (`TRD MX-20000017` on 2026-09-30): choose the day (a `snapshot` kind: its newest day on or before the date asked,
+- **One entity** (`ECON ECON-GBR` on 2026-09-30): choose the day (a `snapshot` kind: its newest day on or before the date asked,
   within `lookback-days`, from the catalogue; an `effective` kind: the entity's latest day on or before it from `entity_days`, one
   read, the first the catalogue lists), then read one row by `business_date`, `generation`, `bucket` and `id`. A document read is kept
   in `doc-cache-mb`, keyed by the day's generation, so a reload is never served stale.
 - **Type-ahead** comes from the ids of the newest day (an effective kind: of every day, at most `max-load-rows`), read bucket by bucket
-  into a sorted in-memory index. A trade written after the last refresh is readable at once and offered after `refresh-seconds`.
+  into a sorted in-memory index. An entity written after the last refresh is readable at once and offered after `refresh-seconds`.
 - **A day's columns.** Searches, pick lists, derived kinds, impact and reverse lookups read a column set: the ids and promoted columns
   of every bucket of the day's generation, `scan-threads` partitions at a time and `page-size` rows a page; the document column is
   never selected. It is kept within `columns-cache-mb` per day and generation. A day the catalogue does not list (expired, dropped or
   never loaded) answers "not held", so the next connector for the kind is asked.
-- **Reverse lookups** ("which trades reference netting set `NS-SUMMIT-NY`?") come from the day's promoted text columns; a kind without
+- **Reverse lookups** ("which economies reference region `Europe & Central Asia`?") come from the day's promoted text columns; a kind without
   promoted columns reads that day's documents, at most `max-load-rows`. `reverse-index: false` turns them off.
 - **Documents of a day, inventory, versions.** Derived pages read a snapshot kind's day in one pass, bucket by bucket. **Test
   connection** shows each day's row count from `kind_days`. The kind's data version (for the BI store) is its days and their
   generations, so a load of another day leaves a stored layer valid.
-- **History** (`TRD 1000015 30`, [DATA_ARCHITECTURE.md](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)):
+- **History** (`ECON ECON-GBR 30`, [DATA_ARCHITECTURE.md](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)):
   one single-partition range read of `entity_days`, keeping only days `kind_days` still names, then one document per day by its
   partition, eight at once. One generation is kept, so `versions` is 1 and *known at* is refused (`DRS-1007`).
 - **Live changes.** The connector refreshes; it does not push. To push, put a Kafka connector in front of it.
@@ -253,18 +246,17 @@ scans a table: no `ALLOW FILTERING`, no token range.
 ## Loading
 
 `python3.13 tools/drishti.py data load --store cassandra` loads the
-packs' sample data and optionally a generated book through `CassandraLoader` (in the plugin):
+packs' sample data through `CassandraLoader` (in the plugin):
 
 
 ```bash
 python3.13 tools/drishti.py data load --store cassandra localhost:9042 datacenter1 --create --create-keyspace 1                   # the samples x 10 days
-python3.13 tools/drishti.py data load --store cassandra localhost:9042 datacenter1 --create --trades 10000 --days 3               # and a book, streamed
 python3.13 tools/drishti.py data load --store cassandra cass1:9042,cass2:9042 dc-east --ttl-days 90 --setting tls.enabled=true \
     --setting tls.ca-file=/etc/drishti/tls/ca.pem --username loader --password "$PW"            # a secured cluster
 ```
 
 The loader's heap is `DRISHTI_LOADER_HEAP` (default `4g`). The last line names the rows, the days and the rate
-(`cassandra: loaded 30,000 rows (3 days) in 49.7 s (604 rows/s)`).
+(`cassandra: loaded … rows (… days) in … s (… rows/s)`).
 
 - **Input and business dates:** as for every loader ([DATA_GUIDE.md, section 9.15](../../docs/guides/DATA_GUIDE.md#915-rules-every-connector-readme-shares)).
 - **A day appears whole or not at all.** Each day of the input gets a new generation. The day's rows go to the new generation's
@@ -315,26 +307,14 @@ deleted, so reads never wade through row tombstones; an `entity_days` row that o
 
 ## Sizing and limits
 
-Estimates for a million trades a day, documents of about 7 KB compressing to about 1–1.5 KB with ZSTD:
+Cassandra keeps its indexes on disk, so a long history needs disk, not memory. Rows of a day compress well (ZSTD); with replication
+factor 3 the disk is three times one copy. Most sites still keep **recent days in Cassandra and history in a lake** (Iceberg or
+Delta Lake): configure the Cassandra connector first for the kind and the lake connector behind it; a read or search on a day
+Cassandra does not hold falls through to the lake.
 
-| History in Cassandra | Rows | Data, one copy | With replication factor 3 |
-|---|---|---|---|
-| 90 business days | 90 million | about 110 GB | about 330 GB |
-| 1 year (250 days) | 250 million | about 310 GB | about 0.9 TB |
-| 7 years (1,760 days) | 1.76 billion | about 2.2 TB | about 6.6 TB |
-
-Cassandra keeps its indexes on disk, so seven years needs disk, not memory. Most sites still keep **recent days in Cassandra and
-history in a lake** (Iceberg or Delta Lake): configure the Cassandra connector first for the kind and the lake connector behind it; a
-read or search on a day Cassandra does not hold falls through to the lake.
-
-Memory in the Drishti server, per million trades: about 150 MB of type-ahead ids (the newest day), about 230 MB per day's column set of
-19 fields (within `columns-cache-mb`), and `doc-cache-mb` of documents.
-
-**Measured** at 10,000 trades a day with `CassandraScaleBench` (one Cassandra 5.0.6 node in Docker, 1 GB heap; 30,000 trade documents
-of about 18 KB over three days; 128 buckets; 16 promoted columns; at the connector, medians): load 49.7 s (about 600 rows a second);
-start with the catalogue and 10,000 ids ready 1.8 s; type-ahead under 0.1 ms; a trade's document 8.9 ms first, 0.2 ms cached, 4.9 ms on
-a past day; a day's 16 columns 541 ms first, 0.1 ms again; a reverse lookup 8.7 ms; a day's 10,000 documents parsed 4.2 s; inventory
-1.9 ms. A million trades a day and a multi-node cluster are estimates, not measured.
+Memory in the Drishti server: the type-ahead ids of the newest day, one column set per day searched (within `columns-cache-mb`) and
+`doc-cache-mb` of documents. The scale bench `CassandraScaleBench` measures a connector against one node; the numbers depend on the
+documents, the buckets and the cluster, so measure with your own kinds.
 
 Limits:
 

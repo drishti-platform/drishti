@@ -23,7 +23,6 @@ connectors:
 - cassandra
 - delta
 - iceberg
-- iceberg-external
 - jdbc
 - kafka
 - mongodb
@@ -40,7 +39,6 @@ files:
 - cassandra-tls.yaml
 - customer-lake.yaml
 - delta-private-ca.yaml
-- iceberg-external-risk-mart.yaml
 - iceberg-rest-private-ca.yaml
 - kafka-confluent-cloud.yaml
 - kafka-mtls-pem.yaml
@@ -143,7 +141,6 @@ apply` refuse a credential written in clear. There is no loader for these files:
 | `cassandra-tls.yaml` | `cassandra` | the plugin's own | Trades in Cassandra over mutual TLS |
 | `customer-lake.yaml` | `delta` | the plugin's own | Customer tables in the data lake |
 | `delta-private-ca.yaml` | `delta` | the plugin's own | Customer tables in the data lake over TLS |
-| `iceberg-external-risk-mart.yaml` | `iceberg-external` | the plugin's own | risk-mart tables written by Spark, read through lake-iceberg (no Hadoop) |
 | `iceberg-rest-private-ca.yaml` | `iceberg` | the plugin's own | Iceberg tables behind a REST catalog, object store over TLS |
 | `kafka-confluent-cloud.yaml` | `kafka` | the plugin's own | Trades from Confluent Cloud, Avro through Schema Registry |
 | `kafka-mtls-pem.yaml` | `kafka` | the plugin's own | Trades over mutual TLS, PEM certificates |

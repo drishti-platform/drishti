@@ -86,7 +86,7 @@ async def what_words(request: Request, words: str) -> list:
                              "subtitle": "WHAT <GO> opens the Knowledge home; WHAT <term> its glossary entry (WHAT PFE, WHAT netting set)",
                              "complete": "WHAT ", "href": f"/help/{lib.by_file.get(folder / HOME, '')}", "type": "what"}]
     for e in request.app.state.glossary.starting(words):
-        slug = lib.by_file.get(folder / e.page)
+        slug = lib.by_file.get((e.folder or folder).resolve() / e.page)
         if slug:
             out.append({"mnemonic": "WHAT", "title": e.term + (f" ({e.name})" if e.name else ""), "subtitle": f"{e.title} · {e.meaning}",
                         "complete": f"WHAT {e.term}", "href": f"/help/{slug}#{e.anchor}", "type": "what"})

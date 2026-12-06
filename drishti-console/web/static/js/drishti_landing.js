@@ -26,8 +26,8 @@
   var clock = document.getElementById('lpHeroClock');
 
   var FRAGMENTS = ['"notional": 50000000', '"legs": [ … ]', '"tenor": "5Y"', '"rate": 0.0385',
-    '"counterparty": "Northbridge"', '"mtm": -412580', '"nettingSet": "NS-NORTH-01"', '"dv01": 22310',
-    '"ccy": "USD"', '"payDate": "2027-10-06"', '"df": 0.9632', '"csa": "CSA-VM-0417"', '"pair": "EUR/USD"',
+    '"counterparty": "Northbridge"', '"mtm": -412580', '"sector": "Pensions"', '"dv01": 22310',
+    '"ccy": "USD"', '"payDate": "2027-10-06"', '"df": 0.9632', '"rating": "AA-"', '"pair": "EUR/USD"',
     '"lots": 150', '"settle": 71.15', '"pfe95": 9800000', '{', '}', '[', ']'];
   var COMMANDS = [];                // the example commands of the packs switched on (the page puts them on the canvas)
   try { COMMANDS = JSON.parse(canvas.getAttribute('data-commands') || '[]'); } catch (e) { COMMANDS = []; }
@@ -183,7 +183,7 @@
     a = seg(t, 7.4, 8.0);
     if (a > 0) {
       box(cx, y, cwid, bh, 'Linked entities', a);
-      [['Netting set', 'NS-NORTH-01'], ['CSA', 'CSA-VM-0417'], ['Curve', 'USD-SOFR']].forEach(function (l, i) {
+      [['Sector', 'Pensions'], ['Country', 'ECON-GBR'], ['Curve', 'USD-SOFR']].forEach(function (l, i) {
         var la = seg(t, 7.8 + i * .2, 8.2 + i * .2), ly = y + 34 + i * 18; if (ly > y + bh - 6) { return; }
         ctx.globalAlpha = la; ctx.fillStyle = C.muted; ctx.font = '10px system-ui, sans-serif'; ctx.fillText(l[0], cx + 10, ly);
         ctx.fillStyle = C.link; ctx.font = '11px ' + C.mono; ctx.fillText(l[1], cx + cwid - 10 - ctx.measureText(l[1]).width, ly);

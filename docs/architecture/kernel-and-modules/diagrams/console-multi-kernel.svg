@@ -15,7 +15,7 @@
 <text x="36" y="162" font-size="13" font-weight="700" fill="#6a4fb3" text-anchor="start">One Drishti Console  ·  kernels: [finance, sample]</text>
 <rect x="40" y="176" width="330" height="100" rx="8" fill="#ffffff" stroke="#1e8a55" stroke-width="1.5"/>
 <text x="52" y="198" font-size="13" font-weight="700" fill="#1e8a55" text-anchor="start">connection: finance</text>
-<text x="52" y="216" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">route table: banking, capitalmarkets, economy</text>
+<text x="52" y="216" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">route table: domain, capitalmarkets, economy</text>
 <text x="52" y="233" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">pool · limit · circuit breaker: closed</text>
 <text x="52" y="250" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">token minted for finance only</text>
 <rect x="390" y="176" width="330" height="100" rx="8" fill="#ffffff" stroke="#c62828" stroke-width="1.5"/>
@@ -35,10 +35,10 @@
 <text x="398" y="364" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">not answering · only its pages grey</text>
 <rect x="24" y="410" width="712" height="176" rx="8" fill="#ffffff" stroke="#5c6a80" stroke-width="1.5"/>
 <text x="36" y="432" font-size="13" font-weight="700" fill="#5c6a80" text-anchor="start">What a person sees (the union, labelled per kernel)</text>
-<text x="36" y="450" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Analyse menu:  VaR (Finance) | Exposure (Finance) | Explorer (Sample, unavailable)</text>
-<text x="36" y="467" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Home:  VaR card (Finance) live | Research card (Sample) → notice &#x27;Sample is not answering&#x27;</text>
+<text x="36" y="450" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Analyse menu:  risk measure (Finance) | Exposure (Finance) | Explorer (Sample, unavailable)</text>
+<text x="36" y="467" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Home:  risk measure card (Finance) live | Research card (Sample) → notice &#x27;Sample is not answering&#x27;</text>
 <text x="36" y="484" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Search:  fan-out to both kernels, hits labelled; sample hits omitted with a note</text>
 <text x="36" y="501" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Kernel pages:  /k/finance/pivot, /k/sample/pivot (a link always opens on its kernel)</text>
-<text x="36" y="518" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Module pages:  /m/banking/…, /m/sample/… (each module belongs to exactly one kernel)</text>
+<text x="36" y="518" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Module pages:  /m/domain/…, /m/sample/… (each module belongs to exactly one kernel)</text>
 <text x="36" y="535" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Never:  one kernel&#x27;s token or data sent to another kernel</text>
 </svg>

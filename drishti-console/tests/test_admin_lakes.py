@@ -33,7 +33,7 @@ DETAIL = {**TABLE, "partitionColumns": ["business_date", "PRODUCT_TYPE"], "idCol
                       {"name": "NOTIONAL", "type": "double", "partition": False, "promoted": True},
                       {"name": "business_date", "type": "date", "partition": True, "promoted": False}],
           "history": [{"version": 3, "committed": "2026-10-02T21:30:00Z", "operation": "WRITE", "parameters": {"mode": "Append", "partitionBy": "[\"business_date\"]"},
-                       "metrics": {"numFiles": "3", "numOutputRows": "600"}, "engine": "Drishti Lake 0.9.3"},
+                       "metrics": {"numFiles": "3", "numOutputRows": "600"}, "engine": "Drishti Lake 0.9.4"},
                       {"version": 2, "committed": "2026-10-01T21:30:00Z", "operation": "OPTIMIZE", "parameters": {}, "metrics": {"numRemovedFiles": "4"}, "engine": None}],
           "protocol": {"applicable": True, "readerVersion": 1, "writerVersion": 2, "readerFeatures": [], "writerFeatures": ["appendOnly"], "words": "Delta protocol 1/2"},
           "properties": {"delta.appendOnly": "false", "delta.logRetentionDuration": "interval 30 days"},
@@ -122,7 +122,7 @@ def test_a_tables_page_shows_its_commits_protocol_and_properties_as_the_server_r
     assert "data-lt-commits" in t and "data-lt-protocol" in t and "data-lt-properties" in t
     commits = t[t.index("data-lt-commits"):t.index("data-lt-protocol")]
     assert commits.index(">3<") < commits.index(">2<")                                  # newest first, as the server sent them
-    assert "WRITE" in commits and "OPTIMIZE" in commits and "numOutputRows" in commits and "Drishti Lake 0.9.3" in commits
+    assert "WRITE" in commits and "OPTIMIZE" in commits and "numOutputRows" in commits and "Drishti Lake 0.9.4" in commits
     proto = t[t.index("data-lt-protocol"):t.index("data-lt-properties")]
     assert "appendOnly" in proto and "Delta protocol 1/2" in proto
     props = t[t.index("data-lt-properties"):]

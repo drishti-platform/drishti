@@ -2,7 +2,3 @@
 # The default is 2 GB of resident memory, the file's pytest process and every process it starts together. This list may only SHRINK:
 # a new line or a raised ceiling needs the owner's word (2026-12-01: "heap should never go to 18 GB"); find the holder and stream or map
 # instead. tools/drillkit/test_drill_memory.py holds the cap (4 GB) and that every line has its reason and its file.
-tools/pvgen/test_pvgen.py 3.75 measured 3.50 GB (2026-12-01): the morning-run generator builds a date's Demo (every trade's 509-value vector as Python lists, ~800 MB) and the checks parse every written line; next lever: the vectors as arrays
-tools/packgen/var/test_var_data.py 2.5 measured 2.23 GB (was 3.54): the generator's newest Demo plus one earlier date at a time (make_var_data.LazyDemos); next lever: the same arrays
-tools/testdata/test_testdata.py 2.5 measured 2.24 GB in the lane (1.21 GB alone): the five-thousand-trade replays of three systems held as dicts for the cross-checks
-tools/packgen/var/test_stress_data.py 2.75 measured 2.59 GB (2026-12-01): it reads test_var_data's generated trade grain (the same generator, LazyDemos) and holds the normal and stress vectors of every trade

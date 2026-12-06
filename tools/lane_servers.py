@@ -229,15 +229,21 @@ def _live_attached(d: Path) -> list[int]:
     return out
 
 
-EVIDENCE = Path.home() / "drishti-bench-scratch" / "i9b-evidence"   # where a stopped lane server's heap evidence and log are kept
+def _evidence_dir() -> Path | None:
+    """DRISHTI_LANE_EVIDENCE_DIR: where a stopped lane server's heap evidence and log are kept (none named: nothing is kept)."""
+    given = os.environ.get("DRISHTI_LANE_EVIDENCE_DIR")
+    return Path(given).expanduser().resolve() if given else None
+
+
+EVIDENCE = _evidence_dir()
 
 
 def _save_evidence(d: Path, state: dict) -> None:
     """Copies the stopped server's ``heap-evidence.json`` and ``server.log`` out of its work folder (which the lane's folder removal or a
-    worktree's removal takes) to ``EVIDENCE/<server>/<work folder>.<file>`` (``~/drishti-bench-scratch/i9b-evidence``); never raises."""
+    worktree's removal takes) to ``EVIDENCE/<server>/<work folder>.<file>`` (``DRISHTI_LANE_EVIDENCE_DIR``; unset: nothing is kept); never raises."""
     with contextlib.suppress(Exception):
         log = state.get("log")
-        if not log:
+        if not log or EVIDENCE is None:
             return
         work = Path(log).parent
         out = EVIDENCE / d.name

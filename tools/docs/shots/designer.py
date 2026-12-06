@@ -89,7 +89,7 @@ def drop_panel(c: Ctx):
 
 @shot("06c-add-panel-chooser.jpg")
 def add_chooser(c: Ctx):
-    c.example("pnl-explain")
+    c.example("all-panels-showcase")
     c.page.get_by_role("button", name="Add panel", exact=True).click()
     c.page.keyboard.type("li")
     c.page.wait_for_timeout(300)
@@ -99,7 +99,7 @@ def add_chooser(c: Ctx):
 
 @shot("06d-remove-panel.jpg")
 def remove_panel(c: Ctx):
-    c.example("pnl-explain")
+    c.example("all-panels-showcase")
     ids = c.page.evaluate("window.Drishti.workbench.canvas.ids()")
     c.page.locator(f'[data-preview] [data-panel="{ids[-1]}"]').hover()
     c.page.get_by_role("button", name=re.compile("^Remove panel")).first.click()
@@ -352,10 +352,8 @@ def build_menu(c: Ctx):
 FAMILIES = [("30-family-facts.jpg", "all-panels-showcase", "ops", "key figures, key/value and status"),
             ("31-family-tables.jpg", "tree-table", None, "tables and the tree table"),
             ("32-family-pivot.jpg", "pivot-row-groups", None, "pivot row groups"),
-            ("33-family-series.jpg", "exposure-profile", None, "time series"),
+            ("33-family-series.jpg", "market-charts", "close", "time series"),
             ("34-family-market.jpg", "market-charts", None, "market"),
-            ("35-family-risk.jpg", "risk-distribution", None, "risk"),
-            ("36-family-pnl.jpg", "pnl-explain", None, "P&L"),
             ("37-family-relationships.jpg", "relationships", None, "relationships"),
             ("38-family-operations.jpg", "operations-status", None, "operations")]
 
@@ -498,22 +496,19 @@ def sutra_customize(c: Ctx):
 @shot("describe.jpg", also=("describe-light.jpg",))
 def sutra_describe(c: Ctx):
     from urllib.parse import quote
-    c.page.goto(c.base + "/designer/new?q=" + quote("TRD BOOK-RATES-2 · click a trade → cash flows + CPTY limits · refresh 30s"))
+    c.page.goto(c.base + "/designer/new?q=" + quote("ECON ECON-USA · refresh 30s"))
     c.until("document.querySelector('[data-result]') && !document.querySelector('[data-result]').hidden")
-    frame = c.page.frame_locator("[data-preview]")
-    frame.locator("#p-trades tbody tr[data-ev]").first.locator("td").nth(1).click()
-    frame.locator("#p-limit dd").first.wait_for()
     c.page.evaluate("window.scrollTo(0, 0)")
     c.save("describe.jpg")
     c.page.evaluate("document.documentElement.setAttribute('data-theme', 'light')")
-    c.page.fill("#describe", "TRD BOOK-RATES-2 · click a trade → limits · pizza")
+    c.page.fill("#describe", "ECON ECON-USA · refresh 30s · pizza")
     c.page.locator("[data-describe-form] button[type=submit]").click()
     c.until("document.querySelectorAll('[data-token]').length === 3")
     c.save("describe-light.jpg")
 
 
 
-# ---- forms (docs/guides/ADMIN_GUIDE.md; tests/test_record_forms_browser.py makes the same pictures) --------------------------
+# ---- forms (docs/guides/ADMIN_GUIDE.md; the application's test_record_forms_browser.py makes the same pictures) --------------------------
 
 @shot("form-beside.jpg")
 def form_beside(c: Ctx):

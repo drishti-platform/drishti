@@ -71,8 +71,8 @@ public final class ModuleLayout {
     }
 
     /**
-     * The entries at a module folder's top that are not part of the layout, each in words, e.g. {@code modules/banking/banking-compute: not
-     * part of the module layout, left out (an old build folder? delete it)}. {@code label} names the folder ({@code modules/banking}).
+     * The entries at a module folder's top that are not part of the layout, each in words, e.g. {@code modules/sample/sample-compute: not
+     * part of the module layout, left out (an old build folder? delete it)}. {@code label} names the folder ({@code modules/sample}).
      */
     public static List<String> strays(Path module, String label) {
         List<String> out = new ArrayList<>();

@@ -30,7 +30,7 @@ def settled_selection(page, kind):
 
 
 def test_a_studio_address_opens_with_the_canvas_and_yaml_and_the_header_button_adds_a_draggable_panel(live_console, page):
-    page.goto(live_console + "/studio?example=pnl-explain")
+    page.goto(live_console + "/studio?example=market-charts")
     page.locator("[data-start-go]").click()                                  # a GET only asks; the button starts the design
     wait(page, "window.Drishti && window.Drishti.workbench && window.Drishti.workbench.store.state.id")
     page.locator("[data-preview] [data-panel]").first.wait_for()
@@ -114,6 +114,6 @@ def test_an_empty_design_offers_to_add_the_first_panel(live_console, page):
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

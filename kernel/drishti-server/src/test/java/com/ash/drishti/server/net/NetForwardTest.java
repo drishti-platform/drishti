@@ -39,8 +39,7 @@ import org.junit.jupiter.api.TestMethodOrder;
  * field B masks stays masked although A sent it in clear; C opens a trade only A's and B's pack renders (view forwarding) with the same
  * page; a forwarded request is never forwarded again; with A gone, B and C say so clearly.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class NetForwardTest {
 

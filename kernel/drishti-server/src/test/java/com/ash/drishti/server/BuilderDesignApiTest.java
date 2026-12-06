@@ -43,8 +43,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * {@code POST /api/v1/builder/design} and {@code /suggest}: the ten documented examples draw a Sutra that previews with no
  * panel errors, with reasons and alternatives; panels the samples cannot fill are pruned; open to every signed-in user; limits enforced.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/builder-design-${random.uuid}/identity.db",

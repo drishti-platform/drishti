@@ -18,8 +18,7 @@ Two projects, each with only its own launchers: IntelliJ IDEA opens the reposito
 (the Maven builds and the JAR Application servers, folderName="IntelliJ-drishti-<purpose>"); PyCharm opens `drishti/drishti-console` and sees
 drishti-console/run-configs/, the Python ones (the consoles, the distributions' consoles, setup, the tools; folderName="PyCharm-console-<purpose>"),
 which reach the install folder as $PROJECT_DIR$/... No Python launcher in run-configs/, no Java one in drishti-console/run-configs/,
-no environment or interpreter path in any. The server launchers are JAR Applications on lib/drishti-server-exec.jar,
-the jar Drishti: build all installed (the one the modules are stamped for). A Python run configuration uses the project interpreter
+no environment or interpreter path in any. The server launchers are Python (tools/ide_launch.py, which reads DRISHTI_ENVS) with a Remote JVM Debug launcher in IntelliJ. A Python run configuration uses the project interpreter
 (SDK_HOME empty, IS_MODULE_SDK false: PyCharm's "Project Default"), never a path to an interpreter, which does not
 exist on Windows and is never made (Drishti makes no venv). Every configuration runs from the repository root (IntelliJ $PROJECT_DIR$,
 PyCharm $PROJECT_DIR$/..) and parses as XML.
@@ -48,9 +47,9 @@ def _name(f) -> str:
 
 JAVA = sorted(JAVA_DIR.glob("*.run.xml"))
 PYTHON = sorted(PYTHON_DIR.glob("*.run.xml"))
-INTELLIJ = ("Drishti: build all", "Drishti: test", "Drishti: build modules", "Drishti: run server (demo)", "Drishti: run server (built-in samples)",
-            "Drishti: run server (QA, port 18580)")
-PYCHARM = ("Drishti: run console", "Drishti: run console (QA, port 17580)", "Drishti: run console (Risk)", "Drishti: run console (Finance)", "Drishti: build demo lakes",
+INTELLIJ = ("Drishti: build all", "Drishti: test", "Drishti: build modules", "Drishti: debug server (demo)", "Drishti: debug server (built-in samples)",
+            "Drishti: debug server (QA, port 18580)")
+PYCHARM = ("Drishti: run server (demo)", "Drishti: run server (built-in samples)", "Drishti: run server (QA, port 18580)", "Drishti: run console", "Drishti: run console (QA, port 17580)", "Drishti: run console (Finance)", "Drishti: build demo lakes",
            "Drishti: run loader (file into the lake)", "Drishti: check environment", "Drishti: check environment (QA)",
            "Drishti: setup", "Drishti: check setup", "Drishti: check acceptance")
 
@@ -90,13 +89,14 @@ class RunConfigs(unittest.TestCase):
         f = PYTHON_DIR / "Drishti run loader (file into the lake).run.xml"
         params = options(ET.parse(f).getroot().find("configuration")).get("PARAMETERS", "")
         self.assertIn('--from "$Prompt$"', params)
+        self.assertTrue(params.startswith("drishti --profile") or params.startswith("drishti -- "), params)
         self.assertNotIn("drishti-private", params)
 
     def test_intellij_holds_no_python_configuration(self):
-        """IntelliJ builds and runs the server with Java only: run-configs/ holds Maven builds and Java launchers, never a Python one."""
+        """IntelliJ builds with Maven and attaches its debugger to the server (Remote JVM Debug): run-configs/ holds no Python launcher."""
         for f in JAVA:
             conf = ET.parse(f).getroot().find("configuration")
-            self.assertIn(conf.get("type"), ("JarApplication", "MavenRunConfiguration"), f"{f.name}: a Python configuration is a PyCharm one")
+            self.assertIn(conf.get("type"), ("Remote", "MavenRunConfiguration"), f"{f.name}: a Python configuration is a PyCharm one")
             text = ET.tostring(conf, encoding="unicode")                 # what IntelliJ runs (a comment may name a PyCharm step)
             self.assertNotIn("PythonConfigurationType", text, f"{f.name}: a before-launch step on a Python configuration")
             self.assertNotIn("drishti.py", text, f.name)
@@ -113,17 +113,17 @@ class RunConfigs(unittest.TestCase):
             # PyCharm's project is drishti-console: the repository root (the install folder) is $PROJECT_DIR$/..
             self.assertEqual(o.get("WORKING_DIRECTORY"), "$PROJECT_DIR$/..", f"{f.name}: runs from the repository root")
             script = o.get("SCRIPT_NAME") or ""
-            self.assertTrue(script.startswith("$PROJECT_DIR$/../") or script == "$PROJECT_DIR$/run_drishti_web.py",
-                            f"{f.name}: the script from the install folder (or the console's own, in the project)")
+            self.assertEqual(script, "$PROJECT_DIR$/../tools/ide_launch.py", f"{f.name}: every Python launcher calls the one script, which reads DRISHTI_ENVS")
             self.assertNotIn("/bin/python", f.read_text(encoding="utf-8"), f.name)
             self.assertNotRegex(o.get("PARAMETERS", ""), r"\bbuild (jar|modules|all)\b", f"{f.name}: building is IntelliJ's (Maven) or the terminal's")
         self.assertEqual(python, len(PYCHARM))
 
     def test_the_distributions_consoles_are_pycharm_s(self):
-        for d in ("Finance", "Risk"):
+        for d in ("Finance",):
             f = PYTHON_DIR / f"Drishti run console ({d}).run.xml"
             o = options(ET.parse(f).getroot().find("configuration"))
-            self.assertEqual(o.get("SCRIPT_NAME"), "$PROJECT_DIR$/run_drishti_web.py", f.name)
+            self.assertEqual(o.get("SCRIPT_NAME"), "$PROJECT_DIR$/../tools/ide_launch.py", f.name)
+            self.assertTrue(o.get("PARAMETERS", "").startswith("console "), f.name)
             self.assertIn(f"--distribution={d.lower()}", o.get("PARAMETERS", ""), f.name)
 
     def test_the_maven_builds_are_one_command_each_and_never_install(self):
@@ -148,67 +148,40 @@ class RunConfigs(unittest.TestCase):
             if conf.get("type") == "JarApplication":
                 self.assertEqual(options(conf).get("WORKING_DIRECTORY"), "$PROJECT_DIR$", f.name)
 
-    def test_the_server_configurations_name_this_machine_s_jvm_options(self):
-        """-Djava.io.tmpdir and the heap dumps follow the data folder: a server launcher names ~/drishti-envs/jvm-<profile>.args (the
-        options drishti.py start server runs, with this machine's data folder), never a folder of its own."""
-        for f in JAVA:
-            conf = ET.parse(f).getroot().find("configuration")
-            if conf.get("type") != "JarApplication":
-                continue
-            vm = options(conf).get("VM_PARAMETERS", "")
-            self.assertRegex(vm, r'^"@\$USER_HOME\$/drishti-envs/jvm-(demo|samples|qa)\.args" ', f.name)
-            self.assertNotIn("java.io.tmpdir", vm, f.name)
-            self.assertNotIn("HeapDumpPath", vm, f.name)
-
-    def test_every_launcher_passes_the_settings_file_by_an_absolute_macro_path(self):
-        """The one per-developer settings file, $USER_HOME$/drishti-envs/dev.ini (created from config/settings.examples/dev.ini; see the
-        Developer Guide): a Java configuration passes -Ddrishti.settings.file=<it> as a VM option, a Python one --settings <it>. A Maven
-        build starts no Drishti process, so it carries neither."""
-        ini = "$USER_HOME$/drishti-envs/dev.ini"
+    def test_no_launcher_names_a_folder_of_a_machine(self):
+        """The settings folder is the environment variable DRISHTI_ENVS, read by tools/ide_launch.py: no launcher holds $USER_HOME$, a
+        --settings path, a JVM arguments file or a -D option (IntelliJ and PyCharm do not expand environment variables in a run configuration)."""
         checked = 0
         for f in CONFIGS:
             conf = ET.parse(f).getroot().find("configuration")
-            o = options(conf)
-            if conf.get("type") == "JarApplication":
-                self.assertIn('"-Ddrishti.settings.file=' + ini + ",$PROJECT_DIR$/config/profiles/", o.get("VM_PARAMETERS", ""), f.name)
-            elif conf.get("type") == "PythonConfigurationType":
-                if o.get("PARAMETERS", "").startswith("setup"):          # setup makes dev.ini: it names none
-                    self.assertNotIn("--settings", o.get("PARAMETERS", ""), f.name)
-                    checked += 1
-                    continue
-                self.assertTrue(o.get("PARAMETERS", "").startswith(f'--settings "{ini}" '), f"{f.name}: --settings {ini} first, quoted")
-            else:
-                self.assertEqual(conf.get("type"), "MavenRunConfiguration", f.name)
-                continue
-            checked += 1
-        self.assertEqual(checked, len(CONFIGS) - 3)               # all but the three Maven builds (build all, test, build modules)
+            text = ET.tostring(conf, encoding="unicode")
+            for bad in ("$USER_HOME$", "drishti-envs", "--settings", "jvm-", "-Ddrishti.", "VM_PARAMETERS"):
+                self.assertNotIn(bad, text, f"{f.name}: {bad}")
+            if conf.get("type") == "PythonConfigurationType":
+                o = options(conf)
+                self.assertTrue(o.get("PARAMETERS", "").split()[0] in ("drishti", "console", "server"), f.name)
+                checked += 1
+        self.assertEqual(checked, len(PYCHARM))
 
 
 if __name__ == "__main__":
     unittest.main()
 
 
-IDE_JAR = "$PROJECT_DIR$/lib/drishti-server-exec.jar"
-
-
-def test_every_server_launcher_runs_the_jar_the_modules_are_stamped_for():
-    """A server launcher is a JAR Application on the jar Drishti: build all installed into lib/ (the version-free name ModulePack.IDE_JAR,
-    the same file as lib/drishti-server-<version>-exec.jar), never IntelliJ's compiled classes: those carry no build-info.properties, so
-    the kernel's build is unknown and banking, stamped for the jar's build, is refused ("built for kernel ..., this is an unknown build").
-    Nothing is compiled before launch (no Make): the build is the explicit Maven Drishti: build all."""
-    folder = JAVA_DIR
-    servers = sorted(folder.glob("Drishti run server*.run.xml"))
-    assert len(servers) == 3
-    for f in servers:
-        conf = ET.parse(f).getroot().find("configuration")
-        assert conf.get("type") == "JarApplication", f"{f.name}: a JAR Application on {IDE_JAR}, not {conf.get('type')}"
-        o = options(conf)
-        assert o.get("JAR_PATH") == IDE_JAR, f.name
-        assert o.get("WORKING_DIRECTORY") == "$PROJECT_DIR$", f.name
-        text = ET.tostring(conf, encoding="unicode")
-        assert "MAIN_CLASS_NAME" not in text and 'name="Make"' not in text, f"{f.name}: no class path, no Make before launch"
-    for f in JAVA:   # no class-path launcher at all: every Java configuration of IntelliJ is a Maven build or a JAR Application
-        assert ET.parse(f).getroot().find("configuration").get("type") in ("JarApplication", "MavenRunConfiguration"), f.name
+def test_every_server_is_started_by_ide_launch_and_attached_by_a_remote_debug_launcher():
+    """A server starts from PyCharm (or VS Code, or the terminal) through tools/ide_launch.py, which runs drishti.py start server: the jar
+    Drishti: build all installed into lib/ (the one the modules are stamped for), the profile's settings and this machine's JVM options, the
+    JVM listening on a debug port. IntelliJ IDEA attaches its debugger to that port (Remote JVM Debug, localhost), the same port per profile."""
+    attach = {_name(f): options(ET.parse(f).getroot().find("configuration")) for f in JAVA if _type(f) == "Remote"}
+    assert len(attach) == 3
+    for f in sorted(PYTHON_DIR.glob("Drishti run server*.run.xml")):
+        o = options(ET.parse(f).getroot().find("configuration"))
+        words = o["PARAMETERS"].split()
+        assert words[0] == "server" and words[1] == "--profile" and words[3] == "--debug-port", f.name
+        want = _name(f).replace("run server", "debug server")
+        assert attach[want]["PORT"] == words[4] and attach[want]["HOST"] == "localhost", f.name
+    for f in JAVA:   # no class-path launcher at all: every Java configuration of IntelliJ is a Maven build or a debugger attach
+        assert _type(f) in ("Remote", "MavenRunConfiguration"), f.name
     # the name is the one Maven installs (ModulePack.IDE_JAR), and the tools' pattern for the versioned jar never matches it
     pack = (ROOT / "kernel" / "drishti-module-runtime" / "src" / "main" / "java" / "com" / "ash" / "drishti" / "module" / "runtime" / "ModulePack.java")
     assert 'IDE_JAR = "drishti-server-exec.jar"' in pack.read_text(encoding="utf-8")

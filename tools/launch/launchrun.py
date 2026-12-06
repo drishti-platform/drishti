@@ -22,7 +22,7 @@
 The command, as the IDE builds it: Maven (MavenRunConfiguration) is ``mvnw`` (``mvnw.cmd`` on Windows) + profiles + goals; Python
 (PythonConfigurationType) is the one Python (DRISHTI_PYTHON, else ``drishti.python`` of the settings files, else the running Python) + script +
 parameters; JAR Application is ``java`` (the Java of the usual order: drishti.java.home, DRISHTI_JAVA_HOME, JAVA_HOME, the PATH) + VM options
-(an ``@file`` too) + ``-jar`` + program arguments; Application is ``java`` + VM options + main class + program arguments. ``$PROJECT_DIR$`` is
+(an ``@file`` too) + ``-jar`` + program arguments; Application is ``java`` + VM options + main class + program arguments; Remote (JVM Debug) is listed as ``attach-debugger host:port`` and never run here. ``$PROJECT_DIR$`` is
 the project the file belongs to (the install folder; ``drishti-console`` for the PyCharm launchers), ``$USER_HOME$`` the user's folder."""
 from __future__ import annotations
 
@@ -103,6 +103,8 @@ def parse(file: Path, home: Path, user_home: Path, win: bool | None = None, keys
         prog = shlex.split(expand(o.get("PROGRAM_PARAMETERS")))
         target = ["-jar", expand(o["JAR_PATH"])] if kind == "JarApplication" else [o.get("MAIN_CLASS_NAME") or ""]
         return Launcher(file, group, name, kind, ["java"] + vm + target + prog, cwd, envs, java)
+    if kind == "Remote":     # Remote JVM Debug: the IDE attaches its debugger to a server another launcher started; nothing runs
+        return Launcher(file, group, name, kind, ["attach-debugger", f"{o.get('HOST') or 'localhost'}:{o.get('PORT')}"], cwd, envs, None)
     raise ValueError(f"{file.name}: a {kind} has no command line of its own")
 
 
@@ -151,6 +153,9 @@ def run(l: Launcher, java_finder=None, value: str | None = None) -> int:
     """Runs the launcher's command in its folder with the environment it names (on top of this process's); the child's exit code. A launcher
     that asks the IDE user for a value ($Prompt$, e.g. the file to load) takes it from --input; without it, one [FAIL] says how."""
     words = l.argv()
+    if l.kind == "Remote":
+        raise procs.LaunchError(procs.fail(f'launcher "{l.name}"', f"it attaches the IDE's debugger to {words[1]} and runs nothing of its own",
+                                           "start the server launcher of the same profile, then attach from the IDE"), 1)
     if any("$Prompt$" in w for w in words):
         if not value:
             raise procs.LaunchError(procs.fail(f'launcher "{l.name}"', "it asks for a value (in the IDE: a prompt)",

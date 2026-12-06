@@ -1364,6 +1364,7 @@
   resolution.ConfigResolution public final int com.ash.drishti.api.resolution.ConfigResolution.hashCode()
   resolution.ConfigResolution public final java.lang.String com.ash.drishti.api.resolution.ConfigResolution.toString()
   resolution.ConfigResolution public java.nio.file.Path com.ash.drishti.api.resolution.ConfigResolution.packDir(java.lang.String)
+  resolution.ConfigResolution public java.util.List<com.ash.drishti.api.resolution.ModuleResources$Located> com.ash.drishti.api.resolution.ConfigResolution.scan(java.lang.String)
   resolution.ConfigResolution public java.util.List<com.ash.drishti.api.resolution.ModuleTemplates$Rule> com.ash.drishti.api.resolution.ConfigResolution.rules()
   resolution.ConfigResolution public java.util.List<java.lang.String> com.ash.drishti.api.resolution.ConfigResolution.problems()
   resolution.ConfigResolution public java.util.List<java.nio.file.Path> com.ash.drishti.api.resolution.ConfigResolution.packDirs()
@@ -1457,7 +1458,9 @@
   resolution.ModuleOverrides$Result public java.util.List<java.lang.String> com.ash.drishti.api.resolution.ModuleOverrides$Result.waiting()
   resolution.ModuleOverrides$Result public java.util.List<java.nio.file.Path> com.ash.drishti.api.resolution.ModuleOverrides$Result.dirs()
   resolution.ModuleResources public static com.ash.drishti.api.resolution.ModuleResources$Result com.ash.drishti.api.resolution.ModuleResources.resolve(java.util.Map<java.lang.String, com.ash.drishti.api.resolution.ModuleResources$Dirs>,java.util.Map<java.lang.String, com.ash.drishti.api.resolution.PackResolver$Module>,java.util.function.Predicate<java.lang.String>)
+  resolution.ModuleResources public static com.ash.drishti.api.resolution.ModuleResources$Result com.ash.drishti.api.resolution.ModuleResources.resolve(java.util.Map<java.lang.String, com.ash.drishti.api.resolution.ModuleResources$Dirs>,java.util.Map<java.lang.String, com.ash.drishti.api.resolution.PackResolver$Module>,java.util.function.Predicate<java.lang.String>,java.util.Set<java.lang.String>)
   resolution.ModuleResources public static final java.util.List<com.ash.drishti.api.resolution.ModuleResources$Kind> com.ash.drishti.api.resolution.ModuleResources.KINDS
+  resolution.ModuleResources public static java.lang.String com.ash.drishti.api.resolution.ModuleResources.merged(java.util.List<java.nio.file.Path>) throws java.io.IOException
   resolution.ModuleResources public static java.util.List<java.lang.String> com.ash.drishti.api.resolution.ModuleResources.names()
   resolution.ModuleResources public static java.util.Map<java.lang.String, com.ash.drishti.api.resolution.ModuleResources$Dirs> com.ash.drishti.api.resolution.ModuleResources.dirs(java.util.function.Function<java.lang.String, java.lang.String>)
   resolution.ModuleResources public static java.util.Map<java.lang.String, com.ash.drishti.api.resolution.ModuleResources$Dirs> com.ash.drishti.api.resolution.ModuleResources.dirsOf(java.nio.file.Path)

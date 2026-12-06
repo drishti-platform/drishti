@@ -94,12 +94,6 @@ def _bi_usage(rec: dict) -> dict:
     return rec
 
 
-def _scopes(rec: dict) -> dict:
-    for r in rec.get("rows") or []:
-        r["shared_text"] = ", ".join(r.get("shared_with") or [])
-    return rec
-
-
 def _when_local(cap: dict, instant) -> str:
     """The console's ``when_local`` (core/app.py): a UTC instant in the zone of the top bar's business date, its label after it (the host's zoned-time datum)."""
     from core.asof import local_when, zone_label
@@ -211,8 +205,6 @@ PAGES = {
     "admin/tokens.html": ("admin", _tokens),
     "bi/usage.html": ("bi", _bi_usage),
     "bi/runs_admin.html": ("bi", None),
-    "admin/scopes.html": ("banking", _scopes),
-    "terminal/var_reports.html": ("banking", None),
     "help/index.html": ("help", _help_index),
     "help/section.html": ("help", _help_section),
     "reports.html": ("personal", _reports),

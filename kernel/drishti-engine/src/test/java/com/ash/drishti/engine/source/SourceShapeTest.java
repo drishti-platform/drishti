@@ -59,8 +59,7 @@ import org.junit.jupiter.api.io.TempDir;
  * connectors, a system switched off and on, and the refusals ({@code DRS-5034}). The shape is applied where every connector meets the router,
  * whatever its plugin; {@code SourceShapeParityTest} (drishti-it) reads the same rows from Delta, Iceberg and files.
  */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class SourceShapeTest {
 
     /** The tables of the stand-in store, by name: rows by id. */
@@ -377,7 +376,7 @@ class SourceShapeTest {
         String fresh = r.dataVersion("trade", AsOf.LATEST).orElse("");
         systems.installed(List.of(new SourceSystems.System("ALPHA", "source-alpha", Set.of("trade"), true),
                 new SourceSystems.System("BETA", "source-beta", Set.of("trade"), true)));
-        assertThat(systems.allowed()).containsExactly("BETA", "ALPHA");
+        assertThat(systems.allowed()).containsExactly("ALPHA", "BETA");   // in name order
         assertThat(r.dataVersion("trade", AsOf.LATEST).orElse("")).as("the systems registered at start, every one on: no version moved "
                 + "(an engine's session opened before is not stale)").isEqualTo(fresh);
         List<String> got = new CopyOnWriteArrayList<>();

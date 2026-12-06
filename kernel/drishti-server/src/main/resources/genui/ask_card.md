@@ -95,7 +95,7 @@ panels:
       rows: { from: "sort($.var_by_desk, @.VAR_99, true)", columns: { label: DESK, value: VAR_99 } }
 ```
 
-**C. A one-row table as a record, value parameters, two libraries, a filter.** `as: record` makes `$.name.COLUMN` a single value. A filter source is `$.t[?@.COLUMN != 0]`.
+**C. A one-row table as a record, value parameters, a filter.** `as: record` makes `$.name.COLUMN` a single value. A filter source is `$.t[?@.COLUMN != 0]`.
 
 ```yaml sutra
 rachana: 1.4
@@ -104,13 +104,13 @@ version: 1
 doc:
   summary: Firm VaR and ES against the limit, and the change by desk.
   description: "Answers the question: how is firm VaR against its limit, and which desks moved? Figures are as supplied by Drishti; nothing is computed on the view."
-libraries: [core@1, finance@1]
+libraries: [core@1]
 data:
   firm_risk: { table: firm_risk, as: record }
   var_by_desk: { table: var_by_desk }
 panels:
-  - use: finance/var-tiles@1
-    with: { var: "$.firm_risk.VAR_99", es: "$.firm_risk.ES_975", limit: "$.firm_risk.VAR_LIMIT", previous-var: "$.firm_risk.VAR_99_PREV", fmt: amount0 }
+  - use: core/key-figure@1
+    with: { value: "$.firm_risk.VAR_99", label: Headline figure, fmt: amount0, caption: "As supplied by Drishti" }
   - use: core/measure-table@1
     with:
       title: VaR change since yesterday
@@ -150,7 +150,7 @@ panels:
 The rest of the grammar, in six lines:
 
 - Header: `rachana: 1.4`, `sutra: <lower-case-name>`, `version: 1`, `doc: { summary, description }`. Always all four.
-- `libraries:` lists `<library>@<major>` for every library a `use:` names (`core@1`, `finance@1`, `ops@1`, `ai@1`). A fragment of a pack or the kit is named exactly as its `use` says and needs no entry.
+- `libraries:` lists `<library>@<major>` for every library a `use:` names (`core@1`, `ops@1`, `ai@1`). A fragment of a pack or the kit is named exactly as its `use` says and needs no entry.
 - `data:` has one entry per table, the entry named like the table. `$.<entry>` is its rows; with `as: record`, `$.<entry>.<COLUMN>` is a value.
 - Put every expression in double quotes; text inside an expression in single quotes; equality is `==`; a row's column is `@.COLUMN`.
 - Formats: `amount0`, `amount2`, `signed0`, `signed2`, `pct0`, `pct2`, `price2`, `compact`, `date`, `text`.

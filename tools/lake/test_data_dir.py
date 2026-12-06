@@ -22,7 +22,6 @@ from __future__ import annotations
 import contextlib
 import io
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -94,11 +93,10 @@ class DataDir(unittest.TestCase):
         before = {s: listing(repo_data / s) for s in ("delta", "iceberg", "build", "bi-store", "dataload")}
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            td, data = tmp / "testdata", tmp / "scratch"
-            subprocess.run([sys.executable, str(ROOT / "tools" / "testdata" / "make_testdata.py"), "--out", str(td), "--per-system", "40", "--days", "7"],
-                           check=True, capture_output=True)
+            from test_demo import SEVEN, tiny_testdata          # a tiny test data of its own (tools/lake/test_demo.py)
+            td, data = tiny_testdata(tmp / "testdata", SEVEN), tmp / "scratch"
             a = demo.build_parser().parse_args(["--testdata", str(td), "--data-dir", str(data), "--connectors-dir", str(tmp / "connectors"),
-                                                "--only", "core/desk", "--as-of", "2026-10-30", "-q", "--server", "http://127.0.0.1:9"])
+                                                "--only", "core/counterparty", "--as-of", "2026-10-30", "-q", "--server", "http://127.0.0.1:9"])
             (tmp / "connectors").mkdir()
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(demo.run(a), 0)

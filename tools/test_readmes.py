@@ -102,12 +102,12 @@ def test_the_validator_catches_what_the_standard_forbids(tmp_path):
 
 
 def test_a_pack_readme_data_structure_table_names_fields_types_and_nested_lists():
-    text = (pack_dir("trading") / "README.md").read_text(encoding="utf-8")
+    text = (pack_dir("market-data") / "README.md").read_text(encoding="utf-8")
     meta, body = R.split(text)
-    assert meta["pack"] == "trading" and "trade" in meta["kinds"] and meta["commands"]["TRD"] == "trade"
+    assert meta["pack"] == "market-data" and "fx-spot" in meta["kinds"] and meta["commands"]["FX"] == "fx-spot"
     data = R.sections(body)["Data structures"]
-    assert "| `TRADE_ID` | string |" in data
-    assert "`LEGS[].CASH_FLOWS[]`" in data and "`LEGS[].CASH_FLOWS[].RESETS[]`" in data
+    assert "| `PAIR` | string |" in data
+    assert "| `HISTORY[]` | `DATE` (date), `MID` (number) |" in data and "| `POINTS[]` |" in data
 
 
 @pytest.mark.parametrize("module", MODS.module_dirs(), ids=lambda d: d.name)
@@ -143,11 +143,11 @@ def test_a_pack_readme_has_its_intro_in_the_packs_about_yaml():
 # ------------------------------------------------------------------------------------------------ the loaders' READMEs
 
 LOADERS = ROOT / "tools" / "loaders"
-DAILY = ("mrloader", "external", "news")          # the loaders run every day: the full set of sections, Windows and Linux commands
+DAILY = ("external", "news")          # the loaders run every day: the full set of sections, Windows and Linux commands
 SECTIONS = ("## What it loads", "## Prerequisites", "## How to check it worked", "## When something goes wrong")
 
 
-@pytest.mark.parametrize("folder", ["", "mrloader", "external", "news", "common"])
+@pytest.mark.parametrize("folder", ["", "external", "news", "common"])
 def test_every_loader_folder_has_a_readme_with_the_license_header(folder):
     text = (LOADERS / folder / "README.md").read_text(encoding="utf-8")
     assert text.startswith("<!--") and "Ashutosh Sinha" in text.split("-->")[0], f"tools/loaders/{folder}/README.md: the copyright header"
@@ -171,11 +171,10 @@ def test_every_feed_is_named_in_the_external_or_the_news_readme():
 
 
 def test_every_runnable_script_of_a_loader_is_named_in_its_readme():
-    for folder in ("mrloader", "external", "news"):
+    for folder in ("external", "news"):
         text = (LOADERS / folder / "README.md").read_text(encoding="utf-8")
         for py in sorted((LOADERS / folder).glob("*.py")):
-            body = py.read_text(encoding="utf-8")
-            if py.name.startswith("test_") or "__main__" not in body and folder == "mrloader":
+            if py.name.startswith("test_"):
                 continue
             assert py.name in text or py.stem in text, f"tools/loaders/{folder}/README.md does not name {py.name}"
 

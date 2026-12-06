@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
  * a property layer ({@code drishti.edition-spec.*}) below application.local.yaml, environment variables and arguments.
  *
  * @param name       the edition's name ({@code risk}); blank for none
- * @param title      the edition's product title ({@code Drishti Risk})
+ * @param title      the edition's product title ({@code Drishti Sample})
  * @param packs      the packs it enables (empty: the default list)
  * @param allowOnly  true when Admin → Packs, Deploy and the registry may not load any other pack
  * @param commands   the commands (mnemonics, upper case) people may type and see; empty: all
@@ -48,7 +48,7 @@ public record Edition(String name, String title, List<String> packs, boolean all
 
     /**
      * The core's reserved words and console words an edition may switch (LENSES.md › The design). A domain module
-     * declares its own words in its manifest (banking: {@code VAR}, {@code EXP}); an edition switches those the same way.
+     * declares its own words in its manifest (a domain module: its own command words); an edition switches those the same way.
      */
     public static final List<String> WORDS = List.of("BI", "RUPAKA", "FORM", "FUNC", "WHAT", "DATAMAP", "DATA");
 

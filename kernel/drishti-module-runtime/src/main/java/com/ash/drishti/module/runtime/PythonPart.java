@@ -78,9 +78,9 @@ public record PythonPart(String version, List<String> path, String wheels, List<
                 DmodManifest.strings(p.get("requires")), engines, DmodManifest.map(p.get("pool"))));
     }
 
-    /** The worker pool's name for a module: {@code m-<id>}, lower case. */
+    /** The worker pool's name for a module: {@code m-<id>}, lower case (an underscore stays, so {@code a_b} and {@code a-b} are two pools). */
     public static String poolName(String moduleId) {
-        return "m-" + moduleId.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
+        return "m-" + moduleId.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "-");
     }
 
     /** The normalised distribution name (PEP 503): lower case, runs of {@code - _ .} as one hyphen. */

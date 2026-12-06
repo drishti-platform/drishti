@@ -305,13 +305,16 @@ public final class ModuleBoot {
      * packages; the added folder never has one (KERNEL_AND_MODULES.md section 9.1).
      *
      * @param homes       the modules folders ({@code drishti.modules.home}), in order; empty means no module
-     * @param added       the added folder ({@code drishti.modules.added}), read after the list; null for none
+     * @param addedFolder the added folder ({@code drishti.modules.added}), read after the list when it holds a package; null for none
      * @param cacheRoot   the cache root ({@code <data>/cache/modules}); its grandparent is the data folder searched for leftovers
      * @param sweep       true only for the server: delete cache folders no present package owns
      * @param facts       this kernel's facts (the API versions for V3)
      * @param devFolders  under the development switch, the module source folders to use instead of any package; empty otherwise
      */
-    public static Result boot(List<Path> homes, Path added, Path cacheRoot, boolean sweep, KernelFacts facts, List<Path> devFolders) {
+    public static Result boot(List<Path> homes, Path addedFolder, Path cacheRoot, boolean sweep, KernelFacts facts, List<Path> devFolders) {
+        // the server always names the added folder (default <data>/modules/added): it counts only when it holds a package, so a
+        // one-folder start answers exactly as it always did
+        Path added = addedFolder != null && Files.isDirectory(addedFolder) && !packages(addedFolder).isEmpty() ? addedFolder : null;
         Map<String, Module> modules = new TreeMap<>();
         Map<String, String> refused = new LinkedHashMap<>();
         List<String> notes = new ArrayList<>();

@@ -118,6 +118,10 @@ class ModuleBootFoldersTest {
 
         assertThat(list.report()).isEqualTo(one.report());
         assertThat(list.report()).doesNotContain("modules folders, in order");
+        // the server's real call: it always passes the added folder, absent, then empty
+        Path absent = tmp.resolve("data").resolve("modules").resolve("never-made");
+        assertThat(ModuleBoot.boot(List.of(fw), absent, cache, true, facts, List.of()).report()).isEqualTo(one.report());
+        assertThat(ModuleBoot.boot(List.of(fw), added, cache, true, facts, List.of()).report()).isEqualTo(one.report());   // exists, empty
     }
 
     @Test

@@ -29,56 +29,71 @@ import java.util.stream.Stream;
 
 /**
  * The engine folders of one host ({@code drishti.engine-lib.path}: one folder or a comma-joined list), each read by the kit's
- * {@link EngineLib} in its own class loaders. A JAR file name found in two folders, or an engine two JARs register, is refused
- * naming both files: one id, one JAR, across all folders. With one folder this is that folder's {@link EngineLib}, as it always was.
+ * {@link EngineLib} in its own class loaders. A JAR file name found in two folders, or an engine two JARs register, blocks the engines
+ * of those JARs only: each shows as blocked, with the words naming both files, in Admin and Health; every other engine of every
+ * folder runs. With one folder this is that folder's {@link EngineLib}, as it always was.
  */
 final class EngineLibs implements AutoCloseable {
 
     private final List<EngineLib> libs;
+    /** The engines a clash blocks, by id: the words that name both files. */
+    private final Map<String, String> clashes;
 
-    private EngineLibs(List<EngineLib> libs) {
+    private EngineLibs(List<EngineLib> libs, Map<String, String> clashes) {
         this.libs = libs;
+        this.clashes = clashes;
     }
 
-    /** Reads every folder in order; refuses (an {@link IOException} in words) a JAR name or an engine found twice. */
+    /** Reads every folder in order; a JAR name or an engine found twice blocks those engines only (see {@link #entries}). */
     static EngineLibs scan(List<Path> folders, ClassLoader platform, Provided provided, Map<String, Boolean> switches, Licence licence)
             throws IOException {
-        refuseTwiceNamed(folders);
+        Map<String, String> twice = twiceNamed(folders);
         List<EngineLib> libs = new ArrayList<>();
         try {
             for (Path folder : folders) {
                 libs.add(EngineLib.scan(folder, platform, provided, switches, licence));
             }
-            EngineLibs all = new EngineLibs(List.copyOf(libs));
-            all.refuseEngineTwice();
-            return all;
+            Map<String, String> clashes = new LinkedHashMap<>();
+            for (EngineLib lib : libs) {
+                for (EngineLib.Entry e : lib.entries()) {
+                    if (e.jar() != null && twice.containsKey(e.jar().path().getFileName().toString())) {
+                        clashes.putIfAbsent(e.id(), twice.get(e.jar().path().getFileName().toString()));
+                    }
+                }
+            }
+            engineTwice(libs).forEach(clashes::putIfAbsent);
+            return new EngineLibs(List.copyOf(libs), Map.copyOf(clashes));
         } catch (IOException | RuntimeException e) {
             libs.forEach(EngineLib::close);
             throw e;
         }
     }
 
-    /** The JAR file names, each folder's in turn: one name in two folders is refused, naming both files. */
-    static void refuseTwiceNamed(List<Path> folders) throws IOException {
+    /** The JAR file names found in two folders (name to words naming both files); a missing folder is skipped. */
+    static Map<String, String> twiceNamed(List<Path> folders) throws IOException {
         Map<String, Path> seen = new LinkedHashMap<>();
+        Map<String, String> twice = new LinkedHashMap<>();
         for (Path folder : folders) {
             if (!Files.isDirectory(folder)) {
                 continue;
             }
             try (Stream<Path> s = Files.list(folder)) {
                 for (Path jar : s.filter(p -> p.getFileName().toString().endsWith(".jar")).sorted().toList()) {
-                    Path first = seen.putIfAbsent(jar.getFileName().toString(), jar);
+                    String name = jar.getFileName().toString();
+                    Path first = seen.putIfAbsent(name, jar);
                     if (first != null) {
-                        throw new IOException("the engine JAR " + jar.getFileName() + " is in two engine folders (drishti.engine-lib.path): " + first
-                                + " and " + jar + "; both are refused: remove one and restart");
+                        twice.putIfAbsent(name, "the engine JAR " + name + " is in two engine folders (drishti.engine-lib.path): " + first + " and "
+                                + jar + "; the engines of both are blocked: remove one and restart");
                     }
                 }
             }
         }
+        return twice;
     }
 
-    private void refuseEngineTwice() throws IOException {
+    private static Map<String, String> engineTwice(List<EngineLib> libs) {
         Map<String, String> jarOf = new LinkedHashMap<>();
+        Map<String, String> out = new LinkedHashMap<>();
         for (EngineLib lib : libs) {
             for (EngineLib.Entry e : lib.entries()) {
                 if (e.jar() == null) {
@@ -87,11 +102,12 @@ final class EngineLibs implements AutoCloseable {
                 String file = e.jar().path().toString();
                 String first = jarOf.putIfAbsent(e.id(), file);
                 if (first != null && !first.equals(file)) {
-                    throw new IOException("the engine '" + e.id() + "' is registered by two JARs in different engine folders: " + first + " and "
-                            + file + "; both are refused: remove one and restart");
+                    out.put(e.id(), "the engine '" + e.id() + "' is registered by two JARs in different engine folders: " + first + " and " + file
+                            + "; this engine is blocked: remove one and restart");
                 }
             }
         }
+        return out;
     }
 
     /** The engines of every folder: an engine a folder lacks a JAR for is shown once, from the folder that has the JAR. */
@@ -105,6 +121,12 @@ final class EngineLibs implements AutoCloseable {
                 }
             }
         }
+        clashes.forEach((id, words) -> {
+            EngineLib.Entry e = out.get(id);
+            if (e != null) {
+                out.put(id, new EngineLib.Entry(id, EngineLib.State.BLOCKED, words, "ENG-1006", null, null));
+            }
+        });
         return List.copyOf(out.values());
     }
 

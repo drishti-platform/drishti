@@ -699,6 +699,9 @@ final class PackagedServer implements AutoCloseable {
         return start(work, lake, today, overrides, null, false, true);
     }
 
+    /** An override with this key replaces the {@code -Ddrishti.modules.home} of the start (a list of absolute folders; the first is the work's own). */
+    static final String MODULES_HOME = "drishti.modules.home";
+
     /** The distribution of a lean start: written into the server's own {@code config/distributions} (beside links to the committed ones). */
     static final String LEAN = "lean";
 
@@ -766,7 +769,7 @@ final class PackagedServer implements AutoCloseable {
         }
         Path jvmTmp = Files.createDirectories(work.resolve("jvm-tmp"));
         List<String> cmd = List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx" + System.getProperty("sbs.xmx", "1536m"), "-Djava.io.tmpdir=" + jvmTmp,
-                "-Ddrishti.home=" + work, "-Ddrishti.data.dir=" + work.resolve("data"), "-Ddrishti.modules.home=" + modules, "-jar", execJar().toString());
+                "-Ddrishti.home=" + work, "-Ddrishti.data.dir=" + work.resolve("data"), "-Ddrishti.modules.home=" + overrides.getOrDefault(MODULES_HOME, modules.toString()), "-jar", execJar().toString());
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(work.toFile()).redirectErrorStream(true).redirectOutput(work.resolve("server.log").toFile());
         isolate(pb.environment(), work.resolve("home"), Set.of());
         Map<String, String> env = pb.environment();
@@ -782,6 +785,9 @@ final class PackagedServer implements AutoCloseable {
             env.put("DRISHTI_NATIVE_BLAS_MODE", System.getProperty("sbs.blas"));
         }
         overrides.forEach((k, v) -> {
+            if (k.equals(MODULES_HOME)) {
+                return;                                                 // a setting, not a variable: it went to -Ddrishti.modules.home above
+            }
             if (v == null || v.isEmpty()) {
                 env.remove(k);
             } else {

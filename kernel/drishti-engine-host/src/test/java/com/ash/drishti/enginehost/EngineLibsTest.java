@@ -18,6 +18,9 @@ package com.ash.drishti.enginehost;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.ash.engine.host.EngineLib;
+import com.ash.engine.host.Provided;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -60,16 +63,18 @@ class EngineLibsTest {
     }
 
     @Test
-    void aJarNameInTwoFoldersRefusesBothAndNamesBothFiles(@TempDir Path root) throws IOException {
+    void aJarNameInTwoFoldersNamesBothFilesAndTheEnginesAreBlocked(@TempDir Path root) throws IOException {
         Path a = Files.createDirectories(root.resolve("fw/engines"));
         Path b = Files.createDirectories(root.resolve("app/engines"));
         Files.writeString(a.resolve("engines-python-0.1.0.jar"), "x");
         Files.writeString(b.resolve("engines-python-0.1.0.jar"), "y");
         Files.writeString(b.resolve("engines-other-0.1.0.jar"), "z");
 
-        assertThatThrownBy(() -> EngineLibs.refuseTwiceNamed(List.of(a, b))).isInstanceOf(IOException.class)
-                .hasMessageContaining(a.resolve("engines-python-0.1.0.jar").toString()).hasMessageContaining(b.resolve("engines-python-0.1.0.jar").toString())
-                .hasMessageContaining("both are refused");
+        Map<String, String> twice = EngineLibs.twiceNamed(List.of(a, b));
+
+        assertThat(twice).containsOnlyKeys("engines-python-0.1.0.jar");
+        assertThat(twice.get("engines-python-0.1.0.jar")).contains(a.resolve("engines-python-0.1.0.jar").toString())
+                .contains(b.resolve("engines-python-0.1.0.jar").toString()).contains("blocked");
     }
 
     @Test
@@ -79,6 +84,39 @@ class EngineLibsTest {
         Files.writeString(a.resolve("one-1.jar"), "x");
         Files.writeString(b.resolve("two-1.jar"), "y");
 
-        EngineLibs.refuseTwiceNamed(List.of(a, b, root.resolve("not/there")));
+        assertThat(EngineLibs.twiceNamed(List.of(a, b, root.resolve("not/there")))).isEmpty();
+    }
+
+    @Test
+    void anEngineInTwoFoldersIsBlockedWithBothFilesNamedAndTheOthersStillRun(@TempDir Path root) throws IOException {
+        Path a = Files.createDirectories(root.resolve("fw/engines"));
+        Path b = Files.createDirectories(root.resolve("app/engines"));
+        Files.copy(Fixtures.sampleJar(), a.resolve("engine-sample-1.0.0.jar"));
+        dropEngine(Fixtures.sampleJar(), b.resolve("second-1.0.0.jar"), "wmean");       // registers group-totals only: the same id as the first
+
+        try (EngineLibs libs = EngineLibs.scan(List.of(a, b), Fixtures.class.getClassLoader(), EngineHostSettings.builtProvided(), Map.of(), FileLicence.read(root.resolve("licence.yaml")))) {
+            Map<String, EngineLib.Entry> by = new java.util.TreeMap<>();
+            libs.entries().forEach(e -> by.put(e.id(), e));
+            assertThat(by.get("group-totals").state()).isEqualTo(EngineLib.State.BLOCKED);
+            assertThat(by.get("group-totals").words()).contains(a.resolve("engine-sample-1.0.0.jar").toString())
+                    .contains(b.resolve("second-1.0.0.jar").toString());
+            assertThat(by.get("wmean").state()).as(by.get("wmean").words()).isNotEqualTo(EngineLib.State.BLOCKED);
+        }
+    }
+
+    private static void dropEngine(Path from, Path to, String id) throws IOException {
+        try (java.util.jar.JarFile in = new java.util.jar.JarFile(from.toFile());
+                java.util.jar.JarOutputStream out = new java.util.jar.JarOutputStream(Files.newOutputStream(to))) {
+            for (java.util.jar.JarEntry e : java.util.Collections.list(in.entries())) {
+                if (e.getName().contains("/" + id + ".engine.yaml")) {
+                    continue;
+                }
+                out.putNextEntry(new java.util.jar.JarEntry(e.getName()));
+                try (java.io.InputStream s = in.getInputStream(e)) {
+                    out.write(s.readAllBytes());
+                }
+                out.closeEntry();
+            }
+        }
     }
 }

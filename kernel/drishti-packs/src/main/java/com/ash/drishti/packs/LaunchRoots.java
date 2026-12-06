@@ -531,11 +531,11 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
                     }
                     String e = home != null ? entry.strip().replace(HOME_PLACEHOLDER, home.toString()) : entry.strip();
                     Path p = Path.of(e);
-                    Path one = p.isAbsolute() ? p.normalize() : home == null ? null : home.resolve(p).normalize();
-                    if (one == null) {
-                        problems.add(root.name() + ": " + key + " names '" + e + "', a relative path, and " + HOME + " (DRISHTI_HOME) is not set: give an absolute path, or set " + HOME);
+                    if (!p.isAbsolute()) {
+                        problems.add(root.name() + ": " + key + " names '" + e + "', a relative path, in a list of folders: give each folder as an absolute path (a list is never anchored)");
                         continue;
                     }
+                    Path one = p.normalize();
                     boolean there = Files.isDirectory(one);
                     if (!there) {
                         problems.add(root.name() + ": " + one + " is not there (" + from + "); set " + root.keys().get(0) + " (" + env(root.keys().get(0))

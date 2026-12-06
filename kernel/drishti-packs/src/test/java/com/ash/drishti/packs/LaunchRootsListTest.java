@@ -69,9 +69,9 @@ class LaunchRootsListTest {
     }
 
     @Test
-    void aRelativeEntryOfAListIsTakenUnderTheInstallFolder(@TempDir Path tmp) throws Exception {
+    void aRelativeEntryOfAListIsRefusedAsAListIsNeverAnchored(@TempDir Path tmp) throws Exception {
         Path fw = Files.createDirectories(tmp.resolve("modules"));
-        Path rel = Files.createDirectories(tmp.resolve("more"));
+        Files.createDirectories(tmp.resolve("more"));
         Files.createDirectories(tmp.resolve("data/identity"));
         Map<String, String> s = new HashMap<>();
         s.put("drishti.home", tmp.toString());
@@ -80,8 +80,7 @@ class LaunchRootsListTest {
 
         LaunchRoots.Result r = resolve(s);
 
-        assertThat(r.problems()).isEmpty();
-        assertThat(r.values()).containsEntry("drishti.modules.home", fw + "," + rel);
+        assertThat(String.join("; ", r.problems())).contains("'more', a relative path, in a list of folders").contains("a list is never anchored");
     }
 
     @Test

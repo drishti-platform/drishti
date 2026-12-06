@@ -46,6 +46,7 @@ GENERATORS: list[tuple[str, list[str], list[str]]] = [
     ("module READMEs (modules/*/docs/README.md)", ["tools/packgen/module_readme.py", "--all"], ["tools/packgen/module_readme.py", "--all", "--check"]),
     ("connector type and template READMEs", ["tools/connector_readmes.py"], ["tools/connector_readmes.py", "--check"]),
     ("the IDE launchers and IDE_GUIDE section 4", ["tools/drishti.py", "launchers"], ["tools/drishti.py", "launchers", "--check"]),
+    ("docs/architecture/KERNEL_AND_MODULES.md section 3.2 (the module folder tree)", ["tools/docs/module_layout_tree.py"], ["tools/docs/module_layout_tree.py", "--check"]),
     ("the guides' data sections", ["tools/docs/guide_data.py"], ["tools/docs/guide_data.py", "--check"]),
     ("the pack guides' Help addresses (console help.yaml moved:)", ["tools/docs/pack_guide_moves.py"], ["tools/docs/pack_guide_moves.py", "--check"]),
     ("the guides' settings tables (tools/docs/guide_settings.yaml)", ["tools/docs/guide_settings.py"], ["tools/docs/guide_settings.py", "--check"]),

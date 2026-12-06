@@ -286,13 +286,13 @@ def prepare(work: Path, lake: Path | None = None) -> None:
         if not dst.exists():
             shutil.copytree(ROOT / "config" / name, dst, symlinks=False)
     fixture_content(config)
-    lake = work / "test-lake"
-    write_lake(lake)
+    fixture = work / "test-lake"                               # the fixture lake (never the ``lake`` parameter: the shared lake)
+    write_lake(fixture)
     connectors = config / "connectors"
     connectors.mkdir(parents=True, exist_ok=True)
-    (connectors / "test-valuations.yaml").write_text(VALUATION_CONNECTOR.format(root=lake / "risk"), encoding="utf-8")
-    (connectors / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"), encoding="utf-8")
-    (connectors / "test-trades-pin.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "pin"), encoding="utf-8")
+    (connectors / "test-valuations.yaml").write_text(VALUATION_CONNECTOR.format(root=fixture / "risk"), encoding="utf-8")
+    (connectors / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=fixture / "trade"), encoding="utf-8")
+    (connectors / "test-trades-pin.yaml").write_text(TRADE_CONNECTOR.format(root=fixture / "pin"), encoding="utf-8")
     fixture_pack(config)                                       # the pack of the fixture kinds, and the route of ``trade``
     fixture_route(config)
     if _tls_possible():

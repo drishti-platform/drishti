@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test;
  * {@code Hashes.sha256Hex} where it called {@code SecuritySignature.sha}, which did only that. The weights below are the first 15 hex digits of
  * SHA-256 of {@code node|key}, computed outside Java, so every node of a mixed-version cluster still agrees on every owner.
  */
+@Tag("kernel")
 class ShardDirectoryTest {
 
     private static final List<String> NODES = List.of("java-1", "java-2", "java-3");

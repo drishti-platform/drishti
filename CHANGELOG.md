@@ -15,6 +15,12 @@
 -->
 # Changelog
 
+## 2.9.11.i9f (unreleased)
+
+- **Module seams for docs**: a module contributes its guide-data spec (`docs/guide_data.yaml`, read by `tools/docs/guide_data.py` through the resolver's module list, generated and checked beside the framework's) and its contract pages feed the data map's contract links (`core/datamap.py`, through the hosted parts' `docs/`); the module seam list is DEVELOPER_GUIDE 1.6e and KERNEL_AND_MODULES 4.7.
+- **Lane profile**: `prepare(work, lake)` no longer overwrites its `lake` parameter, so the shared lake's connectors and its own lakes (worldlake, newslake) are applied to the lane's server.
+- **Docs**: the conformance suite is C1-C15 everywhere (C15 row added); the module folder tree of KERNEL_AND_MODULES 3.2 is generated from `module-layout.yaml` (`describe:` map, `tools/docs/module_layout_tree.py`, checked by `docs generate --check`); DEVELOPER_GUIDE 1.6 gains the SDK without the source, an application's settings file and modules folder, the third-party and first-party procedures and Python modules today.
+
 ## 2.9.11.i9e (2026-12-06)
 
 - **IDE launchers name no folder of a machine**: every Python launcher calls `tools/ide_launch.py`, which reads the settings folder from the environment variable `DRISHTI_ENVS` and stops with one line when it is unset, relative or without `dev.ini`; the servers start from PyCharm (VS Code, the terminal) through it with a debug port, and IntelliJ IDEA attaches (**Drishti: debug server**, Remote JVM Debug); the allow-list entries of `run-configs/` in the machine-path guard are gone.

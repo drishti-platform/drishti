@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 """The product's modules as packages: every module folder without a server part (external-data, news-and-events, the source-* modules) is packed
-by the one packager and goes through the conformance checks C1-C14 (both ModuleCli of the server jar, when the jar is built:
+by the one packager and goes through the conformance checks C1-C15 (both ModuleCli of the server jar, when the jar is built:
 python tools/drishti.py build jar); their manifests say what they require; a module with a server part is not packed without
 its jar; and every module under modules/ with a java: block is in the set packaging/dist ships (or is listed here as not shipped, with the reason).
 """
@@ -91,7 +91,7 @@ def shipped_by_dist() -> set[str]:
 
 
 @pytest.mark.parametrize("mid", CONTENT)
-def test_a_content_module_is_packed_and_passes_the_fourteen_checks(mid, tmp_path):
+def test_a_content_module_is_packed_and_passes_the_fifteen_checks(mid, tmp_path):
     dmod = pack_module(MODULES / mid, tmp_path)
     r = drishti.run_module_cli(type("A", (), {})(), ["verify", str(dmod), "--conformance", "--with", *shipped_requirements(mid, tmp_path)], capture=True)
     assert r.returncode == 0, r.stdout + r.stderr

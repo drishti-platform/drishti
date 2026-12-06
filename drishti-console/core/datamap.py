@@ -107,9 +107,11 @@ def _contract_anchor(path: Path, kind: str) -> str:
 
 
 def build(server: dict, functions: dict, config: dict, packs: list[dict], lib=None, glossary=None, knowledge: dict | None = None,
-          docs_dir: Path | None = None) -> dict:
+          docs_dir: Path | None = None, module_docs: list[Path] | None = None) -> dict:
     """The page's model: domains, kinds and joins with their words, links and positions, and the findings. ``server`` is the server's
-    data map, ``functions`` its command directory for the user, ``packs`` the console's enabled packs (guides, forms, sources)."""
+    data map, ``functions`` its command directory for the user, ``packs`` the console's enabled packs (guides, forms, sources). ``module_docs`` are the ``docs/`` folders of the hosted modules this
+    request draws (core/module_parts.py, in module-id order): each one's ``contracts/`` pages are searched after the framework's, and a link
+    is made only for a page the Help library holds (a module lists its contract pages in its ``help.yaml`` "Data contracts" section)."""
     knowledge = knowledge or {}
     computed_extra = set(config.get("computed") or [])
     low = float(config.get("low-coverage", 0.95) or 0.95)
@@ -126,6 +128,19 @@ def build(server: dict, functions: dict, config: dict, packs: list[dict], lib=No
         return f"/help/{slug}" + (f"#{anchor}" if anchor else "") if slug else ""
 
     moved = getattr(lib, "moved", {}) or {}
+
+    doc_roots = [Path(d) for d in ([docs_dir] if docs_dir else []) + list(module_docs or [])]
+
+    def contract_href(code: str, pack: str, kind: str) -> str:
+        """The kind's data contract in Help: its own page (``contracts/<code>.md``), else its section of the pack's page, first in the
+        framework's docs, then in each hosted module's."""
+        for root in doc_roots:
+            own, page = root / "contracts" / f"{code}.md", root / "contracts" / "packs" / f"{pack}.md"
+            href = help_link(own) if code and own.is_file() else ""
+            href = href or (help_link(page, _contract_anchor(page, kind)) if page.is_file() else "")
+            if href:
+                return href
+        return ""
 
     def pack_guide(name: str) -> dict | None:
         for g in (console_packs.get(name) or {}).get("guides") or []:
@@ -157,13 +172,9 @@ def build(server: dict, functions: dict, config: dict, packs: list[dict], lib=No
         k["on"] = cmd is not None                             # the command is on and the user may open it
         k["open"] = k["commands"][0]["href"] if k["commands"] else (f"/form/{quote(k['pack'])}?kind={quote(k['kind'])}" if k["kind"] in forms else "")
         links = []
-        if docs_dir:
-            own = Path(docs_dir) / "contracts" / f"{k.get('code') or ''}.md"
-            page = Path(docs_dir) / "contracts" / "packs" / f"{k['pack']}.md"
-            href = help_link(own) if k.get("code") and own.is_file() else ""
-            href = href or (help_link(page, _contract_anchor(page, k["kind"])) if page.is_file() else "")
-            if href:
-                links.append({"label": "Data contract", "href": href})
+        href = contract_href(k.get("code") or "", k["pack"], k["kind"])
+        if href:
+            links.append({"label": "Data contract", "href": href})
         g = pack_guide(k["pack"])
         if g:
             links.append({"label": g["title"], "href": g["href"]})
@@ -216,9 +227,11 @@ def build(server: dict, functions: dict, config: dict, packs: list[dict], lib=No
         titles = {x["id"]: x["title"] for x in domains}
         d["crosses"] = [{"id": o, "title": titles.get(o, o), "fields": sorted(set(f))} for o, f in crosses.items()]
         links = []
-        page = Path(docs_dir) / "contracts" / "packs" / f"{d['packs'][0]}.md" if docs_dir else None
-        if page is not None and page.is_file() and help_link(page):
-            links.append({"label": "Data contracts", "href": help_link(page)})
+        for root in doc_roots:
+            page = root / "contracts" / "packs" / f"{d['packs'][0]}.md"
+            if page.is_file() and help_link(page):
+                links.append({"label": "Data contracts", "href": help_link(page)})
+                break
         g = pack_guide(d["packs"][0])
         if g:
             links.append({"label": g["title"], "href": g["href"]})

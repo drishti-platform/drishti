@@ -30,7 +30,7 @@
   <description>The product's first-party modules as packages (docs/architecture/KERNEL_AND_MODULES.md section 3.3, KERNEL_AND_MODULES.md): all the first-party
     modules (market-data with its jar; reference-data, external-data, news-and-events from their folders; each stamped with the kernel build of this build), each packed by the one packer
     (ModuleCli module pack, Java) into target/dmod/ID-VERSION.dmod, and first-party.yaml (their ids and hash-list hashes).
-    Market-data (the module with a server part) goes through the fourteen conformance checks (ModuleCli verify) as part of the build.
+    Market-data (the module with a server part) goes through the fifteen conformance checks (ModuleCli verify) as part of the build.
     Nothing here goes into the server jar: at package the packages are installed into the modules folder (drishti.home.modules, default
     the repository's modules/), unless -Ddrishti.install.skip=true (the properties are the parent pom's).
     Each is stamped for the kernel build of drishti.kernel.jar: the exec jar of this reactor by default, the jar in lib/ with -Pmodules-only.</description>
@@ -132,7 +132,7 @@
             </configuration>
           </execution>
           <execution>
-            <!-- the fourteen conformance checks, against this build's kernel (the class path) and first-party list (the one just written); the modules a
+            <!-- the fifteen conformance checks, against this build's kernel (the class path) and first-party list (the one just written); the modules a
                  module requires come from the packages beside it (target/dmod), by the distribution's rule -->
             <id>check-market-data</id>
             <phase>test</phase>

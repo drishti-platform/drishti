@@ -95,8 +95,8 @@ inbox nor the in-memory lake, the disk cache sees nothing of `common`, and so on
 | `drishti-ai` | `ai` | The LLM provider layer and the MCP client: providers (Anthropic, OpenAI-compatible through Spring AI, a mock), model registry, call policy, prompt masking, MCP clients over streamable HTTP. Depends on `api` and `common` only (`ArchitectureRulesTest.aiLayerDependsOneWay`). **Off by default**; see [ADMIN_GUIDE.md › 27.1 Model providers](ADMIN_GUIDE.md#271-model-providers) and [ADMIN_GUIDE.md › 27.2 The MCP client: other servers' tools, behind Drishti's policy](ADMIN_GUIDE.md#272-the-mcp-client-other-servers-tools-behind-drishtis-policy). | `LlmGateway`, `LlmRegistry`, `LlmProvider`, `AnthropicProvider`, `SpringAiOpenAiProvider`, `McpGateway`, `McpRegistry`, `McpClient` |
 | `drishti-lake-host` | `lakehost` | Drishti's side of Drishti Lake (the product's jars: `lake-api`, `lake-io`, `lake-config`, `lake-delta`, `lake-iceberg`, `lake-files`, `lake-load`, `lake-memory`; its own repository, its own gate). `DrishtiLakeCatalog`: the shipped lakes (every jar's and live module's `drishti/lakes/shipped.txt`), the packs' files from the one resolution, the connectors' templates, the named lake writers and the modules' `ReadyRule` extensions. `DrishtiLake`: the one `LakeRuntime` of the process, built once from the server's settings (`lake.*`, `LAKE_*`) with the catalog and the `mem://` storage. `DrishtiLakeCli load` and `check`: the loader and `LakeCheck` with that runtime (the server's loader child process and `tools/drishti.py lake` start it). `LakeReads`: opens a connector's lake through the product's read API and maps a failed read to `UnreadableData`. | `DrishtiLakeCatalog`, `DrishtiLake`, `DrishtiLakeCli`, `LakeReads` |
 | `drishti-testkit` | `testkit` | Contract tests every source plugin of a kind must pass. | `DatedSourceContract`, `MessageSourceContract`, `BrokerOutage` |
-| `drishti-module-runtime` | `module.runtime` | The module runtime ([§1.5](#15-the-module-runtime)): the `.dmod` package and its hash list, the manifest, verification V1–V8, discovery, the dependency resolver, a class loader and a child Spring context per module, the live route table, the registry of contributions and the unload sequence with its leak check; and the conformance checks C1–C14 ([§1.6](#16-the-module-sdk): `module.conformance`, run by `ModuleCli` in the server jar). Spring and Jackson only; one implementation for the kernel and, from i4, the console. | `ModuleRuntime`, `tool.ModuleTool`, `tool.ModuleConformance`, `KernelLibraries`, `DmodManifest`, `Dmod`, `ModuleVerifier`, `DependencyResolver`, `ModuleClassLoader`, `RouteTable`, `Contributions`, `LeakCheck` |
-| `drishti-sdk/drishti-module-archetype`, `-parent` | `sdk` | The Module SDK ([§1.6](#16-the-module-sdk)): the archetype of a module project and the parent it inherits, whose executions run the server jar's packer and verifier (validate, pack the `.dmod`, the conformance checks C1–C14). | (none: the parent binds `exec-maven-plugin` to `java -jar <server jar> module verify` and `module pack`) |
+| `drishti-module-runtime` | `module.runtime` | The module runtime ([§1.5](#15-the-module-runtime)): the `.dmod` package and its hash list, the manifest, verification V1–V8, discovery, the dependency resolver, a class loader and a child Spring context per module, the live route table, the registry of contributions and the unload sequence with its leak check; and the conformance checks C1–C15 ([§1.6](#16-the-module-sdk): `module.conformance`, run by `ModuleCli` in the server jar). Spring and Jackson only; one implementation for the kernel and, from i4, the console. | `ModuleRuntime`, `tool.ModuleTool`, `tool.ModuleConformance`, `KernelLibraries`, `DmodManifest`, `Dmod`, `ModuleVerifier`, `DependencyResolver`, `ModuleClassLoader`, `RouteTable`, `Contributions`, `LeakCheck` |
+| `drishti-sdk/drishti-module-archetype`, `-parent` | `sdk` | The Module SDK ([§1.6](#16-the-module-sdk)): the archetype of a module project and the parent it inherits, whose executions run the server jar's packer and verifier (validate, pack the `.dmod`, the conformance checks C1–C15). | (none: the parent binds `exec-maven-plugin` to `java -jar <server jar> module verify` and `module pack`) |
 | `drishti-app` | (none) | The runnable jar, no code and no module: the kernel as `lib/drishti-server-<v>-exec.jar`. The modules are `.dmod` packages beside it in `modules/` (`build modules`, or `build all` for the jar and the modules); with none, Health says *no modules*. | |
 | `drishti-server` | `server` | The Spring Boot application: REST and SSE controllers, security, alerts, Sutra governance, and one sub-package per feature area (`admin`, `ai`, `alerts`, `bi`, `calc`, `cli`, `collab`, `connectors`, `deploy`, `design`, `dist`, `embed`, `explain`, `governance`, `layout`, `loads`, `notify`, `pivot`, `registry`, `reports`). `bi` is the BI engine (section 4.4). | `DrishtiApplication`, `api.*Controller`, `security.Entitlements`, `security.TokenFilter`, `alerts.AlertEngine`, `governance.SutraGovernance`, `bi.mq.MqService`, `bi.engine.QueryService` |
 | `drishti-it` | `it` | Repository-wide rules, as tests only. | `ArchitectureRulesTest`, `LicenseHeaderTest`, `SourceFileSizeTest`, `NoBlockingUnderSynchronizedTest` |
@@ -228,7 +228,7 @@ alone. A site jar in `lib/ext` wins over a module's copy. Details: [KERNEL_AND_M
 A module is built apart from the kernel, against the kernel API (the design: [KERNEL_AND_MODULES.md section 8](../architecture/KERNEL_AND_MODULES.md#8-the-module-sdk-and-the-developer-path)).
 **A `.dmod` is a documented zip anyone can produce** ([KERNEL_AND_MODULES.md section 3](../architecture/KERNEL_AND_MODULES.md#3-the-module-package-dmod)):
 `module.yaml` first, then the module's folders (`java/`, `console/`, `data/`, `packs/`, `docs/` …) and `META-INF/DMOD.MF`, the SHA-256 of
-every file. Any build that produces one is fine, **as long as it passes `check`** (the fourteen conformance checks below). Maven is one way,
+every file. Any build that produces one is fine, **as long as it passes `check`** (the fifteen conformance checks below). Maven is one way,
 not the only one: the packer and the checks are one implementation in `drishti-module-runtime` (`ModulePack` packs, `ModuleVerifier` and the
 conformance checks verify), run by `ModuleCli` inside the server jar (`java -jar lib/drishti-server-<version>-exec.jar module pack|verify|inspect …`), reached
 three ways:
@@ -241,7 +241,7 @@ three ways:
 
 The packer and the verifier are `ModuleCli` inside the server jar (`<Drishti folder>/lib`, made by the build; `drishti.py … --jar` names another one). `pack` takes a folder in the `.dmod` layout (`module.yaml` at its root);
 the jar named in `module.yaml`'s `java.jars` is either already under `java/` or given with `--jar`. `verify` takes a `.dmod` (a folder only with `--manifest-only`) and
-`--conformance` for C1–C14, `--project <dir>` (the sources C10 reads), `--with <.dmod>` (more packages to take the modules it requires from; those beside it are always looked at); exit 0 when every check passed, 1 when one failed or
+`--conformance` for C1–C15, `--project <dir>` (the sources C10 reads), `--with <.dmod>` (more packages to take the modules it requires from; those beside it are always looked at); exit 0 when every check passed, 1 when one failed or
 the module was refused, 2 for usage. `inspect` prints the manifest, the parts and the hash list's verdict; `visual <folder> --id <module> --name <kind>` adds a visual. A Gradle build, for example. Run these from your module project's folder (the one with `module.yaml` at its top; the code is the Maven or Gradle project under `java/<id>/`).
 
 ```bash
@@ -276,7 +276,7 @@ python3 tools/drishti.py build sdk
 mvn -B -s sdk/settings.xml archetype:generate -DarchetypeGroupId=com.ash.drishti -DarchetypeArtifactId=drishti-module-archetype \
     -DarchetypeVersion=$(python3 tools/version.py) -DarchetypeRepository=file://$PWD/sdk/repo \
     -DgroupId=com.example.greet -DartifactId=greet -Dpackage=com.example.greet
-cd greet && mvn -s ../sdk/settings.xml -Ddrishti.home=.. verify    # the test, java/greet/target/dmod/greet-0.1.0.dmod, then "C1 No kernel internals: passed" ... C14
+cd greet && mvn -s ../sdk/settings.xml -Ddrishti.home=.. verify    # the test, java/greet/target/dmod/greet-0.1.0.dmod, then "C1 No kernel internals: passed" ... C15
 cp java/greet/target/dmod/greet-0.1.0.dmod ../modules/             # the modules folder beside the jar: a server loads its packages at start
 curl -s localhost:18480/api/v1/greet/greeting/Asha                 # the module's REST API, mounted by the kernel (after a restart)
 rm ../modules/greet-0.1.0.dmod                                     # removed the same way: its paths are unknown (404) at the next start
@@ -284,7 +284,7 @@ rm ../modules/greet-0.1.0.dmod                                     # removed the
 
 (To keep your `$DRISHTI_LOCAL_MAVEN_REPO` untouched while trying it, add `-Dmaven.repo.local=<folder> -Dmaven.repo.local.tail=$DRISHTI_LOCAL_MAVEN_REPO` to each
 Maven command: writes go to the folder, reads fall back to `$DRISHTI_LOCAL_MAVEN_REPO`.) The `.dmod` sits directly in `<Drishti folder>/modules` (one folder for every tool and the
-server; discovery lists `*.dmod` there and nothing else); at start the server checks its hash list and the fourteen checks, unpacks it under
+server; discovery lists `*.dmod` there and nothing else); at start the server checks its hash list and the fifteen checks, unpacks it under
 `<data folder>/cache/modules/` and loads it (a single node needs no `config/placement.yaml` entry: a module the file does not name is placed on it,
 and Health notes *single node: placed here*). In a cluster the same file goes into every node's modules folder, one node restarted after the other ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md)).
 **Production loads only verified `.dmod` packages.**
@@ -298,7 +298,7 @@ python3 tools/drishti.py build modules greet      # (or IntelliJ's Drishti: buil
 python3 tools/drishti.py start server             # the log says "modules from the boot: ... greet"; Admin → Modules shows it ok
 ```
 
-A module always loads from its verified package. Run `mvn verify` (the fourteen checks) before you ship.
+A module always loads from its verified package. Run `mvn verify` (the fifteen checks) before you ship.
 
 **Several jars.** `java.jars` names the module's own jars (the project's first: a service jar, a compute jar ...); `java.lib` names
 third-party jars, packed under the package's `lib/`. Every jar of the package is named in one of the two (V1 refuses one that is not); all of them are
@@ -312,6 +312,75 @@ java: {jars: [acme-service.jar, acme-compute.jar], lib: [commons-math3-3.6.1.jar
 
 A library every module and connector of the site shares (a JDBC driver, a company's own jar) goes into the shared lib folder instead
 (`drishti.lib.path`, default `<home>/lib/ext`; [ADMIN_GUIDE.md](ADMIN_GUIDE.md)): a module sees it after its own jars.
+
+**Getting the SDK without the framework source.** `build sdk` runs the framework's Maven reactor, so today it needs a checkout of the framework
+at the release's tag (with the pinned Drishti products installed in the local Maven repository: it says which one is missing). A release bundle
+carries the server jar and the modules but **not** `sdk/`. A third party therefore gets `sdk/` from whoever builds the release (copy the folder
+whole; `settings.xml` names `repo/` by an absolute path, so edit that one path on the new machine, or build the SDK on that machine). Which
+Maven plugin versions to mirror into a private repository is the parent pom's `pluginManagement` (`drishti-module-parent/pom.xml`): mirror what it names.
+Shipping `sdk/` in the release is a design decision, not made.
+
+### 1.6b An application's own settings file and modules folder
+
+An application (a product built on the framework) is one more settings file, never a change to the framework's. `--settings` takes several files,
+comma-separated and absolute (`python tools/drishti.py --settings /abs/framework.ini,/abs/<app>.ini start all`, [CLI_REFERENCE.md](CLI_REFERENCE.md)): a
+key set in a later file wins over an earlier one, a `--profile` after both. The application's file holds only what differs: its distribution, which modules
+are enabled, its data folder and, when its packages are not in the framework's folder, its modules folder:
+
+```ini
+# <settings folder>/<app>.ini
+[roots]
+drishti.distribution=<app distribution>              # config/distributions/drishti.<name>.yaml: modules, brand, lenses, Home
+drishti.modules.home=<app install folder>/modules    # ONE folder (a list is not read today)
+drishti.modules.<id>.enabled=true                    # false switches one module off for this run
+```
+
+`drishti.modules.home` names **one** folder, the one the server's boot reads (`first-party.yaml` is the file of that folder). So an application
+either installs its `.dmod` files into the framework's modules folder (the way an application's own install guide does today) or is run with its own folder that holds the
+framework's packages as well. A modules folder made only of the application's packages beside the framework's is not supported until the setting
+takes a list (an i9f item).
+
+### 1.6c A third-party module and the first-party list
+
+`origin: first-party` in `module.yaml` is a claim the kernel verifies against the install's `<modules folder>/first-party.yaml` (id and the SHA-256 of
+`META-INF/DMOD.MF`); a claim that does not match loads as third-party ([KERNEL_AND_MODULES.md section 3.3](../architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml)).
+The procedures:
+
+| Who | Manifest | Install | Result |
+|---|---|---|---|
+| A third party (a customer, a partner) | `origin: third-party` (or no `origin:`) | copy the `.dmod` into the modules folder (`cp`), restart | third-party: no `kernel-internals:` allowance (C1 refuses internals); everything the public API allows works |
+| The product or an application's own modules | `origin: first-party` | `drishti.py module install DMODS --into <modules folder>` (or `java -jar lib/drishti-server-*-exec.jar module install ...`), restart | the command copies the packages and **rewrites `first-party.yaml` from every package in that folder**, so each one with a first-party claim now verifies |
+
+Rules that follow: do not run `module install` for a package you do not trust to claim first-party (it would list it); a third-party package copied
+beside is not harmed by a rewrite (it claims nothing). `module list --loaded` and Health show each module's origin and why. Package signing is not
+built, so the list is the only trust there is.
+
+### 1.6d A module written in Python, today
+
+The module's manifest has a `python:` part ([KERNEL_AND_MODULES.md section 4.6](../architecture/KERNEL_AND_MODULES.md#46-python-compute)): `path:` (package folders),
+`wheels:` (a folder of vendored wheels), `requires:` (each needs its wheel), `engines:` (`module:Class` entry points) and `pool:`. The kernel runs it in a
+supervised worker pool `m-<id>` (no network, no pip at install, one door `PythonRuns`). The limit to plan for: **only pure-Python wheels** (`py3-none-any`)
+can be vendored; a native or compiled file in the Python folders or a wheel is refused (V2, C9), so a module that needs numpy, pandas, polars or scipy cannot run
+in the pool today. Write the part that fits the pool as `python:` engines; run heavier statistics as a worker beside the server that reads the lake and writes
+JSONL through the Lake loader, with the libraries *checked, never installed* (the module's check prints the missing ones and the pip command for the operator).
+Libraries the **install's** Python provides (a `host-requires:` list, checked at install) and the Python SDK come with i9f; nothing here depends on them.
+
+### 1.6e The seams a module fills
+
+What a module brings to the framework's own pages, each found through the module resolvers (the framework names no module; a module off or not in the
+distribution contributes nothing; the first owner of a name keeps it):
+
+| Seam | The module's file | Read by |
+|---|---|---|
+| Pivot presets | `console/pivot-presets.yaml` | the Pivot (`core/pivot_presets.py`) |
+| Knowledge pages and glossary | `docs/knowledge/*.md`, `glossary.yaml` | Help, `WHAT <term>` |
+| Menus, in-context pages | `menus:`, `in-context:` of `console/plugin.yaml` | menus, the sitemap guard |
+| Admin pages | `admin-pages:` of `console/plugin.yaml` | Admin's tab strip |
+| Data contract links | `docs/contracts/` pages and the "Data contracts" section of `console/help.yaml` | the data map (`core/datamap.py`) |
+| Guide data sections | `docs/guide_data.yaml` | `tools/docs/guide_data.py` (generate and `--check`) |
+| Command-line groups | `cli/<name>.py`, `cli:` of `module.yaml` | `tools/drishti.py` |
+
+The design of each is [KERNEL_AND_MODULES.md section 4.7](../architecture/KERNEL_AND_MODULES.md#47-the-console-part-loaded-by-the-drishti-console).
 
 ### 1.6a How a module calls the kernel
 
@@ -410,7 +479,7 @@ failure a sentence naming the file and the fix:
 | C13 Off means gone | switched off, every route answers 404 and nothing stays loaded |
 | C14 Absent everywhere | stopped, no contribution is left and the class loader is collected |
 
-`ModuleCliTest` (in `drishti-server`) runs these paths without Maven: it generates a module from the archetype's templates, compiles it, packs it with the one packer (`ModulePack`), passes the fourteen checks through `ModuleCli`, adds a visual, and a broken copy fails the checks with their words.
+`ModuleCliTest` (in `drishti-server`) runs these paths without Maven: it generates a module from the archetype's templates, compiles it, packs it with the one packer (`ModulePack`), passes the fifteen checks through `ModuleCli`, adds a visual, and a broken copy fails the checks with their words.
 
 ### 1.7a A module's console part
 
@@ -3139,7 +3208,7 @@ python3 tools/drishti.py module pack . --jar java/freight/build/libs/freight.jar
 python3 tools/drishti.py module pack . --jar java/freight/build/libs/freight.jar --out java/freight/build/dmod      # Java and Python only
 ```
 
-**5. Check it.** `module verify --conformance` (or `mvn verify`, which runs it) runs the fourteen checks of
+**5. Check it.** `module verify --conformance` (or `mvn verify`, which runs it) runs the fifteen checks of
 [section 1.7](#17-what-a-module-can-contribute), each line `C<n> <title>: passed` or `FAILED` followed by its problems in words, then
 `all 15 conformance checks passed` or `<n> of 15 checks failed`. Exit 0 passed, 1 a check failed or the module was refused, 2 usage.
 

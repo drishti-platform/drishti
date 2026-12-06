@@ -13,6 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The one module layout (docs/architecture/KERNEL_AND_MODULES.md sections 3.2 and 8.10): the names a module folder's top may hold.
+# The tree in KERNEL_AND_MODULES.md section 3.2 is generated from this file (tools/docs/module_layout_tree.py, checked by docs generate --check).
 # The ONE list: the packer (ModulePack), the overrides view (ModuleOverrides), tools/test_module_layout.py and
 # `drishti.py setup` all read this file. Anything else at a module's top is not part of the module: the packer leaves it out and says so.
 
@@ -23,6 +24,43 @@ content: [module.yaml, dataload.yaml, README.md, functions.yaml,
 
 # what only builds the module: allowed at its top, never packed (content.yaml is read by the packer, then dropped)
 build: [content.yaml, pom.xml, tools, target]
+
+# What each name holds, one line, as the generated tree in KERNEL_AND_MODULES.md section 3.2 says it (the runtime reads only the lists above and
+# `resources`; this map is documentation, and the generator fails when a name has no line here or a line has no name).
+describe:
+  module.yaml: "the manifest (section 3.3)"
+  dataload.yaml: "how its data is loaded (kinds, files, dates)"
+  README.md: "what it is, its kinds and words (generated)"
+  functions.yaml: "its command words and the APIs behind each"
+  packs: "its packs, exactly the pack folders (pack.yaml, contracts/, sutras/, samples/, python/, guides/)"
+  console: "plugin.yaml, templates/, static/ (drishti_*.js, drishti_*.css), help.yaml, pivot-presets.yaml"
+  data: "its needs (needs.yaml) and its test data (testdata/)"
+  docs: "guides/, tutorials/, img/, help pages, knowledge/, contracts/, guide_data.yaml, README.md"
+  guides: "its guides and tutorials as documents of their own"
+  connectors: "connector templates (never a credential)"
+  mappings: "its source-to-kind mappings"
+  blotters: "its live result-set declarations"
+  elements: "its own Elements library, elements/<lib>/ (ES modules, CSS on tokens, manifest)"
+  homes: "its Home pages and measure/panel files"
+  reports: "regulatory report definitions"
+  java: "its jars, each project in java/<project>/ (own class loader, the kernel API only)"
+  lib: "its third-party jars"
+  python: "its Python package(s) for the kernel's pool, and python/module-python.yaml"
+  cli: "its command-line groups (cli/<name>.py), read by tools/drishti.py"
+  engines: "engine catalogue entries and defaults"
+  lakes: "its lake forms: tables only, no location"
+  lenses: "its lenses (lenses/<lens>.yaml: modules, functions, cards, chips; menus, Home, Help)"
+  bi: "reports, models, tables, notebooks, themes"
+  feeds: "feed definitions and their refresh scripts"
+  settings: "schema.json (JSON Schema 2020-12) and defaults.yaml"
+  tokens: "token-scopes.yaml, its API token scopes"
+  i18n: "message bundles"
+  tests: "its conformance and acceptance tests (run by `module verify --deep`; never loaded by the server)"
+  NOTICES: "LICENSE, THIRD-PARTY-NOTICES.md"
+  content.yaml: "what the packer takes (read by it, then dropped)"
+  pom.xml: "the aggregating Maven project"
+  tools: "build helpers"
+  target: "Maven's output"
 
 # The module resources (KERNEL_AND_MODULES.md section 18.3, "Module resources"): the kinds of definition and settings files a module, the
 # site and the release each may hold, resolved by the one resolver (ModuleResources, through ConfigResolution.resources()) with the

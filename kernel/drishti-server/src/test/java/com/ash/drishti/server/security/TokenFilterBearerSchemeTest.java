@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.kernel.api.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -29,6 +30,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
  * The token filter's other bearer kinds (i9f W03 C5): a {@link BearerScheme} (the embed token) is asked before the filter's own token kinds, and
  * its three refusal forms (401, 403, 429 with Retry-After) are written byte for byte as the embed path wrote them before the port.
  */
+@Tag("kernel")
 class TokenFilterBearerSchemeTest {
 
     private static final String SECRET = "0123456789abcdef0123456789abcdef-token-filter-test";

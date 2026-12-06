@@ -50,3 +50,9 @@ def test_the_default_files_exist_and_the_logo_variants_are_the_framework_mark():
     dark = (web / b.LOGO_ON_DARK.lstrip("/")).read_text(encoding="utf-8")
     assert "#14171C" in light and "#B86E0F" in light and "#EDEBE4" in dark and "#E8A33D" in dark   # concept 3's two grounds
 
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

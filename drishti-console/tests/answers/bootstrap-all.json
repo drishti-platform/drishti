@@ -747,7 +747,7 @@
         } ],
         "title" : "Companies"
       } ],
-      "domain" : "banking",
+      "domain" : "external-data",
       "icon" : "building",
       "id" : "companies",
       "label" : "Companies",
@@ -815,7 +815,7 @@
         } ],
         "title" : "Rates"
       } ],
-      "domain" : "banking",
+      "domain" : "market-data",
       "icon" : "graph-up-arrow",
       "id" : "curves",
       "label" : "Curves",
@@ -860,7 +860,7 @@
         } ],
         "title" : "Volatility surfaces"
       } ],
-      "domain" : "banking",
+      "domain" : "market-data",
       "icon" : "activity",
       "id" : "volatility",
       "label" : "Volatility",
@@ -884,7 +884,7 @@
         } ],
         "title" : "Foreign exchange"
       } ],
-      "domain" : "banking",
+      "domain" : "market-data",
       "icon" : "currency-exchange",
       "id" : "fx",
       "label" : "FX",
@@ -908,7 +908,7 @@
         } ],
         "title" : "Credit"
       } ],
-      "domain" : "banking",
+      "domain" : "market-data",
       "icon" : "bank",
       "id" : "credit",
       "label" : "Credit",
@@ -946,7 +946,7 @@
         } ],
         "title" : "Equities and commodities"
       } ],
-      "domain" : "banking",
+      "domain" : "market-data",
       "gather" : [ "curves", "volatility", "fx", "credit" ],
       "icon" : "graph-up-arrow",
       "id" : "markets",

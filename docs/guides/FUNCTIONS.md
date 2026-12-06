@@ -44,7 +44,7 @@
 | `kth_smallest` | list, [field], k | holistic | the k-th smallest number (Excel's SMALL); empty when fewer than k | R | Rachana Core |
 | `kurtosis` | list, [field] | mergeable | the sample excess kurtosis (Excel's KURT); empty under four numbers or no spread | R | Rachana Core |
 | `max` | list, [field] | mergeable | the largest number (several arguments: greatest) | R | Rachana Core |
-| `measure` | name, [scope], [options] | measure | a compute engine's measure for one scope (VaR, ES …), exactly from its engine, never summed | E | the pivot engine (drishti-bicompute) |
+| `measure` | name, [scope], [options] | measure | a compute engine's measure for one scope (a figure such as a quantile or a tail mean), exactly from its engine, never summed | E | the pivot engine (drishti-bicompute) |
 | `median` | list, [field] | holistic | the exact middle value | R | Rachana Core |
 | `min` | list, [field] | mergeable | the smallest number (several arguments: least) | R | Rachana Core |
 | `mode` | list, [field] | holistic | the most frequent value, a number or a name; ties to the smallest; empty when no value repeats | R | Rachana Core |

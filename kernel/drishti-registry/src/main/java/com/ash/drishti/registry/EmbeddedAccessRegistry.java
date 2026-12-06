@@ -54,6 +54,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
     private final Clock clock;
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private volatile Snapshot snapshot;
+    private final Object refreshLock = new Object();
     private volatile AutoCloseable watch;
     private volatile FunctionSwitches functionSwitches = FunctionSwitches.NONE;
     private volatile Function<String, Optional<String>> dataGate = w -> Optional.empty();
@@ -136,6 +137,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
     @Override
     public void loaded(Predicate<String> loaded) {
         this.loadedHere = loaded == null ? id -> true : loaded;
+        refresh();                                    // a module loaded or unloaded at run time moves the version
     }
 
     /** The switch ledger's entry of a module (for the whole cluster), when it has one that says on or off. */
@@ -152,9 +154,13 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
 
     /** Reads the model again and recomputes the decisions; listeners are told when anything changed. */
     public void refresh() {
-        Snapshot next = decide();
-        Snapshot before = snapshot;
-        snapshot = next;
+        Snapshot next;
+        Snapshot before;
+        synchronized (refreshLock) {                  // decide and swap as one step: an older answer is never installed last
+            next = decide();
+            before = snapshot;
+            snapshot = next;
+        }
         if (before != null) {
             notApplied(before.model.switches(), next.model.switches());
         }
@@ -417,13 +423,15 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
             return true;
         }
         ModuleState st = s.byId.get(module);
-        if (st == null || !st.on() || !loadedHere.test(module)) {
+        if (st == null || !st.on() || !s.loaded.contains(module)) {
             return false;
         }
         Set<String> roles = rolesOf(s, subject);
-        boolean admin = subject.admin() || roles.contains("*");                 // sign-in off: the role * holds everything
-        Boolean g = s.grants.decide(module, roles, admin);
-        return g != null ? g : !s.closed || admin;
+        if (subject.admin() || roles.contains("*")) {                           // sign-in off: the role * holds everything
+            return true;                                                        // an administrator has every module that is on and loaded
+        }
+        Boolean g = s.grants.decide(module, roles);
+        return g != null ? g : !s.closed;
     }
 
     private boolean modulesAllowed(Snapshot s, Subject subject, Lens lens) {
@@ -546,11 +554,21 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
             }
         }
         ModuleGrants grants = ModuleGrants.of(grantRows.get());
-        String dflt = String.valueOf(entitlementDefault.get()).strip().toLowerCase(java.util.Locale.ROOT);
-        if (!"open".equals(dflt) && !"closed".equals(dflt)) {
-            warnings.add("drishti.modules.entitlement.default is '" + dflt + "': it is open or closed; open is used");
+        String raw = entitlementDefault.get();
+        String dflt = raw == null ? "" : raw.strip().toLowerCase(java.util.Locale.ROOT);
+        boolean closed = false;
+        if (!dflt.isEmpty() && !"open".equals(dflt)) {                           // not set: open, silently
+            closed = true;                                                       // a typo of closed must not open every module
+            if (!"closed".equals(dflt)) {
+                warnings.add("drishti.modules.entitlement.default is '" + dflt + "': it is open or closed; closed is used");
+            }
         }
-        boolean closed = "closed".equals(dflt);
+        Set<String> loadedIds = new HashSet<>();
+        for (ModuleState st : states.values()) {
+            if (loadedHere.test(st.id())) {
+                loadedIds.add(st.id());
+            }
+        }
         long version = 17;
         for (ModuleState st : states.values()) {
             version = 31 * version + st.hashCode();
@@ -561,8 +579,9 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         version = 31 * version + model.licence().hashCode();
         version = 31 * version + grants.hashCode();
         version = 31 * version + (closed ? 1 : 0);
+        version = 31 * version + new java.util.TreeSet<>(loadedIds).hashCode();
         return new Snapshot(model, List.copyOf(states.values()), Map.copyOf(states), Set.copyOf(words), List.copyOf(lenses), List.copyOf(warnings), version,
-                grants, closed);
+                grants, closed, Set.copyOf(loadedIds));
     }
 
     /** A module's state, its requirements decided first (a cycle is refused: both off). */
@@ -613,7 +632,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
     }
 
     private record Snapshot(AccessModel model, List<ModuleState> states, Map<String, ModuleState> byId, Set<String> words, List<Lens> lenses,
-            List<String> warnings, long version, ModuleGrants grants, boolean closed) {
+            List<String> warnings, long version, ModuleGrants grants, boolean closed, Set<String> loaded) {
 
         boolean sameAs(Snapshot other) {
             return other != null && version == other.version && warnings.equals(other.warnings);

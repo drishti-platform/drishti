@@ -39,8 +39,6 @@ public final class ModuleGrants {
     public static final String ROLE = "role:";
     /** The grantee of the row that grants everyone. */
     public static final String ALL = ROLE + "*";
-    /** The role a runtime add grants, so that the module has rows and is open to administrators only until granted further. */
-    public static final String ADMIN_ROLE = "admin";
 
     /** What the rows of one module say. */
     private record Rule(Set<String> granted, Set<String> denied, boolean everyone) {
@@ -98,9 +96,10 @@ public final class ModuleGrants {
 
     /**
      * The grants' answer for a person holding {@code roles}: {@code null} when the module has no role row (the default decides), else
-     * {@code false} when a role of theirs is denied, else true when {@code role:*} or a role of theirs is granted, else {@code admin}.
+     * {@code false} when a role of theirs is denied, else true when {@code role:*} is on or a role of theirs is granted, else false.
+     * Administrators are decided before this is asked: they are exempt from every deny.
      */
-    public Boolean decide(String module, Set<String> roles, boolean admin) {
+    public Boolean decide(String module, Set<String> roles) {
         Rule r = byModule.get(module);
         if (r == null) {
             return null;
@@ -118,7 +117,7 @@ public final class ModuleGrants {
                 return true;
             }
         }
-        return admin;
+        return false;
     }
 
     @Override

@@ -85,7 +85,11 @@ class ModuleEntitlementTest {
     EmbeddedAccessRegistry registry() throws IOException {
         ClassLoader cl = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null);
         EmbeddedAccessRegistry r = new EmbeddedAccessRegistry(new YamlAccessStore(modules, dir.resolve("config/access"), cl), id -> null, clock);
-        r.liveGrants(() -> List.copyOf(rows));
+        r.liveGrants(() -> {
+            synchronized (rows) {
+                return List.copyOf(rows);
+            }
+        });
         r.entitlementDefault(() -> dflt);
         return r;
     }
@@ -151,7 +155,7 @@ class ModuleEntitlementTest {
         assertThat(r.moduleAllowed(BOTH, "economy")).as("role:* grants, contractor denies").isFalse();
         assertThat(r.moduleAllowed(STRANGER, "economy")).isTrue();
         Subject adminAndContractor = new Subject("x", Set.of(), Set.of("contractor"), true);
-        assertThat(r.moduleAllowed(adminAndContractor, "sample")).as("a deny is not a grant: it wins over the administrator too").isFalse();
+        assertThat(r.moduleAllowed(adminAndContractor, "sample")).as("the administrator is exempt from denies").isTrue();
     }
 
     @Test
@@ -183,11 +187,14 @@ class ModuleEntitlementTest {
 
     @Test
     void aRuntimeAddIsAdministratorsOnlyUntilGranted() throws IOException {
-        // the add writes the one row role:admin: the module has rows, so the default does not open it
-        EmbeddedAccessRegistry r = with(row("sample", ModuleGrants.grantee(ModuleGrants.ADMIN_ROLE), true));
+        // the add writes the one row role:* = off, before any node loads the module: the module has a row, so the default does not open it
+        EmbeddedAccessRegistry r = with(row("sample", "role:*", false));
         assertThat(r.moduleAllowed(ANALYST, "sample")).isFalse();
         assertThat(r.moduleAllowed(ADMIN, "sample")).isTrue();
-        assertThat(r.moduleAllowed(new Subject("a", Set.of(), Set.of("admin"), false), "sample")).isTrue();
+        rows.clear();
+        rows.add(row("sample", "role:*", true));                      // granting everyone later flips the same row
+        r.refresh();
+        assertThat(r.moduleAllowed(ANALYST, "sample")).isTrue();
     }
 
     @Test
@@ -245,11 +252,61 @@ class ModuleEntitlementTest {
     }
 
     @Test
-    void aSettingThatIsNeitherOpenNorClosedIsOpenWithAWarning() throws IOException {
-        dflt = "wide";
+    void aSettingThatIsNeitherOpenNorClosedIsClosedWithAWarningAndNotSetIsOpenSilently() throws IOException {
+        dflt = "clsoed";
         EmbeddedAccessRegistry r = registry();
+        assertThat(r.moduleAllowed(STRANGER, "sample")).as("a typo must not open every module").isFalse();
+        assertThat(r.moduleAllowed(ADMIN, "sample")).isTrue();
+        assertThat(r.warnings()).anyMatch(w -> w.contains("drishti.modules.entitlement.default") && w.contains("clsoed"));
+        dflt = null;
+        r.refresh();
         assertThat(r.moduleAllowed(STRANGER, "sample")).isTrue();
-        assertThat(r.warnings()).anyMatch(w -> w.contains("drishti.modules.entitlement.default") && w.contains("wide"));
+        assertThat(r.warnings()).noneMatch(w -> w.contains("entitlement.default"));
+        dflt = "  ";
+        r.refresh();
+        assertThat(r.warnings()).noneMatch(w -> w.contains("entitlement.default"));
+    }
+
+    @Test
+    void loadingAModuleAtRunTimeMovesTheVersionAndTellsTheListeners() throws IOException {
+        EmbeddedAccessRegistry r = registry();
+        long v0 = r.version();
+        int[] told = {0};
+        r.onChange(() -> told[0]++);
+        r.loaded(id -> !"sample".equals(id));
+        assertThat(r.version()).isNotEqualTo(v0);
+        assertThat(told[0]).isEqualTo(1);
+        assertThat(r.moduleAllowed(ADMIN, "sample")).isFalse();
+        r.loaded(id -> true);
+        assertThat(r.version()).isEqualTo(v0);
+        assertThat(r.moduleAllowed(ADMIN, "sample")).isTrue();
+    }
+
+    @Test
+    void overlappingRefreshesNeverInstallAnOlderAnswerLast() throws Exception {
+        EmbeddedAccessRegistry r = registry();
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        try {
+            List<Future<?>> fs = new ArrayList<>();
+            for (int i = 0; i < 200; i++) {
+                final int n = i;
+                fs.add(pool.submit(() -> {
+                    synchronized (rows) {
+                        rows.clear();
+                        rows.add(row("sample", "role:analyst", n % 2 == 0));
+                    }
+                    r.refresh();
+                }));
+            }
+            for (Future<?> f : fs) {
+                f.get();
+            }
+            r.refresh();                                          // the last word is the rows as they are now
+            boolean granted = rows.get(0).on();
+            assertThat(r.moduleAllowed(ANALYST, "sample")).isEqualTo(granted);
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test

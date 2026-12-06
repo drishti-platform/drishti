@@ -24,8 +24,8 @@ lakes). The repository carries the run configurations of both as files, so nothi
 projects:** IntelliJ IDEA opens `drishti` (its `pom.xml`) and shows only the Java launchers, `run-configs/`, in the folders **IntelliJ-drishti-build**, **-run** and **-test**
 (the Maven builds, the servers, the tests); PyCharm opens `drishti\drishti-console` and shows only the Python launchers, `drishti-console/run-configs/`,
 in the folders **PyCharm-console-setup**, **-data**, **-run** and **-check** (setup, the demo lakes, the consoles, the checks; the install folder is `$PROJECT_DIR$/..`, the interpreter the
-project's: the Python you choose, the one you prepared). Every configuration uses only `$PROJECT_DIR$` and `$USER_HOME$` paths, so
-the same files work on Linux and Windows.
+project's: the Python you choose, the one you prepared). Every configuration uses only `$PROJECT_DIR$` paths and the environment variable `DRISHTI_ENVS` (your settings folder; section 2.1), read by
+`tools/ide_launch.py`, so the same files work on Linux and Windows and name no folder of anybody's machine.
 
 **Which IDE opens what.**
 
@@ -48,8 +48,7 @@ runs and its command line: section 4.
 - IntelliJ may list the PyCharm folders too; without the Python plugin they sit under **Unknown**: ignore them there and run them in PyCharm.
 
 **In one minute.** From the release zip with nothing to edit: [9.5](#95-from-the-release-zip-build-and-run-with-no-hand-editing). From a clone: IntelliJ: open the root `pom.xml`, run **Drishti: build all**. Once: make `<settings folder>/dev.ini` (section 2.1) and,
-in PyCharm (opened on `drishti-console/`), run **Drishti: build demo lakes**. Then IntelliJ: **Drishti: run server (demo)**; PyCharm: 
-**Drishti: run console**. Open `http://localhost:17480` and sign in as `drishti-dev-admin` / `drishti-dev-admin123`. Starting from scratch, or something
+in PyCharm (opened on `drishti-console/`), run **Drishti: build demo lakes**. Then PyCharm: **Drishti: run server (demo)** and **Drishti: run console** (IntelliJ attaches its debugger with **Drishti: debug server (demo)**). Open `http://localhost:17480` and sign in as `drishti-dev-admin` / `drishti-dev-admin123`. Starting from scratch, or something
 does not work: [8. A fresh start, step by step](#8-a-fresh-start-step-by-step-and-how-to-check-each-step) checks every step.
 
 The three parts follow that order: [1. Build](#1-build-intellij-idea-java-only), [2. Prepare the environment](#2-prepare-the-environment),
@@ -148,16 +147,19 @@ lakes, your own files, the QA folder). Each step says the IDE its launcher lives
 
 ### 2.1 The settings file `<settings folder>/dev.ini`
 
-**Every run configuration passes `dev.ini`** (a Java one as `-Ddrishti.settings.file=<settings folder>/dev.ini,…`, a Python one as
-`--settings <settings folder>/dev.ini`), so it must exist before the first run (Windows `<settings folder>\dev.ini`). The
+**The settings folder is the environment variable `DRISHTI_ENVS`** (an absolute folder of your choice, for example the one `setup` writes into). Set it
+where the IDE starts (your shell profile, or System Properties on Windows) and start the IDE again: IntelliJ and PyCharm do not expand
+environment variables inside a run configuration, so every Python launcher calls `tools/ide_launch.py`, which reads it and passes
+`--settings $DRISHTI_ENVS/dev.ini` to the framework tool. With the variable unset, or not an absolute path, or no `dev.ini` in it (setup excepted),
+the launcher stops with one line that says what to set. **Every launcher passes `dev.ini`**, so it must exist before the first run
+(`setup` makes it: **Drishti: setup** writes into `DRISHTI_ENVS`). The
 file names this clone in `drishti.home`; a `drishti.home` or `DRISHTI_HOME` that names another clone is a WARNING at start (the server,
 the console and the tools still run, the tools on this clone), and `setup` moves such a `dev.ini` aside (below).
 
 **A launcher names a profile after it** (`config/profiles/demo.ini`, `samples.ini` or `qa.ini`, committed): what makes the demo, the
 built-in samples or the QA pair, the same file `drishti.py start server --demo` (or `drishti.py --profile qa start server`) reads, so the IDE and the terminal start
-the same server. **A server launcher also names this machine's JVM options**, `<settings folder>/jvm-<profile>.args` (`@…` in its VM
-options): the options `drishti.py start server` uses, with your data folder in them (the temp folder, heap dumps and the GC log follow
-`drishti.data.dir`). `setup` writes them. To put the data folder elsewhere, run `python tools/drishti.py setup --data-dir <folder>`: it
+the same server. **A server launcher runs `drishti.py start server`**, so its JVM options are the ones the terminal uses, with your data folder in them (the temp
+folder, heap dumps and the GC log follow `drishti.data.dir`); it adds a debug port that IntelliJ attaches to. `setup` still writes `<settings folder>/jvm-<profile>.args` for the deployment files. To put the data folder elsewhere, run `python tools/drishti.py setup --data-dir <folder>`: it
 records the folder in `dev.ini` (the old file moved into `drishti-envs/replaced-<date>`), makes its layout and rewrites the JVM options.
 A later plain `setup` keeps that `dev.ini` (its `drishti.home` is this clone) and makes nothing outside the clone. After editing
 `drishti.data.dir` by hand, `python tools/drishti.py --settings <settings folder>/dev.ini launchers --machine` rewrites the JVM options
@@ -168,7 +170,7 @@ A later plain `setup` keeps that `dev.ini` (its `drishti.home` is this clone) an
    folder, writes the JVM arguments files, and only CHECKS the libraries of **the Python it runs with**: when something is missing it prints the exact pip command for you to run
    ([2.2](#22-python-for-the-console-and-the-tools-pycharm)), and when all is in order it prints "Drishti is ready." Drishti installs no Python
    package, and makes no virtual environment: the Python is yours. `--check` changes nothing.
-   In PyCharm, no terminal is needed: **Drishti: setup** (section 4.3) runs it on the project interpreter. You should see `[made] settings file …/drishti-envs/dev.ini`,
+   In PyCharm, no terminal is needed: **Drishti: setup** (section 4.3) runs it on the project interpreter. You should see `[made] settings file <DRISHTI_ENVS>/dev.ini`,
    `[made] JVM options … jvm-demo.args, jvm-qa.args, jvm-samples.args`, `[made] libraries …` (or `[  ok]`) and `drishti.python=<that Python>`;
    while a `[FAIL]` or `[todo]` remains, the next steps name the fix first and never `start`. A `dev.ini` already there that names
    this checkout is kept as it is (your own lines too, and a data folder elsewhere), and setup never overwrites a file (it writes only
@@ -295,19 +297,20 @@ The order matters: the lakes are written by the Java loader of the jar, the serv
 
 ### 3.1 Start the server (IntelliJ)
 
-**Drishti: run server (demo)**. It is a **JAR Application** on `lib/drishti-server-exec.jar`, the jar **Drishti: build all** made and the
-modules in `modules/` are stamped for (section 4), port **18480**, with `dev.ini` and the demo profile `config/profiles/demo.ini`: offline,
+PyCharm: **Drishti: run server (demo)**. It runs `tools/ide_launch.py server --profile demo`, that is `drishti.py start server` on
+`lib/drishti-server-exec.jar`, the jar **Drishti: build all** made and the modules in `modules/` are stamped for (section 4), with the JVM
+listening for a debugger on port 5005; port **18480**, with `dev.ini` and the demo profile `config/profiles/demo.ini`: offline,
 sign-in on, the packs of every module that is on plus us-equities, gleif and funds, the lenses of the modules that are on, the data inbox on, the demo source off (it reads the lakes of 2.4 and generates nothing), a 4 GB heap; the
 development administrator. `python tools/drishti.py start server --demo` starts the same server. **You should see** in the Run window `Started DrishtiApplication in … seconds` and a `resolved paths:`
 block that names `dev.ini` as the origin of the data folder. Check: `curl -s localhost:18480/actuator/health` answers `UP`. Nothing is
 compiled before the launch: after a change to Java code run **Drishti: build all** (with the server stopped: Windows keeps a running jar
 locked) and start again.
 
-If you have not built the lakes, use **Drishti: run server (built-in samples)** instead: the samples profile on 18480, the packs' small samples (demo on), a 2 GB heap.
+If you have not built the lakes, use **Drishti: run server (built-in samples)** instead: the samples profile on 18480, the packs' small samples (demo on), a 2 GB heap (debug port 5006). To debug the Java, run **Drishti: debug server (demo)** in IntelliJ (section 3.5).
 
 ### 3.2 Start the console (PyCharm)
 
-**Drishti: run console**. It runs `drishti-console/run_drishti_web.py --settings …/dev.ini --profile demo`: port 17480 and the server on 18480
+**Drishti: run console**. It runs `tools/ide_launch.py console --profile demo`, that is `drishti-console/run_drishti_web.py --settings $DRISHTI_ENVS/dev.ini --profile demo`: port 17480 and the server on 18480
 (the defaults), sign-in on (the profile's `[console.auth]`), the development secrets. **You should see** `Uvicorn running on http://0.0.0.0:17480`.
 
 ### 3.3 Sign in
@@ -320,8 +323,8 @@ configurations; development only). Then **Admin → Health** lists the server an
 
 A white-labelled instance is a server and a console started with the same distribution
 ([DEPLOYMENT_AND_QA_GUIDE.md › A white-labelled instance](../DEPLOYMENT_AND_QA_GUIDE.md#77-starting-a-white-labelled-instance)).
-In IntelliJ start **Drishti: run server (demo)** (every module: the All distribution is the default, and a Finance server would limit every
-console to its own), then in PyCharm **Drishti: run console (Finance)** (port 17481, its own temp folder `<data>/tmp/console-finance`) beside
+In PyCharm start **Drishti: run server (demo)** (every module: the All distribution is the default, and a Finance server would limit every
+console to its own), then **Drishti: run console (Finance)** (port 17481, its own temp folder `<data>/tmp/console-finance`) beside
 **Drishti: run console** (the All distribution on 17480). Open the second by another host name (`http://127.0.0.1:17481`) or another browser
 profile, because browsers share sign-in cookies across the ports of one host. A server limited to one distribution is the settings line
 `drishti.distribution=finance` in a settings file of your own named after the profile (section 2.1).
@@ -330,8 +333,8 @@ profile, because browsers share sign-in cookies across the ports of one host. A 
 
 1. Run **Drishti: build all** after your last change to kernel code: the debugger runs the jar in `lib/`, so a breakpoint matches the source
    only when the jar was built from it.
-2. Choose any server launcher, **Drishti: run server (demo)** for example, and press **Debug** (Shift+F9). Every server launcher debugs
-   the same way: a JAR Application starts the jar with the debugger attached, and IntelliJ finds the source of each class
+2. Start the server from PyCharm (or the terminal, or the VS Code task): **Drishti: run server (demo)** (debug port 5005; the built-in samples 5006, QA 5007).
+   Then in IntelliJ run **Drishti: debug server (demo)** (Remote JVM Debug to `localhost:5005`; press **Debug**, Shift+F9). IntelliJ finds the source of each class
    in the project (**Edit Configurations → Search sources using module's classpath**: leave it at *&lt;whole project&gt;*, so the kernel and
    the modules' sources, `modules/*/java`, are both found). No *attach sources* is needed; a class from a library shows IntelliJ's
    decompiled view, or the library's sources after **Download Sources** in the Maven tool window.
@@ -372,7 +375,7 @@ Ports 18580 and 17580 and the git-ignored folder `data/qa/`, so it never disturb
 committed settings file `config/profiles/qa.ini`. Start again from scratch by stopping both and deleting `data/qa/`.
 
 1. IntelliJ: **Drishti: build all** (the server needs the packages; `pack make` and `lake build` use the jar).
-2. IntelliJ: **Drishti: run server (QA, port 18580)**; http://127.0.0.1:18580/actuator/health says `{"status":"UP"...}`.
+2. PyCharm: **Drishti: run server (QA, port 18580)**; http://127.0.0.1:18580/actuator/health says `{"status":"UP"...}`.
 3. PyCharm: **Drishti: run console (QA, port 17580)**; open http://localhost:17580 and sign in as `drishti-dev-admin` / `drishti-dev-admin123`.
 4. PyCharm: **Drishti: check environment (QA)** shows no red line (without a token it says how to make one: *My account → API tokens*).
 5. Optional, from a terminal at the repository root: a pack from your sample, then a lake of it:
@@ -389,12 +392,13 @@ committed settings file `config/profiles/qa.ini`. Start again from scratch by st
 
 ## 4. Every launcher
 
-All run from the repository root. Server configurations are IntelliJ **JAR Application** configurations on
-`$PROJECT_DIR$/lib/drishti-server-exec.jar`, the jar **Drishti: build all** installed (the same file as `lib/drishti-server-<version>-exec.jar`),
-so the server is exactly the build the module packages in `modules/` are stamped for; nothing is compiled before they start. They never
-run IntelliJ's compiled classes: those carry no build stamp, and the server would refuse the modules (section 6.1). The builds are IntelliJ **Maven** configurations; everything in
-PyCharm is a Python configuration of the project interpreter. `dev.ini` is passed by every launcher but the Maven builds, then the
-launcher's profile (section 2.1); a server launcher's JVM options are `<settings folder>/jvm-<profile>.args`. The launchers are generated from
+All run from the repository root. A server starts from PyCharm (or VS Code, or the terminal) through `tools/ide_launch.py server`, which runs
+`drishti.py start server` on `lib/drishti-server-exec.jar`, the jar **Drishti: build all** installed (the same file as `lib/drishti-server-<version>-exec.jar`),
+so the server is exactly the build the module packages in `modules/` are stamped for; nothing is compiled before it starts. IntelliJ never runs
+its compiled classes (they carry no build stamp, and the server would refuse the modules, section 6.1): it attaches its debugger to the running
+server (**Remote JVM Debug**) and runs the **Maven** builds. Everything in PyCharm is a Python configuration of the project interpreter that
+calls `tools/ide_launch.py`, which reads the settings folder from `DRISHTI_ENVS` (section 2.1) and passes `dev.ini`, then the
+launcher's profile. The launchers are generated from
 one table, `tools/launch/launchers.yaml`, by `python tools/drishti.py launchers` (the tables below too), and the drill's gate fails when
 a committed launcher differs from it: change the table, never a file of `run-configs/`. **Ports**: 18480
 default server, 17480 default console, 18580 and 17580 the QA pair, 17481 the Finance console.
@@ -418,9 +422,9 @@ and the command line cannot drift apart.
 
 | Name | What it runs | What it is | Use it when |
 |---|---|---|---|
-| **Drishti: run server (demo)** | the jar, profile `demo.ini` | the demo lakes, offline, sign-in on, the data inbox on | the normal run, after **Drishti: build demo lakes** |
-| **Drishti: run server (built-in samples)** | the jar, profile `samples.ini` | the packs' small built-in samples (generated, ticking), sign-in on | a first look before any lake is built |
-| **Drishti: run server (QA, port 18580)** | the jar, profile `qa.ini` | the samples on its own port and data folder (`data/qa/data`), sign-in on | QA, or a second server beside the first |
+| **Drishti: debug server (demo)** | Remote JVM Debug, localhost:5005 | attach the debugger to the server **Drishti: run server (demo)** runs (port 5005, localhost) | after **Drishti: run server (demo)** is up (PyCharm or the terminal starts it), to debug the Java |
+| **Drishti: debug server (built-in samples)** | Remote JVM Debug, localhost:5006 | attach the debugger to the server **Drishti: run server (built-in samples)** runs (port 5006, localhost) | after **Drishti: run server (built-in samples)** is up (PyCharm or the terminal starts it), to debug the Java |
+| **Drishti: debug server (QA, port 18580)** | Remote JVM Debug, localhost:5007 | attach the debugger to the server **Drishti: run server (QA, port 18580)** runs (port 5007, localhost) | after **Drishti: run server (QA, port 18580)** is up (PyCharm or the terminal starts it), to debug the Java |
 
 **IntelliJ-drishti-test**
 
@@ -448,6 +452,9 @@ and the command line cannot drift apart.
 
 | Name | What it runs | What it is | Use it when |
 |---|---|---|---|
+| **Drishti: run server (demo)** | `ide_launch.py server`, profile `demo.ini`, debugger port 5005 | the demo lakes, offline, sign-in on, the data inbox on; the JVM listens for a debugger on 5005 | the normal run, after **Drishti: build demo lakes** |
+| **Drishti: run server (built-in samples)** | `ide_launch.py server`, profile `samples.ini`, debugger port 5006 | the packs' small built-in samples (generated, ticking), sign-in on; the JVM listens for a debugger on 5006 | a first look before any lake is built |
+| **Drishti: run server (QA, port 18580)** | `ide_launch.py server`, profile `qa.ini`, debugger port 5007 | the samples on its own port and data folder (`data/qa/data`), sign-in on; the JVM listens for a debugger on 5007 | QA, or a second server beside the first |
 | **Drishti: run console** | `run_drishti_web.py`, profile `demo.ini` | the console on 17480 for the server on 18480, sign-in on | with either 18480 server |
 | **Drishti: run console (QA, port 17580)** | `run_drishti_web.py`, profile `qa.ini` | the console on 17580 for the QA server on 18580 | with **Drishti: run server (QA, port 18580)** |
 | **Drishti: run console (Finance)** | `run_drishti_web.py`, profile `demo.ini`, `--distribution=finance --server.port=17481` | the Finance distribution's console on 17481 (temp folder `<data>/tmp/console-finance`) | Drishti Finance, beside the first console |
@@ -473,9 +480,10 @@ launcher changes, change `tools/launch/launchers.yaml` and this table together.
 |---|---|---|---|
 | IntelliJ-drishti-build | Drishti: build all | server jar into `lib/`, module packages into `modules/` | `mvnw clean package -DskipTests -pl :drishti-app,:drishti-modules -am` |
 | | Drishti: build modules | module packages only | `mvnw clean package -DskipTests -pl :drishti-modules -am -Pmodules-only` |
-| IntelliJ-drishti-run | Drishti: run server (demo) | the server on 18480, demo profile | `java @<envs>/jvm-demo.args -Ddrishti.home=<home> -Ddrishti.settings.file=<dev>,<home>/config/profiles/demo.ini -jar lib/drishti-server-exec.jar` |
-| | Drishti: run server (built-in samples) | the same with the samples profile | as above with `jvm-samples.args` and `samples.ini` |
-| | Drishti: run server (QA, port 18580) | the QA server | as above with `jvm-qa.args` and `qa.ini` |
+| PyCharm-console-run | Drishti: run server (demo) | the server on 18480, demo profile, debug port 5005 | `<py> tools/ide_launch.py server --profile demo --debug-port 5005` (= `drishti.py --settings $DRISHTI_ENVS/dev.ini --profile demo start server`) |
+| | Drishti: run server (built-in samples) | the same with the samples profile | as above with `samples` and port 5006 |
+| | Drishti: run server (QA, port 18580) | the QA server | as above with `qa` and port 5007 |
+| IntelliJ-drishti-run | Drishti: debug server (demo), (built-in samples), (QA, port 18580) | attach the debugger to the server above | Remote JVM Debug to `localhost:5005`, `5006`, `5007` |
 | IntelliJ-drishti-test | Drishti: test | the whole Maven test run | `mvnw clean verify` |
 | PyCharm-console-setup | Drishti: setup | prepare the machine, check the libraries | `<py> tools/drishti.py setup` |
 | | Drishti: check setup | the same, changing nothing | `<py> tools/drishti.py setup --check` |
@@ -506,10 +514,8 @@ The QA end to end, step by step: [3.9](#39-the-qa-profile-end-to-end).
 Every command's options: [CLI_REFERENCE.md](CLI_REFERENCE.md).
 
 **Your own configuration.** Never edit a shipped file for yourself: **Copy Configuration** (Ctrl+D) and change the copy. The copy lives in the git-ignored `.idea/`.
-By hand: **Run → Edit Configurations → + → JAR Application**, *Path to JAR* `$PROJECT_DIR$/lib/drishti-server-exec.jar` (or the versioned
-`lib/drishti-server-<version>-exec.jar`), JRE 21, VM options copied from **Drishti: run server (demo)** (the arguments file, the home and
-the settings files: `"@<settings folder>/jvm-demo.args" "-Ddrishti.home=$PROJECT_DIR$" "-Ddrishti.settings.file=<settings folder>/dev.ini,$PROJECT_DIR$/config/profiles/demo.ini"`),
-working directory `$PROJECT_DIR$`, the environment variables copied too, and no *Build* before launch (section 6.1, recipe A). A setting
+By hand: in PyCharm copy **Drishti: run server (demo)** and change its parameters (`server --profile <profile> --debug-port <port>`), or in IntelliJ copy a
+**Drishti: debug server** configuration (**Remote JVM Debug**, host `localhost`, the port); A setting
 of your own goes in a settings file of yours named after the profile (`…,demo.ini,<settings folder>/mine.ini`), never in the launcher.
 
 ## 5. When a stack is already running
@@ -550,7 +556,7 @@ Two servers must never share a data folder.
 | After a pull the build behaves oddly | **Build → Rebuild Project** once, after **Drishti: build all**. |
 | A console runs but the page cannot reach the server | the console's `--backend.url` and the server's port differ (18480 against 18580). A QA console needs the QA server. |
 | A PyCharm launcher (**Drishti: build demo lakes**, a `lake build`) says Java is too old, or names Java 1.8 from `JAVA_HOME` | Recipe E. Add one line to your `dev.ini` (the file the launcher passes with `--settings`): `drishti.java.home=C:/jdk-21` (the JDK 21 folder; forward slashes). The tools find Java in this order: `--java FILE`, `--java-home DIR`, **`drishti.java.home`** of the settings file, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the PATH, so `JAVA_HOME` can stay Java 8 for other programs. (Alternatives: `setx DRISHTI_JAVA_HOME "C:\jdk-21"` and restart PyCharm, or **Edit Configurations → Environment variables** for one launcher.) The folder IntelliJ builds with is shown in IntelliJ's **Project Structure → SDKs** (a downloaded one is under `<JDK folder>`). |
-| A server launcher says *could not open …/drishti-envs/jvm-demo.args* | this machine's arguments files were never written (or `dev.ini` moved): `py -3.13 tools\drishti.py --settings <settings folder>\dev.ini launchers --machine` (or `py -3.13 tools\drishti.py setup`); recipe G. |
+| A launcher says *DRISHTI_ENVS is not set* (or *is not an absolute path*, or *holds no dev.ini*) | set `DRISHTI_ENVS` to your settings folder where the IDE starts, start the IDE again, and run **Drishti: setup** once (section 2.1). |
 | A run configuration is missing or shows `<no module>` | IntelliJ: the project is not the root `pom.xml`; open the root and let the Maven import finish. The consoles and the tools are PyCharm's (`drishti-console/`). |
 | Tests pass in a terminal but fail in IntelliJ | `DRISHTI_*` set in the test configuration: clear them in the JUnit template |
 
@@ -567,12 +573,8 @@ survives it names a build no package is stamped for: Admin → Modules shows the
 1. Stop the server.
 2. IntelliJ: **Drishti: build all**, ending `BUILD SUCCESS` (`lib/` holds `drishti-server-<version>-exec.jar` and `drishti-server-exec.jar`;
    `modules/` the `.dmod` packages and `first-party.yaml`).
-3. Start one of the shipped server launchers (**Drishti: run server (demo)**, **Drishti: run server (built-in samples)** …): each is a JAR Application on that jar.
-   A copy you made of an older **Application** configuration keeps the old shape: delete it and copy a shipped one again.
-4. **By hand**, if you need your own: **Run → Edit Configurations → + → JAR Application**; *Path to JAR*
-   `%DRISHTI_HOME%\lib\drishti-server-exec.jar` (or `…\lib\drishti-server-<version>-exec.jar`); *VM options* copied
-   from **Drishti: run server (demo)** (open it, select the whole field, copy); *Working directory* the clone (`%DRISHTI_HOME%`);
-   *Environment variables* copied from the same launcher; *JRE* 21; under *Before launch* remove **Build** if it is there; **OK**, **Run**.
+3. Start one of the shipped server launchers in PyCharm (**Drishti: run server (demo)**, **Drishti: run server (built-in samples)** …): each runs `drishti.py start server`, which starts that jar.
+   A copy you made of an older **Application** or **JAR Application** configuration keeps the old shape: delete it and copy a shipped one again.
 5. Check: the start-up log names the modules it loaded; **Admin → Modules** shows every module *ok* and the kernel with its build (the
    version, not *dev*).
 
@@ -588,7 +590,7 @@ The terminal does the same: `python3 tools/drishti.py start server` always runs 
 3. **Apply**; run **Drishti: build all** again. A terminal: `setx MAVEN_OPTS "-Djavax.net.ssl.trustStoreType=Windows-ROOT"`, then a new
    terminal. Details and the other ways: section 1.4.
 
-**Recipe D: *Unknown configuration type*, or IntelliJ asks for the Python plugin.** IntelliJ runs the Maven builds and the server JAR Applications of `run-configs/`;
+**Recipe D: *Unknown configuration type*, or IntelliJ asks for the Python plugin.** IntelliJ runs the Maven builds and attaches the debugger to the server (Remote JVM Debug) from `run-configs/`;
 every Python launcher (the folders **PyCharm-console-…**: the consoles, **Drishti: build demo lakes**, the tools) is PyCharm's, in
 `drishti-console/run-configs/`.
 
@@ -610,13 +612,9 @@ every Python launcher (the folders **PyCharm-console-…**: the consoles, **Dris
    `drishti.modules.home` `<clone>/modules`; forward slashes, no quotes, no trailing slash; and `drishti.java.home` (recipe E).
 3. Start the server again: the `resolved paths:` block of its log names `dev.ini` as the origin of each folder.
 
-**Recipe G: a server launcher says *could not open …/drishti-envs/jvm-demo.args*, or the temp folder or heap dumps are in the old data
-folder.** The JVM arguments file of the launcher's profile is missing or was written for another data folder.
-
-1. `py -3.13 tools\drishti.py --settings <settings folder>\dev.ini launchers --machine` (or `py -3.13 tools\drishti.py setup`): *You should
-   see* `written …\jvm-demo.args`, `jvm-qa.args`, `jvm-samples.args`.
-2. Open one: each line is one JVM option, its folders under your `drishti.data.dir` (the QA one under `data/qa/data`).
-3. Start the launcher again.
+**Recipe G: the temp folder or heap dumps of the server are in the old data folder.** The server launcher runs `drishti.py start server`, which
+takes every folder from `drishti.data.dir` of `dev.ini`: change it there (or `python tools/drishti.py setup --data-dir <folder>`) and start the launcher again;
+*You should see* the `resolved paths:` block of the log naming `dev.ini` as the origin of the data folder.
 
 Starting again from scratch, checking each step: [section 8](#8-a-fresh-start-step-by-step-and-how-to-check-each-step).
 More: [OPERATIONS_GUIDE.md › Troubleshooting](OPERATIONS_GUIDE.md#21-troubleshooting). The terminal equivalent of every step above:
@@ -664,7 +662,7 @@ Python Exception Breakpoints → Any exception**. The Java `sutra` command that 
 
 A configuration lives in `.idea/workspace.xml` (personal) unless you tick **Store as project file** in **Edit Configurations**: PyCharm, opened on `drishti-console`,
 then writes `.idea/runConfigurations/<name>.xml` there (git-ignored); move it to `run-configs/<name>.run.xml` to commit it (a name of the standard has no colon in its file name); add it as a row of
-`tools/launch/launchers.yaml` to keep it. Keep a shared file portable: `$PROJECT_DIR$` is `drishti-console` (`$PROJECT_DIR$/..` the install folder) on every machine; an empty `SDK_HOME` (*Project Default* interpreter) leaves nobody's interpreter path in the file; use `$USER_HOME$` for anything personal and put no
+`tools/launch/launchers.yaml` to keep it. Keep a shared file portable: `$PROJECT_DIR$` is `drishti-console` (`$PROJECT_DIR$/..` the install folder) on every machine; an empty `SDK_HOME` (*Project Default* interpreter) leaves nobody's interpreter path in the file; use an environment variable such as `DRISHTI_ENVS` (read by `tools/ide_launch.py`) for anything personal and put no
 token and no home-directory path in it (`tools/test_run_configs.py` guards the shipped files). Reload with **File → Reload All from Disk** if the project was open already.
 
 ### 7.4 The Java `sutra` tool from IntelliJ IDEA
@@ -692,15 +690,13 @@ wrong. Each step says what you should see; if you do not, the row of section 6 i
    `PKIX path building failed`: recipe C; *invalid target release*: the JDK (section 6); *module pack … refused*: the line names the file.
 3. **Check `<settings folder>\`** (section 2.1): run `py -3.13 tools\drishti.py setup` once (again after a pull that changed the
    launchers). *You should see* `dev.ini` with `drishti.home` naming this clone, `drishti.data.dir` `<clone>/data`, `drishti.modules.home`
-   `<clone>/modules`, and `drishti.java.home` a JDK 21 folder (forward slashes), and beside it `jvm-demo.args`, `jvm-samples.args` and
-   `jvm-qa.args`, and `drishti.python` naming the Python you ran setup with; setup's `libraries` line is `[  ok]` (no virtual environment is made, and nothing is installed), and its next steps end with `start all --demo`. A `[FAIL] libraries`
-   line: run the pip commands it prints (the wheel pack unzipped into `$DRISHTI_WHEELS`: the two pip commands of section 2.2, `requirements.txt` then `..\config\compute\locks\python.lock`, in `drishti-console`) and run setup again. Only the arguments files missing or naming an old data folder: `py -3.13 tools\drishti.py --settings
-   <settings folder>\dev.ini launchers --machine` writes them again. *If not:* recipe F; for the Java line, recipe E; a server
-   launcher that says *could not open …jvm-demo.args*: recipe G.
+   `<clone>/modules`, and `drishti.java.home` a JDK 21 folder (forward slashes), and `drishti.python` naming the Python you ran setup with; setup's `libraries` line is `[  ok]` (no virtual environment is made, and nothing is installed), and its next steps end with `start all --demo`. A `[FAIL] libraries`
+   line: run the pip commands it prints (the wheel pack unzipped into `$DRISHTI_WHEELS`: the two pip commands of section 2.2, `requirements.txt` then `..\config\compute\locks\python.lock`, in `drishti-console`) and run setup again. *If not:* recipe F; for the Java line, recipe E; a server
+   launcher whose temp folder is in the old data folder: recipe G.
 4. **PyCharm: Build demo lakes** (section 2.4), with no server running. *You should see* `lake writer: java (asked for)`, the tables,
    then `Demo lake ready: …`. *If not:* Java 1.8 named: recipe E; *the jar is missing*: step 2; a launcher missing or *Unknown
    configuration type*: recipe D.
-5. **IntelliJ: Drishti: run server (demo)** (section 3.1). *You should see* `Started DrishtiApplication`, the `settings file …demo.ini`
+5. **PyCharm: Drishti: run server (demo)** (section 3.1). *You should see* `Started DrishtiApplication`, the `settings file …demo.ini`
    lines, and in the start-up log the modules line *Modules: external-data, market-data, …* with no *module refused* after it and no
    *lens … is not offered* ERROR. *If not:* *module refused: … this is an unknown build*: the server did not run the jar, recipe A; *the modules beside the jar are not current*: step 2 again;
    *dev.ini … not a file*: recipe F; *Port 18480 was already in use*: section 5.
@@ -835,9 +831,9 @@ build replaces the jar and the packages it runs, and Windows keeps them locked.
 
 ### 10.4 Run and debug
 
-**Run and Debug** (Ctrl+Shift+D) lists the launch entries, named like the tasks: pick **Drishti: run server (demo)** and press **F5** to debug
-the server (breakpoints in the Java extension, the jar's classes from `lib/`), **Drishti: run console** to debug the console (the Python
-debugger, `debugpy`). To start both without a debugger, run their tasks. Both read `<settings folder>/dev.ini` and the profile `demo.ini`
+**Run and Debug** (Ctrl+Shift+D) lists the launch entries, named like the tasks: run the task **Drishti: run server (demo)**, then pick **Drishti: debug server (demo)** and press **F5** to attach to
+the server (breakpoints in the Java extension, the jar's classes from `lib/`); **Drishti: run console** to debug the console (the Python
+debugger, `debugpy`). To start both without a debugger, run their tasks. Both read `$DRISHTI_ENVS/dev.ini` (set the variable where VS Code starts) and the profile `demo.ini`
 ([section 2.1](#21-the-settings-file-drishti-envsdevini)); sign in as `drishti-dev-admin` / `drishti-dev-admin123`
 (a QA machine's development secrets only).
 

@@ -14,7 +14,7 @@
 
 """``drishti.py launchers``: the IDE launchers generated from one table, ``tools/launch/launchers.yaml`` (LAUNCHER_REVIEW.md 4.2).
 
-* ``launchers`` writes the Java launchers into ``run-configs/*.run.xml`` (IntelliJ IDEA opens ``drishti``), the Python ones into
+* ``launchers`` writes the Java launchers (Maven, and Remote JVM Debug attach to a server) into ``run-configs/*.run.xml`` (IntelliJ IDEA opens ``drishti``), the Python ones into
   ``drishti-console/run-configs/*.run.xml`` (PyCharm opens ``drishti/drishti-console``), the VS Code workspace
   ``drishti.code-workspace`` (both kinds) and the tables of ``docs/guides/IDE_GUIDE.md`` section 4; the files are committed (no ``.idea`` is ever
   in the source), never made only locally.
@@ -24,6 +24,10 @@
 * ``launchers --machine`` writes this machine's JVM arguments files, ``<settings folder>/jvm-<profile>.args``, which every server launcher
   names (``@…/jvm-demo.args``): the one function ``drishti.py start server`` runs (``serverstart.jvm_flags``), with this machine's data
   folder (from ``dev.ini`` and the profile), so the temp folder, heap dumps and GC log follow a moved data folder. ``setup`` runs it.
+
+Every Python launcher (and the VS Code task) calls ``tools/ide_launch.py``, which reads the settings folder from the environment variable
+``DRISHTI_ENVS`` and refuses clearly when it is unset: no launcher names a folder of anybody's machine. A server starts from PyCharm (or VS Code)
+through it with a JDWP port, and IntelliJ IDEA attaches to that port.
 
 Each IDE opens its own project and sees only its own launchers, read from that project's own ``run-configs/`` (the IDE's
 place, so no project picks up another's): IntelliJ IDEA the Java ones (Maven, JAR Application); PyCharm, opening ``drishti-console``, the
@@ -60,11 +64,8 @@ GROUPS = {"intellij": ("IntelliJ-drishti-build", "IntelliJ-drishti-run", "Intell
           "pycharm": ("PyCharm-console-setup", "PyCharm-console-data", "PyCharm-console-run", "PyCharm-console-check")}
 SUFFIX = ".run.xml"
 WORKSPACE = "drishti.code-workspace"                                     # VS Code: a task or launch of every launcher's name
-DEV_INI = "$USER_HOME$/drishti-envs/dev.ini"
-ENVS = "$USER_HOME$/drishti-envs"
-JAR = "$PROJECT_DIR$/lib/drishti-server-exec.jar"
-SERVER_ENV = (("MALLOC_ARENA_MAX", "2"), ("DRISHTI_TOKEN_SECRET", serverstart.DEV["DRISHTI_TOKEN_SECRET"]),
-              ("DRISHTI_SESSION_SECRET", serverstart.DEV["DRISHTI_SESSION_SECRET"]))
+#: the one script every Python launcher calls: it reads the settings folder from the environment variable DRISHTI_ENVS (tools/ide_launch.py)
+SCRIPT = "tools/ide_launch.py"
 CONSOLE_ENV = (("PYTHONUNBUFFERED", "1"), ("DRISHTI_TOKEN_SECRET", serverstart.DEV["DRISHTI_TOKEN_SECRET"]),
                ("DRISHTI_SESSION_SECRET", serverstart.DEV["DRISHTI_SESSION_SECRET"]))
 TOOL_ENV = (("PYTHONUNBUFFERED", "1"),)
@@ -80,12 +81,14 @@ def table(home: Path) -> dict:
     doc = yaml.safe_load((home / "tools" / "launch" / "launchers.yaml").read_text(encoding="utf-8")) or {}
     for ide in FOLDERS:
         for row in doc.get(ide) or []:
-            if row.get("kind") not in ("maven", "server", "console", "tool"):
-                raise LauncherError(f"launchers.yaml: {row.get('name')}: kind {row.get('kind')!r} (maven, server, console or tool)")
+            if row.get("kind") not in ("maven", "attach", "server", "console", "tool"):
+                raise LauncherError(f"launchers.yaml: {row.get('name')}: kind {row.get('kind')!r} (maven, attach, server, console or tool)")
             if row.get("profile") and not (home / "config" / "profiles" / f"{row['profile']}.ini").is_file():
                 raise LauncherError(f"launchers.yaml: {row['name']}: no profile config/profiles/{row['profile']}.ini")
-            if row["kind"] == "server" and not row.get("profile"):
-                raise LauncherError(f"launchers.yaml: {row['name']}: a server launcher names its profile")
+            if row["kind"] in ("attach", "server") and not (row.get("profile") and (row.get("debug_port") or row["kind"] == "server")):
+                raise LauncherError(f"launchers.yaml: {row['name']}: a server launcher names its profile (an attach launcher its debug_port too)")
+            if row["kind"] == "attach" and ide != "intellij" or row["kind"] == "maven" and ide != "intellij":
+                raise LauncherError(f"launchers.yaml: {row['name']}: a {row['kind']} launcher belongs to the intellij section")
             if row.get("group") not in GROUPS[ide]:
                 raise LauncherError(f"launchers.yaml: {row['name']}: group {row.get('group')!r} is not one of {', '.join(GROUPS[ide])}")
     return doc
@@ -111,19 +114,18 @@ def envs(pairs) -> str:
     return "    <envs>\n" + "".join(f'      <env name="{esc(k)}" value="{esc(v)}" />\n' for k, v in pairs) + "    </envs>\n"
 
 
-def server_vm(profile: str) -> str:
-    """A server launcher's VM options: this machine's arguments file (the JVM flags), the install and the settings files."""
-    return " ".join(q(x) for x in (f"@{ENVS}/jvm-{profile}.args", "-Ddrishti.home=$PROJECT_DIR$",
-                                     f"-Ddrishti.settings.file={DEV_INI},$PROJECT_DIR$/config/profiles/{profile}.ini"))
-
-
 def python_params(row: dict) -> str:
-    # a row with settings: false names no settings file: setup is what makes it
-    parts = ([f"--settings {q(DEV_INI)}"] if row.get("settings", True) else []) + ([f"--profile {row['profile']}"] if row.get("profile") else [])
-    if row["kind"] == "console":
-        parts += list(row.get("args") or [])
-    else:
-        parts += [" ".join(q(w) if w.startswith("$") else w for w in row["command"].split())]
+    """The arguments of tools/ide_launch.py for a Python launcher: its kind, profile and the rest (setup, which makes the settings file,
+    is a row with ``settings: false``)."""
+    kind = {"console": "console", "server": "server"}.get(row["kind"], "drishti")
+    parts = [kind] + ([f"--profile {row['profile']}"] if row.get("profile") else [])
+    if kind == "server":
+        parts += [f"--debug-port {row['debug_port']}"] if row.get("debug_port") else []
+    elif kind == "drishti" and not row.get("settings", True):
+        parts.append("--no-settings")
+    rest = list(row.get("args") or []) if kind == "console" else row["command"].split() if kind == "drishti" else []
+    if rest:
+        parts += ["--"] + [q(w) if w.startswith("$") else w for w in rest]
     return " ".join(parts)
 
 
@@ -137,10 +139,14 @@ def render(home: Path, ide: str, row: dict) -> str:
         why += ["PyCharm: open drishti/drishti-console as the project (the install folder is $PROJECT_DIR$/..); it runs on the project",
                 "interpreter you choose (Settings, Project, Python Interpreter), the one setup prepared."]
     if kind == "server":
-        why += [f"The profile config/profiles/{row['profile']}.ini holds its settings; <settings folder>/jvm-{row['profile']}.args its JVM options",
-                "(python tools/drishti.py setup writes it, from the function drishti.py start server runs).",
-                "The server jar Drishti build all installed (lib/drishti-server-exec.jar): the jar the modules are stamped for; nothing is built before launch."]
-    elif kind in ("console", "tool") and row.get("profile"):
+        why += [f"The profile config/profiles/{row['profile']}.ini holds its settings; the JVM options are the function drishti.py start server runs.",
+                "The server jar Drishti build all installed (lib/drishti-server-exec.jar): the jar the modules are stamped for; nothing is built before launch.",
+                f"The JVM listens for a debugger on port {row['debug_port']}: Drishti: debug server in IntelliJ IDEA attaches to it."]
+    elif kind == "attach":
+        why += [f"Remote JVM Debug to localhost:{row['debug_port']}, the port the server of the profile {row['profile']} listens on when it runs from PyCharm or the terminal."]
+    if kind != "maven" and kind != "attach":
+        why += ["The settings folder is the environment variable DRISHTI_ENVS (set it where the IDE starts; docs/guides/IDE_GUIDE.md section 2): no machine path is written here."]
+    if kind in ("console", "tool") and row.get("profile"):
         why += [f"The profile config/profiles/{row['profile']}.ini (after your dev.ini) holds its settings."]
     if row.get("prompt"):
         why += ["It asks for the file when it runs (the $Prompt$ macro of PyCharm): nothing to edit, no file of yours is named here."]
@@ -156,21 +162,20 @@ def render(home: Path, ide: str, row: dict) -> str:
                    "            <map />\n          </option>\n          <option name=\"resolveToWorkspace\" value=\"false\" />\n"
                    "          <option name=\"workingDirPath\" value=\"$PROJECT_DIR$\" />\n        </MavenRunnerParameters>\n      </option>\n"
                    "    </MavenSettings>\n    <method v=\"2\" />\n  </configuration>\n")
-    elif kind == "server":
-        out.append(f'  <configuration default="false" name="{esc(name)}" type="JarApplication" folderName="{esc(row['group'])}">\n'
-                   f'    <option name="JAR_PATH" value="{JAR}" />\n'
-                   f'    <option name="VM_PARAMETERS" value="{esc(server_vm(row["profile"]))}" />\n'
-                   '    <option name="PROGRAM_PARAMETERS" value="" />\n'
-                   '    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />\n'
-                   '    <option name="ALTERNATIVE_JRE_PATH" />\n' + envs(SERVER_ENV) + '    <method v="2" />\n  </configuration>\n')
+    elif kind == "attach":
+        port = row["debug_port"]
+        out.append(f'  <configuration default="false" name="{esc(name)}" type="Remote" factoryName="Remote" folderName="{esc(row['group'])}">\n'
+                   '    <option name="USE_SOCKET_TRANSPORT" value="true" />\n    <option name="SERVER_MODE" value="false" />\n'
+                   f'    <option name="SHMEM_ADDRESS" />\n    <option name="HOST" value="localhost" />\n    <option name="PORT" value="{port}" />\n'
+                   '    <option name="AUTO_RESTART" value="false" />\n'
+                   f'    <RunnerSettings RunnerId="Debug">\n      <option name="DEBUG_PORT" value="{port}" />\n      <option name="LOCAL" value="false" />\n    </RunnerSettings>\n'
+                   '    <method v="2" />\n  </configuration>\n')
     else:
-        script = f"{root}/drishti-console/run_drishti_web.py" if kind == "console" else f"{root}/tools/drishti.py"
-        if console and kind == "console":
-            script = "$PROJECT_DIR$/run_drishti_web.py"
+        script = f"{root}/{SCRIPT}"
         out.append(f'  <configuration default="false" name="{esc(name)}" type="PythonConfigurationType" factoryName="Python" folderName="{esc(row['group'])}">\n'
                    f'    <module name="{"drishti-console" if console else "drishti"}" />\n    <option name="ENV_FILES" value="" />\n'
                    '    <option name="INTERPRETER_OPTIONS" value="" />\n    <option name="PARENT_ENVS" value="true" />\n'
-                   + envs(CONSOLE_ENV if kind == "console" else TOOL_ENV) +
+                   + envs(CONSOLE_ENV if kind in ("console", "server") else TOOL_ENV) +
                    f'    <option name="SDK_HOME" value="" />\n    <option name="WORKING_DIRECTORY" value="{root}" />\n'
                    '    <option name="IS_MODULE_SDK" value="false" />\n    <option name="ADD_CONTENT_ROOTS" value="true" />\n'
                    '    <option name="ADD_SOURCE_ROOTS" value="true" />\n'
@@ -188,7 +193,6 @@ def workspace(doc: dict) -> str:
     drishti.py start server) and a debugpy launch of the same name for every Python one; JDK 21 (LAUNCHER_STANDARD.md section 4)."""
     import json
     tasks, launches = [], []
-    ini = "${userHome}/drishti-envs/dev.ini"
     for ide in FOLDERS:
         for r in doc.get(ide) or []:
             name, kind = r["name"], r["kind"]
@@ -197,16 +201,11 @@ def workspace(doc: dict) -> str:
                               "windows": {"command": " ".join(["mvnw.cmd", *r["goals"].split()])}, "options": {"cwd": "${workspaceFolder}"},
                               "group": "test" if name.endswith(": test") else "build", "problemMatcher": []})
                 continue
-            if kind == "server":
-                args = ["tools/drishti.py", "start", "server", "--profile", r["profile"]]
-            elif kind == "console":
-                args = ["drishti-console/run_drishti_web.py", "--settings", ini] + (["--profile", r["profile"]] if r.get("profile") else []) + list(r.get("args") or [])
-            else:
-                words = [w.replace("$USER_HOME$", "${userHome}") for w in r["command"].split()]
-                if r.get("prompt"):
-                    words = [("${input:file}" if w == "$Prompt$" else w) for w in words]
-                args = ["tools/drishti.py"] + (["--settings", ini] if r.get("settings", True) else []) + (["--profile", r["profile"]] if r.get("profile") else []) + words
-            line = " ".join(f'"{a}"' if "${userHome}" in a or "${input" in a else a for a in args)
+            if kind == "attach":
+                launches.append({"name": name, "type": "java", "request": "attach", "hostName": "localhost", "port": r["debug_port"]})
+                continue
+            args = ["tools/ide_launch.py"] + python_params(r).replace("$Prompt$", "${input:file}").split()
+            line = " ".join(f'"{a}"' if "${input" in a else a for a in args)
             tasks.append({"label": name, "type": "shell", "command": "python3 " + line, "windows": {"command": "py -3.13 " + line},
                           "linux": {"command": "python3 " + line}, "osx": {"command": "python3 " + line},
                           "options": {"cwd": "${workspaceFolder}"}, "problemMatcher": []})
@@ -216,7 +215,7 @@ def workspace(doc: dict) -> str:
     head = ("// Project Drishti. Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary: see LICENSE.\n"
             "//\n// Drishti in VS Code: File, Open Workspace from File. The tasks and launch configurations carry the SAME names as the JetBrains run\n"
             "// configurations in run-configs/ (the launcher standard: docs/plans/LAUNCHER_STANDARD.md). Generated from tools/launch/launchers.yaml by\n"
-            "// python tools/drishti.py launchers: never edit this file, edit the table. Paths use ${userHome}; Python is py -3.13 on Windows and\n"
+            "// python tools/drishti.py launchers: never edit this file, edit the table. The settings folder is the environment variable DRISHTI_ENVS; Python is py -3.13 on Windows and\n"
             "// python3 elsewhere; Java is the JDK 21 of JAVA_HOME (no machine path here).\n"
             "// Build and run in the IDE: README.md#build-and-run-in-the-ide.\n")
     body = {"folders": [{"name": "drishti", "path": "."}],
@@ -237,8 +236,10 @@ def guide_section(doc: dict) -> str:
     def runs(r):
         if r["kind"] == "maven":
             return f"Maven `{r['goals']}`"
+        if r["kind"] == "attach":
+            return f"Remote JVM Debug, localhost:{r['debug_port']}"
         if r["kind"] == "server":
-            return f"the jar, profile `{r['profile']}.ini`"
+            return f"`ide_launch.py server`, profile `{r['profile']}.ini`, debugger port {r['debug_port']}"
         p = f"profile `{r['profile']}.ini`" if r.get("profile") else "`dev.ini` only"
         if r["kind"] == "console":
             return "`run_drishti_web.py`, " + p + (", `" + " ".join(r["args"]) + "`" if r.get("args") else "")
@@ -318,7 +319,8 @@ def write(home: Path) -> list[str]:
 
 
 def profiles_of_servers(home: Path) -> list[str]:
-    return sorted({r["profile"] for r in table(home).get("intellij") or [] if r["kind"] == "server"})
+    doc = table(home)
+    return sorted({r["profile"] for ide in FOLDERS for r in doc.get(ide) or [] if r["kind"] in ("attach", "server")})
 
 
 def machine_files(home: Path, envs_dir: Path, dev_ini: Path | None, keys: dict | None = None) -> dict:

@@ -1,0 +1,35 @@
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+
+  Drishti: debug server (built-in samples): attach the debugger to the server **Drishti: run server (built-in samples)** runs (port 5006, localhost).
+  Use it when: after **Drishti: run server (built-in samples)** is up (PyCharm or the terminal starts it), to debug the Java.
+  Remote JVM Debug to localhost:5006, the port the server of the profile samples listens on when it runs from PyCharm or the terminal.
+  Generated from tools/launch/launchers.yaml by python tools/drishti.py launchers: never edit this file, edit the table.
+-->
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Drishti: debug server (built-in samples)" type="Remote" factoryName="Remote" folderName="IntelliJ-drishti-run">
+    <option name="USE_SOCKET_TRANSPORT" value="true" />
+    <option name="SERVER_MODE" value="false" />
+    <option name="SHMEM_ADDRESS" />
+    <option name="HOST" value="localhost" />
+    <option name="PORT" value="5006" />
+    <option name="AUTO_RESTART" value="false" />
+    <RunnerSettings RunnerId="Debug">
+      <option name="DEBUG_PORT" value="5006" />
+      <option name="LOCAL" value="false" />
+    </RunnerSettings>
+    <method v="2" />
+  </configuration>
+</component>

@@ -21,7 +21,8 @@
 # (launchers.GROUPS; the check refuses any other). A launcher carries what to run and which profile
 # (config/profiles/<profile>.ini) only: every setting with a config home is in the profile, the server's JVM options are the one function
 # drishti.py start server runs (serverstart.jvm_flags), written per machine into <settings folder>/jvm-<profile>.args by setup.
-# kind: maven (goals), server (profile), console (profile, args), tool (command, profile optional; prompt: true asks for the file when the launcher runs).
+# kind: maven (goals), attach (profile, debug_port: Remote JVM Debug to the server of that profile), server (profile, debug_port: tools/ide_launch.py starts it in the foreground with that JDWP port), console (profile, args), tool (command, profile optional; prompt: true asks for the file when the launcher runs).
+# Every Python launcher calls tools/ide_launch.py, which reads the settings folder from the environment variable DRISHTI_ENVS: no launcher names a folder.
 # Every Python launcher runs on the project interpreter the user chooses: no launcher names an environment or an interpreter path.
 
 intellij:
@@ -43,26 +44,50 @@ intellij:
     goals: clean package -DskipTests -pl :drishti-modules -am -Pmodules-only
     what: the module packages only, stamped for the jar already in `lib/`
     when: you changed only module code
-  - name: "Drishti: run server (demo)"
+  - name: "Drishti: debug server (demo)"
     group: "IntelliJ-drishti-run"
-    kind: server
+    kind: attach
     profile: demo
-    what: the demo lakes, offline, sign-in on, the data inbox on
-    when: "the normal run, after **Drishti: build demo lakes**"
-  - name: "Drishti: run server (built-in samples)"
+    debug_port: 5005
+    what: "attach the debugger to the server **Drishti: run server (demo)** runs (port 5005, localhost)"
+    when: "after **Drishti: run server (demo)** is up (PyCharm or the terminal starts it), to debug the Java"
+  - name: "Drishti: debug server (built-in samples)"
     group: "IntelliJ-drishti-run"
-    kind: server
+    kind: attach
     profile: samples
-    what: the packs' small built-in samples (generated, ticking), sign-in on
-    when: a first look before any lake is built
-  - name: "Drishti: run server (QA, port 18580)"
+    debug_port: 5006
+    what: "attach the debugger to the server **Drishti: run server (built-in samples)** runs (port 5006, localhost)"
+    when: "after **Drishti: run server (built-in samples)** is up (PyCharm or the terminal starts it), to debug the Java"
+  - name: "Drishti: debug server (QA, port 18580)"
     group: "IntelliJ-drishti-run"
-    kind: server
+    kind: attach
     profile: qa
-    what: the samples on its own port and data folder (`data/qa/data`), sign-in on
-    when: QA, or a second server beside the first
+    debug_port: 5007
+    what: "attach the debugger to the server **Drishti: run server (QA, port 18580)** runs (port 5007, localhost)"
+    when: "after **Drishti: run server (QA, port 18580)** is up (PyCharm or the terminal starts it), to debug the Java"
 
 pycharm:
+  - name: "Drishti: run server (demo)"
+    group: "PyCharm-console-run"
+    kind: server
+    profile: demo
+    debug_port: 5005
+    what: "the demo lakes, offline, sign-in on, the data inbox on; the JVM listens for a debugger on 5005"
+    when: "the normal run, after **Drishti: build demo lakes**"
+  - name: "Drishti: run server (built-in samples)"
+    group: "PyCharm-console-run"
+    kind: server
+    profile: samples
+    debug_port: 5006
+    what: "the packs' small built-in samples (generated, ticking), sign-in on; the JVM listens for a debugger on 5006"
+    when: a first look before any lake is built
+  - name: "Drishti: run server (QA, port 18580)"
+    group: "PyCharm-console-run"
+    kind: server
+    profile: qa
+    debug_port: 5007
+    what: "the samples on its own port and data folder (`data/qa/data`), sign-in on; the JVM listens for a debugger on 5007"
+    when: QA, or a second server beside the first
   - name: "Drishti: run console"
     group: "PyCharm-console-run"
     kind: console

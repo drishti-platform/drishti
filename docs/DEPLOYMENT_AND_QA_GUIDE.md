@@ -284,7 +284,7 @@ Drishti setup on linux
   [todo] modules (packages)     $DRISHTI_HOME/modules  (<home>/modules): 0 .dmod file(s); python tools/drishti.py build modules
   [todo] server jar (<home>/lib) none in <home>/lib yet: python tools/drishti.py build jar
   [  ok] your jars (lib/ext)    $DRISHTI_HOME/lib/ext  (JDBC drivers, connector plugins: drishti.lib.path; kept on an upgrade)
-  [made] JVM options            <settings folder>: jvm-demo.args, jvm-qa.args, jvm-samples.args  (the IDE server launchers' @files; data folder from dev.ini)
+  [made] JVM options            <settings folder>: jvm-demo.args, jvm-qa.args, jvm-samples.args  (the deployment files' JVM options; data folder from dev.ini)
   [  ok] libraries              /usr/bin/python3: every library of requirements.txt and python.lock is installed (the Lake wheel at its pin)
   [made] drishti.python         drishti.python=/usr/bin/python3
 

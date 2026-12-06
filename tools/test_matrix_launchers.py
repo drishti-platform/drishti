@@ -40,7 +40,7 @@ def tracked() -> list[str]:
 
 def test_rows58_59_60_each_ide_has_its_own_launchers_and_no_run_xml_elsewhere():
     assert JAVA and PYTHON
-    assert all("JarApplication" in f.read_text(encoding="utf-8") or "MavenRunConfiguration" in f.read_text(encoding="utf-8") for f in JAVA)
+    assert all("type=\"Remote\"" in f.read_text(encoding="utf-8") or "MavenRunConfiguration" in f.read_text(encoding="utf-8") for f in JAVA)
     assert all("PythonConfigurationType" in f.read_text(encoding="utf-8") for f in PYTHON)
     assert not [f for f in tracked() if f.endswith(".run.xml") and not f.startswith(("run-configs/", "drishti-console/run-configs/"))], "a *.run.xml outside the two run-configs/ folders"
     assert not [f for f in tracked() if "/.idea/" in "/" + f], "no .idea in the source"
@@ -51,11 +51,12 @@ def test_row62_every_python_launcher_runs_a_cli_command_line(xml, tmp_path):
     words, env = launchers.argv(xml, ROOT, tmp_path)
     assert words[0] == "python", "the project interpreter, never a path"
     script = Path(words[1])
-    assert script.name in ("drishti.py", "run_drishti_web.py"), words
-    if script.name == "drishti.py":
+    assert script.name == "ide_launch.py", words
+    if script.name == "ide_launch.py":
         sys.path.insert(0, str(TOOLS))
-        import drishti_parser  # noqa: F401 - the CLI's own parser accepts it
+        import ide_launch  # noqa: F401 - the one script every Python launcher calls
         rest = [w for w in words[2:]]
+        assert rest[0] in ("drishti", "console", "server"), words
         assert "--index" not in rest and "venv" not in " ".join(rest)
 
 

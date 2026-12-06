@@ -2,7 +2,7 @@
 //
 // Drishti in VS Code: File, Open Workspace from File. The tasks and launch configurations carry the SAME names as the JetBrains run
 // configurations in run-configs/ (the launcher standard: docs/plans/LAUNCHER_STANDARD.md). Generated from tools/launch/launchers.yaml by
-// python tools/drishti.py launchers: never edit this file, edit the table. Paths use ${userHome}; Python is py -3.13 on Windows and
+// python tools/drishti.py launchers: never edit this file, edit the table. The settings folder is the environment variable DRISHTI_ENVS; Python is py -3.13 on Windows and
 // python3 elsewhere; Java is the JDK 21 of JAVA_HOME (no machine path here).
 // Build and run in the IDE: README.md#build-and-run-in-the-ide.
 {
@@ -70,15 +70,15 @@
       {
         "label": "Drishti: run server (demo)",
         "type": "shell",
-        "command": "python3 tools/drishti.py start server --profile demo",
+        "command": "python3 tools/ide_launch.py server --profile demo --debug-port 5005",
         "windows": {
-          "command": "py -3.13 tools/drishti.py start server --profile demo"
+          "command": "py -3.13 tools/ide_launch.py server --profile demo --debug-port 5005"
         },
         "linux": {
-          "command": "python3 tools/drishti.py start server --profile demo"
+          "command": "python3 tools/ide_launch.py server --profile demo --debug-port 5005"
         },
         "osx": {
-          "command": "python3 tools/drishti.py start server --profile demo"
+          "command": "python3 tools/ide_launch.py server --profile demo --debug-port 5005"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -88,15 +88,15 @@
       {
         "label": "Drishti: run server (built-in samples)",
         "type": "shell",
-        "command": "python3 tools/drishti.py start server --profile samples",
+        "command": "python3 tools/ide_launch.py server --profile samples --debug-port 5006",
         "windows": {
-          "command": "py -3.13 tools/drishti.py start server --profile samples"
+          "command": "py -3.13 tools/ide_launch.py server --profile samples --debug-port 5006"
         },
         "linux": {
-          "command": "python3 tools/drishti.py start server --profile samples"
+          "command": "python3 tools/ide_launch.py server --profile samples --debug-port 5006"
         },
         "osx": {
-          "command": "python3 tools/drishti.py start server --profile samples"
+          "command": "python3 tools/ide_launch.py server --profile samples --debug-port 5006"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -106,15 +106,15 @@
       {
         "label": "Drishti: run server (QA, port 18580)",
         "type": "shell",
-        "command": "python3 tools/drishti.py start server --profile qa",
+        "command": "python3 tools/ide_launch.py server --profile qa --debug-port 5007",
         "windows": {
-          "command": "py -3.13 tools/drishti.py start server --profile qa"
+          "command": "py -3.13 tools/ide_launch.py server --profile qa --debug-port 5007"
         },
         "linux": {
-          "command": "python3 tools/drishti.py start server --profile qa"
+          "command": "python3 tools/ide_launch.py server --profile qa --debug-port 5007"
         },
         "osx": {
-          "command": "python3 tools/drishti.py start server --profile qa"
+          "command": "python3 tools/ide_launch.py server --profile qa --debug-port 5007"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -124,15 +124,15 @@
       {
         "label": "Drishti: run console",
         "type": "shell",
-        "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo",
+        "command": "python3 tools/ide_launch.py console --profile demo",
         "windows": {
-          "command": "py -3.13 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo"
+          "command": "py -3.13 tools/ide_launch.py console --profile demo"
         },
         "linux": {
-          "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo"
+          "command": "python3 tools/ide_launch.py console --profile demo"
         },
         "osx": {
-          "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo"
+          "command": "python3 tools/ide_launch.py console --profile demo"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -142,15 +142,15 @@
       {
         "label": "Drishti: run console (QA, port 17580)",
         "type": "shell",
-        "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile qa",
+        "command": "python3 tools/ide_launch.py console --profile qa",
         "windows": {
-          "command": "py -3.13 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile qa"
+          "command": "py -3.13 tools/ide_launch.py console --profile qa"
         },
         "linux": {
-          "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile qa"
+          "command": "python3 tools/ide_launch.py console --profile qa"
         },
         "osx": {
-          "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile qa"
+          "command": "python3 tools/ide_launch.py console --profile qa"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -160,15 +160,15 @@
       {
         "label": "Drishti: run console (Finance)",
         "type": "shell",
-        "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo --distribution=finance --server.port=17481",
+        "command": "python3 tools/ide_launch.py console --profile demo -- --distribution=finance --server.port=17481",
         "windows": {
-          "command": "py -3.13 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo --distribution=finance --server.port=17481"
+          "command": "py -3.13 tools/ide_launch.py console --profile demo -- --distribution=finance --server.port=17481"
         },
         "linux": {
-          "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo --distribution=finance --server.port=17481"
+          "command": "python3 tools/ide_launch.py console --profile demo -- --distribution=finance --server.port=17481"
         },
         "osx": {
-          "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo --distribution=finance --server.port=17481"
+          "command": "python3 tools/ide_launch.py console --profile demo -- --distribution=finance --server.port=17481"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -178,15 +178,15 @@
       {
         "label": "Drishti: setup",
         "type": "shell",
-        "command": "python3 tools/drishti.py setup",
+        "command": "python3 tools/ide_launch.py drishti --no-settings -- setup",
         "windows": {
-          "command": "py -3.13 tools/drishti.py setup"
+          "command": "py -3.13 tools/ide_launch.py drishti --no-settings -- setup"
         },
         "linux": {
-          "command": "python3 tools/drishti.py setup"
+          "command": "python3 tools/ide_launch.py drishti --no-settings -- setup"
         },
         "osx": {
-          "command": "python3 tools/drishti.py setup"
+          "command": "python3 tools/ide_launch.py drishti --no-settings -- setup"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -196,15 +196,15 @@
       {
         "label": "Drishti: check setup",
         "type": "shell",
-        "command": "python3 tools/drishti.py setup --check",
+        "command": "python3 tools/ide_launch.py drishti --no-settings -- setup --check",
         "windows": {
-          "command": "py -3.13 tools/drishti.py setup --check"
+          "command": "py -3.13 tools/ide_launch.py drishti --no-settings -- setup --check"
         },
         "linux": {
-          "command": "python3 tools/drishti.py setup --check"
+          "command": "python3 tools/ide_launch.py drishti --no-settings -- setup --check"
         },
         "osx": {
-          "command": "python3 tools/drishti.py setup --check"
+          "command": "python3 tools/ide_launch.py drishti --no-settings -- setup --check"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -214,15 +214,15 @@
       {
         "label": "Drishti: build demo lakes",
         "type": "shell",
-        "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" lake demo --engine java",
+        "command": "python3 tools/ide_launch.py drishti -- lake demo --engine java",
         "windows": {
-          "command": "py -3.13 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" lake demo --engine java"
+          "command": "py -3.13 tools/ide_launch.py drishti -- lake demo --engine java"
         },
         "linux": {
-          "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" lake demo --engine java"
+          "command": "python3 tools/ide_launch.py drishti -- lake demo --engine java"
         },
         "osx": {
-          "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" lake demo --engine java"
+          "command": "python3 tools/ide_launch.py drishti -- lake demo --engine java"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -232,15 +232,15 @@
       {
         "label": "Drishti: run loader (file into the lake)",
         "type": "shell",
-        "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" lake build --from \"${input:file}\" --kind trade --mode overwrite-dates --lake demo",
+        "command": "python3 tools/ide_launch.py drishti -- lake build --from \"\"${input:file}\"\" --kind trade --mode overwrite-dates --lake demo",
         "windows": {
-          "command": "py -3.13 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" lake build --from \"${input:file}\" --kind trade --mode overwrite-dates --lake demo"
+          "command": "py -3.13 tools/ide_launch.py drishti -- lake build --from \"\"${input:file}\"\" --kind trade --mode overwrite-dates --lake demo"
         },
         "linux": {
-          "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" lake build --from \"${input:file}\" --kind trade --mode overwrite-dates --lake demo"
+          "command": "python3 tools/ide_launch.py drishti -- lake build --from \"\"${input:file}\"\" --kind trade --mode overwrite-dates --lake demo"
         },
         "osx": {
-          "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" lake build --from \"${input:file}\" --kind trade --mode overwrite-dates --lake demo"
+          "command": "python3 tools/ide_launch.py drishti -- lake build --from \"\"${input:file}\"\" --kind trade --mode overwrite-dates --lake demo"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -250,15 +250,15 @@
       {
         "label": "Drishti: check acceptance",
         "type": "shell",
-        "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo doctor --acceptance",
+        "command": "python3 tools/ide_launch.py drishti --profile demo -- doctor --acceptance",
         "windows": {
-          "command": "py -3.13 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo doctor --acceptance"
+          "command": "py -3.13 tools/ide_launch.py drishti --profile demo -- doctor --acceptance"
         },
         "linux": {
-          "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo doctor --acceptance"
+          "command": "python3 tools/ide_launch.py drishti --profile demo -- doctor --acceptance"
         },
         "osx": {
-          "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo doctor --acceptance"
+          "command": "python3 tools/ide_launch.py drishti --profile demo -- doctor --acceptance"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -268,15 +268,15 @@
       {
         "label": "Drishti: check environment",
         "type": "shell",
-        "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo doctor",
+        "command": "python3 tools/ide_launch.py drishti --profile demo -- doctor",
         "windows": {
-          "command": "py -3.13 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo doctor"
+          "command": "py -3.13 tools/ide_launch.py drishti --profile demo -- doctor"
         },
         "linux": {
-          "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo doctor"
+          "command": "python3 tools/ide_launch.py drishti --profile demo -- doctor"
         },
         "osx": {
-          "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo doctor"
+          "command": "python3 tools/ide_launch.py drishti --profile demo -- doctor"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -286,15 +286,15 @@
       {
         "label": "Drishti: check environment (QA)",
         "type": "shell",
-        "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile qa doctor",
+        "command": "python3 tools/ide_launch.py drishti --profile qa -- doctor",
         "windows": {
-          "command": "py -3.13 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile qa doctor"
+          "command": "py -3.13 tools/ide_launch.py drishti --profile qa -- doctor"
         },
         "linux": {
-          "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile qa doctor"
+          "command": "python3 tools/ide_launch.py drishti --profile qa -- doctor"
         },
         "osx": {
-          "command": "python3 tools/drishti.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile qa doctor"
+          "command": "python3 tools/ide_launch.py drishti --profile qa -- doctor"
         },
         "options": {
           "cwd": "${workspaceFolder}"
@@ -314,15 +314,35 @@
     "version": "0.2.0",
     "configurations": [
       {
+        "name": "Drishti: debug server (demo)",
+        "type": "java",
+        "request": "attach",
+        "hostName": "localhost",
+        "port": 5005
+      },
+      {
+        "name": "Drishti: debug server (built-in samples)",
+        "type": "java",
+        "request": "attach",
+        "hostName": "localhost",
+        "port": 5006
+      },
+      {
+        "name": "Drishti: debug server (QA, port 18580)",
+        "type": "java",
+        "request": "attach",
+        "hostName": "localhost",
+        "port": 5007
+      },
+      {
         "name": "Drishti: run console",
         "type": "debugpy",
         "request": "launch",
         "cwd": "${workspaceFolder}",
         "console": "integratedTerminal",
-        "program": "${workspaceFolder}/drishti-console/run_drishti_web.py",
+        "program": "${workspaceFolder}/tools/ide_launch.py",
         "args": [
-          "--settings",
-          "${userHome}/drishti-envs/dev.ini",
+          "console",
           "--profile",
           "demo"
         ]
@@ -333,10 +353,9 @@
         "request": "launch",
         "cwd": "${workspaceFolder}",
         "console": "integratedTerminal",
-        "program": "${workspaceFolder}/drishti-console/run_drishti_web.py",
+        "program": "${workspaceFolder}/tools/ide_launch.py",
         "args": [
-          "--settings",
-          "${userHome}/drishti-envs/dev.ini",
+          "console",
           "--profile",
           "qa"
         ]
@@ -347,12 +366,12 @@
         "request": "launch",
         "cwd": "${workspaceFolder}",
         "console": "integratedTerminal",
-        "program": "${workspaceFolder}/drishti-console/run_drishti_web.py",
+        "program": "${workspaceFolder}/tools/ide_launch.py",
         "args": [
-          "--settings",
-          "${userHome}/drishti-envs/dev.ini",
+          "console",
           "--profile",
           "demo",
+          "--",
           "--distribution=finance",
           "--server.port=17481"
         ]
@@ -363,8 +382,11 @@
         "request": "launch",
         "cwd": "${workspaceFolder}",
         "console": "integratedTerminal",
-        "program": "${workspaceFolder}/tools/drishti.py",
+        "program": "${workspaceFolder}/tools/ide_launch.py",
         "args": [
+          "drishti",
+          "--no-settings",
+          "--",
           "setup"
         ]
       },
@@ -374,8 +396,11 @@
         "request": "launch",
         "cwd": "${workspaceFolder}",
         "console": "integratedTerminal",
-        "program": "${workspaceFolder}/tools/drishti.py",
+        "program": "${workspaceFolder}/tools/ide_launch.py",
         "args": [
+          "drishti",
+          "--no-settings",
+          "--",
           "setup",
           "--check"
         ]
@@ -386,10 +411,10 @@
         "request": "launch",
         "cwd": "${workspaceFolder}",
         "console": "integratedTerminal",
-        "program": "${workspaceFolder}/tools/drishti.py",
+        "program": "${workspaceFolder}/tools/ide_launch.py",
         "args": [
-          "--settings",
-          "${userHome}/drishti-envs/dev.ini",
+          "drishti",
+          "--",
           "lake",
           "demo",
           "--engine",
@@ -402,14 +427,14 @@
         "request": "launch",
         "cwd": "${workspaceFolder}",
         "console": "integratedTerminal",
-        "program": "${workspaceFolder}/tools/drishti.py",
+        "program": "${workspaceFolder}/tools/ide_launch.py",
         "args": [
-          "--settings",
-          "${userHome}/drishti-envs/dev.ini",
+          "drishti",
+          "--",
           "lake",
           "build",
           "--from",
-          "${input:file}",
+          "\"${input:file}\"",
           "--kind",
           "trade",
           "--mode",
@@ -424,12 +449,12 @@
         "request": "launch",
         "cwd": "${workspaceFolder}",
         "console": "integratedTerminal",
-        "program": "${workspaceFolder}/tools/drishti.py",
+        "program": "${workspaceFolder}/tools/ide_launch.py",
         "args": [
-          "--settings",
-          "${userHome}/drishti-envs/dev.ini",
+          "drishti",
           "--profile",
           "demo",
+          "--",
           "doctor",
           "--acceptance"
         ]
@@ -440,12 +465,12 @@
         "request": "launch",
         "cwd": "${workspaceFolder}",
         "console": "integratedTerminal",
-        "program": "${workspaceFolder}/tools/drishti.py",
+        "program": "${workspaceFolder}/tools/ide_launch.py",
         "args": [
-          "--settings",
-          "${userHome}/drishti-envs/dev.ini",
+          "drishti",
           "--profile",
           "demo",
+          "--",
           "doctor"
         ]
       },
@@ -455,12 +480,12 @@
         "request": "launch",
         "cwd": "${workspaceFolder}",
         "console": "integratedTerminal",
-        "program": "${workspaceFolder}/tools/drishti.py",
+        "program": "${workspaceFolder}/tools/ide_launch.py",
         "args": [
-          "--settings",
-          "${userHome}/drishti-envs/dev.ini",
+          "drishti",
           "--profile",
           "qa",
+          "--",
           "doctor"
         ]
       }

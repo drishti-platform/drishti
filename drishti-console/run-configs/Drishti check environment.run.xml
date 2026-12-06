@@ -17,6 +17,7 @@
   Use it when: something does not start or answer.
   PyCharm: open drishti/drishti-console as the project (the install folder is $PROJECT_DIR$/..); it runs on the project
   interpreter you choose (Settings, Project, Python Interpreter), the one setup prepared.
+  The settings folder is the environment variable DRISHTI_ENVS (set it where the IDE starts; docs/guides/IDE_GUIDE.md section 2): no machine path is written here.
   The profile config/profiles/demo.ini (after your dev.ini) holds its settings.
   Generated from tools/launch/launchers.yaml by python tools/drishti.py launchers: never edit this file, edit the table.
 -->
@@ -34,8 +35,8 @@
     <option name="IS_MODULE_SDK" value="false" />
     <option name="ADD_CONTENT_ROOTS" value="true" />
     <option name="ADD_SOURCE_ROOTS" value="true" />
-    <option name="SCRIPT_NAME" value="$PROJECT_DIR$/../tools/drishti.py" />
-    <option name="PARAMETERS" value="--settings &quot;$USER_HOME$/drishti-envs/dev.ini&quot; --profile demo doctor" />
+    <option name="SCRIPT_NAME" value="$PROJECT_DIR$/../tools/ide_launch.py" />
+    <option name="PARAMETERS" value="drishti --profile demo -- doctor" />
     <option name="SHOW_COMMAND_LINE" value="false" />
     <option name="EMULATE_TERMINAL" value="false" />
     <option name="MODULE_MODE" value="false" />

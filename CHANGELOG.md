@@ -17,6 +17,7 @@
 
 ## 2.9.11.i9e (unreleased)
 
+- **IDE launchers name no folder of a machine**: every Python launcher calls `tools/ide_launch.py`, which reads the settings folder from the environment variable `DRISHTI_ENVS` and stops with one line when it is unset, relative or without `dev.ini`; the servers start from PyCharm (VS Code, the terminal) through it with a debug port, and IntelliJ IDEA attaches (**Drishti: debug server**, Remote JVM Debug); the allow-list entries of `run-configs/` in the machine-path guard are gone.
 - **A module declares its command-line groups; the `.dmod` carries them (gate C5)**: `cli: [cli/xcli.py]` in `module.yaml` lists files that define
   `register(groups, srv, ctx)`; `cli/` joins the one module layout (packed, never overridden), the verifier refuses a declared file the package does
   not hold (V2), and `drishti.py` loads the groups of every installed module (a folder, `<id>/<version>/` or a `.dmod` read in place) with no

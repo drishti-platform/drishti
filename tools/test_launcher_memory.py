@@ -67,20 +67,22 @@ class LauncherMemory(unittest.TestCase):
         return FLAGS
 
     def test_the_ide_server_launchers_take_the_flags_from_the_one_function(self):
-        """An IntelliJ server launcher names this machine's arguments file (@~/drishti-envs/jvm-<profile>.args), which
-        drishti.py launchers --machine writes from serverstart.jvm_flags, the function start server runs: no flag is written twice."""
+        """A server launcher of the IDE runs tools/ide_launch.py, which runs drishti.py start server: the JVM options are serverstart.jvm_flags,
+        the function the terminal runs, so no flag is written in a launcher (and none twice)."""
         import sys
         sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "launch")]
         import serverstart
         flags = serverstart.jvm_flags(Path("/d"), "2g")
         for f in (*FLAGS, *[d for d in DIAGNOSTICS]):
             self.assertTrue(any(f.split("=")[0] in x for x in flags), f)
-        for f in sorted((ROOT / "run-configs").glob("Drishti run server*.run.xml")):
+        servers = sorted((ROOT / "drishti-console" / "run-configs").glob("Drishti run server*.run.xml"))
+        self.assertEqual(len(servers), 3)
+        for f in servers:
             text = f.read_text(encoding="utf-8")
             with self.subTest(f.name):
-                self.assertIn("@$USER_HOME$/drishti-envs/jvm-", text)
+                self.assertIn("tools/ide_launch.py", text)
                 self.assertNotIn("MaxDirectMemorySize", text)
-                self.assertIn("MALLOC_ARENA_MAX", text)
+                self.assertNotIn("VM_PARAMETERS", text)
 
     def test_production_launchers_dump_the_heap_and_log_gc(self):
         for rel in PRODUCTION:

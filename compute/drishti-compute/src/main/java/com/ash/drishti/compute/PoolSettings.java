@@ -24,7 +24,7 @@ import java.util.Locale;
  * run on <em>this node</em>. There is no upper bound in the code on {@code workersMax}: the node's CPU and memory are the limit, and a site
  * scales further by adding Drishti*net nodes that serve the same pool (each with its own count, {@code compute.nodes.<node>.pools}).
  *
- * @param name the pool's name ({@code [a-z][a-z0-9-]*})
+ * @param name the pool's name ({@code [a-z][a-z0-9_-]*})
  * @param type {@code python} (Java workers arrive with C6)
  * @param engines the engine entry points the pool's workers load ({@code module:Class}); a request names one, or gets the first
  * @param environment {@code system} (the site's interpreter and the SDK, no third-party packages) or the lock file whose approved,
@@ -64,8 +64,8 @@ public record PoolSettings(String name, String type, List<String> engines, Strin
     }
 
     public PoolSettings {
-        if (name == null || !name.matches("[a-z][a-z0-9-]{0,62}")) {
-            throw new IllegalArgumentException("a pool name is lower case letters, digits and hyphens, not '" + name + "'");
+        if (name == null || !name.matches("[a-z][a-z0-9_-]{0,62}"   /* the ModuleIds character class (letters, digits, - and _): a module pool is named from the module id */)) {
+            throw new IllegalArgumentException("a pool name is lower case letters, digits, hyphens and underscores, not '" + name + "'");
         }
         type = type == null ? "python" : type;
         if (!"python".equals(type)) {

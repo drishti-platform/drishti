@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.rachana;
 
+import com.ash.lake.tck.TestRoots;
 import com.ash.rachana.SutraExpressions;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,6 +48,10 @@ class DocumentedSutrasTest {
                         .forEach(files::add);
             }
         }
+        // the framework's fragment block files and the news-and-markets pack's, so the examples written with use: fragments compile
+        assertThat(com.ash.drishti.rachana.DrishtiRachana.blocks().load(List.of(Path.of(TestRoots.repo(), "config", "ui-kit", "fragments"),
+                Path.of(TestRoots.repo(), "modules", "news-and-events", "packs", "news-and-markets", "sutras")))).isEmpty();
+        try {
         SutraParser parser = com.ash.drishti.rachana.DrishtiRachana.parser();
         SutraExpressions check = new SutraExpressions(com.ash.drishti.rachana.DrishtiRachana.compiler());
         int checked = 0;
@@ -66,5 +71,8 @@ class DocumentedSutrasTest {
             }
         }
         assertThat(checked).isGreaterThanOrEqualTo(2);
+        } finally {
+            com.ash.drishti.rachana.DrishtiRachana.blocks().load(List.of());
+        }
     }
 }

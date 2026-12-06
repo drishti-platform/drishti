@@ -125,9 +125,9 @@ ui:
     enabled: ${DRISHTI_HOME_FACTS:true}  # Home's Did you know tile, the fact of the day for a signed-in user; false: no tile
   # The quick cards under the Home headline, signed in: each opens its command; one naming a pack shows only while that pack is on.
   placeholder: ""             # the command line's placeholder; blank: config/sitemap.yaml's (an edition's menus.placeholder presets it)
-  logo: ""                   # a logo image (a URL under /static/, or a data: URL) instead of the framework mark (the orbit), in the top bar and on public pages; blank: the mark
-  favicon: ""                # the browser icon (a URL); blank: /favicon.ico (the mark)
-  apple_touch_icon: ""       # the home-screen icon (a URL); blank: the mark's
+  logo: ""                   # a logo image (a URL under /static/, or a data: URL) instead of the eye mark, in the top bar and on public pages; blank: the eye
+  favicon: ""                # the browser icon (a URL); blank: /favicon.ico (the eye)
+  apple_touch_icon: ""       # the home-screen icon (a URL); blank: the eye's
   # the quick cards under Home's headline, {title, cmd, pack, icon} each; one naming a pack shows only while that pack is on (an edition's
   # home.cards replace them)
   home_cards:

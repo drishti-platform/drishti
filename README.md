@@ -6,7 +6,7 @@
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="drishti-console/web/static/img/drishti_logo-on-dark.svg">
-  <img src="drishti-console/web/static/img/drishti_logo-on-light.svg" alt="Drishti framework mark: a ring and core with an orbit and three satellites" width="140">
+  <img src="drishti-console/web/static/img/drishti_logo-on-light.svg" alt="Drishti" width="420">
 </picture></p>
 
 # Drishti

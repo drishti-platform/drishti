@@ -4258,9 +4258,9 @@ One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DI
 | `ui.landing_examples` | integer | `4` |  | console | The public landing page. Its example commands (the hero animation, "Keyboard first") are the example commands of the packs switched on (each pack's console.examples), so they only name entities that exist; landing\_examples caps them. The showcase is the four screenshots under web/static/img/drishti\_shot-&lt;slug&gt;.png; a caption names its command only when that command is one of the packs' examples (the pictured pack is installed). | restart |  | admin |
 | `ui.showcase` | list | empty |  | console | the landing page's pictures, {slug, title, cmd, sutra} each: web/static/img/drishti\_shot-&lt;slug&gt;.png, its caption naming cmd only when that command is one of the packs' examples | restart |  | admin |
 | `ui.placeholder` | string | `""` |  | console | the command line's placeholder; blank: config/sitemap.yaml's (an edition's menus.placeholder presets it) | restart |  | admin |
-| `ui.logo` | string | `""` |  | console | a logo image (a URL under /static/, or a data: URL) instead of the framework mark (the orbit), in the top bar and on public pages; blank: the mark | restart |  | admin |
-| `ui.favicon` | string | `""` |  | console | the browser icon (a URL); blank: /favicon.ico (the mark) | restart |  | admin |
-| `ui.apple_touch_icon` | string | `""` |  | console | the home-screen icon (a URL); blank: the mark's | restart |  | admin |
+| `ui.logo` | string | `""` |  | console | a logo image (a URL under /static/, or a data: URL) instead of the eye mark, in the top bar and on public pages; blank: the eye | restart |  | admin |
+| `ui.favicon` | string | `""` |  | console | the browser icon (a URL); blank: /favicon.ico (the eye) | restart |  | admin |
+| `ui.apple_touch_icon` | string | `""` |  | console | the home-screen icon (a URL); blank: the eye's | restart |  | admin |
 | `ui.home_cards` | list | empty |  | console | the quick cards under Home's headline, {title, cmd, pack, icon} each; one naming a pack shows only while that pack is on (an edition's home.cards replace them) | restart |  | admin |
 
 #### `ui.phone`

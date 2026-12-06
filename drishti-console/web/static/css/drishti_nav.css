@@ -25,7 +25,7 @@
 
 /* brand: mark, name and tagline on two lines */
 .tbar-brand { gap: var(--d-sp-8_8); flex: 0 0 auto; margin-right: var(--d-sp-3_2); }
-.tbar-brand .brand-mark { width: 34px; height: 34px; color: var(--d-accent); }
+.tbar-brand .brand-mark { width: 44px; height: 27px; color: var(--d-accent); }
 .tbar-name { display: flex; flex-direction: column; line-height: 1.05; }
 .tbar-name > span { font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: var(--d-fs-22_4); }
 .tbar-name small { font-size: var(--d-fs-12_8); font-weight: 500; letter-spacing: .01em; line-height: 1.2; margin-top: var(--d-sp-2_4); white-space: nowrap;

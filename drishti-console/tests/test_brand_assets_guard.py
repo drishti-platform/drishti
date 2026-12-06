@@ -48,7 +48,7 @@ def test_the_default_files_exist_and_the_logo_variants_are_the_framework_mark():
     assert b.FAVICON_ICO_FILE.is_file()
     light = (web / b.LOGO_ON_LIGHT.lstrip("/")).read_text(encoding="utf-8")
     dark = (web / b.LOGO_ON_DARK.lstrip("/")).read_text(encoding="utf-8")
-    assert "#14171C" in light and "#B86E0F" in light and "#EDEBE4" in dark and "#E8A33D" in dark   # concept 3's two grounds
+    assert "#E39B2D" in light and "#16233F" in light and "#E39B2D" in dark and "#FFFFFF" in dark.upper()   # the { eye } brand: amber braces, navy or white outline
 
 
 # --- test tags (tools/test_tags.py) ---

@@ -49,7 +49,7 @@ $.pnl |> window('desk', 'date', { cum: running(sum(@.pnl)), rk: rank(@.pnl, desc
 ```
 
 **Statistics.** Descriptive statistics over lists and columns (`percentile`, `stdev`, `zscore`, `histogram` bins), pinned by
-`CoreMath` so the three runtimes agree. **Not in the language: risk measures and pricing** (risk measure and ES, bond prices and yields, option
+`CoreMath` so the three runtimes agree. **Not in the language: risk measures and pricing** (VaR and ES, bond prices and yields, option
 formulas). A screen shows risk figures the server computed, with their explanation; it never computes them. Display helpers for those
 figures stay in scope (formats such as `bp1`, sparklines of a P&L vector the server sent).
 
@@ -196,7 +196,7 @@ panels:
 
 ## 6. Other planned items
 
-- Libraries `economy` and `geo` beside `core`, `finance`, `ops` and `ai` ([README](../README.md#rachana-fragment-libraries)); the rest of the catalogued `ops` and `ai` fragments after the first cut of twelve.
+- Libraries `genomics`, `economy` and `geo` beside `core`, `finance`, `ops` and `ai` ([README](../README.md#rachana-fragment-libraries)); the rest of the catalogued `ops` and `ai` fragments after the first cut of twelve.
 - The `profiles:` top-level key (SPEC 2.2), so a file says which profile it needs.
 - Library gates LG6 (every runtime agrees on `rachana lib test`), LG7 (every example paints) and LG9 (a model composes screens from the
   library's fragments); `rachana lib` commands beyond the ten that exist (`new`, `add`, `update`, `test`, `doc`, a gallery).

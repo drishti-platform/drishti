@@ -7,17 +7,18 @@ right one, and how SAJHA serves the libraries to agents. The normative rules are
 2.5 for fragments and libraries) and [LEVEL-1.4.md](../spec/1/LEVEL-1.4.md) (2.11.18 for the discovery keys). Writing and packing a
 library with `rachana lib` is in [WRITING_SUTRAS.md](WRITING_SUTRAS.md#libraries-and-rachana-lib).
 
-## 1. The nine libraries
+## 1. The ten libraries
 
 | Library | Holds | Fragments | Recipes | Vocabulary |
 |---|---|---|---|---|
 | `core` | figures, records, tables, basic charts, forms, states and history, for any domain | 46 | 0 | no |
 | `finance` | trading, P&L, market risk, limits, counterparty and collateral, market data, funds | 57 | 0 | no |
-| `markets-pack` | risk measures through time, by desk and by driver, backtest exceptions, P&L explain | 9 | 1 | yes |
+| `market-risk` | risk measures through time, by desk and by driver, backtest exceptions, P&L explain | 9 | 1 | yes |
 | `credit-risk` | counterparty exposure, concentration, rating quality, impairment stages, loss parameters | 10 | 1 | yes |
 | `liquidity` | liquidity ratios, the buffer and the flows behind it, funding gaps, stress survival | 7 | 1 | yes |
 | `treasury` | interest rate gaps, earnings and value sensitivity, balance sheet, margin, funding maturities | 8 | 1 | yes |
 | `regulatory` | capital ratios, risk-weighted assets, large exposures, limit breaches, regulatory returns | 8 | 1 | yes |
+| `genomics` | variants, genes, cohorts, samples, association results, call-set quality (research display only) | 35 | 6 | yes |
 | `ops` | runs, plans, health, problems, approvals, tasks | 7 | 0 | no |
 | `ai` | conversations, calls, evaluations, answers and their sources | 5 | 0 | no |
 
@@ -53,22 +54,22 @@ Every fragment starts with a `doc:` block. It is read by people, by Studio's pal
 doc:
   summary: One sentence: what it shows.
   description: A paragraph on how it behaves.
-  category: distribution                   # one of the library's categories
-  tags: [histogram, tail]
+  category: variants                    # one of the library's categories
+  tags: [histogram, rare variants]
   use-when:  [ "The situations it fits." ]
   avoid-when: [ "The nearby case it does not fit: use library/other-fragment." ]
   data:
     table: rows
-    in-words: "One row per scenario: its profit and loss."
-    sample-row: { pnl: -1.4 }
-  example: { use: markets-pack/pnl-histogram@1, with: { rows: { from: "$.scenarios", columns: { pnl: PNL } } } }
+    in-words: "One row per variant: its allele frequency."
+    sample-row: { af: 0.0021 }
+  example: { use: genomics/allele-frequency-chart@1, with: { rows: { from: "$.variants", columns: { af: AF } } } }
   questions:                            # 1 to 8, four words or more each
-    - "How are the scenario losses distributed?"
+    - "How rare are the variants in this call set?"
   combines-with:
-    - { fragment: markets-pack/scenario-table, how: the scenarios behind each bin }
-  see-also: [markets-pack/tail-summary-tiles]
+    - { fragment: genomics/variant-table, how: the variants behind each bin }
+  see-also: [genomics/callset-qc-tiles]
   status: stable                        # draft | stable | deprecated
-  keywords: [profit and loss, distribution, tail]
+  keywords: [allele frequency, spectrum, rare]
 ```
 
 | Key | Use |
@@ -90,8 +91,9 @@ the ranker (section 4).
 
 A **recipe** is a page template: a typed fragment whose `panels:` place **slots**. Each slot's `doc` lists, in `see-also`, the
 fragments that fill it, the first being the default. The data reaches the slot fragments directly, so a recipe takes no tables of its
-own. The libraries hold five: `credit-risk/counterparty-360-page`, `markets-pack/desk-risk-page`, `liquidity/liquidity-overview-page`,
-`treasury/alm-overview-page` and `regulatory/capital-overview-page`.
+own. The libraries hold eleven: `credit-risk/counterparty-360-page`, `market-risk/desk-risk-page`, `liquidity/liquidity-overview-page`,
+`treasury/alm-overview-page`, `regulatory/capital-overview-page` and six in `genomics` (`gene-overview-page`, `cohort-overview-page`,
+`cohort-compare-page`, `variant-detail-page`, `association-study-page`, `qc-report-page`).
 
 ```text
 - use: credit-risk/counterparty-360-page@1
@@ -170,7 +172,7 @@ is [tools/sajha/docs/GENUI_GUIDE.md](../tools/sajha/docs/GENUI_GUIDE.md); the de
 **Which libraries are loaded.** The plug-in reads `RACHANA_LIBS`, a path-separated list of library folders or `.rlib` files (default
 the plug-in's own `libraries/` folder). `RACHANA_GENUI_ALLOWED_LIBRARIES` narrows what any agent may use; empty means every library
 found. The catalogue is built in memory from the doc blocks and cached by a hash of the libraries' contents; nothing is fetched at run
-time. Install only the domains a SAJHA serves: a deployment that never loads `treasury` never offers it, and its search results are
+time. Install only the domains a SAJHA serves: a deployment that never loads `genomics` never offers it, and its search results are
 smaller and sharper.
 
 **Who may call what.** SAJHA's policy files grant or deny each of the six tools per user, key or role and rate-limit them. Seeing a

@@ -204,7 +204,7 @@ The adapter's API (`createGridFromAgOptions`, `AgGridApi`, the filter translatio
 4. **Give the element a height.** drishti-grid scrolls its rows virtually inside its element (a million rows cost nothing), so the
    element needs a height, as AG Grid's did. `domLayout: 'autoHeight'` sizes it from the row count when the grid is drawn.
 
-5. **Mark non-additive measures.** A measure whose total is not the sum of its rows (risk measure, tail measure, a ratio, a distinct
+5. **Mark non-additive measures.** A measure whose total is not the sum of its rows (VaR, expected shortfall, a ratio, a distinct
    count) takes `aggFunc: 'drishti:server'` (or `'drishti:server:var(99, 1d)'` to name the server's measure). Its totals are never
    added up in the browser: with client-side rows give `drishti: { serverPivot }`, with the server-side row model your datasource
    answers them.
@@ -225,7 +225,7 @@ const gridOptions = {
     { field: 'book', rowGroup: true, rowGroupIndex: 1, enableRowGroup: true },
     { field: 'region', pivot: true, enablePivot: true },
     { field: 'mtm', headerName: 'MTM', aggFunc: 'sum', enableValue: true, valueFormatter: (p) => fmt(p.value) },
-    { field: 'var', headerName: 'risk measure 99% 1d', aggFunc: 'drishti:server', enableValue: true },
+    { field: 'var', headerName: 'VaR 99% 1d', aggFunc: 'drishti:server', enableValue: true },
   ],
   rowData: trades,
   getRowId: (p) => p.data.id,

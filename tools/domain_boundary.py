@@ -62,6 +62,7 @@ G20_TIER1_ALLOW: dict[str, str] = {
     "config/lakes/demo.yaml": "i9f: M2 Lake per-module tables / F2 planner",
     "docs/admin/TABLE_CATALOGUE.md": "i9f: M2 Lake per-module tables / F2 planner",
     "kernel/drishti-server/src/main/resources/capacity/**": "i9f: M2 Lake per-module tables / F2 planner",
+    "docs/products/**": "copied verbatim from product tags; corrected at their next release",
 }
 
 SKIP_DIRS = {"node_modules", "target", "__pycache__", ".pytest_cache", "vendor"}

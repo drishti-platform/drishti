@@ -3232,7 +3232,7 @@ Returns `void`.
 |---|---|---|
 | `word` | `string` | the short word typed first ("VAR"); letters and digits, any case |
 | `[arg]` | `(string\|{name: string, required: boolean})` | the argument it takes: its name ("desk"), or {name, required} |
-| `title` | `string` | what it does, in words ("Open the risk measure of a desk") |
+| `title` | `string` | what it does, in words ("Open the VaR of a desk") |
 | `go` | `function(string, Object): *` | does it; given the argument text ('' when none) and {mnemonic, text} |
 
 #### `Suggestion` : `Object`
@@ -3248,7 +3248,7 @@ Returns `void`.
 | Name | Type | Meaning |
 |---|---|---|
 | `id` | `string` |  |
-| `title` | `string` | what the list shows and the search reads ("Go to the risk measure page") |
+| `title` | `string` | what the list shows and the search reads ("Go to the VaR page") |
 | `[group='Commands']` | `string` | Commands, Pages, Words or the page's own |
 | `[detail]` | `string` | a quieter second line |
 | `[words]` | `string[]` | more words that find it (synonyms) |
@@ -3300,7 +3300,7 @@ A listener: the event's payload and its name.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[title]` | `string` | what is explained ("risk measure 99% 1d") |
+| `[title]` | `string` | what is explained ("VaR 99% 1d") |
 | `[value]` | `string` | the figure as shown |
 | `[scope]` | `string` | where it holds (the members, the date) |
 | `[steps]` | `Array&lt;{label: string, value: string}&gt;` | how it was made, in order |
@@ -3337,7 +3337,7 @@ A listener: the event's payload and its name.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `label` | `string` | what the figure is ("risk measure 99% 1d") |
+| `label` | `string` | what the figure is ("VaR 99% 1d") |
 | `value` | `*` | the figure (text, a number already shown as text, or a restricted value) |
 | `[unit]` | `string` | shown small after the value ("USD m") |
 | `[delta]` | `FigureDelta` |  |
@@ -7123,9 +7123,9 @@ A custom widget: draws a field's control. Returns its element and, as it can, se
 | Name | Type | Meaning |
 |---|---|---|
 | `id` | `string` |  |
-| `text` | `string` | what changes ("Switch off the valuation adjustment engine") |
+| `text` | `string` | what changes ("Switch off the CVA engine") |
 | `[detail]` | `string` | more words |
-| `[blocks]` | `string[]` | what it stops or breaks ("Blocks the nightly valuation adjustment run") |
+| `[blocks]` | `string[]` | what it stops or breaks ("Blocks the nightly CVA run") |
 | `[tone]` | `('info'\|'good'\|'warn'\|'bad')` |  |
 
 #### `GuardedActionOptions` : `Object`
@@ -7438,7 +7438,7 @@ A visible row of the tree.
 | `[value]` | `(number\|number[])` | the starting value (range: [low, high]) |
 | `[format]` | `function(number): string` | how a figure is written ("+25 bp") |
 | `[call]` | `function((number\|number[])): Promise&lt;*&gt;` | the question to the server for a value: its answer is shown by describe |
-| `[describe]` | `function(*): string` | the answer in words ("risk measure 99% 1d: 12.4m, +1.1m") |
+| `[describe]` | `function(*): string` | the answer in words ("VaR 99% 1d: 12.4m, +1.1m") |
 | `[debounce=300]` | `number` | milliseconds of rest before the call |
 
 ## drishti-grid
@@ -7708,7 +7708,7 @@ Returns `?{func: string, field: ?string}`.
 
 #### `isServerMeasure(measure, column)`
 
-Whether a measure must be asked of the server for every cell and total: the browser does not compute its function, or its field is marked non-additive (risk measure, ES, a ratio: their totals are never sums of the parts).
+Whether a measure must be asked of the server for every cell and total: the browser does not compute its function, or its field is marked non-additive (VaR, ES, a ratio: their totals are never sums of the parts).
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -8039,7 +8039,7 @@ Returns `Array&lt;{name: string, label: string, server: boolean}&gt;`.
 
 ##### `WellsModel.funcsFor(colId)`
 
-The functions a value of a field may take, in plain words: the column's own list (funcs, the server's catalogue says which are valid for the field) or else the grid's (funcs()) by its type; a function that would mislead is shown off with the reason (a rate is never summed, a text is counted). A measure computed per cell (risk measure, ES: a column with a server measure that is not additive) takes none.
+The functions a value of a field may take, in plain words: the column's own list (funcs, the server's catalogue says which are valid for the field) or else the grid's (funcs()) by its type; a function that would mislead is shown off with the reason (a rate is never summed, a text is counted). A measure computed per cell (VaR, ES: a column with a server measure that is not additive) takes none.
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -8127,7 +8127,7 @@ Returns `void`.
 
 ##### `WellsModel.setAggregation(index, func, args)`
 
-Sets a value's function (and its arguments: wavg's weight field, percentile's q). A value computed per cell by the server (risk measure, ES) keeps its measure whatever is asked, and says so; a function that is not valid for the field is refused with the reason.
+Sets a value's function (and its arguments: wavg's weight field, percentile's q). A value computed per cell by the server (VaR, ES) keeps its measure whatever is asked, and says so; a function that is not valid for the field is refused with the reason.
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -8356,7 +8356,7 @@ Returns `{added: number, updated: number, removed: number, changes: Array&lt;{id
 
 ##### `ClientRowModel.setGroupServerValues(path, values)`
 
-Puts the server's figures of a group in (its non-additive columns: risk measure, ES): they are no longer waiting.
+Puts the server's figures of a group in (its non-additive columns: VaR, ES): they are no longer waiting.
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -8940,7 +8940,7 @@ Returns `boolean`.
 
 #### `rangeStats(ranges, valueAt, columnAt)`
 
-The figures of the selected cells for the status line: how many cells, how many numbers, and their sum, average, min and max. When a number comes from a non-additive column (risk measure, ES, a ratio) the sum and average are not given (null) and `warning` says why, in words.
+The figures of the selected cells for the status line: how many cells, how many numbers, and their sum, average, min and max. When a number comes from a non-additive column (VaR, ES, a ratio) the sum and average are not given (null) and `warning` says why, in words.
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -11087,7 +11087,7 @@ Returns `?{op: string, value: number}`.
 
 #### `conditionText(f, fmt)`
 
-A value filter as words: "risk measure &gt; 400,000".
+A value filter as words: "VaR &gt; 400,000".
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -11098,7 +11098,7 @@ Returns `string`.
 
 #### `statusItems(s, fmt)`
 
-The status bar's figures of a range, as words: count, sum, average, min and max (each formatted), or one cell's figure; a warning when a non-additive figure is in it (a sum of risk measure is not a risk measure).
+The status bar's figures of a range, as words: count, sum, average, min and max (each formatted), or one cell's figure; a warning when a non-additive figure is in it (a sum of VaR is not a VaR).
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -12999,7 +12999,7 @@ A row as the grid sees it at a display index.
 | `[codeMode='rachana']` | `string` | the code editor's mode (rachana, yaml, python, text) for editor 'code' |
 | `[complete]` | `function(Object): (Array\|Promise&lt;Array&gt;)` | the code editor's completion hook for editor 'code' (drishti-inputs' CodeEditor) |
 | `[aggFunc]` | `string` | the aggregation of a value column (sum, count, min, max, avg, first, last, distinct, or a server measure) |
-| `[additive]` | `boolean` | whether its figures may be summed: false for risk measure, ES, ratios (a total is asked of the server); default: true for numbers |
+| `[additive]` | `boolean` | whether its figures may be summed: false for VaR, ES, ratios (a total is asked of the server); default: true for numbers |
 | `[aggregate]` | `string` | 'server': the same as additive false |
 | `[measure]` | `string` | the server's measure text when it is not func(field) (var(99, 1d)) |
 | `[enableRowGroup]` | `boolean` | may be a row group (default: text and date columns) |
@@ -13008,10 +13008,10 @@ A row as the grid sees it at a display index.
 | `[group]` | `string` | a heading above several columns |
 | `[description]` | `string` | words for the field list |
 | `[role]` | `('field'\|'measure')` | the field pickers' group: a field to group or filter by, or a measure (default: a column with a server measure that cannot group rows is a measure) |
-| `[folder]` | `string` | its display folder in the pickers and the Fields pane (risk measure, Contribution, Limits) |
+| `[folder]` | `string` | its display folder in the pickers and the Fields pane (VaR, Contribution, Limits) |
 | `[listHidden=false]` | `boolean` | listed under "More fields" (a hierarchy's level column, the long tail), still usable |
 | `[funcs]` | `string[]` | the functions valid for a value of it (the server's catalogue: sum, count, count_distinct, avg, wavg, min, max, median, percentile, var_samp, stddev_samp, a custom function's name); default: the grid's by its type |
-| `[perCell]` | `boolean` | its figure is computed per cell by the server (risk measure, ES): it takes no function |
+| `[perCell]` | `boolean` | its figure is computed per cell by the server (VaR, ES): it takes no function |
 | `[unit]` | `string` | money, rate, pct, count: a rate or a percentage is never summed |
 | `[cellClass]` | `(string\|function(*, Object): (string\|string[]))` | classes on a row's cell (letters, digits, - and _ only; others are dropped): a name, or a function of the value and the row |
 | `[cellStyle]` | `(Object\|function(*, Object): Object)` | a row's cell's style, limited to colour, background, font weight and style, text alignment and decoration (anything else is dropped): an object, or a function of the value and the row |
@@ -13147,7 +13147,7 @@ Everything GridModel takes (columns, rows or datasource, serverPivot, explain, c
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[layout='wells']` | `('wells'\|'panel'\|'terminal')` | the arrangement (risk measure screens: terminal) |
+| `[layout='wells']` | `('wells'\|'panel'\|'terminal')` | the arrangement (VaR screens: terminal) |
 | `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` |  |
 | `[title]` | `string` | the toolbar's title |
 | `[subtitle]` | `string` | words after it (the source, the date) |
@@ -13176,7 +13176,7 @@ Everything GridModel takes (columns, rows or datasource, serverPivot, explain, c
 | `[pivotToggle=true]` | `boolean` | false: no Pivot toggle in the toolbar (the host has its own way to the Pivot) |
 | `[toolbarItems]` | `HTMLElement[]` | the host's own controls, drawn in the toolbar after the title (one toolbar, not two) |
 | `[quietStatus=false]` | `boolean` | true: the status bar keeps the selection's figures and drops the row count the host shows itself |
-| `[valueOptions]` | `function(Object, Object): {items: Array&lt;Object&gt;, run: function(string): void}` | a per-cell measure's options in its value menu (the risk measure lens: horizon, confidence, scenario set) |
+| `[valueOptions]` | `function(Object, Object): {items: Array&lt;Object&gt;, run: function(string): void}` | a per-cell measure's options in its value menu (the VaR lens: horizon, confidence, scenario set) |
 | `[customFunctions]` | `Array&lt;{name: string, label: string}&gt;` | the custom functions the server has enabled, offered as ƒ in the value menus |
 | `[formulaEditor]` | `function({formula: string, field: Object, value: Object, done: function(string, string): void}): void` | the host's formula editor for Custom ƒ… (default: a text field; the server checks the formula when it answers) |
 | `[model]` | `GridModel` | draw this model rather than make one |
@@ -13199,7 +13199,7 @@ Everything GridModel takes (columns, rows or datasource, serverPivot, explain, c
 |---|---|---|
 | `id` | `string` |  |
 | `name` | `string` |  |
-| `[detail]` | `string` | what it shows (MGMT Desk › Book · risk measure, ES) |
+| `[detail]` | `string` | what it shows (MGMT Desk › Book · VaR, ES) |
 | `[badge]` | `string` | personal, shared · desk head |
 
 #### `GridOptions` : `Object`
@@ -13217,7 +13217,7 @@ Everything GridModel takes (columns, rows or datasource, serverPivot, explain, c
 | `[explain]` | `function(Object): Promise&lt;*&gt;` | the Explain hook: given a cell's context, the explanation (a layout shows it) |
 | `[rowSelection='multiple']` | `('single'\|'multiple'\|'none')` |  |
 | `[blockSize]` | `number` | server-side rows per request |
-| `[serverGroupTotals]` | `function({groupBy: string[], groups: Array&lt;{path: string[], columns: string[]}&gt;}): Promise&lt;Array&lt;{path: string[], values: Object}&gt;&gt;` | the server's figures of row groups for their non-additive columns (risk measure, ES), asked when grouping and again after updates (debounced) |
+| `[serverGroupTotals]` | `function({groupBy: string[], groups: Array&lt;{path: string[], columns: string[]}&gt;}): Promise&lt;Array&lt;{path: string[], values: Object}&gt;&gt;` | the server's figures of row groups for their non-additive columns (VaR, ES), asked when grouping and again after updates (debounced) |
 | `[live]` | `{asyncWaitMs: number, flashMs: number, serverDebounceMs: number}` | the live data's timings (drishti_grid-live.js) |
 | `[editing]` | `{writeBack: function(Object): Promise&lt;Object&gt;, fourEyes: boolean, undoLimit: number}` | cell editing (drishti_grid-edit.js): the server's write-back hook (each edit transaction; it answers applied, refused or proposed), four eyes |
 | `[locale]` | `string` | how typed and pasted numbers are read (de-DE: 1.250,5) |
@@ -18796,7 +18796,7 @@ Returns `import('./drishti_chart-spec.js').BuiltChart`.
 
 #### `buildHistogram(spec, rows, env)`
 
-Histogram: the values of a field in equal bins (a value axis, so lines at a value, risk measure's for one, sit where they belong), with the tail beyond a value in its own tone.
+Histogram: the values of a field in equal bins (a value axis, so lines at a value, VaR's for one, sit where they belong), with the tail beyond a value in its own tone.
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -20179,7 +20179,7 @@ Returns `{min: number, max: number, at: function(number): number}`.
 
 #### `bulletSummary(o)`
 
-The words of a bullet for a screen reader and the title ("risk measure 99% 1d: 82 of a limit of 100, 82% used").
+The words of a bullet for a screen reader and the title ("VaR 99% 1d: 82 of a limit of 100, 82% used").
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -21002,7 +21002,7 @@ Returns `Object`.
 | `[max]` | `number` | the scale's end (default: the largest of the figure, the limit and the last band, with room) |
 | `[bands]` | `Array&lt;{to: number, tone: string}&gt;` | ranges behind the bar, by their upper end, in order (tone: ok, warn, bad, or none) |
 | `[orientation='horizontal']` | `('horizontal'\|'vertical')` |  |
-| `[label]` | `string` | what it measures ("risk measure 99% 1d"), for the reader |
+| `[label]` | `string` | what it measures ("VaR 99% 1d"), for the reader |
 | `[format]` | `function(number): string` | how a figure is written in the label (default: String) |
 | `[prefix='dc-bullet']` | `string` | the class prefix, to give a host its own look |
 

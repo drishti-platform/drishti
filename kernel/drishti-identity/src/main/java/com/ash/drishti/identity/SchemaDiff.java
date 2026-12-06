@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.identity;
 
+import com.ash.drishti.common.Branding;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -103,7 +104,7 @@ public final class SchemaDiff {
      * a start that went ahead, the server having added what it adds and leaving a changed column to the database administrator.
      */
     public static String refusal(String database, String file, List<Difference> diffs, boolean verifyOnly) {
-        StringBuilder b = new StringBuilder(verifyOnly ? "Drishti will not start: the identity database (" : "The identity database (").append(database)
+        StringBuilder b = new StringBuilder(verifyOnly ? Branding.name("The server") + " will not start: the identity database (" : "The identity database (").append(database)
                 .append(") differs from this release's schema (").append(file).append(") in ").append(diffs.size()).append(diffs.size() == 1 ? " place" : " places")
                 .append(verifyOnly ? ", and drishti.identity.schema-verify-only is on (the production default), so the server does not change it:"
                         : " that the server never changes itself (a column's type or NOT NULL); it starts, and refuses a type its entities cannot read:");

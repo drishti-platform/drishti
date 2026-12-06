@@ -16,16 +16,6 @@
 #   timing               it measures one server alone
 # The list only shrinks, and so does OwnTestServersTest.CEILING: a new class shares a lane server, or is listed here with its reason in review.
 
-testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskOffTest.java  boot: no engine JARs at all (risk answers off)
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/BrokenPartsStartTest.java  boot: starts on broken parts on purpose
-testing/drishti-modules-it/src/test/java/com/ash/drishti/it/SimmRouteShapeTest.java  boot: a bare server without engines beside the in-tree one
-testing/drishti-modules-it/src/test/java/com/ash/drishti/it/OpenBlasBoundTest.java  start-time setting: one server per BLAS mode (DRISHTI_NATIVE_BLAS_MODE)
-testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskSideBySideCadTest.java  start-time setting: reporting currency CAD (DRISHTI_VAR_REPORTING_CURRENCY)
-testing/drishti-modules-it/src/test/java/com/ash/drishti/it/SyntheticHistoryOnEngineTest.java  start-time setting: synthetic history on (DRISHTI_SYNTHETIC_HISTORY)
-testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskMaxPartsSideBySideTest.java  start-time setting: maximum parts (DRISHTI_VAR_MAXPARTS)
-testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PackagedPackLifecycleTest.java  run-time change: turns packs off and on, and switches the market-risk engine off under load and on again (D1)
-testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PreparedDateTest.java  restart: restarts its server over a reloaded lake (timing, alone)
-testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskSpeedCheckTest.java  timing: measures one server alone, its own speed lake
-testing/drishti-modules-it/src/test/java/com/ash/drishti/it/ExposureSpeedCheckTest.java  timing: measures one server alone (tiers, sign-in)
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/EngineFaultsTest.java  boot: starts on an engine whose init hangs (F3, T-D2-2) with the fault JAR in lib/engines, and the fault modules (F10); neither may reach a lane server
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/LedgerStartTest.java  restart: stops its server and starts it again on the same data folder (the switch ledger; B2)

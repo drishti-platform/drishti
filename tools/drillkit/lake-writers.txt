@@ -19,7 +19,6 @@
 tools/test_lake_tools_e2e.py the lake tools end to end: build, append, delete on a tiny lake
 tools/test_lake_tools_e2e_load.py the loader into a tiny lake
 tools/test_child_parity.py the child datasets written and compared
-tools/test_build_demo_lakes.py build_demo_lakes on a tiny lake
 tools/test_generators_write_jsonl.py the generators' JSONL loaded into a lake
 tools/lake/test_demo.py lake demo, 27 datasets one loader JVM after another
 tools/lake/test_names.py table names written to a lake

@@ -129,9 +129,8 @@ public final class BiFoundationCases {
     /** A shipped folder and the same kind's folder in each module ({@code modules/<id>/<sub>}). */
     static List<Path> withModules(Path site, String sub) throws IOException {
         List<Path> out = new java.util.ArrayList<>(List.of(site));
-        try (Stream<Path> modules = Files.list(Path.of(TestRoots.repo(), "modules"))) {
-            modules.map(m -> m.resolve(sub)).filter(Files::isDirectory).sorted().forEach(out::add);
-        }
+        // the modules the repository's resolution finds (their homes), never a listing of a folder by name
+        com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packs().modules().values().stream().map(com.ash.drishti.api.resolution.PackResolver.Module::home).map(m -> m.resolve(sub)).filter(Files::isDirectory).sorted().forEach(out::add);
         return out;
     }
 

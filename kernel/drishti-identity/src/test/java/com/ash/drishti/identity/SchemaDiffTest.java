@@ -159,7 +159,7 @@ class SchemaDiffTest {
                 "column drishti_api_token.scopes is missing", "index drishti_genui_board_owner is missing");
         assertThatThrownBy(() -> IdentityDatabase.applySchema(ds, props("jdbc:sqlite:" + dir.resolve("old.db")), true))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Drishti will not start: the identity database")
+                .hasMessageContaining("will not start: the identity database")
                 .hasMessageContaining("drishti.identity.schema-verify-only")
                 .hasMessageContaining("  - column drishti_api_token.scopes is missing")
                 .hasMessageContaining("  - index drishti_genui_board_owner is missing")

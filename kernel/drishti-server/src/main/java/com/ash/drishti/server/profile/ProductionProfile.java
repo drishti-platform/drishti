@@ -180,8 +180,7 @@ public final class ProductionProfile {
                     + "(python tools/drishti.py lake entries --write on a development machine), as docs/admin/TABLE_CATALOGUE.md says");
         }
         retiredNames(env).forEach(out::add);                                              // R2: one name for the server's address
-        officialRoot(env, "drishti.var.official.enabled", "DRISHTI_VAR_OFFICIAL", "lake.var.official.root", "official VaR results", out);   // R15
-        officialRoot(env, "drishti.ccr.exposure.official.enabled", "DRISHTI_EXPOSURE_OFFICIAL", "lake.ccr.official.root", "official exposure results", out);
+        officialRoots(env, out);                                                            // R15
         String db = env.getProperty("drishti.identity.database-url", "");
         if (db.startsWith("jdbc:sqlite") && clustered(env)) {
             out.add("drishti.identity.database-url is SQLite but this server is a node of a cluster. Fix: point every node at one PostgreSQL identity database (db.identity.url)");
@@ -238,18 +237,54 @@ public final class ProductionProfile {
     }
 
     /**
-     * Rule R15: the official results are published to, and read from, one root of their own ({@code lake.var.official.root},
-     * {@code lake.ccr.official.root}), read by the engine's file and by the reader's lake file alike. Production never falls back to the demo
-     * lake's variable ({@code DRISHTI_DELTA_ROOT}): an unset root is refused while the capture is on. The capture's switch exists only where the
-     * module that publishes the results is on (its engine file declares it): a server without that module has nothing to publish and no rule.
+     * Rule R15: the official results are published to, and read from, one root of their own, read by the publisher's engine file and by the
+     * reader's lake file alike. Production never falls back to the demo lake's variable ({@code DRISHTI_DELTA_ROOT}). A module that publishes
+     * official results declares the capture in its engine file ({@code <prefix>.official.enabled}, {@code <prefix>.official.root:
+     * ${<root setting>:<fallback>}}); while a capture is on, the setting its root names first must be set. A server with no such module has
+     * no capture and no rule.
      */
-    private static void officialRoot(PropertyResolver env, String enabledKey, String enabledVar, String key, String what, List<String> out) {
-        boolean on = env.getProperty(enabledKey) != null && bool(env, enabledKey, bool(env, enabledVar, true));
-        String root = env.getProperty(key);
-        if (on && (root == null || root.isBlank())) {
-            out.add(key + " is not set: the " + what + " would be published under the demo lake's folder (DRISHTI_DELTA_ROOT, or <data>/delta). Fix: name their own root "
-                    + "(a folder or s3://bucket/prefix) in the settings file, or switch the capture off (" + enabledVar + "=false)");
+    static void officialRoots(PropertyResolver env, List<String> out) {
+        if (!(env instanceof org.springframework.core.env.ConfigurableEnvironment c)) {
+            return;
         }
+        java.util.Map<String, String> roots = new java.util.TreeMap<>();      // the capture's switch -> the raw root it declares
+        for (org.springframework.core.env.PropertySource<?> ps : c.getPropertySources()) {
+            if (ps instanceof org.springframework.core.env.EnumerablePropertySource<?> e) {
+                for (String k : e.getPropertyNames()) {
+                    if (k.startsWith("drishti.") && k.endsWith(".official.enabled")) {
+                        String prefix = k.substring(0, k.length() - ".enabled".length());
+                        roots.putIfAbsent(k, rawRoot(c, prefix + ".root"));
+                    }
+                }
+            }
+        }
+        roots.forEach((enabledKey, raw) -> {
+            java.util.regex.Matcher m = raw == null ? null : ROOT_SETTING.matcher(raw);
+            if (m == null || !m.find() || !bool(env, enabledKey, true)) {
+                return;
+            }
+            String key = m.group(1);
+            String root = env.getProperty(key);
+            if (root == null || root.isBlank()) {
+                out.add(key + " is not set: the official results of " + enabledKey.substring(0, enabledKey.length() - ".official.enabled".length())
+                        + " would be published under the demo lake's folder (DRISHTI_DELTA_ROOT, or <data>/delta). Fix: name their own root "
+                        + "(a folder or s3://bucket/prefix) in the settings file, or switch the capture off (" + enabledKey + "=false)");
+            }
+        });
+    }
+
+    /** The first placeholder of a root setting: {@code ${lake.x.official.root:...}} names {@code lake.x.official.root}. */
+    private static final java.util.regex.Pattern ROOT_SETTING = java.util.regex.Pattern.compile("^\\$\\{([^:}]+)");
+
+    /** The value of {@code key} as its source holds it, placeholders unresolved (the first source that has it), or null. */
+    private static String rawRoot(org.springframework.core.env.ConfigurableEnvironment c, String key) {
+        for (org.springframework.core.env.PropertySource<?> ps : c.getPropertySources()) {
+            Object v = ps.getProperty(key);
+            if (v != null) {
+                return v.toString().strip();
+            }
+        }
+        return null;
     }
 
     /** The one exception text of a refused start: a heading, then each refusal on its own line. */

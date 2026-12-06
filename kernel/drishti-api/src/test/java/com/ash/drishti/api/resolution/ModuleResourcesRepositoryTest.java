@@ -63,8 +63,8 @@ class ModuleResourcesRepositoryTest {
         readers.put("lakes", list(c.resolve("lakes"), 2, f -> f.endsWith(".yaml")));
         readers.put("engines", list(c.resolve("engines"), 1, f -> f.endsWith(".yaml")));
         // the files that moved into the modules (i9e phase 0 R5): each module's folder of the kind, walked the same way
-        try (Stream<Path> modules = Files.list(REPO.resolve("modules"))) {
-            for (Path m : modules.filter(d -> Files.isRegularFile(d.resolve("module.yaml"))).sorted().toList()) {
+        {   // the module homes the resolution found (the walk below is the readers' own, file by file)
+            for (Path m : r.packs().modules().values().stream().map(PackResolver.Module::home).sorted().toList()) {
                 readers.get("feeds").addAll(list(m.resolve("feeds"), 1, f -> f.endsWith(".yaml") || f.endsWith(".md")));
                 readers.get("lenses").addAll(list(m.resolve("lenses"), 2, f -> f.endsWith(".yaml")));
                 readers.get("homes").addAll(list(m.resolve("homes"), Integer.MAX_VALUE,

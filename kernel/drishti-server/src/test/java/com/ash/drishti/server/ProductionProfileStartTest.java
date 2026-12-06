@@ -35,7 +35,7 @@ import org.springframework.boot.test.context.SpringBootTest;
         "drishti.engine-lib.trust=pinned", "drishti.engine-lib.licence=${drishti.test.dir}/prodprofile-licence.yaml",
         "drishti.access.dir=${drishti.test.dir}/prodprofile-access", "lake.var.official.root=${drishti.test.dir}/prodprofile-official",
         "lake.ccr.official.root=${drishti.test.dir}/prodprofile-official", "drishti.site.dir=${drishti.test.dir}/prodprofile-site", "drishti.home=${drishti.test.dir}/prodprofile-home",
-        "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/prodprofile-${random.uuid}/identity.db"})
+        "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/prodprofile-identity/identity.db"})
 class ProductionProfileStartTest {
 
     @org.junit.jupiter.api.BeforeAll

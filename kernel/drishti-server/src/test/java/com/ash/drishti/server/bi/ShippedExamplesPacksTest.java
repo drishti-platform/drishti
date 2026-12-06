@@ -70,9 +70,8 @@ class ShippedExamplesPacksTest {
         int sources = 0;
         List<Path> all = new ArrayList<>();
         List<Path> dirs = new ArrayList<>(List.of(BI, TABLES));
-        try (Stream<Path> modules = Files.list(Path.of(TestRoots.repo(), "modules"))) {      // the modules' own BI and table files
-            modules.map(m -> m.resolve("bi")).filter(Files::isDirectory).sorted().forEach(dirs::add);
-        }
+        // the modules' own BI and table files: each module the repository's resolution finds (its home)
+        com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packs().modules().values().stream().map(com.ash.drishti.api.resolution.PackResolver.Module::home).map(m -> m.resolve("bi")).filter(Files::isDirectory).sorted().forEach(dirs::add);
         for (Path dir : dirs) {
             try (Stream<Path> files = Files.walk(dir)) {
                 all.addAll(files.filter(x -> x.toString().endsWith(".yaml")).sorted().toList());

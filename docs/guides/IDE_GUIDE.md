@@ -317,16 +317,15 @@ Open `http://localhost:17480` and sign in as **`drishti-dev-admin`** / **`drisht
 configurations; development only). Then **Admin → Health** lists the server and each module as *loaded*. More on signing in, and a token for the command line:
 [DEPLOYMENT_AND_QA_GUIDE.md › Sign in](../DEPLOYMENT_AND_QA_GUIDE.md#93-sign-in-and-a-token-for-the-command-line).
 
-### 3.4 A distribution: Risk or Finance
+### 3.4 A distribution: Finance
 
 A white-labelled instance is a server and a console started with the same distribution
 ([DEPLOYMENT_AND_QA_GUIDE.md › A white-labelled instance](../DEPLOYMENT_AND_QA_GUIDE.md#77-starting-a-white-labelled-instance)).
-In IntelliJ start **Drishti: run server (demo)** (every module: the All distribution is the default, and a Risk or Finance server would
-limit both consoles to its own), then in PyCharm **Drishti: run console (Risk)** (port 17480, its own temp folder `<data>/tmp/console-risk`) and
-**Drishti: run console (Finance)** (port 17481, `<data>/tmp/console-finance`). Open the second by another host name (`http://127.0.0.1:17481`)
-or another browser profile, because browsers share sign-in cookies across the ports of one host. **Drishti: run console** is the console of
-the All distribution on 17480: do not run it and **(Risk)** together. A server limited to one distribution is the settings line
-`drishti.distribution=risk` in a settings file of your own named after the profile (section 2.1).
+In IntelliJ start **Drishti: run server (demo)** (every module: the All distribution is the default, and a Finance server would limit every
+console to its own), then in PyCharm **Drishti: run console (Finance)** (port 17481, its own temp folder `<data>/tmp/console-finance`) beside
+**Drishti: run console** (the All distribution on 17480). Open the second by another host name (`http://127.0.0.1:17481`) or another browser
+profile, because browsers share sign-in cookies across the ports of one host. A server limited to one distribution is the settings line
+`drishti.distribution=finance` in a settings file of your own named after the profile (section 2.1).
 
 ### 3.5 Debug the server (IntelliJ)
 
@@ -487,7 +486,6 @@ launcher changes, change `tools/launch/launchers.yaml` and this table together.
 | | Drishti: run loader (file into the lake) | one file of yours into the demo lake | `<py> tools/drishti.py --settings <dev> lake build --from <file> --kind trade --mode overwrite-dates --lake demo` |
 | PyCharm-console-run | Drishti: run console | the console on 17480 | `<py> drishti-console/run_drishti_web.py --settings <dev> --profile demo` |
 | | Drishti: run console (QA, port 17580) | the QA console | the same with `--profile qa` |
-| | Drishti: run console (Risk) | the Risk distribution | the same with `--distribution=risk` |
 | | Drishti: run console (Finance) | the Finance distribution on 17481 | the same with `--distribution=finance --server.port=17481` |
 | PyCharm-console-check | Drishti: check environment | machine and server on 18480 | `<py> tools/drishti.py --settings <dev> --profile demo doctor` |
 | | Drishti: check environment (QA) | the QA server | the same with `--profile qa` |

@@ -19,7 +19,7 @@ and prep-store, a file lake of two business days of 60 synthetic trades in the t
     trade read straight through trading-store, then steps from the snippets (filter, group and total) by filling forms; after every step the preview shows
     its rows and a profile of each column, and the figures equal a computation from the same trades; the YAML is written for them and read back as the same
     steps; saving makes two drafts;
-(b) **the Notebook profiles a masked extract with the editor's panel**: an analyst's extract arrives with PRICE masked, and the Profile says so.
+(b) **the Notebook profiles a masked extract with the editor's panel**: an analyst's extract arrives with mtm masked, and the Profile says so.
 
 Skipped when Playwright, Chromium, the built server jar, pandas or pyarrow are missing, or a scratch
 port is in use. Never run with pytest -n (the ports are fixed). DRISHTI_DOC_SHOTS=<folder> also saves the documentation pictures there."""
@@ -50,21 +50,21 @@ settings:
   rescan-seconds: 3600
   layout:
     trade:
-      columns: [TRADE_ID, TRADE_DATE, PORTFOLIO, CURRENCY, QUANTITY, PRICE, NOTIONAL, PRODUCT_TYPE, COUNTERPARTY]
+      columns: [tradeId, tradeDate, book, currency, notional, mtm, pnl1d, productType, desk]
 """
 PREP_TABLE = """rachana: 3
 table: banking.prep_trades
 version: 1.0.0
 title: Prep trades
 from: { kind: trade, connector: prep-store }
-keys: [TRADE_ID]
+keys: [tradeId]
 columns:
-  TRADE_ID:   { path: "$.TRADE_ID", type: string, role: key, key: true }
-  PORTFOLIO:  { path: "$.PORTFOLIO", type: string }
-  CURRENCY:   { path: "$.CURRENCY", type: string }
-  QUANTITY:   { path: "$.QUANTITY", type: decimal }
-  PRICE:      { path: "$.PRICE", type: decimal, masked: true }
-  TRADE_DATE: { path: "$.TRADE_DATE", type: string }
+  tradeId:   { path: "$.tradeId", type: string, role: key, key: true }
+  book:  { path: "$.book", type: string }
+  currency:   { path: "$.currency", type: string }
+  notional:   { path: "$.notional", type: decimal }
+  mtm:      { path: "$.mtm", type: decimal, masked: true }
+  tradeDate: { path: "$.tradeDate", type: string }
 """
 PREP_MODEL = """rachana: 3
 model: prep-model
@@ -73,18 +73,18 @@ title: Prep model
 tables:
   trades: { table: banking.prep_trades, role: fact }
 measures:
-  Quantity: { expr: "sum(trades.QUANTITY)" }
+  Quantity: { expr: "sum(trades.notional)" }
 """
 
 
 def prep_trade(day: str, i: int) -> dict:
-    """A synthetic trade in the trading pack's production-shaped names (TRADE_ID, PORTFOLIO, ...), read through the connector prep-store."""
-    return {"id": f"PRP-{day[5:7]}{day[8:]}-{i:03d}", "TRADE_ID": f"PRP-{day[5:7]}{day[8:]}-{i:03d}", "TRADE_DATE": day, "PORTFOLIO": BOOKS[i % 3],
-            "CURRENCY": ["USD", "EUR"][i % 2], "QUANTITY": 1000.0 * (1 + i % 5), "PRICE": 1.0 + (i % 4) * 0.25, "NOTIONAL": 1.0 + (i % 4) * 0.25, "PRODUCT_TYPE": "FX_FORWARD", "COUNTERPARTY": f"CP-{i % 7}"}
+    """A synthetic trade in the trading pack's production-shaped names (tradeId, book, ...), read through the connector prep-store."""
+    return {"id": f"PRP-{day[5:7]}{day[8:]}-{i:03d}", "tradeId": f"PRP-{day[5:7]}{day[8:]}-{i:03d}", "tradeDate": day, "book": BOOKS[i % 3],
+            "currency": ["USD", "EUR"][i % 2], "notional": 1000.0 * (1 + i % 5), "mtm": 1.0 + (i % 4) * 0.25, "pnl1d": 1.0 + (i % 4) * 0.25, "productType": "FX_FORWARD", "desk": f"CP-{i % 7}"}
 
 
 class PrepStack(bi_report_stack.ReportStack):
-    """The report stack with one more connector, prep-store (a file lake of synthetic trades), and a model over it whose PRICE is masked without raw."""
+    """The report stack with one more connector, prep-store (a file lake of synthetic trades), and a model over it whose mtm is masked without raw."""
 
     def prepare(self, work):
         import json
@@ -128,12 +128,12 @@ def browser(stack):
 
 
 def fx_value():
-    """The value (quantity times the NOTIONAL column, which the trade kind's lake offers as a field; PRICE it does not) of the book BOOK-FX-1 on the latest day, per currency, from the same generator the lake was written with."""
+    """The value (quantity times the pnl1d column, which the trade kind's lake offers as a field; mtm it does not) of the book BOOK-FX-1 on the latest day, per currency, from the same generator the lake was written with."""
     total = defaultdict(float)
     for i in range(60):
         t = prep_trade(DAY, i)
-        if t["PORTFOLIO"] == "BOOK-FX-1":
-            total[t["CURRENCY"]] += t["QUANTITY"] * t["NOTIONAL"]
+        if t["book"] == "BOOK-FX-1":
+            total[t["currency"]] += t["notional"] * t["pnl1d"]
     return dict(total)
 
 
@@ -156,8 +156,8 @@ def add_snippet(page, sid, fill):
 
 def open_kind_input(page, fields, connector="prep-store", name="trades"):
     page.wait_for_selector("#tx[data-loaded=true]")
-    page.select_option("[data-ikind]", "dataset:pack.trading.trade")
-    page.wait_for_selector("#tx[data-fields-for='dataset:pack.trading.trade']")
+    page.select_option("[data-ikind]", "dataset:pack.test-trades.trade")
+    page.wait_for_selector("#tx[data-fields-for='dataset:pack.test-trades.trade']")
     page.fill("[data-iconnector]", connector)
     for box in page.locator("[data-ifields] input[name=f]").all():               # the fields this Transform reads
         if (box.get_attribute("value") in fields) != box.is_checked():
@@ -166,38 +166,38 @@ def open_kind_input(page, fields, connector="prep-store", name="trades"):
     page.click("[data-iadd]")
 
 
-STEPS = ["Start from trades", "Filter rows by values (PORTFOLIO)", "Calculated column (QUANTITY; NOTIONAL)", "Group and total (CURRENCY; VALUE)"]
+STEPS = ["Start from trades", "Filter rows by values (book)", "Calculated column (notional; pnl1d)", "Group and total (currency; VALUE)"]
 
 
 def test_a_transform_reading_a_connector_is_built_step_by_step_without_yaml(stack, browser):
     page = sign_in(browser, "wes", "/bi/transform")
     page.fill("[data-title]", "FX book value, cleaned")
-    fields = ["TRADE_ID", "TRADE_DATE", "PORTFOLIO", "CURRENCY", "QUANTITY", "NOTIONAL"]       # fields of the trade kind's own table
+    fields = ["tradeId", "tradeDate", "book", "currency", "notional", "pnl1d"]       # fields of the trade kind's own table
     open_kind_input(page, fields)
     n = ran(page, 0)
     s = state(page)
     got = s["spec"]["inputs"][0]["input"]
-    assert {k: v for k, v in got.items() if k != "fields"} == {"kind": "trade", "pack": "trading", "connector": "prep-store"} and sorted(got["fields"]) == sorted(fields)
+    assert {k: v for k, v in got.items() if k != "fields"} == {"kind": "trade", "pack": "test-trades", "connector": "prep-store"} and sorted(got["fields"]) == sorted(fields)
     assert s["run"]["complete"] and s["run"]["inputs"][0]["rows"] == 60 and s["run"]["inputs"][0]["asOf"] == DAY, s["run"]["inputs"][0]   # the connector's newest day
     expect(page.locator("[data-step='0'] [data-step-state]")).to_contain_text("60 rows")
     expect(page.locator("[data-prows] .dg-live-chip")).to_have_attribute("data-rows", "20")        # the first 20 rows of the step's frame (the records grid, static)
     shot(page, "01-input.png", page.locator(".tx-inputs"))
 
-    add_snippet(page, "filter-values", lambda: (page.select_option("[data-param=column]", "PORTFOLIO"), page.fill("[data-param=values]", "BOOK-FX-1")))
+    add_snippet(page, "filter-values", lambda: (page.select_option("[data-param=column]", "book"), page.fill("[data-param=values]", "BOOK-FX-1")))
     n = ran(page, n)
     expect(page.locator("[data-step='1'] [data-step-state]")).to_contain_text("20 rows")
     page.click("[data-ptab=profile]")
-    book = page.locator("[data-profile-col=PORTFOLIO]")
+    book = page.locator("[data-profile-col=book]")
     expect(book).to_contain_text("BOOK-FX-1")
     expect(book).to_contain_text("×20")
-    expect(page.locator("[data-profile-col=QUANTITY] svg.tx-hist")).to_be_visible()           # a histogram of the numbers
-    expect(page.locator("[data-profile-col=TRADE_ID] .tx-key")).to_be_visible()               # every row its own value: a key
+    expect(page.locator("[data-profile-col=notional] svg.tx-hist")).to_be_visible()           # a histogram of the numbers
+    expect(page.locator("[data-profile-col=tradeId] .tx-key")).to_be_visible()               # every row its own value: a key
     shot(page, "02-profile.png", page.locator(".tx-work"))
 
-    add_snippet(page, "calculated-column", lambda: (page.select_option("[data-param=left]", "QUANTITY"), page.select_option("[data-param=op]", "*"),
-                                                    page.select_option("[data-param=right]", "NOTIONAL"), page.fill("[data-param=out]", "VALUE")))
+    add_snippet(page, "calculated-column", lambda: (page.select_option("[data-param=left]", "notional"), page.select_option("[data-param=op]", "*"),
+                                                    page.select_option("[data-param=right]", "pnl1d"), page.fill("[data-param=out]", "VALUE")))
     n = ran(page, n)
-    add_snippet(page, "group-total", lambda: (page.click("[data-param=by] input[value=CURRENCY]"), page.click("[data-param=columns] input[value=VALUE]")))
+    add_snippet(page, "group-total", lambda: (page.click("[data-param=by] input[value=currency]"), page.click("[data-param=columns] input[value=VALUE]")))
     n = ran(page, n)
     page.click("[data-ptab=rows]")
     s = state(page)
@@ -214,7 +214,7 @@ def test_a_transform_reading_a_connector_is_built_step_by_step_without_yaml(stac
     page.click("[data-yaml-box] summary")                                                      # the YAML was written, not typed
     python = page.locator("[data-yaml-python]").input_value()
     dataset = page.locator("[data-yaml-dataset]").input_value()
-    assert "interface: transform" in python and "# step: Filter rows by values (PORTFOLIO)" in python and "return df" in python
+    assert "interface: transform" in python and "# step: Filter rows by values (book)" in python and "return df" in python
     assert "kind: trade" in dataset and "connector: prep-store" in dataset and "python: fx-book-value-cleaned" in dataset
     shot(page, "04-yaml.png", page.locator("[data-yaml-box]"))
     page.click("[data-yaml-read]")                                                             # read back as the same steps
@@ -235,7 +235,7 @@ def test_a_transform_reading_a_connector_is_built_step_by_step_without_yaml(stac
 
 def test_a_failing_step_says_where_and_keeps_the_steps_before(stack, browser):
     page = sign_in(browser, "wes", "/bi/transform")
-    open_kind_input(page, ["TRADE_ID", "PORTFOLIO", "QUANTITY"])
+    open_kind_input(page, ["tradeId", "book", "notional"])
     n = ran(page, 0)
     page.click("[data-open-code]")
     page.fill("[data-code-label]", "A typo")
@@ -250,17 +250,17 @@ def test_a_failing_step_says_where_and_keeps_the_steps_before(stack, browser):
 
 
 def test_the_notebook_profiles_the_extract_with_the_editors_panel(stack, browser):
-    page = sign_in(browser, "ann", "/bi/notebook")                                             # no raw power: PRICE is masked for her
+    page = sign_in(browser, "ann", "/bi/notebook")                                             # no raw power: mtm is masked for her
     page.wait_for_function(has_option("[data-dataset]", "mq:prep-model@1"), timeout=30000)
     page.select_option("[data-dataset]", "mq:prep-model@1")
     page.wait_for_selector("[data-fields] input[name=f]")
-    page.check("[data-fields] input[value='trades.PRICE']")                                   # a masked field is not ticked for her: tick it
+    page.check("[data-fields] input[value='trades.mtm']")                                   # a masked field is not ticked for her: tick it
     page.click("[data-open-go]")
     expect(page.locator("[data-info]")).to_contain_text("rows")
     page.click("[data-tab=profile]")
-    expect(page.locator("[data-profile-col=PORTFOLIO]")).to_contain_text("BOOK-FX-1")
-    expect(page.locator("[data-profile-col=PRICE] .tx-masked")).to_be_visible()
-    expect(page.locator("[data-profile-meta]")).to_contain_text("Masked for you: PRICE")
+    expect(page.locator("[data-profile-col=book]")).to_contain_text("BOOK-FX-1")
+    expect(page.locator("[data-profile-col=mtm] .tx-masked")).to_be_visible()
+    expect(page.locator("[data-profile-meta]")).to_contain_text("Masked for you: mtm")
     shot(page, "07-analyse-profile.png", page.locator("#bxP-profile"))
     clean(page)
     page.close()

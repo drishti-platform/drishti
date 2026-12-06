@@ -96,11 +96,11 @@ def test_new_folder_of_examples_then_auto_design(console_url, browser):
     page.set_input_files("[data-folder]", str(folder))
     page.locator("[data-status]").get_by_text("files ready").wait_for()
     assert "not .json or .jsonl left out" in page.locator("[data-status]").inner_text()      # the .md and .yaml files
-    assert page.locator("[data-file-list] li").count() >= 10
+    assert page.locator("[data-file-list] li").count() >= 5
     page.fill("[data-name]", "From the folder")
     page.get_by_role("button", name="Create design").click()                                  # auto-design is the default
     page.wait_for_url("**/build/d/*")
-    assert page.locator("[data-sample]").count() >= 10
+    assert page.locator("[data-sample]").count() >= 5
     assert "sutra: sample-auto" in page.evaluate("window.Drishti.workbench.store.state.yaml")
     page.locator("[data-tree] [role=row][aria-level]").first.wait_for()
     page.locator("[data-preview] .studio-view").wait_for()
@@ -192,10 +192,10 @@ def test_the_old_shape_page_lands_on_new(console_url, browser):
 
 def test_the_help_centres_open_in_the_workbench_link_opens_the_example_as_a_copy(console_url, browser):
     page = browser.new_page()
-    page.goto(console_url + "/build/new?example=pnl-explain")
+    page.goto(console_url + "/build/new?example=metric")
     page.wait_for_url("**/build/d/*")
     page.locator("[data-preview] [data-panel]").first.wait_for()
-    assert "(copy)" in page.locator("h1").inner_text() and "sutra: pnl-explain" in page.evaluate("window.Drishti.workbench.store.state.yaml")
+    assert "(copy)" in page.locator("h1").inner_text() and "sutra: metric" in page.evaluate("window.Drishti.workbench.store.state.yaml")
     page.close()
 
 

@@ -211,7 +211,7 @@ def _stop_pool():
 atexit.register(_stop_pool)
 
 
-def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shared=False, ready=None, lane=False, own_console=False):
+def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shared=False, ready=None, lane=False, own_console=False, fixtures=False):
     """A real server and a console in front of it, from this worker's pool (StackPool): yields the Stack, stops it (or keeps it idle for the
     next file asking the same, when ``shared``) when the caller's fixture ends. ``ready(stack)``: run once after a start, before a shared
     server's folder is fingerprinted (what the server does by itself at start is never counted against the file)."""
@@ -240,7 +240,7 @@ def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shar
         else:
             yield st
         return
-    key = (tuple(sorted(extra_env.items())), auth, heap)
+    key = (tuple(sorted(extra_env.items())), auth, heap, fixtures)
     if shared and work is None and key in POOL.idle:
         gen, st = POOL.idle.pop(key)
         POOL.shared_hits = getattr(POOL, "shared_hits", 0) + 1
@@ -248,7 +248,7 @@ def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shar
         POOL.stop_idle()
         from browser_harness import Phases
         ph = Phases("server-start")
-        gen = _own_slot(_start_stack(tmp_path_factory, extra_env, work, auth, heap))
+        gen = _own_slot(_start_stack(tmp_path_factory, extra_env, work, auth, heap, fixtures))
         st = next(gen)
         if ready:
             ready(st)
@@ -438,12 +438,27 @@ def _console_in_process(backend: str, auth: bool):
         thread.join(10)
 
 
-def _start_stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m"):
+def fixture_kinds(work: Path) -> None:
+    """The neutral trade kinds of the lane fixture (tools/lane_profile.py: ``trade`` and ``trade-valuation`` over 60 trades x 2 days, the pack
+    ``test-trades``) in an own server's folder: for a file that needs rows of a kind and no domain module's."""
+    config = work / "config"
+    lake = work / "test-lake"
+    lane_profile.write_lake(lake)
+    connectors = config / "connectors"
+    connectors.mkdir(parents=True, exist_ok=True)
+    (connectors / "test-valuations.yaml").write_text(lane_profile.VALUATION_CONNECTOR.format(root=lake / "risk"), encoding="utf-8")
+    (connectors / "test-trades.yaml").write_text(lane_profile.TRADE_CONNECTOR.format(root=lake / "trade"), encoding="utf-8")
+    lane_profile.fixture_pack(config)
+
+
+def _start_stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", fixtures=False):
     if jar() is None or not JAVA.exists():
         testenv.missing("needs the server jar (python tools/drishti.py build jar) and JDK 25")
     port = free_port("DRISHTI_WB_SERVER_PORT")
     work = work or tmp_path_factory.mktemp("wb-server")
     _prepare_work(work)
+    if fixtures:
+        fixture_kinds(work)
     proc = _launch_server(work, port, extra_env, heap)
     try:
         _wait_server(proc, port, work)

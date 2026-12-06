@@ -17,14 +17,14 @@
 
 > Commands: Linux and macOS `python3 tools/drishti.py X`; Windows `py -3.13 tools\drishti.py X` (same arguments).
 
-From your own data to a pack and a screen. Part A turns a schema and a folder of data into a pack and deploys it. Part B designs a screen for it in the Build workbench. The next tutorials continue on the same page: [the Sutra designer on a live page](24-customize-a-live-page.md) and [computed panels](25-computed-panels.md). Every step shows the UI, the command line and the YAML.
+From your own data to a pack and a screen. Part A turns a schema and a folder of data into a pack and deploys it. Part B reads a shipped screen with a map panel and opens it in the Build workbench. The next tutorials continue on the same page: [the Sutra designer on a live page](24-customize-a-live-page.md) and [computed panels](25-computed-panels.md). Every step shows the UI, the command line and the YAML.
 
 ## Time to complete
 
-About 50 minutes in all; each part can be done on its own day.
+About 35 minutes in all; each part can be done on its own day.
 
 - Part A · Build a pack from your data: About 20 minutes.
-- Part B · Design a screen in the workbench: About 30 minutes (steps 8 to 15).
+- Part B · Design a screen in the workbench: About 15 minutes (steps 8 and 9).
 
 ## Before you start
 
@@ -32,7 +32,7 @@ About 50 minutes in all; each part can be done on its own day.
 - Signed in as the development administrator. The server needs `DRISHTI_STUDIO_SAVE=true` ([tutorial 1, step 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)), and deploying a pack needs the administrator.
 - The console's Python ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)) for the command-line part: it has the Drishti Lake wheel and `pyarrow`, which `pack make` uses to write its Delta store.
 - The data: `docs/tutorials/data/schemas/desk-quote.schema.json` (a JSON Schema titled *Desk quote*, with a description for every field) and `docs/tutorials/data/desk-quotes/` (the ten day folders, one `desk-quote.jsonl` each).
-- For Part B (the workbench): a running server and console with the `trading`, `core` and `counterparties-pack` packs (all on by default) and the demo lakes (`drishti.py lake demo`), signed in, and the server started with `DRISHTI_STUDIO_SAVE=true`. The data: three desk documents in `docs/tutorials/data/desks/` (`desk-rates.json`, `desk-fx.json`, `desk-credit.json`: each a desk with its currencies and their trades), and the Sutra itself, `docs/tutorials/data/desk-book.sutra.yaml`. The fields are UPPER_SNAKE (`DESK_ID`, `REGION`, `MTM`, `CURRENCIES[].TRADES[].NOTIONAL`), as production data is. For the command-line checks: the console's Python; `sutra lint` and `sutra preview` run the server jar's Sutra tool locally, with no server needed.
+- For Part B (the workbench): a running server and console with the `world-economy` pack (on by default), signed in, and the server started with `DRISHTI_STUDIO_SAVE=true`.
 
 The country pages of the map step are the `world-economy` pack's, published data from the World Bank (CC BY 4.0), UNDP (CC BY 3.0 IGO) and the CIA World Factbook (public domain), plus IMF forecasts that are **internal only**, fetched by `drishti.py feed run world-economy`. Each source, its licence and how to refresh it: [External data](../guides/WORLD_DATA_GUIDE.md).
 
@@ -48,13 +48,8 @@ The country pages of the map step are the `world-economy` pack's, published data
 
 **Part B · Design a screen in the workbench**
 
-- how to start a design from documents, and what the auto-design gives you;
-- the parts of a Sutra: `match`, `title`, `strip`, `controls`, `panels`;
-- a `tabs` panel with several panels inside each tab, and a **slider** that filters what is inside;
-- column filters and phone width;
-- the *About this page* text and glossary, and where it is written;
 - the **`map`** panel: a country highlighted, its regions, a click that opens the country's page;
-- `sutra lint` and `sutra preview` from the command line;
+- how a design is saved as a draft and how it goes live.
 
 ### Part A · Build a pack from your data
 
@@ -216,119 +211,9 @@ are in the [build guide, section 10.1](../guides/BUILD_GUIDE.md#101-after-pack-m
 
 ### Part B · Design a screen in the workbench
 
-A screen in Drishti is a **Sutra**: a small YAML file that says which entities it applies to and what to show. The Build workbench makes one from your own sample documents, with a live preview. You design a desk screen with a strip of key figures, **tabs that each hold two panels** (a currency's totals and its trades), a **slider** that narrows the trades by size, the text behind **About this page** and a **map**, see the column filters every table has, and check the Sutra from the command line. Each step shows the UI, the command line where there is one, and the YAML. The references are [RACHANA_REFERENCE.md › Screen designer and the Build workbench](../guides/RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) and the grammar behind it, [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#sutra-next-fragments-events-children-sources-layout-and-forms).
+A screen in Drishti is a **Sutra**: a small YAML file that says which entities it applies to and what to show. The Build workbench makes one from your own sample documents, with a live preview. Here you read a screen that ships, a country page with a **map** panel, open the map example in the workbench as your own copy, and see how a design goes live.
 
-## Step 8 · Bring your documents
-
-Choose **Build**, then **New screen**. Choose the three desk files, name the design `Desk book` and give it the kind `desk`.
-
-![New screen: three files ready, a name and a kind](img/t06/01-new-screen.jpg)
-
-You should see `3 files ready.`, the name and the kind filled in, and the start choices (auto-design on). Press **Create**.
-
-![The first draft: a strip, a details panel and a links panel drafted from the documents](img/t06/02-first-draft.jpg)
-
-You should see the workbench: your files as **Samples** on the left (switch between them with the arrows at the bottom), the **Design** canvas in the middle with a first draft the auto-designer made
-(a title, a strip of the document's figures, a *Details* panel, a *Currencies* table), and the **Inspector** on the right. The first draft is a start: its figures show as raw values
-(`LIMIT_USE` as `0.58`, not `58%`), and the currencies are a plain table. Next you replace it with a designed one.
-
-## Step 9 · Read the Sutra, and replace it
-
-Open the **YAML** tab. Select everything, and paste the contents of `docs/tutorials/data/desk-book.sutra.yaml`.
-
-![The YAML tab: the desk-book Sutra, with line numbers and highlighting](img/t06/03-yaml.jpg)
-
-You should see the Sutra in the editor. Read it from the top:
-
-- `match: { kind: desk }`: it applies to every document of the kind `desk`.
-- `title`: a pill (`Desk · ${$.REGION}`), the id (`$.DESK_ID`) and the desk's name (`$.NAME`).
-- `strip`: five key figures, each a label, a path into the document (`bind: $.MTM`) and a format (`signed0`, `pct0`); `tone: sign` colours a number by its sign.
-- `controls`: one control, a slider called `minNotional`.
-- `panels`: one `tabs` panel; `each: $.CURRENCIES` makes one tab for each currency, named by `tabTitle: "@.CODE"`, and `panels:` lists what each tab holds. Inside a tab `@` is that currency.
-  The second panel's `where: "@.NOTIONAL >= ctl.minNotional"` keeps the trades at least as big as the slider says.
-
-The top of the file, as you pasted it:
-
-```yaml
-match: { kind: desk }
-title:
-  pill: "Desk · ${$.REGION}"
-  id: $.DESK_ID
-  with: $.NAME
-strip:
-  - { label: Net MTM (USD), bind: $.MTM, fmt: signed0, tone: sign, emphasis: true }
-  - { label: risk measure 99%, bind: $.VAR_99, fmt: amount0 }
-  - { label: Limit used, bind: $.LIMIT_USE, fmt: pct0 }
-  - { label: Open trades, bind: $.OPEN_TRADES, fmt: amount0 }
-  - { label: Head of desk, bind: $.HEAD_OF_DESK }
-controls:
-  - { id: minNotional, kind: slider, label: Notional at least, min: 0, max: 250000000, step: 25000000, placement: strip }
-```
-
-Click the **Design** tab.
-
-![The designed screen: the title, the strip, and the By currency panel with tabs EUR, GBP and USD, each holding Totals and Trades](img/t06/04-tabs.jpg)
-
-You should see `Desk · EMEA` and `DESK-RATES`, the strip, and a panel **By currency** with three tabs, `EUR`, `GBP`, `USD`. The selected tab holds two panels: **Totals** (currency, net MTM
-coloured by sign, notional) and **Trades**, a table with a **Filter rows** box and paging. Click another tab, and switch sample with the arrow at the bottom: the tabs follow the data, however many currencies a desk has.
-The panel is narrower than the canvas: **drag its edges** or press `Shift+→` on it to resize, `Alt+arrows` to move it.
-
-## Step 10 · The slider
-
-Open the **Controls** tab. The slider you wrote is there, as a card you can edit: its label, **Min** `0`, **Max** `250000000`, **Step** `25000000`, whether it has two handles (a range) and where it sits
-(`strip`, `header` or `side`).
-
-![The Controls tab: the minNotional slider, and under Try them on the sample the slider over the panel that reads it](img/t06/05-controls-tab.jpg)
-
-You should see the card and `The controls read without problems.` Scroll to **Try them on the sample** and drag the slider (or focus it and press `→` for one step).
-
-![The slider at 100000000: the Trades table shows only the three trades of 100 million or more](img/t06/06-slider-moved.jpg)
-
-You should see the label `Notional at least`, the handle and its value, and the trades table shrink: with the handle at 100,000,000 only 3 of the 9 EUR trades are left
-(GBP keeps 3 of 6, USD 2 of 9). A reader on the live screen gets the
-same slider, and what they choose is in the page's address, so a link reproduces it. Keys: `←` `→` one step, `PageUp` `PageDown` ten, `Home` `End` the ends; on a phone the handle is 44 pixels. A slider
-with `range: true` has two handles and gives `from..to`.
-
-## Step 11 · Column filters, and the phone
-
-Every table in Drishti has a funnel on each column heading, like a spreadsheet. The workbench preview is a sketch, so look at one on a live view: open `TRD MX-20000001`, find the
-**Events** table (the trade's booking events and cash settlements, leg by leg) and click the funnel in the **Amount** heading.
-
-![The Amount column's menu: sort, the condition Greater than 5m, a search box and the values with tick boxes](img/t06/07-column-filter.jpg)
-
-You should see a menu with two sort buttons, a **condition** (equals, greater than, between, top 10 ...) with its value box, a search box over the column's values and the list of values with tick boxes, and **OK**, **Cancel** and **Clear**. Choose *Greater than*, type `5m` and press **OK**: only the settlements above 5 million stay (`+8,987,301.85` on 2026-06-29 is one), and the funnel on the heading is filled in. The table's own **Legs** and **Between** controls, in the panel's header, narrow it too. A tick-box list works for text, a date condition for dates. [USER_GUIDE.md › Filter a table like Excel](../guides/USER_GUIDE.md#filter-a-table-like-excel) has them all.
-
-![The same table at 390 px: one column, funnels still there](img/t06/08-phone.jpg)
-
-You should see the same table on a phone, one column, with 44-pixel targets. In the workbench use the **Phone** button at the bottom to see your own screen that way before you propose it.
-
-## Step 12 · Check it
-
-The Problems tab lists everything wrong; the Tests tab checks every sample.
-
-![The Problems tab: no problems, the YAML reads, the operations applied and the bound fields are in the samples](img/t06/10-problems.jpg)
-
-You should see `No problems: the YAML reads, the operations applied and the bound fields are in the samples.` Introduce a mistake (change `kind: tabs` to `kind: tab`) and the tab names the line and the
-reason, with the code (`DRS-2021 unknown panel kind`). Undo with `Ctrl+Z`.
-
-The command line runs the same checks, which is what a CI job would do: `sutra lint` and `sutra preview`, in the [build guide, section 24.1](../guides/BUILD_GUIDE.md#241-the-same-checks-from-the-command-line-sutra-lint-and-sutra-preview).
-
-## Step 13 · About this page
-
-The warnings point to the *About this page* text: press `?` on any view.
-
-![The About drawer of a trade: what the page is, each panel, a glossary of the fields and where the data came from](img/t06/11-about-drawer.jpg)
-
-You should see a drawer with the page's text, a line for each panel, a glossary (term, meaning, unit) of the fields you can see, where the data came from and why this layout was chosen. Your Sutra's
-`description` and each panel's `description` fill it; the glossary and the page text are the pack's `config/about.yaml`. In the workbench, open the **About** tab and press **Starter**.
-
-![The About tab: the skeleton for the kind, the glossary entries to write, and the card the drawer will show](img/t06/09-about-tab.jpg)
-
-You should see a skeleton for the kind, the panel texts and a glossary entry for each field the preview shows, marked as still to write (`What mtm means.`), and the **About card** under it. The line under the
-button counts the fields and how many are explained (the thirteen fields `--strict` listed above). Write real sentences in the box and the card updates as you type; the lint warnings vanish as entries appear. The text is saved with the design and
-travels with the pack fragment you export; it goes live when an administrator deploys the pack ([RACHANA_REFERENCE.md › The About tab](../guides/RACHANA_REFERENCE.md#the-about-tab)).
-
-## Step 14 · A map on a screen
+## Step 8 · A map on a screen
 
 A panel of kind **`map`** draws a world map from a country code in the document, with shapes that ship with the console (no tiles, no map service, nothing fetched from the internet). Look at one that is already in the world-economy pack: type `JUR JUR-AUS` and press Enter, the jurisdiction of Australia.
 
@@ -340,9 +225,7 @@ You should see, in the panel **Where it is**, the world with **Australia highlig
 
 You should see the country change colour and a tip, `Indonesia · click to open`. Click it.
 
-![The page of JUR-IDN: Indonesia, Jakarta, population 285.72, and the map with Indonesia highlighted; the breadcrumb at the top reads MX-20000001, JUR-AUS, JUR-IDN](img/t06/13-map-click.jpg)
-
-You should see **Indonesia's own page** (`JUR-IDN`), with the map now highlighting Indonesia, and the trail of pages you came by at the top (`JUR-AUS / JUR-IDN`). The panel that did all of this is three lines of the pack's Sutra, `modules/external-data/packs/world-economy/sutras/politics-and-society/jurisdiction.v1.sutra.yaml`:
+You should see **Indonesia's own page** (`JUR-IDN`), with the map now highlighting Indonesia. The panel that did all of this is three lines of the pack's Sutra, `modules/external-data/packs/world-economy/sutras/politics-and-society/jurisdiction.v1.sutra.yaml`:
 
 ```yaml
 - id: geography
@@ -363,13 +246,13 @@ You should see the canvas with **two map panels** (the world with Australia in t
 
 You should see `map` among the kinds with an **Add** button (or drag it onto the canvas); the **YAML** tab shows the lines above, and the **Inspector** takes `highlight`, `region`, `link` and `shade` as boxes. In the example's YAML the two panels are `highlight` and `region` on the same country field: the same field, two views of it. [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) and [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#panels-the-twenty-two-kinds-and-developing-a-new-one) have the rest of the options, and the reports have a map visual of their own ([the reports tutorial, Part A](../guides/bi/REPORTS.md#part-a--your-first-bi-report)).
 
-## Step 15 · Save it, and how it goes live
+## Step 9 · Save it, and how it goes live
 
 The design is yours (see **My drafts** on the Build home). To make it live for everyone: **Submit for review**, a reviewer with the approve power reads the diff and the evidence, and approves; or export it as a pack
 fragment (**Ship**) and put it in a pack. [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) walks through proposing and approving as two people; from the command line,
 `drishti.py design create|save|check|propose|approve` do the same over REST ([CLI_REFERENCE.md](../guides/CLI_REFERENCE.md)).
 
-You should see, under **Create → Build home → My drafts**, `Desk book` with the status *draft* and your edits listed.
+You should see, under **Create → Build home → My drafts**, your copy of the map example with the status *draft* and your edits listed.
 
 #### On a live page: the Sutra designer
 
@@ -381,7 +264,7 @@ commands work on it.
 
 - [Tutorial 24 · Customize a live page](24-customize-a-live-page.md): change an existing page in plain words.
 - [DATA_GUIDE.md](../guides/BUILD_GUIDE.md#8-the-pack-designer-create--new-pack) lists every rule (keys, links, formats, enums, splitting a kind); [CLI_REFERENCE.md](../guides/CLI_REFERENCE.md) the commands; [BUILD_GUIDE.md](../guides/BUILD_GUIDE.md) how a pack is laid out; [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying) how to promote a pack between servers.
-- [Tutorial 16 · Load your own data into a new lake](16-load-your-own-data-into-a-new-lake.md) keeps the screens' data fresh.
+- [Tutorial 14 · Load files with the data inbox](14-load-files-with-the-data-inbox.md) keeps the screens' data fresh.
 - [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) is the workbench reference; [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#panels-the-twenty-two-kinds-and-developing-a-new-one) shows each of the 22 panel kinds with a picture.
 - [BUILD_GUIDE.md](../guides/BUILD_GUIDE.md#11-what-a-sutra-is-and-when-one-applies) is the language guide; its [section 11a](../guides/BUILD_GUIDE.md#201-fragments-events-children-refresh-and-forms) writes a screen by hand.
 
@@ -394,7 +277,4 @@ commands work on it.
 | the deploy checks show a red line | read it: a checksum, a `pack.yaml` problem or a Sutra that fails its tests; the pack is not deployed |
 | `DQ` does not open anything | the pack is not loaded: look at Admin → Packs; and the connector must run (tutorial 15) |
 | `pack make` says no unique key | pass `--key FIELD`, or give it one day's file |
-| a problem naming a line | the Problems tab says which line and why; click it to put the cursor there |
-| `DRS-2023` | an option on a panel that does not take it (`panels:` is only for `tabs`, `body` likewise) |
-| the Trades table is empty | the slider is above every trade, or the `where` reads a control that has no value |
 | the workbench says the design changed in another tab | reload it: the other tab's edit wins, nothing is lost (Versions) |

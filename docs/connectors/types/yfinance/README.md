@@ -208,7 +208,7 @@ See the [`news-and-markets` sample pack](../../../guides/BUILD_GUIDE.md#315-samp
 [CONFIGURATION](../../../admin/CONFIGURATION.md#drishtioffline--offline-mode-no-internet)) this connector never starts and shows
 *off (offline mode)* in Admin → Connectors; the pack's `news-store` then serves `quote` from a snapshot captured through this connector
 with `range: 1y` (`drishti.py testdata capture-market`;
-[BUILD_GUIDE.md](../../../guides/BUILD_GUIDE.md#317-the-demo-lakes-where-the-seven-packs-read-their-data)).
+BUILD_GUIDE.md).
 
 ## How it is built
 

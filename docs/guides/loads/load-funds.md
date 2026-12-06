@@ -58,18 +58,18 @@ The feed's own time is 06:15 local, daily (`config/feeds/funds.yaml`, `schedule:
 
 ```text
 SHELL=/bin/bash
-DRISHTI_FEEDS_USER_AGENT=Example Bank market data team marketdata@bank.example
+DRISHTI_FEEDS_USER_AGENT=Example Corp data team data@example.com
 15 6 * * * cd /opt/drishti && python3.13 tools/drishti.py feed run funds --trigger schedule >> $HOME/drishti-feeds-logs/funds.log 2>&1
 ```
 
 Put `SHELL`, the environment and the working folder in the crontab itself: cron starts with an empty environment, so a variable you exported in your login shell is not there. Use your own organisation's contact in `DRISHTI_FEEDS_USER_AGENT`: the SEC and others require a real one. `python3.13 tools/drishti.py feed schedule --cron funds` prints the same line for this machine (with the interpreter's full path); `--systemd` prints a service and a timer instead (a missed day runs at the next boot).
 
-Every request carries one User-Agent, and the SEC and others require a real contact: set `DRISHTI_FEEDS_USER_AGENT` once to your organisation's (Linux `export DRISHTI_FEEDS_USER_AGENT="Example Bank market data team marketdata@bank.example"`, Windows `setx DRISHTI_FEEDS_USER_AGENT "Example Bank market data team marketdata@bank.example"` and open a new window).
+Every request carries one User-Agent, and the SEC and others require a real contact: set `DRISHTI_FEEDS_USER_AGENT` once to your organisation's (Linux `export DRISHTI_FEEDS_USER_AGENT="Example Corp data team data@example.com"`, Windows `setx DRISHTI_FEEDS_USER_AGENT "Example Corp data team data@example.com"` and open a new window).
 
 **Windows Task Scheduler**, from a command prompt as the user the job runs as:
 
 ```text
-setx DRISHTI_FEEDS_USER_AGENT "Example Bank market data team marketdata@bank.example"
+setx DRISHTI_FEEDS_USER_AGENT "Example Corp data team data@example.com"
 mkdir C:\drishti-logs
 schtasks /Create /F /TN "Drishti load funds" /SC DAILY /ST 06:15 /TR "cmd /c cd /d C:\drishti && py -3.13 tools\drishti.py feed run funds --trigger schedule >> C:\drishti-logs\funds.log 2>&1"
 schtasks /Run /TN "Drishti load funds"

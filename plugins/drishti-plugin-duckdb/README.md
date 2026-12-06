@@ -54,7 +54,7 @@ doc: plugins/drishti-plugin-duckdb/README.md
 ---
 # The duckdb connector
 
-Plugin `duckdb` (`plugins/drishti-plugin-duckdb`): a large book in one file on a desk, a laptop or a single server, with searches
+Plugin `duckdb` (`plugins/drishti-plugin-duckdb`): a large dataset in one file on a laptop or a single server, with searches
 over a whole day and no PostgreSQL, Aerospike or lake to run. It mirrors the `jdbc` connector's table mode setting for setting.
 
 ## Build and use
@@ -63,7 +63,7 @@ A connector file in `config/connectors/` with `plugin: duckdb` turns it on (read
 
 ## What it reads
 
-One DuckDB file (for example `data/duckdb/drishti.duckdb`) that `python3.13 tools/drishti.py data load --store duckdb` writes. A data domain (`trading`) is a
+One DuckDB file (for example `data/duckdb/drishti.duckdb`) that `python3.13 tools/drishti.py data load --store duckdb` writes. A data domain (`macro`) is a
 schema; its kinds share the table `<domain>.entities`, a row per entity per business day. All connectors on the same `path` share one
 read-only DuckDB instance, so one memory limit and one buffer pool; the first connector on a file sets `memory-limit` and `threads`.
 The connector checks the file every `refresh-seconds` (10) and opens a new one when a load has replaced it. It never writes.
@@ -103,24 +103,24 @@ Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `un
 
 ## Data structure
 
-The layout `DuckDbLoader` writes, a schema per domain (`trading`, `reference`, `market`, `risk`, `credit`, `collateral`):
+The layout `DuckDbLoader` writes, a schema per data domain (`macro`, `reference`, `market`, …):
 
 ```sql
-CREATE TABLE trading.entities (
+CREATE TABLE macro.entities (
   kind VARCHAR NOT NULL, id VARCHAR NOT NULL, business_date DATE NOT NULL,
   doc  VARCHAR NOT NULL,                                   -- the whole document, JSON text
-  "TRADE_ID" VARCHAR, "PORTFOLIO" VARCHAR, "QUANTITY" DOUBLE, ...   -- promoted columns (layout.<kind>.columns)
+  "ISO3" VARCHAR, "REGION_NAME" VARCHAR, "GDP_USD_BN" DOUBLE, ...   -- promoted columns (layout.<kind>.columns)
 );                                                         -- rows written in (kind, business_date, id) order; no index
-CREATE TABLE trading.entity_dates (kind VARCHAR, business_date DATE, rows BIGINT, loaded_at TIMESTAMPTZ,
+CREATE TABLE macro.entity_dates (kind VARCHAR, business_date DATE, rows BIGINT, loaded_at TIMESTAMPTZ,
                                    PRIMARY KEY (kind, business_date));
 ```
 
 - **Id rule:** the `id` column; one row per `(kind, id, business_date)`.
 - **Document:** `doc` is the JSON document as the pack's kind defines it; nested lists stay inside it. It stays whole so any question
   about it can still be asked in SQL (DuckDB's `json` extension is in the JDBC driver); the 1.5 storage format compresses it with ZSTD.
-- **Promoted columns:** copies of the fields questions filter, sort, group and link by; a path `counterparty.id` is the column
-  `counterparty__id`; a column is `DOUBLE` (ALP-compressed) when the first value the loader meets is a number, else `VARCHAR`
-  (dictionary-compressed: a few hundred books cost almost nothing). A day's columns are read without touching the documents. The
+- **Promoted columns:** copies of the fields questions filter, sort, group and link by; a path `GROWTH_PATH.YEAR` is the column
+  `GROWTH_PATH__YEAR`; a column is `DOUBLE` (ALP-compressed) when the first value the loader meets is a number, else `VARCHAR`
+  (dictionary-compressed: a few hundred distinct values cost almost nothing). A day's columns are read without touching the documents. The
   connector serves a path as a column only when the table has it; a declared path the table lacks shows in Health.
 - **`entity_dates`** lists each kind's days, rows and load time, so the connector never scans the table to learn the days; a file
   without it still works (one grouped scan of two columns).
@@ -128,43 +128,40 @@ CREATE TABLE trading.entity_dates (kind VARCHAR, business_date DATE, rows BIGINT
   each day of each kind written contiguously and sorted by id, a query naming a kind and a day skips every other day's row groups, and
   one naming an id reads one row group. An ART index on `(kind, id, business_date)` was measured to make no difference to the point
   read, while making the file larger and the load slower, so the loader builds none.
-- **One file, a schema per domain:** the six domain connectors share one instance, one memory limit and one buffer pool, and a load
+- **One file, a schema per domain:** the connectors of every domain share one instance, one memory limit and one buffer pool, and a load
   replaces every domain at once, consistently.
 
-One row, for one trade on one day:
+One row, for one economy on one day:
 
 ```
-kind            trade
-id              MX-20000001
+kind            economy
+id              ECON-GBR
 business_date   2026-09-17
-doc             {"SOURCE_SYSTEM": "MUREX", "TRADE_DATE": "2025-07-25", "TRADE_ID": "MX-20000001", …}
-TRADE_ID        MX-20000001
-PRODUCT_TYPE    IRS_FIXFLOAT
-CURRENCY        AUD
-QUANTITY        242000000.0
-PORTFOLIO       BOOK-RATES-3
-COUNTERPARTY    CP-MERIDIAN-RE
+doc             {"ECONOMY_ID": "ECON-GBR", "NAME": "United Kingdom", "ISO3": "GBR", …}
+ISO3            GBR
+REGION_NAME     Europe & Central Asia
+INCOME_NAME     High income
+GDP_USD_BN      4002.59
 ```
 
 ## Examples
 
 ```yaml
-# config/connectors/trade-endur.yaml
+# config/connectors/macro-store.yaml
 plugin: duckdb
-kinds: [trade]
-description: Trading documents in an embedded DuckDB file
+kinds: [economy]
+description: Economy documents in an embedded DuckDB file
 settings:
-  domain: trading
+  domain: macro
   path: ${DRISHTI_DUCKDB_PATH:${drishti.data.dir}/duckdb/drishti.duckdb}
   memory-limit: ${DRISHTI_DUCKDB_MEMORY:1GB}
-  table: trading.entities
+  table: macro.entities
   pool-size: '8'
-  layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,PRODUCT_SUB_TYPE,PRODUCT_GROUP,TRADE_STATUS,TRADE_VERSION,BUY_SELL_CODE,CURRENCY,QUANTITY,TRADE_DATE,MATURITY_DATE,COUNTERPARTY,LEGAL_ENTITY,PORTFOLIO,TRADER_ID
+  layout.economy.columns: NAME,ISO3,REGION_NAME,INCOME_NAME,GDP_USD_BN,GDP_PER_CAPITA,GROWTH,INFLATION,UNEMPLOYMENT,POPULATION_M
 ```
 
-The pack declares the promoted columns on the connector that stores the kind (the trading pack on `trade-endur`, exactly as for Delta
-Lake and PostgreSQL); a connector file replaces the pack's template wholesale, so it repeats that `layout`. Ready-made files for the six
-domain domains: `config/connectors.examples/duckdb/`. Every setting is also in
+The pack declares the promoted columns on the connector that stores the kind (a pack's connector, exactly as for Delta
+Lake and PostgreSQL); a connector file replaces the pack's template wholesale, so it repeats that `layout`. Ready-made files, one per data domain: `config/connectors.examples/duckdb/`. Every setting is also in
 [CONFIGURATION.md](../../docs/admin/CONFIGURATION.md#duckdb).
 
 Load data:
@@ -172,16 +169,15 @@ Load data:
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-python3.13 tools/drishti.py data load --store duckdb data/duckdb/drishti.duckdb                              # the domain samples
-python3.13 tools/drishti.py data load --store duckdb data/duckdb/drishti.duckdb --trades 10000 --days 3      # and 10,000 generated trades a day for 3 days
-python3.13 tools/drishti.py data load --store duckdb data/duckdb/drishti.duckdb --keep-days 2557             # keep seven years
+python3.13 tools/drishti.py data load --store duckdb data/duckdb/drishti.duckdb                              # the packs' samples
+python3.13 tools/drishti.py data load --store duckdb data/duckdb/drishti.duckdb --keep-days 2557             # keep about seven years
 ```
 
 Loader options (`DuckDbLoader FILE|- DATABASE`, through `python3.13 tools/drishti.py data load --store duckdb [database]`): `--recreate` (drop the existing rows of
 each domain the stream reaches; other domains are copied unchanged), `--keep-days N` (0: keep everything), `--as-of yyyy-MM-dd` (a plain
 file's business date; refused for a tar), `--future-days N` (1), `--zone Z` (`LAKE_BUSINESS_ZONE`, else `America/New_York`),
 `--max-drop-share F` (0.5), `--force-drop`, `--parsers N` (8, or the cores if fewer), `--memory-limit` (`2GB`), `--threads N` (every
-core); the script adds `--trades N --days D` for a generated book. Input rows are `{"domain", "kind", "id", "date", "doc", "columns"}`,
+core). Input rows are `{"domain", "kind", "id", "date", "doc", "columns"}`,
 filed by the [load rules](../../docs/guides/DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo): a tar of
 `<kind>/<YYYY-MM-DD>/` folders files each row under its folder's date; a plain file (`<kind>.<YYYY-MM-DD>.jsonl`, or `-`) is one kind
 on one date (`--as-of`, else its `.ready` file's, else its name's, else the business today). A plain file of two kinds is refused.
@@ -192,17 +188,17 @@ on one date (`--as-of`, else its `.ready` file's, else its name's, else the busi
 load):
 
 ```json
-{"name": "trade-endur", "health": "UP", "cache": {"ids": 10000, "kinds": 1, "datesIndexed": 10, "columnSets": 2, "generation": 3}}
+{"name": "macro-store", "health": "UP", "cache": {"ids": 200, "kinds": 1, "datesIndexed": 10, "columnSets": 2, "generation": 3}}
 ```
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
 | `DOWN: no DuckDB file at …` | never loaded, or `path` is wrong | run the loader; the file is opened within `refresh-seconds`. Until then reads fail with `DRS-1003` (the connector cannot tell what it holds, so no other store answers instead) |
 | `DOWN: DuckDB file … not opened: …` | locked by a writer, damaged, or from a newer DuckDB | never open the served file read-write; load through the loader's swap |
-| `UP (catalogue not refreshed: trading.entities is not in …)` | the file has no such domain | check `table`, or load that domain |
-| `UP (not laid out as the pack declares: trade (0 of 19 columns); searches read documents)` | the file lacks the promoted columns | reload with the loader, with the `columns` in each row |
+| `UP (catalogue not refreshed: macro.entities is not in …)` | the file has no such domain | check `table`, or load that domain |
+| `UP (not laid out as the pack declares: economy (0 of 10 columns); searches read documents)` | the file lacks the promoted columns | reload with the loader, with the `columns` in each row |
 | searches say `partial: true` | a field the query reads is not promoted | add it to `layout.<kind>.columns` and reload |
-| type-ahead misses new trades, `generation` unchanged | the load finished less than `refresh-seconds` ago, or failed before the rename | wait; check the loader's output |
+| type-ahead misses new entities, `generation` unchanged | the load finished less than `refresh-seconds` ago, or failed before the rename | wait; check the loader's output |
 | loader: `another load of … is running` | two loads of one file at once | wait for the first |
 | a `.stage`, `.loading` or `.tmp` beside the file | a load was killed | harmless: the next load deletes them |
 | loader: `… retention would drop … rows …; nothing was dropped` | `--keep-days` would drop more than `--max-drop-share` of a domain | check the dates; `--force-drop` if intended |
@@ -233,11 +229,11 @@ through open handles, so no read fails during the swap. Each connector then read
 ATTACH 'data/duckdb/drishti.duckdb' AS cur (READ_ONLY);
 ATTACH 'data/duckdb/drishti.duckdb.loading' AS nxt (STORAGE_VERSION 'v1.5.0');
 BEGIN;
-CREATE SCHEMA nxt.trading;
-CREATE TABLE nxt.trading.entities AS SELECT * FROM cur.trading.entities WHERE NOT (kind = 'trade' AND business_date = DATE '2026-10-01');
-INSERT INTO nxt.trading.entities BY NAME SELECT * FROM read_json('trades-2026-10-01.jsonl') ORDER BY id;   -- your rows
-CREATE TABLE nxt.trading.entity_dates AS SELECT * FROM cur.trading.entity_dates WHERE NOT (kind = 'trade' AND business_date = DATE '2026-10-01');
-INSERT INTO nxt.trading.entity_dates VALUES ('trade', DATE '2026-10-01', 1000000, now());
+CREATE SCHEMA nxt.macro;
+CREATE TABLE nxt.macro.entities AS SELECT * FROM cur.macro.entities WHERE NOT (kind = 'economy' AND business_date = DATE '2026-10-01');
+INSERT INTO nxt.macro.entities BY NAME SELECT * FROM read_json('economy-2026-10-01.jsonl') ORDER BY id;   -- your rows
+CREATE TABLE nxt.macro.entity_dates AS SELECT * FROM cur.macro.entity_dates WHERE NOT (kind = 'economy' AND business_date = DATE '2026-10-01');
+INSERT INTO nxt.macro.entity_dates VALUES ('economy', DATE '2026-10-01', 200, now());
 COMMIT;
 CHECKPOINT nxt;
 DETACH nxt;
@@ -253,8 +249,8 @@ swap and leaves the current file as it was; a row dated after tomorrow in the bu
 error naming it. The new file is written from scratch, so dropped days free their space at once, with no `VACUUM`. Retention applies to
 every kind of the domain, `effective` kinds included: keep reference data in a domain with a longer `--keep-days` if that matters.
 
-**The cost of rewriting.** Every load rewrites the whole file: seconds for thousands of trades a day, but at a million trades a day a
-year of history (about 180 GB, estimated) would be copied every night. For large histories use one file per month (a daily load
+**The cost of rewriting.** Every load rewrites the whole file: seconds for thousands of entities a day, but a large history is
+copied in full every night. For large histories use one file per month (a daily load
 rewrites only the current month; retention deletes files; the connector reads one file, so each month is its own connector), or
 DuckDB for recent days and Delta Lake for the years (below).
 
@@ -265,7 +261,7 @@ The connectors of one server naming the same `path` share one DuckDB instance op
 DuckDB runs statements of different connections at once. Reads per connector are bounded by `pool-size` permits (a read waiting more
 than 5 seconds fails). DuckDB is **not pooled** in the network sense: no database connections, no idle timeout, and the site pool
 settings do not apply ([connection pools](../../docs/guides/DATA_GUIDE.md#914-connection-pools)); Admin shows the reads running
-and waiting, marked *embedded, not pooled*. Tables are always qualified with the database name (`"drishti".trading.entities`), because
+and waiting, marked *embedded, not pooled*. Tables are always qualified with the database name (`"drishti".macro.entities`), because
 a file named like a schema would otherwise be ambiguous.
 
 When a generation opens, the connector reads `entity_dates`, the table's columns (`duckdb_columns()`), and each kind's newest day's ids
@@ -273,40 +269,34 @@ When a generation opens, the connector reads `entity_dates`, the table's columns
 
 | Read | How |
 |---|---|
-| one entity (`TRD CLY-4000834` on a date) | the snapshot date from memory (newest on or before the date, within `lookback-days`), then `SELECT doc … WHERE kind = ? AND business_date = ? AND id = ?`: the zone maps leave one row group and only the matching document is decompressed; an `effective` kind reads the newest row on or before the date |
+| one entity (`ECON ECON-GBR` on a date) | the snapshot date from memory (newest on or before the date, within `lookback-days`), then `SELECT doc … WHERE kind = ? AND business_date = ? AND id = ?`: the zone maps leave one row group and only the matching document is decompressed; an `effective` kind reads the newest row on or before the date |
 | type-ahead | from memory, by prefix; no query per keystroke. With `index.days` above 1 (and `index.storage: mmap` for a lake searched often by past date) past days answer from their own ids ([several business days](../../docs/architecture/ARCHITECTURE.md#91-several-business-days)); a file swap rebuilds them, `index.reload-every` catches a restated day, and Admin → Connectors → Index reloads one by hand ([sizing](../../docs/guides/OPERATIONS_GUIDE.md#144-the-multi-day-type-ahead-index)) |
 | a day's columns (searches, pick lists, derived kinds, impact, reverse lookups) | `quantile_disc` over the day's ids cuts it into `scan-threads` id ranges, read at once on their own connections, columns only; kept within `columns-cache-mb` for `columns-seconds`, dropped when a new file opens; repeated texts share one copy; at most two days read at a time; another day is read when first asked for |
 | reverse lookups | the day's promoted text columns: every value equal to the id. A kind without promoted link columns reads at most `max-load-rows` documents with `contains(doc, '"<id>"')` (`arg_max(doc, business_date)` for an `effective` kind); `reverse-index: false` turns them off |
-| history (`TRD 1000015 30`, [history queries](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)) | one query, `business_date BETWEEN ? AND ?`, newest first |
+| history (`ECON ECON-GBR 30`, [history queries](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)) | one query, `business_date BETWEEN ? AND ?`, newest first |
 
 ## Sizing, memory and limits
 
-A generated book of 10,000 trades a day over three days (30,000 documents of 6–7 KB, about 190 MB of JSON) makes a **20 MB** file:
-about **0.7 KB per trade a day** with documents, promoted columns and dates. The storage format is what makes this: the same documents in
-DuckDB's older default format took 242 MB, uncompressed; the loader always writes `STORAGE_VERSION 'v1.5.0'`. Scaled linearly
-(**estimates**; generated trades compress better than real ones may, so measure a day of your own data): a million trades a day is
-about 0.7 GB a day, 45 GB for three months, 180 GB a year, 1.2 TB for seven years.
+The file is small because of the storage format: documents compress with ZSTD, repeated text is dictionary-compressed and numbers are
+ALP-compressed; the loader always writes `STORAGE_VERSION 'v1.5.0'` (DuckDB's older default format is far larger). How large a file
+grows depends on your documents and the days kept, so measure a day of your own data before extrapolating.
 
 **Recent history in DuckDB, the years in Delta Lake.** Configure both connectors for the kind, DuckDB first: a day the file does not
 hold returns no columns and no document, so the router asks Delta Lake next. Keep the file to the days users work with
 (`--keep-days 31`) and the full history in the lake.
 
-| Held in the server | 10,000 trades a day (measured) | A million a day (**estimate**) | Bounded by |
-|---|---|---|---|
-| type-ahead ids (newest day) | a few MB | about 150 MB | `index.*` |
-| a day's column set (19 fields) | about 2 MB | about 230 MB | `columns-cache-mb` |
-| DuckDB's buffers (native, outside the heap) | under 1 GB | up to the limit | `memory-limit` |
+| Held in the server | Bounded by |
+|---|---|
+| type-ahead ids (newest day) | `index.*` |
+| a day's column set | `columns-cache-mb` |
+| DuckDB's buffers (native, outside the heap) | `memory-limit` |
 
 Documents are not cached by the connector: DuckDB's buffer pool keeps the blocks read often. Size the machine for the heap plus
-`memory-limit`; for a million trades a day, about 4 GB of heap and 2–4 GB for DuckDB (estimate). Measured on the 10,000-trade book: a
-trade's document in about 15 ms over HTTP, today or a past day; type-ahead 18 ms; searches over the whole day 10–20 ms
-(`partial: false`); desk P&L 34 ms then 11 ms; impact of a grouping 60 ms; the first search on another day 59 ms, then 9 ms; a load
-picked up within 10 s with no failed read; 141 MB of heap in use. The curve from 10,000 to 50,000 trades a day, beside the other stores,
-is in [BENCHMARK.md](../../docs/admin/BENCHMARK.md#9-the-stores-compared-10000-to-50000-trades-a-day).
+`memory-limit`. The stores compared, with the method to measure your own data, are in [BENCHMARK.md](../../docs/admin/BENCHMARK.md).
 
 Limits:
 
-- **Each load rewrites the whole file**; fine up to a few months of a large book or years of a small one.
+- **Each load rewrites the whole file**; fine up to a few months of a large kind or years of a small one.
 - **The swap needs Linux or macOS rename semantics**; on Windows load into a new path and switch `path`, or stop the server.
 - **A load is seen within `refresh-seconds`**; until then type-ahead and searches answer from the previous file.
 - **Disk during a load:** the stage file (uncompressed) and the new file sit beside the old one: allow three times the file plus the

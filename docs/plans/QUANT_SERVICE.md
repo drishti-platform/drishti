@@ -247,7 +247,7 @@ and released on its own.
 
 ## 16. Pricing in Python items (design only)
 
-Python items, Python-driven tables and Notebook cells run on the server's compute pool `python` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), in a strict sandbox with pinned libraries. They price nothing of their own: there is no quant engine in a cell. When QLRisk's API is stable, it joins the way any library does: pinned in `config/compute/locks/python.in` (then `tools/python_lock.py`), allowed in `drishti.bi.report.python-packages`, and imported by the item that lists it; it then runs in the same sandbox (no network: curves and market data come in as inputs the server reads as the person). Server-side pricing as a service is sections 4 to 15 above and the compute workers' pricer SPI ([bi/README.md section 9](../architecture/ARCHITECTURE.md#298-pricing-engines-planned)).
+Python items, Python-driven tables and Notebook cells run on the server's compute pool `python` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), in a strict sandbox with pinned libraries. They price nothing of their own: there is no quant engine in a cell. When QLRisk's API is stable, it joins the way any library does: pinned in `config/compute/locks/python.in` (then `tools/python_lock.py`), allowed in `drishti.bi.report.python-packages`, and imported by the item that lists it; it then runs in the same sandbox (no network: curves and market data come in as inputs the server reads as the person). Server-side pricing as a service is sections 4 to 15 above and the compute workers' pricer SPI (bi/README.md section 9).
 
 ## 17. Reconciled with the compute workers
 
@@ -256,7 +256,7 @@ Decided 2026-10-24 (product owner); the design is [README.md](../guides/bi/READM
 | This document proposed | The compute workers decide |
 |---|---|
 | a separate Python service, `drishti-quant`, reached over HTTP (sections 2, 5, 12) | **compute workers** started and supervised by the server: a pool of out-of-process Python workers, data passed as Arrow, from a locked, administrator-approved environment ([bi/README.md sections 4 to 7](../architecture/ARCHITECTURE.md#296-requirements-and-approval)); a remote pool on other machines remains a later option and would look much like the service |
-| QuantLib-Python adapters written in the service (section 5) | a **pricer SPI** with **QLRisk as the default provider** (design only until its API is declared stable) and a stand-in for tests ([bi/TABLES_AND_MODELS.md section 9](../architecture/ARCHITECTURE.md#298-pricing-engines-planned)) |
+| QuantLib-Python adapters written in the service (section 5) | a **pricer SPI** with **QLRisk as the default provider** (design only until its API is declared stable) and a stand-in for tests (bi/TABLES_AND_MODELS.md section 9) |
 | QuantLib's Java (SWIG) binding rejected inside the server (section 3) | **accepted in an isolated Java worker**: built per OS (Linux first), packaged in a versioned jar, extracted under the data folder, never loaded in the server; its tests skip on Windows; a parity test against QLRisk |
 | `/api/v1/quant/...` endpoints (section 9) | pricing reaches screens through **reactive connectors** and their kinds (a what-if is a computed kind, VAR_GUIDE.md section 8.4); dedicated endpoints for single-trade pricing may still be added on the same workers |
 | packs' `quant: pricers:` mappings (section 6) | **kept**, shared by every pricer provider |

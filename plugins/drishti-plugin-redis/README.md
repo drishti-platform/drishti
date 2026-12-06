@@ -64,8 +64,8 @@ doc: plugins/drishti-plugin-redis/README.md
 ---
 # The redis connector
 
-Plugin `redis` (`plugins/drishti-plugin-redis`): a million trades a day in memory, a trade in about 5 ms, searches over a day in
-80 to 250 ms, and live updates pushed to open views. Redis holds the recent days; Delta Lake or Iceberg behind it holds the years,
+Plugin `redis` (`plugins/drishti-plugin-redis`): dated entities in memory, an entity read in a few milliseconds, searches over a day
+from promoted columns, and live updates pushed to open views. Redis holds the recent days; Delta Lake or Iceberg behind it holds the years,
 and Drishti asks that store for any date Redis does not hold.
 
 ## Build and use
@@ -74,7 +74,7 @@ A connector file in `config/connectors/` with `plugin: redis` turns it on (ready
 
 ## What it reads
 
-A data domain (`trading`) is a key prefix. The kinds come from `<domain>:kinds`, each kind's days from a sorted set, an entity's
+A data domain (`macro`) is a key prefix. The kinds come from `<domain>:kinds`, each kind's days from a sorted set, an entity's
 document from one `GET` (or one `MGET` over its candidate days), and a day's promoted fields from one hash read field by field. Days
 are replaced atomically through generations, so a reader sees a whole old day or a whole new one. With `live: true` (the default) it
 subscribes to `<domain>:changes` and re-reads an open entity, or refreshes the catalogue for a whole day. Retention is a TTL on every
@@ -126,38 +126,38 @@ Braces are Redis Cluster hash tags (keys sharing the text between `{` and `}` sh
 
 | Key | Type | Holds |
 |---|---|---|
-| `trading:kinds` | SET | the kinds the domain holds |
-| `trading:trade:days` | ZSET | the kind's business days (member and score `yyyyMMdd`) |
-| `{trading:trade:days}:gens` | HASH | each day's current generation (`yyyyMMdd` → `<g>`) |
-| `trading:trade:{MX-20000017}` | ZSET | the entity's business days |
-| `trading:trade:{MX-20000017}:20260930.<g>` | STRING | the entity's document that day, compressed (`…:20260930` without a generation) |
-| `{trading:trade:20260930}:cols:<g>` | HASH | the day's ids and promoted fields, column-wise in chunks of 10,000 (`meta`, `#id:<n>`, `<PATH>:<n>`) |
-| `trading:trade:dict`, `trading:dict:<id>` | STRING | the kind's current zstd dictionary id, and the dictionary (never delete these) |
-| `trading:updated` | STRING | when a loader last finished (epoch milliseconds) |
-| `trading:changes` | channel | `kind TAB id TAB yyyyMMdd` (id `*` for a day's columns) |
+| `macro:kinds` | SET | the kinds the domain holds |
+| `macro:economy:days` | ZSET | the kind's business days (member and score `yyyyMMdd`) |
+| `{macro:economy:days}:gens` | HASH | each day's current generation (`yyyyMMdd` → `<g>`) |
+| `macro:economy:{ECON-GBR}` | ZSET | the entity's business days |
+| `macro:economy:{ECON-GBR}:20260930.<g>` | STRING | the entity's document that day, compressed (`…:20260930` without a generation) |
+| `{macro:economy:20260930}:cols:<g>` | HASH | the day's ids and promoted fields, column-wise in chunks of 10,000 (`meta`, `#id:<n>`, `<PATH>:<n>`) |
+| `macro:economy:dict`, `macro:dict:<id>` | STRING | the kind's current zstd dictionary id, and the dictionary (never delete these) |
+| `macro:updated` | STRING | when a loader last finished (epoch milliseconds) |
+| `macro:changes` | channel | `kind TAB id TAB yyyyMMdd` (id `*` for a day's columns) |
 
 - **Id rule:** the entity id is the hash tag in `<domain>:<kind>:{<id>}`; its document key adds `:<yyyyMMdd>.<generation>`.
 - **Document compression,** by the first byte: `{` or `[` plain JSON (any writer may store this), `1` Deflate, `2` zstd, `3` a 4-byte
-  dictionary id then zstd (the loader's default, about 820 bytes a trade).
+  dictionary id then zstd (the loader's default).
 - **Column chunks:** `D` numbers (transposed doubles), `T` texts with few distinct values (a dictionary and indexes), `P` other texts;
   a path whose values are all numbers is a number column, anything else text.
 
 ## Examples
 
 ```yaml
-# config/connectors/trade-endur.yaml
+# config/connectors/macro-store.yaml
 plugin: redis
-kinds: [trade]
+kinds: [economy]
 settings:
-  domain: trading                         # the key prefix trading:…
+  domain: macro                           # the key prefix macro:…
   uri: ${DRISHTI_REDIS_URI:redis://localhost:6379}      # rediss:// for TLS; several, comma separated, for Cluster seeds
   cluster: ${DRISHTI_REDIS_CLUSTER:false}
   password: ${DRISHTI_REDIS_PASSWORD:}
-  layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,CURRENCY,QUANTITY,COUNTERPARTY,PORTFOLIO
+  layout.economy.columns: NAME,ISO3,REGION_NAME,INCOME_NAME,GDP_USD_BN
 ```
 
-Ready-made files for the six domain domains: `config/connectors.examples/redis/`. Load data with
-`python3.13 tools/drishti.py data load --store redis redis://localhost:6379` (add `--trades N --days D`, `--ttl-days N`, `--merge` to add to a day, `--publish` to
+Ready-made files, one per data domain: `config/connectors.examples/redis/`. Load data with
+`python3.13 tools/drishti.py data load --store redis redis://localhost:6379` (add `--ttl-days N`, `--merge` to add to a day, `--publish` to
 announce changes to open views; [Loading](#loading) has every option).
 
 ## Why this layout
@@ -165,14 +165,12 @@ announce changes to open views; [Loading](#loading) has every option).
 Redis answers a key lookup in well under a millisecond, but it keeps everything in RAM, cannot filter values on the server, and
 has no secondary indexes. The layout answers each:
 
-- **A key per entity per day,** compressed about 7.4 times with a zstd dictionary trained on the kind's own documents (about
-  0.8 KB a trade instead of 6.3 KB of JSON). Adding a day writes only that day's keys, a day expires on its own, a read is one `GET`.
+- **A key per entity per day,** compressed with a zstd dictionary trained on the kind's own documents. Adding a day writes only that day's keys, a day expires on its own, a read is one `GET`.
 - **The entity's days** (a small sorted set) answer "the latest day on or before D" with `ZREVRANGEBYSCORE … LIMIT 0 1`, which an
   `effective` kind needs. The hash tag on the id puts an entity's days and documents in one slot, so its candidate days are one
   `MGET`, also on Redis Cluster.
 - **The day's column hash** lets searches, pick lists, derived kinds, impact and reverse lookups read a day's few narrow fields with
-  one `HMGET` per field, never a million keys: nineteen fields of a million trades are 2,000 chunks totalling about 16 MB (16 bytes
-  a trade per searchable field). Its own hash tag keeps it and its staging copy in one slot, so a loader publishes it with one `RENAME`.
+  one `HMGET` per field, never one key per entity: each searchable field is stored in chunks of `--chunk-rows` values. Its own hash tag keeps it and its staging copy in one slot, so a loader publishes it with one `RENAME`.
 - **Generations** make replacing a day atomic for readers. A load writes the day under a generation of its own (the load's id),
   which no reader looks at, then switches the day with one script that sets the day's generation in `{<domain>:<kind>:days}:gens`
   and adds it to `<domain>:<kind>:days` (the two share a slot). A reader sees the whole old day or the whole new one. The replaced
@@ -185,34 +183,26 @@ While a load runs it also keeps `{<domain>:<kind>:<day>}:cols:<g>:staging` (its 
 `{<domain>:<kind>:<day>}:cols:loading:<load>` (the ids it wrote documents for: its journal), `<domain>:loading` (the days loads
 started and have not finished) and `<domain>:loader:<load>` (present while the load runs, a 90-second expiry it renews).
 
-One trade on one day, generation `9c41e07a2b5d13f0`:
+One economy on one day, generation `9c41e07a2b5d13f0`:
 
 ```
-{trading:trade:days}:gens              HASH   20260929 → 5e0a…, 20260930 → 9c41e07a2b5d13f0
-trading:trade:{MX-20000001}            ZSET   20260929 → 20260929, 20260930 → 20260930
-trading:trade:{MX-20000001}:20260930.9c41e07a2b5d13f0
-                                       STRING 0x03 <4-byte dictionary id> <zstd frame>          about 820 bytes
-{trading:trade:20260930}:cols:9c41e07a2b5d13f0
+{macro:economy:days}:gens              HASH   20260929 → 5e0a…, 20260930 → 9c41e07a2b5d13f0
+macro:economy:{ECON-GBR}               ZSET   20260929 → 20260929, 20260930 → 20260930
+macro:economy:{ECON-GBR}:20260930.9c41e07a2b5d13f0
+                                       STRING 0x03 <4-byte dictionary id> <zstd frame>
+{macro:economy:20260930}:cols:9c41e07a2b5d13f0
                                        HASH
-  meta                 "version 1790857967807\nrows 1000000\nchunk-rows 10000\nchunks 100\ntext TRADE_ID\n…\nnumber QUANTITY\n…"
-  #id:0 … #id:99       the ids, sorted, 10,000 per chunk
-  QUANTITY:0 … QUANTITY:99    10,000 doubles per chunk
-  PORTFOLIO:0 … PORTFOLIO:99  10,000 texts per chunk (the chunk's distinct portfolios, then an index per row)
+  meta                 "version 1790857967807\nrows 200\nchunk-rows 10000\nchunks 1\ntext ISO3\n…\nnumber GDP_USD_BN\n…"
+  #id:0                the ids, sorted, up to 10,000 per chunk
+  GDP_USD_BN:0         up to 10,000 doubles per chunk
+  REGION_NAME:0        up to 10,000 texts per chunk (the chunk's distinct regions, then an index per row)
 ```
 
 ### Compression
 
-Measured on 20,000 generated trade documents (6,318 bytes of JSON on average):
-
-| Codec | Bytes a document | Smaller by | Time a document |
-|---|---|---|---|
-| Deflate level 6 | 1,910 | 3.3 times | 77 µs |
-| zstd level 3 | 1,991 | 3.2 times | 13 µs |
-| **zstd level 3, 112 KB dictionary** (the default) | **823** | **7.7 times** | **9 µs** |
-| zstd level 6, 112 KB dictionary | 780 | 8.1 times | 34 µs |
-
-A single document holds little repetition; what trades share (field names, products, books, curves, counterparties) is in the
-dictionary, trained on 2,000 documents of the kind in about 0.24 s. The dictionary is stored once (`<domain>:dict:<id>`, no TTL:
+A document is compressed with the codec named by its first byte (`--codec`: `zstd-dict` by default, `zstd`, `deflate` or `none`).
+A single document holds little repetition; what the documents of a kind share (field names, repeated values) is in the dictionary,
+trained on `--dict-samples` (2,000) documents of the kind. The dictionary is stored once (`<domain>:dict:<id>`, no TTL:
 documents name it) and its id in `<domain>:<kind>:dict`, so later loads reuse it; `--retrain` trains a new one (older documents keep
 naming the old, which stays). The connector keeps at most 256 dictionaries in memory.
 
@@ -229,22 +219,21 @@ the pack's template wholesale, so it repeats the promoted layout the pack declar
 
 ## Loading
 
-`python3.13 tools/drishti.py data load --store redis` loads the domain packs' sample data (`tools/packgen/<domain>/make_data.py`), and optionally a large generated
-book, through `RedisLoader` (in the plugin):
+`python3.13 tools/drishti.py data load --store redis` loads the packs' sample data
+through `RedisLoader` (in the plugin):
 
 
 ```bash
-python3.13 tools/drishti.py data load --store redis redis://localhost:6379                                  # the samples: 1,791 documents x 10 days
-python3.13 tools/drishti.py data load --store redis redis://localhost:6379 --trades 1000000 --days 2       # and a book of a million trades, streamed
+python3.13 tools/drishti.py data load --store redis redis://localhost:6379                                  # the packs' samples
 python3.13 tools/drishti.py data load --store redis redis://localhost:6379 --merge                         # add to the days instead of replacing them
 python3.13 tools/drishti.py data load --store redis redis://localhost:6379 --ttl-days 7                    # every key expires 7 days after it is written
 python3.13 tools/drishti.py data load --store redis rediss://loader:secret@redis.internal:6380 --cluster   # TLS, credentials, Redis Cluster
 ```
 
 ```
-redis: trading:trade: trained a 114,688-byte zstd dictionary on 2,000 documents
-redis: trading:trade 2026-09-30: 1,000,000 rows, 19 columns in 2,000 chunks of 15,809,834 bytes
-redis: loaded 1,000,000 rows into redis://localhost:26479 in 81 s; documents 6,021 MB as JSON, 811 MB stored (7.4 times smaller)
+redis: macro:economy: trained a zstd dictionary on 2,000 documents
+redis: macro:economy 2026-09-30: <n> rows, <c> columns in <k> chunks of <b> bytes
+redis: loaded <n> rows into redis://localhost:6379 in <s> s; documents <j> MB as JSON, <z> MB stored
 ```
 
 - **Input and business dates:** as for every loader ([DATA_GUIDE.md, section 9.15](../../docs/guides/DATA_GUIDE.md#915-rules-every-connector-readme-shares)).
@@ -252,8 +241,7 @@ redis: loaded 1,000,000 rows into redis://localhost:26479 in 81 s; documents 6,0
   `SADD` of the id to the day's journal, then `SET` of the document (`EX` with `--ttl-days`) and `ZADD` of the day to the entity's
   days. At most `--in-flight` lines are unanswered at once. A kind's dictionary is trained on its first `--dict-samples` documents
   unless Redis already has one (a kind with fewer than 64 documents uses plain zstd).
-- **Columns** are gathered per kind and day (about 230 MB of loader heap per million trades with nineteen fields; the script gives
-  the loader 6 GB) and written when the input ends: sorted by id, cut into chunks of `--chunk-rows`, written to the staging hash and
+- **Columns** are gathered per kind and day (the loader's heap grows with the rows of the day and its fields) and written when the input ends: sorted by id, cut into chunks of `--chunk-rows`, written to the staging hash and
   renamed over the generation's hash.
 - **Replace (the default):** each day the stream reaches holds exactly the stream's entities. Once every day's columns are in, each
   day is switched to the load's generation in one script and announced on `<domain>:changes`; entities the stream lacks lose the day
@@ -261,11 +249,11 @@ redis: loaded 1,000,000 rows into redis://localhost:26479 in 81 s; documents 6,0
   (0.5) of a day's entities, the load ends with an error before switching anything and deletes what it wrote, unless `--force-drop`.
 - **`--merge`** writes into the day's current generation in place; the day's columns keep every row the load did not write. A day
   can be loaded in parts, and loading the same lines twice changes nothing. Merged documents are visible at once, searches see them
-  when the load ends; a one-trade correction to a day of a million trades takes about 3.5 s (rewriting the day's columns).
+  when the load ends; a one-entity correction rewrites the day's columns.
   `--merge` with `--replace` is refused. Never run two loads of the same day at once: the last switch wins.
 - **A load that dies leaves nothing half visible.** The first time a load reaches a domain it removes what dead loads left (those
   whose loader key expired): a replacing load's whole unswitched generation, or a merging load's documents the day's columns do not
-  list. The journal costs one `SADD` per document and, until the columns are written, about 60 MB per million trades.
+  list. The journal costs one `SADD` per document and, until the columns are written, a journal entry per document.
 - **`--publish`** announces every written entity on `<domain>:changes` so open views refresh at once (meant for intraday
   `--merge --publish`); a bulk load announces only its days.
 - **Credentials:** in the URI (`redis://user:secret@host:6379`) or `DRISHTI_REDIS_USER` and `DRISHTI_REDIS_PASSWORD`; `rediss://`
@@ -291,13 +279,13 @@ switch it as `RedisLoader` does (`HSET {<domain>:<kind>:days}:gens yyyyMMdd <g>`
 not maintain the column hash still serves documents; searches over that day then read documents.
 
 **Redis must not evict:** keep `maxmemory-policy noeviction` (the default), so a full instance refuses writes and the loader stops
-with the error instead of Redis silently dropping trades.
+with the error instead of Redis silently dropping entities.
 
 ## How the connector reads
 
 - **Catalogue,** every `refresh-seconds` and whenever a loader announces a day: the kinds, each kind's days and generations,
   `<domain>:updated` (the views' freshness) and, only when the newest day's `meta` version changed, its `#id:*` chunks for
-  type-ahead (a million ids are 100 chunks of about 90 KB, one `HMGET`). An `effective` kind's ids are the union of its days. No
+  type-ahead (one `HMGET`). An `effective` kind's ids are the union of its days. No
   document is read. The newest day's columns are then loaded in the background.
 - **One entity:** a `snapshot` kind is read on its newest day on or before the date asked (within `lookback-days`) with one `GET`
   in the day's generation; no document means the entity is gone that day and the router asks the next store (after one `HGET` on
@@ -310,10 +298,10 @@ with the error instead of Redis silently dropping trades.
 - **Reverse lookups** come from the day's promoted text columns. A kind without promoted fields is answered from documents (256 at
   a time, pipelined, at most `max-load-rows`); `reverse-index: false` turns reverse lookups off.
 - **Derived kinds and impact** work from the column set as on Delta Lake.
-- **Live updates** (`live: true`): the connector subscribes to `<domain>:changes`. `trade TAB MX-20000017 TAB 20260930` re-reads an
-  open entity and pushes the changed cells; `trade TAB * TAB 20260930` refreshes the catalogue. Every message sets the connector's
+- **Live updates** (`live: true`): the connector subscribes to `<domain>:changes`. `economy TAB ECON-GBR TAB 20260930` re-reads an
+  open entity and pushes the changed cells; `economy TAB * TAB 20260930` refreshes the catalogue. Every message sets the connector's
   `lastUpdate` (for `stale-after`). Pub/sub is fire-and-forget: a server that was down catches up on days and ids at the next refresh.
-- **History** (`TRD MX-20000017 30`, [history queries](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)):
+- **History** (`ECON ECON-GBR 30`, [history queries](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)):
   `ZRANGEBYSCORE` on the entity's days, then every day's document in one `MGET`. Dates Redis does not hold come from the next
   connector of the kind.
 
@@ -325,15 +313,8 @@ date held). When that would take more than `--max-drop-share` of a kind's days t
 An expired day answers "not held" and the router asks the next store. TTLs count calendar days: to keep five business days over
 weekends and holidays, use `--ttl-days 8`. Dictionaries have no TTL.
 
-**Memory,** measured with Redis 8.2 and a million trades a day: documents about 1.0 GB, the day's column hash 16 MB, the entities'
-days about 0.1 GB once: **about 1.05 GB per business day kept** (plain JSON would be about 7 GB, zstd without a dictionary 2.2 GB).
-
-| Days kept | Memory (million trades a day) | With one replica |
-|---|---|---|
-| 1 business day | about 1.1 GB | 2.2 GB |
-| 5 | about 5.3 GB | 10.6 GB |
-| 20 (a month) | about 21 GB | 42 GB |
-| 250 (a year) | about 260 GB | 520 GB |
+**Memory:** Redis holds every day kept: the compressed documents of the day, its column hash and the entities' days. Size it for the days
+you keep (measure a day of your own data), plus replicas.
 
 Add Redis's fragmentation (`mem_fragmentation_ratio`, 1.1 to 1.3) and, with RDB or AOF, the copy-on-write of the background save:
 keep `maxmemory` at about 70 % of RAM with persistence, 85 % without.
@@ -341,64 +322,37 @@ keep `maxmemory` at about 70 % of RAM with persistence, 85 % without.
 **Redis Cluster:** `cluster: true` (or several URIs) on the connector, `--cluster` on the loader. Lettuce discovers the topology
 from the seeds and refreshes it every minute and on every redirect. An entity's days and documents share a slot, a kind's days and
 generations share a slot (the switch script runs on one node), a day's column hash is one key on one node, and `PUBLISH` reaches
-every node's subscribers. Three primaries of 16 GB hold about 30 business days of a million trades a day; add a replica per primary.
+every node's subscribers. Add a replica per primary.
 
-**Recent days in Redis, history in a lake.** Seven years in memory is about 1.8 TB of RAM for days rarely opened. Configure a Delta
+**Recent days in Redis, history in a lake.** Years of history in memory is a lot of RAM for days rarely opened. Configure a Delta
 Lake (or Iceberg) connector for the same kind with the same layout, Redis first in the route: a read, a search, a pick list, a
 derived kind and impact take the first connector that holds the business day (recent days from Redis, older from the lake);
 type-ahead merges both; live views tick from Redis. Load each day into both from the same JSON lines, or the lake at end of day and
 Redis intraday.
 
 ```yaml
-# config/connectors/trading-history.yaml: every business day for seven years, behind config/connectors/trade-endur.yaml (Redis)
+# config/connectors/economy-history.yaml: every business day, behind config/connectors/macro-store.yaml (Redis)
 plugin: delta
-kinds: [trade]
+kinds: [economy]
 settings:
-  root: s3a://risk-lake/domain
-  domain: trading
+  root: s3a://example-lake/data
+  domain: macro
   lookback-days: 10
-  layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,CURRENCY,QUANTITY,COUNTERPARTY,PORTFOLIO
+  layout.economy.columns: NAME,ISO3,REGION_NAME,INCOME_NAME,GDP_USD_BN
 ```
 
-**Memory in the Drishti server:** type-ahead ids about 150 MB per million, a day's column set (19 fields) about 220 MB within
-`columns-cache-mb`, dictionaries about 112 KB each (at most 256). Documents are not cached. Give the server at least 4 GB of heap
-per million entities a day, 8 GB to keep several days' columns.
+**Memory in the Drishti server:** the type-ahead ids of the newest day, a day's column set within `columns-cache-mb`, and
+dictionaries (at most 256). Documents are not cached.
 
 **Limits:** only promoted fields are fast (searches on other fields read at most 20,000 documents, `partial`); `effective` kinds are
 read as documents, not columns; a replacing day becomes visible only at the end of its load; an intraday writer should load in
-`--merge` batches (each rewrites the day's columns, about 3 s per million trades); the loader's heap grows with the days in one
+`--merge` batches (each rewrites the day's columns); the loader's heap grows with the days in one
 input (load a long history a day per run); a dictionary is per kind, so a kind whose shape changes a lot compresses less until
 `--retrain`.
-
-## Measured results
-
-A developer workstation (24 cores), one Redis 8.2 in Docker (`maxmemory 11gb`, no persistence), 1,000,000 trades a day over two
-business days plus the domain samples (3,018,045 keys, `used_memory` 2.06 GB), a Drishti server with `-Xmx8g`, times over HTTP:
-
-| Question | Time |
-|---|---|
-| load the samples (17,910 documents) / 1,000,000 / 2,000,000 trade-days | 4 s / 81 s / 97 s |
-| a one-trade intraday correction with `--merge --publish` | 3.5 s |
-| server start, with a million ids and the newest day's columns ready | 9.6 s |
-| type-ahead, first / again | 93 ms / 26 ms |
-| open a trade (view), first / again | 81 ms / 33 ms |
-| a trade's document, today / a past day (p50 of 200; p99 12.6 / 9.7 ms) | 5.5 ms / 4.1 ms |
-| a search on one number column (2,041 matches of 1,000,000), first / again | 144 ms / 81 ms |
-| a search on a currency and a number (13,523 matches), first / again | 257 ms / 201 ms |
-| a search on one portfolio (70,649 matches), first / again | 244 ms / 130 ms |
-| pick list, first / again | 116 ms / 89 ms |
-| desk P&L / impact of a grouping (143,842 trades) | 14 ms / 248 ms |
-| a search on another business day, first after a restart / again | 305 ms / 112 ms |
-| server heap in use | 0.97 GB after start, 1.46 GB after the measurements |
-
-Every search was exact (`partial: false`, `scanned: 1000000`).
 
 **Why Lettuce:** against the same instance, `GET` from 64 threads ran at 228,000 a second (p99 0.59 ms) on one multiplexed Lettuce
 connection from virtual threads, against 144,000 (p99 0.94 ms) for a pool of 64 Jedis connections. Jedis pipelines write faster
 from one thread, but the loader is bound by its input. Lettuce also gives Redis Cluster, TLS and pub/sub with one API.
-
-The scaling curve from 10,000 to 50,000 trades a day, side by side with the other stores, is in
-[BENCHMARK.md, section 9](../../docs/admin/BENCHMARK.md#9-the-stores-compared-10000-to-50000-trades-a-day).
 
 ## Security: TLS and credentials
 
@@ -413,10 +367,10 @@ naming `tls.verify-hostname`.
 ```yaml
 # config/connectors/redis-tls.yaml (also in config/connectors.examples/other/): mutual TLS, private CA
 plugin: redis
-kinds: [trade]
-description: Trades in Redis over mutual TLS
+kinds: [economy]
+description: Economies in Redis over mutual TLS
 settings:
-  domain: trading
+  domain: macro
   uri: rediss://redis.example.com:6380
   user: drishti
   password: ${DRISHTI_REDIS_PASSWORD}
@@ -462,22 +416,20 @@ command timeout; `pool-max-lifetime`, `pool-connection-timeout` and `statement-t
 ## Production checklist
 
 1. Declare `layout.<kind>.columns` for every large kind; load lines whose `columns` carry those fields.
-2. Size Redis for the days you keep (about 1.05 GB per million trades per day, plus replicas and 30 % headroom), set `maxmemory`
+2. Size Redis for the days you keep (measure a day of your own data; add replicas and 30 % headroom), set `maxmemory`
    and keep `maxmemory-policy noeviction`.
 3. Choose the days Redis keeps and load with `--ttl-days`.
 4. Put a Delta Lake (or Iceberg) connector behind it for the full history, with the same layout.
 5. Use `rediss://` and separate ACL users for the connector and the loader ([Security](#security-tls-and-credentials)).
-6. For live views, load intraday in small `--merge --publish` batches; load each full book without `--merge`.
-7. Give the server at least 4 GB of heap per million entities a day.
-8. Check Admin → Health, then measure on your data (`elapsedMs`, `scanned` and `partial` of a search).
+6. For live views, load intraday in small `--merge --publish` batches; load each full day without `--merge`.
+7. Check Admin → Health, then measure on your data (`elapsedMs`, `scanned` and `partial` of a search).
 
 A quick start from nothing (use a free host port if a Redis of yours already listens on 6379):
 
 ```bash
 docker run -d --name redis -m 2g -p 6379:6379 redis:8 --maxmemory 1gb
 python3.13 tools/drishti.py data load --store redis redis://localhost:6379                         # the samples, 10 business days
-python3.13 tools/drishti.py data load --store redis redis://localhost:6379 --trades 10000          # and 10,000 trades a day for 3 days
-cp config/connectors.examples/redis/*.yaml config/connectors/      # the domain domains on Redis
+cp config/connectors.examples/redis/*.yaml config/connectors/      # the data domains on Redis
 ```
 
 ## Troubleshooting
@@ -494,10 +446,10 @@ cp config/connectors.examples/redis/*.yaml config/connectors/      # the domain 
   the connection reconnects by itself, reads fail at once while `DOWN`, and a `PING` every `recheck-ms` brings it back `UP`.
 - Loader `replacing the day would remove N of its M entities …`: a part of a day loaded without `--merge`, or a truncated input;
   `--merge` to add to the day, `--force-drop` if the day really shrank.
-- `UP (not laid out as the pack declares: trade (12 of 19 columns) …)`: the day was loaded without some declared fields; load lines
+- `UP (not laid out as the pack declares: economy (3 of 5 columns) …)`: the day was loaded without some declared fields; load lines
   whose `columns` carry every declared path. Searches say `partial: true` when a field they read is not promoted.
-- A trade is in type-ahead but does not open on a date: its key for that day expired or was never loaded
-  (`ZRANGE trading:trade:{ID} 0 -1`, `HGET {trading:trade:days}:gens yyyyMMdd`); with a lake behind, older days come from there.
+- An entity is in type-ahead but does not open on a date: its key for that day expired or was never loaded
+  (`ZRANGE macro:economy:{ID} 0 -1`, `HGET {macro:economy:days}:gens yyyyMMdd`); with a lake behind, older days come from there.
 - Loader `OutOfMemoryError`: too many days in one input; load fewer days per run, or more `-Xmx`.
 - The plugin is listed as installed but not configured: a connector without `uri`; it stays idle.
 - TLS: `SSLHandshakeException … certificate_required`: the server wants a client certificate (`tls.cert-file`, `tls.key-file`);
@@ -506,8 +458,8 @@ cp config/connectors.examples/redis/*.yaml config/connectors/      # the domain 
   `tls-port` listens). File errors read as in [DATA_GUIDE.md section 10.8](../../docs/guides/DATA_GUIDE.md#108-start-up-checks-and-their-messages).
 
 `GET /api/v1/admin/health` shows the catalogue (`kinds`, `datesIndexed`, `ids`, `columnSets`, `columnSetsMb`, `dictionaries`,
-`liveViews`). Useful Redis commands: `INFO memory`, `MEMORY USAGE <key>`, `HGETALL {trading:trade:days}:gens`,
-`HGET {trading:trade:20260930}:cols:<g> meta`, `ZRANGE trading:trade:days 0 -1`, `SUBSCRIBE trading:changes`.
+`liveViews`). Useful Redis commands: `INFO memory`, `MEMORY USAGE <key>`, `HGETALL {macro:economy:days}:gens`,
+`HGET {macro:economy:20260930}:cols:<g> meta`, `ZRANGE macro:economy:days 0 -1`, `SUBSCRIBE macro:changes`.
 
 ## See also
 

@@ -274,7 +274,7 @@ with the book:
 | server live heap after a full GC (MB) | 89 | 102 | 122 | about 900 MB |
 
 Variance, throughput with 8 clients and the other stores side by side:
-[BENCHMARK.md, the stores compared](../../../admin/BENCHMARK.md#9-the-stores-compared-10000-to-50000-trades-a-day).
+BENCHMARK.md, the stores compared.
 
 ## Limits and trade-offs
 

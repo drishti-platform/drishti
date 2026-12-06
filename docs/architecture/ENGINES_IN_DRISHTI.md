@@ -129,9 +129,7 @@ someone asks:
   or a new version of it lands (the lake's commit: a load, a publish), after the trigger's `quiet` period and at most its `max-wait`.
   A trigger's `ask` may be a list, run in order; consecutive prepare asks of one date are one preparation (the date shows "preparing"
   until the last is cached). An answer is kept under its request's stamp, so each prepare ask is a request a page makes: the same outputs,
-  its parameters read from the same settings as the page's (`config/engines/<engine>.yaml`: the risk measure pages' index, node figures and
-  parametric node figures, `window` from `drishti.module.<domain>.<setting>`, whose `all` is the engine's word for 0, the currency from
-  `.reporting-currency`).
+  its parameters read from the same settings as the page's (`config/engines/<engine>.yaml`, and the module's own setting `drishti.module.<module>.<setting>`).
   The data-version look is the one way the host learns that inputs changed, run for every engine whether or not its file has a
   `data-version` trigger (the trigger only adds the asks it runs): it polls every `drishti.engine-lib.poll-seconds`, and a
   module that writes a kind an engine reads (a capture's publish) tells the host at once (`Engines.inputsChanged(kind)`), which looks
@@ -174,12 +172,11 @@ new data version is a new key, and the older image is deleted once no session le
 5. None conforms and the input is optional. The input reads as absent, and the outputs that need it answer not found.
 
 **How a bound kind is read.** By default an input holds the snapshot date's rows. An input the engine declares `per: []` (not read
-per date: an official-records history, the desk P&L of every day, a parameter file by version) holds the rows of every date its kind
-holds, oldest first; the engine selects by date (the markets-pack engine's `var-history` and `desk-pnl`). Two binding keys change that, each said in the
+per date: an official-records history, a parameter file by version) holds the rows of every date its kind
+holds, oldest first; the engine selects by date. Two binding keys change that, each said in the
 binding's words on Admin -> Engines: `as-of: on-or-before` reads each record's latest version on or before the date (a reference kind
-loaded once and not every day, such as `csa`: the read the in-tree loaders make of documents as of a date), and `field: <list field>`
-makes the items of each record's list-of-records field the input's rows, each with its record's fields beside its own (a credit limit's
-`BUCKETS` under its `LIMIT_ID`): `buckets: { kinds: [ credit-limit ], as-of: on-or-before, field: BUCKETS }`.
+loaded once and not every day: the read the in-tree loaders make of documents as of a date), and `field: <list field>`
+makes the items of each record's list-of-records field the input's rows, each with its record's fields beside its own: `buckets: { kinds: [ <kind> ], as-of: on-or-before, field: BUCKETS }`.
 
 Admin shows each input's tables and the rule that bound it.
 
@@ -217,7 +214,7 @@ Every ask, transition and refusal is a line in the audit log.
 
 ```yaml
 licence:
-  customer: Example Bank
+  customer: Example Customer
   products: [ drishti-<app>, drishti-engine-samples ]
   limits: { drishti-<app>: { nodes: 3 } }       # shown, enforced with module licensing
 ```
@@ -292,9 +289,9 @@ host refused before the engine). A pack whose `uses.engines` names an engine tha
 
 ## 8. The engines the build ships
 
-`<home>/lib/engines` of a build holds the domain application's two engine JARs and the four platform engines of drishti-engines (`packaging/dist`: the executions
-`install-risk-engines` and `install-platform-engines`; the engines checkout is `drishti.engines.home`, default `../drishti-engines`). Each has its engine file in
-`config/engines/<id>.yaml`, one switch in Admin → Engines, a floor in the engines pool (the six floors together are 0.238 of the heap, inside the
+`<home>/lib/engines` of a build holds the four platform engines of drishti-engines (`packaging/dist`: the execution
+`install-platform-engines`; the engines checkout is `drishti.engines.home`, default `../drishti-engines`). A module that brings its own engines installs them beside these; see that application's guide. Each has its engine file in
+`config/engines/<id>.yaml`, one switch in Admin → Engines, a floor in the engines pool (the four floors together are 0.018 of the heap, inside the
 pool's quarter at 1024m and 1536m, so the host never scales them) and a kit that proves it against this host. They are hosted: shipped, switchable, healthy and
 asked through the engine routes. Moving a consumer onto its engine is a lane of its own with a parity test first.
 

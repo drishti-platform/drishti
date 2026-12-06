@@ -17,8 +17,8 @@
 
 *Knowledge · what the words mean and how Drishti's data connects them. The [Knowledge home](README.md) lists every page.*
 
-The data a bank's numbers are made from, in plain words: **market data** (curves, fixings, FX, volatility surfaces, credit curves,
-prices), **entities and ownership** (the LEI, who owns whom, the bank's legal entities, counterparties and issuers) and **data and
+The data an organisation's numbers are made from, in plain words: **market data** (curves, fixings, FX, volatility surfaces, credit curves,
+prices), **entities and ownership** (the LEI, who owns whom, the organisation's own legal entities, counterparties and issuers) and **data and
 contracts** (packs, kinds and commands, fundamental against computed data, business dates, where data comes from). Each part says what
 the idea is, how the data connects, works an example on the demo data, lists questions to ask and the common confusions; the glossary
 of all three follows.
@@ -35,9 +35,9 @@ of all three follows.
 
 ### Market data in plain words
 
-A trade's value depends on market prices: the interest rate for each future date, the exchange rate, the price of oil, how volatile a
-share is expected to be. **Market data** is that set of prices, captured every business day. The bank's pricing and risk engines read it
-to value trades (MTM), to build scenarios (risk measure) and to simulate paths (exposure).
+The value of a holding depends on market prices: the interest rate for each future date, the exchange rate, the price of oil, how volatile a
+share is expected to be. **Market data** is that set of prices, captured every business day. Whatever reads it, a valuation or an
+analysis, starts from the same dated record.
 
 Most market data is not one number but a shape:
 
@@ -68,7 +68,7 @@ equity          EQ EQ-<ticker>  ISSUER ─► issuer ISS   EQUITY_INDEX ─► e
 equity-beta     EQB EQ-<ticker>[~window=N]     computed: beta, alpha, correlation, R² against EQUITY_INDEX
 
 Credit
-credit-curve    CDS CDS-<name>  ISSUER ─► issuer ISS   ◄── counterparty.CREDIT_CURVE, valuation-adjustment.CREDIT_CURVE
+credit-curve    CDS CDS-<name>  ISSUER ─► issuer ISS   ◄── counterparty.CREDIT_CURVE
 bond            BND BND-<ISIN>  ISSUER ─► issuer   BENCHMARK_CURVE ─► ir-curve
 
 Commodities
@@ -143,17 +143,17 @@ which window and estimator it used; Ledoit-Wolf shrinks noisy estimates towards 
 **Stored or computed?** Curves, surfaces, fixings and prices are fundamental, as delivered. Correlations (`CORR`) and beta (`EQB`) are
 computed from the closes when asked, so they always describe the prices on the page.
 
-**Market data is not what risk measure reads.** Drishti's risk measure reads P&L vectors that an upstream batch made from market moves; it does not
-reprice from these curves. See Market risk.
+**Drishti shows market data, it does not price with it.** A curve or a surface is shown as delivered; a valuation that uses it is the
+work of whatever system owns the valuation.
 
 ## 2. Entities and ownership
 
 ### Entities and ownership in plain words
 
-Every trade has two companies behind it: the bank's own **legal entity** that booked it, and the **counterparty** on the other side.
-Both are legal entities in the law's sense, and both belong to larger groups. A bank needs to know *who* it is really dealing with:
-a fund in Dublin may belong to an insurer in Paris, whose troubles would hit both. Credit limits, regulatory reporting (large
-exposures, EMIR, MiFID) and sanctions screening all depend on knowing the entity and its owners.
+Every deal has two companies behind it: the organisation's own **legal entity** and the **counterparty** on the other side.
+Both are legal entities in the law's sense, and both belong to larger groups. An organisation needs to know *who* it is really dealing with:
+a fund in Dublin may belong to an insurer in Paris, whose troubles would hit both. Credit limits, regulatory reporting
+and sanctions screening all depend on knowing the entity and its owners.
 
 The world's shared answer is the **LEI**, the Legal Entity Identifier: a 20-character code every legal entity that trades in financial
 markets must hold, renewed every year. **GLEIF**, the Global Legal Entity Identifier Foundation, publishes every LEI with its name,
@@ -161,22 +161,22 @@ address and status, and since 2017 who owns whom: each entity's **direct parent*
 that data, and from it computes **ownership groups** (an ultimate parent and everything under it) and **countries** when you open
 them.
 
-Inside the bank there is a second, private view: the **counterparty** records the credit function keeps (rating, sector, country of
+Inside the organisation there is a second, private view: the **counterparty** records the credit function keeps (rating, sector, country of
 risk, limit, agreements), joined into **counterparty groups** (obligor groups) that share one group limit. The two views meet on the
 LEI: a counterparty's `LEI` is the same code GLEIF publishes.
 
 ### How the entities and ownership data connects
 
 ```text
-The bank's side (core pack)
-legal-entity   LE LE-<city>            LE-NY, LE-LDN, LE-FRA, LE-TKY: the bank's booking companies, each with its LEI and regulator
+The organisation's side (core pack)
+legal-entity   LE LE-<city>            LE-NY, LE-LDN, LE-FRA, LE-TKY: the organisation's own companies, each with its LEI and regulator
    │  JURISDICTION ─► jurisdiction JUR <country>   (world-economy pack)
-   ◄── desk.LEGAL_ENTITY, trade.LEGAL_ENTITY, grouping.LEGAL_ENTITY
+   ◄── counterparty.LEGAL_ENTITY
 
 counterparty-group  GRP GRP-<name>     the obligor group: members, one group limit
    ◄── counterparty.GROUP
 counterparty   CPTY CP-<name>          rating, sector, country of risk, LEI, KYC, its groupings
-   │  LEGAL_ENTITY ─► legal-entity     the bank entity that owns the relationship
+   │  LEGAL_ENTITY ─► legal-entity     the own entity that owns the relationship
    │  ECONOMY ─► economy ECON ECON-<ISO3>   CREDIT_CURVE ─► credit-curve CDS <id>
 issuer         ISS ISS-<name>          the entity behind bonds and CDS: CREDIT_CURVE, EQUITY
 
@@ -195,12 +195,12 @@ snapshot. With real counterparties the same code finds the GLEIF record (`LEI <c
 
 **Id conventions.** An LEI is its own id (`HWUPKR0MPOU8FGXBT394`, Apple Inc.). An ownership group is named by its ultimate parent's LEI
 (`LEIG 8I5DZWZKVSZI1NUHU748`, JPMorgan Chase & Co.; `LEIG ALL` lists every group). A country is its ISO code (`LEIC GB`). A
-relationship is `LEIREL-<child>-DIRECT` or `-ULTIMATE`. On the bank's side: `LE-<city>`, `CP-<NAME>`, `GRP-<NAME>`, `ISS-<NAME>`.
+relationship is `LEIREL-<child>-DIRECT` or `-ULTIMATE`. On the organisation's side: `LE-<city>`, `CP-<NAME>`, `GRP-<NAME>`, `ISS-<NAME>`.
 
 ### Entities and ownership: a worked example on the demo data
 
 Two sides, two sources: the GLEIF snapshot the gleif pack commits (retrieved 2026-10-25: 9,937 legal entities in 590 ownership groups
-across 133 countries) and the bank's own core records, read on a scratch server over the default demo lake (business date 2026-10-26).
+across 133 countries) and the organisation's own core records, read on a scratch server over the default demo lake (business date 2026-10-26).
 
 **Who owns whom, from GLEIF.** `LEI 010PWNH4K3BLIC3I7R03 <GO>` is *Gestion Placements Desjardins Inc.*, Montreal. Its record names its
 parents:
@@ -220,23 +220,19 @@ golden copy (the snapshot keeps at most 50 a group; the computation has no cap),
 `LEIG HWUPKR0MPOU8FGXBT394 <GO>` (Apple Inc.): the whole group, 21 of 21, in 15 countries, none late; its record links to the
 us-equities company `AAPL` and to 949 ISINs. `LEIC GB <GO>`: 1,274 entities registered in the United Kingdom, 225 of them lapsed.
 
-**The bank's side.** `LE LE-FRA <GO>` is *Drishti Bank Europe AG*, LEI `549300Z9DXU4T18OK744`, jurisdiction DE, regulated by the ECB and
-BaFin; it books the repo and securities lending desk. The bank has four such entities: `LE-NY`, `LE-LDN`, `LE-FRA`, `LE-TKY`.
+**The organisation's side.** `LE LE-FRA <GO>` is *Drishti Bank Europe AG* (a fictitious entity), LEI `549300Z9DXU4T18OK744`, jurisdiction DE, regulated by the ECB and
+BaFin; it holds the repo and securities lending desk. The core pack has four such entities: `LE-NY`, `LE-LDN`, `LE-FRA`, `LE-TKY`.
 
 `CPTY CP-MERIDIAN <GO>` (Meridian Life Assurance, a US insurer rated A+) and `CPTY CP-MERIDIAN-RE <GO>` (Meridian Reinsurance Ltd,
-Bermuda, rated A) are two counterparties in one obligor group, `GRP GRP-MERIDIAN <GO>`, with one group limit of 8.67 billion USD on
-2026-09-30: the group's own approved limit, smaller than its members' limits added (it was the sum, 13.6 billion).
-The exposure engine of the domain application adds their groupings' exposures path by path: peak exposure profile **361.1 million** at 2W, against 151.2
-million for Meridian Life and 285.9 million for Meridian Re alone (437.2 million added up). The group record's own stored
-`UTILISATION` says 98% of the 8.67 billion group limit; the computed peak is about 4% of it. The stored figure came from elsewhere.
+Bermuda, rated A) are two counterparties in one obligor group, `GRP GRP-MERIDIAN <GO>`, with one group limit: the group's own approved
+limit, smaller than its members' limits added.
 
 **Country of risk at work.** `CPTY CP-KESTREL <GO>` (Kestrel Global Macro Fund, a hedge fund, BBB-) is registered in the Cayman
 Islands, and its country of risk and economy link are the Cayman Islands too (`ECON-CYM`). Every one of the 24 counterparties' records
-names `LE-NY` as its relationship owner, while their trades are booked by all four legal entities: `NS-ALDERSHOT-LDN` holds Aldershot's
-trades booked in London.
+names `LE-NY` as its relationship owner.
 
 **What the data hasn't told you.** The demo counterparties are fictitious: their LEIs (`549300H5KZ2QJHEAMB55` for Aldershot) are not in
-the GLEIF snapshot, so `LEI` finds nothing for them. With real counterparties, the same code is the bridge from the bank's credit view
+the GLEIF snapshot, so `LEI` finds nothing for them. With real counterparties, the same code is the bridge from the organisation's credit view
 to the public ownership tree, and a counterparty group that disagrees with the LEI group is worth a credit officer's look.
 
 ### Entities and ownership: questions to ask your data
@@ -248,18 +244,18 @@ to the public ownership tree, and a counterparty group that disagrees with the L
 | Which groups are the largest? | `LEIG ALL <GO>` | every group, largest in GLEIF first, and a search over every entity |
 | Which entities of a country have let their LEI lapse? | `LEIC GB <GO>` | every entity of the country, its groups, lapsed and late renewals |
 | Which company issued this bond? | `LEIM AU3CB0253789 <GO>` (an ISIN) | the issuer's LEI and group from GLEIF's mapping files |
-| Who is the counterparty, really? | `CPTY CP-ALDERSHOT <GO>` | its LEI, rating, sector, country of risk, KYC, group and groupings |
-| What is our total with one group? | `GRP GRP-ALDERSHOT <GO>` | the group's members and limit; its exposure summed over the members |
-| Which of our entities carries the risk? | `LE LE-LDN <GO>` | the entity's desks and books; its counterparties by exposure |
+| Who is the counterparty, really? | `CPTY CP-ALDERSHOT <GO>` | its LEI, rating, sector, country of risk, KYC and group |
+| Who is in this obligor group? | `GRP GRP-ALDERSHOT <GO>` | the group's members and its limit |
+| What does one of our entities hold? | `LE LE-LDN <GO>` | the entity's desks and books, its jurisdiction and regulator |
 
 ### Entities and ownership: common confusions
 
-**Legal entity, counterparty, issuer.** All three are legal entities. *Legal entity* in Drishti (`LE`) means the bank's own booking
-companies. A *counterparty* (`CPTY`) is a firm the bank trades with. An *issuer* (`ISS`) is a firm whose bonds or credit the bank
-holds or trades. One real company can be all three to different trades.
+**Legal entity, counterparty, issuer.** All three are legal entities. *Legal entity* in Drishti (`LE`) means the organisation's own
+companies. A *counterparty* (`CPTY`) is a firm it deals with. An *issuer* (`ISS`) is a firm whose bonds or credit it
+holds. One real company can be all three.
 
-**Counterparty group or ownership group?** A **counterparty group** (`GRP`) is the bank's own credit decision: which counterparties it
-treats as one risk, with one limit. An **ownership group** (`LEIG`) is GLEIF's public record of who consolidates whom. They usually
+**Counterparty group or ownership group?** A **counterparty group** (`GRP`) is the organisation's own credit decision: which counterparties it
+treats as one, with one limit. An **ownership group** (`LEIG`) is GLEIF's public record of who consolidates whom. They usually
 agree; when they do not, the difference is worth a credit officer's look.
 
 **Direct and ultimate parent.** The direct parent consolidates the entity directly; the ultimate parent is the top of the chain. A
@@ -269,7 +265,7 @@ group's tree is built from each member's direct parent.
 may be stale.
 
 **Country, country of risk, jurisdiction.** A counterparty's *country* is where it is registered; its *country of risk* is where its
-ability to pay depends; the *jurisdiction* is the legal system a GLEIF record or a bank entity sits in. A Cayman fund run from London
+ability to pay depends; the *jurisdiction* is the legal system a GLEIF record or an own entity sits in. A Cayman fund run from London
 has the Cayman Islands as its country and the United Kingdom as its country of risk.
 
 **Stored or computed?** LEI records and relationships are fundamental, as GLEIF publishes them. Ownership groups (`LEIG`) and countries
@@ -280,19 +276,17 @@ the credit function maintains them.
 
 ### Data and contracts in plain words
 
-Drishti does not own a bank's data. Trades live in booking systems, counterparties in a credit system, curves in a market-data system,
-P&L vectors and exposure paths in risk engines. Drishti reads each where it lives, through a **connector**, and shows it as **kinds**
-of record (trade, counterparty, grouping) that you open with a short **command** (`TRD`, `CPTY`, `grouping`). A **pack** brings one
+Drishti does not own your data. Counterparties live in a master system, curves in a market-data system, economies and filings at their
+publishers. Drishti reads each where it lives, through a **connector**, and shows it as **kinds**
+of record (counterparty, legal entity, economy) that you open with a short **command** (`CPTY`, `LE`, `ECON`). A **pack** brings one
 domain's kinds, commands, links and screens.
 
-Every kind falls into one of four classes, and the class tells you how far to trust a number and where to fix it:
+Every kind falls into one of two classes, and the class tells you how far to trust a number and where to fix it:
 
 | Class | What it is | Who writes it | Examples |
 |---|---|---|---|
-| **Fundamental** | data as its owner delivers it: masters, terms, market and public data | source systems, through their packs | trades, counterparties, CSAs, curves, GLEIF records, economies |
-| **Engine input** | large data an upstream engine delivers for Drishti to compute with | risk engines, once a business date | P&L vectors, scenario sets, exposure paths, simulation runs, hierarchies |
-| **Drishti's own** | made by Drishti from the inputs or from users' actions | Drishti | derived positions, baskets, captures, official end-of-day records |
-| **Computed** | worked out when asked, never stored | Drishti | Risk measure, ES, exposure, ownership groups, country groups, correlations, beta |
+| **Fundamental** | data as its owner delivers it: masters, terms, market and public data | source systems, through their packs | counterparties, legal entities, curves, GLEIF records, economies |
+| **Computed** | worked out when asked, never stored | Drishti | ownership groups, country groups, SIC sectors, correlations, beta |
 
 The rule behind it: **keep fundamental data as it is, compute everything that can be derived from it, and never store a computed
 figure** (except as a capture someone asked for). A stored copy of a computed figure drifts away from its inputs; a computed one
@@ -307,23 +301,20 @@ one (`modules/<module>/packs/<pack>/contracts/<kind>.contract.yaml`), and the do
 ```text
 where data comes from                  how Drishti reads it                       what you open
 ─────────────────────                  ────────────────────                       ─────────────
-booking systems (ENDUR, MUREX,  ──►  lake: Delta tables per kind and     ──►  fundamental kinds   TRD, CPTY, grouping, CSA ...
-CALYPSO), credit, market data        business date, read by the pack's
+master and market-data systems  ──►  lake: Delta tables per kind and     ──►  fundamental kinds   CPTY, LE, GRP, CRV, FX ...
+                                     business date, read by the pack's
                                      connector (data/testdata in the demo)
-risk engines (P&L vectors,      ──►  the common risk lake               ──►  engine inputs        PNLV, XRUN, XPATH, SSET, MEASURE
-exposure paths)                                                                  │
+                                                                                 │
                                                                                  ▼
-                                     Drishti's engines (Java; Python    ──►  computed kinds       MEASURE, EXP, LEIG, LEIC, ECG, CORR, EQB
-                                     for what-ifs), when asked                    │  (a capture keeps one; the official record keeps the day's)
-                                                                                 ▼
-                                                                          Drishti's own            POS, VOFF, XOFC, captures, baskets
+                                     Drishti's engines (Java; Python    ──►  computed kinds       LEIG, LEIC, SIC, ECG, CORRC, EQB
+                                     for what-ifs), when asked                       (a capture keeps one)
 public sources (World Bank, IMF, ──►  one refresh script per pack     ──►  fundamental kinds   ECON, FCST, LEI, USEQ, NEWS ...
 GLEIF, SEC EDGAR, ECB ...)            writes data/testdata, then the lake
 ```
 
-Each kind's contract names its **key** (`NETTING_SET_ID`), its **id pattern** (`^NS-`), its **links** (a field whose value is another
-kind's id: `grouping.COUNTERPARTY → counterparty`) and its **storage** (connector, plugin, table). The links are what turn the tables
-into a graph you can walk: from a trade to its counterparty, from there to its groupings, their CSA and collateral, and on to the
+Each kind's contract names its **key** (`ENTITY_ID`), its **id pattern** (`^LE-`), its **links** (a field whose value is another
+kind's id: `legal-entity.JURISDICTION → jurisdiction`) and its **storage** (connector, plugin, table). The links are what turn the tables
+into a graph you can walk: from a counterparty to its group, its legal entity and its credit curve, and on to the
 counterparty's economy. Every page in this Knowledge section draws its diagram from those link columns.
 
 `DATAMAP <GO>` draws all of it for the packs you have: every kind with how many entities it holds today, every link its contract
@@ -331,71 +322,57 @@ declares, and how well the data keeps each link (*15,000 of 15,000 ids match*; a
 finding). Nothing on it is drawn by hand: it is read from the contracts and checked against the lake when you open it
 ([The data map](../guides/CLI_REFERENCE.md#205-the-data-map)).
 
-**Id conventions.** A kind's ids start with its prefix (`CP-`, `NS-`, `CSA-`, `LIM-`, `CRV-`, `ECON-`), except where the world already
-has an id (an LEI, an ISIN, a ticker, a booking system's trade id). A computed kind's id is what you asked for: a scope
-(`DESK:RATES`), a group's key (`ECG-WLD`), or an id with parameters after `~` (`CORR-EU-EQ~window=20`).
+**Id conventions.** A kind's ids start with its prefix (`CP-`, `LE-`, `GRP-`, `CRV-`, `ECON-`), except where the world already
+has an id (an LEI, an ISIN, a ticker). A computed kind's id is what you asked for: a group's key (`ECG-WLD`), or an id with parameters after `~` (`CORR-EU-EQ~window=20`).
 
 ### Data and contracts: a worked example on the demo data
 
-**The classes, counted.** `drishti.py contract list` names every command's contract: of the 100 commands of the shipped packs, **73**
-are fundamental, **8** engine inputs (`PNLV`, `SSET`, `MEASURE`, `PORT`, `XRUN`, `XPATH` and the compute demo's two), **1** is Drishti's own
-(`POS`, the derived positions) and **18** are computed (among them `MEASURE`, `EXP`, `LEIG`, `LEIC`, `SIC`, `ECG`, `CORRC`, `EQB`, `CTRD`).
+**The classes, counted.** The shipped packs hold 74 data contracts: **68** fundamental kinds and **6** computed (`LEIG`, `LEIC`, `SIC`, `ECG`,
+`CORRC`, `EQB`). `drishti.py contract list` names every command's contract.
 
-**One contract, read.** `drishti.py contract show grouping` (the grouping kind, `modules/<domain>/packs/counterparties-pack/contracts/grouping.contract.yaml`):
-
-```text
-kind: grouping   mnemonic: grouping   pack: counterparties-pack   class: fundamental   source: xva-engine
-grain: One row per grouping per business date, keyed by NETTING_SET_ID.     id-pattern: ^NS-     cadence: daily
-binding-hint: the lake table credit.grouping, test data data/testdata/counterparties-pack/grouping (the site binds the connector: config/bindings.yaml)
-fields: NETTING_SET_ID, TRADE_COUNT, NET_MTM (USD), COLLATERAL (USD, held less posted, after haircut), LIMIT, valuation adjustment, TRADES[], BY_ASSET[] ...
-links:  COUNTERPARTY → counterparty, AGREEMENT → agreement, CSA → csa, CREDIT_LIMIT → credit-limit, VALUATION_ADJUSTMENT_RESULT → valuation adjustment, SACCR → standardised exposure method,
-        Margin model → margin model, COLLATERAL_BALANCE → pledge-balance, LEGAL_ENTITY → legal-entity, TRADE_IDS → trade
-```
-
-**One trade, walked along the links.** Each step is a click on a link field, or the command beside it:
+**One contract, read.** `drishti.py contract show legal-entity` (`modules/reference-data/packs/core/contracts/legal-entity.contract.yaml`):
 
 ```text
-TRD CLY-4003028           a CALYPSO reverse repo, USD 994,297,500, book BOOK-SFT-1, booked by LE-FRA, counterparty CP-ALDERSHOT
- └─ grouping NS-ALDERSHOT-FRA  its grouping: Aldershot's live trades booked in Frankfurt (35 trades)
-     ├─ CSA CSA-ALDERSHOT-FRA  the collateral terms of the Frankfurt entity: thresholds 10m each way, MTA 500,000, MPOR 10 business days
-     │   └─ AGR AGR-ALDERSHOT-master-agreement   the master agreement 2002 Master, English law, close-out netting enforceable
-     ├─ COLL COLL-ALDERSHOT-FRA     the collateral held and posted for this set
-     └─ CPTY CP-ALDERSHOT  the counterparty: Aldershot Pension Trust, AA-, country of risk GB
-         └─ ECON ECON-GBR  its economy (world-economy pack): GDP, growth, inflation, debt
+kind: legal-entity   mnemonic: LE   pack: core   class: fundamental   source: entity-master
+grain: One row per legal entity per business date, keyed by ENTITY_ID.     id-pattern: ^LE-     cadence: daily
+binding-hint: the lake table reference.legal-entity, test data data/testdata/core/legal-entity
+fields: ENTITY_ID, NAME, LEI, JURISDICTION, REGULATOR, DESKS[], BOOKS[] ...
+links:  JURISDICTION → jurisdiction, BOOKS[].BOOK → book, BOOKS[].DESK → desk
 ```
 
-Five packs (trading, counterparties-pack, core, world-economy, and market-data for the credit curve) answer that one path, each from its
-own source, joined only by ids that the contracts declare as links.
+**One counterparty, walked along the links.** Each step is a click on a link field, or the command beside it:
 
-Read on the demo lake on business date **2026-10-26**. The walk also shows why the links matter: the grouping lists 35 member
-trades, but 13 of them matured between the test data's own date and the demo's (their maturities were not moved with the dates), so the
-exposure run carries 22 (Counterparty credit risk). Each record is
-right for its own source; only following the link shows that the sources describe different populations. A grouping holds the booking system's live trades only.
+```text
+CPTY CP-ALDERSHOT   Aldershot Pension Trust, AA-, country of risk GB
+ ├─ GRP GRP-ALDERSHOT   its obligor group: the members and one group limit
+ ├─ LE <LEGAL_ENTITY>   the own entity that holds the relationship
+ └─ ECON ECON-GBR       its economy (world-economy pack): GDP, growth, inflation, debt
+```
+
+Three packs (core, world-economy, and market-data for the credit curve) answer that one path, each from its own source, joined only by
+ids that the contracts declare as links.
 
 ### Data and contracts: questions to ask your data
 
 | Question | Ask | What it reveals |
 |---|---|---|
-| What commands can I use, and what does each show? | `FUNC <GO>` (or `FUNC exposure <GO>`) | every command you may use, by pack, with what it does and an example |
-| How do the kinds join, and does the data keep the joins? | `DATAMAP <GO>` (or `DATAMAP grouping <GO>`) | every kind with its count and every contract link, each checked against the data |
-| What exactly is in a grouping row? | `drishti.py contract show grouping` | the contract: grain, key, every field, links, storage, cadence |
+| What commands can I use, and what does each show? | `FUNC <GO>` (or `FUNC` and a word of a command) | every command you may use, by pack, with what it does and an example |
+| How do the kinds join, and does the data keep the joins? | `DATAMAP <GO>` (or `DATAMAP counterparty <GO>`) | every kind with its count and every contract link, each checked against the data |
+| What exactly is in a legal-entity row? | `drishti.py contract show legal-entity` | the contract: grain, key, every field, links, storage, cadence |
 | Which commands are computed, which stored? | `drishti.py contract list` | every command's class and status |
 | Where did this number come from? | the page's **?** (About this page) | the inputs, batch, data version and rules behind it |
-| How did a record look last week? | `grouping NS-ALDERSHOT-LDN 5 <GO>` | the record on each of the last five business dates, what changed |
+| How did a record look last week? | `CPTY CP-ALDERSHOT 5 <GO>` | the record on each of the last five business dates, what changed |
 | Where does this public data come from, and may I share it? | [External data](../guides/WORLD_DATA_GUIDE.md) | each source, its licence, whether it is internal only, its refresh script |
-| Is today's data in? | `drishti.py data loads --pack trading --expectations` | the pack's loads for the date, what is due and what is late |
+| Is today's data in? | `drishti.py data loads --pack market-data --expectations` | the pack's loads for the date, what is due and what is late |
 
 ### Data and contracts: common confusions
 
-**Stored or computed?** If a figure can be derived from data Drishti already has, it is computed (a risk measure, an exposure profile, a group's total, a
-correlation). If it is a fact someone else owns (a trade, a rating, a curve point, a GDP), it is stored as delivered. Where a page
+**Stored or computed?** If a figure can be derived from data Drishti already has, it is computed (an ownership group, a country's entities, a
+correlation). If it is a fact someone else owns (a rating, a curve point, a GDP), it is stored as delivered. Where a page
 says *(computed)* in its title, the number did not exist until you opened it.
 
 **Computed is not cached forever.** A computed page is shared by every reader for a business date and rebuilt when the lake loads.
 Change the inputs and the answer changes; keep an answer with a capture.
-
-**Engine input is not a result.** A P&L vector or an exposure path is an engine's *input to* risk measure or exposure profile, not a risk figure. Do not
-sum P&L vectors' worst values: sum the vectors, then read the figure.
 
 **Business date and today.** Every record is kept per business date. The top bar's date decides which one every page reads; a date
 with no data says so and offers the newest one.
@@ -465,12 +442,9 @@ internal use only. The External data page says which is which.
 
 - [Groupings and analytics guide](../guides/bi/GROUPINGS_AND_ANALYTICS.md): sections 2 and 3 (LEIG and LEIC), 6 and 8 (CORR, PXH and
   beta) with worked numbers, and the computed groupings.
-- [The groupings tutorial: groupings and analytics](../guides/bi/GROUPINGS_AND_ANALYTICS.md).
 - [External data](../guides/WORLD_DATA_GUIDE.md): every external source (ECB, US Treasury, NY Fed, Yahoo Finance, GLEIF ...), its
   licence and refresh script.
 - [Data contracts](../contracts/README.md): the rules every contract shares, and [every command's contract](../contracts/packs/README.md).
 - [The command catalog](../guides/COMMAND_CATALOG.md): every command with its class.
 - [Data loads](../guides/DATA_GUIDE.md#1-telling-drishti-new-data-has-landed) and [connectors](../guides/DATA_GUIDE.md#8-connectors).
-- Risk: market risk, counterparty credit risk and
-  trades and products, what this data feeds; [Economies](world.md#2-economies), where a counterparty's
-  country leads.
+- [Economies](world.md#2-economies), where a counterparty's country leads.

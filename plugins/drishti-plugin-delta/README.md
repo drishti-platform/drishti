@@ -80,9 +80,8 @@ doc: plugins/drishti-plugin-delta/README.md
 ---
 # The delta connector
 
-Plugin `delta` (`plugins/drishti-plugin-delta`): a million trades a day kept for seven years (about 1,760 business days, 1.76 billion
-trade-days, 2.8 TB), with type-ahead in tens of milliseconds, a trade opening in well under a second and searches over a whole day from
-its promoted columns. It never loads a day: each question reads only the files, row groups and columns it needs. Databricks or Spark
+Plugin `delta` (`plugins/drishti-plugin-delta`): dated entities kept for years of business days, with type-ahead from memory, an entity opening in well under a second and
+searches over a whole day from its promoted columns. It never loads a day: each question reads only the files, row groups and columns it needs. Databricks or Spark
 tables, with or without Unity Catalog:
 [DATA_GUIDE.md](../../docs/guides/DATA_GUIDE.md#3-using-drishti-with-databricks-delta-lake-or-apache-iceberg).
 
@@ -93,21 +92,19 @@ A connector file in `config/connectors/` with `plugin: delta` turns it on (ready
 ## What it reads
 
 A lake root (`./data/delta` or `s3://bucket/prefix`) holds a folder per data domain (`domain`), and under it one Delta table per kind
-(or per `table.<kind>` when several connectors serve one kind, such as the trading pack's `trade_endur`, `trade_calypso` and
-`trade_murex`, joined by `union: true`). The tables are listed at start and at every re-index, so a table added while the server
+(or per `table.<kind>` when several connectors serve one kind, each with its own table, joined by `union: true`). The tables are listed at start and at every re-index, so a table added while the server
 runs is found without a restart. The reader is Drishti Lake's (local disk through `java.nio`, S3 through the AWS SDK; no Hadoop; there is
 no choice of engine). It only reads: whatever writes the lake must follow the layout below.
 
-**The principle: never load a day.** A trade document is 6–7 KB of JSON; a day of a million is about 7 GB of text (1.7 GB of Parquet).
-Every question needs very little of it:
+**The principle: never load a day.** A day of documents is large as JSON text. Every question needs very little of it:
 
 | Question | What it really needs |
 |---|---|
-| open trade `MX-20000001` | one document |
-| type-ahead `TRD MX-200` | the day's ids, sorted |
-| `TRD where QUANTITY > 1bn order by QUANTITY desc` | the id and `QUANTITY` of every trade |
-| `TRD PORTFOLIO=BOOK-RATES-3` (pick list), a page per portfolio (derived) | `PORTFOLIO` and the fields shown or summed |
-| linked entities (reverse lookups) | the link fields (`COUNTERPARTY`, `PORTFOLIO`, `LEGAL_ENTITY`) |
+| open economy `ECON-GBR` | one document |
+| type-ahead `ECON ECON-G` | the day's ids, sorted |
+| `ECON where GDP_USD_BN > 1000 order by GDP_USD_BN desc` | the id and `GDP_USD_BN` of every economy |
+| `ECON REGION_NAME="Europe & Central Asia"` (pick list), a page per region (derived) | `REGION_NAME` and the fields shown or summed |
+| linked entities (reverse lookups) | the link fields (the fields that name another entity) |
 
 So each day is stored so that each of these can be read on its own: the fields searches use are **promoted** to their own columns
 beside the whole document, rows are **sorted by id** with each file holding its own id range, files are cut into **small row groups**,
@@ -134,7 +131,7 @@ A Delta connector never writes per edit: write-back keeps corrections as overlay
 | `domain` | string |  | The data-domain folder under the root; may not contain `..` or start with `/` |
 | `kinds` | list |  | Kinds to serve (comma list); not set: every table found under the domain |
 | `mode.*` | string |  | Per-kind read mode |
-| `layout.*` | string |  | Per-kind layout: layout.<kind>.columns (promoted document paths), layout.<kind>.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index when layout.<kind>.search says so (true or false), else when it has a type-ahead; a kind with neither is indexed unless some kind of this connector has such a key (then the layout lists exactly what is searched) or it is a bulk kind (result-vector, scenario-values, profile-path, trade-valuation, regulatory capital sensitivity, position-input), so a connector with no layout keys searches every kind except the bulk ones |
+| `layout.*` | string |  | Per-kind layout: layout.<kind>.columns (promoted document paths), layout.<kind>.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index when layout.<kind>.search says so (true or false), else when it has a type-ahead; a kind with neither is indexed unless some kind of this connector has such a key (then the layout lists exactly what is searched) or it is a bulk kind (pnl-vector, scenario-pv, exposure-path, trade-valuation, frtb-sensitivity, position-sensitivity), so a connector with no layout keys searches every kind except the bulk ones |
 | `table.*` | string |  | Per-kind table folder under the domain when it is not the kind's name (table.trade: trade_endur) |
 | `date-column` | string | `business_date` | Business date column |
 | `id-column` | string | `id` | Entity id column |
@@ -155,9 +152,9 @@ A Delta connector never writes per edit: write-back keeps corrections as overlay
 | `doc-disk-cache.zone` | string | `America/New_York` | Zone of the daily clearing |
 | `id-map-disk.enabled` | bool | `true` | Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts |
 | `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-delta/README.md › The id map of a day) |
-| `id-map-disk.max-gb` | number | `5` | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3) |
-| `id-map-disk.ttl` | duration |  | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS_GUIDE.md section 12.3) |
-| `id-map-disk.idle-release` | duration | `30m` | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.max-gb` | number | `5` | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in VaR or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.ttl` | duration |  | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in VaR or exposure (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.idle-release` | duration | `30m` | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in VaR or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3) |
 | `columns-cache-mb` | int |  | Memory for days' column sets, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own |
 | `id-map-mb` | int |  | Memory for days' id maps, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own |
 | `s3.endpoint` | string |  | An S3-compatible store (MinIO, Ceph); also sets path-style access and TLS by scheme |
@@ -182,28 +179,27 @@ Every key with its tier and whether it applies live: [CONFIGURATION.md, `delta`]
 caches and disk per connector: [OPERATIONS_GUIDE.md section 12.3](../../docs/guides/OPERATIONS_GUIDE.md#145-disk-caches-per-connector). Read
 beside the table, by the writers rather than the connector: `layout.<kind>.sort-by` (`id`), `layout.<kind>.file-rows` (250,000) and
 `layout.<kind>.row-group-rows` ([Row-group size](#row-group-size)). In a connector file the keys may be written nested
-(`layout: {trade: {columns: [...]}}`) or flat (`layout.trade.columns`).
+(`layout: {economy: {columns: [...]}}`) or flat (`layout.economy.columns`).
 
 ## Data structure
 
 ```
-<root>/                                    DRISHTI_DELTA_ROOT, e.g. ./data/delta/demo or s3://risk-lake/lake
-└── trading/                               the data domain (`domain`)
-    ├── trade_endur/                       one Delta table per source system and kind (`table.trade`)
+<root>/                                    DRISHTI_DELTA_ROOT, e.g. ./data/delta/demo or s3://example-lake/lake
+└── macro/                                 the data domain (`domain`)
+    ├── economy/                           one Delta table per kind (`table.<kind>` when the folder is named otherwise)
     │   ├── _delta_log/                    the transaction log: one JSON file per commit, plus checkpoints
     │   └── business_date=2026-09-30/      a partition per business day
-    │       └── PRODUCT_TYPE=IRS_FIXFLOAT/part-00000-<uuid>.c000.snappy.parquet   sorted by id, its own id range
-    ├── trade_calypso/ …                   the union's other members (`union: true`)
-    └── trade_murex/ …
+    │       └── part-00000-<uuid>.c000.snappy.parquet   sorted by id, its own id range
+    └── labour-market/ …                   the next kind's table
 ```
 
 | Column | Type | Content |
 |---|---|---|
-| `id` | string | the entity id (`MX-20000001`); `id-column` renames it |
+| `id` | string | the entity id (`ECON-GBR`); `id-column` renames it |
 | `doc` | string | the whole JSON document, exactly what a view shows; `doc-column` renames it |
 | `business_date` | date | the partition column; `date-column` renames it |
-| `PRODUCT_TYPE` | string | the trade tables' second partition column (`--partition-by` of `lake build`), also promoted |
-| promoted fields (`TRADE_ID`, `PORTFOLIO`, `COUNTERPARTY`, …) | string or double | copies of `layout.<kind>.columns`; `LEGS.CURRENCY` is the column `LEGS__CURRENCY` |
+| a second partition column | string | optional: what a table's lake entry names after `business_date` (`--partition-by` of `lake build`), also promoted |
+| promoted fields (`ISO3`, `REGION_NAME`, `GDP_USD_BN`, …) | string or double | copies of `layout.<kind>.columns`; `GROWTH_PATH.YEAR` is the column `GROWTH_PATH__YEAR` |
 
 - **Id rule:** `id`, unique per business day; rows sorted by id within a day (`layout.<kind>.sort-by: id`). Delta records each file's
   minimum and maximum `id` in its log and Parquet each row group's in the footer, so a reader looking for one id skips everything but one
@@ -211,94 +207,77 @@ beside the table, by the writers rather than the connector: `layout.<kind>.sort-
 - **The document stays whole; promoted columns are copies.** A view needs every field, and only the few fields questions filter, sort,
   group and link by are copied out. A writer fills both from the same document. Numbers are written as `float64`, everything else as text;
   once a table exists its column types stay.
-- **Shape:** small row groups ([Row-group size](#row-group-size)), files of `file-rows` (250,000 rows, about 430 MB: four files a day,
-  seven years about 7,000 files). Writers set `delta.dataSkippingStatsColumns` to `id`, `business_date` and the promoted columns: by
-  default Delta would put two copies of a whole document per file into the log; with it, three days of a million trades log 56 KB.
+- **Shape:** small row groups ([Row-group size](#row-group-size)), files of `file-rows` (250,000 rows). Writers set `delta.dataSkippingStatsColumns` to `id`, `business_date` and the promoted columns: by
+  default Delta would put two copies of a whole document per file into the log.
 - **Modes:** `mode.<kind>: snapshot` (every entity every day) or `effective` (a row when an entity changes, for reference data).
-- **Nested data** stays inside `doc` (for `trade`: `LEGS[]`, `EVENTS[]`).
+- **Nested data** stays inside `doc` (for `economy`: `GROWTH_PATH[]`).
 
 ## Examples
 
 With a lake file (`config/lakes/demo.yaml` holds the root, table folder, promoted columns and vectors):
 
 ```yaml
-# config/connectors/trade-endur.yaml
+# config/connectors/macro-store.yaml
 plugin: delta
-kinds: [trade]
+kinds: [economy]
 settings:
   lake: demo
-  lake-tables: trading.trade_endur    # the entry, where a kind has several tables (ENDUR, CALYPSO, MUREX)
-  union: "true"
+  lake-tables: macro.economy          # the lake file's entry (config/lakes/demo.yaml)
+  mode.economy: effective
   refresh-seconds: 10
 ```
 
-The pack's template, with the layout on the connector (`modules/<domain>/packs/trading/pack.yaml`; `trade-calypso` and `trade-murex` differ
-only in table and name; the server writes it to `config/connectors/trade-endur.yaml` at the first start):
+A connector with the layout on the connector itself, for a table no lake file describes:
 
 ```yaml
 connectors:
-  trade-endur:
+  economy-store:
     plugin: delta
     enabled: ${DRISHTI_LAKE_ENABLED:true}     # one switch for every pack's lake
-    kinds: [trade]
+    kinds: [economy]
     settings:
       root: ${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta/demo}   # one variable moves every pack's lake
-      domain: trading
-      table: { trade: trade_endur }           # <root>/trading/trade_endur
-      union: true                             # one source system of several: the union serves the kind
-      source-name: trade-endur
+      domain: macro
+      table: { economy: economy }             # <root>/macro/economy
+      mode.economy: effective                 # a row when an entity changes
       layout:
-        trade:
-          columns: [TRADE_ID, SOURCE_SYSTEM, PRODUCT_TYPE, PRODUCT_SUB_TYPE, PRODUCT_GROUP, TRADE_STATUS, TRADE_VERSION,
-                    BUY_SELL_CODE, CURRENCY, QUANTITY, TRADE_DATE, MATURITY_DATE, COUNTERPARTY, LEGAL_ENTITY, PORTFOLIO, TRADER_ID]
+        economy:
+          columns: [NAME, ISO3, REGION_NAME, INCOME_NAME, GDP_USD_BN, GDP_PER_CAPITA, GROWTH, INFLATION, UNEMPLOYMENT, POPULATION_M]
           sort-by: id
           file-rows: 250000
           row-group-rows: 1000
-routes:
-  trade: trade-endur                          # a single read asks trade-endur first, then the other union members
 ```
 
-Reference data that changes rarely is `effective` (`modules/reference-data/packs/core/pack.yaml`):
-
-```yaml
-  reference-store:
-    plugin: delta
-    kinds: [counterparty, counterparty-group, issuer, ccp, legal-entity, book, desk, trader, calendar, clearing-account]
-    settings:
-      root: ${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta/demo}
-      domain: reference
-      mode.counterparty: effective            # one mode.<kind> line per kind
-```
+Data that changes rarely is `effective` (`modules/external-data/packs/world-economy/pack.yaml` sets one `mode.<kind>` line per kind).
 
 A connector without `kinds` serves every table it finds in its domain. On S3 or an S3-compatible store, a site file of the same name
 replaces the pack's template wholesale, so it repeats `plugin`, `kinds` and `domain`:
 
 ```yaml
-# config/connectors/trade-endur.yaml
+# config/connectors/economy-store.yaml
 plugin: delta
-kinds: [trade]
+kinds: [economy]
 settings:
-  domain: trading
-  table.trade: trade_endur
-  union: "true"
-  root: s3://risk-lake/domain               # the table is s3://risk-lake/domain/trading/trade_endur
+  domain: macro
+  table.economy: economy
+  root: s3://example-lake/data              # the table is s3://example-lake/data/macro/economy
   s3.region: us-east-1
   # credentials: the AWS chain (environment, profile, instance role), or ${ENV} / file: references:
   # s3.access-key: ${LAKE_ACCESS_KEY}
   # s3.secret-key: ${LAKE_SECRET_KEY}
-  # an S3-compatible store: s3.endpoint: https://minio.bank.example   (path-style; TLS when https)
+  # an S3-compatible store: s3.endpoint: https://minio.example.net   (path-style; TLS when https)
 ```
 
-`DRISHTI_DELTA_ROOT=s3://risk-lake/domain` moves every pack's lake at once. Ready-made files: `config/connectors.examples/other/customer-lake.yaml`
+`DRISHTI_DELTA_ROOT=s3://example-lake/data` moves every pack's lake at once. Ready-made files: `config/connectors.examples/other/customer-lake.yaml`
 (S3-compatible, keys as references), `other/delta-private-ca.yaml` (TLS), `config/connectors.examples/delta-s3/` (AWS). Build a demo lake
-with `drishti.py lake demo`, `python3.13 tools/drishti.py data load --store delta` (`--trades 50000` for a generated book) (on Windows: `py -3.13 tools\drishti.py lake demo --engine java`).
+with `drishti.py lake demo`, `python3.13 tools/drishti.py data load --store delta` (on Windows: `py -3.13 tools\drishti.py lake demo --engine java`).
 
 ## Troubleshooting
 
 **Admin → Health** shows `UP`, `DOWN: cannot reach <root>/<domain>` or `DOWN: no Delta tables under <root>/<domain>`. Nothing long-lived
 can be lost: each read goes to storage afresh and recovers as soon as the storage does. `GET /api/v1/admin/health` lists the caches:
 `"cache": {"engine": "native", "partitions": 0, "tables": 1, "idMaps": 2, "columnSets": 1, "documents": 3, "timeTravel": 0}`
-(`partitions`, whole days loaded, stays 0 for a laid-out table). **Admin → Caches → Purge** (`drishti.py server caches purge trade-endur`)
+(`partitions`, whole days loaded, stays 0 for a laid-out table). **Admin → Caches → Purge** (`drishti.py server caches purge economy-store`)
 drops all of a connector's caches (its share of the heap caches, the document cache on disk, the id map files, the parsed footers); it is
 safe at any time, and the right step after a lake was restored or rewritten in place. A search answered from columns says
 `"scanned": <every entity of the day>, "partial": false`.
@@ -307,11 +286,11 @@ safe at any time, and the right step after a lake was restored or rewritten in p
 |---|---|---|
 | `DOWN: cannot reach <root>/<domain>` | folder or bucket not reachable: credentials, region or endpoint for S3 | `aws s3 ls s3://<bucket>/<path>/` with the same credentials |
 | `DOWN: no Delta tables under <root>/<domain>`; views say *No data available* | the lake was not built, or `DRISHTI_DELTA_ROOT`/`domain` point elsewhere | build it, or fix the root; tables built while the server runs are found at the next re-index |
-| `UP (engine: native; not laid out as the pack declares: trade (12 of 16 columns); searches read documents)` | the writer did not write the promoted columns | `tools/lake/maintain.py relayout --root … --domain …` |
+| `UP (engine: native; not laid out as the pack declares: economy (7 of 10 columns); searches read documents)` | the writer did not write the promoted columns | `tools/lake/maintain.py relayout --root … --domain …` |
 | searches say `partial: true` | a field the query reads is not promoted, or the table is not laid out | add it to `layout.<kind>.columns` and relayout |
-| searches say `partial: true` with `failed: [{"source": "trade-endur", …}]` | a date or the table's ids could not be read; type-ahead keeps the ids listed before | the reason is in the answer and in Health |
-| `DEGRADED: cannot read trade 2026-09-30: …`; views of that date fail with `DRS-1003 … failed reading` | pages in a codec the engine does not decompress (BROTLI, LZO), a page that does not decode, a truncated or missing file, or a log missing a commit | the reason says which ([Parquet codecs](#parquet-codecs)); restore the file or rewrite the date. `UP` again once a read of the date succeeds or the table gets a new version |
-| opening a trade takes seconds | large row groups, or the day's id map is being read | rewrite with small row groups (`relayout --force`); the second open is fast |
+| searches say `partial: true` with `failed: [{"source": "economy-store", …}]` | a date or the table's ids could not be read; type-ahead keeps the ids listed before | the reason is in the answer and in Health |
+| `DEGRADED: cannot read economy 2026-09-30: …`; views of that date fail with `DRS-1003 … failed reading` | pages in a codec the engine does not decompress (BROTLI, LZO), a page that does not decode, a truncated or missing file, or a log missing a commit | the reason says which ([Parquet codecs](#parquet-codecs)); restore the file or rewrite the date. `UP` again once a read of the date succeeds or the table gets a new version |
+| opening an entity takes seconds | large row groups, or the day's id map is being read | rewrite with small row groups (`relayout --force`); the second open is fast |
 | `DRS-1004 timed out` on a single read | the read deadline (`drishti.sources.fetch-timeout`, 10 s) passed: large row groups or distant storage | smaller row groups; check `p99Ms` in Health |
 | the first search of the morning is slow | the newest day changed and its columns are loading | it loads in the background after each re-index |
 | an old picked date falls back to another store | the date is more than `lookback-days` past the newest partition before it | load that date, or raise `lookback-days` |
@@ -323,16 +302,16 @@ safe at any time, and the right step after a lake was restored or rewritten in p
 
 The layout belongs to the kind, so the pack that owns the kind declares it on the Delta connectors that store it (or, with a lake file,
 in that file's table entry: [DATA_LAKE_GUIDE.md section 2.4](../../docs/guides/DATA_LAKE_GUIDE.md#24-columns-promote-vectors-flatten-id-date-latest-by)).
-The trading pack's template is in [Examples](#examples); the pack loader flattens the nested keys into the connector's flat settings.
+A connector with a layout is in [Examples](#examples); the pack loader flattens the nested keys into the connector's flat settings.
 
 | Key | Meaning |
 |---|---|
-| `layout.<kind>.columns` | document paths to promote, as written in the document (`QUANTITY`, `LEGS.CURRENCY`); the column is the path with `.` as `__` |
+| `layout.<kind>.columns` | document paths to promote, as written in the document (`GDP_USD_BN`, `GROWTH_PATH.YEAR`); the column is the path with `.` as `__` |
 | `layout.<kind>.type-ahead` | promoted paths whose values the type-ahead also matches, read from the day's columns: `USEQ Ford` finds `F`, a legal name finds its LEI (us-equities' us-company: `[NAME, LEI, LEI_LEGAL_NAME]`) |
-| `table.<kind>` | the kind's table folder when it is not the kind's name (`trade_endur`), so several connectors serve one kind side by side |
+| `table.<kind>` | the kind's table folder when it is not the kind's name, so several connectors serve one kind side by side |
 | `layout.<kind>.sort-by` | `id` (the default and right for entity tables): rows sorted by id within each business day |
 | `layout.<kind>.file-rows` | rows per file (250,000), each file a contiguous id range |
-| `layout.<kind>.row-group-rows` | rows per row group, for the Python writers only (default 10,000; the trading pack 1,000) |
+| `layout.<kind>.row-group-rows` | rows per row group, for the Python writers only (default 10,000) |
 
 ### Row-group size
 
@@ -345,20 +324,20 @@ column, so small groups make single reads cheap; column scans barely notice.
 | the parallel loader into **Iceberg** | 1 MB, unless the layout sets `rowGroupBytes` | the loader's configuration ([DATA_LAKE_GUIDE.md section 3.3](../../docs/guides/DATA_LAKE_GUIDE.md#33-the-parallel-loader)) |
 | the Python writers on `tools/samplegen/layout.py` (`ingest_jsonl.py`, `samplegen/lake.py`, the domain `make_data.py`, `maintain.py relayout`) | `layout.<kind>.row-group-rows` **rows** | the pack's layout |
 
-`row-group-rows` therefore does not change what `lake build` writes; the byte size does. 256 KB holds a few dozen to a few hundred trade
+`row-group-rows` therefore does not change what `lake build` writes; the byte size does. 256 KB holds a small group of
 documents, so one open decodes a small group either way.
 
 ### Choosing the columns
 
-Promote every field a question over the whole book reads; a field that is not promoted makes that question read documents (slow,
-`partial`). Numbers cost 8 bytes a row before compression, repeated text almost nothing. Small kinds (curves, counterparties, books) need
+Promote every field a question over the whole day reads; a field that is not promoted makes that question read documents (slow,
+`partial`). Numbers cost 8 bytes a row before compression, repeated text almost nothing. Small kinds (a few thousand entities) need
 no layout.
 
-| Used by | Fields (trading pack) |
+| Used by | Fields (the economy kind) |
 |---|---|
-| pick-list columns (`columns:` in `pack.yaml`) | `SOURCE_SYSTEM`, `PRODUCT_TYPE`, `BUY_SELL_CODE`, `CURRENCY`, `QUANTITY`, `MATURITY_DATE`, `PORTFOLIO`, `COUNTERPARTY` |
-| searches and the search form | `TRADE_ID`, `PRODUCT_SUB_TYPE`, `TRADE_STATUS`, `LEGAL_ENTITY`, `TRADER_ID`, `TRADE_DATE`, … |
-| derived kinds and reverse lookups | `COUNTERPARTY`, `PORTFOLIO`, `LEGAL_ENTITY`, `TRADER_ID` |
+| pick-list columns (`columns:` in `pack.yaml`) | `REGION_NAME`, `INCOME_NAME`, `GDP_USD_BN`, `GROWTH` |
+| searches and the search form | `NAME`, `ISO3`, `INFLATION`, `UNEMPLOYMENT`, … |
+| derived kinds and reverse lookups | the fields that group or name another entity (`REGION_NAME`, `INCOME_NAME`) |
 
 ## Writing the lake
 
@@ -366,8 +345,7 @@ Drishti only reads the lake; whatever writes it follows the layout. The reposito
 loader ([DATA_LAKE_GUIDE.md section 3](../../docs/guides/DATA_LAKE_GUIDE.md#3-loading-three-ways),
 [CLI_REFERENCE.md section 4.13](../../docs/guides/CLI_REFERENCE.md#713-the-parallel-lake-loader)), `tools/samplegen/load_rows.py` for JSON Lines rows
 (`{"domain", "kind", "table", "id", "date", "doc"}`, [DATA_GUIDE.md](../../docs/guides/DATA_GUIDE.md#2-data-formats-json-lines-is-the-standard)),
-`tools/samplegen/bulk_trades.py --trades N --days D` for scale tests (one JSONL file a day, then `lake build`; memory stays flat), and
-`maintain.py relayout`, which rewrites an existing table into its layout one day at a time.
+and `maintain.py relayout`, which rewrites an existing table into its layout one day at a time.
 
 **Your own loader** (Spark, Databricks) writes the same thing. One business day in Spark:
 
@@ -375,21 +353,21 @@ loader ([DATA_LAKE_GUIDE.md section 3](../../docs/guides/DATA_LAKE_GUIDE.md#3-lo
 from pyspark.sql import functions as F
 day = (spark.read.json(source)
        .withColumn("doc", F.to_json(F.struct("*")))
-       .select(F.col("TRADE_ID").cast("string").alias("id"), "doc", F.lit("2026-09-30").cast("date").alias("business_date"),
-               "PRODUCT_TYPE", "TRADE_ID", "SOURCE_SYSTEM", "CURRENCY", "QUANTITY", "COUNTERPARTY", "LEGAL_ENTITY", "PORTFOLIO"))  # … every promoted field
+       .select(F.col("ECONOMY_ID").cast("string").alias("id"), "doc", F.lit("2026-09-30").cast("date").alias("business_date"),
+               "NAME", "ISO3", "REGION_NAME", "INCOME_NAME", "GDP_USD_BN"))  # … every promoted field
 (day.repartitionByRange(4, "id").sortWithinPartitions("id")      # four files, each its own id range, sorted
     .write.format("delta").mode("overwrite")
     .option("replaceWhere", "business_date = '2026-09-30'")      # replaces that date only; history stays
     .option("parquet.block.size", 8 * 1024 * 1024)                # small row groups
-    .partitionBy("business_date", "PRODUCT_TYPE")
-    .save("s3a://risk-lake/trading/trade_endur"))
+    .partitionBy("business_date")
+    .save("s3a://example-lake/data/macro/economy"))
 ```
 
 and once, on the table:
 
 ```sql
-ALTER TABLE delta.`s3a://risk-lake/trading/trade_endur`
-  SET TBLPROPERTIES ('delta.dataSkippingStatsColumns' = 'id,business_date,PRODUCT_TYPE,TRADE_ID,…');   -- every promoted column
+ALTER TABLE delta.`s3a://example-lake/data/macro/economy`
+  SET TBLPROPERTIES ('delta.dataSkippingStatsColumns' = 'id,business_date,NAME,ISO3,…');   -- every promoted column
 ```
 
 What matters, whatever the tool: **the promoted columns hold exactly the document's values**, **each day is sorted by id and split into
@@ -401,19 +379,19 @@ liquid clustering on `id` keeps the order. A replaced date stays readable throug
 Through Delta Kernel, without Spark and without Hadoop.
 
 - **The file list.** Every `refresh-seconds` (10) the connector asks for the table's latest version and its files by business date,
-  replaying the log from the last checkpoint: seven years (7,200 files) list in 84 ms. It also notes files carrying deletion vectors.
+  replaying the log from the last checkpoint. It also notes files carrying deletion vectors.
 
 ### The id map of a day
 
 For each business day asked about, the connector builds an **id map**: every id, sorted, with the index of its file, read from the `id`
-column only (a million ids: about 75 MB, under a second). Maps are kept by memory (`id-map-mb`). With `id-map-disk.enabled` (the default)
+column only. Maps are kept by memory (`id-map-mb`). With `id-map-disk.enabled` (the default)
 each table date's map is also written once per table version under `id-map-disk.dir` and read through a memory map: no heap per id, and
-after a restart a date's first read needs no scan (3 ms instead of 729 ms on 362,804 ids).
+after a restart a date's first read needs no scan.
 
 The folder looks after itself: a map leaving the cache is unmapped once its reads finish; a new table version's maps replace those older
 than the previous version (which stays, so a request started on it finishes); half-written files go at start; and the folder is kept
 under `id-map-disk.max-gb` (5), least recently mapped first. A map is never evicted while it is being read, was mapped or read within
-`id-map-disk.idle-release` (30m) or written in the last five minutes, or belongs to a date open in risk measure or exposure; a map alone over the
+`id-map-disk.idle-release` (30m) or written in the last five minutes, or belongs to a date an engine holds open; a map alone over the
 cap is kept and warned about once. `id-map-disk.idle-release` unmaps an unread map (the file stays). `id-map-disk.ttl` (off; at least
 `24h`) drops maps unused that long, never the latest and previous dates, today or an open date. Admin → Caches shows each drop's reason
 (`expired (ttl)`, `evicted (max-gb)`, `replaced (new version)`) and the counts `idMapsExpired`, `idMapsEvicted`, `idMapsReplaced`,
@@ -422,8 +400,8 @@ deleted through a deletion vector are not in the map.
 
 ### Opening one entity
 
-`TRD MX-20000017` on 2026-09-30: the file list gives the day's files (for a past date, the newest day on or before it within
-`lookback-days`); the id map gives the file (a binary search); the file is read with `id = 'MX-20000017'`, so Parquet decodes only the
+`ECON ECON-GBR` on 2026-09-30: the file list gives the day's files (for a past date, the newest day on or before it within
+`lookback-days`); the id map gives the file (a binary search); the file is read with `id = 'ECON-GBR'`, so Parquet decodes only the
 one row group whose id range can hold it, and only `id` and `doc` (the page index, `-Dlake.parquet.page-index`, narrows it to pages).
 Each file's footer is parsed once and kept (`-Dlake.parquet.footer-cache-mb`, 64). The document goes to the heap cache
 (`doc-cache-mb`) and the **document cache on disk** (`doc-disk-cache.*`, a RocksDB per connector): a document read once is answered
@@ -437,7 +415,7 @@ At most `max-concurrent-reads` (16) single reads run at once (each decodes a row
 ### Type-ahead
 
 The newest day's ids live in Drishti's search index, rebuilt from the newest id map every six `refresh-seconds`, no document read: ids
-are sorted per kind, so a prefix is a binary search and a walk; substrings scan up to the limit. 29 ms over HTTP with a million ids. When
+are sorted per kind, so a prefix is a binary search and a walk; substrings scan up to the limit. When
 a kind's newest day cannot be read at a rebuild, it keeps the ids listed before and searches say partial with the reason.
 
 **Several days.** With `index.days: 5` (and `index.storage: mmap` for a lake searched often by past date) the last five business days'
@@ -448,11 +426,10 @@ background; a restated past day is caught every `index.reload-every` (10m), and 
 
 ### The column set of a day and reverse lookups
 
-A day's first search reads its **column set**: the id and every promoted column (repeated text shared; a million rows of 19 columns:
-about 230 MB, kept by `columns-cache-mb`). The newest day's is loaded in the background after each re-index; another day's first search
+A day's first search reads its **column set**: the id and every promoted column (repeated text shared; kept by `columns-cache-mb`). The newest day's is loaded in the background after each re-index; another day's first search
 waits for it (seconds), later ones take a few hundred milliseconds.
 
-*Linked entities* and impact ("which trades reference `NS-SUMMIT-NY`?") are answered from the day's promoted text columns, no document
+*Linked entities* and impact ("which economies reference region `Europe & Central Asia`?") are answered from the day's promoted text columns, no document
 read. A table without promoted columns indexes identifier-like values (capitals and digits with a dash, up to 64 characters), loading a
 day whole only when it has at most `max-load-rows` (200,000) rows; otherwise it reports no referrers.
 
@@ -462,48 +439,43 @@ These run in Drishti's engine: a source says which fields it keeps as columns fo
 (Delta and Aerospike do; any source can). The router takes the first source in read order that holds the day, and falls back to
 documents when none can answer.
 
-- **Searches and pick lists** (`TRD where currency = 'USD' and notional > 500m order by notional desc limit 20`, `TRD book=BOOK-RATES-3`)
+- **Searches and pick lists** (`ECON where INFLATION > 5 order by INFLATION desc limit 20`, `ECON REGION_NAME="Europe & Central Asia"`)
   are answered from columns when every field read (condition, ordering, result and pick-list columns) is promoted: the condition runs
   over every row with the same Rachana semantics as on documents, the matches are sorted, and the answer is exact over the whole day
   (`partial: false`). Role redaction applies as on documents: a field the role sees masked is masked in the columns too, so it can neither
   match nor show. Otherwise the search reads documents, up to `drishti.search.max-scan` (20,000), and says `partial`.
 - **Derived kinds** ([BUILD_GUIDE.md](../../docs/guides/BUILD_GUIDE.md#53-derived-kinds-entities-computed-from-other-kinds))
   group and aggregate over the column arrays when every expression is a promoted path; only listed members (`max-members`) get a small
-  document. Otherwise the day is streamed in one pass, file by file, keeping only the values needed; with `store: disk` (the trading pack's
-  `trade-pages`) members go to a sorted store under `<data dir>/derived/<connector>` so pages are complete at any size. Results are kept
+  document. Otherwise the day is streamed in one pass, file by file, keeping only the values needed; with `store: disk` members go to a sorted store under `<data dir>/derived/<connector>` so pages are complete at any size. Results are kept
   until the sources' data version changes (checked every `version-check`, 10 s), then rebuilt in the background while the old pages serve.
-- **Impact (F8)** finds the referrers over columns, sums the measure over all of them and follows promoted roll-up fields; it lists 200
+- **Impact (F8)** finds the referrers over columns, sums a numeric field over all of them and follows promoted roll-up fields; it lists 200
   entities per group with the count of the rest, totals covering every one.
 
-## Seven years of history
+## Years of history
 
 Nothing in the read paths grows with history: a read concerns one day (its id map, its column set, one row group), the file list comes
 from the last checkpoint, and the caches hold days by memory and drop the least recently used. A user moving to 2019 waits once for that
-day's id map (about a second) and, for a search, its column set; then the day is as fast as today. What grows is the lake (about 1.6 GB a
-business day) and its log, which maintenance checkpoints.
+day's id map (about a second) and, for a search, its column set; then the day is as fast as today. What grows is the lake and its log, which maintenance checkpoints.
 
-**History queries** (`TRD 1000015 30`, [DATA_ARCHITECTURE.md](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time))
+**History queries** (`ECON ECON-GBR 30`, [DATA_ARCHITECTURE.md](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time))
 list the entity's dates from the partitions in memory whose id map holds it, and read only those, eight at once; for an effective table
 the dates are its change dates; `knownAt` reads each day as the table stood then (time travel). History reads documents even when every
 field asked is promoted.
 
 ## Memory
 
-| Held in memory | Per million trades | Bounded by | Default |
+| Held in memory | Held as | Bounded by | Default |
 |---|---|---|---|
-| id map of a day | about 75 MB of heap; none when memory-mapped (the default) | `id-map-mb` | 20 % of the heap, shared |
-| column set of a day (19 columns) | about 230 MB | `columns-cache-mb` | 20 % of the heap, shared |
-| documents read recently | 7 KB each | `doc-cache-mb` | 5 % of the heap, shared |
+| id map of a day | heap; none when memory-mapped (the default) | `id-map-mb` | 20 % of the heap, shared |
+| column set of a day | one array per promoted column | `columns-cache-mb` | 20 % of the heap, shared |
+| documents read recently | the parsed documents | `doc-cache-mb` | 5 % of the heap, shared |
 | documents read before, on disk | — | `doc-disk-cache.max-gb` | 1 GB per connector |
-| type-ahead index (newest day) | about 150 MB | `index.*` | the newest day |
+| type-ahead index (newest day) | the day's ids | `index.*` | the newest day |
 | whole days of small tables | — | `cache-mb` | 5 % of the heap, shared |
 
 Delta connectors that leave these four unset share one cache of each, sized from the heap (half of it in all, however many connectors
-run); a connector that sets one keeps its own. Admin → Caches shows each shared cache against its cap. A million trades a day used
-2–3.5 GB of heap; give the server at least 8 GB. Measured figures and sizing:
-[BENCHMARK.md section 8.1](../../docs/admin/BENCHMARK.md#81-a-million-trades-a-day-on-delta) and
-[8.4](../../docs/admin/BENCHMARK.md#84-sizing-for-millions-of-trades-a-day); the stores compared:
-[section 9](../../docs/admin/BENCHMARK.md#9-the-stores-compared-10000-to-50000-trades-a-day).
+run); a connector that sets one keeps its own. Admin → Caches shows each shared cache against its cap. Measured figures and
+sizing: [BENCHMARK.md](../../docs/admin/BENCHMARK.md).
 
 ## Keeping the lake in shape
 
@@ -515,7 +487,7 @@ that drifted (an intraday file whose ids overlap, a file over `file-rows`, a mis
 id, the date and the promoted columns. `relayout` does the same on demand for a table written another way:
 
 ```bash
-python3.13 tools/lake/maintain.py relayout --root data/delta/demo --domain trading
+python3.13 tools/lake/maintain.py relayout --root data/delta/demo --domain macro
 ```
 
 **On S3** nothing maintains a Delta table by itself: run the maintenance against the `s3://` root, or let Databricks `OPTIMIZE`. Never use
@@ -523,7 +495,7 @@ S3 lifecycle **expiry** on a Delta table (it deletes files the log still points 
 
 ## Limits and trade-offs
 
-- **The first search on a day other than the newest waits for that day's columns** (seconds at a million trades); then it is kept while
+- **The first search on a day other than the newest waits for that day's columns** (seconds for a large kind); then it is kept while
   memory allows.
 - **Only promoted fields are fast.** Any other field reads documents, at most 20,000, and says `partial`.
 - **Deletion vectors switch columns off for a table:** single reads and type-ahead stay correct, searches and reverse lookups read
@@ -554,21 +526,21 @@ start, naming the schemes that are read. Iceberg has its own reader ([ICEBERG_CO
 For LZ4 the decoder accepts Hadoop's framing only when the lengths add up exactly to the page, else decodes a single raw block, as
 Arrow does. A date that cannot be read (BROTLI, a corrupt page, a truncated file) fails its reads with
 `DRS-1003 … cannot be read: … rewrite the date with Snappy or ZSTD`, its searches say `partial`, and Health shows `DEGRADED`. Rewrite a
-date with `maintain.py relayout --root data/delta/demo --domain trading --kind trade --dates 2026-09-30 --force`.
+date with `maintain.py relayout --root data/delta/demo --domain macro --kind economy --dates 2026-09-30 --force`.
 
 ## Delta Lake on AWS S3
 
 The same connector with `root: s3://<bucket>/<prefix>`, each table at `s3://<bucket>/<prefix>/<domain>/<table>` exactly as on disk;
-layout, id maps, caches, risk measure and exposure are unchanged.
+layout, id maps and caches are unchanged.
 
 ```yaml
 plugin: delta
-kinds: [result-vector, scenario-values, measure-limit]
+kinds: [economy]
 settings:
   root: s3://${DRISHTI_DELTA_S3_BUCKET:drishti-lake}/${DRISHTI_DELTA_S3_PREFIX:delta}
-  domain: risk
+  domain: macro
   s3.region: ${AWS_REGION:us-east-1}
-  layout.result-vector.vectors: PNL
+  layout.economy.columns: NAME,ISO3,REGION_NAME,INCOME_NAME
 ```
 
 - **Credentials and IAM.** No key in the file: without `s3.access-key` the AWS default chain applies (on ECS the task role). A reader
@@ -617,15 +589,14 @@ the site default. The reader uses the AWS SDK's proxy configuration (no no-proxy
 ## Checklist for production
 
 1. Declare `layout.<kind>.columns` for every kind with more than a few hundred thousand entities a day: the fields of its pick lists,
-   searches, derived kinds, impact measures and links.
+   searches, derived kinds, impact sums and links.
 2. Make your loader write the layout and set `delta.dataSkippingStatsColumns`; Admin → Health shows no `not laid out`.
 3. Run lake maintenance nightly (retention, compaction, checkpoints).
-4. Give the server at least 8 GB of heap per million entities a day.
-5. Measure on your data: `GET /api/v1/search?q=…` reports `elapsedMs`, `scanned` and `partial`; a view reports its `timings`.
+4. Measure on your data: `GET /api/v1/search?q=…` reports `elapsedMs`, `scanned` and `partial`; a view reports its `timings`.
 
 ## See also
 
 - [Several connectors for one kind (a union)](../../docs/guides/DATA_GUIDE.md#83-several-connectors-for-one-kind-a-union), [Connector files](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) and [TLS](../../docs/guides/DATA_GUIDE.md#10-tls-and-the-outbound-proxy).
 - [The data lake and data load guide](../../docs/guides/DATA_LAKE_GUIDE.md): lake files, loading, `.ready` files, maintenance.
-- [BENCHMARK.md, Trades at scale](../../docs/admin/BENCHMARK.md#8-trades-at-scale) and [OPERATIONS_GUIDE.md, Memory and caches](../../docs/guides/OPERATIONS_GUIDE.md#141-the-caches-and-admin--caches).
+- [BENCHMARK.md](../../docs/admin/BENCHMARK.md) and [OPERATIONS_GUIDE.md, Memory and caches](../../docs/guides/OPERATIONS_GUIDE.md#141-the-caches-and-admin--caches).
 - [The connector developer's guide](../../docs/guides/DEVELOPER_GUIDE.md#10-connectors-choosing-combining-and-writing-one) (the README standard).

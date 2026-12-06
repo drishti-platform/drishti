@@ -56,7 +56,7 @@ doc: plugins/drishti-plugin-mongodb/README.md
 # The mongodb connector
 
 Plugin `mongodb` (`plugins/drishti-plugin-mongodb`): a document per entity per day, read as columns. One entity is one `_id` lookup;
-a day's promoted fields come from a narrow second collection, so a search over a million trades does not decompress a million
+a day's promoted fields come from a narrow second collection, so a search over a day does not decompress the day's
 documents. `python3.13 tools/drishti.py data load --store mongodb` (or any writer keeping the same layout) fills it.
 
 ## Build and use
@@ -65,7 +65,7 @@ A connector file in `config/connectors/` with `plugin: mongodb` turns it on (rea
 
 ## What it reads
 
-A data domain (`trading`) is two collections in the database (`drishti` by default): `<collection>` with the documents and
+A data domain (`macro`) is two collections in the database (`drishti` by default): `<collection>` with the documents and
 `<collection>_columns` with only the promoted fields. The kinds and their days come from a distinct scan of the `day_ids` index, the
 day's ids from a covered query, both re-read every `refresh-seconds`. Retention is deleting old days (`--keep-days`) or a TTL
 (`--ttl-days`, an `expireAt` field). Read preference is configurable for replica sets. It is read-only. Tested on MongoDB 7.0
@@ -107,50 +107,50 @@ Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `un
 
 | Collection | Document | `_id` | Fields |
 |---|---|---|---|
-| `trading` | one per entity per business day | `trade/MX-20000017/20260930` | `kind`, `id`, `date` (yyyyMMdd as a number), `doc`, `c` (the promoted fields) |
-| `trading_columns` | the same keys, only for entities with promoted fields | `trade/MX-20000017/20260930` | `kind`, `id`, `date`, `c` |
+| `macro` | one per entity per business day | `economy/ECON-GBR/20260930` | `kind`, `id`, `date` (yyyyMMdd as a number), `doc`, `c` (the promoted fields) |
+| `macro_columns` | the same keys, only for entities with promoted fields | `economy/ECON-GBR/20260930` | `kind`, `id`, `date`, `c` |
 
 ```
-{ _id: 'trade/CLY-3000157/20260917', kind: 'trade', id: 'CLY-3000157', date: 20260917,
-  doc: '{"SOURCE_SYSTEM":"CALYPSO",…}',                         the JSON document, as text (or BSON with --doc-format bson)
-  c: { TRADE_ID: 'CLY-3000157', PRODUCT_TYPE: 'GOVT_BOND', QUANTITY: 17179094, PORTFOLIO: 'BOOK-FI-3', … } }
+{ _id: 'economy/ECON-GBR/20260917', kind: 'economy', id: 'ECON-GBR', date: 20260917,
+  doc: '{"ECONOMY_ID":"ECON-GBR","NAME":"United Kingdom",…}',    the JSON document, as text (or BSON with --doc-format bson)
+  c: { ISO3: 'GBR', REGION_NAME: 'Europe & Central Asia', GDP_USD_BN: 4002.59, … } }
 ```
 
 - **Indexes:** `_id_` (a snapshot read is the exact key; an effective read the last key of the range `kind/id/` … `kind/id/yyyyMMdd`)
   and `day_ids` `{kind: 1, date: 1, id: 1}` on both collections. Nothing else is needed.
 - **Id rule:** the key is `<kind>/<id>/<yyyyMMdd>`; a read also checks the `id` field, so an id containing `/` is never confused.
-- **Promoted fields** sit under `c`; numbers are doubles, the rest text; a nested path `LEGS.CURRENCY` is `LEGS__CURRENCY`.
+- **Promoted fields** sit under `c`; numbers are doubles, the rest text; a nested path `GROWTH_PATH.YEAR` is `GROWTH_PATH__YEAR`.
 - **Document:** `doc` holds the JSON document as text by default (about twice as fast to read as embedded BSON); nested lists stay
   inside it. The loader creates collections with zstd block compression.
 
 ## Examples
 
 ```yaml
-# config/connectors/trade-endur.yaml
+# config/connectors/macro-store.yaml
 plugin: mongodb
-kinds: [trade]
+kinds: [economy]
 settings:
-  domain: trading                     # the collections trading and trading_columns
+  domain: macro                       # the collections macro and macro_columns
   uri: ${DRISHTI_MONGODB_URI:mongodb://localhost:27017}
   database: ${DRISHTI_MONGODB_DATABASE:drishti}
-  layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,CURRENCY,QUANTITY,COUNTERPARTY,PORTFOLIO
+  layout.economy.columns: NAME,ISO3,REGION_NAME,INCOME_NAME,GDP_USD_BN
 ```
 
-Ready-made files for the six domain domains: `config/connectors.examples/mongodb/`; over TLS: `other/positions-mongo.yaml`. Load data
-with `python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 drishti` (add `--trades N --days D`, `--keep-days N` or `--ttl-days N`).
+Ready-made files, one per data domain: `config/connectors.examples/mongodb/`; with x.509 log-in: `other/mongodb-x509.yaml`. Load data
+with `python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 drishti` (add `--keep-days N` or `--ttl-days N`).
 
 ## Troubleshooting
 
 - `DOWN: cannot reach MongoDB (…)`: wrong `uri`, credentials, or the server is down; the driver reconnects by itself.
-- `DOWN: no documents in drishti.trading`: nothing loaded, or the wrong `database`/`collection`/`domain`.
+- `DOWN: no documents in drishti.macro`: nothing loaded, or the wrong `database`/`collection`/`domain`.
 - `UP (not laid out: missing index day_ids …)`: written by another tool;
-  `db.trading.createIndex({kind: 1, date: 1, id: 1}, {name: "day_ids"})`, on `trading_columns` too.
-- `UP (no trading_columns collection: …)`: the writer does not write the narrow copy; reload with the loader.
+  `db.macro.createIndex({kind: 1, date: 1, id: 1}, {name: "day_ids"})`, on `macro_columns` too.
+- `UP (no macro_columns collection: …)`: the writer does not write the narrow copy; reload with the loader.
 - `tls.* is set but TLS is not switched on: set tls.enabled: true (or put tls=true in the uri)`: switch TLS on.
 - `DOWN: cannot reach MongoDB (Exception authenticating)` with x.509: the certificate's subject is not a user in `$external`.
 - `DRS-1003 … has not reached MongoDB yet`: a connector without `kinds` that has not reached MongoDB since start fails reads rather
   than letting another store answer; fix the connection, or list `kinds`.
-- A trade is in type-ahead but does not open on a date: its day was deleted or expired; with a lake behind, older days come from there.
+- An entity is in type-ahead but does not open on a date: its day was deleted or expired; with a lake behind, older days come from there.
 - Searches say `partial: true`: a field the query reads is not promoted; add it to `layout.<kind>.columns` and reload.
 - The first search on a past day is slow: that day's columns are being read (once per day per `columns-seconds`); raise `read-threads`.
 - `dayReads` keeps growing in health: `columns-cache-mb` is too small for the days in use.
@@ -163,25 +163,23 @@ with `python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:
 
 ## Why this layout
 
-The obvious layout, one document per trade with an array of daily versions, hits MongoDB's 16 MB document limit after about 2,300
-days of a 7 KB trade and rewrites the whole document for every day; a collection per day multiplies collections and indexes. One
+The obvious layout, one document per entity with an array of daily versions, hits MongoDB's 16 MB document limit as history grows
+and rewrites the whole document for every day; a collection per day multiplies collections and indexes. One
 collection per data domain with two small indexes answers everything:
 
-- **A document per entity per day** is one version (about 7 KB) whatever the history; adding or removing a day touches only that
+- **A document per entity per day** is one version whatever the history; adding or removing a day touches only that
   day's documents.
 - **The key carries the date.** Keys sort as `kind/id/yyyyMMdd`, so an entity's days are adjacent in the `_id` index and the newest
   on or before a date is the last key of a short range: no extra `{kind, id, date}` index.
 - **`day_ids` ends with `id`,** so a day's ids come from the index alone, already sorted (type-ahead, and splitting a day into id
   ranges read at once); the date as a number makes a kind's dates a distinct scan of the index.
 - **The `_columns` collection.** MongoDB reads whole documents from storage even when a query projects two fields: a day's promoted
-  fields from `trading` decompress 7 KB per trade, from `trading_columns` about 600 bytes. A day of a million trades took 1.5–2.6 s
-  through the connector from `trading` and 0.4–0.8 s from `trading_columns`, for a second small write per row and about 7 % more
-  disk. The documents keep `c` as well, so an operator can query `trading` alone
-  (`db.trading.find({kind: "trade", date: 20260930, "c.QUANTITY": {$gt: 5e8}})`).
-- **zstd block compression,** set by the loader when it creates a collection: 6,875 bytes a document uncompressed, about 1,050 on disk.
+  fields from `macro` decompress whole documents, from `macro_columns` only the promoted fields, for a second small write per row and
+  some more disk. The documents keep `c` as well, so an operator can query `macro` alone
+  (`db.macro.find({kind: "economy", date: 20260930, "c.GDP_USD_BN": {$gt: 1000}})`).
+- **zstd block compression,** set by the loader when it creates a collection.
 - **The document as text** (`--doc-format string`, the default): Drishti needs JSON, and an embedded BSON document must be written
-  out as JSON on every read. Measured on 100,000 trades, a point read took 43–82 µs as text against 113–163 µs as BSON, which is
-  5 % smaller on disk. Choose `bson` only when operators query fields that are not promoted.
+  out as JSON on every read, so a point read is faster as text and BSON is a little smaller on disk. Choose `bson` only when operators query fields that are not promoted.
 
 The pack declares the promoted fields on the connector that stores the kind, as for Delta Lake (how to choose them:
 [the delta connector](../drishti-plugin-delta/README.md)); a connector file flattens them to `layout.<kind>.columns` and, replacing
@@ -191,13 +189,12 @@ text. The layout's `sort-by`, `file-rows` and `row-group-rows` do not apply.
 
 ## Loading
 
-`python3.13 tools/drishti.py data load --store mongodb` loads the domain packs' samples (`tools/packgen/<domain>/make_data.py`), and optionally a generated book,
+`python3.13 tools/drishti.py data load --store mongodb` loads the packs' samples
 through `MongoLoader` (in the plugin):
 
 
 ```bash
-python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 drishti                            # the samples: 1,791 documents x 10 days
-python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 drishti --trades 10000 --days 3    # and a book of trades, streamed
+python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 drishti                            # the packs' samples
 python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 drishti --keep-days 90             # then delete days beyond the 90 newest
 python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 drishti --ttl-days 130             # documents expire 130 days after their date
 ```
@@ -212,11 +209,9 @@ python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 
   its first document and removed when the load has written every document; the connector leaves such days out of its catalogue.
 - **Collections are prepared on first use:** created with zstd compression, with the `day_ids` index (and the TTL index with
   `--ttl-days`).
-- **Throughput:** 30,000 trade-days in 3 s, the generator included; a million-trade day is estimated at one to two minutes, bound
-  by the source of the rows rather than by the writes.
 
 Options: `--keep-days N`, `--ttl-days N`, `--doc-format string|bson` (`string`), `--batch N` (1000), `--in-flight N` (16),
-`--pool-size N` (20), `--trades N --days D` (the script only), and the options every loader takes (`--as-of`, `--future-days`, `--zone`,
+`--pool-size N` (20), and the options every loader takes (`--as-of`, `--future-days`, `--zone`,
 `--max-drop-share`, `--force-drop`: [Table mode: loading](../drishti-plugin-jdbc/README.md#table-mode-loading)).
 
 **Your own writer** (a Kafka consumer, a batch job) writes the same documents: `MongoLayout.record(...)` builds the domain document,
@@ -229,21 +224,21 @@ language can write them: the shape is under [Data structure](#data-structure).
   (`distinct("date", {kind})` on `day_ids`), the ids for type-ahead (a snapshot kind's newest day by a covered query on `day_ids`;
   an effective kind's `_id` range), and whether `<collection>_columns` and the indexes exist. Every `read-threads`-th id becomes a
   boundary for splitting a day into ranges. The newest day's columns of each promoted kind are then read in the background.
-- **One entity** is one indexed read: a snapshot kind `find({_id: "trade/MX-20000017/20260930"})` on the newest date on or before
-  the date asked (within `lookback-days`); an effective kind `find({_id: {$gte: "counterparty/CP-X/", $lte:
-  "counterparty/CP-X/20260930"}, id: "CP-X"}).sort({_id: -1}).limit(1)`. The stored text goes to the JSON parser as it is.
-- **A day's columns,** from `trading_columns` when it exists (else from `trading`, and health says so):
+- **One entity** is one indexed read: a snapshot kind `find({_id: "economy/ECON-GBR/20260930"})` on the newest date on or before
+  the date asked (within `lookback-days`); an effective kind `find({_id: {$gte: "economy/ECON-GBR/", $lte:
+  "economy/ECON-GBR/20260930"}, id: "ECON-GBR"}).sort({_id: -1}).limit(1)`. The stored text goes to the JSON parser as it is.
+- **A day's columns,** from `macro_columns` when it exists (else from `macro`, and health says so):
   `find({kind, date, id: {$gte: a, $lt: b}}, {_id: 0, id: 1, c: 1}).sort({id: 1}).hint("day_ids")`, the day split at the id
   boundaries into `read-threads` ranges read at once on virtual threads. A BSON decoder writes each value straight into `double[]`
   or `String[]` arrays, sharing repeated texts. Column sets are kept within `columns-cache-mb` and re-read in the background
   `columns-seconds` after they were read, while searches keep using the last read. At most `heavy-reads` day reads run at once. A
   day the collection does not hold answers "not held", so the router asks the next connector for the kind.
-- **Reverse lookups** scan the cached column set's promoted text values. An index such as `{kind: 1, date: 1, "c.NETTING_SET": 1,
-  id: 1}` on `trading_columns` would answer the same as a covered query, but the connector does not need it; create it only for
+- **Reverse lookups** scan the cached column set's promoted text values. An index such as `{kind: 1, date: 1, "c.REGION_NAME": 1,
+  id: 1}` on `macro_columns` would answer the same as a covered query, but the connector does not need it; create it only for
   operators' own queries. A kind without promoted fields is answered from documents (at most `max-load-rows`), filtered on the
   server first (`doc` contains `"<id>"`) when stored as text. `reverse-index: false` turns reverse lookups off.
 - **Derived kinds and impact** work from the column set as on Delta Lake.
-- **History** (`TRD 1000015 30`, [history queries](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)):
+- **History** (`ECON ECON-GBR 30`, [history queries](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)):
   one indexed range read over the entity's keys, newest first; a snapshot kind keeps only the days its catalogue lists.
 
 ## Retention, sizing and scale-out
@@ -252,64 +247,31 @@ Retention is set at load time; the connector has none.
 
 - **`--keep-days N`:** after loading, each kind keeps its N newest days on or before the load's newest business date, deleted from
   both collections with `deleteMany({kind, date: {$lt: cutoff}})` (a range of `day_ids`). When a kind would lose more than
-  `--max-drop-share` of its days, nothing is deleted and the load fails, unless `--force-drop`. A million-trade day is estimated at
-  20–40 s of deletes: run it with the nightly load.
+  `--max-drop-share` of its days, nothing is deleted and the load fails, unless `--force-drop`. Run the deletes with the nightly load.
 - **`--ttl-days N`:** every document gets `expireAt` (its business date plus N days, midnight UTC) and both collections a TTL index;
   MongoDB's TTL monitor deletes what expired every 60 seconds, with no job to schedule, at the cost of one more index entry per
-  document and a million single deletes a day spread over its passes.
+  document and a single delete per document spread over its passes.
 
 Either way, a deleted day answers "not held" and the next source for the kind is asked.
 
-**Size per business day of a million trades** (estimated from the measured sizes: about 1,050 bytes on disk per document, 75 per
-`_columns` document, 14–32 per index entry):
-
-| History in MongoDB | Documents (each collection) | Data on disk (zstd) | Indexes (both collections) |
-|---|---|---|---|
-| 1 business day | 1 million | about 1.1 GB | about 70–90 MB |
-| 90 business days | 90 million | about 100 GB | about 7 GB |
-| 7 years (1,760 days) | 1.76 billion | about 2 TB | about 140 GB |
-
-MongoDB does not keep its indexes in memory by design: seven years is a matter of disk and of a WiredTiger cache large enough for
-the indexes of the days users open.
+**Size:** about one document and one narrow `_columns` document per entity per business day, zstd-compressed, plus index entries
+for each. MongoDB does not keep its indexes in memory by design: a long history is a matter of disk and of a WiredTiger cache large
+enough for the indexes of the days users open. Measure a day of your own data before extrapolating.
 
 - **Replica sets:** `uri: mongodb://m1,m2,m3/?replicaSet=rs0`; `read-preference: secondaryPreferred` sends Drishti's reads,
   including day reads, to secondaries, away from the loader's writes (they may lag by the replication delay while a day loads).
-- **Sharding:** shard both collections on `{kind: 1, id: "hashed"}` (`sh.shardCollection("drishti.trading", {kind: 1, id:
-  "hashed"})`, the same for `trading_columns`). A point read goes to one shard; a day read goes to every shard in parallel. Never
+- **Sharding:** shard both collections on `{kind: 1, id: "hashed"}` (`sh.shardCollection("drishti.macro", {kind: 1, id:
+  "hashed"})`, the same for `macro_columns`). A point read goes to one shard; a day read goes to every shard in parallel. Never
   shard on `date`: a whole day would land on one shard.
 - **Recent history in MongoDB, the years in a lake:** a Delta Lake (or Iceberg) connector for the same kind with the same layout,
   MongoDB first in the route. A read falls through to the lake for a day MongoDB does not hold; a search, pick list, derived kind
   or impact takes the first connector that holds the business day; type-ahead merges both.
-- **Server memory:** type-ahead ids about 150 MB and a day's column set (19 fields) about 220 MB per million entities (estimates),
-  within `columns-cache-mb`. Documents are not cached. Give the server at least 8 GB of heap per million entities a day.
+- **Server memory:** the type-ahead ids of the newest day and a day's column set, within `columns-cache-mb`. Documents are not
+  cached. Measure the heap on your own kinds.
 
 **Limits:** the first search on a business day other than the newest waits for that day's columns; only promoted fields are fast
 (other fields read at most 20,000 documents, `partial`); `effective` kinds are read as documents; the catalogue re-reads every id
-of the newest day every `refresh-seconds` (raise it with tens of millions of entities); `--doc-format bson` doubles the read time.
-
-## Measured results
-
-A developer workstation, one MongoDB 7.0 node in Docker (2 GB, `--wiredTigerCacheSizeGB 0.5`), **10,000 trades a day over three
-business days** plus the domain samples, a Drishti server with `-Xmx2g`, times over HTTP after warm-up:
-
-| Question | Time |
-|---|---|
-| load the samples / 30,000 trade-days | 1 s / 3 s |
-| server start (catalogue and type-ahead included) | 5.3 s |
-| type-ahead | 12–20 ms |
-| open a trade (view), first / again | 17 ms / 13 ms |
-| a trade's document on a past date | 6 ms |
-| searches over a day's columns (21 to 689 matches of 10,000) | 8–14 ms |
-| pick list (1,000 matches) | 7 ms |
-| desk P&L / impact of a grouping (1,482 trades), first / again | 11–13 ms / 59 ms, 33 ms |
-| a search on another business day, first (cold) / again | 13–21 ms / 7 ms |
-| `--keep-days 2`: 21,787 documents deleted / TTL monitor: 10,000 documents | 386 ms / 173 ms |
-| server heap in use | 142–268 MB |
-
-Every search scanned all 10,000 trades of the day from columns (`partial: false`). A million trades a day has not been measured;
-straight lines through the scale benchmark's points (10,000 to 50,000 trades a day,
-[BENCHMARK.md, section 9](../../docs/admin/BENCHMARK.md#9-the-stores-compared-10000-to-50000-trades-a-day)) put the newest day's
-searches at 70–180 ms and impact at about 130 ms. Treat them as an order of magnitude.
+of the newest day every `refresh-seconds` (raise it with tens of millions of entities); `--doc-format bson` makes a document read slower.
 
 ## Security: TLS, certificate log-in and credentials
 
@@ -322,13 +284,13 @@ client certificate. `tls.*` keys without TLS switched on, or `tls.enabled: true`
 `$external`; `x509-user` names the subject when the server should not derive it.
 
 ```yaml
-# config/connectors/positions-mongo.yaml: TLS on a private CA, user and password from the environment
+# config/connectors/macro-mongo.yaml: TLS on a private CA, user and password from the environment
 plugin: mongodb
-kinds: [position]
+kinds: [economy]
 settings:
   uri: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo.example.com:27017/?authSource=admin
   database: drishti
-  collection: positions
+  collection: macro
   tls:
     enabled: true
     ca-file: /etc/drishti/tls/ca.pem
@@ -337,12 +299,12 @@ settings:
 ```yaml
 # config/connectors/mongodb-x509.yaml: the client certificate as the log-in, no password
 plugin: mongodb
-kinds: [position]
-description: Positions in MongoDB, certificate log-in
+kinds: [economy]
+description: Economies in MongoDB, certificate log-in
 settings:
   uri: mongodb://mongo-1.example.com:27017,mongo-2.example.com:27017/?replicaSet=rs0
   database: drishti
-  collection: positions
+  collection: macro
   auth-mechanism: x509
   tls:
     enabled: true
@@ -353,7 +315,7 @@ settings:
 
 The server side, as in the integration test (`MongoTlsTest`, `mongo:7`); `mongod` reads one file with the certificate and key, and
 `--tlsCAFile` makes it validate client certificates (add `--tlsAllowConnectionsWithoutCertificates` when only some clients use one).
-For x.509 log-in, create the user named by the certificate's subject in RFC 2253 form, exactly (`CN=drishti,OU=risk,O=Example` is
+For x.509 log-in, create the user named by the certificate's subject in RFC 2253 form, exactly (`CN=drishti,OU=data,O=Example` is
 another user than `CN=drishti`):
 
 ```
@@ -386,7 +348,7 @@ stack. The loader's `--pool-size N` bounds its writes in flight. See
 3. Choose the history MongoDB keeps: `--keep-days` in the nightly load, or `--ttl-days`.
 4. Run a replica set and read from secondaries; shard on `{kind: 1, id: "hashed"}` when one set no longer holds the history.
 5. Put a Delta Lake (or Iceberg) connector behind it for the full history, with the same layout.
-6. Give the server at least 8 GB of heap per million entities a day; size `columns-cache-mb` for the days users open.
+6. Size `columns-cache-mb` for the days users open.
 7. Measure on your data (`elapsedMs`, `scanned` and `partial` of a search).
 
 A quick start (MongoDB 8.0 does not start on some recent Linux kernels; `mongo:7` does):
@@ -394,8 +356,7 @@ A quick start (MongoDB 8.0 does not start on some recent Linux kernels; `mongo:7
 ```bash
 docker run -d --name mongo -m 2g -p 27017:27017 mongo:7 --wiredTigerCacheSizeGB 0.5
 python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 drishti                       # the samples, 10 business days
-python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 drishti --trades 10000        # and 10,000 trades a day for 3 days
-cp config/connectors.examples/mongodb/*.yaml config/connectors/               # the domain domains on MongoDB
+cp config/connectors.examples/mongodb/*.yaml config/connectors/               # the data domains on MongoDB
 ```
 
 ## See also

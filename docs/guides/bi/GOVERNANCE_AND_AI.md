@@ -54,8 +54,6 @@ query, and Drishti checks it, runs it as the reader, and shows it.** With the AI
 | Build › Tables & models | **Ask the AI helper** | proposes relationships, measures and descriptions | drops what is not in the model; each item has its own **Accept** |
 | A subscription | a written summary at the top of the email | words the recipient's own figures | only under `aggregates`, as the recipient |
 
-![Ask the data on the Trades overview report](../img/bi-ai/bi-ai-ask.png)
-
 #### 1.1 Turn it on, and who may
 
 ```yaml
@@ -79,32 +77,28 @@ BI audit row (`bi-ai-draft`, `bi-ai-ask`, `bi-ai-explain`).
 #### 1.2 What the model is sent
 
 The prompt is the **model** the report reads (its description, as the person reads it) and the person's own words, nothing else. For *Ask the
-data* on **Trades overview** (model `trades-basic@1`), abridged:
+data* on **World economics** (model `world-economics@1`), abridged:
 
 ```text
 TASK: ask-query
-DATASET trades-basic: The simplest useful model: one table (the trading pack's trade) with four measures (Notional, MTM, Trades and average MTM per trade) and a desk-to-book hierarchy. Start here.
+DATASET world-economics: Output, growth, prices, jobs and population for about 200 economies (World Bank, latest year published), by country, World Bank region and income group.
 FIELDS (write them as table.column):
-  table trade: the dataset trades-basic-trade 1.0.0, a fact
-    trade.VALUATION_ID string
-    trade.TRADE_ID string
-    trade.DESK string
-    trade.PORTFOLIO string
-    trade.CURRENCY string
-    trade.NOTIONAL decimal
-    trade.MTM decimal
-    trade.TRADE_DATE date
-    trade.MTM_IN_MILLIONS decimal - MTM in millions of USD
+  table economies: a fact
+    economies.NAME string
+    economies.ISO3 string
+    economies.REGION_NAME string
+    economies.INCOME_NAME string
+    economies.GDP_USD_BN decimal
+    economies.GROWTH decimal
+    economies.POPULATION_M decimal
     ...
 MEASURES (write them by name):
-  Notional - Total notional of the trades, in the trade's own currency units.
-  MTM - Mark-to-market in USD, signed.
-  Trades - Number of trades.
-  Average MTM per trade - MTM divided by the number of trades (a measure built from measures).
+  Economies - How many economies.
+  GDP (USD bn) - Gross domestic product at current prices, USD billions.
+  Population (m) - Population, millions.
+  Average growth - The simple average of the economies' real GDP growth, % a year.
   ...
-HIERARCHIES:
-  Desk and book: [trade.DESK, trade.PORTFOLIO]
-QUESTION: notional by desk
+QUESTION: GDP by region
 ```
 
 What is **not** in it, in either mode: a row, a value, a measure's definition, a connector or a path, and any field **masked for the reader**
@@ -121,7 +115,7 @@ administrator's setting (`drishti.bi.ai.values`), not a button.
 
 #### 1.3 Report from words
 
-In the designer, **Describe a report**: say what you want ("notional by desk as a bar chart and the total as a card") and press **Draft it**. The
+In the designer, **Describe a report**: say what you want ("GDP by region as a bar chart and the total as a card") and press **Draft it**. The
 model is told the report grammar and the model as you read it, and answers with YAML. Drishti strips a code fence, pins the draft to the model
 the report reads, runs the **report checker** on it (the same as Check), and if it fails tells the model the problems once more; if it still
 fails you get `422 DRS-4020` and the draft is **not shown**. A passing draft appears as text with *Use this draft*, which puts it in the YAML tab
@@ -132,7 +126,7 @@ POST /api/v1/bi/ai/draft  {"dataset": "world-economics@1", "request": "GDP by re
 { "yaml": "rachana: 2\nreport: gdp-by-region\nversion: 1\ntitle: GDP by region\nmodel: world-economics@1\npages:\n  - id: main\n ...",
   "valid": true, "problems": [], "dataset": "world-economics@1", "model": "world-economics@1", "saved": false }
 
-POST /api/v1/bi/ai/draft  {"dataset": "trades-basic@1", "request": "x"}                                (as rita, no bi-author)   403
+POST /api/v1/bi/ai/draft  {"dataset": "world-economics@1", "request": "x"}                              (as rita, no bi-author)   403
 { "status": 403, "code": "DRS-9002", "detail": "DRS-9002 rita does not hold the bi-author power (an administrator grants it on a role)" }
 ```
 
@@ -148,11 +142,11 @@ trust or doubt what was asked. An engine refusal is shown with its code and "the
 turn into a query is `DRS-4020`, not a guess.
 
 ```text
-POST /api/v1/bi/ai/ask  {"report": "file:report:trades-overview", "question": "notional by desk"}          (as ann, bi-writer)   200
-{ "columns": [{"type": "string", "masked": false, "name": "trade.DESK"}, {"type": "decimal", "masked": false, "name": "Notional"}],
-  "rows": [["DESK-COMM", 8.888037427736503E11], ["DESK-RATES", 5.96934185E11], ["DESK-EQD", 4.28542341E11], ...], "rowCount": 10,
-  "question": "notional by desk",
-  "query": {"fields": ["trade.DESK"], "measures": ["Notional"], "filters": [], "orderBy": [{"desc": true, "by": "Notional"}], "limit": 200},
+POST /api/v1/bi/ai/ask  {"report": "file:report:world-economics", "question": "GDP by region"}          (as ann, bi-writer)   200
+{ "columns": [{"type": "string", "masked": false, "name": "economies.REGION_NAME"}, {"type": "decimal", "masked": false, "name": "GDP (USD bn)"}],
+  "rows": [ ... ], "rowCount": 7,
+  "question": "GDP by region",
+  "query": {"fields": ["economies.REGION_NAME"], "measures": ["GDP (USD bn)"], "filters": [], "orderBy": [{"desc": true, "by": "GDP (USD bn)"}], "limit": 200},
   "visual": "bar", "values": "labels-only", "summary": null }
 ```
 
@@ -274,12 +268,12 @@ rejected or withdrawn, so nobody publishes past the review. The proposer may **w
 * **Certification does not travel** in a bundle: it arrives as *promoted*, and a steward of the receiving server certifies after looking.
 
 ```
-POST /api/v1/bi/items/bi-f99d2f18d5/publish  { "note": "drop book", "force": true }     (as a bi-admin; see 17.6)
+POST /api/v1/bi/items/bi-f99d2f18d5/publish  { "note": "drop the income group", "force": true }     (as a bi-admin; see 17.6)
 { ... "publishedVersion": 2, "endorsement": "none",
-  "warnings": [ "This version removes or renames trade.book, Desk and book.",
-                "Published report 'Trades report' uses trade.book (page overview, visual rows) and is broken.",
-                "Certification of 'Trades model' was revoked: the dataset changed incompatibly. A steward certifies it again after checking it.",
-                "Certification of 'Trades report' was revoked: its dataset 'Trades model' changed incompatibly. A steward certifies it again after checking it." ] }
+  "warnings": [ "This version removes or renames economy.INCOME_NAME, Region and income group.",
+                "Published report 'Economies report' uses economy.INCOME_NAME (page overview, visual rows) and is broken.",
+                "Certification of 'Economies model' was revoked: the dataset changed incompatibly. A steward certifies it again after checking it.",
+                "Certification of 'Economies report' was revoked: its dataset 'Economies model' changed incompatibly. A steward certifies it again after checking it." ] }
 ```
 
 ![The certified badge in the catalogue, first in the list](../img/bi-governance/catalogue-certified.png)
@@ -294,11 +288,10 @@ tables behind it. A report you could not open is counted, not named ("2 more rep
 `GET /api/v1/bi/items/{id}/lineage`.
 
 ```
-GET /api/v1/bi/items/file:dataset:trading-risk-trades/lineage          (captured on the demo lakes)
-{"item": {...}, "layer": true, "dataset": {"name": "trading-risk-trades", "version": "1.0.0"},
- "upstream": [{"table": "trading_risk_trades", "dataset": "trading-risk-trades", "version": "1.0.0",
-               "chain": [{"kind": "dataset", "name": "trading-risk-trades"}, {"kind": "pack-kind", "name": "trade-valuation", "pack": "markets-pack", "connector": "risk-store"}]}],
- "downstream": [{"id": "file:model:trading-risk", "kind": "model", "title": "Trading and counterparty risk", "as": "trades", "range": "", "reads": "1.0.0", ...}],
+GET /api/v1/bi/items/file:table:bi.world_economics_economies/lineage
+{"item": {...}, "layer": true, ...,
+ "upstream": [{"table": "bi.world_economics_economies", "chain": [{"kind": "pack-kind", "name": "economy", "pack": "world-economy", "connector": "macro-store"}]}],
+ "downstream": [{"id": "file:model:world-economics", "kind": "model", "title": "World economics", "as": "economies", ...}],
  "hidden": 0}
 ```
 
@@ -311,10 +304,10 @@ Credentials never appear, and for a reader who is not an administrator the value
 #### 2.6 Impact: what breaks if I change this
 
 Names are compared: a field is `table.column`, a measure or hierarchy its name. A report names them in its wells, filters, sorts, drill-through
-and bookmarks, and each place is recorded, so the answer says *where* ("trade.book (page overview, visual rows)").
+and bookmarks, and each place is recorded, so the answer says *where* ("economy.INCOME_NAME (page overview, visual rows)").
 
 * **Ask.** On a model's page, *Impact on reports*: what publishing the **draft** would do, and *What breaks if I remove ...* for names you type.
-  API: `GET /api/v1/bi/items/{id}/impact[?remove=trade.book,Notional]`, or `POST` with `{ "yaml": ... }` for text not saved. Build › Tables &
+  API: `GET /api/v1/bi/items/{id}/impact[?remove=economy.INCOME_NAME,GDP (USD bn)]`, or `POST` with `{ "yaml": ... }` for text not saved. Build › Tables &
   models shows the same as **Impact (n)**.
 * A **published** report breaks if its published text uses a removed name; a draft report is listed apart.
 * **Refusal.** With `drishti.bi.governance.refuse-breaking` (on), publishing or approving a change that breaks **published** reports is refused,
@@ -322,17 +315,17 @@ and bookmarks, and each place is recorded, so the answer says *where* ("trade.bo
   **bi-admin** to publish with `force: true` (*Publish anyway (bi-admin)*); a forced publish is audited and revokes certification.
 
 ```
-GET /api/v1/bi/items/bi-f99d2f18d5/impact?remove=trade.book          (as ann)
-{ "change": { "breaking": true, "removedFields": ["trade.book"], "removedMeasures": [], "removedHierarchies": [] },
+GET /api/v1/bi/items/bi-f99d2f18d5/impact?remove=economy.INCOME_NAME          (as ann)
+{ "change": { "breaking": true, "removedFields": ["economy.INCOME_NAME"], "removedMeasures": [], "removedHierarchies": [] },
   "breaksPublished": true,
-  "published": [ { "visible": true, "id": "bi-0ae16dad69", "title": "Trades report", "endorsement": "certified",
-                   "uses": ["trade.book (page overview, visual rows)"] } ],
+  "published": [ { "visible": true, "id": "bi-0ae16dad69", "title": "Economies report", "endorsement": "certified",
+                   "uses": ["economy.INCOME_NAME (page overview, visual rows)"] } ],
   "drafts": [], "refused": true, "canForce": false,
-  "wouldRevokeCertification": ["Trades model", "Trades report"], "hypothetical": true }
+  "wouldRevokeCertification": ["Economies model", "Economies report"], "hypothetical": true }
 
-POST /api/v1/bi/items/bi-f99d2f18d5/publish  { "note": "drop book" }
-409 { "code": "DRS-9040", "detail": "DRS-9040 publishing 'Trades model' would break 1 published report by removing or renaming trade.book, Desk and book:
-      'Trades report' (trade.book (page overview, visual rows)). Ask a bi-admin to publish it with force, or keep the names the reports use." }
+POST /api/v1/bi/items/bi-f99d2f18d5/publish  { "note": "drop the income group" }
+409 { "code": "DRS-9040", "detail": "DRS-9040 publishing 'Economies model' would break 1 published report by removing or renaming economy.INCOME_NAME, Region and income group:
+      'Economies report' (economy.INCOME_NAME (page overview, visual rows)). Ask a bi-admin to publish it with force, or keep the names the reports use." }
 ```
 
 ![A publish refused, with the impact and the reason](../img/bi-governance/impact-refused.png)
@@ -343,7 +336,7 @@ POST /api/v1/bi/items/bi-f99d2f18d5/publish  { "note": "drop book" }
 
 **Renames.** A renamed field or measure is **recognised as a rename** when the new name means the same (a column with the same path or
 expression and type in the same table, a measure with the same expression). It still breaks the reports that use the old name, but the impact
-says *to what* (`orders.book [renamed to orders.desk_book]`) and, when every report that loses a name is a stored report that loses only renamed
+says *to what* (`economy.income [renamed to economy.income_group]`) and, when every report that loses a name is a stored report that loses only renamed
 names (`renamable: true`), **Publish and update the reports** (`{"applyRenames": true}`) rewrites their published text and their draft to the
 new names in the same step, each as its next version (audited `bi-item-renamed-names`). Only the places a report names a field are rewritten;
 the rewritten report loses the comments of its old text.
@@ -351,7 +344,7 @@ the rewritten report loses the comments of its old text.
 ```
 POST /api/v1/bi/items/bi-501131a408/publish  { "note": "rename", "applyRenames": true }
 200 { "publishedVersion": 2,
-      "warnings": [ "Report 'Orders report': 2 name(s) updated, published as version 2", "This version removes or renames orders.book, Gross." ] }
+      "warnings": [ "Report 'Economies report': 2 name(s) updated, published as version 2", "This version removes or renames economy.income, Total." ] }
 ```
 
 **A changed type or meaning** (a column's `type`, path or expression; a measure's expression) is listed under **alters** with each published
@@ -390,7 +383,7 @@ warning. Changing any choice needs a new dry run.
 ```
 POST /api/v1/bi/bundle/import  { "bundle": {...}, "dryRun": true }          (as a steward)
 { "dryRun": true, "ok": false, "applied": false, "counts": { "create": 0, "update": 0, "unchanged": 2, "conflict": 1, "invalid": 0 },
-  "items": [ { "id": "bi-0ae16dad69", "title": "Trades report", "action": "conflict", "workspace": "rates-desk", "owner": "ann",
+  "items": [ { "id": "bi-0ae16dad69", "title": "Economies report", "action": "conflict", "workspace": "economics-desk", "owner": "ann",
                "reasons": ["the draft differs"], "blocks": ["it exists here and differs (the draft differs): import with overwrite to replace it"] }, ... ] }
 ```
 
@@ -453,9 +446,7 @@ The environment, the sign-in and the token are those of [Reports, Before you sta
 
 - Part A done (you know workspaces and publishing), signed in as the development administrator.
 - Three people, because governance is people checking each other: **ann** writes (powers `bi` and `bi-author`), **sue** is a steward (`bi` and `bi-steward`), and the **administrator**, who holds every power. Step 54 makes ann and sue.
-- Three small files in [data/](../../tutorials/data/): [rates-trades.dataset.yaml](../../tutorials/data/rates-trades.dataset.yaml) (the rates desk's trades, a dataset of the model
-  layer), [trades-model.model.yaml](../../tutorials/data/trades-model.model.yaml) (the model over it) and [trades-report.report.yaml](../../tutorials/data/trades-report.report.yaml)
-  (a report on the model).
+- The YAML of a dataset, a model and a report, given in steps 55 and 57: save each in a file (`world-economies.dataset.yaml`, `economies-model.model.yaml`, `economies-report.report.yaml`) as the steps say.
 - A personal API token for each person you act as on the command line (each signs in once and makes one on **My account → API tokens**, as in
   [tutorial 1, step 9](../../tutorials/01-first-15-minutes.md#step-9--make-a-token-for-the-command-line); `DRISHTI_TOKEN` holds the one in use, `$ANN_TOKEN` and
   `$SUE_TOKEN` below are theirs). The administrator's token needs the `bi:write` scope; sue's needs `bi:approve` to approve and certify.
@@ -517,37 +508,37 @@ There is no YAML for people: roles and users live in the server's user store ([A
 
 ### Step 55 · A workspace that asks for review
 
-Sign in as **ann**. Choose **Workspaces** and create **Rates desk**, ticking **Require review before publishing (a second person approves)**.
+Sign in as **ann**. Choose **Workspaces** and create **Economics desk**, ticking **Require review before publishing (a second person approves)**.
 
-![New workspace: Rates desk, a description, and the box requiring review ticked](../../tutorials/img/t13/02-workspace.jpg)
+![New workspace: Economics desk, a description, and the box requiring review ticked](../../tutorials/img/t13/02-workspace.jpg)
 
 You should see the form with the box ticked. In a workspace that requires review nobody publishes their own work: the author **proposes** and someone else
 approves. Add sue as a member of the workspace: after **Create workspace** follow *Next: add the people who share it* (or open the workspace and choose its
-**Members** tab), type `sue`, choose the role `member` and press **Add or change** (over the API: `PUT /api/v1/bi/workspaces/rates-desk/members/sue` with
+**Members** tab), type `sue`, choose the role `member` and press **Add or change** (over the API: `PUT /api/v1/bi/workspaces/economics-desk/members/sue` with
 `{"role": "member"}`). Then put the dataset and the model in it, **the dataset first**: a model reads published datasets, so it can only be checked
 once its dataset is through review. **In the UI** that is **My workspace → New item** (or the workspace's own **New item**), kind *dataset* then
-*model*, **Paste YAML**, in `Rates desk`; **on the command line**, as ann (`bi item new` reads the kind from the file name):
+*model*, **Paste YAML**, in `Economics desk`; **on the command line**, as ann (`bi item new` reads the kind from the file name):
 
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```text
-$ python3 tools/drishti.py bi item new rates-desk docs/tutorials/data/rates-trades.dataset.yaml --audience bi-steward,bi-writer,viewer
-bi-ba201206d6  dataset  Rates trades  draft in Rates desk
-$ python3 tools/drishti.py bi model check docs/tutorials/data/trades-model.model.yaml          # too early: its dataset is not published yet
-INVALID  (model trades-model)
-  error   DRS-9120  datasets.trade: no dataset 'rates-trades' is published (a pack-generated one, or a rachana: 2 dataset)
-  error   DRS-9127  measures.Notional: 'trade.NOTIONAL' is not a table.column of this dataset (tables: )
+$ python3 tools/drishti.py bi item new economics-desk ./world-economies.dataset.yaml --audience bi-steward,bi-writer,viewer
+bi-ba201206d6  dataset  World economies  draft in Economics desk
+$ python3 tools/drishti.py bi model check ./economies-model.model.yaml          # too early: its dataset is not published yet
+INVALID  (model economies-model)
+  error   DRS-9120  datasets.economy: no dataset 'world-economies' is published (a pack-generated one, or a rachana: 2 dataset)
+  error   DRS-9127  measures.GDP (USD bn): 'economy.GDP_USD_BN' is not a table.column of this dataset (tables: )
   ...
 ```
 
 Ann proposes the dataset and sue approves it (the same moves as step 57, shown there): then the model checks clean and goes in:
 
 ```text
-$ python3 tools/drishti.py bi model check docs/tutorials/data/trades-model.model.yaml
-valid  (model trades-model)
-  warning DRS-9131  security.rows.trade: roles without a rule see no rows of 'trade': approver, author. Add a rule for them (where: "True" lets a role see every row), or leave them out on purpose: they get "you have no access to rows of trade in this model"
-$ python3 tools/drishti.py bi item new rates-desk docs/tutorials/data/trades-model.model.yaml --audience bi-steward,bi-writer,viewer
-bi-614d1ef4d3  model  Trades model  draft in Rates desk
+$ python3 tools/drishti.py bi model check ./economies-model.model.yaml
+valid  (model economies-model)
+  warning DRS-9131  security.rows.economy: roles without a rule see no rows of 'economy': approver, author. Add a rule for them (where: "True" lets a role see every row), or leave them out on purpose: they get "you have no access to rows of economy in this model"
+$ python3 tools/drishti.py bi item new economics-desk ./economies-model.model.yaml --audience bi-steward,bi-writer,viewer
+bi-614d1ef4d3  model  Economies model  draft in Economics desk
 ```
 
 **The YAML** of the two (the files above, without their comments): the dataset says what one row is and where it comes from; the model reads it as its
@@ -556,49 +547,49 @@ one fact and adds the measures, a hierarchy and who sees which rows:
 ```yaml
 rachana: 2
 expressions: 2
-dataset: rates-trades
+dataset: world-economies
 version: 1.0.0
-title: Rates trades
-source: { connector: risk-store, kind: trade-valuation }
-grain: { says: "One row per trade per business date", keys: [TRADE_ID] }
+title: World economies
+source: { connector: macro-store, kind: economy }
+grain: { says: "One row per economy", keys: [ISO3] }
 columns:
-  TRADE_ID:  { type: string, role: key }
-  DESK:     { type: string }
-  PORTFOLIO:    { type: string }
-  NOTIONAL: { type: decimal, format: amount0 }
-  MTM:      { type: decimal, format: signed0 }
+  ISO3:         { type: string, role: key }
+  REGION_NAME:  { type: string }
+  INCOME_NAME:  { type: string }
+  GDP_USD_BN:   { type: decimal, format: amount0 }
+  GROWTH:       { type: decimal, format: pc2 }
 ---
 rachana: 2
 expressions: 2
-model: trades-model
+model: economies-model
 version: 1.0.0
-title: Trades model
+title: Economies model
 datasets:
-  trade: { dataset: rates-trades, role: fact }
+  economy: { dataset: world-economies, role: fact }
 measures:
-  Notional: { expr: "sum(trade.NOTIONAL)", format: amount0 }
-  MTM:      { expr: "sum(trade.MTM)", format: signed0 }
-  Trades:   { expr: "count(trade)" }
+  GDP (USD bn):   { expr: "sum(economy.GDP_USD_BN)", format: amount0 }
+  Average growth: { expr: "avg(economy.GROWTH)", format: pc2 }
+  Economies:      { expr: "count(economy)" }
 hierarchies:
-  Desk and book: [trade.DESK, trade.PORTFOLIO]
+  Region and income group: [economy.REGION_NAME, economy.INCOME_NAME]
 security:
   rows:
-    trade:
+    economy:
       - { role: [admin, bi-writer, bi-steward, bi-reviewer, bi-reader, viewer], where: "True" }
 ```
 
-The dataset reads the `markets-pack` pack's trade valuations (the book is the `PORTFOLIO` column) through `risk-store`, the Delta table the demo lake built.
+The dataset reads the `economy` kind of the `world-economy` pack (the income group is the `INCOME_NAME` column) through `macro-store`.
 
 ### Step 56 · Save twice, compare, restore
 
-Open the **Trades model** item (or its designer: **Models → Trades model**). Press **Edit**, give `trade.PORTFOLIO` a display name (`Book`) and a description (in the
-designer that is the **Fields** tab; in the YAML, a `fields:` entry), write `name and describe the book` in *What changed* and press **Save draft**.
-Press **Edit** again, rename the measure `Trades` to `Deals`, write `rename the count measure`, **Save draft**. Under **History**:
+Open the **Economies model** item (or its designer: **Models → Economies model**). Press **Edit**, give `economy.INCOME_NAME` a display name (`Income group`) and a description (in the
+designer that is the **Fields** tab; in the YAML, a `fields:` entry), write `name and describe the income group` in *What changed* and press **Save draft**.
+Press **Edit** again, rename the measure `Economies` to `Countries`, write `rename the count measure`, **Save draft**. Under **History**:
 
 ```text
 $ curl -s -H "Authorization: Bearer $ANN_TOKEN" $DRISHTI_SERVER/api/v1/bi/items/bi-614d1ef4d3/history | jq -r '.revisions[] | "#\(.seq)  \(.message)  \(.author)  \(.origin)"'
 #3  rename the count measure  ann  save
-#2  name and describe the book  ann  save
+#2  name and describe the income group  ann  save
 #1  created  ann  create
 ```
 
@@ -607,13 +598,13 @@ Choose *saved state 1* against *the draft* and press **Show the differences**.
 ![History and the diff: three saved states, and a side-by-side comparison of saved state 1 and the draft, the changed lines marked](../../tutorials/img/t13/03-history-diff.jpg)
 
 You should see the three states with who, when and what changed, and a **side-by-side** comparison: two lines added (the `fields:` entry) and the
-`Trades` measure line changed to `Deals`. Over the API: `GET /api/v1/bi/items/<id>/diff?from=r1&to=draft` answers `"added": 2, "removed": 0, "changed": 2`
+`Economies` measure line changed to `Countries`. Over the API: `GET /api/v1/bi/items/<id>/diff?from=r1&to=draft` answers `"added": 2, "removed": 0, "changed": 2`
 and the lines.
 **The YAML** the first save added:
 
 ```yaml
 fields:
-  trade.PORTFOLIO: { display: Book, description: The trading book }
+  economy.INCOME_NAME: { display: Income group, description: The World Bank income group }
 ```
 
 Press **Restore as draft** on state 2 (over the API: `POST /api/v1/bi/items/<id>/history/2/restore`). The history now has **four** states:
@@ -653,24 +644,24 @@ same decision is `curl -X POST .../api/v1/approvals/bi/<id>/approve -d '{"commen
 
 You should see `published v1`. Ann is told:
 
-![Ann's inbox: sue approved model 'Trades model': looks right](../../tutorials/img/t13/07-ann-inbox.jpg)
+![Ann's inbox: sue approved model 'Economies model': looks right](../../tutorials/img/t13/07-ann-inbox.jpg)
 
-You should see `sue approved model 'Trades model': looks right` as the newest row. (A **Reject** with a reason is the other decision; the reason goes to
-the author.) Now ann makes the report, [trades-report.report.yaml](../../tutorials/data/trades-report.report.yaml), in the same workspace, proposes it, and sue approves
+You should see `sue approved model 'Economies model': looks right` as the newest row. (A **Reject** with a reason is the other decision; the reason goes to
+the author.) Now ann makes the report, `economies-report.report.yaml`, in the same workspace, proposes it, and sue approves
 it the same way (not shown). It reads the model by reference:
 
 ```yaml
 rachana: 2
-report: trades-report
-title: Trades report
-model: trades-model@1
+report: economies-report
+title: Economies report
+model: economies-model@1
 pages:
   - id: overview
     title: Overview
     visuals:
-      - { id: notional, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }
-      - { id: by-desk, type: bar, title: Notional by desk, at: { x: 3, y: 0, w: 5, h: 4 }, wells: { axis: [trade.DESK], values: [Notional] }, alt: Bars of notional by desk }
-      - { id: rows, type: table, title: Desk and book, at: { x: 0, y: 4, w: 8, h: 4 }, wells: { columns: [trade.DESK, trade.PORTFOLIO, MTM] } }
+      - { id: gdp, type: card, title: GDP (USD bn), at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [GDP (USD bn)] } }
+      - { id: by-region, type: bar, title: GDP by region, at: { x: 3, y: 0, w: 5, h: 4 }, wells: { axis: [economy.REGION_NAME], values: [GDP (USD bn)] }, alt: Bars of GDP by region }
+      - { id: rows, type: table, title: Region and income group, at: { x: 0, y: 4, w: 8, h: 4 }, wells: { columns: [economy.REGION_NAME, economy.INCOME_NAME, Average growth] } }
 ```
 
 ### Step 58 · Certify
@@ -682,7 +673,7 @@ Published is not the same as checked. **Promoted** is the owner's mark; **certif
 You should see the buttons. Press **Certify** on the model and on the report (the API is `POST /api/v1/bi/items/<id>/endorse` with
 `{"level": "certified"}`). Then open the **Catalogue**.
 
-![The catalogue: Trades model and Trades report first, each with a certified badge](../../tutorials/img/t13/09-catalogue-certified.jpg)
+![The catalogue: Economies model and Economies report first, each with a certified badge](../../tutorials/img/t13/09-catalogue-certified.jpg)
 
 You should see the two certified items **first** (certified items come first in the default sort), each with the green `certified` badge. The badge also
 shows in search results, on Home and on **Models**, and the **Endorsement** filter finds them. **The YAML** says nothing about it: an endorsement is a
@@ -691,45 +682,45 @@ travel in a bundle (step 61).
 
 ### Step 59 · Lineage
 
-As ann, open the **Trades model** and scroll to **Lineage**.
+As ann, open the **Economies model** and scroll to **Lineage**.
 
-![Lineage of the model: the alias trade reads the dataset rates-trades, the kind trade-valuation of the pack markets-pack through risk-store; read by Trades report](../../tutorials/img/t13/10-lineage.jpg)
+![Lineage of the model: the alias economy reads the dataset world-economies, the kind economy of the pack world-economy through macro-store; read by Economies report](../../tutorials/img/t13/10-lineage.jpg)
 
-You should see **Comes from** (`trade` · dataset `rates-trades` · kind `trade-valuation` of pack `markets-pack` · connector `risk-store`) and **Read by**
-(`Trades report`, a report). The same from the command line and the API:
+You should see **Comes from** (`economy` · dataset `world-economies` · kind `economy` of pack `world-economy` · connector `macro-store`) and **Read by**
+(`Economies report`, a report). The same from the command line and the API:
 
 ```text
-$ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $DRISHTI_SERVER/api/v1/bi/lineage/trades-model@1
-{"ref":"trades-model@1","path":[{"name":"trades-model","version":"1.0.0","kind":"model"}],
- "datasets":{"trade":[{"name":"rates-trades","kind":"dataset"},{"kind":"pack-kind","name":"trade-valuation","pack":"markets-pack","connector":"risk-store"}]},"problems":[]}
+$ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $DRISHTI_SERVER/api/v1/bi/lineage/economies-model@1
+{"ref":"economies-model@1","path":[{"name":"economies-model","version":"1.0.0","kind":"model"}],
+ "datasets":{"economy":[{"name":"world-economies","kind":"dataset"},{"kind":"pack-kind","name":"economy","pack":"world-economy","connector":"macro-store"}]},"problems":[]}
 
-$ python3 tools/drishti.py bi model consumers trades-model@1
+$ python3 tools/drishti.py bi model consumers economies-model@1
 kind    id             title
 ------  -------------  -------------
-report  bi-9c8d5a624a  Trades report
+report  bi-9c8d5a624a  Economies report
 ```
 
-You should see the same two lists as data. (A report you may not open is counted under `hidden`, not named.) **Models → Trades model → Open the
+You should see the same two lists as data. (A report you may not open is counted under `hidden`, not named.) **Models → Economies model → Open the
 designer** shows the same consumers above its tabs (**Used by**), and the dataset's own page (`/bi/ds/<id>`) shows where its rows come from. There is no
 YAML for lineage: it is worked out from the files, never written down.
 
 ### Step 60 · What breaks if I remove a field
 
-A model is a **contract**: reports bind to its major version (`trades-model@1`), and a change that takes away something they may use needs a **new major
+A model is a **contract**: reports bind to its major version (`economies-model@1`), and a change that takes away something they may use needs a **new major
 version** ([BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)). Before changing a published model, ask.
 As ann open the model's designer, the **Contract** tab, and set **What consumers may use** to *only what is ticked below*: every field and measure
-consumers use today starts ticked. Untick `trade.PORTFOLIO`.
+consumers use today starts ticked. Untick `economy.INCOME_NAME`.
 
-![The Contract tab: Changes since the published version, major, takes trade.PORTFOLIO out of the contract, used by Trades report; a new major version is needed, Use version 2.0.0](../../tutorials/img/t13/11-contract-change.jpg)
+![The Contract tab: Changes since the published version, major, takes economy.INCOME_NAME out of the contract, used by Economies report; a new major version is needed, Use version 2.0.0](../../tutorials/img/t13/11-contract-change.jpg)
 
-You should see, at the top, **Changes since the published version**: `major` *takes trade.PORTFOLIO out of the contract · used by Trades report*, then
-*These changes need a new major version: what reads trades-model@1 has to move to it. The draft says 1.0.0.* and **Use version 2.0.0**, and *1 item
-reads trades-model@1: Trades report (report)*. Nothing is saved yet. The impact is the server's answer for that one field:
+You should see, at the top, **Changes since the published version**: `major` *takes economy.INCOME_NAME out of the contract · used by Economies report*, then
+*These changes need a new major version: what reads economies-model@1 has to move to it. The draft says 1.0.0.* and **Use version 2.0.0**, and *1 item
+reads economies-model@1: Economies report (report)*. Nothing is saved yet. The impact is the server's answer for that one field:
 
 ```text
-$ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "$DRISHTI_SERVER/api/v1/bi/models/trades-model@1/impact?target=trade.PORTFOLIO"
-{"model":"bi-614d1ef4d3","target":"trade.PORTFOLIO",
- "consumers":[{"kind":"report","id":"bi-9c8d5a624a","title":"Trades report","status":"published","owner":"ann","workspace":"rates-desk"}],"unknown":[]}
+$ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "$DRISHTI_SERVER/api/v1/bi/models/economies-model@1/impact?target=economy.INCOME_NAME"
+{"model":"bi-614d1ef4d3","target":"economy.INCOME_NAME",
+ "consumers":[{"kind":"report","id":"bi-9c8d5a624a","title":"Economies report","status":"published","owner":"ann","workspace":"economics-desk"}],"unknown":[]}
 ```
 
 **The YAML** that change writes into the model (`exposes: listed` and the lists; a contract that lists nothing is `exposes: all`, the default):
@@ -737,26 +728,26 @@ $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "$DRISHTI_SERVER/api/v1/bi/m
 ```yaml
 contract:
   exposes: listed
-  fields: [trade.TRADE_ID, trade.DESK]          # trade.PORTFOLIO taken out
-  measures: [Notional, MTM, Trades]
+  fields: [economy.ISO3, economy.REGION_NAME]          # economy.INCOME_NAME taken out
+  measures: [GDP (USD bn), Average growth, Economies]
 ```
 
-Leave the model as it is (do not save) and try the other way to lose the field: drop the `PORTFOLIO` column from the **dataset**. As ann, edit **Rates
-trades**, delete the line `  PORTFOLIO:    { type: string }`, save and propose; as sue, press **Decide in Approvals**, then **Approve**.
+Leave the model as it is (do not save) and try the other way to lose the field: drop the `INCOME_NAME` column from the **dataset**. As ann, edit **World
+economies**, delete the line `  INCOME_NAME:  { type: string }`, save and propose; as sue, press **Decide in Approvals**, then **Approve**.
 
-![The dataset's publish refused: DRS-9126, a breaking change needs a new major version (not 1.0.0): the column PORTFOLIO is removed](../../tutorials/img/t13/12-dataset-refused.jpg)
+![The dataset's publish refused: DRS-9126, a breaking change needs a new major version (not 1.0.0): the column INCOME_NAME is removed](../../tutorials/img/t13/12-dataset-refused.jpg)
 
-You should see `DRS-9126 'Rates trades' cannot be published: a breaking change needs a new major version (not 1.0.0): the column 'PORTFOLIO' is
+You should see `DRS-9126 'World economies' cannot be published: a breaking change needs a new major version (not 1.0.0): the column 'INCOME_NAME' is
 removed`. The server compares the draft with the published version: removing a column, or changing its type, is breaking; adding one is not. The same
 from the command line (sue's token):
 
 ```text
 $ curl -s -X POST -H "Authorization: Bearer $SUE_TOKEN" -H 'Content-Type: application/json' -d '{"note":"x"}' \
     $DRISHTI_SERVER/api/v1/approvals/bi/bi-ba201206d6/approve
-{"type":"about:blank","title":"layer model breaking","status":409,"detail":"DRS-9126 'Rates trades' cannot be published: a breaking change needs a new major version (not 1.0.0): the column 'PORTFOLIO' is removed","instance":"/api/v1/approvals/bi/bi-ba201206d6/approve","code":"DRS-9126"}
+{"type":"about:blank","title":"layer model breaking","status":409,"detail":"DRS-9126 'World economies' cannot be published: a breaking change needs a new major version (not 1.0.0): the column 'INCOME_NAME' is removed","instance":"/api/v1/approvals/bi/bi-ba201206d6/approve","code":"DRS-9126"}
 ```
 
-The right ways out are to keep the column, or to publish the change as `version: 2.0.0` once the reports that read `trade.PORTFOLIO` have been changed
+The right ways out are to keep the column, or to publish the change as `version: 2.0.0` once the reports that read `economy.INCOME_NAME` have been changed
 first (the model designer's **Used by** and this tab name them). Ann withdraws the proposal (`POST .../withdraw`) and saves the dataset back as it was.
 
 ### Step 61 · Move it to another server: a bundle and a dry run
@@ -766,15 +757,15 @@ first (the model designer's **Used by** and this tab name them). Ann withdraws t
 ![Environments: export a bundle of the workspace, and import below](../../tutorials/img/t13/14-environments-export.jpg)
 
 You should see the export card (a workspace, *include the datasets the reports read*). The file holds the items with their draft bodies, owner, audience
-and **every published version**, each with a checksum, and a checksum over the whole (`GET /api/v1/bi/bundle` with `workspace=rates-desk`, or
+and **every published version**, each with a checksum, and a checksum over the whole (`GET /api/v1/bi/bundle` with `workspace=economics-desk`, or
 `items=<id>,<id>`; captured):
 
 ```text
-$ curl -s -H "Authorization: Bearer $ANN_TOKEN" "$DRISHTI_SERVER/api/v1/bi/bundle?workspace=rates-desk" -o rates-desk.bundle.json
+$ curl -s -H "Authorization: Bearer $ANN_TOKEN" "$DRISHTI_SERVER/api/v1/bi/bundle?workspace=economics-desk" -o economics-desk.bundle.json
 {"format": "drishti-bi-bundle", "formatVersion": 1, "createdAt": "2026-10-13T06:46:50Z", "createdBy": "ann", "checksum": "de0f811f...a20db6"}
-[{"title": "Rates trades", "kind": "dataset", "owner": "ann", "status": "draft", "publishedVersion": 1, "versions": [1], "endorsement": "none"},
- {"title": "Trades model", "kind": "model", "owner": "ann", "status": "published", "publishedVersion": 1, "versions": [1], "endorsement": "certified"},
- {"title": "Trades report", "kind": "report", "owner": "ann", "status": "published", "publishedVersion": 1, "versions": [1], "endorsement": "certified"}]
+[{"title": "World economies", "kind": "dataset", "owner": "ann", "status": "draft", "publishedVersion": 1, "versions": [1], "endorsement": "none"},
+ {"title": "Economies model", "kind": "model", "owner": "ann", "status": "published", "publishedVersion": 1, "versions": [1], "endorsement": "certified"},
+ {"title": "Economies report", "kind": "report", "owner": "ann", "status": "published", "publishedVersion": 1, "versions": [1], "endorsement": "certified"}]
 ```
 
 **Certification does not travel**: the dry run says so for each certified item (*certification does not travel: it is promoted here; a bi-steward
@@ -782,9 +773,9 @@ certifies it after the import*), and a steward of the receiving server certifies
 Importing needs a **steward** (it is a governance act). Here the "other server" is the same one, and, to make something to see, the report is edited after
 the export. As **sue** choose the bundle on *Import a bundle* and press **Dry run**, which changes nothing.
 
-![The dry run: Rates trades and Trades model unchanged, identical to what is here; Trades report conflict, "it exists here and differs: import with overwrite to replace it"](../../tutorials/img/t13/15-environments-conflict.jpg)
+![The dry run: World economies and Economies model unchanged, identical to what is here; Economies report conflict, "it exists here and differs: import with overwrite to replace it"](../../tutorials/img/t13/15-environments-conflict.jpg)
 
-You should see a table: `Rates trades` and `Trades model` **unchanged** (`identical to what is here`) and `Trades report` **conflict** with the reason
+You should see a table: `World economies` and `Economies model` **unchanged** (`identical to what is here`) and `Economies report` **conflict** with the reason
 `it exists here and differs (the draft differs): import with overwrite to replace it`. (Without that edit the dry run of the same bundle says every item is
 `unchanged`, `identical to what is here`, with `"counts": {"create": 0, "update": 0, "unchanged": 3, "conflict": 0, "invalid": 0}, "ok": true`, and the two
 certified items warn `certification does not travel`.) The API gives the same plan
@@ -793,7 +784,7 @@ certified items warn `certification does not travel`.) The API gives the same pl
 
 ![The dry run with overwrite ticked: the report is an update, and Import is enabled](../../tutorials/img/t13/16-environments-ready.jpg)
 
-You should see `Trades report` as an **update** and the **Import** button enabled. (Other things a dry run can say: `create`, `invalid`, a workspace that does not exist here, or a change that would break published reports there. *Map owners* and *Map workspaces* rename people and workspaces between environments.)
+You should see `Economies report` as an **update** and the **Import** button enabled. (Other things a dry run can say: `create`, `invalid`, a workspace that does not exist here, or a change that would break published reports there. *Map owners* and *Map workspaces* rename people and workspaces between environments.)
 
 ### Step 62 · On a phone
 
@@ -805,34 +796,34 @@ command line and the YAML are the same on any screen.
 ### Step 63 · A rename is not a breakage (version 1 datasets)
 
 Step 60 stopped a change that removed a field a report used. But often a field is only **renamed**. A **version 1 dataset** (`rachana: 1`, the 2.1
-format the live samples still use) recognises a rename and rewrites its reports in the same step. Say the *Orders desk* dataset reads `book` from the
-document path `book.name`, and a report charts `orders.book`. Ann renames the column to `desk_book` (the same `path:`) and the measure `Gross` to
-`Notional total` (the same expression), saves and proposes. Sue opens the dataset to review it.
+format the live samples still use) recognises a rename and rewrites its reports in the same step. Say the *World economies* dataset reads `income` from the
+document path `income.name`, and a report charts `economy.income`. Ann renames the column to `income_group` (the same `path:`) and the measure `Total` to
+`GDP total` (the same expression), saves and proposes. Sue opens the dataset to review it.
 
-![The review: orders.book and Gross recognised as renames, and the button Approve and update the reports](../../tutorials/img/t13/20-rename-impact.jpg)
+![The review: economy.income and Total recognised as renames, and the button Approve and update the reports](../../tutorials/img/t13/20-rename-impact.jpg)
 
-You should see, in the review under *What it does to reports*, **Recognised as renames (same path or expression)**: `orders.book → orders.desk_book; Gross → Notional total`, the report that uses them with `[renamed to ...]` beside each, and the button **Approve and update the reports** (an author who may publish directly sees **Publish and update the reports** under *Impact on reports*). A name is recognised as a rename only when the new one has the **same `path:` or `expr:`** (and type); a column with neither has only its name to go by. Press the button.
+You should see, in the review under *What it does to reports*, **Recognised as renames (same path or expression)**: `economy.income → economy.income_group; Total → GDP total`, the report that uses them with `[renamed to ...]` beside each, and the button **Approve and update the reports** (an author who may publish directly sees **Publish and update the reports** under *Impact on reports*). A name is recognised as a rename only when the new one has the **same `path:` or `expr:`** (and type); a column with neither has only its name to go by. Press the button.
 
 ![The report's history: a saved state with the origin rename](../../tutorials/img/t13/21-renamed-report.jpg)
 
-You should see, in the *Orders report*'s history, a new published version whose saved state says `renamed [...]` (its origin is `rename`), and a
-`rename` line in the review record: the report's wells now name `orders.desk_book` and `Notional total` (titles are never touched), and the dataset's new
+You should see, in the *Economies report*'s history, a new published version whose saved state says `renamed [...]` (its origin is `rename`), and a
+`rename` line in the review record: the report's wells now name `economy.income_group` and `GDP total` (titles are never touched), and the dataset's new
 version is published in the same step. The report as it was rewritten (`GET /api/v1/bi/items/<report id>`, captured):
 
 ```yaml
-      - id: gross
+      - id: total
         type: card
-        title: Gross
-        wells: { values: [Notional total] }
-      - id: by-book
+        title: Total
+        wells: { values: [GDP total] }
+      - id: by-income
         type: bar
-        title: Orders by book
-        wells: { axis: [orders.desk_book], values: [Orders] }
+        title: Economies by income group
+        wells: { axis: [economy.income_group], values: [Economies] }
 ```
 
-On the command line the review answer is `GET /api/v1/bi/items/<dataset id>/impact` (`"renames": [{"from": "orders.book", "to": "orders.desk_book",
-"kind": "field"}, {"from": "Gross", "to": "Notional total", "kind": "measure"}], "renamable": true`), and the button is `POST .../approve` with
-`{"applyRenames": true}`. In a **model**, measures and relationships carry **stable ids** the server writes on save (`id: m_notional`); today
+On the command line the review answer is `GET /api/v1/bi/items/<dataset id>/impact` (`"renames": [{"from": "economy.income", "to": "economy.income_group",
+"kind": "field"}, {"from": "Total", "to": "GDP total", "kind": "measure"}], "renamable": true`), and the button is `POST .../approve` with
+`{"applyRenames": true}`. In a **model**, measures and relationships carry **stable ids** the server writes on save (`id: m_gdp`); today
 a model's Contract tab lists a renamed measure as one taken away (major) and one added, with the reports that use the old name, so rename a model's
 measure as a new major version, or keep the old name.
 
@@ -853,43 +844,27 @@ You should see the row say it was rolled back, and the report's draft is Ann's a
 ### Step 65 · Where does the data really come from?
 
 Step 59's lineage stopped at the connector's name. A dataset's item page (its **Lineage** section) goes one step further: it shows what the connector's
-file says it reads. Ann's *Lake
-orders* dataset (a dataset of the model layer, `source: { connector: orders-lake, kind: trade }`) reads through the connector `orders-lake`; the
+file says it reads. Ann's *World economies* dataset (a dataset of the model layer, `source: { connector: world-lake, kind: economy }`) reads through the connector `world-lake`; the
 administrator looks first, then Ann.
 
-![Lineage as the administrator: the connector and its root /srv/lake/orders](../../tutorials/img/t13/24-lineage-source.jpg)
+![Lineage as the administrator: the connector and its root /srv/lake/economies](../../tutorials/img/t13/24-lineage-source.jpg)
 
 ![Lineage as Ann: the same keys, the values replaced by dots](../../tutorials/img/t13/25-lineage-source-reader.jpg)
 
-You should see, as the administrator, `reads from (file): root /srv/lake/orders`; as Ann, `root •••`. Only an administrator reads where a connector reads
+You should see, as the administrator, `reads from (file): root /srv/lake/economies`; as Ann, `root •••`. Only an administrator reads where a connector reads
 from (a table, a topic, a path, a bucket, a host); everybody else sees that there is a source and what kind of setting names it. Credentials never appear in
 either. The API answers the same, masked as you (`GET /api/v1/bi/items/<id>/lineage`, captured as the administrator and as ann):
 
 ```text
-"source": {"connector": "orders-lake", "plugin": "file", "masked": false, "declared": {"root": "/srv/lake/orders"}}
-"source": {"connector": "orders-lake", "plugin": "file", "masked": true,  "declared": {"root": "•••"}}
+"source": {"connector": "world-lake", "plugin": "file", "masked": false, "declared": {"root": "/srv/lake/economies"}}
+"source": {"connector": "world-lake", "plugin": "file", "masked": true,  "declared": {"root": "•••"}}
 ```
 
-The YAML behind it is the connector's own file (`config/connectors/orders-lake.yaml`: `plugin: file`, `kinds: [trade]`, `settings: { root:
-/srv/lake/orders }`), which only an administrator edits (**Admin → Connectors**).
+The YAML behind it is the connector's own file (`config/connectors/world-lake.yaml`: `plugin: file`, `kinds: [economy]`, `settings: { root:
+/srv/lake/economies }`), which only an administrator edits (**Admin → Connectors**).
 
-### Step 66 · Break a measure down, and see it live
+### Step 66 · Try an element live
 
-**UI.** On a report page: *Add a visual → Decomposition*, in Format give the pivot source (`var`), the measure (`var()`) and the splits
-(`DESK`, `LEGAL_ENTITY`). Save, then in the viewer pick *Split by* on the root box and open a desk: each split says *Σ standalone −
-diversification = parent*, and each box shows component risk measure beside standalone.
+To try an element's code, open **Elements → Playground page** (`/elements#mode=docs&c=decomposition&tab=page`; every element has one, picked in the side list): edit a cell of its data or the JavaScript, the visual redraws in a sandboxed frame; a mistake names its line and the last good drawing stays, greyed. The decomposition visual's report YAML is in [9.7a](REPORT_FILE_FORMAT_STATEMENTS.md#97a-the-decomposition-tree).
 
-**CLI.** The same numbers the box shows:
-
-```bash
-curl -s -X POST -H "$AUTH" -H 'Content-Type: application/json' \
-  -d '{"source":"var","measure":"var()","split":"DESK","options":{"scope":"BANK"}}' \
-  http://localhost:17480/api/v1/pivot/decompose | python3 -m json.tool | head -20
-```
-
-**YAML.** See [9.7a](REPORT_FILE_FORMAT_STATEMENTS.md#97a-the-decomposition-tree): a `decomposition` visual holds the source, the measure and the
-splits. To try an element's code, open **Elements → Playground page** (`/elements#mode=docs&c=decomposition&tab=page`; every element has one, picked in the side list): edit a cell of its data or the JavaScript,
-the visual redraws in a sandboxed frame; a mistake names its line and the last good drawing stays, greyed.
-
-**You should see** five desk boxes under the root, the line *Σ standalone − diversification = parent* beside them, and in the
-Playground page the decomposition tree redrawn after each edit, with **Reset** bringing the example back.
+**You should see** the decomposition tree redrawn after each edit, with **Reset** bringing the example back.

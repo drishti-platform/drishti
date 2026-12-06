@@ -67,12 +67,12 @@ A connector file in `config/connectors/` with `plugin: aerospike` turns it on (r
 
 ## What it reads
 
-A data domain (`trading`) is three sets in one namespace: the day records, an index set (`<set>_ix`) and a kinds set
+A data domain (`world`) is three sets in one namespace: the day records, an index set (`<set>_ix`) and a kinds set
 (`<set>_kinds`). The kinds and their days come from the kinds set, never from scanning documents; the ids for type-ahead come from the
 index set, re-read every `refresh-seconds`. Retention is Aerospike's TTL (`--ttl-days` on the loader), not a maintenance job. It is
 read-only; it runs at most two scans at a time, to share the cluster's scan limits with other clients. The engine side (columns,
 searches, derived kinds, impact) is shared with Delta Lake ([the delta connector](../drishti-plugin-delta/README.md)); the settings are
-also summarised in [CONFIGURATION.md › Connector settings](../../docs/admin/CONFIGURATION.md#aerospike).
+also summarised in [CONFIGURATION.md › Connector settings](../../docs/admin/CONFIGURATION.md#aerospike-tls).
 
 ## Settings
 
@@ -112,33 +112,33 @@ Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `un
 
 | Set | Record | Key | Bins |
 |---|---|---|---|
-| `trading` | one per entity per business day | `trade/MX-20000017/20260930` | `kind`, `id`, `date` (yyyyMMdd as a number), `doc`, and the promoted fields |
-| `trading_ix` | one per entity | `trade/MX-20000017` | `kind`, `id`, `dates` (sorted list of yyyyMMdd) |
-| `trading_kinds` | one per kind | `trade` | `kind`, `dates` |
+| `world` | one per entity per business day | `economy/ECON-GBR/20260930` | `kind`, `id`, `date` (yyyyMMdd as a number), `doc`, and the promoted fields |
+| `world_ix` | one per entity | `economy/ECON-GBR` | `kind`, `id`, `dates` (sorted list of yyyyMMdd) |
+| `world_kinds` | one per kind | `economy` | `kind`, `dates` |
 
 - **Id rule:** the key is `<kind>/<id>/<yyyyMMdd>`; the `id` bin holds the entity id. A snapshot kind is read on the newest date in the
   kinds record on or before the date asked (within `lookback-days`); an `effective` kind takes the entity's latest date from its index
   record.
-- **Document:** the `doc` bin is the day's JSON document as text (about 7 KB a trade); nested lists stay inside it.
-- **Promoted bins:** a path becomes a bin by replacing dots with underscores (`counterparty.id` is `counterparty_id`). Bin names are at
-  most 15 characters: a longer one is cut to 10, then `_` and the first 4 hex digits of the path's SHA-1 (`PRODUCT_SUB_TYPE` is
-  `PRODUCT_SU_cf84`, `counterparty.name` is `counterpar_f5fe`), so two long paths never share a bin; compute the hash part with
-  `python3 -c "import hashlib;print(hashlib.sha1(b'counterparty.name').hexdigest()[:4])"`. Numbers are doubles, everything else text.
+- **Document:** the `doc` bin is the day's JSON document as text; nested lists stay inside it.
+- **Promoted bins:** a path becomes a bin by replacing dots with underscores (`region.name` is `region_name`). Bin names are at
+  most 15 characters: a longer one is cut to 10, then `_` and the first 4 hex digits of the path's SHA-1 (`YOUTH_UNEMPLOYMENT` is
+  `YOUTH_UNEM_bd84`), so two long paths never share a bin; compute the hash part with
+  `python3 -c "import hashlib;print(hashlib.sha1(b'YOUTH_UNEMPLOYMENT').hexdigest()[:4])"`. Numbers are doubles, everything else text.
   `kind`, `id`, `date`, `doc` and `dates` are reserved. The loader and the connector share the rule (`AerospikeLayout.bin`).
 
-For one trade on one day:
+For one economy on one day:
 
 ```text
-set trading, key "trade/MX-20000001/20260930"
-  kind "trade"   id "MX-20000001"   date 20260930   doc "{\"SOURCE_SYSTEM\":\"MUREX\",…,\"TRADE_ID\":\"MX-20000001\",…}"
-  TRADE_ID "MX-20000001"   PORTFOLIO "BOOK-RATES-3"   PRODUCT_SU_cf84 "Interest rate swap (fixed/float)"   QUANTITY 242000000.0
-set trading_ix, key "trade/MX-20000001"      kind "trade"   id "MX-20000001"   dates [20260928, 20260929, 20260930]
-set trading_kinds, key "trade"                kind "trade"   dates [20260917, …, 20260930]
+set world, key "economy/ECON-GBR/20260930"
+  kind "economy"   id "ECON-GBR"   date 20260930   doc "{\"ECONOMY_ID\":\"ECON-GBR\",\"NAME\":\"United Kingdom\",…}"
+  ECONOMY_ID "ECON-GBR"   ISO3 "GBR"   REGION_NAME "Europe & Central Asia"   GDP_USD_BN 4002.59
+set world_ix, key "economy/ECON-GBR"          kind "economy"   id "ECON-GBR"   dates [20260928, 20260929, 20260930]
+set world_kinds, key "economy"                kind "economy"   dates [20260917, …, 20260930]
 ```
 
-Why it is shaped this way: each record is one document (about 7 KB) whatever the history, far below Aerospike's 8 MB record limit,
-and adding or expiring a day touches only that day's records. The index record answers "which days does this trade have?" in one key
-lookup (seven years of dates is about 1,760 numbers, 14 KB), and for an `effective` kind gives the entity's latest day on or before the
+Why it is shaped this way: each record is one document whatever the history, far below Aerospike's 8 MB record limit,
+and adding or expiring a day touches only that day's records. The index record answers "which days does this entity have?" in one key
+lookup, and for an `effective` kind gives the entity's latest day on or before the
 one asked. The kind's dates name the business days without scanning a document. The date as a number bin lets Aerospike filter a scan
 by day on the server.
 
@@ -148,20 +148,19 @@ Lake; the `sort-by`, `file-rows` and `row-group-rows` keys of a layout concern f
 ## Examples
 
 ```yaml
-# config/connectors/trade-endur.yaml
+# config/connectors/economy-store.yaml
 plugin: aerospike
-kinds: [trade]
+kinds: [economy]
 settings:
-  domain: trading                     # the sets trading, trading_ix and trading_kinds
+  domain: world                       # the sets world, world_ix and world_kinds
   hosts: ${DRISHTI_AEROSPIKE_HOSTS:localhost:3000}
   namespace: ${DRISHTI_AEROSPIKE_NAMESPACE:test}
-  layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,CURRENCY,QUANTITY,COUNTERPARTY,PORTFOLIO
+  layout.economy.columns: ECONOMY_ID,ISO3,REGION_NAME,INCOME_NAME,YEAR
   # user: ${AS_USER}                  # security-enabled clusters
   # password: ${AS_PASSWORD}
 ```
 
-Ready-made files: `config/connectors.examples/aerospike/` (a connector for each of the six domain domains; `trade-endur.yaml` points
-the trading pack's `trade-endur` at Aerospike) and `config/connectors.examples/other/aerospike-tls.yaml` (mutual TLS). A connector file
+Ready-made files: `config/connectors.examples/aerospike/` (a connector for each data domain, e.g. `market-store.yaml`, `reference-store.yaml`) and `config/connectors.examples/other/aerospike-tls.yaml` (mutual TLS). A connector file
 replaces the pack's template wholesale, so it names the kinds and the promoted bins it needs. The tuning keys (`refresh-seconds`,
 `scan-threads`, `columns-cache-mb`, `columns-seconds`) can stay at their defaults.
 
@@ -171,16 +170,16 @@ replaces the pack's template wholesale, so it names the kinds and the promoted b
 ```bash
 docker compose -f deploy/docker/compose.data.yaml up -d aerospike
 python3.13 tools/drishti.py data load --store aerospike localhost:3000 test                                 # the samples x 10 business days
-python3.13 tools/drishti.py data load --store aerospike localhost:3000 test --trades 1000000 --days 3 --ttl-days 30   # and a book, with retention
+python3.13 tools/drishti.py data load --store aerospike localhost:3000 test --ttl-days 30                  # the same, with retention
 cp config/connectors.examples/aerospike/*.yaml config/connectors/          # picked up without a restart
 ```
 
-Then `TRD MX-20000001 <GO>`, dated. The first search of a day waits for its promoted bins unless the background read has them already;
+Then `ECON ECON-GBR <GO>`, dated. The first search of a day waits for its promoted bins unless the background read has them already;
 later ones read memory. A loader line looks like:
 
 ```json
-{"domain": "trading", "kind": "trade", "id": "MX-20000001", "date": "2026-09-30", "doc": "{\"SOURCE_SYSTEM\": \"MUREX\", ...}",
- "columns": {"TRADE_ID": "MX-20000001", "QUANTITY": 242000000.0, "PORTFOLIO": "BOOK-RATES-3", "COUNTERPARTY": "CP-MERIDIAN-RE", ...}}
+{"domain": "world", "kind": "economy", "id": "ECON-GBR", "date": "2026-09-30", "doc": "{\"ECONOMY_ID\": \"ECON-GBR\", ...}",
+ "columns": {"ECONOMY_ID": "ECON-GBR", "ISO3": "GBR", "REGION_NAME": "Europe & Central Asia", "GDP_USD_BN": 4002.59, ...}}
 ```
 
 ## Troubleshooting
@@ -189,7 +188,7 @@ later ones read memory. A loader line looks like:
 `columnSets` (days of promoted bins held); a purge (Admin → Caches) forgets the promoted bins and refreshes the dates and ids now:
 
 ```json
-{"name": "trade-endur", "health": "UP", "cache": {"ids": 1000000, "columnSets": 1, "datesIndexed": 10, "kinds": 1}}
+{"name": "economy-store", "health": "UP", "cache": {"ids": 200, "columnSets": 1, "datesIndexed": 10, "kinds": 1}}
 ```
 
 | Symptom | Likely cause | What to do |
@@ -201,10 +200,10 @@ later ones read memory. A loader line looks like:
 | `tls.ca-file '…': file not found` | a wrong path | fix it ([DATA_GUIDE.md section 10.8](../../docs/guides/DATA_GUIDE.md#108-start-up-checks-and-their-messages)) |
 | the container exits at start | too few file descriptors | `deploy/docker/compose.data.yaml` sets `nofile` to 15000; do the same |
 | a snapshot kind shows *gone* for one entity | it has no record `kind/id/yyyyMMdd` for the kind's newest date | write every entity each date, or use `mode.<kind>: effective` |
-| a trade is in type-ahead but does not open on a date | its record for that day expired (TTL) or was never loaded | check the index record's `dates`; with a lake connector behind, older days come from there |
+| an entity is in type-ahead but does not open on a date | its record for that day expired (TTL) or was never loaded | check the index record's `dates`; with a lake connector behind, older days come from there |
 | searches say `partial: true` | a field the query reads is not a promoted bin | add it to `layout.<kind>.columns` and reload |
 | the first search after a load is slow | the newest day's columns are loading | they load in the background after each refresh (`refresh-seconds`) |
-| linked entities missing for a large kind | no promoted link bins, and the day exceeds `max-load-rows` | promote the link fields (`COUNTERPARTY`, `PORTFOLIO`, `LEGAL_ENTITY`) |
+| linked entities missing for a large kind | no promoted link bins, and the day exceeds `max-load-rows` | promote the link fields (the fields that name another entity) |
 | memory | the promoted bins of the days read and one id per entity; it does not grow with the days kept | lower `columns-cache-mb`, or promote fewer fields |
 | error 22 `operation not allowed at this time` in logs | too many concurrent scans on the cluster | the connector already limits itself to two; check other scanning clients |
 | `stop writes` / out of space while loading | the namespace's storage is too small | file or device storage, sized as in [Sizing and limits](#sizing-and-limits) |
@@ -212,45 +211,43 @@ later ones read memory. A loader line looks like:
 ## How it reads
 
 - **The catalogue.** Every `refresh-seconds` (60) the connector scans two small things: the `<domain>_kinds` set (each kind's business
-  dates) and the `<domain>_ix` set, reading only the `kind` and `id` bins (every entity's id, for type-ahead). No document is read. A
-  million index records scan in a few seconds in the background; the sorted type-ahead index is then swapped in whole, and the newest
+  dates) and the `<domain>_ix` set, reading only the `kind` and `id` bins (every entity's id, for type-ahead). No document is read. The
+  index records are scanned in the background; the sorted type-ahead index is then swapped in whole, and the newest
   day's columns are loaded in the background.
-- **One entity** (`TRD MX-20000017` on 2026-09-30) is two key reads: the index record's `dates`, then, after choosing the day (a
-  `snapshot` kind: its newest day on or before the date asked, within `lookback-days`, if this trade has it; an `effective` kind: the
-  trade's own latest day on or before it), the day record's `doc` bin. Single reads are not cached (Aerospike answers in about a
+- **One entity** (`ECON ECON-GBR` on 2026-09-30) is two key reads: the index record's `dates`, then, after choosing the day (a
+  `snapshot` kind: its newest day on or before the date asked, within `lookback-days`, if this entity has it; an `effective` kind: the
+  entity's own latest day on or before it), the day record's `doc` bin. Single reads are not cached (Aerospike answers in about a
   millisecond).
 - **Type-ahead** uses the ids the last refresh read: a record written after it is readable at once but offered after `refresh-seconds`.
 - **A day's columns.** Searches, pick lists, derived kinds, impact and reverse lookups read a column set: a scan that Aerospike filters
-  on the server (`kind == "trade" and date == 20260930`), returning only the `id` and promoted bins, so no document leaves the server.
+  on the server (`kind == "economy" and date == 20260930`), returning only the `id` and promoted bins, so no document leaves the server.
   The set's 4,096 partitions are split into `scan-threads` ranges scanned at once. The set is kept within `columns-cache-mb` and read
   again after `columns-seconds`, so a day being loaded is re-read. At most two scans run at a time per connector; a scan Aerospike
   refuses (error 22) never becomes an error page: a reverse lookup finds no referrers, and a search reads documents instead (and says
   `partial`).
-- **Reverse lookups** ("which trades reference grouping `NS-SUMMIT-NY`?") come from the day's promoted text bins. A kind without
-  promoted bins is answered by a server-filtered scan of that day's documents, at most `max-load-rows`; kinds the domain does not hold
+- **Reverse lookups** ("which economies reference region `Europe & Central Asia`?") come from the day's promoted text bins. A kind without
+  promoted bins is answered by a server-filtered scan of that day's documents, at most `max-load-rows`; kinds the connector does not hold
   are never scanned. `reverse-index: false` turns them off.
-- **Derived kinds and impact** (F8) work from the column set as on Delta Lake; desk P&L is computed in the background and kept,
-  recomputed every refresh.
-- **History** (`TRD 1000015 30`, [DATA_ARCHITECTURE.md](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)):
+- **Derived kinds and impact** (F8) work from the column set as on Delta Lake.
+- **History** (`ECON ECON-GBR 30`, [DATA_ARCHITECTURE.md](../../docs/architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)):
   the index record lists the entity's dates (one get), then one batch get reads their documents.
 
 ## Loading
 
-`python3.13 tools/drishti.py data load --store aerospike` loads the packs' sample data (`tools/packgen/<domain>/make_data.py`), and optionally a large generated book,
+`python3.13 tools/drishti.py data load --store aerospike` loads the packs' sample data
 through `AerospikeLoader` (in the plugin). It prints `aerospike: <n> rows (<s> s)` every 100,000 rows and ends with
-`aerospike: loaded 3,000,000 rows into namespace test in 147 s`.
+`aerospike: loaded <n> rows into namespace test in <s> s`.
 
 - **Input and business dates:** as for every loader ([DATA_GUIDE.md, section 9.15](../../docs/guides/DATA_GUIDE.md#915-rules-every-connector-readme-shares)).
 - **Each line becomes two writes:** the day's record (a put of all its bins) and the entity's index record (an operation that sets
   `kind` and `id` and appends the date to `dates`, sorted and unique). Each kind's dates record is written once at the end. Writes are
   idempotent: loading a day again replaces its records.
-- **Up to 128 writes are in flight**, on virtual threads, within `--pool-size` connections per node (default 20); about 20,000 rows a
-  second against one local node.
+- **Up to 128 writes are in flight**, on virtual threads, within `--pool-size` connections per node (default 20).
 - **Dates are guarded:** a row dated after tomorrow in the business zone (`--future-days N`, 1; `--zone Z`) is not loaded; the load ends
   with an error once the other rows are in.
 
-Count what was loaded with `asinfo` (`… exec aerospike asinfo -v sets/test/trading`: `objects=7500:…` after the sample load);
-`sets/test/trading_ix` counts the entities and `sets/test/trading_kinds` the kinds.
+Count what was loaded with `asinfo` (`… exec aerospike asinfo -v sets/test/world`);
+`sets/test/world_ix` counts the entities and `sets/test/world_kinds` the kinds.
 
 **Your own loader** (a Kafka consumer, a batch job) writes the same three things with the Aerospike client: the day's record with its
 promoted bins, the index record's `dates` (`ListOperation.append` with an ordered, unique list policy) and, once per load, the kind's
@@ -271,7 +268,7 @@ namespace test {
 
 Aerospike expires records by itself. Load with `--ttl-days N` (or write with a `WritePolicy.expiration`; a namespace-wide
 `default-ttl` does the same for every set) and each day's records disappear N days after they were written, with no job to run. The
-index records get no TTL, so a trade's `dates` may list expired days: a read or a search for such a day answers "not held", and the
+index records get no TTL, so an entity's `dates` may list expired days: a read or a search for such a day answers "not held", and the
 next connector for the kind is asked.
 
 ## Security
@@ -292,7 +289,7 @@ Mutual TLS with certificate log-in (`config/connectors/aerospike-tls.yaml`):
 
 ```yaml
 plugin: aerospike
-kinds: [trade]
+kinds: [economy]
 settings:
   hosts: as-1.example.com:4333,as-2.example.com:4333
   namespace: drishti
@@ -331,48 +328,34 @@ client does not time borrows and does not queue callers (a call finding the node
 ## Sizing and limits
 
 Aerospike keeps its **primary index in memory**: 64 bytes for every record (Community Edition; Enterprise Edition can keep it on
-flash). For a million trades a day:
+flash). A kind holds one record per entity per business day, so the RAM for the index is 64 bytes times the entities times the days
+kept, and the disk is the records' size times the same count (uncompressed).
 
-| History in Aerospike | Day records | Primary index in RAM | Data (about 7.5 KB a record, uncompressed) |
-|---|---|---|---|
-| 30 business days | 30 million | about 1.9 GB | about 225 GB |
-| 90 business days | 90 million | about 5.8 GB | about 675 GB |
-| 1 year (250 days) | 250 million | about 16 GB | about 1.9 TB |
-| 7 years (1,760 days) | 1.76 billion | about 113 GB | about 13 TB |
-
-**Recent history in Aerospike, the full seven years in a lake.** Configure both connectors for the kind, Aerospike first, with the
+**Recent history in Aerospike, the full history in a lake.** Configure both connectors for the kind, Aerospike first, with the
 same layout:
 
 ```yaml
-# config/connectors/trade-endur.yaml: the last 90 business days, TTL-expired
+# config/connectors/economy-store.yaml: the recent business days, TTL-expired
 plugin: aerospike
-kinds: [trade]
-settings: { hosts: "aero1:3000,aero2:3000", namespace: risk, domain: trading, "layout.trade.columns": "TRADE_ID,SOURCE_SYSTEM,…" }
+kinds: [economy]
+settings: { hosts: "aero1:3000,aero2:3000", namespace: drishti, domain: world, "layout.economy.columns": "ECONOMY_ID,ISO3,…" }
 ---
-# config/connectors/trading-history.yaml: every business day for seven years
+# config/connectors/economy-history.yaml: every business day
 plugin: delta
-kinds: [trade]
-settings: { root: "s3a://risk-lake/domain", domain: trading, "layout.trade.columns": "TRADE_ID,SOURCE_SYSTEM,…" }
+kinds: [economy]
+settings: { root: "s3a://example-lake/world", domain: world, "layout.economy.columns": "ECONOMY_ID,ISO3,…" }
 ```
 
 A read tries the routed connector first, then every other connector serving the kind, until one holds the entity on that date: recent
 days come from Aerospike in milliseconds, older ones from the lake. A search, a pick list, a derived kind or impact takes the first
 connector that holds the business day as columns. Type-ahead merges both; the same id appears once.
 
-**Memory in the Drishti server**, per million trades: about 150 MB of type-ahead ids and about 230 MB per day's column set of 19 fields
-(within `columns-cache-mb`). Measured heap in use with a million trades a day: 2.75 GB; give the server at least 8 GB of heap per
-million entities a day.
-
-**Measured** at a million trades a day (one Aerospike Community Edition 8.1 node in Docker with file storage, three business days,
-3,017,910 day records, times over HTTP): load 3,000,000 trade-days 147 s; server start 8 s, the newest day's columns ready 14 s later;
-type-ahead 52 ms; open a trade 79–134 ms first, 49 ms again; a trade's document 30 ms today, 22 ms on a past day; searches over promoted
-columns 132–213 ms (2,041 to 70,649 matches of 1,000,000); a pick list 225 ms; desk P&L 29–42 ms; impact of a grouping with 143,842
-trades 1.6 s; a search on another business day 7.1 s first, 68 ms again. The scaling curve from 10,000 to 50,000 trades a day and
-the other stores side by side: [BENCHMARK.md, section 9](../../docs/admin/BENCHMARK.md#9-the-stores-compared-10000-to-50000-trades-a-day).
+**Memory in the Drishti server:** the type-ahead ids of the newest day and one column set per day searched (within
+`columns-cache-mb`). Measure the heap on your own kinds and days.
 
 Limits:
 
-- **The first search on a business day other than the newest** waits for that day's columns (7.1 s for a million trades on one node);
+- **The first search on a business day other than the newest** waits for that day's columns;
   more nodes and `scan-threads` shorten it.
 - **Only promoted fields are fast**; searches on other fields read documents (20,000 at most, `partial`).
 - **Effective-mode kinds** are not read as columns; they are small and read as documents.
@@ -386,8 +369,7 @@ Limits:
 2. Give the namespace device or file storage sized for the history you keep there.
 3. Choose the history Aerospike keeps and load with `--ttl-days` (or a namespace `default-ttl`).
 4. Put a lake connector behind it for the full history, with the same layout.
-5. Give the server at least 8 GB of heap per million entities a day.
-6. Check Admin → Health, then measure on your data (`elapsedMs`, `scanned` and `partial` of a search).
+5. Check Admin → Health, then measure on your data (`elapsedMs`, `scanned` and `partial` of a search).
 
 ## See also
 

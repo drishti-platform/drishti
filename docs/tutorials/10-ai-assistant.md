@@ -37,7 +37,7 @@ About 30 minutes.
   `DRISHTI_SERVER` (and `DRISHTI_CONSOLE`, the console's address, `http://localhost:17480`, for the administrator's calls of step 2); the AI features have no `drishti.py` command, so the command line here is `curl` on the API (the `bi/ai` calls are reads a personal
   token may make; **Test connection** is the console's, for administrators).
 
-**Where this data comes from.** The `world-economics` dataset reads the `world-economy` pack: World Bank figures (CC BY 4.0), fetched by `drishti.py feed run world-economy`; the trading data is synthetic. Each source, its licence and how to refresh it: [External data](../guides/WORLD_DATA_GUIDE.md).
+**Where this data comes from.** The `world-economics` dataset reads the `world-economy` pack: World Bank figures (CC BY 4.0), fetched by `drishti.py feed run world-economy`. Each source, its licence and how to refresh it: [External data](../guides/WORLD_DATA_GUIDE.md).
 
 ## What you will learn
 
@@ -404,7 +404,7 @@ fields:
 ```
 
 (Asked of the shipped model itself, `{"dataset": "file:model:world-economics"}`, it proposes the same three items, but **Accept** needs a model you may
-edit. Asked of a version 1 dataset by its id, the helper still answers in that dataset's own YAML: `book: { type: string, description: ... }`.) The same layer writes the **summary at the top of a subscription's email** ([the reports tutorial, Part D](../guides/bi/DISTRIBUTION_AND_ALERTS.md#part-d--bi-that-runs-itself), step 37). [../guides/bi/README.md sections 9 to 11](../guides/bi/DISTRIBUTION_AND_ALERTS.md#13-subscriptions).
+edit. Asked of a version 1 dataset by its id, the helper still answers in that dataset's own YAML: `region: { type: string, description: ... }`.) The same layer writes the **summary at the top of a subscription's email** ([the reports tutorial, Part D](../guides/bi/DISTRIBUTION_AND_ALERTS.md#part-d--bi-that-runs-itself), step 37). [../guides/bi/README.md sections 9 to 11](../guides/bi/DISTRIBUTION_AND_ALERTS.md#13-subscriptions).
 
 ## Next steps
 

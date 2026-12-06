@@ -13,7 +13,7 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
-# Pivot at scale and the risk cubes
+# Pivot at scale
 
 
 > Commands: Linux and macOS `python3 tools/drishti.py X`; Windows `py -3.13 tools\drishti.py X` (same arguments).
@@ -22,7 +22,7 @@
 Business intelligence: [Index](README.md) · [Pivot](PIVOT.md) · **Pivot at scale and the risk cubes** · [Tables and models](TABLES_AND_MODELS.md) · [Reports and the designer](REPORTS.md) · [The report file, formatting and statements](REPORT_FILE_FORMAT_STATEMENTS.md) · [Models and datasets for reports](TABLES_AND_MODELS.md#models-and-datasets-for-reports) · [Live reports, boards and background runs](LIVE_REPORTS_AND_BOARDS.md) · [Distribution, subscriptions and alerts](DISTRIBUTION_AND_ALERTS.md) · [Governing BI and AI in BI](GOVERNANCE_AND_AI.md) · [The Notebook and Python](NOTEBOOK_AND_PYTHON.md) · [Calc: Python in your own browser](CALC.md) · [Groupings and analytics](GROUPINGS_AND_ANALYTICS.md)
 <!-- nav:end -->
 
-Sketches, rollups, progressive answers and the cluster; the screen's switches, live pivots, cell comments, the pivot's data and presets, and the markets-pack cube; with the tutorial.
+Sketches, rollups, progressive answers and the cluster; the screen's switches, live pivots, cell comments, the pivot's data and presets.
 
 ## Contents
 
@@ -34,14 +34,11 @@ Sketches, rollups, progressive answers and the cluster; the screen's switches, l
   - [5. Pivot data: the sources of the examples](#5-pivot-data-the-sources-of-the-examples)
   - [5.1 At a glance](#51-at-a-glance)
   - [5.2 A stored kind: a table source](#52-a-stored-kind-a-table-source)
-  - [6. Presets: the risk cubes](#6-presets-the-risk-cubes)
-  - [7. The MR cube preset](#7-the-cube-preset)
-- [Tutorial: The markets-pack cube](#tutorial-the-markets-pack-cube)
-  - [Part C · The MR cube: desks by risk class, with the right totals](#part-c--the-cube-desks-by-risk-class-with-the-right-totals)
+  - [6. Presets](#6-presets)
 
 ## Guide
 
-This page continues [Pivot](PIVOT.md) (sections 1 to 22): the pivot at scale, live and as a preset, and the markets-pack cube.
+This page continues [Pivot](PIVOT.md) (sections 1 to 22): the pivot at scale, live and as a preset.
 
 ### 1. Scale: sketches, rollups, progressive answers and the cluster
 
@@ -52,7 +49,7 @@ the answer what it did.
 
 A sketch is the ≈ form of a function that has one name: the view writes `distinct(x)`, `median(x)` or `percentile(x, q)`, and the engine
 computes it from the values (exact) or by its sketch (≈), as the request and the size decide. The answer's measure says which
-(`kind: sketch`, `exact: false`, `error`), and a sketched call's id ends in `≈` (`distinct(COUNTERPARTY) ≈`), so the cache and the rollups
+(`kind: sketch`, `exact: false`, `error`), and a sketched call's id ends in `≈` (`distinct(ISSUER_NAME) ≈`), so the cache and the rollups
 keep the two forms apart.
 
 | Function | Sketch (its ≈ form) | State | Stated error |
@@ -61,9 +58,9 @@ keep the two forms apart.
 | `median(x)`, `percentile(x, q)` | KLL | about 3k values (k = 200) | **±1.65% of rank** at k = 200; ±1.8% when made from DuckDB's quantile points |
 | `top_n` of a level | Space-Saving | 10·n counters | each count over by at most the summary's floor, never under; a member over 1/(10·n) of the rows always listed (a level's top N by a count, when ≈ is asked: [section 6](PIVOT.md#6-top-n-others-and-sorting)) |
 
-**Never approximate:** risk measure, ES and every provider's own measure, the once-per-parent forms, custom functions: they have no sketch.
+**Never approximate:** every provider's own measure, the once-per-parent forms, custom functions: they have no sketch.
 
-A sketch merges like a sum: the distinct count of a desk-month total is the merge of its cells' registers (exact for the sketch, the same
+A sketch merges like a sum: the distinct count of a rating-year total is the merge of its cells' registers (exact for the sketch, the same
 registers in any order), never the sum of the cells' counts. Every ≈ measure carries its error in the answer (`measures[].error`) and in
 the provenance popover.
 
@@ -73,22 +70,22 @@ for exact with `"exact": true` beside the view, or for ≈ at any size with `"ex
 [section 24](#2-the-screens-switches-exact-or--progressive-rollups)):
 
 ```json
-{ "view": { "source": "trade", "rows": ["DESK"], "values": [{"measure": "distinct(COUNTERPARTY)", "as": "Counterparties"}] },
+{ "view": { "source": "bond", "rows": ["RATING"], "values": [{"measure": "distinct(ISSUER_NAME)", "as": "Issuers"}] },
   "exact": true }
 ```
 
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```
-drishti.py pivot run --source trade --rows DESK --values "distinct(COUNTERPARTY)" --approximate    # ≈, ±1.6%, at any size
-drishti.py pivot run --source trade --rows DESK --values "distinct(COUNTERPARTY)" --exact          # exact on request, at any size
+drishti.py pivot run --source bond --rows RATING --values "distinct(ISSUER_NAME)" --approximate    # ≈, ±1.6%, at any size
+drishti.py pivot run --source bond --rows RATING --values "distinct(ISSUER_NAME)" --exact          # exact on request, at any size
 ```
 
 How a sketch is made on the tabular provider: HyperLogLog's (register, rank) pairs come from DuckDB's 64-bit `hash()` in the same
 `GROUP BY GROUPING SETS` statement as every other state; KLL is built in Java from the cell's quantile points (`quantile_disc` at 2k + 1
 fractions) and its count; Space-Saving from the cell's value counts, kept to its counters. KLL is written in the module; its error is measured by `SketchErrorTest`. Up to about 10,000 distinct values (2.5 × the 4,096 registers) a distinct count is linear counting over the registers, which is closer there than the harmonic mean. A document
 source ([section 3](PIVOT.md#documents-paths-lists-and-grains)) is sketched the same way at
-its view's grain: `distinct($.LEGS[*].CURRENCY)` counts the legs' currencies.
+its view's grain: `distinct($.COUPONS[*].DATE)` counts the coupon dates of the bonds.
 
 #### 1.2 Rollups of partial states, chosen automatically
 
@@ -102,16 +99,16 @@ drishti:
   pivot:
     rollups:
       definitions:
-        - id: trades-desk-month
-          source: trade
-          grain: [DESK, CURRENCY, TRADE_DATE:month]
-          functions: ["sum(NOTIONAL_USD)", "count()", "distinct(COUNTERPARTY) ≈"]   # ≈: the distinct count's sketch is kept
+        - id: bonds-rating-year
+          source: bond
+          grain: [RATING, MATURITY:year]
+          functions: ["avg(YIELD)", "count()", "distinct(ISSUER_NAME) ≈"]   # ≈: the distinct count's sketch is kept
           dates: latest            # the latest date, refreshed as it moves (all: keep every date built)
 ```
 
 A function marked `≈` keeps its sketch (the registers or the KLL summary), so it answers views that accept ≈ for it (by request or by
 size); the exact distinct count and quantiles keep every value and are never rollup material. On a document source the grain and the
-functions are written as paths (`grain: [$.LEGS[*].CURRENCY, DESK]`, `functions: ["sum($.LEGS[*].NOTIONAL)"]`): the rollup is kept at
+functions are written as paths (`grain: [$.TERMS.CURRENCY, RATING]`, `functions: ["sum($.COUPONS[*].AMOUNT)"]`): the rollup is kept at
 that grain, and a view at the same grain is answered from it.
 
 - **Refreshed on load, incrementally.** Every `rollups.refresh-seconds` (60) each rollup's source version is checked. On a direct lake
@@ -121,7 +118,7 @@ that grain, and a view at the same grain is answered from it.
 - **Smallest first.** Of the rollups that cover a view, the one with the fewest rows answers.
 - **Not for everyone.** A rollup answers only a person who reads every row and field of the source (row rules and masks apply before
   aggregation, and a rollup has aggregated already); never a view with `asOf`; never money that is guarded per cell or converted (the
-  table answers those). Holistic functions (an exact median, the once-per-parent forms, risk measure) are never rollup material.
+  table answers those). Holistic functions (an exact median, the once-per-parent forms) are never rollup material.
 - **Advice.** Grains that scanned the table `rollups.advise-after-scans` times (10) are proposed, with how often and how long:
   `GET /api/v1/pivot/rollups` lists the definitions, the rollups built (rows, bytes, version, last refresh) and the advice.
 - Kept on disk under `<data dir>/pivot/rollups/<id>/<date>.rollup`, read back at start.
@@ -139,9 +136,9 @@ sample of `progressive.sample-fraction` (2%) of the rows, then exact. The first 
 | `median`, `percentile` | the sample's quantile by its sketch, with its rank interval |
 | everything else (min, max, variance, distinct counts, the once-per-parent forms, custom functions) | "computing" until exact: never a guessed figure |
 
-Every cell of the first answer is marked `approximate`; it is never cached. **Never for risk measure**, nor for a view with a holistic measure that
+Every cell of the first answer is marked `approximate`; it is never cached. **Never** for a view with a holistic measure that
 has no sketch or that is asked exact: those wait for exact (decision 7). On a document source the sample is of the view's rows at its
-grain (legs of a leg-grain view).
+grain (coupons of a coupon-grain view).
 
 #### 1.4 The cluster: partial states from every node, merged in order
 
@@ -152,7 +149,7 @@ stay warm for the same files), otherwise one row shard each; each answers **part
 the coordinator merges them in node order, then cell-key order. The figures equal one node's (counts and registers exactly, sums to the
 last digits) and repeat on every run. A node late past `cluster.hedge-after-seconds` (20) has its share asked of the next node too (the
 first answer wins); a share with no answer by `cluster.deadline-seconds` (300) refuses the view in words (DRS-5720), never a figure from
-the other nodes alone. Risk measure keeps its own sharding; a view with a custom function or a holistic measure is computed on the node asked;
+the other nodes alone. A view with a custom function or a holistic measure is computed on the node asked;
 a document view (its lists read from the documents) is shared by row shards, never by files.
 
 #### 1.5 The scan estimate, refined
@@ -173,7 +170,7 @@ Under `drishti.pivot` in `config/engines/pivot.yaml`, in [CONFIGURATION.md](../.
 `drishti.pivot.live.idle-seconds` (60), `drishti.pivot.live.heartbeat-seconds` (15).
 
 The benchmark of these at 5, 25 and 75 GB, one node and three, cold and warm, with and without a rollup, is
-[BENCHMARK.md section 16](../../admin/BENCHMARK.md#16-the-pivot-engine-at-scale).
+[BENCHMARK.md section 4](../../admin/BENCHMARK.md#4-the-pivot-engine-at-scale).
 
 ### 2. The screen's switches: exact or ≈, progressive, rollups
 
@@ -182,7 +179,7 @@ view says what is shown, these say how it is computed), and the line beside them
 `computedAs`:
 
 ```
- [ Exact | Auto | ≈ ]  [x] Progressive  [x] Use rollups  [ ] Live L     from rollup desk-month; ≈ from a sketch (Counterparties)
+ [ Exact | Auto | ≈ ]  [x] Progressive  [x] Use rollups  [ ] Live L     from rollup bonds-rating-year; ≈ from a sketch (Issuers)
 ```
 
 | Switch | On the request | What it does |
@@ -197,7 +194,7 @@ view says what is shown, these say how it is computed), and the line beside them
 Changing a switch asks again. The line reads, joined by `;`: `exact`; `≈ from a 2% sample` (a progressive first answer);
 `≈ from a sketch (<measures>)`; `top N ≈ by a summary, figures exact`; `from rollup <id>` (or the node route, on a cluster);
 `rollups off`; `live · checked 10:31:02`. Its tooltip lists each sketch's error and each route in full; the provenance popover of a cell
-repeats it ("Answered"). Risk measure, ES and every provider's own measure are exact whatever the switch says.
+repeats it ("Answered"). Every provider's own measure is exact whatever the switch says.
 
 Keyboard: the switches are ordinary radio buttons and check boxes in the tab order; `L` turns Live on and off. On a phone they wrap
 under the toolbar and grow to a comfortable tap size; the line moves to its own row. The browser computes nothing: every figure, ≈ or
@@ -206,12 +203,12 @@ exact, is the server's.
 The same as JSON and on the command line:
 
 ```json
-{ "view": "asha/desk-risk", "exact": false, "progressive": false, "rollups": false }
+{ "view": "asha/bond-ratings", "exact": false, "progressive": false, "rollups": false }
 ```
 
 ```
-drishti.py pivot run --view asha/desk-risk --approximate          # ≈
-drishti.py pivot run --view asha/desk-risk --exact                # exact on request
+drishti.py pivot run --view asha/bond-ratings --approximate          # ≈
+drishti.py pivot run --view asha/bond-ratings --exact                # exact on request
 ```
 
 ### 3. Live pivots
@@ -233,7 +230,7 @@ figure is never an estimate you did not ask for.
 | Event | Carries |
 |---|---|
 | `answer` | first: the current answer |
-| `patch` | the cells whose figures, members or notes moved (whole, by `rowKey|colKey`), the cells gone (`removed`), the new provenance id and `computedAs`, `seq`, `causes` ("a load of trade for 2026-10-30") |
+| `patch` | the cells whose figures, members or notes moved (whole, by `rowKey|colKey`), the cells gone (`removed`), the new provenance id and `computedAs`, `seq`, `causes` ("a load of bond for 2026-10-30") |
 | `reshape` | the whole answer, when the rows, columns or measures changed (a member came or went, the latest date moved on) |
 | `status` | nothing moved after a check, and the heartbeat every `drishti.pivot.live.heartbeat-seconds` |
 | `error`, `ended` | a recompute that failed (the view stays live), the view ended (stopped, idle, over the live cell budget, the engine stopped) |
@@ -247,7 +244,7 @@ Changes are coalesced: at most one recompute per view every `drishti.pivot.live.
 streams ends after `drishti.pivot.live.idle-seconds` (60). A live view is its person's: only they stream or end it.
 
 ```
-POST /api/v1/pivot/live            {"view": "asha/desk-risk", "exact": true}
+POST /api/v1/pivot/live            {"view": "asha/bond-ratings", "exact": true}
   → {"id": "lp-3f2a…", "node": "10.0.4.17:18480", "answer": {…}, "options": {"exact": true, "progressive": false, "rollups": true}}
 GET  /api/v1/pivot/live/lp-3f2a…/events           (on that node; the console follows it on the browser's one live channel, `pivotlive:<id>@<node>`)
 DELETE /api/v1/pivot/live/lp-3f2a…
@@ -273,15 +270,15 @@ its corner (dimmed when every comment on it is resolved).
 - A personal API token reads comments with any scope and changes them with the `pivot:comment` scope.
 
 ```
-GET    /api/v1/pivot/views/asha/desk-risk/comments?open=true            the open comments ({cell}: one cell's)
-POST   /api/v1/pivot/views/asha/desk-risk/comments   {"coords": {"DESK": "RATES"}, "measure": "Notional", "text": "checked with the desk"}
-POST   /api/v1/pivot/views/asha/desk-risk/comments/c-91d0…/resolve      (and /reopen)
-DELETE /api/v1/pivot/views/asha/desk-risk/comments/c-91d0…
+GET    /api/v1/pivot/views/asha/bond-ratings/comments?open=true            the open comments ({cell}: one cell's)
+POST   /api/v1/pivot/views/asha/bond-ratings/comments   {"coords": {"RATING": "BB-"}, "measure": "Average yield", "text": "checked with the sector lead"}
+POST   /api/v1/pivot/views/asha/bond-ratings/comments/c-91d0…/resolve      (and /reopen)
+DELETE /api/v1/pivot/views/asha/bond-ratings/comments/c-91d0…
 ```
 
 ### 5. Pivot data: the sources of the examples
 
-The dataset the pivot guide's data section shows; a domain application's cube presets read their own (its guides).
+The dataset the pivot guide's data section shows.
 
 <!-- The block below is generated by tools/docs/guide_data.py from tools/docs/guide_data.yaml: edit the spec, not the block. -->
 <!-- guide-data:begin pivot -->
@@ -305,515 +302,12 @@ measures. Any stored kind is pivoted the same way.
 - **Example:** [a real record of the test data](../../contracts/packs/market-data.md#example-market-data-bond) (files `data/testdata/market-data/bond/bond.*.jsonl.gz`).
 <!-- guide-data:end -->
 
-### 6. Presets: the risk cubes
+### 6. Presets
 
 **One grid, several doors.** A preset is this screen opened with a source, a lens and a landing view, under its own name and command word. It
 draws no grid of its own and computes nothing of its own: every cell, subtotal and total is the pivot engine's answer for the view, as the person
-asking, exactly as on `PIVOT <GO>`. The presets are defined in `drishti-console/config/pivot-presets.yaml`, and each opens at
-`/pivot?preset=<name>`:
-
-| Preset | Word | Source | Lens and landing | Doors |
-|---|---|---|---|---|
-| `mr`, the **MR cube** | `cube` | `var` (the risk measure engine's book of the date) | the MR lens (headline strip, time-travel slider, tabs B and C); lands on the source's default view: desks by risk class, the risk measure, the bank | `cube <GO>`; **risk measure → MR cube**; the risk measure explorer's **MR cube ›** link (its scope and date); `/cube` |
-| `counterparty-exposure`, the **counterparty exposure cube** | `CCUBE` | the counterparty exposure provider (each grouping's exposure paths, netted and collateralised first) | lands on the limit board and the grouping drill | `CCUBE <GO>`; **Counterparties → counterparty exposure cube** |
-
-**The MR cube.** `cube <scope> [BY rows[,columns]] [MEASURE m,...] [DATE d] [SORT desc] <GO>` lays what you type over the landing
-(`cube DESK:RATES BY MGMT.BOOK,CURRENCY MEASURE VAR,COMP_VAR`); `cube @owner/name <GO>` opens a saved view; in the risk measure explorer, **MR cube ›**
-opens the scope and date you are looking at. Its measures, lens and figures are [section 29](#7-the-cube-preset). A test records the view the
-cube asked the server for, for each form of `cube`, and checks the preset asks for exactly the same (`tests/test_cube_presets.py`).
-
-**The counterparty exposure cube** is *Under construction*: the preset, its word and its door exist, and its page says so; its source, the counterparty exposure provider, comes with
-the counterparty engines ([UNDER_CONSTRUCTION.md](../../admin/UNDER_CONSTRUCTION.md), `counterparty-exposure-cube-preset`). Meanwhile every counterparty's computed exposure is the
-Exposure explorer (`EXP`).
-
-A preset whose engine runs on no server of the cluster (the MR cube needs `cube`) is refused in words (`DRS-1020`), like its word.
-
-### 7. The cube preset
-
-The **MR cube** puts the risk measure engine's figures on any rows and columns: desks by risk class, books by currency, legal entities by product,
-a desk's positions by counterparty. It is the Pivot's preset `mr` ([section 28](#6-presets-the-risk-cubes)): the pivot engine on its
-Risk measure source (`var`), with the MR lens around it. Every cell, every subtotal and the grand total is the **figure of its own set of trades**,
-computed by the server from those trades' scenario P&L vectors. A total is never the sum of the cells above it: risk measure does not add up, and
-the pivot shows the gap as **diversification**. Around the pivot sit the headline of the view's scope, the time-travel slider,
-sparklines, a cell's tail histogram and why it moved, the components and their waterfall, the factor heat map, the DV01 ladder and a
-what-if side by side. The hands-on walk-through is [the pivot tutorial, Part C](#part-c--the-cube-desks-by-risk-class-with-the-right-totals). The preset needs
-the `cube` engine ([29.9](#79-settings-and-switching-the-cube-off)); where it does not run, `cube` and this preset are refused in
-words and the rest of this guide still applies.
-
-#### 7.1 What the cube answers
-
-| Question | Where |
-|---|---|
-| Where is the bank's risk measure, by desk × risk class, against limits? | the pivot (the landing): each cell its risk measure; add `limit_use()` for each whole desk's use of its limit |
-| Why is the bank's risk measure smaller than the desks' sum? | the **Σ desks − total** tile and the grand total's diversification (Σ children − total, in money) |
-| Which scenario days drive this cell's tail? | the rail under the pivot: the cell's histogram, the risk measure scenario marked **V**, the expected-shortfall tail marked **E** |
-| Why did a cell's risk measure move since yesterday? | **Explain the move**: the risk measure engine's exact steps on the cell's scope, adding up to the change |
-| Where did this number come from? | a cell's **provenance** (click it): its scope, its members, the date's data, the scenario set, the method |
-| What does each desk contribute? | tab B: component risk measure (adding up to the total exactly), the waterfall, the hedges as negative bars |
-| Am I within my DV01 buckets? | tab C: the DV01 ladder by currency and tenor bucket, against two-sided bucket limits when they are configured |
-| What does this unwind do to every desk? | tab C: the what-if side by side, before, after and the change for every row and the total |
-
-Every figure is computed by the server in Java; the console only draws. The risk measure of a cell **equals** the risk measure engine's answer for the cell's
-scope (`GET /api/v1/risk/var/scope?scope=<the cell's scope>`) to the cent; every cell carries its scope so you can check it.
-
-#### 7.2 The measures
-
-The risk measure source's measures are its own functions (a view writes them `var()`, `comp_var()`): each cell and each total is computed from its
-own trades, never by adding one cell's figure to another's.
-
-| Measure | Plain sum? | What it is |
-|---|---|---|
-| `var()` | no | the cell's own risk measure: its trades' scenario P&L vectors summed (float64, the engine's fixed order), then the k-th worst loss through the view's lens |
-| `es()` | no | the cell's tail measure from the same summed vector |
-| `pv()` | yes | the sum of the trades' present values |
-| `trades()` | yes | the trades in the cell |
-| `comp_var()` | yes | the cell's share of the view's **total** risk measure (Euler): the cells of any level add up to their parent's share, and all of them to the total risk measure |
-| `comp_es()` | yes | the same for ES |
-| `incr_var()` | no | the view's total risk measure less the total's risk measure without the cell |
-| `limit()` | no | the risk measure limit of the node the cell is, when the cell is that node's whole membership as you see it (`measure-limit`) |
-| `limit_use()` | no | the cell's risk measure over its node's limit, shown only when the limit is set for the view's horizon and confidence |
-| `stressed-risk-measure()` | no | stressed risk measure: the cell's scope on the date's stress set (USD), computed scope by scope, for the first `stressed-max-cells` cells of a view |
-| `dv01()` | yes | the cell's GIRR delta sensitivities per basis point, from the position sensitivities |
-| `cs01()` | yes | the cell's credit-spread delta sensitivities |
-| `sbm()` | no | Standardised-capital method sensitivities-based capital of the cell's own scope (the regulatory capital guide), for the first `sbm-max-cells` cells |
-
-**Always exact.** The cube's measures have one name each and no ≈ form: the pivot engine's sketches and its progressive first answer from
-a sample never apply to them; a large view waits for its exact figures, or is refused by the budget with its count.
-
-*Plain sum* says only how an Excel export writes a total: as a `SUM` formula of its cells where the figure adds up, as the server's value
-where it does not. `dv01()`, `cs01()` and `sbm()` are offered only when the standardised-capital method engine runs here. With the MR cube off, the source offers
-`var()`, `es()`, `pv()` and `trades()` only. A figure the cube cannot give in a cell (stressed risk measure past `stressed-max-cells`, SBM of a cell
-no scope text names, a limit of a cell that is not a whole node) is empty, with its reason in the cell's notes; never a zero.
-
-**Which cells get stressed risk measure and SBM.** Each is a run of an engine on the cell's scope, so a view gets them for a fixed set of its cells:
-the first `stressed-max-cells` (100) and `sbm-max-cells` (60) cells **in the grid's order**: row by row as the grid shows them (with
-subtotals below, the grand total row comes last), each row's columns left to right, column total last; a cell without trades is not a
-cell. Every other cell is empty, with the note *stressed risk measure is computed for the first 100 cells of a view, row by row as the grid shows
-them*, even when its figure is in the cache from another view. So the same view always shows the same figures, whatever was asked
-before it or at the same time. A view is not sorted or ranked for a top N by either measure (the order decides which cells are
-computed), and a row's diversification of either is shown only when the row's total and every one of its parts have the figure: never a
-sum of some of the parts.
-
-#### 7.3 The inputs
-
-The cube adds no input of its own: it reads the risk measure engine's book of the business date and, for the sensitivity measures, the standardised-capital method
-engine's position sensitivities. Each input's fields are its data contract; the links to each one's contract and example are in
-[section 27](#5-pivot-data-the-sources-of-the-examples).
-
-| Input | Kind | What the cube reads from it |
-|---|---|---|
-| Scenario P&L vectors or scenario PVs | `result-vector`, `scenario-values` (+ `fx-scenario` (contract)) | every trade's vector; its columns (`LEGAL_ENTITY`, `DIVISION`, `DESK`, `TT_BOOK`, `PRODUCT_GROUP`, `PRODUCT_TYPE`, `CURRENCY`, `COUNTERPARTY`, …) as dimensions |
-| Scenario set | `scenario-set` | the scenario days of the histogram and the explain |
-| Hierarchies and risk measure limits | the trades' promoted columns, `measure-limit` | the hierarchy levels as dimensions (`MGMT.DESK`, `LEGAL.LEGAL-ENTITY`, `LL.LIMIT_LETTER`), `limit()` and `limit_use()` |
-| Position sensitivities and the factor dictionary | `position-input`, `risk-factor` | `dv01()`, `cs01()`, the ladder and the heat map (the regulatory capital guide section 3) |
-| Official captures and the open dates | the risk measure engine | the time-travel slider's stops and the sparklines |
-
-**Positions** are the risk measure engine's own (VAR_GUIDE.md). A dimension that is a column of the positions puts a **whole
-position** in one value, exactly as a `WHERE:` rule selects it, so the cell's scope text selects the same trades.
-
-**The risk class** (`RISK_CLASS`) is derived from each position's product group by the cube engine's `risk-classes` setting: a
-position's primary class, the classes in their configured order, then `OTHER`. A desk of one product group has risk measure in one class only.
-
-#### 7.4 The view: dimensions, options, cells and totals
-
-A view of the cube is a pivot view of source `var`: rows, columns, values, filters, the date, nodes opened lazily, sort and top N, and the
-source's **options**:
-
-| Option | Values | What |
-|---|---|---|
-| `scope` | the risk measure engine's grammar: `BANK` (default), `DESK:RATES`, `NODE:MGMT~DESK-RATES`, `LE:LE-NY - BOOK:X`, `PORT:…`, `BASKET:…` | the trades the view starts from, as you see them |
-| `horizon` | `1d` (default), `10d` | the risk measure horizon |
-| `method` | `sqrt10` (default for 10 days), `sum` | the 10-day method: the 1-day figure × √10, or the overlapping 10-day sums |
-| `confidence`, `esConfidence` | `0.99`, `0.975` (or `99%`) | the risk measure and ES confidences |
-| `set` | `normal` (default), `stressed` | the scenario set (stressed: in USD) |
-| `ccy` | `USD` (default), any reporting currency the engine offers | the reporting currency |
-
-The lens is the risk measure engine's (VAR_GUIDE.md section 18.6).
-A name that is not an option is refused in words.
-
-```json
-{ "source": "var", "rows": ["MGMT.DESK", "MGMT.BOOK", "POSITION", "TRADE"], "columns": ["RISK_CLASS"],
-  "values": [{"measure": "var()", "as": "risk measure"}, {"measure": "comp_var()", "as": "Comp risk measure"}],
-  "filters": {"LEGAL_ENTITY": {"in": ["LE-NY"]}}, "options": {"scope": "BANK", "horizon": "10d"} }
-```
-
-**Dimensions** (`GET /api/v1/pivot/catalogue?source=var`):
-
-| Type | Examples | Values and the cell's scope |
-|---|---|---|
-| hierarchy | `MGMT.DIVISION`, `MGMT.DESK`, `MGMT.BOOK`, `LEGAL.LEGAL-ENTITY`, `LL.LIMIT_LETTER` | the level's nodes by their code (`DESK-RATES`); the scope names the node, `NODE:MGMT~DESK-RATES` |
-| string (a position column) | `DESK`, `TT_BOOK`, `LEGAL_ENTITY`, `CURRENCY`, `PRODUCT_GROUP`, `PRODUCT_TYPE` | the column's values; the scope is a `WHERE:` rule |
-| string (a trade column) | `COUNTERPARTY`, `TRADE_STATUS`, any other column of the trades | the column's values; `COUNTERPARTY` is `CPTY:`, the others have no scope text |
-| string (derived) | `RISK_CLASS` | the configured classes, then `OTHER`; the scope is `WHERE:PRODUCT_GROUP in (…)` |
-| string (members) | `POSITION`, `TRADE` | each position (`POS:`), each trade (`TRD:`): the last levels of a drill |
-
-**In the pickers** each hierarchy is one item (the catalogue's `hierarchies`: `MGMT ▸ Division › Desk › Book`, `LEGAL ▸ Legal entity ›
-Desk › Book`, `LL ▸ Limit letter › Desk`, any other the risk-measure configuration names, and the members' drill `Positions ▸ Position › Trade`).
-The promoted columns a hierarchy's levels are built from (`DIVISION`, `DESK`, `TT_BOOK`, `LEGAL_ENTITY`, `LIMIT_LETTER`) are hidden from
-the plain list, under **More fields**, still usable. The measures sit in display folders: risk measure (risk measure, ES, Parametric risk measure, Stressed risk measure),
-Contribution (Comp risk measure, Comp ES, Incr risk measure), Limits (Limit, Limit use), Sensitivities (DV01, CS01, SBM capital) and Book (PV, Trades); each
-is computed per cell, so its value menu offers the risk measure options rather than a function ([section 4](PIVOT.md#choosing-a-function-in-the-screen)).
-
-The landing view (the catalogue's `defaultView`) puts the management hierarchy's desks on the rows, its lower levels then `POSITION` and
-`TRADE` beneath them (each opened when you open a node), and `RISK_CLASS` on the columns.
-
-**A cell, a subtotal and the grand total are the same thing**: a set of trades. The pivot engine plans the view level by level and asks the
-Risk measure provider for every set of a level at once; the provider finds each cell's trades from per-trade dimension codes and sums **all** their
-vectors **in one batch** (on a sharded date one call per remote shard owner for all the cells), then takes each measure's statistic once
-per cell. So the grand total's risk measure equals `VAR BANK` (or the view's scope) exactly; each subtotal is its node's own risk measure, never a sum of the
-rows under it; the diversification of a node is **Σ children − node**, in money, beside it; an empty cell (a desk with no trade of the
-class) has no figure, not a zero. The partial-state cache keeps every cell's figures by the date's data version and intraday stamp, the
-viewer's rights, the scope and the lens: a re-pivot computes only the cells it has not seen (the answer says how many came from the cache).
-
-**Rights.** The cube reads as the person, as the risk measure explorer does. A role that sees part of a scope only in aggregate may pivot it by
-**hierarchy levels** only: a column, the risk class, a position or a trade would name what it may not see one by one, and is refused
-in words (`403`). A masked column is not offered and is refused if asked.
-
-#### 7.5 The landing
-
-`cube <GO>` (or **risk measure → MR cube**, or **MR cube ›** in the risk measure explorer, which opens the scope and date you are looking at) opens the
-pivot screen on the risk measure source with the MR lens, the pivot first, with tabs B and C beside it; the command forms are in
-[section 28](#6-presets-the-risk-cubes).
-
-| Panel | What it shows |
-|---|---|
-| Headline figures | on the title's line, beside the short title (`MR cube · BANK 2026-11-06 · 1d 99% · USD`): risk measure of the scope (its rank of N), ES (mean of the worst), limit use with its bar (green under 80%, amber from it, red over 100%), **Σ rows − total** (the diversification), stressed risk measure, the data (batches, intraday, data version, trades and positions) |
-| Lens controls | the scope; the measure (risk measure, ES, Comp risk measure, DV01, SBM: one not running here is greyed); horizon 1D, 10D √10, 10D sum; confidence; scenario set; currency. Each changes the view's options and the engine answers again |
-| Time-travel slider | the business dates with an official record, open on this server or held by the lake (official ones dotted); a click: *as of*; shift-click: *compare* (explain's earlier date); `[` and `]` step |
-| Pivot | the pivot engine's grid: nested rows opened with + and −, *expand by…* per node, the View picker and the compact line ([section 2](PIVOT.md#2-the-screen)): MGMT as one chip with its stepper, the lit measure toggles as the values; the panes behind Customize ›; each cell a sparkline of the first measure over the open dates |
-| Rail | the clicked cell's tail histogram (V and E), explain the move, the sparklines' note |
-
-Click a cell to fill the rail and see its provenance; `→` opens a row (desk → book → position → trade), `E` expands a node by another field,
-`Enter` lists a cell's trades. Keys of the lens: **H** 1D/10D, **[ ]** dates, **W** the what-if tray.
-
-#### 7.6 Tail, attribution, sensitivities and what-if
-
-**Tab B** (the first row dimension): **components** (`comp_var()` of each member and its share of the total, a negative component a
-hedge; they add up to the total exactly), the **waterfall** of the components sorted by size with the total as its last bar, the
-**histogram** of the view's total, and the **factor heat map** of GIRR delta (DV01) by curve currency × tenor (▲ long in green, ▼ short in
-red, intensity by size, every cell printed).
-
-**Tab C**: the **sensitivity ladder**: GIRR delta by currency and the buckets of a grid (`BANK-IR-TENOR`: 0-2Y, 2-5Y, 5-10Y, 10Y+;
-`regulatory-capital-GIRR`: the regulator's vertices), net per bucket, a centre-zero bar (long right, short left), against the bucket's two-sided limit
-when one is configured (`use = max(net / limit, −net / limit)`, **near** from 80%, **breach** over 100%). The **what-if side by side**: add
-a booked trade copied and scaled (`× -1` unwinds it); every row of the view's first row dimension and the total, before, after and the change
-(the Java what-if on each row's scope, VAR_GUIDE.md section 8.2), a materially changed row
-outlined. **Explain the move** of the last cell clicked, or of the view's scope.
-
-A grid is configuration: each bucket `label: from-to` in years, starting where the last ended (a gap or an overlap is refused in words);
-a tenor in no bucket is counted aside (`withoutTenor`).
-
-#### 7.7 Explain the move, time travel and provenance
-
-**Explain the move** is the one Explain of the cell's risk measure (kind `var` on the cell's scope, `GET /api/v1/explain?kind=var&scope=…&from=…&to=…`;
-[USER_GUIDE.md, "Explain: one for every number"](../USER_GUIDE.md#explain-one-for-every-number)): the card names the cell and its dates, a
-hover previews it, a click opens the drawer at **Why it moved**, the risk measure engine's exact steps between the compare date (or the date
-before) and the view's date, each with its top contributors; the steps add up to the change.
-
-**Time travel.** The slider's stops are business dates and, within an open date, its batches in order (dates and batches, not raw lake
-versions). Choosing a date that is not open opens it. The pivot screen's **Compare** shows the view on two dates cell by cell.
-
-**Provenance** per cell (click it, `GET /api/v1/pivot/provenance/{id}?cell=<row>|<column>`): the cell's scope, its members, how its figure
-is made; the view's shared part (the source's notes: route, scenarios, trades hidden by your role) and the work done (sets, cells from the
-cache, the batch of vector sums). The headline's provenance (`POST /api/v1/risk/mr/headline`) adds the date's data version and input
-versions, batches and intraday updates, the scenario set and window, the method and lens, and the shards.
-
-#### 7.8 Saved views, sharing and export
-
-The cube's views are pivot views ([section 11](PIVOT.md#11-saved-and-shared-views-compare)): saved, shared read-only with people or roles and
-opened **with the reader's entitlements**; the options (scope and lens) are kept with the view. Export from the pivot screen's **Export**:
-Excel (outline levels; `SUM` formulas only for `pv()`, `trades()`, `comp_var()`, `comp_es()`, `dv01()` and `cs01()`, the server's values
-for every other measure; a Provenance sheet), CSV, Arrow, the definition as YAML, and a cell's trades.
-
-#### 7.9 Settings and switching the cube off
-
-The cell budget, busy protection and the cache are the pivot engine's ([section 16](PIVOT.md#16-settings)). The cube's own settings are in
-`config/engines/<engine>.yaml`; each key, its default and its environment variable are in [CONFIGURATION.md](../../admin/CONFIGURATION.md):
-
-The cube's settings are its engine's, listed in its domain application's configuration reference.
-
-The engine needs `var` and `pivot` and uses `sensitivities` and `regulatory-capital-sa`; the cells of a view that get SBM, stressed risk measure or a sparkline are its first, in the grid's order ([section 29.2](#72-the-measures)).
-
-**Switched off** (Admin → Engines, or the file), `/api/v1/risk/mr/...` answers `404 DRS-1020`, the `cube` word and the menu entry are
-gone, the risk measure source of the pivot engine offers `var()`, `es()`, `pv()` and `trades()` by the positions' columns only (an MR measure, a
-hierarchy level or an option is refused in words), and the cube's kept dimension codes are released.
-
-#### 7.10 API and command line
-
-The grid is the pivot engine's API ([section 14](PIVOT.md#14-the-api)) with `"source": "var"`; the MR lens adds:
-
-| Request | What |
-|---|---|
-| `POST /api/v1/risk/mr/headline` | `{view}`: the headline of the view's scope: `var`, `es`, `k`, `esCount`, `scenarios`, `lens`, `limit`, `limitUse`, `limitStatus` (within, near, breach), `limitNear`, `stressedVar` or `stressedNote`, `dataVersion`, `batches`, `intraday`, `trades`, `positions`, `provenance` |
-| `POST /api/v1/risk/mr/detail` | `{view, coords}`: one cell's tail: histogram `edges` and `counts`, `var`, `es`, `k`, `esCount`, the risk measure scenario and its date, the ES tail, `trades`, `positions`, `scope` |
-| `POST /api/v1/risk/mr/history` | `{view}`: the sparklines: `dates`, `series` by cell key (`<row>|<column>`) of the first measure |
-| `GET /api/v1/risk/mr/versions` | the slider's stops |
-| `GET /api/v1/risk/mr/sensitivities?scope=&grid=&asOf=` · `?by=QUALIFIER,TENOR&class=GIRR&measure=DELTA` | the ladder by a grid, or the heat map by two factor parts |
-| `POST /api/v1/risk/mr/what-if` | `{view, items: [{copyOf, factor}]}`: each row and the total, before, after and incremental |
-
-A `view` is the view itself or a saved view's id (`owner/name`). On the command line: `drishti.py pivot run --source var --rows MGMT.DESK
---cols RISK_CLASS --values "var()" --option horizon=10d`, and `drishti.py pivot mr headline|cell|versions|explain|ladder|heat|whatif`
-([CLI_REFERENCE.md](../CLI_REFERENCE.md)). In the console: `cube <GO>`.
-
-#### 7.11 Refusals and error codes
-
-| Code | When |
-|---|---|
-| `DRS-5701` (400) | a view the cube cannot answer: an unknown field, measure or option, an MR measure or option while the MR cube is off, a bad lens or grid |
-| `DRS-5702` (422) | the view has more cells (with its totals) than the pivot engine's budget for holistic measures: the count is given; nothing is cut short |
-| `DRS-5704` (404) | a saved view or a cell that is not there, or not shared with you |
-| `DRS-5705` (403) | a masked column asked as a dimension |
-| `DRS-1020` (404) | the MR cube (or the pivot or risk measure engine) is not running on this server |
-| `DRS-9507` (503) | busy protection: a large view did not start; `Retry-After` |
-| `403` | a dimension that would name positions of a scope you see only in aggregate |
-| `DRS-5215` (503) | a shard of the date has no live owner: the view is refused, never answered from the other shards |
-
-#### 7.12 How it is computed
-
-The pivot engine owns the view: the levels, the cell sets, the budget, busy protection, the cache, provenance, saved views and exports. The
-Risk measure provider (`VarPivotProvider`) answers each set of cells: it opens the view's scope through its lens as the person (`VarService`), finds
-each cell's trades from per-trade codes of each dimension (`VarPivotCodes`), sums every cell's vector in one batch (`VarBook.vectors`,
-`ShardedVectors.sumSets`: the planner's node aggregates plus and minus the rows that differ, each remote shard asked once for all the sets,
-partials added in shard order so each vector is the single set's to the bit), and finishes each figure with the engine's own arithmetic
-(`VarCalc`, `VarMath`, `VarLens`). Components use the view's total vector (the filtered trades of the view). The MR lens's endpoints
-(`MrCubeExtras`, `MrSensitivities`) read the same provider and engines. Nothing in the console computes a figure.
-
-#### 7.13 Not built yet
-
-- **Per-class vectors** (the risk-class columns as each position's own split): the class is a position's primary class until the bank
-  delivers per-class vectors.
-- **The factor overlay** of explain the move (Σ sensitivity × the factor's move): it needs each factor's move by date in the lake.
-- **Within-date batches on the slider** as stops of their own (the slider moves between dates; a date's batches are listed on its stop).
-- **Streaming patches** of visible cells on an intraday batch, **corrections** in the cube, the **phone tiers** beyond the pivot
-  screen's narrow layout.
-- **The cube's playground and its workbook of the risk measure formulas** (the export has the totals that add up as formulas; the risk measure statistic of a
-  cell is the risk measure Playground's, `PLAY VAR <scope>`).
-
-## Tutorial: The markets-pack cube
-
-The markets-pack cube on the pivot engine: desks by risk class, with the right totals and the diversification. Every step shows the UI, the command line and the view's JSON or YAML.
-
-### Time to complete
-
-- Part C · The MR cube: desks by risk class, with the right totals: About 30 minutes.
-
-### Before you start
-
-The environment and the token are those of [Pivot, Before you start](PIVOT.md#before-you-start).
-
-**Part C · The MR cube: desks by risk class, with the right totals.**
-
-- The server and console running with the demo risk lake (the risk measure tutorial, Part A): `VAR BANK <GO>` answers.
-- The engines `var`, `pivot` and `cube` on (Admin → Engines; `cube` is on by default). For step 26, `sensitivities` and `regulatory-capital-sa` on too.
-
-### What you will learn
-
-**Part C · The MR cube: desks by risk class, with the right totals**
-
-- why every cell and every total of the cube is the risk measure of its own trades, and what diversification is in money;
-- where a cell's number comes from: its scope, its tail, why it moved;
-- how the lens (horizon, confidence, scenario set, currency) and the scope are options of one view;
-- how components add up exactly where risk measure does not;
-- how the ladder and the what-if read the same view.
-
-#### Part C · The cube: desks by risk class, with the right totals
-
-The MR cube is the pivot engine on the risk measure source with the markets-pack lens around it. In this part you open the landing (desks by risk
-class), check its totals against `VAR BANK` and see the diversification, read a cell's tail and why it moved, change the lens (10 days,
-97.5%, stressed), re-pivot by currency and open a desk down to its trades, read the components and their waterfall, the DV01 ladder and a
-what-if side by side, and save, share and export a view. Each step shows the UI, the command line and the view's JSON. The guide is
-[BI_GUIDE.md section 29](#7-the-cube-preset); the pivot screen itself is [Part A](PIVOT.md#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-risk-measure-by-desk).
-
-### Step 20 · The landing: desks by risk class
-
-**UI.** Type `cube <GO>` (or **risk measure → MR cube**). The pivot screen opens with the MR lens: the short title (`MR cube · BANK 2026-09-30 ·
-1d 99% · USD`) with the headline figures on its line (risk measure, ES, limit use, Σ desks − total, stressed risk measure, the data), the lens controls, the
-slider, tabs A, B and C, and the pivot under one line: **VIEW By risk class × desk ▾**, then `Rows ⋔ MGMT ▾ Desk ▲▼ · Columns Risk class ·
-Values risk measure ▾` and the measure toggles. One row per desk of the management hierarchy, one column per risk class, each cell its risk measure with a
-sparkline when earlier dates are open.
-
-**CLI.**
-
-```
-drishti.py pivot fields var
-drishti.py pivot run --source var --rows MGMT.DESK --cols RISK_CLASS --values "var()"
-drishti.py pivot mr headline --source var
-```
-
-**JSON** (the catalogue's `defaultView`, sent to `POST /api/v1/pivot/query`):
-
-```json
-{"source": "var", "rows": ["MGMT.DESK", "MGMT.BOOK", "POSITION", "TRADE"], "columns": ["RISK_CLASS"],
- "values": [{"measure": "var()", "as": "risk measure"}], "options": {"scope": "BANK"}, "expandTo": {"rows": 1, "columns": 1}}
-```
-
-![The MR cube's landing: desks by risk class, the headline strip and the lens controls](../../tutorials/img/t38/01-landing.jpg)
-
-**You should see** desks by risk class with a grand total; the grand total equals `VAR BANK` to the cent, and the headline's risk measure is the same number.
-
-### Step 21 · The fields: the View picker, the Rows picker, risk measure's menu and the panes
-
-**UI.** Press `Shift+V`: the **View** picker lists the cube's ready-made views (*By risk class × desk*, *By desk*, *By book*, *By limit
-letter* where the LL hierarchy is configured, *Top contributors*, *Trades in my scope*; keys `1`–`9`), then *My views* and *Shared with me*.
-Press `3` (or click *By book*): rows `MGMT Desk › Book`, values risk measure, ES and Limit use. Press `R`: the Rows picker shows **Hierarchies**
-first, each one item (`MGMT Division › Desk › Book`, `LEGAL Legal entity › Desk › Book`, `Positions Position › Trade`); open MGMT with `→`
-for its levels. The columns the levels are built from (`DIVISION`, `DESK`, `TT_BOOK`, `LEGAL_ENTITY`) are under **More fields**, closed.
-`Esc`, then `Alt+↑`: MGMT goes up a level (Desk alone, the stepper's ▲); `Alt+↓` brings Book back (▼). Open risk measure's **▾**: *computed per cell by the risk measure engine*, no Sum, the risk measure options (horizon,
-confidence, scenario set) instead. Press `\`: the **Build** and **Fields** panes open beside the grid; drag *Currency* from Fields to
-Columns; `\` again closes them.
-
-![The View picker on the MR cube: ready-made, my and shared views](../../tutorials/img/t38/09-view-picker.jpg)
-
-![The Rows picker: each hierarchy one item, the level columns under More fields](../../tutorials/img/t38/10-rows-picker.jpg)
-
-![risk measure's menu: computed per cell, the risk measure options](../../tutorials/img/t38/11-var-menu.jpg)
-
-![The panes behind Customize: Build and Fields](../../tutorials/img/t38/12-panes.jpg)
-
-**CLI.**
-
-```
-drishti.py pivot fields var
-drishti.py pivot run --source var --rows MGMT.DESK,MGMT.BOOK --values "var()" --values "es()" --values "limit_use()"
-```
-
-**YAML** (the ready-made view in `drishti-console/config/pivot-presets.yaml`, and a Sutra's pivot that opens in the panes):
-
-```yaml
-presets:
-  mr:
-    mode: views
-    views:
-      - id: by-book
-        name: By book
-        rows: [MGMT.DESK, MGMT.BOOK]
-        values: [{measure: "var()", as: risk measure}, {measure: "es()", as: ES}, {measure: "limit_use()", as: Limit use}]
-```
-
-```yaml
-pivot: { rows: [CURRENCY], values: [{ field: NOTIONAL, agg: sum }], mode: panes }
-```
-
-**You should see** the books of each desk under it; the catalogue (`drishti.py pivot fields var`) lists MGMT once under `hierarchies`, its
-levels hidden from the plain fields, and every risk measure measure with `perCell: true` and no functions.
-
-### Step 22 · Totals are never sums: the diversification
-
-**UI.** Add up the desks' risk measure in the *Grand total* column by hand: it is more than the bank's. The headline's **Σ desks − total** tile is
-that difference, in money; the grand total row carries it too (`Σ−total` beside it).
-
-**CLI.**
-
-```
-drishti.py pivot run --source var --rows MGMT.DESK --values "var()" --json | jq '.rows[] | select(.kind=="grand") | .diversification'
-```
-
-**JSON.** The answer's grand row: `{"kind": "grand", "diversification": {"risk-measure": <Σ desks − bank>}}`.
-
-![The headline: the bank's risk measure 112,041,646 (the grand total) beside the Σ MGMT.DESK − total tile, 255,843,529](../../tutorials/img/t38/02-diversification.jpg)
-
-**You should see** a grand total below the desks' sum and the difference in the Σ desks − total tile; pick one desk's cell and run `VAR <its scope>` (the scope is in the cell's provenance, step 22): the same risk measure to the cent.
-
-### Step 23 · A cell's tail, provenance and why it moved
-
-**UI.** Click the RATES × IR cell. The provenance popover shows its scope (`(NODE:MGMT~DESK-RATES) & (WHERE:PRODUCT_GROUP in (…))`), its
-trades and how the figure is made. The rail under the pivot shows its scenario P&L histogram (the risk measure scenario marked **V**, the ES tail
-**E**) and *Explain the move*: the cell's risk measure on the date before, each exact step, and today's risk measure. Shift-click an earlier date on the slider
-to explain against it instead.
-
-**CLI.**
-
-```
-drishti.py pivot mr cell --source var --rows MGMT.DESK --cols RISK_CLASS --cell MGMT.DESK=DESK-RATES,RISK_CLASS=IR
-drishti.py pivot mr explain --scope "(NODE:MGMT~DESK-RATES) & (WHERE:PRODUCT_GROUP in ('Rates'))"
-```
-
-**JSON** (`POST /api/v1/risk/mr/detail`):
-
-```json
-{"view": {"source": "var", "rows": ["MGMT.DESK"], "columns": ["RISK_CLASS"], "values": [{"measure": "var()"}]},
- "coords": {"MGMT.DESK": "DESK-RATES", "RISK_CLASS": "IR"}}
-```
-
-![The RATES × IR cell's provenance, its histogram and Explain the move](../../tutorials/img/t38/03-cell-provenance.jpg)
-
-**You should see** the cell's scope, its scenario P&L histogram with V and E marked and its steps; the detail's `var` equals the cell's risk measure, and its `k` says which worst loss it is (the 6th of 509 at 99%).
-
-### Step 24 · The lens: 10 days, 97.5%, stressed, another currency
-
-**UI.** Press **H** (or click *10D √10*): every cell is computed again at 10 days. Click *97.5%*, then *Stressed*: the stress set's risk measure
-(USD). Click *Normal* and *EUR*: the bank in euros. Type `DESK:RATES` in *Scope* and press Enter: the view starts from the rates desk.
-
-**CLI.**
-
-```
-drishti.py pivot run --source var --rows MGMT.DESK --values "var()" --option horizon=10d --option confidence=0.975
-drishti.py pivot run --source var --rows MGMT.BOOK --values "var()" --option scope=DESK:RATES --option ccy=EUR
-```
-
-**JSON.** The options of the view: `"options": {"scope": "DESK:RATES", "horizon": "10d", "confidence": "0.975", "ccy": "EUR"}`.
-
-![The lens at 10 days and 97.5%, the scope DESK:RATES](../../tutorials/img/t38/04-lens.jpg)
-
-**You should see** every cell computed again for the lens; `VAR DESK:RATES H 10D` on the risk measure explorer gives the total of the 10-day view.
-
-### Step 25 · Re-pivot and open a desk down to its trades
-
-**UI.** Press `C`, uncheck *Risk class* and check *Currency* (or drag it in the panes). Open RATES with →: its books are computed, nothing else. Open a book: its
-positions; a position: its trades. Select a book and press **E**, type `COUNTERPARTY`: that book alone is broken down by counterparty.
-Press Enter on a cell: its trades, as the risk measure engine holds them.
-
-**CLI.**
-
-```
-drishti.py pivot run --source var --rows MGMT.DESK,MGMT.BOOK --cols CURRENCY --values "var()" --open MGMT.DESK=DESK-RATES
-drishti.py pivot export --source var --rows MGMT.DESK --values "var()" --what rows --cell MGMT.DESK=DESK-RATES -o rates-trades.csv
-```
-
-**JSON.** The node opened: `"expanded": [{"axis": "rows", "path": [["MGMT.DESK", "DESK-RATES"]], "by": "MGMT.BOOK"}]`.
-
-![RATES opened to its books with CURRENCY across](../../tutorials/img/t38/05-rates-books-currency.jpg)
-
-**You should see** RATES's books and nothing else computed; each book's risk measure is its own (`VAR BOOK:<book>`), and the desk's subtotal is not their sum.
-
-### Step 26 · Components, the waterfall, the ladder and a what-if
-
-**UI.** Open tab **B**: each desk's component risk measure and its share; a negative one is a hedge; they add up to the bank's risk measure exactly. The
-waterfall draws them, the total last; the histogram is the bank's; the heat map is DV01 by currency × tenor. Open tab **C**: the DV01 ladder
-by currency and bucket (*Grid* switches between the bank's buckets and regulatory capital's vertices). In *What-if*, copy a booked trade with × -1 and add
-it: every desk and the total, before, after and the change.
-
-**CLI.**
-
-```
-drishti.py pivot run --source var --rows MGMT.DESK --values "comp_var()" --values "var()"
-drishti.py pivot mr ladder --scope BANK --grid BANK-IR-TENOR
-drishti.py pivot mr whatif --source var --rows MGMT.DESK --copy <a trade id> --factor -1
-```
-
-**JSON** (`POST /api/v1/risk/mr/what-if`): `{"view": {...}, "items": [{"copyOf": "<a trade id>", "factor": -1}]}`.
-
-![Tab B: the components and the waterfall](../../tutorials/img/t38/06-tab-b.jpg)
-
-![Tab C: the DV01 ladder and the what-if](../../tutorials/img/t38/07-tab-c.jpg)
-
-**You should see** the components with the hedges negative, the ladder and the what-if before and after; the components' sum equals the bank's risk measure to the cent; the what-if's *Total* row's *before* equals the grand total.
-
-### Step 27 · Save, share and export
-
-**UI.** `Shift+V`, **Save view as…** `morning`, **Shared** with `role:risk`, `Ctrl+S` (or **Save view**, then **Share**). A colleague opens `cube @you/morning <GO>` with their own rights.
-**Export → Excel**: the outline of the rows, `SUM` formulas only for the measures that add up (`comp_var()`, `pv()`, `trades()`), the server's
-values for risk measure and ES, a Provenance sheet.
-
-**CLI.**
-
-```
-drishti.py pivot save morning --source var --rows MGMT.DESK --cols RISK_CLASS --values "var()" --share role:risk
-drishti.py pivot export --view you/morning --format xlsx -o morning.xlsx
-```
-
-**JSON.** The saved view is the view itself, options included; never its numbers.
-
-![The view saved as morning and shared with role:risk, its Export menu open](../../tutorials/img/t38/08-saved-morning.jpg)
-
-**You should see** the view in your saved views and its workbook; open the workbook: the risk measure column's totals are values, not formulas; a Comp risk measure total is a `SUM`.
+asking, exactly as on `PIVOT <GO>`. The presets are defined in `drishti-console/config/pivot-presets.yaml` (its header lists every key: `title`,
+`word`, `source`, `lens`, `landing`, `engine`, `mode`, `view`, `views`), and each opens at `/pivot?preset=<name>`. The framework ships none
+(`presets: {}`): a module names its own and brings its own engine and guide.
+
+A preset whose engine runs on no server of the cluster is refused in words (`DRS-1020`), like its word.

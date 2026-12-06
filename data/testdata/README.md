@@ -15,202 +15,123 @@
 -->
 # Test data and the demo lakes
 
-`data/testdata/` is the one folder under `data/` that is committed: sixty business days of every dataset the seven packs read,
-production-shaped and fictitious, from which **one command builds the Delta lakes** the packs' connectors read. Clone, build, start,
-demo: within minutes, on a laptop.
+`data/testdata/` is the one folder under `data/` that is committed: 60 business days of the reference and market data and a
+snapshot of every public pack's data, from which **one command builds the Delta lakes** the packs' connectors read. Clone, build,
+start, demo: within minutes, on a laptop.
 
 ```
 data/testdata/
   testdata.yaml                 the manifest: business dates, and per dataset its pack, kind, connector, key, partitions, files and counts
-  trades/endur/                 5,000 ENDUR trades: trade_endur.2026-07-08.jsonl.gz (the snapshot), trade_endur.2026-07-09.jsonl.gz ... (the changes)
-  trades/calypso/               5,000 CALYPSO trades
-  trades/murex/                 5,000 MUREX trades
-  core/<kind>/                  counterparties, groups, legal entities, books, desks, traders, calendars, issuers, CCPs, clearing accounts
+  core/<kind>/                  the reference-data module's core pack: counterparties, groups, legal entities, books, desks, traders, calendars, issuers, CCPs, clearing accounts
   market-data/<kind>/           curves, vol surfaces and cubes, FX, fixings, indices, equities, commodities, bonds, correlations
-  counterparties-pack/<kind>/     agreements, CSAs, groupings, collateral balances, margin calls, credit limits, valuation adjustment, standardised exposure method, margin model, exposure paths
-  markets-pack/<kind>/           trade valuations, regulatory capital sensitivities, risk measure, stress scenarios and results, P&L explain
-  news-and-markets/quote/       a REAL snapshot of the twenty companies' quotes (a year of daily bars), Yahoo Finance
-  news-and-markets/news/        a REAL snapshot of the companies' and topics' headlines, Google News
-  news-and-markets/<list>/      the pack's lists: the twenty listed companies and the fifteen topics the capture asks for
+  news-and-markets/<kind>/      a REAL snapshot of the twenty companies' quotes (a year of daily bars) and headlines, and the pack's lists
   world-economy/<kind>/         REAL public data: economies, indicators, forecasts, governments, parties, elections (World Bank, IMF, UNDP, CIA Factbook; IMF: internal demos only)
   central-banks, national-statistics, oecd, world-development/<kind>/   REAL public data, live-run snapshots, loaded into worldlake
   official-news, gdelt-events/<kind>/                                   REAL public data, live-run snapshots, loaded into newslake
   us-equities/<kind>/           REAL public data: the index companies, their filings and financial facts (SEC EDGAR, Wikidata, GLEIF)
-  gleif/<kind>/                 REAL public data: LEI records, ownership groups, relationships, countries, identifiers (GLEIF, CC0)
+  funds/<kind>/                 REAL public data: US funds and ETFs, their holdings and index funds (SEC N-PORT, N-CEN, GLEIF)
+  gleif/<kind>/                 REAL public data: LEI records, relationships, identifier mappings (GLEIF, CC0)
 ```
 
-Written by `tools/testdata/make_testdata.py` (deterministic; `--check` says whether the files are current), guarded by
-`tools/testdata/test_testdata.py`, read by `drishti.py lake demo` (`tools/lake/demo.py`). The market snapshot under
-`news-and-markets/` is the exception: real data, captured with internet by `tools/testdata/capture_market.py`
-([below](#the-market-snapshot-news-and-markets-offline)), kept as it is by `make_testdata.py`; so are the public packs' data ([below](#public-data-every-public-packs-snapshot-one-table)), written by their own generators.
+Written by `tools/testdata/make_testdata.py` (deterministic; `--check` says whether the files are current), read by
+`drishti.py lake demo` (`tools/lake/demo.py`). The market snapshot under `news-and-markets/` is the exception: real data, captured
+with internet by `tools/testdata/capture_market.py` ([below](#the-market-snapshot-news-and-markets-offline)), kept as it is by
+`make_testdata.py`; so are the public packs' data ([below](#public-data-every-public-packs-snapshot-one-table)), written by their own generators.
 
-**File names.** Every file follows the load rules ([DATA_LAKE_GUIDE.md](../../docs/guides/DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo), section 5.2):
-`<table>.<YYYY-MM-DD>.jsonl.gz`, the table the dataset's connector reads (`trade_endur`, `counterparty`, `result-vector` ...) and the
+**File names.** Every file follows the load rules ([DATA_LAKE_GUIDE.md](../../docs/guides/DATA_LAKE_GUIDE.md#52-the-business-date-of-a-file), section 5.2):
+`<table>.<YYYY-MM-DD>.jsonl.gz`, the table the dataset's connector reads (`counterparty`, `ir-curve` ...) and the
 business date, so `drishti.py lake build --from <file>` loads it with no date given; or a plain tar of `<table>/<YYYY-MM-DD>/` folders
-where a date is several files or one run writes many dates (the P&L vectors and scenario PVs one tar a date, the exposure paths, the
-funds' holdings, the scenario sets and scenario FX with the stress set's files, the desks' 260-day P&L). `tools/lake/feedfiles.py`
-writes and reads them.
+where a date is several files (the funds' holdings). `tools/lake/feedfiles.py` writes and reads them.
 
-**Data samples.** One page per data type here, with a real record as folded JSON and every field explained from its data contract, for
-whoever writes the production query that must emit the same JSON Lines: [docs/contracts/packs/README.md](../../docs/contracts/packs/README.md)
-(generated by `tools/testdata/sample_docs.py`).
+**Data samples.** One page per data type, with a real record as folded JSON and every field explained from its data contract:
+[docs/contracts/packs/README.md](../../docs/contracts/packs/README.md) (generated by `tools/testdata/sample_docs.py`).
 
-## Quick start: five steps
-
-On Windows, offline, with your own ENDUR files: [How to QA in Windows Environment using Custom Data](../../docs/DEPLOYMENT_AND_QA_GUIDE.md#12-offline-qa-with-your-own-trade-files).
+## Quick start: four steps
 
 1. **Clone** the repository (`git clone …`, then `cd drishti`; the product repositories sit side by side under `~/IdeaProjects/drishti-platform/`, each cloned from `github.com/drishti-platform/<repo>`).
 2. **Install** once: the libraries into the Python you run Drishti with (PyYAML, the Drishti Lake wheel and pyarrow among them),
    `python3 tools/drishti.py setup` (into the Python you run it with, from the offline wheel pack),
-   and the server jar in `lib/`: the run configuration **Drishti: build all** (or `python tools/drishti.py build all`).
-3. **Build the demo lakes**: the run configuration **Drishti: build demo lakes**, or
-
-   Run these from the Drishti folder (the repository root, or the install folder of a release).
+   and the server jar in `lib/`: `python3 tools/drishti.py build all`.
+3. **Build the demo lakes** from the Drishti folder (the repository root, or the install folder of a release):
 
    ```bash
    python3 tools/drishti.py lake demo
    ```
 
-   It rebuilds the sixty daily snapshots of each dataset, writes them under `data/delta/demo/<domain>/<kind>/` (the trades under
-   `data/delta/demo/trading/trade_endur`, `trade_calypso` and `trade_murex`, partitioned by business date and `PRODUCT_TYPE`; every other
-   table by business date), checks the seven packs' connector files and prints what to start next. The sixty days are moved to end on
+   It rebuilds the 60 daily snapshots of each reference and market dataset, writes them under `data/delta/demo/<domain>/<kind>/`
+   (every table partitioned by business date), loads the public packs' snapshots, checks the packs' connector files and prints what to
+   start next. The 60 days are moved to end on
    **today's business date** (the server's current date, so every page opens on data; `--as-of data` keeps the test data's own
    2026-07-08 to 2026-09-30, `--as-of 2026-10-30` any other end); the documents' own dates of the day (`AS_OF`, `VALUATION_DATE`,
    `RUN_DATE`, `SOURCE_UPDATE_TIME`) move with them, and so does each point of a document's embedded market series (`HISTORY`, `OHLC`,
-   `FIXINGS`, `PNL_SERIES`: its `DATE`, by the same number of business days), and so do the dates a market document holds a fixed
+   `FIXINGS`: its `DATE`, by the same number of business days), and so do the dates a market document holds a fixed
    number of business days from its date (an FX spot's value date `SPOT_DATE`, T+2; an IR curve's pillar `POINTS[].MATURITY`), so a price history has no missing days between the series
-   and the stored days. A market document's `CHANGE_1D` is the day's move of its own price (`PRICE`, `LEVEL`, `MID`), and the fields quoted next to the price move with it ([below](#the-datasets)). Measured for sixty days on a fast machine: **943 s (about 15 minutes; up to half an hour on a laptop)**,
-   117 tables, about 3.4 GB on disk (the public packs' tables are built from their committed snapshots: [below](#public-data-every-public-packs-snapshot-one-table); since 2.9.2 the
-   country groups, SIC sectors, ownership groups and LEI countries are computed from them, not stored).
-4. **Start** the server and the console: the run configurations **Drishti: run server (demo)** (the samples off,
-   `DRISHTI_DEMO_ENABLED=false`, so every page reads the lakes; with the samples on, a sample answers before the lake for an id both
-   hold) and **Drishti: run console**. The server reads the demo lake, `data/delta/demo`, by default (`DRISHTI_DELTA_ROOT` moves it).
+   and the stored days. A market document's `CHANGE_1D` is the day's move of its own price (`PRICE`, `LEVEL`, `MID`), and the fields quoted next to the price move with it ([below](#the-datasets)).
+4. **Start** the server and the console (`python3 tools/drishti.py start server`, then the console; see [the Deployment and QA guide](../../docs/DEPLOYMENT_AND_QA_GUIDE.md)). The server reads the demo lake, `data/delta/demo`, by default (`DRISHTI_DELTA_ROOT` moves it). Start it with the samples off
+   (`DRISHTI_DEMO_ENABLED=false`) so every page reads the lakes; with the samples on, a sample answers before the lake for an id both hold.
 
-   The same run configuration sets **offline mode** (`DRISHTI_OFFLINE=true`): the server never reaches the internet, the news and
+   Set **offline mode** (`DRISHTI_OFFLINE=true`) on a machine without internet: the server never reaches it, the news and
    yfinance connectors stay **off (offline mode)** in Admin → Connectors, and the news-and-markets pack's quotes and headlines come
    from the committed snapshot ([below](#the-market-snapshot-news-and-markets-offline)). On a machine with internet, set it to `false`
    (and enable the live connectors) to see live quotes and headlines instead.
 
-   **The demo ticker (tutorial 8, Part F, live BI and boards).** The lakes are daily snapshots: they do not tick, so on these servers a live
-   visual's chip says **Listening** (following, nothing has changed) rather than **Live**. Tutorial 8, Part F's live trades and exposure come
-   from the **demo source**, which ticks by itself about twice a second: start the server with `DRISHTI_DEMO_ENABLED=true` (the run
-   configuration **Drishti: run server (demo)**, or edit **Drishti: run server (demo)** and set that variable to `true`). With it on, a sample
-   answers before the lake for an id both hold; the lakes still answer every other id.
-5. **Open the demo pages** (the console on port 17480 by default):
+   The lakes are daily snapshots: they do not tick, so on these servers a live visual's chip says **Listening** (following, nothing has
+   changed) rather than **Live**.
+
+   The console answers on port 17480 by default. Pages to open:
 
    | Page | What it shows |
    |---|---|
-   | [/v/trade/1000001](http://localhost:17480/v/trade/1000001) | an ENDUR ComSwap: the ticket, legs side by side, cash flows opening to their resets, the payment ladder |
-   | [/v/trade/MX-20000001](http://localhost:17480/v/trade/MX-20000001) | a MUREX fixed/float swap |
-   | [/v/trade/CLY-3000157](http://localhost:17480/v/trade/CLY-3000157) | a CALYPSO government bond |
-   | [/v/counterparty-trades/CP-NORTHPLAINS](http://localhost:17480/v/counterparty-trades/CP-NORTHPLAINS) | a look-alike energy counterparty: live trades, payments due in 7/30/90 days, notional by product, maturity ladder |
-   | [/v/grouping/NS-NORTHPLAINS-NY](http://localhost:17480/v/grouping/NS-NORTHPLAINS-NY) | its grouping: every member trade (`TRADE_IDS`), exposure, valuation adjustment, collateral |
-   | [/v/counterparty/CP-VAULTGUARD](http://localhost:17480/v/counterparty/CP-VAULTGUARD) | the vault look-alike: UEN, country of risk, legal entity, groupings |
-   | [/bi](http://localhost:17480/bi) | the shipped BI reports and models, now over sixty business days (pick a date, or a range in Analyse) |
+   | [/v/counterparty/CP-VAULTGUARD](http://localhost:17480/v/counterparty/CP-VAULTGUARD) | a fictitious counterparty: UEN, country of risk, legal entity |
+   | [/v/legal-entity/LE-LDN](http://localhost:17480/v/legal-entity/LE-LDN) | one of the fictitious organisation's legal entities, with its LEI, regulator and desks |
+   | [/v/listed-company/CO-AAPL](http://localhost:17480/v/listed-company/CO-AAPL) | a listed company: quote, closing-price chart, headlines (the market snapshot) |
+   | [/bi](http://localhost:17480/bi) | the shipped BI reports and models (pick a date, or a range in Analyse) |
 
    **Running `lake demo` again** (new dates, regenerated data) is safe while a server runs: `lake demo` tells it (the data-load signal for
    every table and date; pass `--server URL` and a token with `loads:write`, `--token-file` or `DRISHTI_TOKEN`, when the server has
    security on), and a running server also sees each rebuilt Delta date by itself and reads it again, so BI never shows the old figures.
    With no server running it leaves `data/bi-store/lake-rebuilt.json`, and the next start clears the stored BI columns and rollups.
 
-   **Compare across days**: on a trade page pick the first of the sixty dates `lake demo` printed, then **Compare** with the last; an
-   amended trade (about 6%
-   of each book is amended each day: the trades whose `TRADE_VERSION` moved) shows its changed rates, notionals, status or added fees.
-
 ## The datasets
 
-**Ids are text; numeric ids in files are read as text.** `TRADE_ID` and every other id (`LEG_ID`, `FLOW_ID`, `RESET_ID`, `EVENT_ID`, `TRADE_IDS`) is a string in the test data and samples (ENDUR's are digits, `"1000008"`). A real extract that writes an id as a JSON number (`1000008`) is read as `"1000008"`, never `1000008.0`; text ids keep their leading zeros; no id prefix or shape is assumed (`SWP-AB_12`, `mx_2000-01`, `007123` are all ids) — `SOURCE_SYSTEM` says which system a trade comes from. An older lake whose `TRADE_ID` column was written as a number is still read (as text).
+**Ids are text; numeric ids in files are read as text.** Every id (`ENTITY_ID`, `COUNTERPARTY_ID`, `CURVE_ID` ...) is a string in the test data and samples. A real extract that writes an id as a JSON number (`1000008`) is read as `"1000008"`, never `1000008.0`; text ids keep their leading zeros; no id prefix or shape is assumed (`SWP-AB_12`, `mx_2000-01`, `007123` are all ids).
 
-Sixty business days, 2026-07-08 to 2026-09-30 in the files (USNY calendar; `lake demo` moves them to end today unless `--as-of data`). Every document is UPPER_SNAKE, the shape the packs read; every
+60 business days, 2026-07-08 to 2026-09-30 in the files (USNY calendar; `lake demo` moves them to end today unless `--as-of data`). Every document is UPPER_SNAKE, the shape the packs read; every
 counterparty is fictitious (`CP-…`). Columns: the first day's documents, the documents new or changed on each later day, the documents
-on the last day, and the folder's compressed size (MB).
+on the last day, and the folder's compressed size (MB). The 30 reference and market datasets:
 
 | Folder | Pack · kind | Key | Connector → table | Partitions | Day 1 | Changes a day | Day 60 | MB |
 |---|---|---|---|---|---|---|---|---|
-| `trades/endur` | trading · `trade` | `TRADE_ID` | `trade-endur` → `trading/trade_endur` | business_date, PRODUCT_TYPE | 4,407 | 108–164 | 5,000 | 9.20 |
-| `trades/calypso` | trading · `trade` | `TRADE_ID` | `trade-calypso` → `trading/trade_calypso` | business_date, PRODUCT_TYPE | 3,471 | 174–373 | 5,000 | 8.22 |
-| `trades/murex` | trading · `trade` | `TRADE_ID` | `trade-murex` → `trading/trade_murex` | business_date, PRODUCT_TYPE | 4,198 | 214–313 | 5,000 | 24.14 |
-| `counterparties-pack/agreement` | counterparties-pack · `agreement` | `AGREEMENT_ID` | `legal-store` → `legal/agreement` | business_date | 24 | 0–0 | 24 | 0.00 |
-| `market-data/bond` | market-data · `bond` | `ISIN` | `market-store` → `market/bond` | business_date | 32 | 32–32 | 32 | 0.47 |
-| `core/book` | core · `book` | `BOOK_ID` | `reference-store` → `reference/book` | business_date | 30 | 30–30 | 30 | 0.56 |
+| `core/book` | core · `book` | `BOOK_ID` | `reference-store` → `reference/book` | business_date | 30 | 30–30 | 30 | 0.59 |
 | `core/calendar` | core · `calendar` | `CALENDAR_ID` | `reference-store` → `reference/calendar` | business_date | 4 | 0–0 | 4 | 0.00 |
-| `market-data/cap-vol-surface` | market-data · `cap-vol-surface` | `SURFACE_ID` | `market-store` → `market/cap-vol-surface` | business_date | 7 | 0–0 | 7 | 0.00 |
 | `core/ccp` | core · `ccp` | `CCP_ID` | `reference-store` → `reference/ccp` | business_date | 5 | 0–0 | 5 | 0.00 |
-| `core/clearing-account` | core · `clearing-account` | `ACCOUNT_ID` | `reference-store` → `reference/clearing-account` | business_date | 5 | 2–2 | 5 | 0.10 |
-| `counterparties-pack/pledge-balance` | counterparties-pack · `pledge-balance` | `BALANCE_ID` | `collateral-store` → `collateral/pledge-balance` | business_date | 76 | 76–76 | 76 | 0.28 |
+| `core/clearing-account` | core · `clearing-account` | `ACCOUNT_ID` | `reference-store` → `reference/clearing-account` | business_date | 5 | 2–2 | 5 | 0.11 |
+| `core/counterparty` | core · `counterparty` | `COUNTERPARTY_ID` | `reference-store` → `reference/counterparty` | business_date | 24 | 24–24 | 24 | 0.47 |
+| `core/counterparty-group` | core · `counterparty-group` | `GROUP_ID` | `reference-store` → `reference/counterparty-group` | business_date | 23 | 21–23 | 23 | 0.07 |
+| `core/desk` | core · `desk` | `DESK_ID` | `reference-store` → `reference/desk` | business_date | 10 | 10–10 | 10 | 7.53 |
+| `core/issuer` | core · `issuer` | `ISSUER_ID` | `reference-store` → `reference/issuer` | business_date | 16 | 0–0 | 16 | 0.00 |
+| `core/legal-entity` | core · `legal-entity` | `ENTITY_ID` | `reference-store` → `reference/legal-entity` | business_date | 4 | 4–4 | 4 | 0.07 |
+| `core/trader` | core · `trader` | `TRADER_ID` | `reference-store` → `reference/trader` | business_date | 20 | 0–0 | 20 | 0.00 |
+| `market-data/bond` | market-data · `bond` | `ISIN` | `market-store` → `market/bond` | business_date | 32 | 32–32 | 32 | 0.47 |
+| `market-data/cap-vol-surface` | market-data · `cap-vol-surface` | `SURFACE_ID` | `market-store` → `market/cap-vol-surface` | business_date | 7 | 0–0 | 7 | 0.00 |
 | `market-data/commodity` | market-data · `commodity` | `COMMODITY_ID` | `market-store` → `market/commodity` | business_date | 8 | 8–8 | 8 | 0.61 |
 | `market-data/commodity-curve` | market-data · `commodity-curve` | `CURVE_ID` | `market-store` → `market/commodity-curve` | business_date | 8 | 7–8 | 8 | 0.06 |
 | `market-data/commodity-vol-surface` | market-data · `commodity-vol-surface` | `SURFACE_ID` | `market-store` → `market/commodity-vol-surface` | business_date | 8 | 0–0 | 8 | 0.00 |
 | `market-data/correlation-matrix` | market-data · `correlation-matrix` | `MATRIX_ID` | `market-store` → `market/correlation-matrix` | business_date | 3 | 0–0 | 3 | 0.00 |
-| `core/counterparty` | core · `counterparty` | `COUNTERPARTY_ID` | `reference-store` → `reference/counterparty` | business_date | 24 | 24–24 | 24 | 0.43 |
-| `core/counterparty-group` | core · `counterparty-group` | `GROUP_ID` | `reference-store` → `reference/counterparty-group` | business_date | 23 | 22–23 | 23 | 0.07 |
 | `market-data/credit-curve` | market-data · `credit-curve` | `CURVE_ID` | `market-store` → `market/credit-curve` | business_date | 16 | 0–0 | 16 | 0.00 |
-| `counterparties-pack/credit-limit` | counterparties-pack · `credit-limit` | `LIMIT_ID` | `credit-store` → `credit/credit-limit` | business_date | 24 | 24–24 | 24 | 0.20 |
-| `counterparties-pack/csa` | counterparties-pack · `csa` | `CSA_ID` | `legal-store` → `legal/csa` | business_date | 24 | 0–0 | 24 | 0.00 |
-| `counterparties-pack/valuation-adjustment` | counterparties-pack · `valuation-adjustment` | `RESULT_ID` | `credit-store` → `credit/valuation-adjustment` | business_date | 76 | 71–76 | 76 | 0.35 |
-| `core/desk` | core · `desk` | `DESK_ID` | `reference-store` → `reference/desk` | business_date | 10 | 10–10 | 10 | 9.04 |
 | `market-data/dividend-curve` | market-data · `dividend-curve` | `CURVE_ID` | `market-store` → `market/dividend-curve` | business_date | 15 | 0–0 | 15 | 0.00 |
 | `market-data/equity` | market-data · `equity` | `TICKER` | `market-store` → `market/equity` | business_date | 10 | 10–10 | 10 | 0.93 |
 | `market-data/equity-index` | market-data · `equity-index` | `INDEX_ID` | `market-store` → `market/equity-index` | business_date | 5 | 5–5 | 5 | 0.09 |
 | `market-data/equity-vol-surface` | market-data · `equity-vol-surface` | `SURFACE_ID` | `market-store` → `market/equity-vol-surface` | business_date | 15 | 0–0 | 15 | 0.00 |
-| `markets-pack/regulatory-capital-sensitivity` | markets-pack · `regulatory-capital-sensitivity` | `RESULT_ID` | `risk-store` → `risk/regulatory-capital-sensitivity` | business_date | 30 | 0–0 | 30 | 0.00 |
 | `market-data/fx-forward-curve` | market-data · `fx-forward-curve` | `CURVE_ID` | `market-store` → `market/fx-forward-curve` | business_date | 12 | 11–12 | 12 | 0.09 |
 | `market-data/fx-spot` | market-data · `fx-spot` | `PAIR` | `market-store` → `market/fx-spot` | business_date | 12 | 12–12 | 12 | 0.18 |
 | `market-data/fx-vol-surface` | market-data · `fx-vol-surface` | `SURFACE_ID` | `market-store` → `market/fx-vol-surface` | business_date | 12 | 0–0 | 12 | 0.00 |
 | `market-data/inflation-curve` | market-data · `inflation-curve` | `CURVE_ID` | `market-store` → `market/inflation-curve` | business_date | 4 | 0–0 | 4 | 0.00 |
 | `market-data/inflation-index` | market-data · `inflation-index` | `INDEX_ID` | `market-store` → `market/inflation-index` | business_date | 4 | 0–0 | 4 | 0.00 |
-| `market-data/ir-curve` | market-data · `ir-curve` | `CURVE_ID` | `market-store` → `market/ir-curve` | business_date | 28 | 28–28 | 28 | 0.41 |
+| `market-data/ir-curve` | market-data · `ir-curve` | `CURVE_ID` | `market-store` → `market/ir-curve` | business_date | 28 | 28–28 | 28 | 0.42 |
 | `market-data/ir-vol-cube` | market-data · `ir-vol-cube` | `CUBE_ID` | `market-store` → `market/ir-vol-cube` | business_date | 7 | 0–0 | 7 | 0.00 |
-| `core/issuer` | core · `issuer` | `ISSUER_ID` | `reference-store` → `reference/issuer` | business_date | 16 | 0–0 | 16 | 0.00 |
-| `core/legal-entity` | core · `legal-entity` | `ENTITY_ID` | `reference-store` → `reference/legal-entity` | business_date | 4 | 4–4 | 4 | 0.08 |
-| `counterparties-pack/call-notice` | counterparties-pack · `call-notice` | `CALL_ID` | `collateral-store` → `collateral/call-notice` | business_date | 152 | 0–0 | 152 | 0.00 |
-| `counterparties-pack/grouping` | counterparties-pack · `grouping` | `NETTING_SET_ID` | `credit-store` → `credit/grouping` | business_date | 76 | 76–76 | 76 | 23.21 |
-| `markets-pack/pnl-explain` | markets-pack · `pnl-explain` | `RESULT_ID` | `risk-store` → `risk/pnl-explain` | business_date | 30 | 0–0 | 30 | 0.00 |
 | `market-data/rate-fixing` | market-data · `rate-fixing` | `INDEX_ID` | `market-store` → `market/rate-fixing` | business_date | 7 | 5–7 | 7 | 0.12 |
 | `market-data/repo-curve` | market-data · `repo-curve` | `CURVE_ID` | `market-store` → `market/repo-curve` | business_date | 7 | 7–7 | 7 | 0.03 |
-| `counterparties-pack/standardised-exposure-method` | counterparties-pack · `standardised-exposure-method` | `CALC_ID` | `credit-store` → `credit/standardised-exposure-method` | business_date | 76 | 0–0 | 76 | 0.01 |
-| `counterparties-pack/margin-model` | counterparties-pack · `margin-model` | `CALC_ID` | `collateral-store` → `collateral/margin-model` | business_date | 24 | 0–0 | 24 | 0.00 |
-| `markets-pack/stress-result` | markets-pack · `stress-result` | `RESULT_ID` | `risk-store` → `risk/stress-result` | business_date | 80 | 0–0 | 80 | 0.00 |
-| `markets-pack/shock-scenario` | markets-pack · `shock-scenario` | `SCENARIO_ID` | `risk-store` → `risk/shock-scenario` | business_date | 8 | 0–0 | 8 | 0.00 |
-| `markets-pack/trade-valuation` | markets-pack · `trade-valuation` | `VALUATION_ID` | `risk-store` → `risk/trade-valuation` | business_date | 12,076 | 12,096–15,000 | 15,000 | 34.60 |
-| `core/trader` | core · `trader` | `TRADER_ID` | `reference-store` → `reference/trader` | business_date | 20 | 0–0 | 20 | 0.00 |
-
-Built from the public packs' committed snapshots (real, dated data, loaded once under the newest business date; the table [below](#public-data-every-public-packs-snapshot-one-table) has every file, row count, source, date and refresh command):
-
-| Pack | Connector → tables |
-|---|---|
-| `world-economy` | `macro-store` → `macro/`: `economic-forecast`, `economy`, `fiscal-position`, `labour-market`, `macro-indicator`, `region-economy` |
-| `world-economy` | `civic-store` → `civic/`: `election`, `jurisdiction`, `office-holder`, `party`, `region`, `social-indicator` |
-| `news-and-markets` (lists) | `news-store` → `news/`: `listed-company`, `news-topic` |
-| `news-and-markets/quote`, `news-and-markets/news` (captured) | `news-store` → `news/`: `quote`, `news` (below) |
-| `central-banks`, `national-statistics`, `oecd`, `world-development` | their own stores → `worldlake` |
-| `official-news`, `gdelt-events` | their own stores → `newslake` |
-
-**Trades.** The common 47-attribute schema of every source system (`SOURCE_SYSTEM`, `TRADE_ID`, `PRODUCT_TYPE`, `COUNTERPARTY`,
-`LEGS[]` with `INDEX` and `CASH_FLOWS[]` → `RESETS[]`, `EVENTS[]`: `tools/packgen/trades/schema.py`). Ids are unique across the
-systems: ENDUR plain numbers (1000001 …), CALYPSO `CLY-…`, MUREX `MX-…`.
-
-- **ENDUR**: the trading pack's 15 sample deals, then synthetic deals of the five product types of a trading system commodity book (ComSwap,
-  ComFut, Cash, CallNot, Commodity), shaped like a real extract (blanks as empty text, digit codes as text). Most are booked with six
-  **look-alike counterparties** that mirror the roles of a real trading system book's counterparties, never their names: `CP-VAULTGUARD` (vault
-  and custody), `CP-HARBOURLINE-LDN` (nostro bank), `CP-HOUSE` (the bank itself), `CP-METROEX` (futures exchange), `CP-PRAIRIEGAS`
-  (gas exchange) and `CP-NORTHPLAINS` (energy corporate); each with a UEN, country of risk, legal entity, master agreement agreement, CSA, credit
-  limit and groupings.
-- **CALYPSO and MUREX**: the pack's sample trades with their ids and content, then clones from the systems' clone ranges
-  (`CLY-4000000 …`, `MX-30000000 …`) over the whole product range, amounts scaled by a factor between 0.2 and 5, counterparties
-  drawn again.
-- **Days**: a trade joins the book on the first business day on or after its `TRADE_DATE` (a new booking is a change of that day);
-  each later day about 6% of each book is amended (a fixed rate or spread, a leg's notional, the status, an added fee or settlement)
-  with `TRADE_VERSION`, `TRADE_ACTION` (`AMEND`), `TRANSACTION_ID` and `SOURCE_UPDATE_TIME` moved on.
-
-**Everything else** reconciles on the last day, with each trade's **latest version** (its status and terms after the amendments):
-a grouping holds only live trades (status `NEW`, `VALIDATED` or `AMENDED`, the markets-pack pack's `live-statuses`, as risk measure: a
-cancelled or matured trade neither nets nor exposes) and its `NET_MTM` is the sum of their valuations; a valuation (`TVAL-<id>`) values
-the trade's version of its day (`TRADE_STATUS`, and `NOTIONAL`, `MTM`, `PNL_1D`, `DV01` scaled with the first leg's notional); valuation adjustment,
-limits, books and desks add up the live trades, a counterparty lists its groupings. Earlier days move the market-sensitive numbers
-(MTM, DV01, rates, prices, valuation adjustment …) back by a deterministic walk and carry their own date in `AS_OF`, `VALUATION_DATE` and `RUN_DATE`; a
-valuation exists from its trade's booking day; a grouping's `TRADE_IDS` and `TRADES` rows list its trades booked by that day.
-`tools/testdata/test_testdata.py` checks both rules (2.9.2).
 
 **Market data is one picture each day** (`tools/testdata/marketdays.py`, QA2-201). An equity's `PRICE` and a commodity's `FRONT` are
 the close of the document's own `OHLC` bar of that day, an index `LEVEL`, an FX `MID` and a bond `PRICE` the day's point of its own
@@ -229,62 +150,6 @@ the snapshot, `<table>.<day>.jsonl.gz` of each later day the changes (the docume
 nothing changed: a loader ignores it). `testdata.yaml` says which day is the snapshot (`kind: snapshot`). A day's state is the snapshot
 with every change up to that day applied by key: `lake demo` writes that state, each day staged under its dated name and loaded by the
 rules (mode replace).
-
-## The risk measure engine's data (markets-pack, dated by its files)
-
-Nine more markets-pack folders feed the risk measure engine (risk measure guide, Part II,
-the explorer). They are written by `tools/packgen/var/make_var_data.py` (which
-`make_testdata.py` runs) from the trades and desks above, and are **dated by their files** (`dated-by: BUSINESS_DATE` in
-`testdata.yaml`: each document's `BUSINESS_DATE` is its file's date): no snapshot and changes, `lake demo` loads each folder in one run,
-every date under its file's (or tar folder's) date, moved with the other business dates.
-
-**Three business dates**: the last three days, 2026-09-28, 2026-09-29 and 2026-09-30, each in files of its own
-(`<kind>.<date>.jsonl.gz`; the scenario PVs `<kind>-<date>.tar`, a date's parts `<kind>/<date>/cob.part-NNN.jsonl.gz`), so the risk measure page's *Why it moved* compares real dates: each date's positions come from that date's trades (31 trades
-leave between the first two dates, 37 between the last two), its 509-day scenario window is a day further on (a day keeps its move on
-every date that holds it), and book `BOOK-FI-3` sits under the credit desk on 2026-09-28 and under the fixed income desk from
-2026-09-29. The risk measure limits are the newest date's on every date. The stress set (its own files `stress-cob…` in the 2026-09-30 folders, 250 synthetic 2008-like
-days), the desks' P&L history (`desk-pnl`) and the long P&L history (`pnl-history`) are the newest date's only. About 19 MB a date,
-60 MB in all with the stress set.
-
-| Date | Live trades | Positions (records) | Bank risk measure 99% 1-day |
-|---|---|---|---|
-| 2026-09-28 | 9,640 | 8,041 | 112,405,919 |
-| 2026-09-29 | 9,609 | 8,015 | 112,575,052 |
-| 2026-09-30 | 9,572 | 7,984 | 112,041,646 |
-
-The counts below are the newest date's.
-
-| Folder | Kind · key | Dates | Documents |
-|---|---|---|---|
-| `markets-pack/scenario-values` | `scenario-values` · `SCENARIO_PV_ID` | the last three days | **position grain** (`GRAIN: POSITION`, `POSITION_ID`, the trades in `TRADE_IDS`), every system: 7,993 records (7,984 positions; nine positions under two limit letters are one record per letter, `<position>@<division>/<letter>`): its PV under the 509 scenarios and its base PV (`SCENARIO_PV`, a `list<double>` column), trading system's in the trades' own currency, trading system's and trading system's in USD (`TRADE_CURRENCY` their trades' own); the server converts them to USD P&L when it loads the date. Trade grain: `make_var_data.py --position-systems ""` |
-| `markets-pack/fx-scenario` | `fx-scenario` · `FX_SCENARIO_ID` | the last three days | 2.9.4: the scenario FX the batch supplies for AUD, CAD, CHF, EUR, GBP and JPY: USD per unit today (the `fx-spot` mid) and under each of the 509 scenarios (moved by the factor model's FX factors) |
-| `markets-pack/scenario-set` | `scenario-set` · `SCENARIO_SET_ID` | the last three days | HS-509: the 509 scenario days |
-| `markets-pack/measure-limit` | `measure-limit` · `LIMIT_ID` | the last three days | 157 risk measure limits: every node of the MGMT, LEGAL and limit-letter hierarchies (the server builds the three from the vectors' DIVISION, LEGAL_ENTITY, DESK, TT_BOOK and LIMIT_LETTER) and every portfolio with one |
-| `markets-pack/desk-pnl` | `desk-pnl` · `DESK_PNL_ID` | 260 days to the last day | the desks' daily actual and hypothetical P&L for backtesting |
-| `markets-pack/pnl-history` | `pnl-history` · `HISTORY_ID` | the last day | each node's long P&L history (since 2007) for the stress window selection |
-| `markets-pack/portfolio` | `portfolio` · `PORTFOLIO_ID` | the last three days | 28 portfolio definitions: HIERARCHY (one per desk and legal entity, and a book), RULE and BASKET, overlapping; no figures |
-
-There is no `position` folder: at trade grain the server derives positions from the vectors by the markets-pack pack's `positions:` rules when it loads
-a date (7,984 on the last day, 8,015 and 8,041 on the two before). The stored `var` and `var-node` folders were retired in 2.8.0, and no document carries a risk measure figure:
-the engine computes them. `python3 tools/packgen/var/make_var_data.py --check` says whether the folders match the trades;
-`--budget <n> --out <a folder outside the repository>` values a sample of `n` trades a book (a smaller set for a quick local run).
-
-## The exposure engine's data (counterparties-pack, dated by its files)
-
-Two counterparties-pack folders feed the exposure engine (EXPOSURE_GUIDE.md). They are written by
-`tools/packgen/counterparty-exposure/make_counterparty-exposure_data.py` (which `make_testdata.py` runs) from the groupings above, and are **dated by their files** (`simulation-run.<date>.jsonl.gz`, `profile-path.tar` of `profile-path/<date>/` parts),
-as the risk measure folders are: `lake demo` loads each in one run into the risk lake's domain (`risk/`), moving the run id, the grid dates and the
-rows' ids with the business dates. 6.0 MB in all (2.9.2).
-
-| Folder | Kind · key | Dates | Documents |
-|---|---|---|---|
-| `counterparties-pack/simulation-run` | `simulation-run` · `RUN_ID` | the last day | XR-<date>-01: 200 paths, a grid of 24 dates (13 primary dates 1W .. 10Y and their 10-business-day look-back dates), the model |
-| `counterparties-pack/profile-path` | `profile-path` · `PATH_ROW_ID` | the last day | 7,540 rows: every live member trade (523; status NEW, VALIDATED or AMENDED, not matured) of eight groupings (CP-ALDERSHOT's four, NS-HARBOURLINE-LDN-NY, NS-KESTREL-FRA, NS-AURORA-TKY, NS-CASCADIA-TKY) and grid date up to its maturity, 200 path values each (the vector column `MTM`, whole USD) |
-
-The other groupings have no paths in the demo: their pages say so. The stored `exposure-profile` folder was retired in 2.9.0, and no
-grouping or counterparty carries an exposure figure: the engine computes them. `python3 tools/packgen/counterparty-exposure/make_counterparty-exposure_data.py --check`
-says whether the folders match the groupings; `--full --out <a folder outside the repository>` writes every grouping that fits in
-10,000 trades with 500 paths (a larger local set).
 
 ## The market snapshot (news-and-markets, offline)
 
@@ -306,7 +171,7 @@ those same connectors, which the pack serves from the demo lake when the live co
   unofficial and its terms restrict use. Before showing the demo outside the organisation, raise this again.
 - **In the lake.** `lake demo` writes both into `news/quote` and `news/news` (the same snapshot on each of the sixty days, never
   re-dated); the pack's `news-store` connector serves them beside the topics and companies.
-- **Offline mode.** `DRISHTI_OFFLINE=true` (set by the run configuration **Drishti: run server (demo)**) keeps the `news`, `yfinance`
+- **Offline mode.** `DRISHTI_OFFLINE=true` keeps the `news`, `yfinance`
   and `feed` connectors from starting, whatever their files say: nothing tries the network, and Admin → Connectors shows them
   **off (offline mode)** with `news-store` RUNNING ([CONFIGURATION](../../docs/admin/CONFIGURATION.md#drishtioffline--offline-mode-no-internet)).
   The company page (`/v/listed-company/CO-AAPL`: quote, closing-price chart, headlines), the topic pages (`/v/news-topic/TOPIC-FED`),
@@ -315,7 +180,7 @@ those same connectors, which the pack serves from the demo lake when the live co
 - **world-economy** has its own snapshot under `world-economy/<kind>/` (real World Bank, IMF, Factbook and UNDP figures, written by
   `drishti.py feed run world-economy --snapshot --internal-ok`), built into `macro/` and `civic/`; it has no live connector.
 
-**Refreshing it** (on a machine with internet; the server jar built: run configuration **Drishti: build all**):
+**Refreshing it** (on a machine with internet; the server jar built: `python3 tools/drishti.py build all`):
 
 ```bash
 python3 tools/drishti.py testdata capture-market            # about four minutes
@@ -401,48 +266,29 @@ and the docs (`tools/testdata/test_public_data_pattern.py` guards that nothing i
 manifest names the pack, kind, connector, key and partitions of each dataset); the first day's state is its snapshot:
 
 ```bash
-# the first day of the ENDUR trades, into the table the trade-endur connector reads (trading/trade_endur): the table and the business
-# date (2026-07-08) come from the file's name; mode replace, so running it again replaces that day
-python3 tools/drishti.py lake build --from data/testdata/trades/endur/trade_endur.2026-07-08.jsonl.gz \
-    --partition-by PRODUCT_TYPE --mode overwrite-dates --lake data/delta/demo
+# the first day of the counterparties (core pack: table counterparty, connector reference-store, domain reference): the table and the
+# business date (2026-07-08) come from the file's name; mode replace, so running it again replaces that day
+python3 tools/drishti.py lake build --from data/testdata/core/counterparty/counterparty.2026-07-08.jsonl.gz \
+    --mode overwrite-dates --lake data/delta/demo
 
-# a kind of another pack (core/counterparty: the table counterparty of the core pack, connector reference-store, domain reference),
-# under another business date: --as-of wins over the name's
+# the same kind under another business date: --as-of wins over the name's
 python3 tools/drishti.py lake build --from data/testdata/core/counterparty/counterparty.2026-07-08.jsonl.gz \
     --as-of 2026-09-22 --mode overwrite-dates --lake data/delta/demo
 ```
 
 A change file holds only that day's new and changed documents, so it is not a day's state on its own: later days are the snapshot with
-the changes applied by key. `lake demo --only trades/endur` does that for one dataset, `--only core` for one pack.
+the changes applied by key. `lake demo --only market-data/ir-curve` does that for one dataset, `--only core` for one pack.
 
-**Pointing packs at the lakes.** Each pack's Delta connectors read `${DRISHTI_DELTA_ROOT:<data>/delta}`; at its first start the server
-writes them to `config/connectors/<name>.yaml` ([../../docs/guides/DATA_GUIDE.md section 9](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors)). `lake demo --lake
-/elsewhere` writes the files to point there (or start the server with `DRISHTI_DELTA_ROOT=/elsewhere`); a file that points at another
-folder is updated, its earlier text kept in `data/connectors/history/`. Without a lake the packs' samples answer, as before.
-
-## Local only: `--with-real`
-
-```bash
-python3 tools/drishti.py lake demo --with-real ~/Downloads/endur.json,~/Downloads/ComSwap.json
-```
-
-Adds real trade extracts to **the local lake only**: the trades themselves (into the ENDUR table; `BMO_LEGAL_ENTITY` read as
-`LEGAL_ENTITY`), a counterparty record for each real counterparty (its id is the name the extract writes in `COUNTERPARTY`), a master agreement
-agreement, and a grouping per counterparty and legal entity holding its real trades (`TRADE_IDS` and the trade rows). Nothing is
-written to `data/testdata`; a real trade whose id the test data already uses is left out. The repository is public: real values never
-go into a committed file, and `tools/testdata/test_testdata.py` fails if a real extract's trade id or counterparty name (read from
-`~/Downloads` when the files are there) appears anywhere in the test data. Real extracts often have zero notionals and empty events,
-so their charts are flat.
+**Pointing packs at the lakes.** Each pack's Delta connectors read `${DRISHTI_DELTA_ROOT:<data>/delta}` ([DATA_GUIDE.md section 9](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors)). Start the server with `DRISHTI_DELTA_ROOT=/elsewhere` to read a lake built elsewhere with `lake demo --lake /elsewhere`.
 
 ## Regenerating
 
 ```bash
-python3 tools/testdata/make_testdata.py           # a few minutes; rewrites the dataset folders and testdata.yaml (this README stays)
+python3 tools/testdata/make_testdata.py           # rewrites the dataset folders and testdata.yaml (this README stays)
 python3 tools/testdata/make_testdata.py --check   # fails when the files differ from what would be written
-python3 -m unittest -q tools/testdata/test_testdata.py tools/testdata/test_market_quotes.py
+python3 -m unittest -q tools/testdata/test_market_quotes.py
 ```
 
-The generator builds on the domain generators (`tools/packgen/<domain>`, `tools/packgen/trades`): change those, regenerate the
-samples, then the test data. It never touches `news-and-markets/` (the captured market snapshot; `capture-market` refreshes it),
-`us-equities/`, `gleif/` or the other public packs' folders (their feeds' `--snapshot` write them). The world-economy figures
-include IMF series, so they are for internal demonstrations only.
+The generator never touches `news-and-markets/` (the captured market snapshot; `capture-market` refreshes it), `us-equities/`, `gleif/`
+or the other public packs' folders (their feeds' `--snapshot` write them). The world-economy figures include IMF series, so they are
+for internal demonstrations only.

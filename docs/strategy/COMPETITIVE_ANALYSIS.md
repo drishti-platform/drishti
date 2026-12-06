@@ -253,7 +253,7 @@ Each entry: what it is, its strengths (claimed), where Drishti wins, where it lo
   differentiation (from an Adaptiv Analytics sheet of uncertain provenance, treat as **not verified**).
 - **Where Drishti wins.** Exposure for any scope typed as text, with netting and collateral on each path and an exact pre-trade what-if,
   explained down to the trade; the counterparty cube is designed to beat Adaptiv's pivots on non-additive totals
-  ([counterparty exposure cube lens](../architecture/LENSES.md#7-counterparty-exposure-cube-lens)); open lake; footprint.
+  (counterparty exposure cube lens); open lake; footprint.
 - **Where Drishti loses.** Simulation (Drishti reads paths, it does not generate them); limits workflow (planned); standardised exposure method and XVA
   (planned); FIS's client base.
 - **Position.** **Coexist** today (Drishti reads the simulator's paths); **replace** the aggregation and limit-monitoring screens after

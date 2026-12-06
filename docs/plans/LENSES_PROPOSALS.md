@@ -35,7 +35,7 @@ their subject menus in the bar ([`mockups/menus/`](../lenses/mockups/menus/A.htm
 
 ## 1. Risk lens (proposals, designs and data)
 
-What the lens answers today is in [LENSES.md](../architecture/LENSES.md#1-risk-lens).
+What the lens answers today is in LENSES.md.
 
 ### 1.1 Who uses it and their questions
 
@@ -48,8 +48,8 @@ Its users sit **near the desks**: they know the books, talk to the traders every
 | **Risk analyst, risk reporting** | The daily numbers, their reproducibility, the official records, the reports | Official records, captures, BI over them |
 | *Also:* a **quant** or **model validator** | Methodology evidence | Scenario windows, confidences, decomposition, reproducibility |
 
-Not for: traders and desk heads ([section 2](../architecture/LENSES.md#2-trading-lens)), the market-data team ([section 3](../architecture/LENSES.md#3-market-lens)), the second line's
-governance ([section 5](../architecture/LENSES.md#5-oversight-lens)).
+Not for: traders and desk heads (section 2), the market-data team (section 3), the second line's
+governance (section 5).
 
 | When | Market risk manager | Counterparty credit risk officer |
 |---|---|---|
@@ -131,7 +131,7 @@ desks). The same allocation serves the Trading lens's largest-counterparty tile 
 - **RL8.** **Liquidity** follows RO10 (days to liquidate, bid-offer cost, share of volume, a ladder, risk measure scaled by liquidity horizons), in
   Risk as a **Liquidity** tab on the risk measure page and a column on the map; **data:** average daily volume and bid-offer per instrument from
   vendors (the us-equities prices are internal only and off: not a source). **Climate**, decided: a named future line, out of scope as a
-  computed measure; the CRO lens shows it only as an optional supplied-input tile, off by default ([section 8](../architecture/LENSES.md#8-cro-lens)).
+  computed measure; the CRO lens shows it only as an optional supplied-input tile, off by default (section 8).
 
 #### 1.3.6 RL9: credit limits on computed exposure profile
 
@@ -145,7 +145,7 @@ uses spread from 20% to 110%.
 
 - **RL10, decided:** a read-only, internal-only panel on the counterparty page: its country's growth, inflation and debt
   (world-economy), its LEI group's ultimate parent (gleif), its latest filing (us-equities), when those packs are loaded; licensing as the
-  World lens ([section 4](../architecture/LENSES.md#4-world-lens)).
+  World lens (section 4).
 - **RL11.** **Recently opened** on Command first (the person's command history, Risk's commands only, as World and Market have it; the
   route already passes `recents`) and the **official capture's time** in the Today feed.
 - **RL12.** After each intraday batch the engine computes the limit use of every node whose members changed, and the alert machinery
@@ -309,7 +309,7 @@ VAR_GUIDE sections 3.2 and 3.6. **Guard:**
 | L3 | + New basket | the basket's sheet (`drishti_var-basket.js`) | Alt+B | **Built** |
 | L4 | The hierarchy tree | `/api/var/tree` | ▸ opens, click shows the node's risk measure | **Built** |
 | L5 | Keys strip | — | the keys | **Built** |
-| L6 | How calculated › | — | **H** | **Folded** into the one **Explain ›**, key **E** ([the shared screens part](../architecture/THIN_CONSOLE_DESIGN.md#8-shared-screens-one-build-home-one-approvals-queue-one-explain-the-trader-home-the-controls-screens-and-the-editors)) |
+| L6 | How calculated › | — | **H** | **Folded** into the one **Explain ›**, key **E** (the shared screens part) |
 | L7 | The drawer | the scope's `provenance` | Esc, ✕ | **Folded** into the Explain drawer, tab Inputs & lineage |
 | L8 | Phone (700 px and below) | — | tap | **Built** (full-width drop-downs, the drawer a bottom sheet) |
 
@@ -343,7 +343,7 @@ page; layout B not built). **Code:** `drishti_var-explorer.js`,
 
 ### 1.5 Relationship to the other lenses
 
-The Risk lens beside the Oversight lens ([section 5](../architecture/LENSES.md#5-oversight-lens)):
+The Risk lens beside the Oversight lens (section 5):
 
 | | Risk | Oversight |
 |---|---|---|
@@ -354,13 +354,13 @@ The Risk lens beside the Oversight lens ([section 5](../architecture/LENSES.md#5
 
 **Decided:** Risk stays the engines' lens; governance goes to the separate Oversight lens. A lens is one person's focus: Risk's users
 compute and explain, Oversight's users approve and record (the same ground on which Trading was split from Risk). Risk shares the packs,
-engines, risk measure limits and what-ifs with **Trading** ([section 2](../architecture/LENSES.md#2-trading-lens)), but not Trading's "my" scoping; the market-data pack with
-**Market** ([section 3](../architecture/LENSES.md#3-market-lens)), showing only `FX` (switch when a move looks like a data problem); nothing with **World**
-([section 4](../architecture/LENSES.md#4-world-lens)) beyond RL10.
+engines, risk measure limits and what-ifs with **Trading** (section 2), but not Trading's "my" scoping; the market-data pack with
+**Market** (section 3), showing only `FX` (switch when a move looks like a data problem); nothing with **World**
+(section 4) beyond RL10.
 
 ## 2. Trading lens (proposals, designs and data)
 
-What the lens answers today is in [LENSES.md](../architecture/LENSES.md#2-trading-lens).
+What the lens answers today is in LENSES.md.
 
 ### 2.1 Who uses it and their questions
 
@@ -380,7 +380,7 @@ What the lens answers today is in [LENSES.md](../architecture/LENSES.md#2-tradin
 | Month-end, year | Month-to-date P&L against budget and stop-loss | Limit use over the month (average, peak, days near); P&L-against-risk-measure exceptions and their explanations; next year's limit request |
 
 **Not the first line's** (and not shown): the limit framework, the model, independent challenge and breach approval (the second line:
-the [Risk lens](../architecture/LENSES.md#1-risk-lens) and the [Oversight lens](../architecture/LENSES.md#5-oversight-lens)); regulatory measures (regulatory capital, SACCR, valuation adjustment, margin model), stress (SCN,
+the Risk lens and the Oversight lens); regulatory measures (regulatory capital, SACCR, valuation adjustment, margin model), stress (SCN,
 STR, SSPNL) and collateral operations (COLL, MC), left out by the lens file. **Decided:** stress stays hidden in Trading, as in Risk.
 
 ### 2.3 Gaps and proposals
@@ -576,7 +576,7 @@ one column; the command line, tiles and first card in full, other tables at a gl
 | T5 | Tile: Limit use (A) | **83%** *BOOK-RATES-1 · limit 7.4m* | highest of my books' risk measure ÷ `measure-limit` | — | **Built** |
 | T6 | Tile: DV01 (A) | **−142k** per bp | Σ live trades' `DV01` | — | **Built** (hidden when none) |
 | T7 | Tile: Trades today (A) | **14** *11 new · 2 amended · 1 cancelled* | `/api/home/trading/blotter` (`SOURCE_UPDATE_TIME`) | TL1 | **Built** ("new" 0 on the demo) |
-| T8 | Card: Check a new trade (A) | product, notional, counterparty, **Check**; verdict *Fits my risk measure* and *Counterparty near limit* | `POST /api/home/trading/check` → risk measure and exposure what-if ([section 2.2.2](../architecture/LENSES.md#222-the-new-trade-check)) | TL8 | **Built** (with side and book; fidelity line: TL8) |
+| T8 | Card: Check a new trade (A) | product, notional, counterparty, **Check**; verdict *Fits my risk measure* and *Counterparty near limit* | `POST /api/home/trading/check` → risk measure and exposure what-if (section 2.2.2) | TL8 | **Built** (with side and book; fidelity line: TL8) |
 | T9 | Card: Today's blotter (A) | time, trade, counterparty, notional, new/amended/cancelled pill | `/api/home/trading/blotter` | — | **Built** |
 | T10 | Card: Top positions (A) | position, MtM, risk measure contribution | `/api/home/trading/risk` | — | **Built** (by risk measure contribution) |
 | T11 | Quick commands (A) | `TRDR`, `VAR NODE MGMT~BOOK-RATES-1`, `POS BOOK-RATES-1` | the person's own, then `home.cards` | — | **Built** |
@@ -619,14 +619,14 @@ each item shown only when the lens keeps its command:
 
 | Lens | Shared with Trading | Hidden in Trading | When a trader switches |
 |---|---|---|---|
-| [Risk](../architecture/LENSES.md#1-risk-lens) | the packs and engines, the risk measure and exposure explorers, `measure-limit`, official records | scenario inputs (`SPV`, `FXS`, `SSET`, `VOFF`), exposure runs and paths, collateral, agreements, the data map, the bank-wide map | to see the bank or another desk, hierarchies, a node's official record, exposure in depth |
-| [Market](../architecture/LENSES.md#3-market-lens) | the market data a trader reads | the Quality checks, cubes, correlations, moves in σ | when a P&L move looks like a data problem |
-| [World](../architecture/LENSES.md#4-world-lens) | nothing (macro left out by design) | — | for context: an economy, filings, an LEI group |
-| [Oversight](../architecture/LENSES.md#5-oversight-lens) | limit use over days, P&L against risk measure, the near-limit level, "my" as coverage | governance beyond explaining a breach | a desk head sees their breaches' review there |
+| Risk | the packs and engines, the risk measure and exposure explorers, `measure-limit`, official records | scenario inputs (`SPV`, `FXS`, `SSET`, `VOFF`), exposure runs and paths, collateral, agreements, the data map, the bank-wide map | to see the bank or another desk, hierarchies, a node's official record, exposure in depth |
+| Market | the market data a trader reads | the Quality checks, cubes, correlations, moves in σ | when a P&L move looks like a data problem |
+| World | nothing (macro left out by design) | — | for context: an economy, filings, an LEI group |
+| Oversight | limit use over days, P&L against risk measure, the near-limit level, "my" as coverage | governance beyond explaining a breach | a desk head sees their breaches' review there |
 
 ## 3. Market lens (proposals, designs and data)
 
-What the lens answers today is in [LENSES.md](../architecture/LENSES.md#3-market-lens).
+What the lens answers today is in LENSES.md.
 
 ### 3.1 Who uses it and their questions
 
@@ -647,7 +647,7 @@ What the lens answers today is in [LENSES.md](../architecture/LENSES.md#3-market
 | Month-end | IPV against independent sources; the proxy review; data quality statistics; market data in BI |
 | Year | Vendor review (coverage, cost, licences); the risk measure history review with methodology |
 
-**Not theirs:** the trades, risk measure and limits (the [Risk](../architecture/LENSES.md#1-risk-lens) and [Trading](../architecture/LENSES.md#2-trading-lens) lenses); vendor contracts, though
+**Not theirs:** the trades, risk measure and limits (the Risk and Trading lenses); vendor contracts, though
 licensing shapes what may be shown.
 
 ### 3.3 Gaps and proposals
@@ -975,14 +975,14 @@ two checks to the same list: one place that answers *what needs me now and what 
 
 | Lens | Shared with Market | Hidden in Market | When a Market user switches |
 |---|---|---|---|
-| [Risk](../architecture/LENSES.md#1-risk-lens) | the market-data pack (Risk loads it, its commands hidden there except `FX`) | trades, risk measure, exposure, limits | to see the risk measure a flagged curve touches, until ML1 brings the figure in |
-| [Trading](../architecture/LENSES.md#2-trading-lens) | the market data a trader reads | fixings, cubes, correlations, Quality | when a desk asks "is my P&L a data problem?" |
-| [World](../architecture/LENSES.md#4-world-lens) | nothing: World's quotes are a public snapshot, not the bank's marks | — | for macro context of a move |
-| [Oversight](../architecture/LENSES.md#5-oversight-lens) | the Quality checks as the market-data line of its data-trust card (RO13) | — | — |
+| Risk | the market-data pack (Risk loads it, its commands hidden there except `FX`) | trades, risk measure, exposure, limits | to see the risk measure a flagged curve touches, until ML1 brings the figure in |
+| Trading | the market data a trader reads | fixings, cubes, correlations, Quality | when a desk asks "is my P&L a data problem?" |
+| World | nothing: World's quotes are a public snapshot, not the bank's marks | — | for macro context of a move |
+| Oversight | the Quality checks as the market-data line of its data-trust card (RO13) | — | — |
 
 ## 4. World lens (proposals, designs and data)
 
-What the lens answers today is in [LENSES.md](../architecture/LENSES.md#4-world-lens).
+What the lens answers today is in LENSES.md.
 
 ### 4.1 Who uses it and their questions
 
@@ -1004,8 +1004,8 @@ What the lens answers today is in [LENSES.md](../architecture/LENSES.md#4-world-
 | Twice a year | The IMF World Economic Outlook vintages (April, October): what was revised | — |
 | Year | Country rating reviews; the elections calendar | Annual reviews; 10-K and 20-F season |
 
-**Not here:** the bank's trades, positions, risk measure or exposure ([Risk](../architecture/LENSES.md#1-risk-lens), [Trading](../architecture/LENSES.md#2-trading-lens)); the bank's market data
-([Market](../architecture/LENSES.md#3-market-lens)). World's quotes are a public snapshot, not the bank's marks.
+**Not here:** the bank's trades, positions, risk measure or exposure (Risk, Trading); the bank's market data
+(Market). World's quotes are a public snapshot, not the bank's marks.
 
 ### 4.3 Gaps and proposals
 
@@ -1175,9 +1175,9 @@ when the lens keeps its command:
 
 | Lens | Shared with World | Hidden in World | When a World user switches |
 |---|---|---|---|
-| [Risk](../architecture/LENSES.md#1-risk-lens) | nothing loaded in common; a core counterparty links to its country's economy in the full product | `VAR`, `EXP` and every risk command | for the bank's exposure to a country or group, once country concentration exists (RO8, [section 5.3](#53-gaps-and-proposals)) |
-| [Trading](../architecture/LENSES.md#2-trading-lens) | nothing | trades and books | World is a trader's side window |
-| [Market](../architecture/LENSES.md#3-market-lens) | nothing loaded; WL1 reuses the parser of the official FX and rates captured for market-data | the bank's market data | when a public rate differs from the bank's mark |
+| Risk | nothing loaded in common; a core counterparty links to its country's economy in the full product | `VAR`, `EXP` and every risk command | for the bank's exposure to a country or group, once country concentration exists (RO8, [section 5.3](#53-gaps-and-proposals)) |
+| Trading | nothing | trades and books | World is a trader's side window |
+| Market | nothing loaded; WL1 reuses the parser of the official FX and rates captured for market-data | the bank's market data | when a public rate differs from the bank's mark |
 
 **Context inside the bank's lenses.** **Decided:** a read-only World context panel on the counterparty page in Risk (its economy's growth
 and debt, its LEI group's parent, its latest filing), internal only: the Risk lens's RL10 ([section 1.3](#13-gaps-and-proposals)), not a
@@ -1189,7 +1189,7 @@ the World landings are not Sutras and cannot be embedded until a "home" Sutra ki
 
 ## 5. Oversight lens (proposals, designs and data)
 
-What the lens answers today is in [LENSES.md](../architecture/LENSES.md#5-oversight-lens).
+What the lens answers today is in LENSES.md.
 
 ### 5.1 Who uses it and their questions
 
@@ -1200,7 +1200,7 @@ What the lens answers today is in [LENSES.md](../architecture/LENSES.md#5-oversi
 | **Central team** (limit framework, methodology, reporting) | Model and data trust: backtesting, P&L attribution, completeness, the register of risks not in risk measure (RNIV) | Backtests, data completeness and proxies, an RNIV register, reproducible signed-off reports |
 | **Regulators and internal audit** (OSFI; the Federal Reserve, OCC, FDIC) | Examine the framework, backtests, breaches, Volcker metrics | Official records, retained, reproducible, with lineage |
 
-Different from the first line: a trader asks *what does this trade do to my risk measure?* (the [Trading lens](../architecture/LENSES.md#2-trading-lens)); the second line
+Different from the first line: a trader asks *what does this trade do to my risk measure?* (the Trading lens); the second line
 asks whether the bank is within appetite and whether the number can be trusted. The questions overlap; defaults, duties and actions do not.
 
 **Their questions, across the day, the month and the year:**
@@ -1213,7 +1213,7 @@ asks whether the bank is within appetite and whether the number can be trusted. 
 | Morning meeting | *Which scenario drives it? Is this tail day new?* | **Built**: worst scenarios, the scenario matrix `matrix` | — |
 | Morning meeting | *Is the number trustworthy today?* | **Partly**: load checks, late loads, market-data checks, each in its own place | one data-trust card (RO13) |
 | Morning meeting | *Did yesterday's P&L exceed risk measure?* | **Built, needs the bank's data** (`desk-pnl`) | — |
-| Intraday | *Has a big trade moved us close to a limit?* | **Partly**: intraday risk measure and the pre-trade what-if | a limit check that notifies (RL12, in the [Risk lens](../architecture/LENSES.md#1-risk-lens); RO2's notifications) |
+| Intraday | *Has a big trade moved us close to a limit?* | **Partly**: intraday risk measure and the pre-trade what-if | a limit check that notifies (RL12, in the Risk lens; RO2's notifications) |
 | Intraday | *A desk asks for a temporary limit increase* | **Not built** | RO2 |
 | Month-end | Backtesting review, limit utilisation review, RNIV, stress run, committee pack | **Partly** (backtest, risk measure limit use, stored stress, the report framework) | exception commentary, utilisation statistics of every limit type, RNIV (RO7), stress engine (RO9), the packs (RO11) |
 | Annual | Limit framework renewal, stress-window review, model validation evidence, appetite recalibration | **Partly** (risk measure limit history, `MEASURE`, reproducible official records, period statistics) | a catalogue of every limit type with approvals and validity (RO3); PLA test |
@@ -1286,7 +1286,7 @@ figures; a date with no official capture says so, never a zero.
 **Proposed.** A **breach** is created by the engine, not a person, when an official run finds a limit's use above 1 (intraday only if the
 site sets it): a Drishti-owned record `limit-breach` (BRCH, id `BR-<year>-<sequence>`, one per limit and episode) holding the limit, the
 measure, the scope, the capture that showed it, the use at detection and a status. People act through two more Drishti-owned kinds,
-`breach-action` (BACT) and `limit-request` (LREQ, a temporary increase); the three contracts are in the [CRO lens](../architecture/LENSES.md#8-cro-lens). Risk measure
+`breach-action` (BACT) and `limit-request` (LREQ, a temporary increase); the three contracts are in the CRO lens. Risk measure
 limits first (`measure-limit`), every measure once `risk-limit` exists.
 
 **States:** `OPEN` → `EXPLAINED` → `APPROVED` or `REMEDIATED` → `CLOSED`, with `ESCALATED` as a flag and `WITHDRAWN` when a restatement
@@ -1403,7 +1403,7 @@ sides, the warning level, validity dates; a limit naming no node is reported, ne
 arbitrary scope with entitlements. Built: `SENS <scope>` sums `position-input` by factor or bucket; the MR cube's tab C draws the
 **DV01 ladder** by currency and bucket grid (`drishti.cube.mr.grids`: `BANK-IR-TENOR`, `regulatory-capital-GIRR`) against two-sided bucket limits set in
 configuration (`ladder-limits`; `use = max(net / limit, −net / limit)`, near from 80%, breach over 100%)
-([PIVOT_GUIDE section 29.6](../guides/bi/PIVOT_SCALE_AND_CUBES.md#76-tail-attribution-sensitivities-and-what-if)). **Missing:** limits
+(PIVOT_GUIDE section 29.6). **Missing:** limits
 from the catalogue (RO3) instead of configuration; ladders for CS01 by rating × tenor, vega by underlying × expiry, FX delta by currency,
 equity delta by name; ladder breaches into RO2; a drill from a bucket to its trades. **Tests:** bucket sums equal trade sums; a bucket
 limit breached by a crafted trade; long and short netting within a bucket; two-sided limits.
@@ -1524,7 +1524,7 @@ statements ([REPORTS_GUIDE section 24](../guides/bi/REPORT_FILE_FORMAT_STATEMENT
 and the file are drawn from the same pages.
 
 **Generation and distribution.** On request, or scheduled `drishti.reports.board-pack.lead-days` (5) business days before each meeting of
-`governance-calendar` (the one new input: a small fundamental kind of board and committee dates, in the [CRO lens](../architecture/LENSES.md#8-cro-lens)); the run
+`governance-calendar` (the one new input: a small fundamental kind of board and committee dates, in the CRO lens); the run
 is frozen (a restatement makes a new version needing a new sign-off); the signed PDF goes to a subscription list (no bursting) and is kept
 with the run; the CRO phone's *Board pack PDF* opens the latest signed run. Settings: `drishti.reports.board-pack.lead-days`,
 `drishti.reports.board-pack.style` (`bank-default`), `drishti.reports.pdf.charts` (`vector`). Command, CLI and API are the framework's:
@@ -1540,7 +1540,7 @@ standard fonts only; PDF/A for the archive if the records policy needs it. Mock-
   trades booked** (live trades without a vector, not checked today), the **share of risk measure from proxied trades** (the scope's risk measure with and
   without the `proxied` rows, an exact incremental risk measure), positions with scenario PVs but no sensitivities (or the reverse), and the market
   data exceptions with their risk measure at stake. Computed from what the loads and the engine already record. The estate-wide view of the same
-  facts is the [CIO lens](../architecture/LENSES.md#9-cio-lens).
+  facts is the CIO lens.
 - **RO14, model performance, proposed, S:** the backtests (actual and hypothetical, 99% and 97.5%) per desk with each exception annotated
   (a commentary record, as for breaches), the traffic light and multiplier over time, Kupiec and Christoffersen, the proxied share, later
   the PLA test (G12).
@@ -1556,7 +1556,7 @@ refused, never guessed) and the factor dictionary `risk-factor`; **both** the re
 naming its grid; an intraday record replaces a position's record whole. The contract and its load checks:
 PIVOT_GUIDE section 27.9 and
 14.8, regulatory-capital.md section 3.2;
-the data-contract design (D8, D9) is in the [MR cube lens](../architecture/LENSES.md#6-cube-lens).
+the data-contract design (D8, D9) is in the MR cube lens.
 
 | Risk type | Measure | Granularity oversight needs |
 |---|---|---|
@@ -1722,12 +1722,12 @@ Admin: as the domain application.
   the Risk map landing), plus concentration (RO8) by a chosen dimension, the stress matrix (RO9) and a command line with the lens's
   chips. Which of the two names is for the mock-ups.
 
-**What it reuses.** From the [Risk lens](../architecture/LENSES.md#1-risk-lens): the risk measure and exposure explorers, the desk landing's tiles, the map landing's
-hierarchy switch, limit-use heat map and *Today* feed, the BI datasets over the official records. From the [Market lens](../architecture/LENSES.md#3-market-lens):
-the quality checks as the market-data line of the data-trust card. From the [Trading lens](../architecture/LENSES.md#2-trading-lens): limit use by book over N
+**What it reuses.** From the Risk lens: the risk measure and exposure explorers, the desk landing's tiles, the map landing's
+hierarchy switch, limit-use heat map and *Today* feed, the BI datasets over the official records. From the Market lens:
+the quality checks as the market-data line of the data-trust card. From the Trading lens: limit use by book over N
 days, the P&L-against-risk-measure card, `drishti.<app>.limit-near`, and the "my" mapping turned into **coverage** (which businesses a risk manager
 covers) with its rule that scoping never widens access. From the mechanism: one lens file, `home.landings`, `home.landing-by-role`,
-`lens.roles`, `X-Drishti-Lens`, the gate on a hidden command (`DRS-4023`) ([section 10](../architecture/LENSES.md#10-the-lens-mechanism-the-design)).
+`lens.roles`, `X-Drishti-Lens`, the gate on a hidden command (`DRS-4023`) (section 10).
 
 ### 5.6 Data the bank must supply
 
@@ -1747,15 +1747,15 @@ covers) with its rule that scoping never widens access. From the mechanism: one 
 
 ## 6. MR cube lens (proposals, designs and data)
 
-What the lens answers today is in [LENSES.md](../architecture/LENSES.md#6-cube-lens).
+What the lens answers today is in LENSES.md.
 
 ### 6.1 Who uses it and their questions
 
 | Person | What they do with the cube | Where today |
 |---|---|---|
-| **Market risk manager near the desks** | morning risk measure by desk × risk class, the tail scenarios, DV01 ladders against limits, what changed | `cube` in the Risk lens ([section 1](../architecture/LENSES.md#1-risk-lens)) |
-| **Second-line oversight** | bank-wide pivots, limit use of every kind, why risk measure moved, data trust | the cube is the explorer of the proposed Oversight lens ([section 5](../architecture/LENSES.md#5-oversight-lens)) |
-| **Desk head and trader** | my books by product and currency, my risk measure contribution, what a trade does | `cube` on the desk's scope ([section 2](../architecture/LENSES.md#2-trading-lens)) |
+| **Market risk manager near the desks** | morning risk measure by desk × risk class, the tail scenarios, DV01 ladders against limits, what changed | `cube` in the Risk lens (section 1) |
+| **Second-line oversight** | bank-wide pivots, limit use of every kind, why risk measure moved, data trust | the cube is the explorer of the proposed Oversight lens (section 5) |
+| **Desk head and trader** | my books by product and currency, my risk measure contribution, what a trade does | `cube` on the desk's scope (section 2) |
 | **Regulatory capital team** | Regulatory capital SA by risk class and correlation scenario; IMA ES by liquidity horizon, PLA and backtesting by desk | `sbm()` in the cube and the MEASURE screen (the regulatory capital guide); IMA proposed (MC8 to MC10) |
 | **Product control** | actual and hypothetical P&L against the risk-theoretical P&L | `desk-pnl` loaded (REGULATORY_VAR_REPORTING.md); PLA proposed (MC10) |
 | **Model validation** | the scenario set, proxies, NMRF, PLA statistics, the provenance of every number | provenance per cell built; NMRF and PLA proposed |
@@ -1848,7 +1848,7 @@ are included in the official run by default, with the list on the run. **Data:**
 | Method | When | How | Status |
 |---|---|---|---|
 | **copy** | the new trade resembles a booked one | a booked trade's vector scaled (1, −1, 0.5) | **Built** (VAR_GUIDE section 8.5; side by side per row in tab C) |
-| **price** | new terms | QLRisk prices the trade on the base market and under each scenario move; its vector joins the scope; its sensitivities feed the ladder and SBM | proposed (QLRisk design only until its API is stable; [bi/TABLES_AND_MODELS.md section 9.2](../architecture/ARCHITECTURE.md#298-pricing-engines-planned)) |
+| **price** | new terms | QLRisk prices the trade on the base market and under each scenario move; its vector joins the scope; its sensitivities feed the ladder and SBM | proposed (QLRisk design only until its API is stable; bi/TABLES_AND_MODELS.md section 9.2) |
 | **delta-gamma** | no pricer, or a quick answer | `P&L_s ≈ Σ_f s_f Δx_{f,s} + ½ Σ_f Γ_f Δx_{f,s}²` from the trade's sensitivities and each scenario's factor moves; flagged, its error shown as the gap on the same product's booked trades | proposed |
 
 The QLRisk bridge is **shared with the counterparty exposure cube** (scenario P&L here, path MtMs there; CC12 in [7.3](#73-gaps-and-proposals)): one market
@@ -2019,7 +2019,7 @@ columns; every value's function chosen in plain words from those valid for its f
 
 ### 6.5 The shared cube core (MR and counterparty exposure)
 
-The machinery both cubes share; the counterparty exposure cube ([section 7](../architecture/LENSES.md#7-counterparty-exposure-cube-lens)) refers here and does not repeat it. As built it is the
+The machinery both cubes share; the counterparty exposure cube (section 7) refers here and does not repeat it. As built it is the
 **pivot engine** ([PIVOT.md](../guides/bi/PIVOT.md); design in [ARCHITECTURE.md section 26](../architecture/ARCHITECTURE.md#26-the-pivot-engine)) with one
 provider per source: the risk measure vector provider (built), the standardised-capital method and margin model formula providers (built), the counterparty exposure provider (to come with the
 Counterparty exposure cube, [ARCHITECTURE.md section 26.4](../architecture/ARCHITECTURE.md#264-the-providers)).
@@ -2041,7 +2041,7 @@ of the sensitivities, reference data joined by id (an issuer's sector, a counter
 
 **A cell or a total is always computed from the vectors or inputs of its members, never from other cells.** Row, column and grand totals
 are each one more scope; the cube shows the **diversification** (Σ cells − total) beside each total. A pivot of R × C cells is
-R × C + R + C + 1 scopes. As built: [PIVOT_SCALE_AND_CUBES.md section 29.4](../guides/bi/PIVOT_SCALE_AND_CUBES.md#74-the-view-dimensions-options-cells-and-totals),
+R × C + R + C + 1 scopes. As built: PIVOT_SCALE_AND_CUBES.md section 29.4,
 [PIVOT.md section 4](../guides/bi/PIVOT.md#4-measures-and-how-each-total-is-made).
 
 #### 6.5.3 Drill-through, saved views and sharing
@@ -2064,7 +2064,7 @@ time taken; compact in the answer (a provenance id), details on demand. As built
 Beside the figures, never on another screen: **why it moved** (the exact steps between two versions, each with its top contributors:
 RO1, [section 5.3](#53-gaps-and-proposals); then the approximate factor overlay, [6.3.4](#634-mc12-the-factor-overlay-of-explain)),
 **what drives it** (components adding up exactly, incremental and marginal), and **how it was computed** (the formula with this cell's
-numbers). As built: the one Explain ([USER_GUIDE.md](../guides/USER_GUIDE.md#explain-one-for-every-number)), and
+numbers). As built: the one Explain (USER_GUIDE.md), and
 [PIVOT.md section 20](../guides/bi/PIVOT.md#20-why-did-it-move-explain-the-difference).
 
 #### 6.5.6 Data correction: write-back with approvals
@@ -2111,7 +2111,7 @@ vectors, never statistics, so every cell is equal to the bit to one server. **No
 
 #### 6.5.13 MR versus counterparty exposure: two cubes on one core
 
-The MR cube beside the counterparty exposure cube ([section 7](../architecture/LENSES.md#7-counterparty-exposure-cube-lens)):
+The MR cube beside the counterparty exposure cube (section 7):
 
 | | MR cube | Counterparty exposure cube |
 |---|---|---|
@@ -2343,18 +2343,18 @@ liquidity horizons, modellability and the approved stress period; retention, ent
 
 ## 7. Counterparty exposure cube lens (proposals, designs and data)
 
-What the lens answers today is in [LENSES.md](../architecture/LENSES.md#7-counterparty-exposure-cube-lens).
+What the lens answers today is in LENSES.md.
 
 ### 7.1 Who uses it and their questions
 
 | Person | What they do with the cube | Where today |
 |---|---|---|
-| **Credit risk officer** | counterparty and group exposure against limits by tenor, headroom, excesses, annual reviews | the Exposure explorer in the Risk lens ([section 1](../architecture/LENSES.md#1-risk-lens)) |
+| **Credit risk officer** | counterparty and group exposure against limits by tenor, headroom, excesses, annual reviews | the Exposure explorer in the Risk lens (section 1) |
 | **valuation adjustment desk (XVA)** | Valuation adjustment and its sensitivities by counterparty, hedges, valuation adjustment P&L, the pre-trade valuation adjustment charge | none (valuation adjustment stored, parked) |
 | **Collateral and margin operations** | margin calls, disputes, IM posted and held, margin model against the counterparty's number | the margin model screen (the margin model guide); calls stored |
 | **Regulatory capital** | Standardised exposure method EAD by grouping and asset class, IMM EEPE and alpha, BA-valuation-adjustment or SA-valuation-adjustment | IMM EAD informational; standardised exposure method stored |
-| **Trader, sales** | does this trade fit the counterparty's limit, what does it cost | the pre-trade check (`pre-trade`, [section 2](../architecture/LENSES.md#2-trading-lens)) |
-| **Second line** | concentration by group, sector, country; wrong-way risk; stressed exposure | the proposed Oversight lens ([section 5](../architecture/LENSES.md#5-oversight-lens)) |
+| **Trader, sales** | does this trade fit the counterparty's limit, what does it cost | the pre-trade check (`pre-trade`, section 2) |
+| **Second line** | concentration by group, sector, country; wrong-way risk; stressed exposure | the proposed Oversight lens (section 5) |
 
 | When | Question | The cube's answer | Status |
 |---|---|---|---|
@@ -2532,7 +2532,7 @@ resolves to a curve or a proxy, else its valuation adjustment is refused and nam
 #### 7.3.14 CC14: exposure sharding
 
 Exposure shards with key `[COUNTERPARTY, NETTING_SET]` ([7.5.2](#752-shards-by-counterparty-and-grouping)); the cluster design is
-[CLUSTER_GUIDE.md section 6](../architecture/ARCHITECTURE.md#3211-exposure-sharding-design-not-built). **Size:** L; unscheduled.
+CLUSTER_GUIDE.md section 6. **Size:** L; unscheduled.
 
 #### 7.3.15 Scale, the FIS comparison, risks and decisions
 
@@ -2838,7 +2838,7 @@ inputs above; retention (0.4 to 2 TB a date) and entitlements by counterparty, g
 
 ## 8. CRO lens (proposals, designs and data)
 
-What the lens answers today is in [LENSES.md](../architecture/LENSES.md#8-cro-lens).
+What the lens answers today is in LENSES.md.
 
 ### 8.1 Who uses it and their questions
 
@@ -2846,7 +2846,7 @@ What the lens answers today is in [LENSES.md](../architecture/LENSES.md#8-cro-le
 |---|---|
 | **Chief Risk Officer** | the morning glance (Appetite), the brief before the executive committee (Brief); approve or reject temporary limit increases; read the board pack |
 | **CRO's chief of staff, enterprise risk** | prepare committee and board packs; check each figure's source; chase owners of near-limit metrics |
-| **Heads of market, credit, liquidity and climate risk** (metric owners) | see their metrics as the CRO does; write the explanation of a move or breach first (today: the Risk lens; [section 5](../architecture/LENSES.md#5-oversight-lens)) |
+| **Heads of market, credit, liquidity and climate risk** (metric owners) | see their metrics as the CRO does; write the explanation of a move or breach first (today: the Risk lens; section 5) |
 | **Treasurer, CFO's capital team** | supply and confirm the liquidity and capital figures |
 | **CEO, board risk committee** | the Brief or the board pack; on a phone, the tiles and the one-paragraph answer (a later read-only `board` role) |
 | **Internal audit, supervisors** | reproduce what the CRO saw on a date (time travel), the approvals and their trail |
@@ -3068,7 +3068,7 @@ Contract conventions as the MR cube's ([section 6.6](#66-data-and-contracts)). H
 | 6 | `exposure-official-cpty` | Exposure profile, concentration | POC | existing | computed |
 | 7 | `credit-limit` (LIM) | Exposure profile use, group limit | POC; CC4 | existing; extended by CC4 (tenor, group) | existing |
 | 8 | `counterparty`, `counterparty-group` | group roll-up | POC | existing | existing (core) |
-| 9 | `risk-limit` (RO3) | desk and stress limits beyond risk measure | CRO4 | new ([section 6](../architecture/LENSES.md#6-cube-lens)) | the MR cube's generator |
+| 9 | `risk-limit` (RO3) | desk and stress limits beyond risk measure | CRO4 | new (section 6) | the MR cube's generator |
 | 10 | **`risk-appetite-metric`** (RAPM) | every tile's limit, warning, owner | POC | **new** | new generator: twelve metrics |
 | 11 | **`appetite-status`** (RAPS) | tiles, counts, sparklines, what changed, time travel | POC | **new** (computed, captured) | computed |
 | 12 | **`liquidity-metric`** (LIQM) | LCR, NSFR, survival | CRO5 | **new** | new generator |
@@ -3082,7 +3082,7 @@ Contract conventions as the MR cube's ([section 6.6](#66-data-and-contracts)). H
 | 20 | News relevance (WL9) | headlines touching the book | CRO8 | new (computed) | computed |
 | 21 | Market data and risk measure at stake | moves with risk measure at stake | CRO8 | existing; risk measure at stake new | existing |
 | 22 | World economy | macro | CRO8 | existing (IMF internal only) | existing |
-| 23 | `position-input` (MC1) | top risk factors | after MC1 | new ([section 6](../architecture/LENSES.md#6-cube-lens)) | MC1's generator |
+| 23 | `position-input` (MC1) | top risk factors | after MC1 | new (section 6) | MC1's generator |
 | 24 | Risk measure change explanation | reasons, Ask | CRO3 | built for risk measure | computed |
 | 25 | Load events and expectations | data health | POC | existing | existing |
 | 26 | Earlier official records | time travel | POC; CRO11 | existing | existing |
@@ -3246,12 +3246,12 @@ work is [ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md#12-what-a-lens-is).
 
 | Lens | What the CRO lens takes | Where it sends the CRO |
 |---|---|---|
-| Oversight ([section 5](../architecture/LENSES.md#5-oversight-lens)) | breach workflow (RO2), limit catalogue (RO3), risk measure change explanation (RO1) | breaches, limits |
-| MR cube ([section 6](../architecture/LENSES.md#6-cube-lens)) | Risk measure, stressed risk measure, explain, desk and factor figures | `cube BANK`, `cube DESK:RATES EXPLAIN` |
-| Counterparty exposure cube ([section 7](../architecture/LENSES.md#7-counterparty-exposure-cube-lens)) | Exposure profile by counterparty and group, limits by tenor | `CCUBE GRP:NORTHBRIDGE` |
+| Oversight (section 5) | breach workflow (RO2), limit catalogue (RO3), risk measure change explanation (RO1) | breaches, limits |
+| MR cube (section 6) | Risk measure, stressed risk measure, explain, desk and factor figures | `cube BANK`, `cube DESK:RATES EXPLAIN` |
+| Counterparty exposure cube (section 7) | Exposure profile by counterparty and group, limits by tenor | `CCUBE GRP:NORTHBRIDGE` |
 | Risk, Trading | the landings' limit states | Risk's desk landing |
 | Market, World | moves, quality, news, macro | the World desk, a curve |
-| CIO ([section 9](../architecture/LENSES.md#9-cio-lens)) | feed states, 7am forecast and checks behind safe to quote | — |
+| CIO (section 9) | feed states, 7am forecast and checks behind safe to quote | — |
 
 #### 8.6.2 Against a vendor-based setup
 
@@ -3298,7 +3298,7 @@ rather than one.
 
 ## 9. CIO lens (proposals, designs and data)
 
-What the lens answers today is in [LENSES.md](../architecture/LENSES.md#9-cio-lens).
+What the lens answers today is in LENSES.md.
 
 ### 9.1 Who uses it and their questions
 
@@ -3743,9 +3743,9 @@ Illustrative: the `cio:` keys and the proposed commands are names to confirm at 
 
 | Lens | What the CIO lens gives it | What it takes |
 |---|---|---|
-| CRO ([section 8](../architecture/LENSES.md#8-cro-lens)) | feed states, the 7am forecast and the checks behind safe to quote (CRO9 reads FSTS and DQR) | nothing |
-| Oversight ([section 5](../architecture/LENSES.md#5-oversight-lens)) | the data-trust card RO13 reads the same checks | nothing |
-| Market ([section 3](../architecture/LENSES.md#3-market-lens)) | summarises the market-data checks | its quality figures |
+| CRO (section 8) | feed states, the 7am forecast and the checks behind safe to quote (CRO9 reads FSTS and DQR) | nothing |
+| Oversight (section 5) | the data-trust card RO13 reads the same checks | nothing |
+| Market (section 3) | summarises the market-data checks | its quality figures |
 | Risk, Trading | nothing | official capture times |
 
 The CIO lens owns **no engine**: only the captures, the scorecard, the brief and the evidence pack.

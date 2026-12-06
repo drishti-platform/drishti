@@ -89,7 +89,7 @@ doc: plugins/drishti-plugin-iceberg/README.md
 # The iceberg connector
 
 Plugin `iceberg` (`plugins/drishti-plugin-iceberg`): the Delta connector's design applied to Apache Iceberg, the table format behind
-Snowflake's Iceberg tables, AWS Glue, Dremio, Trino and Apache Polaris. Built for a million trades a day kept for seven years. For
+Snowflake's Iceberg tables, AWS Glue, Dremio, Trino and Apache Polaris. Built for dated kinds kept for years of business days. For
 tables someone else designed, use `iceberg-external`.
 
 ## Build and use
@@ -120,9 +120,9 @@ reads position and equality deletes and answers *known at* from older snapshots.
 | `doc-disk-cache.zone` | string | `America/New_York` | Zone of the daily clearing |
 | `id-map-disk.enabled` | bool | `true` | Each business date's id map written once per date's files and memory-mapped: no heap per id, kept across restarts and commits of other dates |
 | `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` | each date's id map written once and memory-mapped, kept across restarts |
-| `id-map-disk.max-gb` | number | `5` | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3) |
-| `id-map-disk.ttl` | duration |  | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS_GUIDE.md section 12.3) |
-| `id-map-disk.idle-release` | duration | `30m` | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.max-gb` | number | `5` | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in VaR or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.ttl` | duration |  | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in VaR or exposure (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.idle-release` | duration | `30m` | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in VaR or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3) |
 | `id-map-mb` | int | `1024` | Id maps kept in the heap (MB) |
 | `doc-cache-mb` | int | `256` | Documents kept in the heap (MB) |
 | `columns-cache-mb` | int | `1024` | Promoted columns kept in the heap (MB) |
@@ -138,7 +138,7 @@ reads position and equality deletes and answers *known at* from older snapshots.
 | `root` | path |  | `hadoop` (path-based catalog): the lake, a folder or `s3://…` (the product reads local disk and S3-compatible storage) |
 | `uri` | string |  | `rest`: the catalog's URI |
 | `catalog` | string | `hadoop` | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) |
-| `table-bucket-arn` | string |  | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only |
+| `table-bucket-arn` | string |  | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`pnl-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only |
 | `namespace` | string |  | `rest`: the namespace (dots separate levels) |
 | `domain` | string |  | Domain |
 | `kinds` | list |  | Comma list of kinds to serve |
@@ -171,47 +171,47 @@ Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `un
 ## Data structure
 
 ```
-<root>/trading/trade/
+<root>/macro/economy/
   metadata/v12.metadata.json, version-hint.text, snap-….avro, …-m0.avro     schema, snapshots, manifests
   data/business_date=2026-09-30/2026-09-30-0000N-<uuid>.parquet             a partition per day; files of 250,000 rows
 ```
 
 | Column (field id) | Type | Content |
 |---|---|---|
-| `id` (1) | string, required | the entity id (`MX-20000001`) |
+| `id` (1) | string, required | the entity id (`ECON-GBR`) |
 | `doc` (2) | string | the whole JSON document, exactly what a view shows |
 | `business_date` (3) | date, required | the identity partition |
-| promoted fields (`TRADE_ID`, `PORTFOLIO`, …) | string or double | copies of `layout.<kind>.columns`; `LEGS.CURRENCY` is `LEGS__CURRENCY` |
-| vector fields (`PNL`, `SCENARIO_PV`) | `list<double>`, optional elements | `layout.<kind>.vectors`: the numbers out of `doc`, which keeps `{"$vector": "PNL"}`; a missing element is null, never 0 |
+| promoted fields (`ISO3`, `REGION_NAME`, …) | string or double | copies of `layout.<kind>.columns`; `GROWTH_PATH.YEAR` is `GROWTH_PATH__YEAR` |
+| vector fields | `list<double>`, optional elements | `layout.<kind>.vectors`: the numbers of a numeric array out of `doc`, which keeps `{"$vector": "<FIELD>"}`; a missing element is null, never 0 |
 
 - **Id rule:** `id`, unique per business day; sort order `id ASC`, so manifest and footer bounds let a read skip all but one row group.
 - **Table properties the loader sets:** `format-version` 2, `write.parquet.row-group-size-bytes` 1048576, zstd compression, no
   metrics for `doc`, full metrics for `id`, the table property `layout.file-rows` 250000.
-- **Nested data** stays inside `doc`; small kinds (curves, counterparties) need no layout.
+- **Nested data** stays inside `doc`; small kinds need no layout.
 - **Disk caches**: `<data>/cache/<connector>/idmaps/<kind>/<date>@<fingerprint>.idmap` (memory-mapped id maps) and
   `<data>/cache/<connector>/docs` (documents read, RocksDB), kept across restarts; `id-map-disk.enabled`, `doc-disk-cache.enabled`.
 
 ## Examples
 
 ```yaml
-# config/connectors/trade-endur.yaml (the same as config/connectors.examples/iceberg/trade-endur.yaml)
+# config/connectors/macro-store.yaml
 plugin: iceberg
-kinds: [trade]
+kinds: [economy]
 settings:
-  domain: trading
+  domain: macro
   catalog: ${DRISHTI_ICEBERG_CATALOG:hadoop}
   root: ${DRISHTI_ICEBERG_ROOT:${drishti.data.dir}/iceberg}
   uri: ${DRISHTI_ICEBERG_URI:}
   warehouse: ${DRISHTI_ICEBERG_WAREHOUSE:}
   credential: ${DRISHTI_ICEBERG_CREDENTIAL:}
-  layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,CURRENCY,QUANTITY,COUNTERPARTY,PORTFOLIO
+  layout.economy.columns: NAME,ISO3,REGION_NAME,INCOME_NAME,GDP_USD_BN
 ```
 
 Every `${…}` has a default, so the file starts as it is on a path-based lake; a REST catalog sets `DRISHTI_ICEBERG_CATALOG`,
 `DRISHTI_ICEBERG_URI` and the credential. A connector file replaces the pack's template wholesale, so it repeats the promoted `layout`
 the pack declared. Ready-made files: [`config/connectors.examples/iceberg/`](../../config/connectors.examples/iceberg). Delta is the
 default lake format; a deployment reads a domain from Iceberg only when it says so (a `plugin: iceberg` file, `lake build --format
-iceberg`, `lake demo-all --store calypso=iceberg` or `--store risk=iceberg`, `deploy/aws/iceberg/`).
+iceberg`, `deploy/aws/iceberg/`).
 
 **The lake-file form.** The lake itself (root, storage, catalog, each table's folder, promoted columns and vectors) can be described
 once in `config/lakes/<lake>.yaml` ([DATA_LAKE_GUIDE.md](../../docs/guides/DATA_LAKE_GUIDE.md)); the connector then keeps only reading
@@ -244,8 +244,8 @@ AWS default chain is used.
 
 ```yaml
 # Polaris / Snowflake Open Catalog
-settings: { catalog: rest, uri: "https://<account>.snowflakecomputing.com/polaris/api/catalog", warehouse: risk_catalog,
-            credential: "${POLARIS_CLIENT_ID}:${POLARIS_CLIENT_SECRET}", scope: "PRINCIPAL_ROLE:drishti_reader", domain: trading }
+settings: { catalog: rest, uri: "https://<account>.snowflakecomputing.com/polaris/api/catalog", warehouse: analytics_catalog,
+            credential: "${POLARIS_CLIENT_ID}:${POLARIS_CLIENT_SECRET}", scope: "PRINCIPAL_ROLE:drishti_reader", domain: macro }
 ```
 
 **Path-based tables in S3 commit with a conditional PUT** (a `hadoop`-layout table is not renamed into place, which S3 does not do
@@ -257,7 +257,7 @@ The Glue Iceberg REST endpoint is `https://glue.<region>.amazonaws.com/iceberg`,
 database, requests signed with SigV4 as `glue` (credentials from the AWS default chain, the task role on ECS):
 
 ```yaml
-settings: { catalog: rest, uri: "https://glue.eu-west-2.amazonaws.com/iceberg", warehouse: "123456789012", domain: risk,
+settings: { catalog: rest, uri: "https://glue.eu-west-2.amazonaws.com/iceberg", warehouse: "123456789012", domain: macro,
             catalog.rest.sigv4-enabled: "true", catalog.rest.signing-name: glue, catalog.rest.signing-region: eu-west-2,
             s3.region: eu-west-2 }
 ```
@@ -267,9 +267,9 @@ Create the Glue database with a `LocationUri` (`s3://<lake bucket>/iceberg/<doma
 **IAM**: a reader needs `glue:GetCatalog`, `glue:GetDatabase(s)`, `glue:GetTable(s)`, `s3:GetObject` and `s3:ListBucket` on the tables'
 prefix, `kms:Decrypt`; a writer also `glue:CreateDatabase`, `glue:CreateTable`, `glue:UpdateTable` and `s3:PutObject`; maintenance also
 `s3:DeleteObject`; and `lakeformation:GetDataAccess` where Lake Formation vends credentials. The policies are in
-`deploy/aws/iceberg/iam/*.json` ([CLUSTER_GUIDE.md section 22](../../docs/guides/CLUSTER_GUIDE.md#1212-iceberg-on-aws-and-official-results-in-s3)).
-`deploy/aws/iceberg/check-glue.sh` runs `GlueLiveTest` (skipped without `DRISHTI_GLUE_LIVE=1`) against a real account: it writes a table
-of P&L vectors, reads it back through the connector bit for bit, and drops it.
+`deploy/aws/iceberg/iam/*.json` ([CLUSTER_GUIDE.md section 22](../../docs/guides/CLUSTER_GUIDE.md#1212-iceberg-on-aws)).
+`deploy/aws/iceberg/check-glue.sh` runs `GlueLiveTest` (skipped without `DRISHTI_GLUE_LIVE=1`) against a real account: it writes a table,
+reads it back through the connector bit for bit, and drops it.
 
 ### AWS S3 Tables
 
@@ -278,18 +278,18 @@ compacts and expires them itself. One setting names the bucket; the rest follows
 
 ```yaml
 plugin: iceberg
-kinds: [result-vector, scenario-values, measure-limit]
+kinds: [economy, labour-market]
 settings:
   catalog: s3tables
   table-bucket-arn: ${DRISHTI_S3TABLES_ARN:}      # arn:aws:s3tables:<region>:<account>:bucket/<name>
-  domain: risk                                     # the namespace
-  layout.result-vector.vectors: PNL
+  domain: macro                                    # the namespace
+  layout.economy.columns: NAME,ISO3,REGION_NAME
 ```
 
 The ARN gives `uri` (`amazonaws.com.cn` in China; a given value wins, for a VPC endpoint), `warehouse` (the ARN), `prefix` (the ARN,
 URL-encoded), SigV4 as `s3tables` in the ARN's region, `s3.region`, `vended-credentials: false` (the connector's own principal reads the
-data) and the namespace (`risk-results` is `risk_results`). Names allow lower-case letters, digits and underscores: the kind `result-vector`
-is the table `pnl_vector`, and a name that still breaks the rule is refused, naming it; list the kinds in the file. With `table-bucket-arn` blank the connector stays idle. Lake maintenance is not run: AWS does it.
+data) and the namespace (`world-economy` is `world_economy`). Names allow lower-case letters, digits and underscores: the kind `labour-market`
+is the table `labour_market`, and a name that still breaks the rule is refused, naming it; list the kinds in the file. With `table-bucket-arn` blank the connector stays idle. Lake maintenance is not run: AWS does it.
 
 **IAM**: a reader needs `s3tables:GetTableBucket`, `ListNamespaces`, `GetNamespace`, `ListTables`, `GetTable`,
 `GetTableMetadataLocation` and `GetTableData` on the bucket and `bucket/<name>/table/*`; a loader also `CreateNamespace`, `CreateTable`,
@@ -307,12 +307,11 @@ requests; the live run is `deploy/aws/iceberg/check-glue.sh --s3-tables <ARN>`.
 
 Iceberg tables are written by Drishti Lake's one loader (the same loader, rules and layout as Delta; `source.format: loader-rows` for rows
 already wrapped with their table). `python3.13 tools/drishti.py lake build --format iceberg` loads a pack's tables into a table
-`<lake>/<domain>/<table>` (`--iceberg-set key=value` for a REST catalog or object store), `python3.13 tools/drishti.py lake demo --store
-calypso=iceberg` moves a source system's tables, and `ingest_jsonl.py --store iceberg` loads JSON lines:
+`<lake>/<domain>/<table>` (`--iceberg-set key=value` for a REST catalog or object store), and `ingest_jsonl.py --store iceberg` loads JSON lines:
 
 ```bash
-python3.13 tools/drishti.py lake build --format iceberg --lake ./data/iceberg trading/trade-*.jsonl.gz        # a pack's table
-python3.13 tools/drishti.py lake build --format iceberg --lake s3://risk-lake/iceberg --iceberg-set s3.region=us-east-1 ...
+python3.13 tools/drishti.py lake build --format iceberg --lake ./data/iceberg macro/economy-*.jsonl.gz        # a pack's table
+python3.13 tools/drishti.py lake build --format iceberg --lake s3://example-lake/iceberg --iceberg-set s3.region=us-east-1 ...
 ```
 
 - **Input**: JSON lines of documents, or loader rows `{"domain", "kind", "id", "date", "doc", "columns": {path: value}}` (the lines
@@ -322,7 +321,7 @@ python3.13 tools/drishti.py lake build --format iceberg --lake s3://risk-lake/ic
 - **Writing and committing**: each day sorted by id (an external sort within the loader's memory budget, spilling to the build's staging
   folder), one overwrite of its partition; the vector fields of a document become `list<double>` columns, and a vector that is not a list
   of numbers is a reject (the row is not loaded, the others are).
-- **Retention and guards**: retention is today and N business days through Lake's `lake maintain --format iceberg` (a Glue/REST-catalog lake is refused with a clear message; Lake 0.9.2 adds it), dropping more than
+- **Retention and guards**: retention is today and N business days through Lake's `lake maintain --format iceberg` (a Glue/REST-catalog lake is refused with a clear message), dropping more than
   `--max-drop-share` (0.5) needs `--force-drop`. A row dated after tomorrow is not loaded. A failed load ends with one line naming the
   cause (`-Dlake.loader.trace=true` adds the stack trace). The loader's heap is `DRISHTI_LAKE_LOADER_HEAP` (4g).
 
@@ -333,10 +332,10 @@ For millions of rows, `drishti.py lake build --format iceberg --engine java` (th
 the properties under [Data structure](#data-structure). In Spark, one business day:
 
 ```python
-(day.select(F.col("TRADE_ID").cast("string").alias("id"), F.to_json(F.struct("*")).alias("doc"), F.lit("2026-09-30").cast("date").alias("business_date"),
-            "TRADE_ID", "SOURCE_SYSTEM", "PRODUCT_TYPE", "CURRENCY", "QUANTITY", "PORTFOLIO", "COUNTERPARTY", …)
+(day.select(F.col("ECONOMY_ID").cast("string").alias("id"), F.to_json(F.struct("*")).alias("doc"), F.lit("2026-09-30").cast("date").alias("business_date"),
+            "NAME", "ISO3", "REGION_NAME", "INCOME_NAME", "GDP_USD_BN", …)
     .repartitionByRange(4, "id").sortWithinPartitions("id")
-    .writeTo("risk.trading.trade").option("write.parquet.row-group-size-bytes", 1048576).overwritePartitions())
+    .writeTo("analytics.macro.economy").option("write.parquet.row-group-size-bytes", 1048576).overwritePartitions())
 ```
 
 ## How the connector reads
@@ -371,7 +370,7 @@ store for the kind is asked. Fields not promoted are searched in documents (at m
 **Reverse lookups** read the day's promoted text columns; without promoted columns a day of at most `max-load-rows` is read whole (ids
 and the identifiers each document mentions), kept by `cache-mb`. `reverse-index: false` turns them off.
 
-**History** (`TRD 1000015 30`): the days of the layout whose id map holds the entity, so only those days' row groups are read.
+**History** (`ECON ECON-GBR 30`): the days of the layout whose id map holds the entity, so only those days' row groups are read.
 
 ## Deletes and time travel
 
@@ -387,13 +386,12 @@ Maintenance of an Iceberg table is Drishti Lake's `lake maintain --format iceber
 [OPERATIONS_GUIDE.md section 16.3](../../docs/guides/OPERATIONS_GUIDE.md#163-iceberg-lakes)), each step one commit and the options and order those of Delta:
 
 - **Retention** is one rule: today and the N business days before it are kept (`keep-business-days`), older dates are dropped in one metadata-only delete;
-  more than `--max-drop-share` (0.5) of the rows needs `--force-drop`; the 7-year floor of `risk` and `risk-results` holds (`--floor-days 2557`).
+  more than `--max-drop-share` (0.5) of the rows needs `--force-drop`.
 - **Layout**: compaction rewrites only the days that drifted; **vacuum** expires snapshots older than `vacuum-hours` (168), keeping the current one and every branch's and tag's snapshot, and removes the files no snapshot names (never under 72 hours).
-- **Glue and other REST-catalog lakes are refused** with a clear message (`lake maintain` takes a path-based table); maintain them in the catalog's own tools. Lake 0.9.2 adds it.
+- **Glue and other REST-catalog lakes are refused** with a clear message (`lake maintain` takes a path-based table); maintain them in the catalog's own tools.
 - `--dry-run` reports only.
 
-Expire snapshots regularly: each snapshot stays in the metadata JSON every commit rewrites (1,800 daily commits read in 33 ms after
-regrouping and expiry). Managed platforms do the same with their own tools (Glue table optimizers, Athena `OPTIMIZE`/`VACUUM`, Snowflake's
+Expire snapshots regularly: each snapshot stays in the metadata JSON every commit rewrites. Managed platforms do the same with their own tools (Glue table optimizers, Athena `OPTIMIZE`/`VACUUM`, Snowflake's
 automatic maintenance, Spark's `rewrite_data_files` with `sort_order => 'id'`, Trino's `optimize`); old days are a plain
 `DELETE … WHERE business_date < …`. Never apply S3 lifecycle **expiry** to a table's files; storage-class transitions of `data/` are safe
 (`deploy/aws/iceberg/setup-lifecycle.sh`).
@@ -419,41 +417,33 @@ manifests and delete files (`lake.iceberg.delete-cache-rows`). A purge of the co
 
 The connector answers what the Delta connector answers on the same rows (`IcebergParityTest`):
 
-- **Vector columns** (`layout.<kind>.vectors`, a `list<double>`; the document keeps `{"$vector": "PNL"}`): `vectorColumns(kind)`,
+- **Vector columns** (`layout.<kind>.vectors`, a `list<double>`; the document keeps `{"$vector": "<FIELD>"}`): `vectorColumns(kind)`,
   `vectors(kind, column, texts, asOf, sink)` streaming every entity of a date (a null element is NaN, a missing vector length -1),
   and `fetch` putting the vector back. A list holding anything but numbers is a reject at load.
 - **A date's documents in one pass** (`documents`), `tableIdentity` (`iceberg:<table-uuid>`, the same after `relocate`), `inventory`,
   `holdsNone`, and `refreshVersions()` for the data-load signal.
 - **Disk caches**, keyed by each date's fingerprint, so never stale: memory-mapped id maps under `<data>/cache/<connector>/idmaps`
   (`id-map-disk.*`) and documents in RocksDB under `<data>/cache/<connector>/docs` (`doc-disk-cache.*`). The id-map folder's
-  safeguards (idle release, the `max-gb` cap, `ttl`, never a map in use or a date open in risk measure or exposure) are the Delta connector's;
+  safeguards (idle release, the `max-gb` cap, `ttl`, never a map in use or a date an engine holds open) are the Delta connector's;
   Admin → Caches shows `idMapsMappedFromDisk`, `idMapsReadFromLake`, `docsOnDiskMB` and the drops by reason. Sizing:
   [OPERATIONS_GUIDE.md section 12.3](../../docs/guides/OPERATIONS_GUIDE.md#145-disk-caches-per-connector).
-- **risk measure and exposure on an Iceberg risk lake** (`lake demo-all --store risk=iceberg`) give risk measure, ES, contributions, limit letters,
-  EE, exposure profile equal to the cent to Delta; intraday batches and the Kafka PV stream are Iceberg appends.
-- **Official results in Iceberg**: an engine's `official.format: iceberg` setting (`drishti.<engine>.official.format`) writes append-only
-  official tables kept seven years, read back through this connector over `domain: risk-results`
-  (VAR_GUIDE.md section 19).
 
 ## Scale and memory
 
-A trade is about 6.5 KB of JSON and 0.7 KB in this layout, so a million trades a day for seven years (1,760 business days) is about
-1.76 billion rows and 1.3 TB in about 7,000 files (estimates). Nothing in the read paths grows with history: a read concerns one day's
-files, planning reads the current manifests, and the caches hold days by memory. Iceberg combines with a fast recent store (Aerospike,
-PostgreSQL) for the same kind behind it; a day the first store lacks falls through to Iceberg.
+Nothing in the read paths grows with history: a read concerns one day's files, planning reads the current manifests, and the caches
+hold days by memory. Iceberg combines with a fast recent store (Aerospike, PostgreSQL) for the same kind behind it; a day the first
+store lacks falls through to Iceberg.
 
-| Held in memory, per million trades a day (estimate) | Size | Bounded by |
-|---|---|---|
-| id map of a day | about 75 MB | `id-map-mb` (1024), or memory-mapped from disk |
-| column set of a day (19 columns) | about 230 MB | `columns-cache-mb` (1024) |
-| documents read recently | 7 KB each | `doc-cache-mb` (256) |
-| type-ahead ids (newest day) | about 150 MB | `index.max-memory` |
-| ids and references of small days | | `cache-mb` (512) |
+| Held in memory | Bounded by |
+|---|---|
+| id map of a day | `id-map-mb` (1024), or memory-mapped from disk |
+| column set of a day | `columns-cache-mb` (1024) |
+| documents read recently | `doc-cache-mb` (256) |
+| type-ahead ids (newest day) | `index.max-memory` |
+| ids and references of small days | `cache-mb` (512) |
 
-Give the server at least 8 GB of heap per million entities a day (estimate). Measured with 10,000 trades a day: a trade's view 24–38 ms
-first and 11 ms again, searches 7–29 ms, impact of a grouping 130 ms first, 1,000 different trades at 396 reads/s. The scaling
-curve from 10,000 to 50,000 trades a day and the other stores side by side are in
-[BENCHMARK.md section 9](../../docs/admin/BENCHMARK.md#9-the-stores-compared-10000-to-50000-trades-a-day).
+What each costs depends on the kind's entities per day and the columns promoted: measure on your data (`elapsedMs`, `scanned`, `partial`
+of a search). The stores compared: [BENCHMARK.md](../../docs/admin/BENCHMARK.md).
 
 ## Security: TLS and credentials
 
@@ -473,13 +463,13 @@ connector warns at start). A complete file, `config/connectors/iceberg-rest-priv
 
 ```yaml
 plugin: iceberg
-kinds: [trade]
+kinds: [economy]
 description: Iceberg tables behind a REST catalog, object store over TLS
 settings:
   catalog: rest
   uri: http://catalog.example.com:8181
   warehouse: s3://lake/warehouse
-  namespace: risk
+  namespace: macro
   s3.endpoint: https://minio.example.com:9000
   s3.region: us-east-1
   s3.access-key: ${LAKE_ACCESS_KEY}
@@ -511,7 +501,7 @@ S3 file IO gets the SDK's proxy configuration (`https://` tunnelled, `tls.*` kep
    writers' days into it.
 3. Load with the spill directory on a disk; check Admin → Health: `UP`, no `not laid out`.
 4. Run maintenance nightly (`--keep-days`, `--relayout`, `--rewrite-manifests`, `--expire-hours`), or the platform's own.
-5. Give the server at least 8 GB of heap per million entities a day; measure on your data (`elapsedMs`, `scanned`, `partial`).
+5. Measure on your data (`elapsedMs`, `scanned`, `partial`).
 
 ## Troubleshooting
 
@@ -522,14 +512,14 @@ S3 file IO gets the SDK's proxy configuration (`https://` tunnelled, `tls.*` kep
 |---|---|---|
 | `DOWN: cannot reach …` | the root folder, bucket or catalog namespace is not reachable | check `root` / `uri`, credentials, `s3.*` |
 | `DOWN: no Iceberg tables under …` | nothing loaded in that domain, or the wrong `domain` / `namespace` | load it; check the domain |
-| `UP (not laid out as the pack declares: trade (12 of 19 columns) …)` | the writer did not write all promoted columns | reload the day |
+| `UP (not laid out as the pack declares: economy (3 of 5 columns) …)` | the writer did not write all promoted columns | reload the day |
 | searches say `partial: true` | a field the query reads is not promoted | add it to `layout.<kind>.columns`, then `--columns` |
 | single reads slow, `daysWithDeletes` > 0 | many equality deletes | `lake maintain` (compaction) |
 | single reads slow on a table another engine wrote | large row groups or unsorted days | `--relayout --force`, or the engine's sorted compaction |
 | *known at* finds nothing | the snapshots of that time were expired | keep more history (`--expire-hours`) |
 | new data not visible | the refresh has not run yet | wait `refresh-seconds`; check the catalog's current snapshot |
 | loader: disk full in the temp folder | the external sort's run files | `--spill-dir` on a large disk |
-| `DEGRADED: cannot read trade: its metadata names files under <old folder> that are not there (…) … relocate: '<old> -> <new>'` | the table's folder was moved or copied after it was written (the metadata names every file by its full path); reads answer `502 DRS-1003` and **Test** fails with the same text | write it again where it is, or read it with `engine: native` and the `relocate` the message gives, quotes and all; one pair covers every table moved together |
+| `DEGRADED: cannot read economy: its metadata names files under <old folder> that are not there (…) … relocate: '<old> -> <new>'` | the table's folder was moved or copied after it was written (the metadata names every file by its full path); reads answer `502 DRS-1003` and **Test** fails with the same text | write it again where it is, or read it with `engine: native` and the `relocate` the message gives, quotes and all; one pair covers every table moved together |
 | `… (relocate <pairs> is set, but no old folder in it holds <folder>)` | the old folder in `relocate` is not the one the metadata names | use the pair the message gives |
 | `relocate <pairs> sends its reads to <folder>, and the files are not there either` | the new folder is wrong | fix it |
 | start fails: `relocate: '<pair>' cannot be read: …` | no ` -> `, a side missing, or a relative folder | `<old folder> -> <new folder>`, both absolute or URIs (`file:/data/ice1`, `s3://bucket/wh`) |

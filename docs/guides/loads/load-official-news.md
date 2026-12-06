@@ -53,7 +53,7 @@ The feed's own time is 19:00 local, daily (`config/feeds/official-news.yaml`, `s
 
 ```text
 SHELL=/bin/bash
-DRISHTI_FEEDS_USER_AGENT=Example Bank market data team marketdata@bank.example
+DRISHTI_FEEDS_USER_AGENT=Example Corp data team data@example.com
 0 19 * * * cd /opt/drishti && python3.13 tools/drishti.py feed run official-news --trigger schedule >> $HOME/drishti-feeds-logs/official-news.log 2>&1
 ```
 
@@ -62,7 +62,7 @@ Put `SHELL`, the environment and the working folder in the crontab itself: cron 
 **Windows Task Scheduler**, from a command prompt as the user the job runs as:
 
 ```text
-setx DRISHTI_FEEDS_USER_AGENT "Example Bank market data team marketdata@bank.example"
+setx DRISHTI_FEEDS_USER_AGENT "Example Corp data team data@example.com"
 mkdir C:\drishti-logs
 schtasks /Create /F /TN "Drishti load official-news" /SC DAILY /ST 19:00 /TR "cmd /c cd /d C:\drishti && py -3.13 tools\drishti.py feed run official-news --trigger schedule >> C:\drishti-logs\official-news.log 2>&1"
 schtasks /Run /TN "Drishti load official-news"

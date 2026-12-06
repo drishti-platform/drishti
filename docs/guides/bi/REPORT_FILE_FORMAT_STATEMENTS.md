@@ -50,12 +50,12 @@ The file and the look of a report, and the paginated statement. The designer tha
 #### 1.2 The file
 
 ```yaml
-report: trades-overview        # the report's name: letters, digits, hyphen, underscore, dot
+report: world-economics        # the report's name: letters, digits, hyphen, underscore, dot
 version: 1
-title: Trades overview
-description: The day's trades at a glance.
+title: World economics
+description: Output, growth and prices around the world at a glance.
 sample: true
-model: trades-basic@1          # the model it reads, at a major version; or table:<name> (an implicit model)
+model: world-economics@1        # the model it reads, at a major version; or table:<name> (an implicit model)
 theme: corporate               # a theme item (section 10.3), or { palette: default | colour-blind | mono }
 dates: { from: 2026-10-01, to: 2026-10-08 }   # optional; without it each question reads the latest business date (section 7)
 filters: []                    # report filters (section 9.8)
@@ -64,17 +64,17 @@ pages:
     title: Overview
     filters: []                # page filters
     visuals:
-      - id: mtm
+      - id: growth
         type: card
-        title: Mark to market
+        title: Average growth
         at: { x: 6, y: 0, w: 3, h: 2 }          # column, row, width in columns, height in rows
-        wells: { values: [MTM] }
-        format: { rules: [{ type: rule, apply: MTM, op: lt, value: 0, colour: "#b3261e" }] }
+        wells: { values: [Average growth] }
+        format: { rules: [{ type: rule, apply: Average growth, op: lt, value: 0, colour: "#b3261e" }] }
 bookmarks:
-  - { name: FX desk only, page: overview, filters: [{ field: trade.DESK, op: in, values: [DESK-FX] }] }
-layouts: { phone: { overview: { order: [mtm] } } }   # section 8.4
+  - { name: South Asia only, page: overview, filters: [{ field: economies.REGION_NAME, op: in, values: [South Asia] }] }
+layouts: { phone: { overview: { order: [growth] } } }   # section 8.4
 tests:                         # section 9.12
-  - { name: Trades is not empty, measure: Trades, expect: { min: 1 } }
+  - { name: Economies is not empty, measure: Economies, expect: { min: 1 } }
 ```
 
 | Key | Meaning |
@@ -114,7 +114,7 @@ vendored chart library; everything else is plain elements. Required wells must b
 | `pie`, `donut` | `axis` field (1, required), `values` measure (1, required) | shares of the whole, the percentage in the tip |
 | `waterfall` | `axis` field (1, required), `values` measure (1, required) | each step from the running total, and a total |
 | `treemap` | `axis` fields (1 or 2, required), `values` measure (1, required) | nested rectangles |
-| `sunburst`, `icicle` | `axis` fields (1 to 5, required), `values` measure (1, required, additive: it sizes the parts), `colour` measure (1) | the hierarchy as rings or bars, sized by a measure that adds up; `colour` is read per node, so it may be a measure that does not add (risk measure use of limit), asked of the server at every level (`format: { warnAt: 0.9, badAt: 1 }` set where a node turns amber or red; a node with no figure is hollow). Click to select; the side panel zooms |
+| `sunburst`, `icicle` | `axis` fields (1 to 5, required), `values` measure (1, required, additive: it sizes the parts), `colour` measure (1) | the hierarchy as rings or bars, sized by a measure that adds up; `colour` is read per node, so it may be a measure that does not add, asked of the server at every level (`format: { warnAt: 0.9, badAt: 1 }` set where a node turns amber or red; a node with no figure is hollow). Click to select; the side panel zooms |
 | `calendar` | `axis` date field (1, required), `values` measure (1, required) | a square per day on a month grid (limit breaches, exceptions); a day with no row is left hollow |
 | `decomposition` | no wells; `format: { source, measure, splits: [...] }` | one measure split level by level through the [pivot engine](PIVOT.md): see below |
 | `heatmap` | `axis` and `legend` fields (1 each, required), `values` measure (1, required) | a grid coloured by the measure |
@@ -166,10 +166,10 @@ with its fourth measure as the size.
 
 ![A funnel](../img/bi-visuals/report-funnel.png) ![A bubble chart](../img/bi-visuals/report-bubble.png)
 
-**Histogram.** `wells: { axis: [trades.TRADE_ID], values: [MTM] }, format: { bins: 12 }`: the engine is asked for the measure of every member
+**Histogram.** `wells: { axis: [economies.NAME], values: [GDP per capita (USD)] }, format: { bins: 12 }`: the engine is asked for the measure of every member
 of `axis` (up to `drishti.bi.report.distribution-rows`, 20,000), as the reader, and the **server** bins it into equal-width bands (2 to 100);
 the answer is `bin`, `count`, `from`, `to`, so the screen, an export and a subscription show the same bars. **Box plot.**
-`wells: { axis: [trade.DESK], details: [trade.TRADE_ID], values: [MTM] }`: quartiles by linear interpolation, whiskers at the lowest and highest
+`wells: { axis: [economies.REGION_NAME], details: [economies.NAME], values: [GDP per capita (USD)] }`: quartiles by linear interpolation, whiskers at the lowest and highest
 value within 1.5 interquartile ranges, the members beyond them as outliers (at most 25 listed).
 
 ![A histogram](../img/bi-visuals/report-histogram.png) ![A box plot](../img/bi-visuals/report-box.png)
@@ -187,21 +187,21 @@ Natural Earth is public domain ([VENDOR.md](../../../drishti-console/web/static/
 
 #### 1.5 The entity view
 
-`type: entity-view` shows **a Drishti view inline** for the row the person picks: click a counterparty in a bar and its view opens beside it.
+`type: entity-view` shows **a Drishti view inline** for the row the person picks: click an economy in a bar and its view opens beside it.
 
 ```yaml
-- { id: ids, type: bar, title: Exposure by counterparty (click one), at: { x: 0, y: 0, w: 5, h: 10 }, wells: { axis: [counterparties.id], values: [Exposure (EE peak)] },
-    filters: [{ field: counterparties.id, op: top, n: 10, by: Exposure (EE peak) }] }
-- { id: counterparty-view, type: entity-view, title: The counterparty's view, at: { x: 5, y: 0, w: 7, h: 10 }, wells: { key: [counterparties.id] } }
+- { id: ids, type: bar, title: GDP by economy (click one), at: { x: 0, y: 0, w: 5, h: 10 }, wells: { axis: [economies.ECONOMY_ID], values: [GDP (USD bn)] },
+    filters: [{ field: economies.ECONOMY_ID, op: top, n: 10, by: GDP (USD bn) }] }
+- { id: economy-view, type: entity-view, title: The economy's view, at: { x: 5, y: 0, w: 7, h: 10 }, wells: { key: [economies.ECONOMY_ID] } }
 ```
 
+(The model's table must carry the id column; the one shipped for *World economics* does not, so this sketch names `ECONOMY_ID` as the id column of a table you add.)
+
 When a mark of another visual selects exactly one value of the `key` field, the visual shows that entity's view (`/v/<kind>/<id>?embed=1`);
-until then it says *Select a counterparty in another visual to see its counterparty here*. `format: { kind: counterparty }` names the kind when
+until then it says *Select an economy in another visual to see it here*. `format: { kind: economy }` names the kind when
 the table does not. The frame is the view **built for the person looking** (their masks, row rules and rights); the report only supplies the
 id, so select by **id**, not by a name that may be masked. It asks no question of its own (no *Alert me*, *Show as a table* or export), and the
-designer's canvas and an embedded report show a note instead. The sample **Counterparty risk** has the page *Counterparty lookup*.
-
-![The Counterparty lookup page: a bar of the ten largest counterparties, one selected, and its Drishti view beside it with the groupings](../../tutorials/img/t10/32-entity-view.jpg)
+designer's canvas and an embedded report show a note instead.
 
 #### 1.6 Vega-Lite visuals
 
@@ -209,25 +209,23 @@ A `vega-lite` visual draws a [Vega-Lite](https://vega.github.io/vega-lite/) spec
 its wells**, asked as the person looking and put in as `data.values`; put no data in the specification.
 
 ```yaml
-- id: mtm-by-desk
+- id: growth-by-region
   type: vega-lite
-  title: Net MTM by desk (Vega-Lite)
+  title: Average growth by region (Vega-Lite)
   at: { x: 0, y: 0, w: 8, h: 7 }
-  wells: { axis: [trade.DESK], values: [MTM, Trades] }
+  wells: { axis: [economies.REGION_NAME], values: [Average growth, Economies] }
   format:
     spec:
       mark: { type: bar, cornerRadiusEnd: 3 }
       encoding:
-        x: { field: DESK, type: nominal, sort: "-y", title: Desk }
-        y: { field: MTM, type: quantitative, title: Net MTM }
-        color: { condition: { test: "datum.MTM < 0", value: "#b3261e" }, value: "#4f7cff" }
-        tooltip: [{ field: DESK }, { field: MTM, format: ",.0f" }, { field: Trades }]
-  alt: Bars of net mark to market for each desk, red where it is negative
+        x: { field: REGION_NAME, type: nominal, sort: "-y", title: Region }
+        y: { field: Average growth, type: quantitative, title: Average growth }
+        color: { condition: { test: "datum['Average growth'] < 0", value: "#b3261e" }, value: "#4f7cff" }
+        tooltip: [{ field: REGION_NAME }, { field: Average growth, format: ".2f" }, { field: Economies }]
+  alt: Bars of average growth for each region, red where it is negative
 ```
 
-![The sample vega-lite visual: net MTM by desk, red where negative, drawn from the specification in the report](../../tutorials/img/t14/16-vega-lite.jpg)
-
-* **Field names.** A row is keyed by the well's items: a field by the text after the table's dot (`trade.DESK` is `DESK`; `trade_DESK` when two
+* **Field names.** A row is keyed by the well's items: a field by the text after the table's dot (`economies.REGION_NAME` is `REGION_NAME`; `economies_REGION_NAME` when two
   fields share a name), a measure by its name. Check warns about a field the specification names that no well supplies.
 * **Nothing is loaded.** `data.url`, `url` and `loader` are refused (`DRS-9032`); the specification is limited to 200,000 characters.
 * **Drawn by drishti-chart**, which translates the specification (marks `bar`, `line`, `area`, `point`, `circle`, `square`, `tick`, `rule`,
@@ -255,24 +253,22 @@ in their tip.
 #### 9.7a The decomposition tree
 
 A `decomposition` visual asks the pivot engine one split at a time (`POST /api/v1/pivot/decompose`). Its format names a pivot source, a measure
-(a function: `var()`, `sum(NOTIONAL)`) and the dimensions a reader may split by. The reader chooses the next split in the list at each column
+(a function such as `sum(GDP_USD_BN)`) and the dimensions a reader may split by. The reader chooses the next split in the list at each column
 head and opens a box to go a level down.
 
 ```yaml
-- id: var-tree
+- id: gdp-tree
   type: decomposition
-  title: 99% risk measure
+  title: GDP by region and income group
   format:
-    source: var                   # the pivot source
-    measure: var()
-    splits: [DESK, LEGAL_ENTITY, PRODUCT_GROUP, CURRENCY]
-    options: { scope: BANK }      # the provider's options of the view
+    source: <pivot source>        # a pivot source of the server
+    measure: sum(GDP_USD_BN)
+    splits: [REGION_NAME, INCOME_NAME]
+    options: { }                  # the provider's options of the view
 ```
 
 Every box is its own figure, recomputed for that slice by the engine; nothing is added in the browser. A measure that adds up (a plain sum)
-says the parts add to the parent. For a measure that does not (risk measure), each split says **Σ standalone − diversification = parent**, the server's
-figures; when the source has the Euler component (`comp_var`), each box shows **component risk measure** beside its standalone figure, and the
-components add up to the parent. In the designer: *Add a visual → Decomposition*, then Format.
+says the parts add to the parent. In the designer: *Add a visual → Decomposition*, then Format.
 
 #### 1.8 Filters
 
@@ -313,7 +309,7 @@ the report's as-of date and the pack's **business-day calendar**, so the same na
 subscription.
 
 ```yaml
-- { id: when, type: slicer, title: When, at: { x: 0, y: 0, w: 4, h: 3 }, wells: { field: [trade.TRADE_DATE] },
+- { id: when, type: slicer, title: When, at: { x: 0, y: 0, w: 4, h: 3 }, wells: { field: [<table>.<date column>] },
     format: { mode: relative-date, default: last-30-days, options: [last-7-days, last-5-business-days, last-4-weeks, this-month, this-quarter, this-year, previous-month, all] } }
 ```
 
@@ -331,8 +327,6 @@ N is 1 to 3,660. `default` applies until the person chooses (and in exports and 
 `last-7-days`, `last-30-days`, `last-90-days`, `last-5-business-days`, `last-4-weeks`, `last-3-months`, `last-12-months`, the `this-*` and
 `previous-*` names, `all`). In the designer: the slicer's Format, **Mode** *relative date*, **Starts as** and **Windows it offers**. With USNY,
 5 business days ending Tuesday 7 July 2026 start on Tuesday 30 June, since Friday 3 July is a holiday.
-
-![A relative-date slicer set to Last 4 weeks: a chip names it and the cards count 74 trades](../../tutorials/img/t10/31-relative-date.jpg)
 
 #### 1.10 Interactions, tooltip pages, drill-through and bookmarks
 
@@ -367,7 +361,7 @@ drill-down path. It runs it **as the person looking**. A finished answer is shar
 **Never cut silently.** A visual whose rows reach its limit says *first 500 of 2,340* (*more than* past 50,000) and offers **Show all** (up to
 5,000 rows, what one JSON answer holds). A time series (a line, area, column or combo over a date axis) is asked again by period, week, then
 month, quarter and year, until the whole range fits, and its footer says *by week*; `format: { period: auto | day | week | month | quarter | year }`
-fixes it. A model field may name a period itself: `trade.TRADE_DATE.month_start` (also `week_start`, `quarter_start`, `year_start`).
+fixes it. A model field may name a period itself: `<table>.<date column>.month_start` (also `week_start`, `quarter_start`, `year_start`).
 
 #### 1.12 Expected values in a report
 
@@ -377,9 +371,9 @@ as the viewer asks it; and `column`, the measure column to read). **Check** runs
 
 ```yaml
 tests:
-  - { name: The card shows every trade, visual: trades, expect: 750 }
-  - { name: Rates desk MTM, measure: MTM, by: [trade.DESK], row: { trade.DESK: DESK-RATES }, expect: 161766771, tolerance: 0.5% }
-  - { name: A bad day, measure: Trades, filters: [{ field: trade.DESK, op: eq, values: [DESK-FX] }], date: 2026-10-09, expect: { min: 10, max: 90 }, role: desk-head }
+  - { name: The card shows every economy, visual: economies, expect: { min: 100 } }
+  - { name: South Asia GDP, measure: GDP (USD bn), by: [economies.REGION_NAME], row: { economies.REGION_NAME: South Asia }, expect: { min: 1 } }
+  - { name: A small region, measure: Economies, filters: [{ field: economies.REGION_NAME, op: eq, values: [South Asia] }], expect: { min: 5, max: 20 }, role: analyst }
 ```
 
 **As a chosen role.** Check offers **Run the tests as** *yourself* or a role you hold (a `bi-steward` may choose any): the figure a test finds
@@ -406,15 +400,12 @@ own model.
 
 ```yaml
 links:                                  # fields (table.column) of different models that mean the same thing
-  - fields: [counterparties.SECTOR, joined.sector]
+  - fields: [economies.REGION_NAME, regions.REGION_NAME]
 ```
 
 A choice made on one model reaches a visual of another only through a link that names a field that visual's model has; otherwise it does not
 reach it, and the visual says so. A link naming a field no model of the report has is `DRS-9031`. Alerts, subscriptions, exports, boards and
-the embedded report ask each visual the same way; impact analysis counts what each visual reads. The sample *Desk P&L vs counterparty
-exposure* (`pnl-vs-exposure`) reads one model, `trading-risk@1`, which holds both facts:
-
-![The sample report with Domain chosen on the slicer: the cards and bars of the composed dataset follow it, and so does the donut, which reads the same dataset as the slicer](../../tutorials/img/t10/30-sector-chosen.jpg)
+the embedded report ask each visual the same way; impact analysis counts what each visual reads.
 
 #### 1.14 Checking a report: DRS-9030 to DRS-9038
 
@@ -426,13 +417,13 @@ audited).
 | Code | Meaning | Example |
 |---|---|---|
 | `DRS-9030` | the structure is wrong: not YAML, an unknown visual type, a bad `at`, a duplicate id, an unknown operator or interaction, an image from another address, a bad `as-of` | `pages[0].visuals[1].at: x is 0 to 11 and w is 1 to 12, and x + w is at most 12 ... this is x=8, w=6` |
-| `DRS-9031` | a name the model or the report lacks: a field, measure, hierarchy, page, bookmark, slicer, tooltip page, a rule's `apply` | `pages[0].visuals[0].wells.axis: table 'trade' has no column 'nope' (it has id, tradeId, desk, ...)` |
-| `DRS-9032` | a visual built wrongly: a measure in a field well, an unknown or empty well, too many items, a format value of the wrong type, a sync group over two fields | `...wells.values: 'trade.MTM' is a field; the values well takes measures (Notional, MTM, ...)` |
+| `DRS-9031` | a name the model or the report lacks: a field, measure, hierarchy, page, bookmark, slicer, tooltip page, a rule's `apply` | `pages[0].visuals[0].wells.axis: table 'economies' has no column 'nope' (it has NAME, ISO3, REGION_NAME, ...)` |
+| `DRS-9032` | a visual built wrongly: a measure in a field well, an unknown or empty well, too many items, a format value of the wrong type, a sync group over two fields | `...wells.values: 'economies.GROWTH' is a field; the values well takes measures (Economies, GDP (USD bn), ...)` |
 | `DRS-9033` | a reserved visual type (`shape`) | `...type: the visual 'shape' is reserved and not built yet` |
-| `DRS-9034` | the model cannot be found or has errors | `no dataset 'x' (a catalogue id, a file name such as trades-basic, or the dataset's name)` |
-| `DRS-9035` | a visual question names a page, visual or slicer the report lacks, or its state is not valid | `the hierarchy 'Desk and book' has 2 levels; there is nothing below trade.PORTFOLIO` |
+| `DRS-9034` | the model cannot be found or has errors | `no dataset 'x' (a catalogue id, a file name such as world-economics, or the dataset's name)` |
+| `DRS-9035` | a visual question names a page, visual or slicer the report lacks, or its state is not valid | `the hierarchy 'Region and income group' has 2 levels; there is nothing below economies.INCOME_NAME` |
 | `DRS-9036` | a theme item is not valid, or (a warning) the report names a theme that cannot be found | `palette[1]: 'red' is not a colour (#rrggbb)` |
-| `DRS-9037` | a well's field parameter is not one, or a choice does not fit the well (section 11) | `...wells.values: the values well takes measures, and the field parameter 'breakdown' can be trade.DESK, trade.PORTFOLIO, fields: put it in a field well` |
+| `DRS-9037` | a well's field parameter is not one, or a choice does not fit the well (section 11) | `...wells.values: the values well takes measures, and the field parameter 'breakdown' can be economies.REGION_NAME, economies.INCOME_NAME, fields: put it in a field well` |
 | `DRS-9038` | a statement is not valid (section 12.8) | `statement.paper: paper is one of [A3, A4, A5, Legal, Letter], not 'B5'` |
 
 #### 1.15 Security of a report
@@ -461,11 +452,11 @@ range and hint, so whatever the pane offers the server accepts.
 |---|---|---|
 | Format, Visual, Values axis (min, max, log, gridlines) | Format, *Axes*, *Value axis* | `format: { valueAxis: { min, max, log, gridlines } }` |
 | Format, General, Title, Subtitle; Effects, Border, Shadow | Format, *Title*, *Subtitle*; *Frame*, *Border*, *Shadow* | `format: { subtitle, border: true, shadow: true }` |
-| Conditional formatting, Background colour, Gradient | Format, *Conditional formatting*, *Colour scale*, **Add a rule** | `rules: [{ type: gradient, apply: MTM, min, mid, max }]` |
-| Conditional formatting, Icons | *Icons*, **Add a rule** | `rules: [{ type: icons, apply: Notional, icons: arrows, thresholds: [0, 1000000] }]` |
-| Conditional formatting, Rules, based on another field | *Rule*, *When*: another measure | `rules: [{ type: rule, apply: MTM, on: Trades, op: gt, value: 10, colour }]` |
+| Conditional formatting, Background colour, Gradient | Format, *Conditional formatting*, *Colour scale*, **Add a rule** | `rules: [{ type: gradient, apply: Average growth, min, mid, max }]` |
+| Conditional formatting, Icons | *Icons*, **Add a rule** | `rules: [{ type: icons, apply: GDP (USD bn), icons: arrows, thresholds: [0, 1000000] }]` |
+| Conditional formatting, Rules, based on another field | *Rule*, *When*: another measure | `rules: [{ type: rule, apply: Average growth, on: Economies, op: gt, value: 10, colour }]` |
 | Matrix, Row subtotals, Stepped layout, Expand all | Format, *Subtotals*, *Layout*; *Expand all* above the matrix | `format: { subtotals: true, stepped: true, expandTo: 0 }` |
-| Small multiples well | Build, the **split** well | `wells: { split: [trade.CURRENCY] }`, `format: { multiples: { columns: 3 } }` |
+| Small multiples well | Build, the **split** well | `wells: { split: [economies.INCOME_NAME] }`, `format: { multiples: { columns: 3 } }` |
 | Edit interactions | Format, *Interactions*, or **Edit on the canvas** | `interactions: { column-1: { matrix-1: none } }` |
 | Page information, Allow use as tooltip; Format, Tooltip, Page | Page: *Use as a tooltip page*; visual: Format, *Tooltip*, **New tooltip page** | `tooltip: true` (page), `tooltip: tip1` (visual) |
 | Sync slicers | Format, *Slicer*, *Sync group* | `format: { syncGroup: ccy }` |
@@ -498,10 +489,10 @@ A theme's visual defaults are applied under a visual's own format: what the visu
 ```yaml
 format:
   rules:
-    - { type: gradient, apply: MTM, min: "#c62828", mid: "#ffffff", max: "#2e7d32" }       # a colour scale (mid optional)
-    - { type: rule, apply: MTM, on: Trades, op: gt, value: 10, colour: "#b3261e" }         # a rule on ANOTHER measure; background: also takes a colour
-    - { type: icons, apply: Notional, icons: arrows, thresholds: [0, 1000000] }             # arrows, traffic, signs or flags: low, middle, high
-    - { type: values, apply: trade.DESK, colours: { DESK-FX: "#1565c0" }, target: background } # a colour per value of a field
+    - { type: gradient, apply: Average growth, min: "#c62828", mid: "#ffffff", max: "#2e7d32" }       # a colour scale (mid optional)
+    - { type: rule, apply: Average growth, on: Economies, op: gt, value: 10, colour: "#b3261e" }         # a rule on ANOTHER measure; background: also takes a colour
+    - { type: icons, apply: GDP (USD bn), icons: arrows, thresholds: [0, 1000000] }             # arrows, traffic, signs or flags: low, middle, high
+    - { type: values, apply: economies.REGION_NAME, colours: { South Asia: "#1565c0" }, target: background } # a colour per value of a field
 ```
 
 | Type | Keys |
@@ -557,7 +548,7 @@ A bar, column, line or area chart with a field in its **Small multiples** well (
 one answer the server gave:
 
 ```yaml
-- { id: mtm-by-ccy, type: column, at: { x: 0, y: 0, w: 12, h: 7 }, wells: { axis: [trade.DESK], values: [MTM], split: [trade.CURRENCY] },
+- { id: growth-by-income, type: column, at: { x: 0, y: 0, w: 12, h: 7 }, wells: { axis: [economies.REGION_NAME], values: [Growth], split: [economies.INCOME_NAME] },
     format: { multiples: { columns: 3, max: 12, sharedAxis: true } } }
 ```
 
@@ -581,9 +572,9 @@ selects its value, which filters the other visuals like any mark.
 **One report with all of it**, made in the designer without the YAML tab (the YAML is what the designer writes):
 
 ```yaml
-report: desk-pack
-title: Desk pack
-model: trades-basic@1
+report: region-pack
+title: Region pack
+model: world-economics@1
 theme: { use: corporate }                                    # Format, Report, Theme
 pages:
   - id: page1
@@ -594,55 +585,55 @@ pages:
       - id: matrix-1
         type: matrix
         at: { x: 0, y: 0, w: 6, h: 5 }
-        wells: { rows: [trade.DESK, trade.PORTFOLIO], columns: [trade.CURRENCY], values: [MTM, Notional] }
+        wells: { rows: [economies.REGION_NAME, economies.INCOME_NAME], columns: [economies.INCOME_NAME], values: [Growth, GDP] }
         format:                                              # Format, Subtotals, Layout, Conditional formatting
           subtotals: true
           expandTo: 0
           rules:
-            - { type: gradient, apply: MTM, min: "#c62828", mid: "#ffffff", max: "#2e7d32" }
-            - { type: icons, apply: Notional, icons: arrows, thresholds: [0, 1000000] }
+            - { type: gradient, apply: Growth, min: "#c62828", mid: "#ffffff", max: "#2e7d32" }
+            - { type: icons, apply: GDP, icons: arrows, thresholds: [0, 1000000] }
       - id: column-1
         type: column
         at: { x: 6, y: 0, w: 6, h: 5 }
-        wells: { axis: [trade.DESK], values: [MTM], split: [trade.CURRENCY] }        # Build, the Small multiples well
+        wells: { axis: [economies.REGION_NAME], values: [Growth], split: [economies.INCOME_NAME] }        # Build, the Small multiples well
         tooltip: tip1                                        # Format, Tooltip, New tooltip page
-        format: { subtitle: "By desk, one chart per currency", border: true, valueAxis: { gridlines: false }, multiples: { columns: 3 } }
-      - { id: card-1, type: card, at: { x: 0, y: 5, w: 3, h: 2 }, wells: { values: [Trades] } }
-      - { id: slicer-1, type: slicer, at: { x: 3, y: 5, w: 3, h: 5 }, wells: { field: [trade.CURRENCY] }, format: { syncGroup: ccy } }
+        format: { subtitle: "By region, one chart per income group", border: true, valueAxis: { gridlines: false }, multiples: { columns: 3 } }
+      - { id: card-1, type: card, at: { x: 0, y: 5, w: 3, h: 2 }, wells: { values: [Economies] } }
+      - { id: slicer-1, type: slicer, at: { x: 3, y: 5, w: 3, h: 5 }, wells: { field: [economies.INCOME_NAME] }, format: { syncGroup: ccy } }
   - id: tip1
     title: Tooltip 1
     tooltip: true                                            # Format with no visual selected: Use as a tooltip page
     visuals:
-      - { id: card-1, type: card, at: { x: 0, y: 0, w: 6, h: 2 }, wells: { values: [Trades] } }
+      - { id: card-1, type: card, at: { x: 0, y: 0, w: 6, h: 2 }, wells: { values: [Economies] } }
   - id: page3
     title: Page 3
     visuals:
-      - { id: slicer-1, type: slicer, at: { x: 0, y: 0, w: 3, h: 5 }, wells: { field: [trade.CURRENCY] }, format: { syncGroup: ccy } }
-      - { id: card-1, type: card, at: { x: 3, y: 0, w: 6, h: 2 }, wells: { values: [MTM] } }
+      - { id: slicer-1, type: slicer, at: { x: 0, y: 0, w: 3, h: 5 }, wells: { field: [economies.INCOME_NAME] }, format: { syncGroup: ccy } }
+      - { id: card-1, type: card, at: { x: 3, y: 0, w: 6, h: 2 }, wells: { values: [Growth] } }
 ```
 
-The matrix opens at the desks and expands and collapses, coloured and with icons; the small multiples draw a chart per currency; a selection on
-the chart filters the card and not the matrix; the tooltip page opens over a bar, filtered to it; a currency chosen on page 1 holds on page 3.
+The matrix opens at the regions and expands and collapses, coloured and with icons; the small multiples draw a chart per income group; a selection on
+the chart filters the card and not the matrix; the tooltip page opens over a bar, filtered to it; an income group chosen on page 1 holds on page 3.
 
 ### 3. Field parameters
 
-A **field parameter** of a model lets the **reader** choose what a visual draws: *break down by desk or by portfolio*, *show MTM or Notional*.
+A **field parameter** of a model lets the **reader** choose what a visual draws: *break down by region or by income group*, *show Growth or GDP*.
 A well of a report on that model may name `param.<name>` instead of a field or a measure, and the parameter slicer above the page
 (*Parameters*) switches it.
 
 ```yaml
 # the model (excerpt)
 measures:
-  MTM:      { expr: "sum(trade.MTM)" }
-  NOTIONAL: { expr: "sum(trade.NOTIONAL)" }
+  Growth:      { expr: "avg(economies.GROWTH)" }
+  GDP: { expr: "sum(economies.GDP_USD_BN)" }
 parameters:
-  breakdown: { kind: field, fields: [trade.DESK, trade.PORTFOLIO], default: trade.DESK, title: Break down by }
-  metric:    { kind: field, fields: [MTM, NOTIONAL], default: MTM, title: Show }
+  breakdown: { kind: field, fields: [economies.REGION_NAME, economies.INCOME_NAME], default: economies.REGION_NAME, title: Break down by }
+  metric:    { kind: field, fields: [Growth, GDP], default: Growth, title: Show }
 ```
 
 ```yaml
 # the report
-model: fp-desk@1
+model: fp-region@1
 pages:
   - id: main
     title: Main
@@ -667,11 +658,11 @@ way (section 13.3).
 
 ![Build: param.breakdown in the axis well, param.metric in the values well, each marked as a field parameter](../img/bi-wave-d/field-parameter-wells.jpg)
 
-![The viewer: Break down by PORTFOLIO and Show NOTIONAL chosen above the page; the chart draws Notional by book](../img/bi-wave-d/field-parameter-slicer.jpg)
+![The viewer: Break down by INCOME_NAME and Show GDP chosen above the page; the chart draws GDP by income group](../img/bi-wave-d/field-parameter-slicer.jpg)
 
 ### 4. Statements: paginated reports, page-exact, one per reader
 
-A **statement** is a report page laid out on paper: a monthly client statement, a desk's positions at month end, a regulatory schedule. Where
+A **statement** is a report page laid out on paper: a monthly client statement, a region's figures at month end, a regulatory schedule. Where
 a grid page is a screen people slice, a statement page is **page-exact**: a paper size and orientation, margins, a header and a footer with the
 page number and the run date on every page, explicit and automatic page breaks, a table's column titles repeated on every page it runs onto,
 and groups of rows kept together. It is made as a **PDF** (and as an Excel workbook set to print on the same paper), and a subscription
@@ -684,7 +675,7 @@ and groups of rows kept together. It is made as a **PDF** (and as an Excel workb
 ```yaml
 report: monthly-statement
 title: Monthly statement
-model: trades-basic@1
+model: world-economics@1
 statement:                                   # the paper of every statement page (12.2)
   paper: A4
   orientation: portrait
@@ -699,21 +690,21 @@ pages:
     layout: statement                         # this page is paper
     visuals:                                  # bands, top to bottom by row (at.y), side by side in a row by column (at.x, at.w)
       - { id: intro, type: text, at: { x: 0, y: 0, w: 12, h: 1 }, text: "Positions of {reader} for {period}", format: { size: heading } }
-      - { id: notional, type: card, title: Notional, at: { x: 0, y: 1, w: 4, h: 2 }, wells: { values: [Notional] } }
-      - { id: mtm, type: card, title: MTM, at: { x: 4, y: 1, w: 4, h: 2 }, wells: { values: [MTM] } }
-      - { id: trades, type: card, title: Trades, at: { x: 8, y: 1, w: 4, h: 2 }, wells: { values: [Trades] } }
+      - { id: gdp, type: card, title: GDP, at: { x: 0, y: 1, w: 4, h: 2 }, wells: { values: [GDP] } }
+      - { id: growth, type: card, title: Growth, at: { x: 4, y: 1, w: 4, h: 2 }, wells: { values: [Growth] } }
+      - { id: economies-count, type: card, title: Economies, at: { x: 8, y: 1, w: 4, h: 2 }, wells: { values: [Economies] } }
       - { id: positions, type: table, title: Positions, at: { x: 0, y: 3, w: 12, h: 8 },
-          wells: { columns: [trade.DESK, trade.TRADE_ID, trade.PORTFOLIO, Notional, MTM] }, sort: { by: trade.TRADE_ID },
-          format: { groupBy: trade.DESK } }                          # each desk's rows kept on one page when they fit
-      - { id: books, type: matrix, title: By book and currency, at: { x: 0, y: 11, w: 12, h: 4 },
-          wells: { rows: [trade.PORTFOLIO], columns: [trade.CURRENCY], values: [Notional] }, format: { pageBreak: before } }
+          wells: { columns: [economies.REGION_NAME, economies.NAME, economies.INCOME_NAME, GDP, Growth] }, sort: { by: economies.NAME },
+          format: { groupBy: economies.REGION_NAME } }                          # each region's rows kept on one page when they fit
+      - { id: books, type: matrix, title: By income group, at: { x: 0, y: 11, w: 12, h: 4 },
+          wells: { rows: [economies.INCOME_NAME], columns: [economies.INCOME_NAME], values: [GDP] }, format: { pageBreak: before } }
 ```
 
 A statement page's visuals are **bands**: `text`, `card`, `multirow-card`, `kpi`, `gauge`, `table` and `matrix`. A table, a matrix and a
 multirow card run over pages, so each has its row to itself; text and cards share a row by their columns. A report may mix grid, board and
 statement pages. Every band is the visual's ordinary question, asked as the reader (section 9.11).
 
-![Page 1 of a statement: the header (title, period), a heading, three cards, the Positions table under its column titles, the first desk's group](../img/bi-wave-d/statement-page-1.jpg)
+![Page 1 of a statement: the header (title, period), a heading, three cards, the Positions table under its column titles, the first region's group](../img/bi-wave-d/statement-page-1.jpg)
 
 #### 4.2 The paper: `statement:`
 
@@ -732,7 +723,7 @@ server's business time zone), `{period}` (*September 2026*, *2026-Q3*, *2026*, o
 `{param.<name>}` (a parameter of the model). An unknown token is refused (`DRS-9038`). A **band** adds to its `format` (the Format pane's
 **Statement** group): `pageBreak` (`before`, `after`, `none`), `keepTogether` (never split; moves to the next page whole when it fits on one),
 `repeatHeader` (a table's column titles on every page, under its title marked *(continued)*; on by default) and `groupBy` (rows grouped under a
-heading *DESK: DESK-FX*; a group that fits on a page is never split).
+heading *REGION_NAME: South Asia*; a group that fits on a page is never split).
 
 #### 4.3 How the pages are laid out
 
@@ -741,7 +732,7 @@ The server lays the pages out, so the PDF, the preview and the Excel print setup
 * Rows of bands go top to bottom; a row is as tall as its tallest band and is never split. Text taller than a page flows line by line.
 * A **table** holds every row of its question, up to `drishti.distribution.statements.max-rows` (10,000); a longer one stops there and says so
   above itself (*The first 10,000 rows only: the table goes on*). A table never leaves its title and column titles alone at the foot of a page.
-* A table **sorted by a measure masked for the reader** is drawn in the question's own order, with the note *Not sorted: 'MTM' is masked for
+* A table **sorted by a measure masked for the reader** is drawn in the question's own order, with the note *Not sorted: 'Growth' is masked for
   you, and its order would tell the masked figures*.
 * A **card** with no value: a count of nothing is `0`, a value of nothing is `–`, a masked one reads its mask. A date later than the business
   date is not read: every card reads `–` with its note.
@@ -751,12 +742,12 @@ The server lays the pages out, so the PDF, the preview and the Excel print setup
   (before). Choose a date the data covers.*
 * **A figure is never cut**: a number column is as wide as its widest figure. When the figures do not fit, the table's font shrinks in
   half-point steps (to three quarters of `fontSize`, at least 6 pt), then the number columns go on **in parts below the table**, each repeating
-  the row labels (*MTM by desk and currency (part 2 of 2: NOK to NZD)*), then the text columns narrow. A card's value reads in compact units
+  the row labels (*Growth by region and income group (part 2 of 2)*), then the text columns narrow. A card's value reads in compact units
   (`3.62tn`) with the exact figure under it. Text wider than its column is cut with an ellipsis where the column ends.
 * A matrix is drawn as a table. The header and footer are written last, when the page count is known. A statement longer than
   `drishti.distribution.statements.max-pages` (500) is refused, never cut (`DRS-9038`).
 
-![Page 2: the header again, Positions (continued) with its column titles, the next desk's group kept whole](../img/bi-wave-d/statement-page-2.jpg)
+![Page 2: the header again, Positions (continued) with its column titles, the next region's group kept whole](../img/bi-wave-d/statement-page-2.jpg)
 
 #### 4.4 The period, the date and the parameters
 
@@ -764,7 +755,7 @@ A statement's **date** is the subscription's business date (`today`, `previous` 
 command line, else the view state's `dates.to`, else the latest business date. Its `period` is worked out from it: dated 2026-10-01 with
 `period: previous-month`, it covers *September 2026*. With `dates: end` every band reads the period's last day; with `dates: window` every day
 of it (for flows rather than positions). The run's view state carries the model's **parameters** (`params`; a subscription's
-`target.state.params`; `--param name=value`), so a statement whose table names `param.breakdown` is by desk or by portfolio as its
+`target.state.params`; `--param name=value`), so a statement whose table names `param.breakdown` is by region or by income group as its
 subscription chooses.
 
 #### 4.5 The statement designer
@@ -796,10 +787,10 @@ Run these from the Drishti folder (the repository root, or the install folder of
 ```
 $ drishti.py bi statement preview bi-39eb12fe47 --date 2026-10-08
 Monthly statement: 3 pages, A4 portrait, October 2026, 66 rows
-  page 1: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by DESK | Page 1 of 3  (80 cells)
-  page 2: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by DESK | Page 2 of 3  (160 cells)
-  page 3: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by DESK | Page 3 of 3  (6 cells)
-$ drishti.py bi statement preview bi-39eb12fe47 --date 2026-10-08 --param breakdown=trade.PORTFOLIO
+  page 1: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by REGION_NAME | Page 1 of 3
+  page 2: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by REGION_NAME | Page 2 of 3
+  page 3: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by REGION_NAME | Page 3 of 3
+$ drishti.py bi statement preview bi-39eb12fe47 --date 2026-10-08 --param breakdown=economies.INCOME_NAME
 $ drishti.py bi statement file bi-39eb12fe47 --date 2026-10-08 -o statement.pdf
 wrote statement.pdf (5,000 bytes)
 $ drishti.py bi statement file bi-39eb12fe47 --date 2026-10-08 --format xlsx -o statement.xlsx
@@ -844,8 +835,8 @@ The environment, the sign-in and the token are those of [Reports, Before you sta
 
 **Part C · Statements and field parameters.**
 
-- Part A done: a running server and console, signed in as a BI author (`bi-author`), the sample model *Trades, the basics* (`trades-basic@1`) and its
-  dataset `trades-basic-trade` (the trade valuations).
+- Part A done: a running server and console, signed in as a BI author (`bi-author`), the sample model *Economies, the basics* (`world-economics@1`) and its
+  dataset `world-economics-economies`.
 - For step 29, a server that can send mail (`spring.mail.host`) and two or more users with an email address.
 
 The outputs below were captured on this version against the test stack of `drishti-console/tests/test_bi_wave_d_browser.py` (the sample's 60 valuations of
@@ -874,78 +865,78 @@ and [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section
 
 A field parameter is a model's list of fields (or of measures) the reader chooses from.
 
-**In the UI.** Open the model designer on a new model (BI Studio → Explorer → New → Model, the dataset `trades-basic-trade`), add the measures `MTM`
-(`sum(trade.MTM)`) and `NOTIONAL` (`sum(trade.NOTIONAL)`), then the **Calculations** tab → *New parameter* `breakdown`, kind **field (switch a
-breakdown)**, ticking `trade.DESK` and `trade.PORTFOLIO`; and `metric`, kind **field**, ticking the measures `MTM (measure)` and `NOTIONAL (measure)`
+**In the UI.** Open the model designer on a new model (BI Studio → Explorer → New → Model, the dataset `world-economics-economies`), add the measures `Growth`
+(`avg(economies.GROWTH)`) and `GDP` (`sum(economies.GDP_USD_BN)`), then the **Calculations** tab → *New parameter* `breakdown`, kind **field (switch a
+breakdown)**, ticking `economies.REGION_NAME` and `economies.INCOME_NAME`; and `metric`, kind **field**, ticking the measures `Growth (measure)` and `GDP (measure)`
 (a field parameter's choices may be measures). Save and publish.
 
 **From the command line**, the same model from its file:
 
 ```
-$ drishti.py bi item new me docs/tutorials/data/desk-params.model.yaml
+$ drishti.py bi item new me fp-region.model.yaml
 ```
 
-**The YAML** ([desk-params.model.yaml](../../tutorials/data/desk-params.model.yaml)):
+**The YAML** (save it as `fp-region.model.yaml`):
 
 ```yaml
-model: fp-desk
+model: fp-region
 datasets:
-  trade: { dataset: trades-basic-trade, role: fact }
+  economies: { dataset: world-economics-economies, role: fact }
 measures:
-  MTM:      { expr: "sum(trade.MTM)", format: signed0 }
-  NOTIONAL: { expr: "sum(trade.NOTIONAL)", format: amount0 }
-  Trades:   { expr: "count(trade)" }
+  Growth:      { expr: "avg(economies.GROWTH)", format: pc2 }
+  GDP: { expr: "sum(economies.GDP_USD_BN)", format: amount0 }
+  Economies:   { expr: "count(economies)" }
 parameters:
-  breakdown: { kind: field, fields: [trade.DESK, trade.PORTFOLIO], default: trade.DESK, title: Break down by }
-  metric:    { kind: field, fields: [MTM, NOTIONAL], default: MTM, title: Show }
+  breakdown: { kind: field, fields: [economies.REGION_NAME, economies.INCOME_NAME], default: economies.REGION_NAME, title: Break down by }
+  metric:    { kind: field, fields: [Growth, GDP], default: Growth, title: Show }
 ```
 
-**You should see:** the model published as `fp-desk@1`, its **Calculations** tab listing the parameters `breakdown` (the fields `trade.DESK` and
-`trade.PORTFOLIO`, *Break down by*) and `metric` (the measures `MTM` and `NOTIONAL`, *Show*).
+**You should see:** the model published as `fp-region@1`, its **Calculations** tab listing the parameters `breakdown` (the fields `economies.REGION_NAME` and
+`economies.INCOME_NAME`, *Break down by*) and `metric` (the measures `Growth` and `GDP`, *Show*).
 
 ### Step 25 · A chart the reader switches
 
-**In the UI.** New report on the model `fp-desk@1`, add a **column** visual and open **Build**. The *Add a field…* list of the **axis** well ends with
+**In the UI.** New report on the model `fp-region@1`, add a **column** visual and open **Build**. The *Add a field…* list of the **axis** well ends with
 *Field parameters*: choose `param.breakdown`; the **values** well's list offers `param.metric` (a parameter of measures goes in a measure well only). Each
-chip says it is a field parameter, and the canvas draws the default: MTM by desk. Save, and open the report: **Parameters** above the page has *Break down
-by* and *Show*. Choose *PORTFOLIO* and *NOTIONAL*: the chart is asked again and draws notional by book; each choice is a chip, and **Reset** brings the
+chip says it is a field parameter, and the canvas draws the default: Growth by region. Save, and open the report: **Parameters** above the page has *Break down
+by* and *Show*. Choose *INCOME_NAME* and *GDP*: the chart is asked again and draws GDP by income group; each choice is a chip, and **Reset** brings the
 defaults back.
 
 ![Build: param.breakdown on the axis, param.metric in values](../../guides/img/bi-wave-d/field-parameter-wells.jpg)
 
-![The viewer: Break down by PORTFOLIO, Show NOTIONAL](../../guides/img/bi-wave-d/field-parameter-slicer.jpg)
+![The viewer: Break down by INCOME_NAME, Show GDP](../../guides/img/bi-wave-d/field-parameter-slicer.jpg)
 
 **The YAML** of the visual: `wells: { axis: [param.breakdown], values: [param.metric] }`. A parameter that does not fit its well is refused by Check,
 `DRS-9037`: put `param.breakdown` in **values** and Problems says, once for the parameter, *the values well takes measures, and the field parameter
-'breakdown' can be trade.DESK, trade.PORTFOLIO, fields: put it in a field well*.
+'breakdown' can be economies.REGION_NAME, economies.INCOME_NAME, fields: put it in a field well*.
 
 **From the command line**, the model query the chart asks with the reader's choice (a field parameter of measures goes among the measures), written as a
 file `switch.mq.yaml`:
 
 ```yaml
 mq: 2
-model: fp-desk@1
+model: fp-region@1
 select: { fields: [param.breakdown], measures: [param.metric] }
-params: { breakdown: trade.PORTFOLIO, metric: NOTIONAL }
+params: { breakdown: economies.INCOME_NAME, metric: GDP }
 ```
 
 ```
-$ drishti.py bi mq switch.mq.yaml          # notional by book, as you
+$ drishti.py bi mq switch.mq.yaml          # GDP by income group, as you
 ```
 
-A reader without raw sees MTM masked whichever way they choose: the choice is only a name; the visual is asked as them.
+A reader without raw sees Growth masked whichever way they choose: the choice is only a name; the visual is asked as them.
 
-**You should see:** the column chart drawing MTM by desk by default; with *PORTFOLIO* and *NOTIONAL* chosen, notional by book and the two choices
-as chips above the page (**Reset** brings MTM by desk back); `param.breakdown` in the values well refused with `DRS-9037`.
+**You should see:** the column chart drawing Growth by region by default; with *INCOME_NAME* and *GDP* chosen, GDP by income group and the two choices
+as chips above the page (**Reset** brings Growth by region back); `param.breakdown` in the values well refused with `DRS-9037`.
 
 ### Step 26 · A statement page
 
 **In the UI.** In the same report, **+** a page, then in **Format** with no visual selected, **Layout → statement**. The **Paper** tab appears beside
-Canvas. Add the bands as on any page: a **text** (`Positions of {reader} for {period}`, Format → Size → heading), three **cards** side by side (Notional,
-MTM, Trades), a **table** of `param.breakdown`, `trade.TRADE_ID`, `trade.CURRENCY`, `NOTIONAL`, `MTM` sorted by `trade.TRADE_ID`, and a **matrix** of
-`trade.PORTFOLIO` by `trade.CURRENCY` with `NOTIONAL`. A table and a matrix run over pages, so each has a row of its own.
+Canvas. Add the bands as on any page: a **text** (`Positions of {reader} for {period}`, Format → Size → heading), three **cards** side by side (GDP,
+Growth, Economies), a **table** of `param.breakdown`, `economies.NAME`, `economies.INCOME_NAME`, `GDP`, `Growth` sorted by `economies.NAME`, and a **matrix** of
+`economies.INCOME_NAME` by `economies.INCOME_NAME` with `GDP`. A table and a matrix run over pages, so each has a row of its own.
 
-**The YAML** ([monthly-statement.report.yaml](../../tutorials/data/monthly-statement.report.yaml)), the statement page:
+**The YAML**, the statement page:
 
 ```yaml
   - id: statement
@@ -953,24 +944,24 @@ MTM, Trades), a **table** of `param.breakdown`, `trade.TRADE_ID`, `trade.CURRENC
     layout: statement
     visuals:
       - { id: intro, type: text, at: { x: 0, y: 0, w: 12, h: 1 }, text: "Positions of {reader} for {period}", format: { size: heading } }
-      - { id: notional, type: card, title: Notional, at: { x: 0, y: 1, w: 4, h: 2 }, wells: { values: [NOTIONAL] } }
-      - { id: mtm, type: card, title: MTM, at: { x: 4, y: 1, w: 4, h: 2 }, wells: { values: [MTM] } }
-      - { id: trades, type: card, title: Trades, at: { x: 8, y: 1, w: 4, h: 2 }, wells: { values: [Trades] } }
+      - { id: gdp, type: card, title: GDP, at: { x: 0, y: 1, w: 4, h: 2 }, wells: { values: [GDP] } }
+      - { id: growth, type: card, title: Growth, at: { x: 4, y: 1, w: 4, h: 2 }, wells: { values: [Growth] } }
+      - { id: economies-count, type: card, title: Economies, at: { x: 8, y: 1, w: 4, h: 2 }, wells: { values: [Economies] } }
       - { id: positions, type: table, title: Positions, at: { x: 0, y: 3, w: 12, h: 8 },
-          wells: { columns: [param.breakdown, trade.TRADE_ID, trade.CURRENCY, NOTIONAL, MTM] }, sort: { by: trade.TRADE_ID },
+          wells: { columns: [param.breakdown, economies.NAME, economies.INCOME_NAME, GDP, Growth] }, sort: { by: economies.NAME },
           format: { groupBy: param.breakdown } }
-      - { id: by-currency, type: matrix, title: Notional by book and currency, at: { x: 0, y: 11, w: 12, h: 4 },
-          wells: { rows: [trade.PORTFOLIO], columns: [trade.CURRENCY], values: [NOTIONAL] }, format: { pageBreak: before } }
+      - { id: by-currency, type: matrix, title: GDP by income group, at: { x: 0, y: 11, w: 12, h: 4 },
+          wells: { rows: [economies.INCOME_NAME], columns: [economies.INCOME_NAME], values: [GDP] }, format: { pageBreak: before } }
 ```
 
 **You should see:** the page's layout *statement*, the **Paper** tab beside Canvas, and the bands one under another: the heading, the three cards
-in a row, the *Positions* table and the *Notional by book and currency* matrix, each table on a row of its own.
+in a row, the *Positions* table and the *GDP by income group* matrix, each table on a row of its own.
 
 ### Step 27 · The paper, and how the pages break
 
 **In the UI.** The **Paper** tab: *Size* A4, *Orientation* portrait, the margins in millimetres, the **Header** (left `{title}`, centre `{period}`, right
 `For {reader}`) and **Footer** (left `Run {run-date} · by {param.breakdown}`, right `Page {page} of {pages}`), *Covers* **the month of its date**. Select
-the table, and in **Format → Statement**: **Keep rows together by** `param.breakdown` (each desk's rows on one page when they fit, under a heading),
+the table, and in **Format → Statement**: **Keep rows together by** `param.breakdown` (each region's rows on one page when they fit, under a heading),
 **Repeat the column titles on every page** (on by default). Select the matrix: **Page break** *before* (it starts a page of its own).
 
 **The YAML** of the paper:
@@ -996,14 +987,14 @@ Statement keeping rows together by `param.breakdown` with the column titles repe
 
 **In the UI.** Paper tab → *Statement date* 2026-10-08 → **Preview pages**. The server lays the statement out for you, with your masks and row rules, and
 the preview shows one sheet at a time: **›** for the next (or Page Down), *Page 2 of 3 · A4 portrait · October 2026* beside it. Page 1 holds the heading,
-the cards and the first desk's rows; page 2 starts with the column titles again and keeps each desk whole; page 3 is the matrix. Change the orientation to
+the cards and the first region's rows; page 2 starts with the column titles again and keeps each region whole; page 3 is the matrix. Change the orientation to
 landscape and preview again: more pages, as fewer rows fit a landscape page. **PDF** and **Excel** download the saved draft.
 
 ![The Paper tab and its preview](../../guides/img/bi-wave-d/statement-designer.jpg)
 
-![Page 1: the header, the heading, the cards, the first desk under the column titles](../../tutorials/img/t20/statement-page-1.jpg)
+![Page 1: the header, the heading, the cards, the first region under the column titles](../../tutorials/img/t20/statement-page-1.jpg)
 
-![Page 2: Positions (continued), the column titles again, each desk whole under its heading](../../tutorials/img/t20/statement-page-2.jpg)
+![Page 2: Positions (continued), the column titles again, each region whole under its heading](../../tutorials/img/t20/statement-page-2.jpg)
 
 ![Page 3: the matrix on a page of its own](../../tutorials/img/t20/statement-page-3.jpg)
 
@@ -1012,13 +1003,13 @@ landscape and preview again: more pages, as fewer rows fit a landscape page. **P
 ```
 $ drishti.py bi statement preview bi-39eb12fe47 --date 2026-10-08
 Monthly statement: 3 pages, A4 portrait, October 2026, 66 rows
-  page 1: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by DESK | Page 1 of 3  (80 cells)
-  page 2: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by DESK | Page 2 of 3  (160 cells)
-  page 3: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by DESK | Page 3 of 3  (6 cells)
+  page 1: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by REGION_NAME | Page 1 of 3
+  page 2: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by REGION_NAME | Page 2 of 3
+  page 3: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by REGION_NAME | Page 3 of 3
 
-$ drishti.py bi statement preview bi-39eb12fe47 --date 2026-10-08 --param breakdown=trade.PORTFOLIO
+$ drishti.py bi statement preview bi-39eb12fe47 --date 2026-10-08 --param breakdown=economies.INCOME_NAME
 Monthly statement: 3 pages, A4 portrait, October 2026, 66 rows
-  page 1: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by PORTFOLIO | Page 1 of 3  (80 cells)
+  page 1: Monthly statement | October 2026 | For wes  ...  Run 2026-10-19 · by INCOME_NAME | Page 1 of 3
   ...
 $ drishti.py bi statement file bi-39eb12fe47 --date 2026-10-08 -o statement.pdf
 wrote statement.pdf (5,000 bytes)
@@ -1029,16 +1020,16 @@ wrote statement.xlsx (7,823 bytes)
 The workbook's sheets print on the same paper, with the header and footer and the column titles on every printed page.
 
 **You should see:** *Page 1 of 3 · A4 portrait · October 2026* in the preview; page 2 headed *Positions (continued)* with the column titles
-`TRADE_ID`, `CURRENCY`, `NOTIONAL`, `MTM` again and each desk (*DESK: DESK-FI*, *DESK: DESK-EQD*) whole under its heading; page 3 the matrix alone;
-the footer *Run … · by DESK* and *Page n of 3* on every page. On the command line, `3 pages, A4 portrait, October 2026, 66 rows`, the footer saying
-*by PORTFOLIO* with `--param breakdown=trade.PORTFOLIO`, and `statement.pdf` and `statement.xlsx` written.
+`NAME`, `INCOME_NAME`, `GDP`, `Growth` again and each region (*REGION_NAME: South Asia*, *REGION_NAME: East Asia & Pacific*) whole under its heading; page 3 the matrix alone;
+the footer *Run … · by REGION_NAME* and *Page n of 3* on every page. On the command line, `3 pages, A4 portrait, October 2026`, the footer saying
+*by INCOME_NAME* with `--param breakdown=economies.INCOME_NAME`, and `statement.pdf` and `statement.xlsx` written.
 
 ### Step 29 · One statement per person: a subscription
 
 Move the report to a shared workspace and publish it (Part G). Then on the report's **Statement** page, **Subscribe**: *Send as* **pdf**, *To*
-`role:desk-head` (or the people), *When* `monthly 1 07:30 business`, *Data for* `previous` (the business day before the run: the statement covers that
+`role:region-lead` (or the people), *When* `monthly 1 07:30 business`, *Data for* `previous` (the business day before the run: the statement covers that
 month). **Run now** in the subscription's history: one mail per person, each with their own PDF, *Monthly statement October 2026 hana.pdf*; the history
-shows each delivery with `statement: true` and its page count. A desk head's statement holds their desk's trades only; an analyst's has MTM masked;
+shows each delivery with `statement: true` and its page count. A regional lead's statement holds their region's economies only; an analyst's has Growth masked;
 two people with the same rights get the same pages but their name ([BI_GUIDE.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 2](DISTRIBUTION_AND_ALERTS.md#13-subscriptions)).
 
 **From the command line.** A subscription is yours, so it is saved and run from the console while you are signed in: saving one
@@ -1055,9 +1046,9 @@ $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $DRISHTI_SERVER/api/v1/me/su
 and make your own statement as a file, which only reads (step 28's `drishti.py bi statement file`, or
 `POST /api/v1/bi/reports/statement/file`, [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 24](#4-statements-paginated-reports-page-exact-one-per-reader)).
 
-**You should see:** after **Run now**, one mail per person in `role:desk-head`, each with their own PDF (*Monthly statement October 2026
-hana.pdf*), and in the subscription's history one delivery per person with `statement: true` and its page count; a desk head's PDF holds
-only their desk's trades. On the command line, the subscription with `format: pdf`, `recipients: ["role:desk-head"]` and the run.
+**You should see:** after **Run now**, one mail per person in `role:region-lead`, each with their own PDF (*Monthly statement October 2026
+hana.pdf*), and in the subscription's history one delivery per person with `statement: true` and its page count; a regional lead's PDF holds
+only their region's economies. On the command line, the subscription with `format: pdf`, `recipients: ["role:region-lead"]` and the run.
 
 ##### What you did
 

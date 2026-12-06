@@ -18,8 +18,9 @@ package com.ash.drishti.server.profile;
 import java.util.List;
 
 /**
- * The three demo accounts of the demo profile (docs/guides/ADMIN_GUIDE.md, "Three demo users"): name, password (published, so the
- * default-password warning stays until it is changed), role and the packs the role and the user are given. Never in production.
+ * The demo accounts of the demo profile (docs/guides/ADMIN_GUIDE.md, "Demo users"): name, password (published, so the default-password
+ * warning stays until it is changed), role and the packs the role and the user are given: the stock modules' packs only (an application
+ * seeds its own users and roles). Never in production.
  */
 public final class DemoAccounts {
 
@@ -28,8 +29,8 @@ public final class DemoAccounts {
     }
 
     public static final List<Account> ALL = List.of(
-            new Account("drishti-dev-risk", "Demo Risk", "drishti-dev-risk123", "risk-trading", "Trades, market data and risk",
-                    List.of("core", "trading", "market-data", "market-risk", "counterparty-risk"), List.of("bi")),
+            new Account("drishti-dev-analyst", "Demo Analyst", "drishti-dev-analyst123", "data-analyst", "Reference data, market data and news",
+                    List.of("core", "gleif", "market-data", "news-and-markets"), List.of("bi")),
             new Account("drishti-dev-market", "Demo Market", "drishti-dev-market123", "market-data-reader", "Market data only",
                     List.of("market-data"), List.of()));
 

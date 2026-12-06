@@ -208,8 +208,13 @@ class ProductionProfileTest {
     }
 
     @Test
-    void theSyntheticDemoHistoryIsRefused() {                              // i9a D1: sample-official-synthetic never on a bank's server
-        assertOne(refusals(m -> m.put("drishti.regulatory.synthetic-history", "true")), "drishti.regulatory.synthetic-history");
+    void aModulesDeclaredDemoSwitchIsRefusedOnlyUnderProduction() {      // a module's manifest: settings.production-off [{key, why}]
+        java.util.Map<String, String> declared = java.util.Map.of("drishti.module.sample.synthetic", "demo records would be published. Fix: remove it");
+        org.springframework.mock.env.MockEnvironment on = new org.springframework.mock.env.MockEnvironment()
+                .withProperty("drishti.profile", "production").withProperty("drishti.module.sample.synthetic", "true");
+        assertEquals(List.of("drishti.module.sample.synthetic is on: demo records would be published. Fix: remove it"), ProductionProfile.moduleRefusals(on, declared));
+        org.springframework.mock.env.MockEnvironment dev = new org.springframework.mock.env.MockEnvironment().withProperty("drishti.module.sample.synthetic", "true");
+        assertEquals(List.of(), ProductionProfile.moduleRefusals(dev, declared));
     }
 
     @Test

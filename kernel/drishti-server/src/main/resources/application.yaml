@@ -464,7 +464,7 @@ drishti:
     # controller behind it still checks the roles of the token's user at the time of the call, so a token never does more than
     # its user. A write that no scope opens, and nothing in token-never, is refused. Every non-GET endpoint must be declared in
     # token-read-posts, a scope or token-never (TokenScopeGuardTest fails the build otherwise). A module adds its own read-only POSTs and
-    # scopes in its jar (META-INF/drishti/token-scopes.yaml: the banking module's risk:write and its read POSTs), offered only while it is on.
+    # scopes in its jar (META-INF/drishti/token-scopes.yaml: read-posts, scopes and never), offered only while it is on.
     token-scopes:
       "[compute:write]":
         description: "Keep your what-if sandboxes and cancel your own computations (DATA_ARCHITECTURE.md). Your own items only."
@@ -672,27 +672,9 @@ drishti:
       - "* /api/v1/compute/peer/**"            # compute fan-out between nodes: signed with the cluster key, never a token
       - "* /api/v1/admin/compute/**"           # compute pools, environments and four-eyes approvals: an administrator in the console
       - "POST /api/v1/compute/events"          # trigger events (the write-back hook): the server and administrators, never a token
-      - "POST /api/v1/risk/var/reload"              # reloading the VaR vectors: an administrator in the console
-      - "POST /api/v1/risk/var/official"            # running the official end-of-day VaR capture: an administrator in the console
-      - "POST /api/v1/risk/var/official/synthetic-history"   # seeding a demo server's synthetic official records: an administrator
-      - "POST /api/v1/risk/var/reports/*/runs/*/narrative"  # a report's maker writes the narrative as a person, never a token
-      - "POST /api/v1/approvals/var-report/**"          # a report's maker, checker and approver sign as people (the Approvals queue), never a token
-      - "POST /api/v1/risk/var/stress-window/proposals"      # proposing a stress window is a governance step a person takes
-      - "POST /api/v1/approvals/stress-window/**"       # approving or rejecting one, by a second person
       - "POST /api/v1/approvals/compute/**"            # compute requirements: an administrator in the console
       - "POST /api/v1/approvals/*/*/questions"          # a question on an item: a person asks it
       - "* /api/v1/alerts/**"                           # the alerts raised for a person and their rules: personal state, set in the console
-      - "POST /api/v1/risk/var/intraday/streams/*/apply"   # applying a PV topic's waiting window now: an administrator in the console
-      # VaR shards (docs/architecture/DATA_ARCHITECTURE.md section 14). /partial is one member's call to another, signed with the cluster key
-      # and made as the caller (their on-behalf-of token; the owner applies their rights again): like /compute/peer/**, never a token's.
-      # It reads data but is no read POST for a token, which would only add a door to the members' channel. /shards/drain takes a member's
-      # shards away before it stops: an administrator (console, drishti.py var shards --drain, a task's stop hook signed in as one), never
-      # a token, like /var/reload.
-      - "POST /api/v1/risk/var/partial"
-      - "POST /api/v1/risk/var/partials"            # many sets of one shard in one call: the same channel as /partial
-      - "POST /api/v1/risk/var/shards/drain"
-      - "POST /api/v1/risk/exposure/reload"         # reloading the exposure paths: an administrator in the console
-      - "POST /api/v1/risk/exposure/official"       # running the official end-of-day exposure capture: an administrator in the console
       - "* /api/v1/embed/**"
       - "* /api/v1/admin/embed/**"
       - "* /api/v1/admin/users/**"
@@ -791,7 +773,7 @@ drishti:
     enabled: ${DRISHTI_GENUI_ENABLED:false}  # serve /api/v1/genui/*: the fragment catalogue (search, get), the tables the caller may use and the check of a Sutra, all as the caller sees them; off = the routes do not exist (404)
     contract-words: ${DRISHTI_GENUI_CONTRACT_WORDS:true}  # true: describe a table with its title, unit and the contract's words (design D14 a); false: names and types only, for strict sites (D14 b)
     check-attempts: ${DRISHTI_GENUI_CHECK_ATTEMPTS:3}  # failed checks per caller and Sutra name before the check says stop and simplify (RGK-140); an ok check clears the count
-    risk-packs: ${DRISHTI_GENUI_RISK_PACKS:market-risk,counterparty-risk}  # packs whose tables carry risk figures: a generated Sutra may not add up or average a figure of one that no contract calls additive (D7, RGK-114)
+    risk-packs: ${DRISHTI_GENUI_RISK_PACKS:}  # packs whose tables carry risk figures (none as shipped; an application names its own): a generated Sutra may not add up or average a figure of one that no contract calls additive (D7, RGK-114)
     board-ttl-hours: ${DRISHTI_GENUI_BOARD_TTL_HOURS:24}  # an ephemeral board lives this long after its last version; a kept board never expires (D10)
     board-cap: ${DRISHTI_GENUI_BOARD_CAP:50}  # live boards a user may hold; the next publish answers 429 until one is deleted (D10)
     board-versions: ${DRISHTI_GENUI_BOARD_VERSIONS:10}  # versions kept per board; older ones are removed when a new one is stored
@@ -1052,7 +1034,7 @@ drishti:
       platform-admin: [administrator]   # the platform administrator's Home
       quant: [quant]   # the quant's Home
       analyst: [quant]   # an analyst opens the quant's Home
-      risk-trading: [risk-manager, trader]   # the demo user drishti-dev-risk (demo profile): the risk manager's Home first, the trader's second
+      data-analyst: [market-data, economist]   # the demo user drishti-dev-analyst (demo profile): the market-data Home first, the economist's second
       economist: [economist]   # the economist's Home
       market-data-reader: [market-data]   # the demo user drishti-dev-market (demo profile): the market-data Home (Calm layout, the market cards)
   trading:                           # the Trading landings' figures (the trading module's server part, /api/v1/trading/landing; LENSES.md › The design)
@@ -1113,7 +1095,7 @@ drishti:
     seed-username: ${DRISHTI_SEED_USERNAME:drishti-dev-admin}
     # the first administrator's password; only this built-in default shows the default password warning
     seed-password: ${DRISHTI_SEED_PASSWORD:drishti-dev-admin123}
-    # Under the demo profile three demo users (drishti-dev-risk, drishti-dev-market) are created beside the development admin, with the same
+    # Under the demo profile two demo users (drishti-dev-analyst, drishti-dev-market) are created beside the development admin, with the same
     # empty-store rule and the same default-password warning. true: also outside the demo profile; false: not even there. Never in production.
     seed-demo-users: ${DRISHTI_SEED_DEMO_USERS:}
     seed-roles: [admin]  # the first administrator's roles

@@ -47,12 +47,24 @@ class RetiredModulesTest {
     }
 
     @Test
-    void theTradingModuleAndTheSixSourceModulesAreRetiredForTheModuleAndPacksOfTradingSystems(@TempDir Path dir) throws Exception {
-        for (String id : java.util.List.of("trading", "source-endur", "source-ici")) {
-            Files.writeString(dir.resolve(id + ".yaml"), "enabled: true\n");
-        }
-        var lines = RetiredModules.lines(dir, k -> null);
-        assertThat(lines).hasSize(3);
-        assertThat(String.join("\n", lines)).contains("trading-systems").contains("the pack endur").contains("the pack ici");
+    void anApplicationsRetiredIdsAreItsManifestsToDeclareAndRefusedLikeTheStockOnes(@TempDir Path dir) throws Exception {
+        var manifest = new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory()).readTree("""
+                id: sample
+                settings:
+                  retired-modules:
+                    - {id: old-sample, use: "the module sample (the pack old is in it)"}
+                """);
+        var more = RetiredModules.declared(manifest);
+        assertThat(more).containsEntry("old-sample", "the module sample (the pack old is in it)");
+        Files.writeString(dir.resolve("old-sample.yaml"), "enabled: true\n");
+        assertThat(RetiredModules.lines(dir, k -> null)).isEmpty();
+        var lines = RetiredModules.lines(dir, k -> null, more);
+        assertThat(lines).hasSize(1);
+        assertThat(lines.get(0)).contains("old-sample.yaml").contains("the module sample");
+    }
+
+    @Test
+    void theKernelRetiresOnlyTheStockModulesIds() {
+        assertThat(RetiredModules.RETIRED.keySet()).containsExactlyInAnyOrder("economy", "capitalmarkets", "capital-markets");
     }
 }

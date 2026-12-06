@@ -33,9 +33,10 @@ import org.springframework.core.env.Environment;
 
 /**
  * What a module adds to the personal API tokens' declarations (docs/architecture/KERNEL_AND_MODULES.md section 19.8): each module's jar may ship
- * {@code META-INF/drishti/token-scopes.yaml} ({@code module:}, {@code read-posts:} and {@code scopes:}, the same shapes as
- * {@code drishti.security.token-read-posts} and {@code token-scopes}). While the module is on, its read-only POSTs join the core's and its
- * scopes are offered (a scope the core also names gets the module's patterns added); while it is off, none of them exists. Spring cannot
+ * {@code META-INF/drishti/token-scopes.yaml} ({@code module:}, {@code read-posts:}, {@code scopes:} and {@code never:}, the same shapes as
+ * {@code drishti.security.token-read-posts}, {@code token-scopes} and {@code token-never}). While the module is on, its read-only POSTs join
+ * the core's, its scopes are offered (a scope the core also names gets the module's patterns added) and its person-only writes join the
+ * list no token may call; while it is off, none of them exists. Spring cannot
  * split one list across files, so the module's entries live in its own file rather than in {@code application.yaml}.
  */
 public final class ModuleTokenScopes {
@@ -58,6 +59,7 @@ public final class ModuleTokenScopes {
     /** The settings with the entries of the modules {@code on} accepts, from the files {@code loader} finds. */
     public static SecurityProperties merged(SecurityProperties props, Predicate<String> on, ClassLoader loader) {
         List<String> readPosts = new ArrayList<>(props.tokenReadPosts());
+        List<String> never = new ArrayList<>(props.tokenNever());
         Map<String, SecurityProperties.TokenScope> scopes = new LinkedHashMap<>(props.tokenScopes());
         try {
             for (URL u : Collections.list(loader.getResources(RESOURCE))) {
@@ -69,6 +71,7 @@ public final class ModuleTokenScopes {
                     continue;
                 }
                 root.path("read-posts").forEach(p -> readPosts.add(p.asText()));
+                root.path("never").forEach(p -> never.add(p.asText()));
                 root.path("scopes").fields().forEachRemaining(e -> {
                     List<String> allow = new ArrayList<>();
                     e.getValue().path("allow").forEach(p -> allow.add(p.asText()));
@@ -83,6 +86,6 @@ public final class ModuleTokenScopes {
         } catch (IOException e) {
             throw new UncheckedIOException("cannot read the modules' " + RESOURCE, e);
         }
-        return props.withTokens(readPosts, scopes);
+        return props.withTokens(readPosts, scopes, never);
     }
 }

@@ -100,6 +100,23 @@ public final class ProductionProfile {
         return m;
     }
 
+    /**
+     * The refusals a module declares for production ({@code settings.production-off} of its manifest: each {@code {key, why}}): a boolean setting of
+     * the module's that is on, refused as the kernel's own unsafe settings are. Empty when the profile is not production.
+     */
+    public static List<String> moduleRefusals(PropertyResolver env, Map<String, String> declared) {
+        List<String> out = new ArrayList<>();
+        if (!PRODUCTION.equals(name(env))) {
+            return out;
+        }
+        declared.forEach((key, why) -> {
+            if (bool(env, key, false)) {
+                out.add(key + " is on: " + why);
+            }
+        });
+        return out;
+    }
+
     public static boolean production(PropertyResolver env) {
         return PRODUCTION.equals(name(env));
     }
@@ -133,10 +150,6 @@ public final class ProductionProfile {
         }
         if (bool(env, "drishti.sources.plugins.demo.enabled", false)) {
             out.add("drishti.sources.plugins.demo.enabled is on: the demo source would serve sample data. Fix: set DRISHTI_DEMO_ENABLED=false (or remove it: production defaults to off)");
-        }
-        if (bool(env, "drishti.regulatory.synthetic-history", false)) {   // i9a D1: the kind var-official-synthetic is a demo server's
-            out.add("drishti.regulatory.synthetic-history is on: synthetic demo VaR records would be published (var-official-synthetic) and read by the "
-                    + "risk engine beside the official ones. Fix: remove DRISHTI_SYNTHETIC_HISTORY (production never seeds)");
         }
         if (bool(env, "drishti.modules.dev", false)) {
             out.add("drishti.modules.dev is on: unverified module folders would load. Fix: remove DRISHTI_MODULES_DEV");

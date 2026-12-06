@@ -118,9 +118,7 @@ class AutoDesignerTest {
                         assertThat(d.reasons()).as(name + " reason for " + id).containsKey(id);
                     }
                 });
-                if (!name.equals("linked-sources")) {
-                    assertThat(d.alternatives().values().stream().anyMatch(a -> !a.isEmpty())).as(name + " has alternatives").isTrue();
-                }
+                assertThat(d.alternatives().values().stream().anyMatch(a -> !a.isEmpty())).as(name + " has alternatives").isTrue();
                 assertThat(d.alternatives().values().stream().flatMap(List::stream).allMatch(a -> !a.reason().isBlank() && !a.options().isEmpty() || "links".equals(a.kind()) || "kv".equals(a.kind())))
                         .as(name).isTrue();
                 assertThat(d.yaml().lines().filter(l -> l.startsWith("  - { label:")).count()).as(name + " strip").isLessThanOrEqualTo(BuilderProperties.defaults().stripMax());
@@ -135,11 +133,8 @@ class AutoDesignerTest {
         assertThat(design(example("pivot-row-groups"), null).yaml()).contains("by: [");
         assertThat(kindById(design(example("tree-table"), null)).get("units")).isEqualTo("table");
         assertThat(design(example("tree-table"), null).yaml()).contains("children: \"@.CHILDREN\"");
-        assertThat(kindById(design(example("pnl-explain"), null)).values()).contains("waterfall");
-        assertThat(kindById(design(example("exposure-profile"), null)).get("profile")).isEqualTo("area");
         assertThat(kindById(design(example("relationships"), null)).values()).contains("graph");
         assertThat(kindById(design(example("operations-status"), null)).values()).contains("timeline", "status");
-        assertThat(kindById(design(example("risk-distribution"), null)).values()).contains("histogram");
     }
 
     @Test
@@ -383,10 +378,5 @@ class AutoDesignerTest {
     @Test
     void designIsDeterministic() throws IOException {
         assertThat(design(example("all-panels-showcase"), null).yaml()).isEqualTo(design(example("all-panels-showcase"), null).yaml());
-    }
-
-    @Test
-    void kindsListIsNotEmptyForEveryExample() throws IOException {
-        assertThat(kinds(design(example("linked-sources"), null))).isNotEmpty();
     }
 }

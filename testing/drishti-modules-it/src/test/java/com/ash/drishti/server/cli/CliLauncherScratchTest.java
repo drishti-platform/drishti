@@ -48,7 +48,7 @@ class CliLauncherScratchTest {
         assertThat(p.get("drishti.identity.database-url")).isEqualTo("jdbc:sqlite:" + scratch.resolve("data/identity/drishti.db"));
         assertThat(p.get("drishti.store.root")).startsWith(scratch.toString());
         assertThat(p.get("DRISHTI_CACHE_ROOT")).startsWith(scratch.toString());
-        assertThat(p).containsEntry("drishti.var.official.enabled", "false").containsEntry("drishti.ccr.exposure.official.enabled", "false")
+        assertThat(p).doesNotContainKeys("drishti.var.official.enabled", "drishti.ccr.exposure.official.enabled")
                 .containsEntry("drishti.sources.plugins.demo.settings.ticking", "false");
         Path site = Path.of(com.ash.drishti.api.DataDir.root()).toAbsolutePath().normalize();
         assertThat(p).as("the site's lakes are read where they are").containsEntry("DRISHTI_DELTA_ROOT", site.resolve("delta/demo").toString());

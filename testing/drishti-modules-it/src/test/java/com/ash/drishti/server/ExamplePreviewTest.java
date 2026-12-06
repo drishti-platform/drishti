@@ -114,7 +114,7 @@ class ExamplePreviewTest {
         try (var files = Files.list(EXAMPLES)) {
             files.map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".sutra.yaml")).forEach(n -> names.add(n.replace(".sutra.yaml", "")));
         }
-        assertThat(names).hasSizeGreaterThanOrEqualTo(10);
+        assertThat(names).hasSizeGreaterThanOrEqualTo(9);
         String who = as("exa", "author");
         Pattern kind = Pattern.compile("^match:\\s*\\{[^}]*?\\bkind:\\s*([A-Za-z0-9_-]+)", Pattern.MULTILINE);
         for (String name : names) {
@@ -170,7 +170,7 @@ class ExamplePreviewTest {
     void aPastedDocumentInStudioFetchesTheEntitiesItsSourcePanelsLinkTo() throws Exception {
         String who = as("stu", "author");
         ObjectNode body = JSON.createObjectNode().put("yaml", LINKED).put("kind", "trade");
-        body.set("document", JSON.readTree(example("linked-sources", ".json")));
+        body.set("document", JSON.readTree(Files.readString(Path.of(TestRoots.repo(), "testing", "drishti-modules-it", "src", "test", "resources", "linked-sources", "linked-sources.json"))));
         // a linked entity not read within the view's link budget (drishti.graph.link-budget, 40 ms) is "waiting for ..." in that view and
         // is there in the next: the page asks again. The first read of a lane server's demo lake is slower than the budget, so the test
         // asks again, bounded by what it waits for (every panel has its linked entity's data), as the page does.

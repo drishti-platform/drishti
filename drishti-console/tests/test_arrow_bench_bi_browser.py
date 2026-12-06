@@ -40,7 +40,7 @@ GRID = """rachana: 2
 report: arrow-bench-{n}
 version: 1
 title: Arrow bench {n}
-model: trades-basic@1
+model: test-trades-basic@1
 pages:
   - id: grid
     title: Grid
@@ -93,7 +93,7 @@ def stack(tmp_path_factory):
             pytest.skip(f"port {port} is in use: stop whatever listens there")
     orig = bi_report_stack.write_lake
     bi_report_stack.write_lake = lambda root: realistic_lake(root)
-    s = BenchStack(tmp_path_factory.mktemp("arrowbench"), delta_root="")
+    s = BenchStack(tmp_path_factory.mktemp("arrowbench"))
     s.server_args = ["--drishti.bi.query.json-max-rows=100000"]
     try:
         s.start()

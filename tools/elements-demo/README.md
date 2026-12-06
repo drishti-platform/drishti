@@ -17,7 +17,7 @@
 
 The proof of concept of [Drishti Elements](../../docs/architecture/ARCHITECTURE.md#30-the-client-renderer-and-drishti-elements): a tiny "host" web
 application on **its own origin** showing live Drishti views in a Shadow DOM, without an iframe: its own sign-in, a backend that asks Drishti for a
-token **server to server** (the app secret never reaches the browser), a search box (`TVAL TVAL-1000001`, `TRD MX-20000001`), recent entities, an
+token **server to server** (the app secret never reaches the browser), a search box (`BND BND-BRVERD178449`, `FX FX-EURUSD`), recent entities, an
 as-of picker and two `<drishti-view>` elements sharing a connection, under a strict CSP (what it blocks: `/api/csp-reports`).
 
 **The tokens are real.** The backend signs an assertion with its own RSA key (`demo-host-key.json`: a DEMO key, never use it anywhere real) and
@@ -43,8 +43,8 @@ DRISHTI_TOKEN_SECRET=poc-scratch-secret-0123456789abcdef0123 DRISHTI_EMBED_ENABL
 cd <repo> && python3 tools/elements-demo/server.py --port 17968 --console http://127.0.0.1:17969 --server http://127.0.0.1:18969 --secret <the client secret>
 ```
 
-Open <http://127.0.0.1:17968/>, press **viewer** or **author**, and `TVAL-1000008` appears with its MTM and one-day P&L ticking. Both users see masked
-fields: embedded views always mask; the console's own page (`/v/trade/1000008`) shows the same trade unmasked. A past date makes the view a still
+Open <http://127.0.0.1:17968/>, press **viewer** or **author**, and `BND-BRVERD054608` appears with its price and yield ticking (`--main` and `--side` name another entity, `--mnemonics` the host's search habits). Both users see masked
+fields: embedded views always mask; the console's own page (`/v/bond/BND-BRVERD054608`) shows the same trade unmasked. A past date makes the view a still
 snapshot (**Live** resubscribes); stopping the console shows `reconnecting`, then it repaints. `python3 -m pytest -q drishti-console/tests/test_embed_elements_browser.py` starts all three processes itself and drives this host in Chromium,
 Firefox and WebKit (`python -m playwright install chromium firefox webkit`), checking the ten acceptance criteria and recording timings.
 

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Rupaka phase 4 in Chromium, over the real server and console (tests/bi_gov_stack.py: ports 18992 and 17992, security on, a small file lake): an author saves a dataset
+"""Rupaka phase 4 in Chromium, over the real server and console (tests/bi_gov_stack.py: ports 18992 and 17992, security on, the stock packs, a small file lake): an author saves a dataset
 twice, compares the saved states side by side and restores one; a steward reviews a proposal with its diff, Check and data preview and approves it; the certified badge
 shows in the catalogue; lineage shows where a dataset comes from and who reads it; a dataset change that would break a published report is refused, a bi-admin forces it and
 the certification falls with a warning; a bundle is exported and imported with a dry run first; a phone gets finger-sized controls; and nothing violates the page policy.
@@ -186,8 +186,8 @@ def test_lineage_shows_where_a_dataset_comes_from_and_who_reads_it(stack, browse
     lin = page.locator("[data-sec-lineage]")
     expect(lin).to_be_visible()
     expect(lin.locator("[data-upstream]")).to_contain_text("trade")
-    expect(lin.locator("[data-upstream]")).to_contain_text("risk-store")                          # the valuations (2.3.0): market-risk's kind trade-valuation
-    expect(lin.locator("[data-upstream]")).to_contain_text("market-risk")
+    expect(lin.locator("[data-upstream]")).to_contain_text("test-valuations")                     # the connector the valuations come from
+    expect(lin.locator("[data-upstream]")).to_contain_text("trade-valuation")                     # and their kind
     expect(lin.locator("[data-downstream] a")).to_have_text("Trades report")
     lin.locator("[data-downstream] a").click()
     page.wait_for_url("**/bi/i/*")

@@ -12,8 +12,8 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""A real scratch stack for the governance browser tests and the documentation pictures (Rupaka phase 4): the built server jar (security on, the trading pack) on :18992,
-the console on :17992 with sign-in, a small file lake behind the connector ``trading-store`` (120 trades over two days, never millions), and the people and content
+"""A real scratch stack for the governance browser tests and the documentation pictures (Rupaka phase 4): the built server jar (security on, the stock core and market-data packs) on :18992,
+the console on :17992 with sign-in, a small file lake behind the lane fixture's connectors ``test-trades`` and ``test-valuations`` (120 trades over two days, never millions), and the people and content
 publishing needs: a workspace *Rates Desk*, a published and certified dataset *Trades model*, a published and certified report *Trades report* on it, and an unpublished
 dataset *Positions model*. Everything lives in a scratch directory; ports in use are never touched (the stack refuses to start).
 
@@ -32,11 +32,12 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from bi_report_stack import CONNECTOR, TRADE_CONNECTOR, write_lake
+sys.path.append(str(Path(__file__).resolve().parents[2] / "tools"))      # lane_profile (conftest does it for a test run; the documentation pictures run alone)
+import lane_profile  # noqa: E402 - the lane's one fixture
+from lane_profile import TRADE_CONNECTOR, VALUATION_CONNECTOR, write_lake  # noqa: E402
 from bi_stack import FORBIDDEN, listening, wait
 from java_launch import java_cmd, server_jars
 from scratch_ports import worker_port
-from pack_views import with_source_packs  # noqa: E402  (kind trade's routes are the source-system packs')
 
 ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"
@@ -48,6 +49,7 @@ SERVER = f"http://127.0.0.1:{SERVER_PORT}"
 CONSOLE_URL = f"http://127.0.0.1:{CONSOLE_PORT}"
 SECRET = "bi-gov-scratch-secret-0123456789abcdef01"
 PASSWORD = "long-enough-pass-1"
+PACKS = ["core", "market-data"]
 ROLES = {"bi-reader": (["bi"], False), "bi-writer": (["bi", "bi-author"], False), "bi-reviewer": (["bi", "bi-author"], True), "bi-steward": (["bi", "bi-steward"], False), "bi-none": ([], False)}
 USERS = {"ann": "bi-writer", "bob": "bi-reviewer", "cat": "bi-reader", "sue": "bi-steward", "nobi": "bi-none", "root": "admin"}
 
@@ -55,7 +57,7 @@ POSITIONS_TABLE = """rachana: 3
 table: bi.positions_model_trade
 version: 1.0.0
 title: "Positions model: trade"
-from: { kind: trade, connector: trading-store }
+from: { kind: trade, connector: test-trades }
 columns:
   desk:     { path: "$.desk", type: string }
   book:     { path: "$.book", type: string }
@@ -90,11 +92,11 @@ pages:
 
 
 def _shipped_trades(kind: str) -> str:
-    """The shipped trades-basic table or model (modules/banking/bi/tables), as this desk's own: renamed gov-trades, without the sample marks."""
-    name = "trades_basic_trade.table.yaml" if kind == "table" else "trades-basic.model.yaml"
-    text = (ROOT / "modules" / "banking" / "bi" / "tables" / name).read_text()
-    text = text.replace("banking.trades_basic_trade", "bi.gov_trades_trade").replace("was: trades-basic-trade\n", "").replace("model: trades-basic", "model: gov-trades")
-    text = text.replace('title: "Trades, the basics: trade"', "title: Trades table").replace('title: "Trades, the basics"', "title: Trades model")
+    """The lane fixture's trades table or model (tools/lanefixture), as this desk's own: renamed gov-trades, without the sample marks."""
+    name = f"{lane_profile.FIXTURE_TABLE.split('.')[1]}.table.yaml" if kind == "table" else f"{lane_profile.FIXTURE_MODEL}.model.yaml"
+    text = (lane_profile.FIXTURE_DIR / name).read_text()
+    text = text.replace(lane_profile.FIXTURE_TABLE, "bi.gov_trades_trade").replace(f"model: {lane_profile.FIXTURE_MODEL}", "model: gov-trades")
+    text = text.replace('title: "Test trades: trade"', "title: Trades table").replace('title: "Test trades"', "title: Trades model")
     text = re.sub(r"^(sample: true|tags: \[sample.*\]|endorsement: promoted).*\n", "", text, flags=re.M)
     text = re.sub(r"^\s*#.*\n", "", text, flags=re.M)
     return re.sub(r"[ ]+# .*$", "", text, flags=re.M)
@@ -126,7 +128,7 @@ def seed(tmp: Path) -> dict:
         s, r = admin("PUT", f"/admin/role-definitions/{role}", {"kinds": ["*"], "raw": True, "approve": approve, "bi": bi})
         assert s == 200, r
     for user, role in USERS.items():
-        s, r = admin("POST", "/admin/users", {"username": user, "displayName": user.capitalize(), "email": f"{user}@desk.test", "roles": [role], "packs": ["trading", "market-risk"], "password": PASSWORD,
+        s, r = admin("POST", "/admin/users", {"username": user, "displayName": user.capitalize(), "email": f"{user}@desk.test", "roles": [role], "packs": PACKS, "password": PASSWORD,
                                             "mustChangePassword": False})
         assert s in (200, 201, 409), r                                # 409: already seeded (a server the previous file left running)
     ann = lambda m, p, b=None: call(m, p, "ann", ["bi-writer"], b)          # noqa: E731
@@ -181,9 +183,9 @@ class Stack:
         lake = self.tmp / "lake"
         write_lake(lake)
         (work / "config" / "connectors").mkdir(parents=True)
-        (work / "config" / "connectors" / "trading-store.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"))
-        (work / "config" / "connectors" / "risk-store.yaml").write_text(CONNECTOR.format(root=lake / "risk"))          # the valuations the 2.1 sample reads (2.3.0)
-        env = clean_env(DRISHTI_PACKS=with_source_packs("trading,market-risk"), DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
+        (work / "config" / "connectors" / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"))
+        (work / "config" / "connectors" / "test-valuations.yaml").write_text(VALUATION_CONNECTOR.format(root=lake / "risk"))          # the valuations the model reads
+        env = clean_env(DRISHTI_PACKS=",".join(PACKS), DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
                    DRISHTI_BI_DIR=str(work / "config" / "bi"), DRISHTI_DATA_DIR=str(work / "data"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",
                                                  f"--drishti.bi.query.store-dir={self.tmp / 'store'}"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)

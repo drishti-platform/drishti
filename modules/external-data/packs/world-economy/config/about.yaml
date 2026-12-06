@@ -316,8 +316,6 @@ kinds:
       PROVENANCE.URL:
         term: Source address
         means: The web page of the dataset.
-    panels:
-      sectors: { about: "The sectors split the economy's value added: agriculture, industry and services add up to 100% of GDP." }
   macro-indicator:
     title: Macro indicator
     about: ${$.NAME} was ${fmt($.LATEST, 'price2')} (${$.UNIT}) in ${$.LATEST_YEAR}; its rank among economies with recent data is ${fmt($.RANK, 'amount0')}.

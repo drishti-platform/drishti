@@ -200,13 +200,13 @@ import re as _re
 
 #: what a shipped launcher, script, config default or document may not contain: a user-home or machine path of a developer's computer
 #: (``~/x``, ``$HOME/x``, ``%USERPROFILE%\x``, ``/home/<name>``, ``/Users/<name>``, ``C:\Users``), the developer folders (``IdeaProjects``,
-#: ``bench-scratch``), a sibling checkout reached as ``../drishti...``, and ``Path.home()`` in code. A folder is named by its setting or
+#: ``bench-scratch``), a sibling checkout reached as ``../drishti...`` (not this repository's own ``../drishti-plugin-*``, ``drishti-sdk`` and ``drishti-console`` folders), and ``Path.home()`` in code. A folder is named by its setting or
 #: environment variable (``DRISHTI_HOME``, ``DRISHTI_FRAMEWORK``, ``DRISHTI_LOCAL_MAVEN_REPO``, ...) or written as a ``<placeholder>``.
 MACHINE_PATH = _re.compile(
     r"""(?<![A-Za-z0-9_.\-/~])(~|\$HOME|\$\{HOME\}|%USERPROFILE%|\$USER_HOME\$)(?=/|\\(?!\|))"""
     r"""|(?<![A-Za-z0-9_])/home/(?!role|fact|market|trading|cards|search|disclaimer|landing|api)[a-z<{]|/Users/[a-z<]|C:[\\/]+Users"""
     r"""|IdeaProjects|bench-scratch"""
-    r"""|(?<![A-Za-z0-9_-])\.\./drishti(?:-[a-z]+\b|(?=[/ `'")]|$))"""
+    r"""|(?<![A-Za-z0-9_-])\.\./drishti(?:-(?!plugin-|sdk\b|console\b)[a-z]+\b|(?=[/ `'")]|$))"""
     r"""|Path\.home\(\)""")
 #: a location an operating-system tool or a shell chose, not a Drishti folder (shown as the tool's own convention)
 OS_LOCATION = _re.compile(
@@ -277,6 +277,7 @@ def test_no_shipped_launcher_script_or_doc_names_a_machine_path():
     ("fetch('/api/home/market/desk')", False),
     ("add it to ~/.bashrc", False),
     ("[the connector](../drishti-plugin-delta/README.md)", False),
+    ("${project.basedir}/../../drishti-sdk/drishti-module-archetype", False),
 ])
 def test_the_machine_path_guard_sees_what_it_should(text, hit):
     assert bool(MACHINE_PATH.search(OS_LOCATION.sub("", text))) is hit, text

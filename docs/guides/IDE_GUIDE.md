@@ -834,7 +834,7 @@ build replaces the jar and the packages it runs, and Windows keeps them locked.
 **Run and Debug** (Ctrl+Shift+D) lists the launch entries, named like the tasks: run the task **Drishti: run server (demo)**, then pick **Drishti: debug server (demo)** and press **F5** to attach to
 the server (breakpoints in the Java extension, the jar's classes from `lib/`); **Drishti: run console** to debug the console (the Python
 debugger, `debugpy`). To start both without a debugger, run their tasks. Both read `$DRISHTI_ENVS/dev.ini` (set the variable where VS Code starts) and the profile `demo.ini`
-([section 2.1](#21-the-settings-file-drishti-envsdevini)); sign in as `drishti-dev-admin` / `drishti-dev-admin123`
+([section 2.1](#21-the-settings-file-settings-folderdevini)); sign in as `drishti-dev-admin` / `drishti-dev-admin123`
 (a QA machine's development secrets only).
 
 ### 10.5 Several repositories at once

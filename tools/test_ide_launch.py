@@ -13,7 +13,6 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """tools/ide_launch.py: the settings folder is DRISHTI_ENVS, a clear stop when it is unset, relative or without dev.ini; the command lines it builds."""
-import subprocess
 import sys
 from pathlib import Path
 
@@ -53,8 +52,7 @@ def test_setup_needs_no_dev_ini_and_writes_into_the_named_folder(tmp_path):
     assert cmd[2:] == ["setup", "--check", "--envs-dir", str(folder)] and "--settings" not in cmd
 
 
-def test_the_script_runs_and_refuses_when_the_variable_is_unset(tmp_path):
-    import os
-    env = {k: v for k, v in os.environ.items() if k != "DRISHTI_ENVS"}
-    r = subprocess.run([sys.executable, str(ROOT / "tools" / "ide_launch.py"), "console"], env=env, capture_output=True, text=True)
-    assert r.returncode == 1 and "DRISHTI_ENVS is not set" in r.stderr
+def test_main_refuses_when_the_variable_is_unset(monkeypatch):
+    monkeypatch.delenv("DRISHTI_ENVS", raising=False)
+    with pytest.raises(SystemExit, match="DRISHTI_ENVS is not set"):
+        ide_launch.main(["console"])

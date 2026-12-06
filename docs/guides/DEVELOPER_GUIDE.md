@@ -723,7 +723,7 @@ that is the machine, not the drill.
 
 ### Your settings file for the IDE launchers
 
-Every IDE launcher passes one per-developer settings file, `<settings folder>/dev.ini`: [IDE_GUIDE.md › What you need](IDE_GUIDE.md#21-the-settings-file-drishti-envsdevini). Create it once from the example:
+Every IDE launcher passes one per-developer settings file, `<settings folder>/dev.ini`: [IDE_GUIDE.md › What you need](IDE_GUIDE.md#21-the-settings-file-settings-folderdevini). Create it once from the example:
 
 ```
 mkdir -p <settings folder> && cp config/settings.examples/dev.ini <settings folder>/dev.ini    # then edit the /path/to/... placeholders

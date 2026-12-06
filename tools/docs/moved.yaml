@@ -125,6 +125,7 @@ moved:
   - {from: 'docs/plans/I7A_IMPACT.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/I7A_PREDRILL_REVIEW.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/I9D_DEV_PINS.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/plans/I9F_CARRY_IN.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/LAUNCHER_REVIEW.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/RENDERER_PARITY_GAPS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/SHADOW_GAPS.md', to: '', how: delete, note: 'deleted outright'}

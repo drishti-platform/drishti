@@ -37,7 +37,7 @@ def home() -> Path:
     given = os.environ.get("DRISHTI_TEST_RACHANA_HOME") or os.environ.get("DRISHTI_RACHANA_HOME")     # the test prefix survives the test session's environment clean-up
     if given:
         return Path(given)
-    return Path.home() / "IdeaProjects" / "drishti-lanes" / "rachana-domain-libs"
+    return Path(__file__).resolve().parents[2].parent / "drishti-rachana"       # the sibling checkout of Drishti Rachana (with its js build)
 
 
 def available() -> bool:

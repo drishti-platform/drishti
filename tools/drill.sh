@@ -430,6 +430,9 @@ gate_static() {   # most of these run the server jar (resolve --json): they wait
   # (tools/test_no_hidden_names.py runs in the tool tests only: its pack-make case needs the server jar, which the gate runs before)
   local gen
   for gen in $(grep -l -- "--check" modules/*/packs/*/tools/make_*.py tools/packgen/*/make*.py 2>/dev/null); do
+    # a domain application's generators read the application's own packs and data (modules/banking): in a tree without it they have nothing to check
+    case "$gen" in tools/packgen/banking/*|tools/packgen/ccr/*|tools/packgen/climate/*|tools/packgen/liquidity/*|tools/packgen/oprisk/*|tools/packgen/retail/*|tools/packgen/sensitivity/*|tools/packgen/var/*)
+      [[ -d modules/banking ]] || continue ;; esac
     checks+=("python3 $gen --check")   # generated pack content is current
   done   # generated pack content is current
   all_of "${checks[@]}"

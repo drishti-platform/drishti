@@ -142,3 +142,4 @@ docs/lenses/mockups/trading-blotter/README.md | The live blotter: mock-ups | rem
 docs/lenses/mockups/var-matured/README.md | What both show | removed from the framework's documents with the domain applications (i9e)
 docs/lenses/mockups/var-matured/README.md | The two options | removed from the framework's documents with the domain applications (i9e)
 docs/strategy/BI_AND_POWER_BI.md | 8. What is planned | removed from the framework's documents with the domain applications (i9e)
+docs/tutorials/21-run-it-in-production.md | ```$ python3 tools/drishti.py doctor --server http://localhost:18480 | duplicate: carried into docs/DEPLOYMENT_AND_QA_GUIDE.md (the doctor listing) with the machine paths of its output replaced by placeholders (the no-fixed-folders rule)

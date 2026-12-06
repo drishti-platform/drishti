@@ -263,6 +263,7 @@ files:
   - {path: 'docs/plans/I7A_IMPACT.md', class: delete, lane: B}
   - {path: 'docs/plans/I7A_PREDRILL_REVIEW.md', class: delete, lane: B}
   - {path: 'docs/plans/I9D_DEV_PINS.md', class: delete, lane: B}
+  - {path: 'docs/plans/I9F_CARRY_IN.md', class: delete, lane: B}
   - {path: 'docs/plans/IFRS9_ECL.md', class: keep, lane: B}
   - {path: 'docs/plans/LAUNCHER_REVIEW.md', class: delete, lane: B}
   - {path: 'docs/plans/LENSES_PROPOSALS.md', class: keep, lane: B}

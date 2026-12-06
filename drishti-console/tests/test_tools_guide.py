@@ -66,8 +66,18 @@ def test_every_drishti_command_is_in_the_guide():
     assert not missing, f"docs/guides/CLI_REFERENCE.md and OPERATIONS_GUIDE.md do not mention: {missing}"
 
 
+#: the guide's one row for a domain application's generators (make_<what>.py under tools/packgen/<application>/): the framework's docs name no application
+APPLICATION_GENERATORS = "`tools/packgen/<application>/make_docs.py`"
+
+
+def covered(script: str) -> bool:
+    p = Path(script)
+    application_generator = p.parts[:2] == ("tools", "packgen") and len(p.parts) == 4 and p.name.startswith("make_")
+    return script in GUIDE or p.name in GUIDE or (application_generator and APPLICATION_GENERATORS in GUIDE)
+
+
 def test_every_tools_script_is_in_the_guide():
-    missing = [s for s in scripts() if s not in GUIDE and Path(s).name not in GUIDE]
+    missing = [s for s in scripts() if not covered(s)]
     assert not missing, f"docs/guides/CLI_REFERENCE.md and OPERATIONS_GUIDE.md do not mention: {missing}"
 
 

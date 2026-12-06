@@ -43,9 +43,9 @@ def test_the_picker_the_choice_view_as_hide_and_arrange(browser, stack):
     pick = pg.locator("[data-role-home-pick]")
     assert pick.count() == 1, "an administrator is offered more than one Home: the picker shows"
     with pg.expect_navigation():
-        pick.select_option("trader")
+        pick.select_option("economist")
     drawn(pg)
-    assert pg.locator("[data-role-home]").get_attribute("data-role-home") == "trader", "the start Home follows the choice"
+    assert pg.locator("[data-role-home]").get_attribute("data-role-home") == "economist", "the start Home follows the choice"
     assert pg.locator("[data-home-viewas]:not([hidden])").count() == 1, "an administrator may view as another Home"
     arrange = pg.locator("[data-role-home-arrange]")
     assert arrange.count() == 1 and arrange.get_attribute("aria-pressed") == "false"

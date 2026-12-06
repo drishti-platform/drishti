@@ -60,11 +60,11 @@ def test_the_complete_example_has_every_key_and_parses():
 
 def test_the_example_marker_reads_with_the_real_parser(tmp_path):
     block = re.search(r"```yaml\n(.*?)```", _section("### 4.0 A complete `.ready` file, every key"), re.S).group(1)
-    data = tmp_path / "trade_endur.2026-11-06.jsonl.gz"
+    data = tmp_path / "economy.2026-11-06.jsonl.gz"
     data.write_bytes(b"")
     (tmp_path / (data.name + ".ready")).write_text(re.sub(r"^sha256:.*$", "", block, flags=re.M), encoding="utf-8")
     out = _feedroute().read_marker(data)
-    assert out["lake"] == "examplelake" and out["mode"] == "overwrite-dates" and out["table"] == "trade_endur"
+    assert out["lake"] == "examplelake" and out["mode"] == "overwrite-dates" and out["table"] == "economy"
 
 
 @pytest.mark.parametrize("name", ["push_inbox.py", "PushInbox.java"])

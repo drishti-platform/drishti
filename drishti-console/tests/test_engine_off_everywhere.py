@@ -90,58 +90,9 @@ def test_an_engine_off_everywhere_is_gone_from_every_place(entry, monkeypatch):
         assert c.get(f"/help/{slug}").status_code == 200, slug
 
 
-RISK_ENGINES = {"var", "exposure", "sensitivities", "frtb-sa", "simm", "mr-cube"}     # the banking module's engines: Drishti Risk's JARs absent
 
 
-def test_with_the_risk_engines_all_off_the_rest_of_the_console_still_works(monkeypatch):
-    """Risk off (R2_CUT_PLAN 5a): lib/engines empty, so every risk engine runs nowhere: the console starts, Home, Admin and the Help library
-    answer, and every word, page and menu of a risk engine is gone (DRS-1020 for a word), none of them an error page."""
-    shown = [e for e in CATALOGUE if e["id"] in RISK_ENGINES and (e.get("words") or e.get("console"))]
-    assert shown, "the catalogue has the banking engines"
-    app, c = _app(monkeypatch, RISK_ENGINES)
-    assert c.get("/t").status_code == 200
-    assert c.get("/admin/engines", follow_redirects=False).status_code in (200, 303)
-    assert c.get("/help").status_code == 200
-    ed = app.state.editions.instance
-    page = c.get("/t").text
-    for entry in shown:
-        for word in entry.get("words") or []:
-            assert not ed.typed_shown(word + " BANK"), word
-            r = c.get("/go", params={"q": word + " BANK <GO>"}, follow_redirects=False)
-            assert r.status_code == 303 and "DRS-1020" in unquote(r.headers["location"]), word
-        for path in entry.get("console") or []:
-            path = path.lstrip("=").rstrip("/") or "/"
-            if path.startswith("/api/") or path.startswith("/admin/api/"):
-                path = path + ("x" if path.endswith("/") else "/x")
-            assert c.get(path, follow_redirects=False).status_code == 404, path
-        for mid in entry.get("menus") or []:
-            if mid in LABELS:
-                assert f">{LABELS[mid]}<" not in page, mid
-    others = [e for e in CATALOGUE if e["id"] not in RISK_ENGINES and e.get("words")]
-    for entry in others[:3]:                                    # an engine that is not risk's keeps its words
-        for word in (entry.get("words") or [])[:1]:
-            assert ed.word_on(word) or " " in word, word
-    assert app.state.editions.learn(about(set()))
 
-
-def test_nothing_is_hidden_until_the_server_has_said(monkeypatch):
-    engines.reset()
-    assert engines.engine_available("frtb-sa") and not engines.word_hidden("FRSA")
-    assert engines.learn(None) is False
-    assert engines.learn(about({"frtb-sa"})["engines"]) is True
-    assert engines.word_hidden("FRSA") and not engines.word_hidden("PLAY")
-    assert engines.typed_engine("PLAY FRTB EXAMPLE")["id"] == "frtb-sa" and engines.typed_engine("PLAY VAR BANK") is None
-    assert engines.path_engine("/api/frtb/sensitivities") is None, "the sensitivities' endpoint stays with its own engine"
-    assert engines.path_engine("/play/frtb")["id"] == "frtb-sa" and engines.path_engine("/play") is None
-    engines.reset()
-
-
-def test_a_lens_or_a_tile_of_an_engine_running_nowhere_is_not_offered(monkeypatch):
-    engines.reset()
-    engines.learn([{"id": "mr-cube", "cluster": False}, {"id": "frtb-sa", "cluster": False}, {"id": "var", "cluster": False}])
-    assert engines.lens_hidden("mr-cube") and engines.tile_hidden("VaR of the bank") and not engines.lens_hidden("risk")
-    assert engines.menu_hidden("frsa") and not engines.menu_hidden("exp-explorer")
-    engines.reset()
 
 
 def test_the_engines_page_draws_the_servers_answer_and_carries_the_batch(monkeypatch):

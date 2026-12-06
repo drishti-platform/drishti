@@ -32,18 +32,18 @@ TABLE = """# shipped for the browser test
 rachana: 3
 table: trading.trade_summary
 title: Trades in brief
-from: { kind: trade }
+from: { kind: trade, connector: test-trades }
 columns:
-  ID:      { path: $.TRADE_ID, type: string, key: true }
-  PRODUCT: { path: $.PRODUCT_TYPE, type: string }
-  MTM:     { path: $.QUANTITY, type: decimal }
+  ID:      { path: $.tradeId, type: string, key: true }
+  PRODUCT: { path: $.productType, type: string }
+  MTM:     { path: $.notional, type: decimal }
 """
 DESKS = """rachana: 3
 table: trading.trade_products
-from: { kind: trade }
+from: { kind: trade, connector: test-trades }
 columns:
-  PRODUCT: { path: $.PRODUCT_TYPE, type: string, key: true }
-  NAME:    { path: $.PRODUCT_SUB_TYPE, type: string }
+  PRODUCT: { path: $.productType, type: string, key: true }
+  NAME:    { path: $.currency, type: string }
 """
 MODEL = """rachana: 3
 model: trading-brief
@@ -83,10 +83,10 @@ def stack(tmp_path_factory):
     (root / "trading" / "trade_products.table.yaml").write_text(DESKS)
     (root / "trading" / "trading_brief.model.yaml").write_text(MODEL)
     yield from _stack(tmp_path_factory, {"DRISHTI_SECURITY_ENABLED": "true", "DRISHTI_TOKEN_SECRET": TOKEN_SECRET,
-                                         "DRISHTI_TABLES_ROOT": str(root), "DRISHTI_OFFLINE": "true",
+                                         "DRISHTI_TABLES_ROOT": str(root), "DRISHTI_OFFLINE": "true", "DRISHTI_PACKS": "core,market-data,test-trades",
                                          # Python runs on the server's compute pool python, in the interpreter that runs this test (the pinned libraries)
                                          "DRISHTI_COMPUTE_ENABLED": "true", "DRISHTI_PYTHON": sys.executable,
-                                         "DRISHTI_COMPUTE_FILE": str(CONSOLE.parent / "config" / "compute" / "compute.yaml")}, auth=True)
+                                         "DRISHTI_COMPUTE_FILE": str(CONSOLE.parent / "config" / "compute" / "compute.yaml")}, auth=True, fixtures=True)
 
 
 def settle(pg):
@@ -180,7 +180,7 @@ def gcode(pg, key, rid, c, text):
 
 def test_the_shell_lists_objects_opens_one_and_every_header_button_works(pg):
     open_editors(pg)
-    assert pg.locator("[data-group='tables'] [data-object]").count() == 2
+    assert pg.locator("[data-group='tables'] [data-object^='trading.']").count() == 2
     assert pg.locator("[data-group='models'] [data-object='trading-brief']").count() == 1
     pg.fill("[data-ed-search]", "products")
     wait(pg, "document.querySelectorAll('[data-group=tables] [data-object]').length === 1")
@@ -290,8 +290,8 @@ def test_new_table_steps_land_in_the_editor_and_both_sides_follow_each_other(pg)
     wait(pg, "!!document.querySelector('.dg-editor-code .CodeMirror')")
     wait(pg, OPEN)                                                             # over its cell and focused, though its row was out of view
     pg.keyboard.press("Escape")
-    gcode(pg, "columns", "chosen:NEW_COLUMN", 2, "$.QUANTITY / 1000")
-    wait(pg, "window.Drishti.editors.yamlText().includes('$.QUANTITY / 1000')")
+    gcode(pg, "columns", "chosen:NEW_COLUMN", 2, "$.notional / 1000")
+    wait(pg, "window.Drishti.editors.yamlText().includes('$.notional / 1000')")
     settle(pg)
     assert pg.locator("[data-yaml] .di-code[data-hl]").count() == 1            # the line being edited is marked in the YAML
     gtext(pg, "columns", "chosen:NEW_COLUMN", 1, "MTM_K")
@@ -318,7 +318,7 @@ def test_new_table_steps_land_in_the_editor_and_both_sides_follow_each_other(pg)
     pg.keyboard.type("abs")
     wait(pg, "[...document.querySelectorAll('.di-complete-pop .di-option-label')].some(e => e.getClientRects().length && e.textContent === 'abs')")
     pg.keyboard.press("Escape")
-    fx(pg, "[data-path=filter]", "$.QUANTITY != null")
+    fx(pg, "[data-path=filter]", "$.notional != null")
     wait(pg, "window.Drishti.editors.yamlText().includes('filter:')")
     pg.select_option("[data-materialize]", "on-load")
     wait(pg, "window.Drishti.editors.yamlText().includes('materialize: on-load')")
@@ -351,7 +351,7 @@ def test_text_toggle_and_a_join_with_its_cost(pg):
     pg.click("[data-table-view=text]")
     wait(pg, "!!document.querySelector('[data-statement]')")
     assert pg.input_value("[data-statement]").startswith("table mine.trade_join from trade")
-    st = pg.input_value("[data-statement]").rstrip() + "\nwhere $.QUANTITY > 0\n"
+    st = pg.input_value("[data-statement]").rstrip() + "\nwhere $.notional > 0\n"
     fx(pg, "[data-statement]", st)
     wait(pg, "/reads/.test(document.querySelector('[data-statement-state]').textContent)")
     wait(pg, "window.Drishti.editors.yamlText().includes('filter:')")

@@ -219,6 +219,9 @@ def fixture_pack(config: Path) -> None:
     (folder / "pack.yaml").write_text(f"pack: {FIXTURE_PACK}\nversion: 1.0.0\ntitle: Test trades\n"
                                       "description: The kinds of the lane fixture's connectors (60 trades and their valuations on two days).\n"
                                       "kinds: [trade, trade-valuation]\n", encoding="utf-8")
+    samples = folder / "samples"                     # the kind's fields as a pack's sample documents (a Transform lists a kind that has fields)
+    samples.mkdir(exist_ok=True)
+    (samples / "trade.jsonl").write_text("".join(json.dumps(trade(DAYS[0], i)) + "\n" for i in range(2)), encoding="utf-8")
 
 
 #: the shared lake's lakes of their own beside its ``delta/`` (config/lakes: ${drishti.data.dir}/delta/<name>)

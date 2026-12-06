@@ -35,6 +35,7 @@ import gzip
 import html as _html
 import http.cookiejar
 import json
+import os
 import random
 import re
 import sys
@@ -76,10 +77,12 @@ PARKED_FUNCTIONS = {"STR": "parked: FRTB/stress out of i4 scope (owner 2026-11-1
                     "XOFC": "parked until the CCR engine is built (owner 2026-11-15): test stacks start with the official exposure capture off"}
 RESERVED = ["BI", "RUPAKA", "FORM", "FUNC", "WHAT", "DATAMAP", "DATA", "EXPORT", "PIVOT"]
 ADMIN_PAGES = ["users", "roles", "packs", "commands", "tokens", "access", "connectors", "artifacts", "loads", "lakes", "collab",
-               "embedding", "bi", "audit", "net", "edits", "compute", "engines", "health", "caches", "capacity", "scopes", "data-out",
+               "embedding", "bi", "audit", "net", "edits", "compute", "engines", "health", "caches", "capacity", "data-out",
                "configuration", "bindings", "white-label"]
-VAR_SUB = ["VAR BANK", "VAR BANK EXPLAIN", "VAR BANK BACKTEST", "VAR REPORTS", "VAR DESK", "PLAY VAR", "SMAT", "SWIN BANK", "FRSA BANK",
-           "PLAY FRTB EXAMPLE", "PLAY SIMM EXAMPLE", "VRES", "VLIM", "VOFF"]
+#: a domain module's own words and Admin pages are the module's: its application names them (DRISHTI_SWEEP_EXTRA_WORDS, DRISHTI_SWEEP_EXTRA_ADMIN,
+#: comma separated); the framework's sweep names none (a server without the module answers "cannot read command")
+EXTRA_WORDS = [w.strip() for w in os.environ.get("DRISHTI_SWEEP_EXTRA_WORDS", "").split(",") if w.strip()]
+ADMIN_PAGES += [w.strip() for w in os.environ.get("DRISHTI_SWEEP_EXTRA_ADMIN", "").split(",") if w.strip()]
 
 
 class Client:
@@ -126,7 +129,7 @@ def title_of(body: str) -> str:
 
 
 def catalogue(c: Client) -> list[dict]:
-    """Every function: {word, kind, example, on, source}. FUNC's rows, the top bar's module commands, the reserved words, VaR's sub-commands."""
+    """Every function: {word, kind, example, on, source}. FUNC's rows, the top bar's module commands, the reserved words, a module's extra words."""
     for _ in range(4):                                  # FUNC is the sweep's source: asked again when a busy server did not answer it
         page = c.get("/func")["body"]
         if 'data-command="' in page:
@@ -144,7 +147,7 @@ def catalogue(c: Client) -> list[dict]:
         cmd = _html.unescape(cmd).replace("…", "").strip()
         if cmd and cmd not in out:
             out[cmd] = {"word": cmd, "kind": "", "on": True, "source": "top bar", "example": cmd}
-    for w in RESERVED + VAR_SUB:
+    for w in RESERVED + EXTRA_WORDS:
         out.setdefault(w, {"word": w, "kind": "", "on": True, "source": "reserved", "example": w})
     for p in ADMIN_PAGES:
         out[f"ADMIN {p}"] = {"word": f"ADMIN {p}", "kind": "", "on": True, "source": "admin page", "example": f"ADMIN {p}"}

@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import argparse
 import pathlib
+import re
+
 
 def server_parent(with_json: bool = True) -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(add_help=False)
@@ -66,6 +68,79 @@ def build_setup_parser(h) -> argparse.ArgumentParser:
 
     h.load_module("launchcli", "launch/launchcli.py").register(groups, add)
     return ap
+
+
+def _version_key(text: str) -> tuple:
+    return tuple((0, int(x)) if x.isdigit() else (1, x) for x in re.split(r"[.\-+]", text))
+
+
+def installed_modules(root: pathlib.Path) -> list[tuple[str, pathlib.Path]]:
+    """(id, folder or .dmod) of every module in a modules folder, one per id, the highest version: ``<id>/`` (a source checkout or an unpacked
+    package), ``<id>/<version>/``, or ``<id>-<version>.dmod`` (what ``module install`` places; the server unpacks it at boot)."""
+    found: dict[str, tuple[tuple, pathlib.Path]] = {}
+    for p in sorted(root.iterdir()) if root.is_dir() else []:
+        if p.name.startswith("."):
+            continue
+        if p.is_dir() and (p / "module.yaml").is_file():
+            found[p.name] = ((1, ()), p)                                   # a folder wins over a package of the same id
+        elif p.is_dir():
+            vs = sorted((v for v in p.iterdir() if (v / "module.yaml").is_file()), key=lambda v: _version_key(v.name))
+            if vs:
+                found[p.name] = ((1, ()), vs[-1])
+        elif p.suffix == ".dmod" and (m := re.fullmatch(r"(.+?)-(\d[^/]*)\.dmod", p.name)):
+            if m.group(1) not in found or (found[m.group(1)][0][0] == 0 and found[m.group(1)][0][1] < _version_key(m.group(2))):
+                found[m.group(1)] = ((0, _version_key(m.group(2))), p)
+    return [(i, f) for i, (_, f) in sorted(found.items())]
+
+
+def module_cli_files(h) -> list[tuple[str, pathlib.Path, str | None]]:
+    """(import name, folder or .dmod, path inside it) of every command file the installed modules declare: ``cli: [cli/xcli.py]`` in a module's
+    module.yaml, a path inside the module. The modules folder is ``$DRISHTI_MODULES_HOME`` else ``<Drishti folder>/modules``. A module with no
+    ``cli:`` adds nothing, and the framework names none."""
+    import os
+    import zipfile
+    try:
+        import yaml
+    except ModuleNotFoundError:                                  # no PyYAML: the commands of the framework alone (setup says what is missing)
+        return []
+    out = []
+    for mid, where in installed_modules(pathlib.Path(os.environ.get("DRISHTI_MODULES_HOME") or h.ROOT / "modules")):
+        try:
+            if where.is_dir():
+                declared = (yaml.safe_load((where / "module.yaml").read_text(encoding="utf-8")) or {}).get("cli") or []
+                have = {r for r in map(str, declared) if (where / r).resolve().is_file() and where.resolve() in (where / r).resolve().parents}
+            else:
+                with zipfile.ZipFile(where) as z:
+                    declared = (yaml.safe_load(z.read("module.yaml").decode("utf-8")) or {}).get("cli") or []
+                    have = {r for r in map(str, declared) if r in z.namelist()}
+        except (OSError, KeyError, zipfile.BadZipFile, yaml.YAMLError):
+            continue
+        for rel in map(str, declared):
+            if rel in have and rel.endswith(".py"):
+                out.append((f"modcli_{mid}_{pathlib.PurePosixPath(rel).stem}".replace("-", "_"), where, rel))
+    return out
+
+
+def load_module_cli(h, name: str, where: pathlib.Path, rel: str):
+    """Imports a module's command file from its folder or straight out of its .dmod (no extraction, no files written)."""
+    import sys
+    import types
+    import zipfile
+    if where.is_dir():
+        return h.load_module(name, str(where / rel))
+    if name in sys.modules:
+        return sys.modules[name]
+    with zipfile.ZipFile(where) as z:
+        source = z.read(rel).decode("utf-8")
+    mod = types.ModuleType(name)
+    mod.__file__ = f"{where}!/{rel}"
+    sys.modules[name] = mod
+    sys.path.insert(0, str(h.TOOLS))                          # the tools' own libraries (clitable ...), as for every command file
+    try:
+        exec(compile(source, mod.__file__, "exec"), mod.__dict__)
+    finally:
+        sys.path.remove(str(h.TOOLS))
+    return mod
 
 
 def build_parser(h) -> argparse.ArgumentParser:
@@ -436,10 +511,9 @@ def build_parser(h) -> argparse.ArgumentParser:
     load_module("computecli", "computecli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "say_json": say_json})   # compute run|cancel|event (2.8.0)
     load_module("changecli", "changecli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "say_json": say_json})     # change propose|submit|list..., edits status (2.8.0)
     load_module("approvalscli", "approvalscli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "say_json": say_json})   # approvals list|show|approve|reject|withdraw|ask (2.9.11.e)
-    play_ctx = {"Api": Api, "CliError": CliError, "say_json": say_json}
-    for mod in ("varcli", "expcli", "frtbcli", "simmcli"):    # the banking module's own commands (modules/banking/tools): var show|parts|path|whatif; exposure; sens, frtb, play frtb; simm, play simm
-        if (h.TOOLS.parent / "modules" / "banking" / "tools" / (mod + ".py")).is_file():          # a checkout without the module has none
-            load_module(mod, "../modules/banking/tools/" + mod + ".py").register(groups, srv, play_ctx)
+    play_ctx = {"Api": Api, "CliError": CliError, "say_json": say_json, "root": h.ROOT}
+    for name, where, rel in module_cli_files(h):             # the command groups each INSTALLED module declares in its module.yaml (`cli:`), named by no one here
+        load_module_cli(h, name, where, rel).register(groups, srv, play_ctx)
     load_module("pivotcli", "pivotcli.py").register(groups, srv, play_ctx)
     adm = load_module("capacitycli", "capacitycli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "say_json": say_json})   # admin capacity (2.9.11)
     cl = group("cluster", "A cluster's operations: the rolling upgrade")

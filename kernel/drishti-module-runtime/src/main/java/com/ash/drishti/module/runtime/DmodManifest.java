@@ -64,7 +64,7 @@ public record DmodManifest(int format, String id, String version, String title, 
     public static final Set<String> FIELDS = Set.of("format", "id", "version", "title", "about", "domain", "publisher", "licence", "kernel",
             "rachana", "contracts", "plugin-api", "elements", "requires", "conflicts", "provides", "java", "compute", "python", "packs", "data",
             "api", "console", "functions", "lenses", "home", "feeds", "bi", "docs", "settings", "events", "parts", "resources", "health", "blotters",
-            "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections");
+            "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli");
 
     /** The licence part: the feature that unlocks the module and the limits it understands. */
     public record Licence(String feature, List<String> limits) {
@@ -119,6 +119,11 @@ public record DmodManifest(int format, String id, String version, String title, 
     /** The kernel packages the module declares it still reaches ({@code kernel-internals:}), empty for none. */
     public List<String> kernelInternals() {
         return strings(sections.get("kernel-internals"));
+    }
+
+    /** The command-line files the module declares ({@code cli:}, each a path inside the module that registers its groups with drishti.py), empty for none. */
+    public List<String> cliFiles() {
+        return strings(sections.get("cli"));
     }
 
     /** The one kernel build a module with an allowance was built for ({@code kernel-build:}), or null. */
@@ -227,7 +232,7 @@ public record DmodManifest(int format, String id, String version, String title, 
         }
         Map<String, Object> rest = new LinkedHashMap<>();
         for (String k : List.of("compute", "python", "packs", "data", "functions", "lenses", "home", "feeds", "bi", "docs", "settings", "blotters",
-                "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections")) {
+                "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli")) {
             if (m.containsKey(k)) {
                 rest.put(k, m.get(k));
             }

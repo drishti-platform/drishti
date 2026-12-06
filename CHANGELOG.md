@@ -17,6 +17,11 @@
 
 ## 2.9.11.i9e (unreleased)
 
+- **A module declares its command-line groups; the `.dmod` carries them (gate C5)**: `cli: [cli/xcli.py]` in `module.yaml` lists files that define
+  `register(groups, srv, ctx)`; `cli/` joins the one module layout (packed, never overridden), the verifier refuses a declared file the package does
+  not hold (V2), and `drishti.py` loads the groups of every installed module (a folder, `<id>/<version>/` or a `.dmod` read in place) with no
+  module named in `tools/drishti_parser.py`. On a packaged Banking install `var`, `exposure`, `sens`, `frtb`, `simm` and `play` are there again.
+
 - **The framework is domain-free: banking and genomics are applications in their own repositories** (`drishti-banking` 1.0.0 with Drishti Risk 0.2.3, and
   `drishti-genomics` 0.1.0), each installed into a framework folder with its own `tools/app.py` (`check`, `build`, `pack`, `install`, `install-console`,
   `test`). The framework holds the kernel, the four stock modules (`external-data`, `market-data`, `news-and-events`, `reference-data`), the console, Rachana

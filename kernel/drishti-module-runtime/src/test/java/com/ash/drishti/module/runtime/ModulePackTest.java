@@ -339,6 +339,16 @@ class ModulePackTest {
     }
 
     @Test
+    void theCommandLineFilesArePackedAndTheToolsFolderAndItsTestsAreNot() throws IOException {
+        Path m = module("cli: [cli/greetcli.py]\n");
+        Files.createDirectories(m.resolve("cli"));
+        Files.createDirectories(m.resolve("tools"));
+        Files.writeString(m.resolve("cli/greetcli.py"), "def register(groups, srv, ctx):\n    pass\n");
+        Files.writeString(m.resolve("tools/test_greetcli.py"), "def test_x():\n    pass\n");
+        assertThat(names(pack(m))).contains("cli/greetcli.py").noneMatch(n -> n.startsWith("tools/"));
+    }
+
+    @Test
     void theDigestAndTheFirstPartyListHoldNoTime() throws IOException {
         Path m = module("");
         ModulePack.pack(m, List.of(), tmp.resolve("out"), null);

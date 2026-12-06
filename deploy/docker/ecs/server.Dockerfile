@@ -24,7 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf 
 WORKDIR /opt/drishti
 # the install layout (docs/DEPLOYMENT_AND_QA_GUIDE.md section 1.4): the one server jar in <home>/lib, where every tool finds it
 COPY kernel/drishti-server/target/drishti-server-*-exec.jar lib/
-# the market-risk and CCR engine JARs (Drishti Risk) and the role Homes ship outside the EFS paths, so a mount never hides them
+# the platform and application engine JARs and the role Homes ship outside the EFS paths, so a mount never hides them
 COPY lib/engines/ lib/engines/
 COPY config/homes/ shipped/homes/
 COPY config/lenses/ /opt/drishti/config/lenses/

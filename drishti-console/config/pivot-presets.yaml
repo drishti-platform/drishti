@@ -30,4 +30,4 @@
 #                shows), rows, columns, values ([{measure, as}]), and optionally sort, top, expandTo, options. A view naming a field the
 #                source does not have (a hierarchy not configured) is left out of the picker. My views and Shared with me are the saved
 #                and shared views (bi/README.md section 11): no store of their own.
-presets: {}                  # the kernel ships none: an application names its own (the banking application: its MR and CCR cubes)
+presets: {}                  # the kernel ships none: an application names its own (a domain application: its cubes)

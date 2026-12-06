@@ -197,7 +197,7 @@ live:                        # live updates (docs/architecture/DATA_ARCHITECTURE
     port: ${DRISHTI_CONSOLE_RELAY_PORT:17490}  # across hosts, worker n listens on port + n (port .. port + server.workers - 1): open these between the consoles; 0 = any free port
     timeout_seconds: 3  # how long a worker waits for the holder of a channel to answer
     window_seconds: 30  # a relay message is accepted this long after it was signed (allow for the hosts' clock difference); each only once
-lens:                        # the lenses (LENSES.md): workspaces a person opens ("Open Drishti Risk"); each arranges, none hides anything
+lens:                        # the lenses (LENSES.md): workspaces a person opens ("Open Drishti World"); each arranges, none hides anything
   roles: {}                  # hook for role-based access later ({role: {link: true, start: risk}}): read, not wired
 features:                    # the console's own switches; a distribution presets them (the server sends the presets in its installation answer)
   build: true                # Build: new screens, new packs, designs, reviews and changes (/build, /review)

@@ -459,7 +459,7 @@ and the command line cannot drift apart.
 
 | Name | What it runs | What it is | Use it when |
 |---|---|---|---|
-| **Drishti: check acceptance** | `drishti.py doctor --acceptance`, profile `demo.ini` | the end-to-end check: signs in to the console on 17480 as the development administrator, asks VAR BANK through it and compares both figures with the release's | after **Drishti: run server (demo)** and **Drishti: run console** are up |
+| **Drishti: check acceptance** | `drishti.py doctor --acceptance`, profile `demo.ini` | the end-to-end check: signs in to the console on 17480 as the development administrator, then asks every check the release and the loaded modules declare (*.acceptance.yaml) | after **Drishti: run server (demo)** and **Drishti: run console** are up |
 | **Drishti: check environment** | `drishti.py doctor`, profile `demo.ini` | this machine and the server on 18480 (without a token it says how to make one) | something does not start or answer |
 | **Drishti: check environment (QA)** | `drishti.py doctor`, profile `qa.ini` | the same for the QA server on 18580 | with the QA pair |
 

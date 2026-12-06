@@ -13,7 +13,7 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 
-  Drishti: check acceptance: the end-to-end check: signs in to the console on 17480 as the development administrator, asks VAR BANK through it and compares both figures with the release's.
+  Drishti: check acceptance: the end-to-end check: signs in to the console on 17480 as the development administrator, then asks every check the release and the loaded modules declare (*.acceptance.yaml).
   Use it when: after **Drishti: run server (demo)** and **Drishti: run console** are up.
   PyCharm: open drishti/drishti-console as the project (the install folder is $PROJECT_DIR$/..); it runs on the project
   interpreter you choose (Settings, Project, Python Interpreter), the one setup prepared.

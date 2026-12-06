@@ -19,7 +19,7 @@
 # rewrite every value of every kind that is exactly an old name, and every value that starts with an old name followed by a comma
 # (a branch: "Drishti Bank plc, Singapore Branch"), keeping the suffix. The committed data is never rewritten. LEIs and BICs stay as
 # they are (they are identifiers, derived from the default names). The packs' samples follow the file when their generators are run
-# again (tools/packgen/banking/make_data.py, and the example packs' make.py). The VaR tree's top node is named by a server setting of
+# again (the packs' data generators, and the example packs' make.py). The VaR tree's top node is named by a server setting of
 # its own (the VaR root name, under the VaR engine in docs/admin/CONFIGURATION.md).
 #
 # Leave a name as it is to keep it; the defaults change nothing.

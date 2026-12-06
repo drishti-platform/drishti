@@ -64,7 +64,7 @@ nodes:
     port: 18792
     heap: 1536m
     lake: murex
-    packs: trading,endur,calypso,murex,wss,ici,swapone,counterparty-risk,market-risk
+    packs: trading,endur,calypso,murex,wss,ici,swapone
     settings: member.ini
     off: [trade-endur, trade-calypso]
     args: [--drishti.security.registered-users-only=false]

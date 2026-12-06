@@ -15,7 +15,7 @@
 """The sitemap (config/sitemap.yaml, 2.9.11.e): the top bar's menus, the Admin pages' tab strip, the BI rail, Help's sections, the footer
 and the command line's placeholder, as data (docs/guides/ADMIN_GUIDE.md › The design): each item's ``requires:`` and
 the edition's (or the person's lens's) ``menus:`` lists decide what one request shows; nothing is kept per person.
-Read again when the file changes. The lens items ("Open Drishti Risk", "Leave Drishti Risk") are added here, from the lenses the server
+Read again when the file changes. The lens items ("Open Drishti World", "Leave Drishti World") are added here, from the lenses the server
 offers. An engine's pages live in their task's menu (Risk: VaR, exposure, FRTB-SA, SIMM) with ``requires: engine:<id>``: drawn when the
 engine runs in the cluster and the person's role opens it (the catalogue's ``opens:``); :func:`engine_refused` applies the same rule to
 the engine's command words (type-ahead and command line). Switches and status: Admin -> Engines only."""
@@ -137,7 +137,7 @@ def _holds(request, edition: Edition, need: str, ctx: dict) -> bool:
         return _has_route(request, value)
     if kind == "engine":                                         # requires: engine:frtb-sa (ADMIN_GUIDE.md 5.2): it runs and the role opens it
         return engines.engine_available(value) and engine_opened(request, value)
-    if kind == "module":                                         # requires: module:banking (KERNEL_AND_MODULES.md: on for this person)
+    if kind == "module":                                         # requires: module:sample (KERNEL_AND_MODULES.md: on for this person)
         return modules.module_on(value)
     return True
 
@@ -517,8 +517,8 @@ def placeholder(request) -> str:
 
 
 def shown_examples(text: str, shown) -> str:
-    """The command line's placeholder with only the examples this person may type (``TRD MX-1, ECON CAN …  then <GO>`` with banking
-    off: ``ECON CAN …  then <GO>``); none left: blank."""
+    """The command line's placeholder with only the examples this person may type (``TRD MX-1, ECON CAN …  then <GO>`` with the trades'
+    module off: ``ECON CAN …  then <GO>``); none left: blank."""
     head, dots, tail = text.partition("…")
     items = [x.strip() for x in head.split(",") if x.strip()]
     kept = [x for x in items if shown(x)]

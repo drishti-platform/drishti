@@ -31,7 +31,7 @@ def shipped(with_packs):
 def test_the_map_draws_every_kind_the_server_infers_with_counts_joins_and_a_finding(client, shipped):
     page = client.get("/datamap").text
     for text in ("data-datamap", 'data-view="map"', 'data-layout="grouped"', "Data map", "DATAMAP", "15,000", "computed", "data-graph",
-                 "1 finding", "Trade.PORTFOLIO → Book: 1 of 4 ids match (25%)", ">Trades<", ">Organisation<", ">Counterparty credit<", "drishti_datamap.js",
+                 "1 finding", "Trade.PORTFOLIO → Book: 1 of 4 ids match (25%)", ">Trades<", ">Organisation<", "data-chip-set=\"counterparty-risk\"", "drishti_datamap.js",
                  "drishti_datamap.css", "drishti-graph/drishti_graph.js", "drishti-graph/drishti_graph.css", 'data-set-view="cards"', 'data-chip-set="trades"',
                  "stored in the lake", "computed on demand"):
         assert text in page, text
@@ -56,7 +56,7 @@ def test_the_model_links_each_kind_to_its_command_contract_guide_and_what(client
     for k in m["kinds"]:
         assert not {"x", "y", "w", "h"} & set(k), "the page lays the map out (drishti-graph); the server places nothing"
     names = [d["id"] for d in m["domains"]]
-    assert names == ["trades", "organisation", "counterparty-credit"], "config/datamap.yaml's order"
+    assert names == ["trades", "organisation", "counterparty-risk"], "config/datamap.yaml's order"
     org = next(d for d in m["domains"] if d["id"] == "organisation")
     assert org["sources"] and "Synthetic" in org["sources"][0], "comes from: the pack README's sources"
     assert {"id": "trades", "title": "Trades", "fields": ["COUNTERPARTY", "PORTFOLIO"]} in org["crosses"]
@@ -110,7 +110,7 @@ def test_the_reserved_word_datamap_opens_the_page(client, typed, where):
 
 @pytest.mark.parametrize("words,where", [("trade", "/datamap?kind=trade"), ("CPTY", "/datamap?kind=counterparty"),
                                          ("counterparty", "/datamap?kind=counterparty"), ("organisation", "/datamap?domain=organisation"),
-                                         ("counterparty-risk", "/datamap?domain=counterparty-credit"), ("LEI", "/datamap?find=LEI")])
+                                         ("counterparty-risk", "/datamap?domain=counterparty-risk"), ("LEI", "/datamap?find=LEI")])
 def test_datamap_words_focus_a_kind_or_a_domain(client, shipped, words, where):
     r = client.get("/datamap", params={"q": words}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == where

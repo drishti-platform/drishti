@@ -141,19 +141,19 @@ class DeployAwsTest(unittest.TestCase):
         self.assertEqual(list((self.tmp / "work").glob("*")) if (self.tmp / "work").exists() else [], [], "a dry run left scratch folders")
 
     def test_load_day_runs_lake_build_then_sync_then_publish(self):
-        r = self.run_script(AWS / "delta-lake" / "load-day.sh", "--dry-run", "--date", "2026-10-20", "--tables", "trading/trade_endur",
+        r = self.run_script(AWS / "delta-lake" / "load-day.sh", "--dry-run", "--date", "2026-10-20", "--tables", "market/equity",
                             env_file=self.env_file)
         self.assertEqual(r.returncode, 0, r.stderr)
         lines = [ln for ln in r.stderr.splitlines() if ln.startswith("+ ")]
         build = next(ln for ln in lines if " lake build " in ln)
-        for part in ("--as-of 2026-10-20", "--partition-by PRODUCT_TYPE", "--table trade_endur", "--domain trading", "--kind trade",
-                     "--connector trade-endur", "--batch-rows 250000", "--no-stamp"):
+        for part in ("--as-of 2026-10-20", "--partition-by CURRENCY", "--table equity", "--domain market", "--kind equity",
+                     "--connector market-store", "--batch-rows 250000", "--no-stamp"):
             self.assertIn(part, build)
         order = [k for k, ln in enumerate(lines) for word in (" lake build ", "aws s3 sync /", " lake publish ") if word in ln]
         self.assertEqual(order, sorted(order))
         self.assertIn("--exclude _delta_log/\\*", next(ln for ln in lines if "aws s3 sync /" in ln))
         publish = next(ln for ln in lines if " lake publish " in ln)
-        self.assertIn("--to s3://acme-drishti-test-lake/lake/trading/trade_endur --dates 2026-10-20", publish)
+        self.assertIn("--to s3://acme-drishti-test-lake/lake/market/equity --dates 2026-10-20", publish)
 
     def test_lifecycle_tiers_by_business_date_and_never_expires_table_files(self):
         r = self.run_script(AWS / "delta-lake" / "setup-lifecycle.sh", "--print", env_file=self.env_file)
@@ -198,13 +198,13 @@ class DeployAwsTest(unittest.TestCase):
         self.assertTrue(all(c["readonlyRootFilesystem"] for c in task["containerDefinitions"]))
 
     def test_iceberg_load_day_builds_iceberg_in_s3_with_no_publish(self):
-        r = self.run_script(AWS / "iceberg" / "load-day.sh", "--dry-run", "--date", "2026-10-20", "--tables", "risk/pnl-vector",
+        r = self.run_script(AWS / "iceberg" / "load-day.sh", "--dry-run", "--date", "2026-10-20", "--tables", "market/ir-curve",
                             env_file=self.env_file)
         self.assertEqual(r.returncode, 0, r.stderr)
         lines = [ln for ln in r.stderr.splitlines() if ln.startswith("+ ")]
         build = next(ln for ln in lines if " lake build " in ln)
-        for part in ("--format iceberg", "--lake s3://acme-drishti-test-lake/iceberg", "--domain risk", "--table pnl-vector",
-                     "--as-of 2026-10-20", "--iceberg-set s3.region=eu-west-2", "--connector risk-store"):
+        for part in ("--format iceberg", "--lake s3://acme-drishti-test-lake/iceberg", "--domain market", "--table ir-curve",
+                     "--as-of 2026-10-20", "--iceberg-set s3.region=eu-west-2", "--connector market-store"):
             self.assertIn(part, build)
         self.assertFalse(any(" lake publish " in ln for ln in lines), "Iceberg commits itself: no publish step")
         self.assertNotIn("glue", r.stderr)                                       # ICEBERG_CATALOG=hadoop: path-based tables
@@ -212,18 +212,18 @@ class DeployAwsTest(unittest.TestCase):
     def test_iceberg_with_glue_creates_the_database_and_signs_for_glue(self):
         glue = self.tmp / "env-glue"
         glue.write_text(self.env_file.read_text(encoding="utf-8").replace("ICEBERG_CATALOG=hadoop", "ICEBERG_CATALOG=glue"), encoding="utf-8")
-        r = self.run_script(AWS / "iceberg" / "load-day.sh", "--dry-run", "--date", "2026-10-20", "--tables", "risk/pnl-vector", env_file=glue)
+        r = self.run_script(AWS / "iceberg" / "load-day.sh", "--dry-run", "--date", "2026-10-20", "--tables", "market/ir-curve", env_file=glue)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("? aws glue get-database", r.stderr)
         create = next(ln for ln in r.stderr.splitlines() if ln.startswith("+ aws glue create-database"))
-        self.assertIn("s3://acme-drishti-test-lake/iceberg/risk", create)
+        self.assertIn("s3://acme-drishti-test-lake/iceberg/market", create)
         build = next(ln for ln in r.stderr.splitlines() if " lake build " in ln)
         for part in ("--iceberg-set catalog=rest", "--iceberg-set uri=https://glue.eu-west-2.amazonaws.com/iceberg",
                      "--iceberg-set catalog.rest.signing-name=glue", "--iceberg-set warehouse=123456789012"):
             self.assertIn(part, build)
         m = self.run_script(AWS / "iceberg" / "maintain.sh", "--dry-run", env_file=glue)
         self.assertEqual(m.returncode, 0, m.stderr)
-        self.assertIn("--force-foreign --tables risk/pnl-vector", m.stderr)
+        self.assertIn("--force-foreign --tables market/ir-curve", m.stderr)
         self.assertFalse(self.marker.exists())
 
     def test_iceberg_lifecycle_tiers_data_by_business_date_and_never_metadata(self):

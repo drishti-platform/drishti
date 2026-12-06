@@ -38,4 +38,11 @@ final class GenUiTestLibraries {
         DrishtiRachana.libraries(DrishtiLibraries.of(new LibraryProperties(null, null, null, USED)));
         return back;
     }
+
+    /** Offers only what production offers by default ({@link LibraryProperties#FRAMEWORK_LIBRARIES}: core, ai, ops); the returned action restores the instance. */
+    static Runnable openDefaults() {
+        Runnable back = DrishtiRachana.keep();
+        DrishtiRachana.libraries(DrishtiLibraries.of(new LibraryProperties(null, null, null, null)));
+        return back;
+    }
 }

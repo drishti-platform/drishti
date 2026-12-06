@@ -2755,7 +2755,7 @@ Every answer is filtered to what the caller sees. A fragment of a pack that is o
 | Method | Path | Notes |
 |---|---|---|
 | `POST` | `/genui/fragments/search` | body `{query?, tables?, library?, category?, limit? (1-25, default 10)}`; a read-post, so a read token may call it. `query` is words (at most 400 characters); `tables` is the shape of the data in hand, `{name: {columns: [{name, type}], as?: "rows" or "record"}}` (names and types, never rows). Answers `{results[{id, library, name, major, origin, doc, shape, fit?, use, score}], count, categories}`. `origin` is `library`, `pack` or `module`. With `tables`, each result has `fit` (`coverage`, and per table parameter the best caller table with its column `mapping` and what is `missing`) and `use` is a ready `use:` mapped to the caller's columns |
-| `GET` | `/genui/fragments/{library}/{name}` | one fragment, the newest major (`?major=N` for another): `{found, id, library, name, major, origin, doc, shape, params, slots, emits, use, libraries_line, library_version, source}`; `404 DRS-404` for an unknown or unseen one. `libraries_line` is what a Sutra declares (`finance@1`), empty for the kit, site and packs |
+| `GET` | `/genui/fragments/{library}/{name}` | one fragment, the newest major (`?major=N` for another): `{found, id, library, name, major, origin, doc, shape, params, slots, emits, use, libraries_line, library_version, source}`; `404 DRS-404` for an unknown or unseen one. `libraries_line` is what a Sutra declares (`core@1`), empty for the kit, site and packs |
 
 ```bash
 curl -s -X POST $B/genui/fragments/search -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" \

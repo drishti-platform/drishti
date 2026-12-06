@@ -73,7 +73,7 @@
   {% endif %}
   {% if data %}
     <div class="cmp-sum">
-      <span><b>{{ data.matched }}</b> of {{ data.scanned }} {{ data.kind | replace('-', ' ') }}{{ '' if data.scanned == 1 else 's' }} match{% if data.matched > rows | length %}; the first {{ rows | length }} are shown{% endif %}</span>
+      <span><b>{{ data.matched }}</b> of {{ data.scanned }} {{ data.kind | kind_for(data.scanned) }} match{% if data.matched > rows | length %}; the first {{ rows | length }} are shown{% endif %}</span>
       <span class="text-muted-d mono" data-elapsed>{{ data.elapsedMs }} ms</span>
       {% if data.live and data.live.live %}<span class="live-pill" data-live-badge title="The kind has a live binding: these rows change as its records do"><i class="bi bi-broadcast" aria-hidden="true"></i> Live</span>{% endif %}
       {% if rows %}<a class="lnk" href="{{ BASE }}/export/search.csv?q={{ command | urlencode }}" title="Download the results as CSV"><i class="bi bi-download" aria-hidden="true"></i> CSV</a>

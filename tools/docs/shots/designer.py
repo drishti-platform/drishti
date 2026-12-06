@@ -352,7 +352,7 @@ def build_menu(c: Ctx):
 FAMILIES = [("30-family-facts.jpg", "all-panels-showcase", "ops", "key figures, key/value and status"),
             ("31-family-tables.jpg", "tree-table", None, "tables and the tree table"),
             ("32-family-pivot.jpg", "pivot-row-groups", None, "pivot row groups"),
-            ("33-family-series.jpg", "exposure-profile", None, "time series"),
+            ("33-family-series.jpg", "market-charts", "close", "time series"),
             ("34-family-market.jpg", "market-charts", None, "market"),
             ("37-family-relationships.jpg", "relationships", None, "relationships"),
             ("38-family-operations.jpg", "operations-status", None, "operations")]

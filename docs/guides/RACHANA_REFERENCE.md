@@ -4830,9 +4830,9 @@ The tree table has `children` and `expand` options; the shape tree marks the lis
 
 In the pivot, `by` lists the row groups, `across` the columns. Exercise: reorder the entries of `by` and watch the subtotals regroup.
 
-#### Time series, line and area: exposure-profile
+#### Time series, line and area: [market-charts](examples/README.md#market-charts)
 
-![An area chart over tenor](img/designer/33-family-series.jpg)
+![A line chart of closing prices over dates](img/designer/33-family-series.jpg)
 
 Drop a `series` field on empty canvas: the first suggestion is a line chart with `x` and `y` filled. Exercise: set `limit` to an expression such as `$.LIMIT` to draw the limit line.
 

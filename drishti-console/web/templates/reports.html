@@ -68,7 +68,7 @@
   <section class="pnl"><header class="pnl-h"><h3>New report, or change one (same name)</h3></header><div class="pnl-b">
     <form class="alert-form" method="post" action="{{ BASE }}/reports">
       <label>Name<input name="name" class="studio-in" value="{{ form.name or '' }}" required maxlength="64"></label>
-      <label class="wide">Search<input name="query" class="studio-in mono" value="{{ form.query or '' }}" placeholder="TRD where mtm < -1000000" required></label>
+      <label class="wide">Search<input name="query" class="studio-in mono" value="{{ form.query or '' }}" placeholder="ECON where GROWTH < 0" required></label>
       <label>When<input name="schedule" class="studio-in mono" value="{{ form.schedule or '' }}" list="rptWhen" required></label>
       <datalist id="rptWhen"><option value="business-days 18:30"><option value="weekdays 07:00"><option value="daily 06:00"><option value="hourly">
         <option value="cron 0 0 8,12,16 * * MON-FRI"></datalist>

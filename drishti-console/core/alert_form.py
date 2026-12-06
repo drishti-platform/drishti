@@ -76,7 +76,7 @@ def alert_form_schema(f: dict, *, schedules: list[str], opts: dict, editing: boo
         }),
         "field": _group("source", "field", "source_type", "The entity", {
             "kind": _text("Kind", "kind", placeholder="trade"),
-            "id": _text("Id", "id", placeholder="MX-20000001"),
+            "id": _text("Id", "id", placeholder="ECON-CAN"),
             "field": _text("Field or expression", "field", placeholder="mtm"),
         }),
     }}

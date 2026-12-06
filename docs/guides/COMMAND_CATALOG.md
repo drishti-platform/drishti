@@ -48,7 +48,7 @@ In numbers: 68 fundamental, 0 engine input, 0 Drishti's own and 6 computed; 0 mo
 |---|---|---|
 | `<MNEMONIC> <id>` | `TRD 1000015` | Opens one entity, the kind the mnemonic names, as its page. |
 | `<MNEMONIC> <id> <range>` | `TRD 1000015 30` | The entity over time: the last N business days (30), a span (3M, 2W, 1Y, YTD, MTD, QTD) or FROM date TO date; DIFF shows only what changed. |
-| `<MNEMONIC> <field>=<value> …` | `TRD desk=rates` | Searches the kind; a prefix (TRD MX-2*) gives a pick list. |
+| `<MNEMONIC> <field>=<value> …` | `ECON REGION_NAME=Europe*` | Searches the kind; a prefix (ECON ECON-C*) gives a pick list. |
 | `<PACK CODE>` | `MKT` | Opens the pack's overview, what it holds and its commands. |
 | `<alias>` | `MYBOOK` | A word a user saved on My account → Aliases for a longer command; words after it are kept (MYBOOK 30). |
 | `<plain words>` | `live trades over 5m` | Anything that is not a command but reads as words is offered as a question. |

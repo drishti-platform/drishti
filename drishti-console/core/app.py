@@ -524,6 +524,8 @@ def create_app(settings: Settings) -> FastAPI:
     from core import list_value
     list_value.install(templates.env)                   # a list attribute's value: the filter list_words and the test list_value (drishti-core's rule)
     from core import half_up
+    from core import kind_plural
+    kind_plural.install(templates.env)
     half_up.install(templates.env)                      # the panel macros' one rounding rule (half up, as the server and the renderer)
     app.state.settings = settings
     from core.edition import Editions

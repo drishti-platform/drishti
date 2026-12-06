@@ -241,7 +241,7 @@ def cmd_status(a, extra) -> int:
     for k in ("home", "data", "modules"):
         procs.say(f"{k:<8} {roots[k][0]}  ({roots[k][1]})")
     import modulesbuild
-    procs.say(f"{'packages':<8} " + (", ".join(p.name.removesuffix(modulesbuild.PACKAGE) for p in modulesbuild.packages(roots["modules"][0])) or "none (.dmod files in the modules folder)"))
+    procs.say(f"{'packages':<8} " + (", ".join(p.name.removesuffix(modulesbuild.PACKAGE) for folder in javacmd.modules_folders(roots) for p in modulesbuild.packages(folder)) or "none (.dmod files in the modules folder)"))
     j = javacmd.describe_java(None, None, env)
     procs.say(f"{'java':<8} {j['java'] or '-'}  ({j['why'] or j['problem']}{'' if j['ok'] else '; ' + j['problem']})")
     procs.say("")

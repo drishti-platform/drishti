@@ -242,7 +242,7 @@ public class EngineHostConfiguration {
         try {
             host.start();
         } catch (java.io.IOException | RuntimeException e) {
-            LOG.warn("engines: the engine lib folder {} could not be read: {}; no hosted engine runs", host.settings().libPath(), e.toString());
+            LOG.warn("engines: the engine lib folder {} could not be read: {}; no hosted engine runs", host.settings().libPathsText(), e.toString());
             return;
         }
         PackUses uses = PackUses.of(manifests(ctx.getBean(PackRegistry.class)));
@@ -371,7 +371,7 @@ public class EngineHostConfiguration {
                 d.put("packs", host.packNotes());
             }
             Path shared = Path.of(env.getProperty("drishti.lib.path", Roots.home(com.ash.drishti.common.SharedLib.DEFAULT)));
-            List<String> misplaced = EngineHost.misplaced(shared.isAbsolute() ? shared : Roots.home().resolve(shared), host.settings().libPath());
+            List<String> misplaced = EngineHost.misplaced(shared.isAbsolute() ? shared : Roots.home().resolve(shared), host.settings().libPaths().get(0));
             if (!misplaced.isEmpty()) {
                 d.put("misplaced", misplaced);
             }

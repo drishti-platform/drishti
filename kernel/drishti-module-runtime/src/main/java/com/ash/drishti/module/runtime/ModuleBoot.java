@@ -93,24 +93,75 @@ public final class ModuleBoot {
     /** Its environment variable. */
     public static final String HOME_ENV = "DRISHTI_MODULES_HOME";
 
+    /** {@code drishti.modules.added} (default {@code <data>/modules/added}): the one module folder the server may write; read after the list. */
+    public static final String ADDED_SETTING = "drishti.modules.added";
+
     /**
-     * The modules folder a property lookup names ({@link #HOME_SETTING}, else {@code <home>/modules}), absolute; null for {@code none}. The
-     * one place a tool or a command line asks for it (a server gets it resolved at launch).
+     * The modules folders a property lookup names ({@link #HOME_SETTING}: one folder or a comma-joined list of absolute folders, else
+     * {@code <home>/modules}), in order; empty for {@code none}. The one place a tool or a command line asks for them (a server gets them
+     * resolved at launch). A value of one folder is made absolute as it always was; with two or more, every entry must already be absolute.
      */
-    public static Path folderOf(java.util.function.Function<String, String> property) {
+    public static List<Path> foldersOf(java.util.function.Function<String, String> property) {
         String v = property.apply(HOME_SETTING);
         String home = v == null || v.isBlank() ? com.ash.drishti.api.Roots.named(HOME_SETTING, HOME_ENV, "modules").toString() : v.strip();
-        return ModuleHomes.NONE.equals(home) ? null : Path.of(home).toAbsolutePath().normalize();
+        return parseFolders(home);
     }
 
     /**
-     * The modules folder of this process as its settings name it (the one reader of that setting, for the module host and the first-party
-     * list), or null when it names none (unset, blank or {@code none}). Not the launch roots' answer: those are resolved, absolute and
+     * The modules folders of this process as its settings name them (the one reader of that setting, for the module host and the first-party
+     * lists), empty when it names none (unset, blank or {@code none}). Not the launch roots' answer: those are resolved, absolute and
      * published; this takes a property function so a caller with a Spring environment or the system properties asks the same way.
      */
-    public static Path processHome(java.util.function.Function<String, String> property) {
+    public static List<Path> processHomes(java.util.function.Function<String, String> property) {
         String home = property.apply(HOME_SETTING);
-        return home == null || home.isBlank() || "none".equals(home.strip()) ? null : Path.of(home.strip()).toAbsolutePath().normalize();
+        return home == null || home.isBlank() ? List.of() : parseFolders(home);
+    }
+
+    /** The first of {@link #foldersOf}, or null: for a caller that has one folder in mind (a single-folder tool). */
+    public static Path folderOf(java.util.function.Function<String, String> property) {
+        List<Path> all = foldersOf(property);
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    /** The first of {@link #processHomes}, or null. */
+    public static Path processHome(java.util.function.Function<String, String> property) {
+        List<Path> all = processHomes(property);
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    /** The added folder ({@link #ADDED_SETTING}) a property lookup names, absolute, or null when none is named or it says {@code none}. */
+    public static Path addedOf(java.util.function.Function<String, String> property) {
+        String v = property.apply(ADDED_SETTING);
+        return v == null || v.isBlank() || ModuleHomes.NONE.equals(v.strip()) ? null : Path.of(v.strip()).toAbsolutePath().normalize();
+    }
+
+    /**
+     * A folder setting's value as folders: split on commas, each entry stripped; {@code none} (alone) is no folder. One entry is made
+     * absolute as it always was; two or more must each be absolute, a relative one is refused in words.
+     */
+    public static List<Path> parseFolders(String value) {
+        if (value == null || value.isBlank() || ModuleHomes.NONE.equals(value.strip())) {
+            return List.of();
+        }
+        List<String> parts = new ArrayList<>();
+        for (String part : value.split(",")) {
+            if (!part.isBlank()) {
+                parts.add(part.strip());
+            }
+        }
+        List<Path> out = new ArrayList<>();
+        for (String part : parts) {
+            Path p = Path.of(part);
+            if (parts.size() > 1 && !com.ash.drishti.api.Roots.isAbsolute(part)) {
+                throw new IllegalArgumentException(HOME_SETTING + " names '" + part + "', a relative path, in a list of " + parts.size()
+                        + " folders: give each folder as an absolute path (a list is never anchored)");
+            }
+            if (parts.size() > 1 && ModuleHomes.NONE.equals(part)) {
+                throw new IllegalArgumentException(HOME_SETTING + " lists 'none' beside other folders: 'none' stands alone");
+            }
+            out.add(p.toAbsolutePath().normalize());
+        }
+        return List.copyOf(out);
     }
 
     /** The extension of a module package. */
@@ -150,9 +201,10 @@ public final class ModuleBoot {
      *                 hash, whatever the zip bytes or file times); null under the development switch
      * @param origin   first-party, third-party or development
      * @param why      the words behind the origin (Health)
+     * @param folder   the modules folder the package was found in (the added folder for one added at run time); for a source folder, its parent
      */
     public record Module(String id, String version, DmodManifest manifest, Path dir, Path file, String sha256, String contentHash,
-            Origin origin, String why) {
+            Origin origin, String why, Path folder) {
 
         /** The first {@link ModuleBoot#HASH_DIGITS} hex digits of the package's hash (the cache folder's suffix), or null. */
         public String hash16() {
@@ -239,47 +291,73 @@ public final class ModuleBoot {
     }
 
     /**
-     * Finds, verifies, unpacks and (when asked) sweeps.
+     * Finds, verifies, unpacks and (when asked) sweeps, in one modules folder (the form every caller with one folder uses).
      *
-     * @param modulesHome the modules folder ({@code <DRISHTI_HOME>/modules}); absent means no module
+     * @see #boot(List, Path, Path, boolean, KernelFacts, List)
+     */
+    public static Result boot(Path modulesHome, Path cacheRoot, boolean sweep, KernelFacts facts, List<Path> devFolders) {
+        return boot(modulesHome == null ? List.of() : List.of(modulesHome), null, cacheRoot, sweep, facts, devFolders);
+    }
+
+    /**
+     * Finds, verifies, unpacks and (when asked) sweeps. The folders are read in order, then the added folder; one id in two packages
+     * (in one folder or two) refuses both, naming both files. Each folder's {@code first-party.yaml} vouches only for that folder's
+     * packages; the added folder never has one (KERNEL_AND_MODULES.md section 9.1).
+     *
+     * @param homes       the modules folders ({@code drishti.modules.home}), in order; empty means no module
+     * @param added       the added folder ({@code drishti.modules.added}), read after the list; null for none
      * @param cacheRoot   the cache root ({@code <data>/cache/modules}); its grandparent is the data folder searched for leftovers
      * @param sweep       true only for the server: delete cache folders no present package owns
      * @param facts       this kernel's facts (the API versions for V3)
      * @param devFolders  under the development switch, the module source folders to use instead of any package; empty otherwise
      */
-    public static Result boot(Path modulesHome, Path cacheRoot, boolean sweep, KernelFacts facts, List<Path> devFolders) {
+    public static Result boot(List<Path> homes, Path added, Path cacheRoot, boolean sweep, KernelFacts facts, List<Path> devFolders) {
         Map<String, Module> modules = new TreeMap<>();
         Map<String, String> refused = new LinkedHashMap<>();
         List<String> notes = new ArrayList<>();
-        FirstParty list = firstParty(modulesHome, notes);
+        List<Path> folders = new ArrayList<>(homes);
+        if (added != null && !folders.contains(added)) {
+            folders.add(added);
+        }
+        if (folders.size() > 1) {
+            notes.add("modules folders, in order: " + String.join(", ", folders.stream().map(f -> f.equals(added) ? f + " (added)" : f.toString()).toList()));
+        }
+        boolean dev = devFolders != null && !devFolders.isEmpty();
+        Map<Path, List<Path>> filesOf = new LinkedHashMap<>();
+        for (Path folder : folders) {
+            filesOf.put(folder, dev ? List.of() : packages(folder));
+        }
+        FirstParty list = firstPartyOf(homes, filesOf, added != null, notes);
         KernelFacts withList = facts.withBuild(facts.kernelBuild(), list);
-        Map<Path, String> leftovers = leftovers(modulesHome, cacheRoot);
-        if (devFolders != null && !devFolders.isEmpty()) {
+        Map<Path, String> leftovers = leftovers(folders, cacheRoot);
+        if (dev) {
             development(devFolders, withList, modules, refused);
             notes.add("development switch on: modules come from their source folders; no .dmod is read; the cache is not swept");
             return new Result(modules, refused, leftovers, notes, list, withList);
         }
         Map<String, List<Found>> byId = new TreeMap<>();
         Set<Path> owned = new HashSet<>();
-        for (Path file : packages(modulesHome)) {
-            String name = file.getFileName().toString();
-            try {
-                DmodManifest m = ModuleFiles.manifest(file);
-                String sha = ModuleFiles.sha256(file);
-                Path dir = cacheRoot.resolve(m.id()).resolve(m.version() + "-" + sha.substring(0, HASH_DIGITS));
-                owned.add(dir);
-                if (!name.equals(Dmod.fileName(m.id(), m.version()))) {
-                    refused.put(m.id(), m.label() + ": the file " + name + " must be named " + Dmod.fileName(m.id(), m.version())
-                            + " after its module.yaml; rename it and restart");
-                    continue;
+        for (Path folder : folders) {
+            for (Path file : filesOf.get(folder)) {
+                String name = file.getFileName().toString();
+                try {
+                    DmodManifest m = ModuleFiles.manifest(file);
+                    String sha = ModuleFiles.sha256(file);
+                    Path dir = cacheRoot.resolve(m.id()).resolve(m.version() + "-" + sha.substring(0, HASH_DIGITS));
+                    owned.add(dir);
+                    if (!name.equals(Dmod.fileName(m.id(), m.version()))) {
+                        refused.put(m.id(), m.label() + ": the file " + name + " must be named " + Dmod.fileName(m.id(), m.version())
+                                + " after its module.yaml; rename it and restart");
+                        continue;
+                    }
+                    byId.computeIfAbsent(m.id(), k -> new ArrayList<>()).add(new Found(m, file, sha, dir, folder));
+                } catch (ModuleRefusedException e) {
+                    refused.put(name, e.getMessage());
+                } catch (UncheckedIOException e) {
+                    refused.put(name, name + ": " + e.getMessage());
+                } catch (RuntimeException e) {                               // any other fault of one package refuses it, never the start
+                    refused.put(name, name + ": " + e);
                 }
-                byId.computeIfAbsent(m.id(), k -> new ArrayList<>()).add(new Found(m, file, sha, dir));
-            } catch (ModuleRefusedException e) {
-                refused.put(name, e.getMessage());
-            } catch (UncheckedIOException e) {
-                refused.put(name, name + ": " + e.getMessage());
-            } catch (RuntimeException e) {                               // any other fault of one package refuses it, never the start
-                refused.put(name, name + ": " + e);
             }
         }
         byId.forEach((id, found) -> {
@@ -287,8 +365,13 @@ public final class ModuleBoot {
                 return;                                                // a misnamed file of this id refuses the id: one file per id
             }
             if (found.size() > 1) {
-                refused.put(id, id + ": two packages in " + modulesHome.toAbsolutePath() + " (" + String.join(", ", found.stream()
-                        .map(f -> f.manifest().version()).sorted(VersionRange::compare).toList()) + "); remove one and restart");
+                if (found.stream().map(Found::folder).distinct().count() == 1) {
+                    refused.put(id, id + ": two packages in " + found.get(0).folder().toAbsolutePath() + " (" + String.join(", ", found.stream()
+                            .map(f -> f.manifest().version()).sorted(VersionRange::compare).toList()) + "); remove one and restart");
+                } else {                                                 // one id across folders: both refused, both files named
+                    refused.put(id, id + ": two packages in different modules folders (" + String.join(", ", found.stream()
+                            .map(f -> f.file().toAbsolutePath().toString()).toList()) + "); both are refused: remove one and restart");
+                }
                 return;
             }
             Found f = found.get(0);
@@ -300,7 +383,7 @@ public final class ModuleBoot {
                 cache(f, notes);
                 FirstParty.Origin o = list.origin(f.manifest(), f.dir());
                 modules.put(id, new Module(id, f.manifest().version(), f.manifest(), f.dir(), f.file(), f.sha256(),
-                        FirstParty.listHash(f.dir()), o.firstParty() ? Origin.FIRST_PARTY : Origin.THIRD_PARTY, o.why()));
+                        FirstParty.listHash(f.dir()), o.firstParty() ? Origin.FIRST_PARTY : Origin.THIRD_PARTY, o.why(), f.folder()));
             } catch (ModuleRefusedException e) {
                 refused.put(id, e.getMessage());
             } catch (UncheckedIOException e) {
@@ -386,7 +469,7 @@ public final class ModuleBoot {
     }
 
     /** A package found in the modules folder, before it is accepted. */
-    private record Found(DmodManifest manifest, Path file, String sha256, Path dir) {
+    private record Found(DmodManifest manifest, Path file, String sha256, Path dir, Path folder) {
     }
 
     /** Makes sure the cache folder holds exactly the package: unpacks when missing; checks when present and unpacks again on a mismatch. */
@@ -420,6 +503,11 @@ public final class ModuleBoot {
         return !packages(modulesHome).isEmpty();
     }
 
+    /** Whether any of the folders holds a package. */
+    public static boolean hasPackages(List<Path> modulesHomes) {
+        return modulesHomes.stream().anyMatch(ModuleBoot::hasPackages);
+    }
+
     /** The {@code .dmod} files of the modules folder, sorted; folders and other files are not read. */
     public static List<Path> packages(Path modulesHome) {
         if (modulesHome == null || !Files.isDirectory(modulesHome)) {
@@ -429,11 +517,35 @@ public final class ModuleBoot {
                 .filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(EXTENSION)).toList();
     }
 
-    /** The first-party list of the modules folder, or none with a note. */
-    private static FirstParty firstParty(Path modulesHome, List<String> notes) {
+    /**
+     * The first-party list of the boot: each folder's own {@code first-party.yaml}, kept for the ids that folder holds (so a list never
+     * vouches for a package of another folder), joined; the added folder has none. With one folder it is that folder's list as it is.
+     */
+    private static FirstParty firstPartyOf(List<Path> homes, Map<Path, List<Path>> filesOf, boolean hasAdded, List<String> notes) {
+        if (homes.size() <= 1 && !hasAdded) {
+            return firstParty(homes.isEmpty() ? null : homes.get(0), false, notes);
+        }
+        List<FirstParty> lists = new ArrayList<>();
+        for (Path home : homes) {
+            Set<String> ids = new HashSet<>();
+            for (Path file : filesOf.getOrDefault(home, List.of())) {
+                try {
+                    ids.add(ModuleFiles.manifest(file).id());
+                } catch (RuntimeException e) {
+                    // refused later, with its words
+                }
+            }
+            lists.add(firstParty(home, homes.size() > 1, notes).only(ids));
+        }
+        return FirstParty.union(lists);
+    }
+
+    /** The first-party list of one modules folder, or none with a note (naming the folder when there are several). */
+    private static FirstParty firstParty(Path modulesHome, boolean several, List<String> notes) {
         Path file = modulesHome == null ? null : modulesHome.resolve(FIRST_PARTY_FILE);
+        String where = several ? " in the modules folder " + modulesHome : " in the modules folder";
         if (file == null || !Files.isRegularFile(file)) {
-            notes.add("no " + FIRST_PARTY_FILE + " in the modules folder: every module loads as third-party (python tools/drishti.py build "
+            notes.add("no " + FIRST_PARTY_FILE + where + ": every module loads as third-party (python tools/drishti.py build "
                     + "modules writes it)");
             return FirstParty.none();
         }
@@ -458,7 +570,7 @@ public final class ModuleBoot {
                     continue;
                 }
                 byId.computeIfAbsent(m.id(), k -> new ArrayList<>()).add(new Module(m.id(), m.version(), m, folder, null, null, null,
-                        Origin.DEVELOPMENT, ModuleVerifier.DEVELOPMENT));
+                        Origin.DEVELOPMENT, ModuleVerifier.DEVELOPMENT, folder.getParent()));
             } catch (ModuleRefusedException e) {
                 refused.put(where, e.getMessage());
             } catch (IOException e) {
@@ -483,16 +595,14 @@ public final class ModuleBoot {
     }
 
     /** The folders of the removed deployment store, under the data folder's {@code modules} and the modules folder itself. */
-    private static Map<Path, String> leftovers(Path modulesHome, Path cacheRoot) {
+    private static Map<Path, String> leftovers(List<Path> modulesHomes, Path cacheRoot) {
         Map<Path, String> out = new LinkedHashMap<>();
         List<Path> roots = new ArrayList<>();
         Path data = dataFolder(cacheRoot);
         if (data != null) {
             roots.add(data.resolve("modules"));
         }
-        if (modulesHome != null) {
-            roots.add(modulesHome);
-        }
+        roots.addAll(modulesHomes);
         for (Path root : roots) {
             for (String name : LEFTOVER_FOLDERS) {
                 Path p = root.resolve(name).toAbsolutePath().normalize();

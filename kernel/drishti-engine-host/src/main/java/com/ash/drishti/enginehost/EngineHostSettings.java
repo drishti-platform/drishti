@@ -23,6 +23,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.function.Function;
@@ -32,7 +33,7 @@ import java.util.function.Function;
  * files are, the instances' work folders, how often health and stats are polled and data versions looked at. Every path is absolute (the
  * server anchors a relative value to {@code drishti.home}, the explicit-paths rule).
  *
- * @param libPath      {@code drishti.engine-lib.path}, default {@code <home>/lib/engines}
+ * @param libPaths     {@code drishti.engine-lib.path}: one engine folder or a comma-joined list of them, in order; default {@code <home>/lib/engines}
  * @param trust        {@code drishti.engine-lib.trust}: {@code folder} (default) or {@code pinned}
  * @param licenceFile  {@code drishti.engine-lib.licence}, default {@code <config>/licence.yaml}
  * @param enginesDir   the engine files' folder (the site's {@code engines} folder of the one resolution, default {@code <config>/engines})
@@ -47,8 +48,13 @@ import java.util.function.Function;
  * @param answersMappedBytes {@code drishti.engine-lib.answers-mapped-mb} in bytes (default 1024): the most all engines' spilled answers
  *                     map together (disk and page cache, never heap), shared among the engines like the heap share
  */
-public record EngineHostSettings(Path libPath, StartChecks.Trust trust, Path licenceFile, Path enginesDir, Path workRoot, Provided provided,
+public record EngineHostSettings(List<Path> libPaths, StartChecks.Trust trust, Path licenceFile, Path enginesDir, Path workRoot, Provided provided,
         String kitMajor, Duration poll, long answersBytes, long answersSpillBytes, long answersMappedBytes) {
+
+    /** The engine folders as words: one path, or the paths joined with {@code , }. */
+    public String libPathsText() {
+        return String.join(", ", libPaths.stream().map(Path::toString).toList());
+    }
 
     /** The platform library versions of this build (drishti-engine-host.properties, filled from the pins of the root pom). */
     public static Provided builtProvided() {
@@ -75,7 +81,7 @@ public record EngineHostSettings(Path libPath, StartChecks.Trust trust, Path lic
                     + "use folder or pinned");
             default -> throw new IllegalArgumentException("drishti.engine-lib.trust: folder or pinned, not " + trust);
         };
-        return new EngineHostSettings(anchored(home, value(settings, "drishti.engine-lib.path", "lib/engines")), t,
+        return new EngineHostSettings(anchoredList(home, value(settings, "drishti.engine-lib.path", "lib/engines")), t,
                 anchored(home, value(settings, "drishti.engine-lib.licence", configDir.resolve("licence.yaml").toString())),
                 com.ash.drishti.api.resolution.ModuleResources.dirs(k -> com.ash.drishti.api.Roots.SITE.equals(k) || com.ash.drishti.api.Roots.CONFIG.equals(k)
                         ? configDir.toString() : settings.apply(k)).get("engines").site(),
@@ -103,6 +109,20 @@ public record EngineHostSettings(Path libPath, StartChecks.Trust trust, Path lic
     private static String value(Function<String, String> settings, String key, String dflt) {
         String v = settings.apply(key);
         return v == null || v.isBlank() ? dflt : v.strip();
+    }
+
+    /** A comma-joined list of folders, each anchored on its own; blank entries are skipped. */
+    private static List<Path> anchoredList(Path home, String v) {
+        List<Path> out = new java.util.ArrayList<>();
+        for (String part : v.split(",")) {
+            if (!part.isBlank()) {
+                out.add(anchored(home, part.strip()));
+            }
+        }
+        if (out.isEmpty()) {
+            throw new IllegalArgumentException("drishti.engine-lib.path names no folder: give one folder or a comma-joined list of folders");
+        }
+        return List.copyOf(out);
     }
 
     private static Path anchored(Path home, String v) {

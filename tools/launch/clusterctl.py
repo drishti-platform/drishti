@@ -225,17 +225,38 @@ def server_jar() -> Path:
 MODULES_SOURCE = "modules.source"
 
 
+def _joined_list(text: str, target: Path) -> Path:
+    """The joined first-party text as a file (written only when it changed), for the pinned copy."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.is_file() or target.read_text(encoding="utf-8") != text:
+        target.write_text(text, encoding="utf-8")
+    return target
+
+
 def modules_pin() -> Path:
     """<data>/stack/modules/: the running copy of THE modules of <home>/modules (the .dmod files and first-party.yaml), by the same rule
     as the jar: refreshed at every start whenever they differ from what was copied (names, sizes and SHA-256, never times), so a rebuild
     never changes the files under a running node, and a node restarted alone gets the same jar and the same packages. Each node is given
     this folder (DRISHTI_MODULES_HOME). In a checkout the packages must be current first (the same words as ``start server``)."""
     import modulesbuild
-    src = javacmd.launch_roots(None, None, dict(os.environ), javacmd.settings()[1])["modules"][0]
-    problems = modulesbuild.missing_report(src) or modulesbuild.fresh_report(src, javacmd.server_jar())
+    folders = javacmd.modules_folders(javacmd.launch_roots(None, None, dict(os.environ), javacmd.settings()[1]))
+    problems = [x for src in folders for x in (modulesbuild.missing_report(src) or modulesbuild.fresh_report(src, javacmd.server_jar()))]
     if problems:
         sys.exit("the modules beside the jar are not current:\n  " + "\n  ".join(problems) + "\n(python tools/drishti.py build all)")
-    files = [*modulesbuild.packages(src), *([src / "first-party.yaml"] if (src / "first-party.yaml").is_file() else [])]
+    files, seen = [], {}
+    for src in folders:                      # every folder of the list goes into the one pinned copy (the pin covers the whole booted set)
+        for f in modulesbuild.packages(src):
+            if f.name in seen:
+                sys.exit(f"the module package {f.name} is in two modules folders ({seen[f.name]} and {src}): remove one")
+            seen[f.name] = src
+            files.append(f)
+    lists = [src / "first-party.yaml" for src in folders if (src / "first-party.yaml").is_file()]
+    if len(lists) == 1:
+        files.append(lists[0])
+    elif lists:                              # the rows of every folder's list in one file: a row vouches only for its id and hash list
+        merged = "# the first-party lists of the modules folders, joined for the pinned copy\nmodules:\n" + "".join(
+            line + "\n" for lst in lists for line in lst.read_text(encoding="utf-8").splitlines() if line.lstrip().startswith("- {"))
+        files.append(_joined_list(merged, at.data / "stack" / "first-party-joined" / "first-party.yaml"))
     dest = at.data / "stack" / "modules"
     want = "\n".join(f"{f.name} {f.stat().st_size} {_sha256(f)}" for f in files)
     mark = dest / MODULES_SOURCE

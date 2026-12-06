@@ -136,14 +136,15 @@ public final class ResolveCli {
         if (com.ash.drishti.api.resolution.ModuleHomes.of(process).isPresent()) {
             return ConfigResolution.ofProcess();
         }
-        Path folder = com.ash.drishti.module.runtime.ModuleBoot.folderOf(process);
+        java.util.List<Path> folders = com.ash.drishti.module.runtime.ModuleBoot.foldersOf(process);
+        Path added = com.ash.drishti.module.runtime.ModuleBoot.addedOf(process);
         String setting = process.apply(com.ash.drishti.api.resolution.ModuleOverrides.SETTING);
         boolean sources = Boolean.parseBoolean(String.valueOf(process.apply(com.ash.drishti.packs.LaunchRoots.DEV)).strip())
                 || com.ash.drishti.module.runtime.ModuleBoot.sourcesAsked(process.apply(com.ash.drishti.module.runtime.ModuleBoot.SOURCES_SETTING));
         String dataSetting = process.apply("drishti.data.dir");
         Path data = Path.of(dataSetting == null || dataSetting.isBlank() ? com.ash.drishti.api.Roots.data() : dataSetting.strip()).toAbsolutePath().normalize();
         java.util.List<Path> dirs = com.ash.drishti.api.resolution.ModuleOverrides.dirs(setting, com.ash.drishti.api.Roots.home());
-        com.ash.drishti.packs.LaunchRoots.Booted b = com.ash.drishti.packs.LaunchRoots.bootModules(folder, data, sources, dirs,
+        com.ash.drishti.packs.LaunchRoots.Booted b = com.ash.drishti.packs.LaunchRoots.bootModules(folders, added, data, sources, dirs,
                 data.resolve("tmp").resolve("resolve").resolve("overrides").resolve("modules"), false);
         Map<String, String> published = new java.util.HashMap<>(b.properties());
         return ConfigResolution.offline(k -> published.containsKey(k) ? published.get(k) : process.apply(k));

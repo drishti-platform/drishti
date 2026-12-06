@@ -103,7 +103,7 @@ def ini_collision(ini: Path, home, explicit_data=None, flavour=None) -> list[str
         if key == "drishti.data.dir" and explicit_data is not None:
             if not same(v or f"{home}/data", explicit_data):
                 out.append(f"{key}={v or '<home>/data'}, not the --data-dir {explicit_data}")
-        elif v and not named and not settingsfile.inside(v, home, flavour):
+        elif v and not named and any(not settingsfile.inside(x, home, flavour) for x in settingsfile.folder_list(v, key, check=False)):   # a list: each folder
             out.append(f"{key}={v}")
     return out
 
@@ -117,7 +117,7 @@ def ini_outside(ini: Path, home, flavour=None) -> list[str]:
     out = []
     for key in ("drishti.data.dir", "drishti.modules.home", "drishti.lib.path"):
         v = settingsfile.home_value((e.get(key) or "").strip(), home) if (e.get(key) or "").strip() else ""
-        if v and not settingsfile.inside(v, home, flavour):
+        if v and any(not settingsfile.inside(x, home, flavour) for x in settingsfile.folder_list(v, key, check=False)):   # a list: each folder
             out.append(f"{key}={v}")
     return out
 

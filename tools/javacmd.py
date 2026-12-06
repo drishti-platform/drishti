@@ -389,9 +389,9 @@ def launch_roots(home=None, data_dir=None, env=None, keys=None) -> dict:
         if given:
             out[name] = (Path(given).expanduser().resolve(), f"--{name}-dir" if name == "data" else f"--{name}")
         elif (keys.get(key) or "").strip():
-            out[name] = (Path(_home_value(keys[key].strip(), h)).expanduser().resolve(), f"{key} in the settings file")
+            out[name] = _first_folder(name, _home_value(keys[key].strip(), h), key, f"{key} in the settings file", out)
         elif (env.get(var) or "").strip():
-            out[name] = (Path(env[var].strip()).expanduser().resolve(), var)
+            out[name] = _first_folder(name, env[var].strip(), key, var, out)
         else:
             out[name] = (h / default, f"<home>/{default}")
     out["config"] = (h / "config", "<home>/config")
@@ -400,6 +400,26 @@ def launch_roots(home=None, data_dir=None, env=None, keys=None) -> dict:
                   "none in <home>/lib yet: " + _cmd("build", "jar") if not jars else f"{len(jars)} server jars in <home>/lib: keep one")
     out["ext"] = (h / LIB / "ext", "<home>/lib/ext: your jars (drishti.lib.path)")
     return out
+
+
+def _first_folder(name: str, value: str, key: str, why: str, out: dict) -> tuple:
+    """The root a value names: its folder resolved; for the modules root a list of folders ``a,b`` gives the first as the root (where a tool
+    builds into) and the whole list, as written, under ``modules_list`` (what the server is given): nothing joins or anchors the list as one path."""
+    import settingsfile
+    parts = settingsfile.folder_list(value, key) if name == "modules" else [value]
+    if name == "modules":
+        out["modules_list"] = (",".join(parts), why)
+    return (Path(parts[0]).expanduser().resolve(), why)
+
+
+def modules_value(roots: dict) -> str:
+    """The modules folders as the server's setting holds them: the list as written (``a,b``), or the one folder."""
+    return roots["modules_list"][0] if "modules_list" in roots else str(roots["modules"][0])
+
+
+def modules_folders(roots: dict) -> list:
+    """The modules folders of the roots, in order, as paths."""
+    return [Path(x).expanduser().resolve() for x in modules_value(roots).split(",") if x.strip()]
 
 
 def java_home_of(java) -> str:

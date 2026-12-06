@@ -623,7 +623,7 @@ class EngineHostTest {
             host.start();
             assertThat(host.require("group-totals").state()).isEqualTo("running");
         }
-        try (var jars = Files.list(s.libPath())) {
+        try (var jars = Files.list(s.libPaths().get(0))) {
             for (Path j : jars.toList()) {
                 Files.delete(j);
             }

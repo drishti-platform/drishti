@@ -484,14 +484,17 @@ A module that brings its own data families adds its own packs the same way: `pac
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `drishti.modules.home` (`DRISHTI_MODULES_HOME`) | `<drishti.home>/modules` | the modules folder: one `<id>-<version>.dmod` file per module (files directly in it only); read by the module boot at start, read-only to the server |
+| `drishti.modules.home` (`DRISHTI_MODULES_HOME`) | `<drishti.home>/modules` | the modules folder, or a **comma-joined list** of absolute folders read in order (the framework's first, then an application's): one `<id>-<version>.dmod` file per module (files directly in it only); read by the module boot at start, read-only to the server. A relative entry in a list is refused; one id in two folders refuses both packages, naming both files |
+| `drishti.modules.added` | `<data>/modules/added` | the one modules folder the server may write; read after the list; it never has a first-party list. Nothing writes it yet |
+| `drishti.engine-lib.path` (`DRISHTI_ENGINE_LIB_PATH`) | `<drishti.home>/lib/engines` | the engine folders, a list the same way; an engine JAR name in two folders, or an engine two JARs register, refuses both |
 | `drishti.modules.<id>.enabled` | `true` | the existing switch ([section 19.8](#198-the-backend)) |
 | `drishti.lib.path` | `${drishti.home}/lib/ext` | **the site's shared jars, Tomcat `lib/` style** (kept on an upgrade; `<home>/lib` holds Drishti's own jar): every jar there is loaded at start into one shared *lib* class loader (section 4.4); restart to pick up changes |
 | `drishti.modules.dev` | `false` | **development only**: the module source folders of the modules folder are the modules, loaded unverified; Health marks each *development (unverified)*; refused in a cluster and in a production distribution |
 | `drishti.modules.sources` | `false` | **the kernel's own tests of the shipped files**: the module source folders of the modules folder are the modules, read (manifests, packs, console parts, data needs) and not loaded as code, because the module's classes are already on the class path |
 
 All folders live under the configurable data folder or the install folder (no root litter, visible names); the server never writes to a
-module's folder.
+module's folder. **Each folder has its own `first-party.yaml`, and it vouches only for the packages of that folder** (a list never vouches across
+folders; the added folder has none). The cluster digest is over the booted set, so it covers every folder.
 
 **A module is a file and a restart.** Copy the `.dmod` into the modules folder and restart the server: the boot **verifies before it
 unpacks** (section 4.3: hashes, the 15 checks, origin and exact kernel build), unpacks the package once into the cache (section 4.2.1)

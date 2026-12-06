@@ -71,7 +71,7 @@ public final class CliLauncher {
                 .web(WebApplicationType.NONE).bannerMode(Banner.Mode.OFF).logStartupInfo(false)
                 .run()) {
             String noPacks = draftWithoutPacks(rest, ctx.getBean(com.ash.drishti.packs.PackRegistry.class).packs().stream().map(com.ash.drishti.packs.Pack::name).toList(),
-                    String.valueOf(com.ash.drishti.module.runtime.ModuleBoot.folderOf(System::getProperty)));
+                    String.join(", ", com.ash.drishti.module.runtime.ModuleBoot.foldersOf(System::getProperty).stream().map(java.nio.file.Path::toString).toList()));
             if (noPacks != null) {
                 err.println(noPacks);
                 return SutraCli.PROBLEMS;

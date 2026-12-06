@@ -138,3 +138,21 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_folder_list_passes_a_list_whole_and_refuses_a_relative_entry():
+    assert sf.folder_list("/fw/modules") == ["/fw/modules"]
+    assert sf.folder_list("rel/one") == ["rel/one"]                          # one folder: as it always was
+    assert sf.folder_list(" /fw/m , /app/m ,") == ["/fw/m", "/app/m"]
+    assert sf.folder_list("C:/fw/m,D:\\app\\m") == ["C:/fw/m", "D:\\app\\m"]
+    with pytest.raises(sf.SettingsError, match="relative path"):
+        sf.folder_list("/fw/m,app/m")
+    assert sf.folder_list("/fw/m,app/m", check=False) == ["/fw/m", "app/m"]
+
+
+def test_apply_roots_sets_the_list_whole_and_refuses_a_relative_entry():
+    env = {}
+    sf.apply_roots({"drishti.home": "/h", "drishti.modules.home": "/fw/m,/app/m"}, env)
+    assert env["DRISHTI_MODULES_HOME"] == "/fw/m,/app/m"
+    with pytest.raises(sf.SettingsError, match="relative path"):
+        sf.apply_roots({"drishti.home": "/h", "drishti.modules.home": "/fw/m,app/m"}, {})

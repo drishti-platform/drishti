@@ -227,7 +227,7 @@ public class EngineAdminController {
             return m;
         }
         m.put("platform", h.platform());
-        m.put("folder", h.settings().libPath().toString());
+        m.put("folder", h.settings().libPathsText());
         m.put("trust", h.settings().trust().name().toLowerCase(java.util.Locale.ROOT));
         com.ash.drishti.enginehost.FileLicence l = h.licence();
         m.put("licence", l == null ? "" : l.source() + (l.problem() == null ? "" : ": " + l.problem()));

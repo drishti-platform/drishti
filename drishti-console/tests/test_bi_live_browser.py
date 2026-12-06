@@ -96,7 +96,7 @@ def sign_in(browser, user="rita", **ctx):
     page.fill("#lu", user)
     page.fill("#lp", PASSWORD)
     page.click("button[type=submit]")
-    page.wait_for_url("**/bi/catalogue")
+    page.wait_for_url("**/bi/catalogue**")
     return page
 
 

@@ -295,7 +295,7 @@ def test_the_keys_work_and_the_help_opens(stack, browser):
     page.wait_for_function(keys_ready)
     page.keyboard.press("g")
     page.keyboard.press("c")
-    page.wait_for_url("**/bi/catalogue")
+    page.wait_for_url("**/bi/catalogue**")
     page.wait_for_load_state()
     page.wait_for_function(keys_ready)                                                    # g c opened the catalogue again: its keys are there
     page.keyboard.press("/")

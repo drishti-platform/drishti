@@ -200,6 +200,8 @@ drishti:
   modules:                           # the modules (docs/architecture/KERNEL_AND_MODULES.md; POST /api/v1/admin/modules): each on when installed, licensed and enabled
     dir: ${DRISHTI_MODULES_DIR:${drishti.site.dir}/modules}   # the folder of the modules' switches (config/modules/<id>.yaml: enabled), written by POST /api/v1/admin/modules; drishti.modules.<id>.enabled (DRISHTI_MODULES_<ID>_ENABLED) wins over a file
     watch-seconds: 5                 # how often the module and access files are compared with what was read (a change to a module takes effect at the next start; lenses and the licence at once)
+    entitlement:
+      default: ${DRISHTI_MODULES_ENTITLEMENT_DEFAULT:}   # what a module with no role row is for a person who is not an administrator: open (everyone; also when empty) or closed (nobody until a role is granted); any other value is closed, with a warning; read at each change of the module rows (docs/architecture/KERNEL_AND_MODULES.md section 19)
     dev: ${DRISHTI_MODULES_DEV:false}   # development mode: the module source folders of the modules folder (drishti.modules.home) load without a .dmod, unverified; refused in a cluster and under the prod or production profile
     guard:                           # the module call guard (docs/architecture/MICROKERNEL.md section 3): a module's faults are counted per surface (routes, kinds, functions, extensions, vocabulary, AI tools)
       faults: ${DRISHTI_MODULES_GUARD_FAULTS:3}          # this many faults of one surface within the window take that surface out (FAILED) until the cool-down has passed; 1 to 16

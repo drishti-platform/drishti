@@ -601,6 +601,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.cluster = pool if pool.enabled else None
     app.state.backend_watch = BackendWatch(catalogue, _seconds(settings.get("backend.check_seconds", 5)),
                                            url_of=(lambda s: pool.current() if s.id == catalogue.default else s.url) if pool.enabled else None)
+    app.state.backend_watch.ident = lambda: app.state.auth.service()      # /public/about names the modules to the service identity only
     # the console learns the server's edition, lenses and branding from its about answer (docs/guides/ADMIN_GUIDE.md › The design)
     from core.server_facts import ServerFacts
 
@@ -655,6 +656,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.module_parts = ModuleParts(_console_data_dir(settings) / "module-parts", WEB,
                                          float(settings.get("modules.parts_refresh_seconds", 5) or 5))
     app.state.editions.modules.parts = app.state.module_parts
+    app.state.module_parts.ident = lambda: app.state.auth.service()      # the server answers the module parts to the service identity only
     seen: dict = {}
 
     def _paths(routes, prefix: str = "") -> set:

@@ -182,11 +182,12 @@ public class ModuleAdminController {
 
     @GetMapping("/api/v1/modules")
     public Map<String, Object> mine(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
-        Subject who = new Subject(p.user(), Set.of(), Set.copyOf(p.roles()), entitlements.isAdmin(p));
+        Subject who = entitlements.subject(p);
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("modules", registry.modules().stream().filter(s -> started.loaded(s.id()))
+        out.put("modules", registry.modules().stream().filter(s -> started.loaded(s.id()) && registry.moduleAllowed(who, s.id()))
                 .map(this::loadedEntry).toList());
-        out.put("off", registry.modules().stream().filter(s -> !started.loaded(s.id())).map(this::offEntry).toList());
+        // what is installed but not here is for the administrator: to anyone else it is not there
+        out.put("off", who.admin() ? registry.modules().stream().filter(s -> !started.loaded(s.id())).map(this::offEntry).toList() : List.of());
         out.put("lenses", registry.lensesFor(who).stream().map(ModuleAdminController::lens).toList());
         out.put("functions", Map.of("off", functionsOff(who)));
         return out;
@@ -238,7 +239,8 @@ public class ModuleAdminController {
             }
             Map<String, Object> f = new LinkedHashMap<>();
             f.put("word", w);
-            f.put("module", registry.moduleOfFunction(w).orElse(ModuleManifest.CORE));
+            String owner = registry.moduleOfFunction(w).orElse(ModuleManifest.CORE);
+            f.put("module", who.admin() || registry.moduleAllowed(who, owner) ? owner : "");         // a module the person has no part in is not named
             f.put("reason", registry.functionOffReason(w).orElse("not granted to you"));
             Optional<String> data = registry.dataGateReason(w);
             if (data.isPresent()) {

@@ -97,6 +97,16 @@ public interface AccessRegistry {
      */
     boolean moduleAllowed(Subject subject, String id);
 
+    /** The module whose manifest lists the pack; empty for a pack no module lists (the core's). */
+    default Optional<String> moduleOfPack(String pack) {
+        for (ModuleState s : modules()) {
+            if (manifest(s.id()).map(m -> m.packs().contains(pack)).orElse(false)) {
+                return Optional.of(s.id());
+            }
+        }
+        return Optional.empty();
+    }
+
     /** The ids of the modules the person is entitled to ({@link #moduleAllowed}), the core first. */
     List<String> modulesFor(Subject subject);
 

@@ -56,9 +56,34 @@ public final class Entitlements {
         this.roles = roles;
     }
 
+    private volatile com.ash.drishti.registry.AccessRegistry modules;
+
+    /** The registry that decides which modules a person is entitled to (i9f module model, section 3.2); none: every module is open. */
+    public void modules(com.ash.drishti.registry.AccessRegistry registry) {
+        this.modules = registry;
+    }
+
+    /**
+     * The person as the access registry asks about them: the one place a {@link com.ash.drishti.registry.Subject} is made. An administrator
+     * is one by role, never through an embedded application's token; the groups are not known on the server ({@code Principal} has none).
+     */
+    public com.ash.drishti.registry.Subject subject(Principal p) {
+        return new com.ash.drishti.registry.Subject(p.user(), java.util.Set.of(), java.util.Set.copyOf(p.roles()), isAdmin(p) && p.embedApp() == null);
+    }
+
+    /** The person is entitled to the module that brings the kind's pack (a kind of the core or of no module: always). */
+    private boolean moduleAllows(Principal p, String kind) {
+        com.ash.drishti.registry.AccessRegistry r = modules;
+        String pack = r == null ? null : packs.ownerOf(kind);
+        if (pack == null) {
+            return true;
+        }
+        return r.moduleOfPack(pack).map(m -> r.moduleAllowed(subject(p), m)).orElse(true);
+    }
+
     /** The user's roles allow the kind, and the kind's pack is active for the user. */
     public boolean mayOpen(Principal p, String kind) {
-        return packs.kindAllowed(p.user(), kind) && roleAllows(p, kind);
+        return packs.kindAllowed(p.user(), kind) && roleAllows(p, kind) && moduleAllows(p, kind);
     }
 
     private boolean roleAllows(Principal p, String kind) {
@@ -78,7 +103,7 @@ public final class Entitlements {
      * (it may be switched off by the user: the recipient is still told, and the page offers to switch it on).
      */
     public boolean mayReach(Principal p, String kind) {
-        return packs.kindAssigned(p.user(), kind) && roleAllows(p, kind);
+        return packs.kindAssigned(p.user(), kind) && roleAllows(p, kind) && moduleAllows(p, kind);
     }
 
     /** The reason {@link #mayReach} or {@link #mayOpen} fails, as a short code: ok, no-access (role), no-pack (not assigned), pack-off. */
@@ -86,7 +111,7 @@ public final class Entitlements {
         if (packs.commandOff(kind)) {
             return "command-off";
         }
-        if (!roleAllows(p, kind)) {
+        if (!roleAllows(p, kind) || !moduleAllows(p, kind)) {
             return "no-access";
         }
         if (!packs.kindAssigned(p.user(), kind)) {

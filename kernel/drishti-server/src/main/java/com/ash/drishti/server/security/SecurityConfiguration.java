@@ -57,7 +57,7 @@ public class SecurityConfiguration {
                 || users.getObject().find(p.user()).filter(com.ash.drishti.identity.User::enabled).isPresent();
         FilterRegistrationBean<TokenFilter> r = new FilterRegistrationBean<>(new TokenFilter(tokenScopes.props(), verifier, apiTokens, account, audit.getObject())
                 .withEmbed(embed.getIfAvailable()));
-        r.addUrlPatterns("/api/*");
+        r.addUrlPatterns("/api/*", "/public/about", "/public/modules/*");
         r.setOrder(1);
         return r;
     }
@@ -158,8 +158,10 @@ public class SecurityConfiguration {
 
     @Bean
     public Entitlements entitlements(SecurityProperties props, PackAccess packAccess, RoleCatalog roles,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishti.identity.UserService> users) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishti.identity.UserService> users,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishti.registry.AccessRegistry> registry) {
         Entitlements e = new Entitlements(props, packAccess, roles);
+        e.modules(registry.getIfAvailable());                 // a person's modules: the registry decides (i9f module model, section 3.2)
         e.attributes(p -> {                                   // as BI's dataset rules know the reader (the profile's desk and email)
             com.ash.drishti.identity.UserService u = props.enabled() ? users.getIfAvailable() : null;
             java.util.Optional<com.ash.drishti.identity.User> user = u == null ? java.util.Optional.empty() : u.find(p.user());

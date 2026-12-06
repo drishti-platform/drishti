@@ -191,15 +191,17 @@ class ModuleDoorsInventoryTest {
         /** The one place the doors' collaborators are built (the wiring of the entitlement check changes only this). */
         Entitlements entitlements(RoleCatalog roles) {
             SecurityProperties props = new SecurityProperties(true, null, null, null, null, null, null, null, null, null, null, null, null);
-            return new Entitlements(props, packs, roles);
+            Entitlements e = new Entitlements(props, packs, roles);
+            e.modules(registry);
+            return e;
         }
 
         ModuleGateFilter gate() {
-            return new ModuleGateFilter(registry, id -> true);
+            return new ModuleGateFilter(registry, id -> true, () -> null, entitlements::subject, () -> null);
         }
 
         Subject subject(Principal p) {
-            return new Subject(p.user(), Set.of(), Set.copyOf(p.roles()), entitlements.isAdmin(p));
+            return entitlements.subject(p);
         }
 
         ModuleAdminController admin() {
@@ -216,7 +218,7 @@ class ModuleDoorsInventoryTest {
             when(c.manifest()).thenReturn(mock(com.ash.drishti.module.runtime.DmodManifest.class));
             when(c.words()).thenReturn(List.of("QSR"));
             when(node.runtime().candidate(ID)).thenReturn(Optional.of(c));
-            return new ModuleWordController(node, registry, started, mock(PreferenceStore.class), new MockEnvironment());
+            return new ModuleWordController(node, registry, started, mock(PreferenceStore.class), new MockEnvironment(), entitlements);
         }
 
         GenUiVisibility visibility() throws Exception {

@@ -63,6 +63,7 @@ public class ModuleConfiguration {
     @Bean
     public AccessRegistry accessRegistry(Environment env) {
         EmbeddedAccessRegistry r = Modules.of(env);
+        r.entitlementDefault(() -> env.getProperty("drishti.modules.entitlement.default"));       // a module with no role row: open or closed
         r.refresh();                                                  // the context's settings are all there now
         r.watch(Duration.ofSeconds(env.getProperty("drishti.modules.watch-seconds", Integer.class, 5)));
         r.warnings().forEach(w -> LOG.warn("access model: {}", w));
@@ -91,13 +92,23 @@ public class ModuleConfiguration {
         });
     }
 
+    /**
+     * Once every bean exists: the registry learns which modules this server loaded (the gate's own answer), so a person is entitled only to
+     * modules that are here. Before this every module counts as loaded; a module loaded or unloaded later calls {@code refresh()}.
+     */
+    @Bean
+    public org.springframework.beans.factory.SmartInitializingSingleton moduleEntitlementLoaded(AccessRegistry registry, Started started) {
+        return () -> registry.loaded(started::loaded);
+    }
+
     /** Just before the engine gate (4), after the caller is known: a module that is not loaded here says so, before its engines are asked. */
     @Bean
-    public FilterRegistrationBean<ModuleGateFilter> moduleGateFilter(AccessRegistry registry, Started started, ObjectProvider<ModuleNode> node) {
+    public FilterRegistrationBean<ModuleGateFilter> moduleGateFilter(AccessRegistry registry, Started started, ObjectProvider<ModuleNode> node,
+            com.ash.drishti.server.security.Entitlements entitlements, ObjectProvider<com.ash.drishti.identity.AuditLog> audit) {
         FilterRegistrationBean<ModuleGateFilter> r = new FilterRegistrationBean<>(new ModuleGateFilter(registry, started::loaded, () -> {
             ModuleNode n = node.getIfAvailable();
             return n == null ? null : n.guard();
-        }));
+        }, entitlements::subject, audit::getIfAvailable));
         r.addUrlPatterns("/api/*");
         r.setOrder(3);
         return r;

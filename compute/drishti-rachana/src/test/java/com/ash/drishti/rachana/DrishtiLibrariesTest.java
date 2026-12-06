@@ -147,14 +147,14 @@ class DrishtiLibrariesTest {
         java.util.Map<String, Object> card = all.stream().filter(m -> "core/record-card@1".equals(m.get("ref"))).findFirst().orElseThrow();
         assertThat(String.valueOf(card.get("summary"))).contains("record as a card");
         // the framework offers its own bundled libraries only: the domain libraries the Rachana jars also carry come with an application
-        assertThat(all).extracting(m -> m.get("library")).doesNotContain("finance", "market-risk", "genomics");
+        assertThat(all).extracting(m -> String.valueOf(m.get("library"))).isSubsetOf(LibraryProperties.FRAMEWORK_LIBRARIES);
     }
 
     @Test
     void aSiteMayOfferMoreOfTheBundledLibrariesByName() {
         DrishtiRachana.libraries(DrishtiLibraries.of(new LibraryProperties(true, null, null, List.of("core", "finance"))));
-        assertThat(DrishtiLibraries.fragments(DrishtiRachana.libraries())).extracting(m -> m.get("library")).contains("core", "finance")
-                .doesNotContain("genomics");
+        assertThat(DrishtiLibraries.fragments(DrishtiRachana.libraries())).extracting(m -> String.valueOf(m.get("library"))).contains("core", "finance")
+                .isSubsetOf(List.of("core", "finance"));
     }
 
     @Test

@@ -1248,7 +1248,7 @@ Where Drishti's Rachana instance finds Rachana's fragment libraries ([RACHANA_RE
 | Key | Default | Meaning |
 |---|---|---|
 | `bundled` | `true` | Offer the libraries carried by the Rachana jars (those `bundled-names` names). |
-| `bundled-names` | `core`, `ai`, `ops` | Which of the bundled libraries are offered. The Rachana jars also carry domain libraries (finance, risk, genomics …): an application that uses one names it here or brings it in its own folder (`dirs`). Several: `drishti.rachana.libraries.bundled-names[0]=...`. |
+| `bundled-names` | `core`, `ai`, `ops` | Which of the bundled libraries are offered. The Rachana jars also carry domains' libraries: an application that uses one names it here or brings it in its own folder (`dirs`). Several: `drishti.rachana.libraries.bundled-names[0]=...`. |
 | `dirs` | none | More libraries: folders holding an unpacked library per name (`<dir>/<name>/`) or `<name>-<version>.rlib` archives. Each entry is absolute or anchored to a named root (`${home}/libs`, `${config}/libs`, `${data}/libs`); a bare relative value is under the install folder, never the working folder. A name found twice with different contents is refused (`DRS-2113`). Several: `drishti.rachana.libraries.dirs[0]=...`. |
 | `lock-file` | `<config>/rachana.lock` when that file exists | Rachana's lock file, which pins each library's version and content hash. With one in force a library not in it is `DRS-2111`; without one libraries are used unpinned. A named file that does not exist stops the start. |
 

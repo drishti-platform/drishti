@@ -806,7 +806,7 @@ prefix.
   docs like the kernel's.
 - **Sitemap and menus**: module menu entries carry `requires: module:<id>` as today; lens files from `lenses/` replace
   `config/lenses/<module>/`.
-- **Four contribution points, read through the hosted-part resolver** (`core/module_parts.py`; the framework names no application, a module
+- **Six contribution points, read through the module resolvers** (`core/module_parts.py`; the framework names no application, a module
   fills them by its own folder and they go with it when it is off or not in the distribution; a name the kernel or an earlier module by id owns keeps
   its first owner, the later one is left out and logged):
   1. *Pivot presets*: `console/pivot-presets.yaml` (`presets:`, the format of the kernel's `config/pivot-presets.yaml`), merged by `pivot_presets.merged`.
@@ -816,6 +816,15 @@ prefix.
      the kernel's `config/sitemap.yaml` with the modules' entries (`menus.spec_of(..., parts)`).
   4. *Admin pages*: `admin-pages:` of `console/plugin.yaml` (`id`, `label`, `route:` or `href:`, `icon`, `desc`): tabs after the kernel's in the Admin strip and
      ids of `ADMIN <page>`, for an administrator only, after the server's own `admin-pages` answer and under the distribution's `admin.pages` filter.
+  5. *Data map contract links*: a module's `docs/contracts/` pages (`<code>.md` per kind, `packs/<pack>.md` per pack), listed in its `help.yaml` under a
+     "Data contracts" section, give the data map (`core/datamap.py`) its links into the module's own Help pages, searched after the framework's
+     `docs/contracts/` and only for a page the Help library holds (`datamap.build(..., module_docs)`, the hosted parts' `docs/` folders).
+  6. *Guide data*: `docs/guide_data.yaml` in the module folder (the format of the framework's `tools/docs/guide_data.yaml`, each `file` and `sample` relative to
+     the module folder) makes the data sections of the module's guides: `python3 tools/docs/guide_data.py` writes them between their markers and `--check`
+     fails on a stale section, a kind with no contract, a sample that matches no file or a guide without markers. This one is read by the tool through the
+     resolver's module list (`tools/resolved.py`), not by the console.
+
+  The module developer's own list of what to put where is the table in [DEVELOPER_GUIDE.md section 1.6e](../guides/DEVELOPER_GUIDE.md#16e-the-seams-a-module-fills).
 
 ### 4.8 Order of start
 

@@ -276,7 +276,7 @@ python3 tools/drishti.py build sdk
 mvn -B -s sdk/settings.xml archetype:generate -DarchetypeGroupId=com.ash.drishti -DarchetypeArtifactId=drishti-module-archetype \
     -DarchetypeVersion=$(python3 tools/version.py) -DarchetypeRepository=file://$PWD/sdk/repo \
     -DgroupId=com.example.greet -DartifactId=greet -Dpackage=com.example.greet
-cd greet && mvn -s ../sdk/settings.xml -Ddrishti.home=.. verify    # the test, java/greet/target/dmod/greet-0.1.0.dmod, then "C1 No kernel internals: passed" ... C14
+cd greet && mvn -s ../sdk/settings.xml -Ddrishti.home=.. verify    # the test, java/greet/target/dmod/greet-0.1.0.dmod, then "C1 No kernel internals: passed" ... C15
 cp java/greet/target/dmod/greet-0.1.0.dmod ../modules/             # the modules folder beside the jar: a server loads its packages at start
 curl -s localhost:18480/api/v1/greet/greeting/Asha                 # the module's REST API, mounted by the kernel (after a restart)
 rm ../modules/greet-0.1.0.dmod                                     # removed the same way: its paths are unknown (404) at the next start
@@ -312,6 +312,75 @@ java: {jars: [acme-service.jar, acme-compute.jar], lib: [commons-math3-3.6.1.jar
 
 A library every module and connector of the site shares (a JDBC driver, a company's own jar) goes into the shared lib folder instead
 (`drishti.lib.path`, default `<home>/lib/ext`; [ADMIN_GUIDE.md](ADMIN_GUIDE.md)): a module sees it after its own jars.
+
+**Getting the SDK without the framework source.** `build sdk` runs the framework's Maven reactor, so today it needs a checkout of the framework
+at the release's tag (with the pinned Drishti products installed in the local Maven repository: it says which one is missing). A release bundle
+carries the server jar and the modules but **not** `sdk/`. A third party therefore gets `sdk/` from whoever builds the release (copy the folder
+whole; `settings.xml` names `repo/` by an absolute path, so edit that one path on the new machine, or build the SDK on that machine). Which
+Maven plugin versions to mirror into a private repository is the parent pom's `pluginManagement` (`drishti-module-parent/pom.xml`): mirror what it names.
+Shipping `sdk/` in the release is a design decision, not made.
+
+### 1.6b An application's own settings file and modules folder
+
+An application (a product built on the framework) is one more settings file, never a change to the framework's. `--settings` takes several files,
+comma-separated and absolute (`python tools/drishti.py --settings /abs/framework.ini,/abs/<app>.ini start all`, [CLI_REFERENCE.md](CLI_REFERENCE.md)): a
+key set in a later file wins over an earlier one, a `--profile` after both. The application's file holds only what differs: its distribution, which modules
+are enabled, its data folder and, when its packages are not in the framework's folder, its modules folder:
+
+```ini
+# <settings folder>/<app>.ini
+[roots]
+drishti.distribution=<app distribution>              # config/distributions/drishti.<name>.yaml: modules, brand, lenses, Home
+drishti.modules.home=<app install folder>/modules    # ONE folder (a list is not read today)
+drishti.modules.<id>.enabled=true                    # false switches one module off for this run
+```
+
+`drishti.modules.home` names **one** folder, the one the server's boot reads (`first-party.yaml` is the file of that folder). So an application
+either installs its `.dmod` files into the framework's modules folder (the way an application's own install guide does today) or is run with its own folder that holds the
+framework's packages as well. A modules folder made only of the application's packages beside the framework's is not supported until the setting
+takes a list (an i9f item).
+
+### 1.6c A third-party module and the first-party list
+
+`origin: first-party` in `module.yaml` is a claim the kernel verifies against the install's `<modules folder>/first-party.yaml` (id and the SHA-256 of
+`META-INF/DMOD.MF`); a claim that does not match loads as third-party ([KERNEL_AND_MODULES.md section 3.3](../architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml)).
+The procedures:
+
+| Who | Manifest | Install | Result |
+|---|---|---|---|
+| A third party (a customer, a partner) | `origin: third-party` (or no `origin:`) | copy the `.dmod` into the modules folder (`cp`), restart | third-party: no `kernel-internals:` allowance (C1 refuses internals); everything the public API allows works |
+| The product or an application's own modules | `origin: first-party` | `drishti.py module install DMODS --into <modules folder>` (or `java -jar lib/drishti-server-*-exec.jar module install ...`), restart | the command copies the packages and **rewrites `first-party.yaml` from every package in that folder**, so each one with a first-party claim now verifies |
+
+Rules that follow: do not run `module install` for a package you do not trust to claim first-party (it would list it); a third-party package copied
+beside is not harmed by a rewrite (it claims nothing). `module list --loaded` and Health show each module's origin and why. Package signing is not
+built, so the list is the only trust there is.
+
+### 1.6d A module written in Python, today
+
+The module's manifest has a `python:` part ([KERNEL_AND_MODULES.md section 4.6](../architecture/KERNEL_AND_MODULES.md#46-python-compute)): `path:` (package folders),
+`wheels:` (a folder of vendored wheels), `requires:` (each needs its wheel), `engines:` (`module:Class` entry points) and `pool:`. The kernel runs it in a
+supervised worker pool `m-<id>` (no network, no pip at install, one door `PythonRuns`). The limit to plan for: **only pure-Python wheels** (`py3-none-any`)
+can be vendored; a native or compiled file in the Python folders or a wheel is refused (V2, C9), so a module that needs numpy, pandas, polars or scipy cannot run
+in the pool today. Write the part that fits the pool as `python:` engines; run heavier statistics as a worker beside the server that reads the lake and writes
+JSONL through the Lake loader, with the libraries *checked, never installed* (the module's check prints the missing ones and the pip command for the operator).
+Libraries the **install's** Python provides (a `host-requires:` list, checked at install) and the Python SDK come with i9f; nothing here depends on them.
+
+### 1.6e The seams a module fills
+
+What a module brings to the framework's own pages, each found through the module resolvers (the framework names no module; a module off or not in the
+distribution contributes nothing; the first owner of a name keeps it):
+
+| Seam | The module's file | Read by |
+|---|---|---|
+| Pivot presets | `console/pivot-presets.yaml` | the Pivot (`core/pivot_presets.py`) |
+| Knowledge pages and glossary | `docs/knowledge/*.md`, `glossary.yaml` | Help, `WHAT <term>` |
+| Menus, in-context pages | `menus:`, `in-context:` of `console/plugin.yaml` | menus, the sitemap guard |
+| Admin pages | `admin-pages:` of `console/plugin.yaml` | Admin's tab strip |
+| Data contract links | `docs/contracts/` pages and the "Data contracts" section of `console/help.yaml` | the data map (`core/datamap.py`) |
+| Guide data sections | `docs/guide_data.yaml` | `tools/docs/guide_data.py` (generate and `--check`) |
+| Command-line groups | `cli/<name>.py`, `cli:` of `module.yaml` | `tools/drishti.py` |
+
+The design of each is [KERNEL_AND_MODULES.md section 4.7](../architecture/KERNEL_AND_MODULES.md#47-the-console-part-loaded-by-the-drishti-console).
 
 ### 1.6a How a module calls the kernel
 

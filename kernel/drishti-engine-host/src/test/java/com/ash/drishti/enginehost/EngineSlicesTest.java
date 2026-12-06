@@ -220,8 +220,7 @@ class EngineSlicesTest {
             long heap = heapMb * MB;
             long pool = (long) (heap * (0.85 - 0.35 - 0.25));
             long floors = shares.values().stream().mapToLong(v -> (long) (heap * v)).sum();
-            assertThat(floors).as("the six floors at " + heapMb + "m (" + sum + " of the heap) against the engines pool of " + (pool >> 20) + " MB").isLessThanOrEqualTo(pool);
+            assertThat(floors).as("the floors at " + heapMb + "m (" + sum + " of the heap) against the engines pool of " + (pool >> 20) + " MB").isLessThanOrEqualTo(pool);
         }
-        assertThat(shares.get("market-risk") + shares.get("ccr")).as("Risk's two keep their floors").isCloseTo(0.22, org.assertj.core.data.Offset.offset(1e-9));
     }
 }

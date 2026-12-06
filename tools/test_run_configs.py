@@ -120,7 +120,7 @@ class RunConfigs(unittest.TestCase):
         self.assertEqual(python, len(PYCHARM))
 
     def test_the_distributions_consoles_are_pycharm_s(self):
-        for d in ("Finance", "Risk"):
+        for d in ("Finance",):
             f = PYTHON_DIR / f"Drishti run console ({d}).run.xml"
             o = options(ET.parse(f).getroot().find("configuration"))
             self.assertEqual(o.get("SCRIPT_NAME"), "$PROJECT_DIR$/run_drishti_web.py", f.name)

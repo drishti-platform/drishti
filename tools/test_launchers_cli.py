@@ -79,7 +79,7 @@ def test_run_jar_launcher(monkeypatch):
     assert kw["cwd"] == str(ROOT) and kw["env"]["MALLOC_ARENA_MAX"] == "2"
 
 
-@pytest.mark.parametrize("name, why", [("Drishti: run", "8 launchers"), ("nonesuch", "no launcher has that name"), ("", "no name given")])
+@pytest.mark.parametrize("name, why", [("Drishti: run", "7 launchers"), ("nonesuch", "no launcher has that name"), ("", "no name given")])
 def test_ambiguous_unknown_and_empty_fail_with_fix(name, why, capsys):
     a = argparse.Namespace(run=name, list=False)
     assert launchrun.main(a, ROOT) == 1

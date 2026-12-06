@@ -116,9 +116,12 @@ class ProductionProfileStartTest {
 
     @Test
     void anUnsetOfficialRootRefusesTheStart() {
-        String message = refusedStart("--lake.var.official.root=");
-        assertTrue(message.contains("Drishti will not start under the production profile") && message.contains("lake.var.official.root is not set"), message);
-        assertEquals("", refusedStart("--lake.var.official.root=", "--drishti.var.official.enabled=false"));
+        // a module's engine file declares the capture and the setting its root names first (neutral names: any module's)
+        String[] capture = {"--drishti.sample.official.enabled=true", "--drishti.sample.official.root=${lake.sample.official.root:/demo}"};
+        String message = refusedStart(capture[0], capture[1], "--lake.sample.official.root=");
+        assertTrue(message.contains("Drishti will not start under the production profile") && message.contains("lake.sample.official.root is not set"), message);
+        assertEquals("", refusedStart("--drishti.sample.official.enabled=false", capture[1], "--lake.sample.official.root="));
+        assertEquals("", refusedStart("--lake.sample.official.root="));                 // no module declares a capture: no rule
     }
 
     @Test

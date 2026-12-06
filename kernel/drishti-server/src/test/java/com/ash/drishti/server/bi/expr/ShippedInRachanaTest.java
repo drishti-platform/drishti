@@ -83,7 +83,7 @@ class ShippedInRachanaTest {
     @Test
     void everyShippedExpressionReadsAsRachanaAndCompiles() throws IOException {
         List<Shipped> all = shipped();
-        assertThat(all).hasSizeGreaterThan(60);
+        assertThat(all).hasSizeGreaterThan(5);   // the stock BI tables' expressions (a domain application checks its own)
         Compiler compiler = new Compiler(parts -> "\"" + String.join(".", parts) + "\"", SqlLowering.Options.of(LocalDate.of(2026, 10, 16)));
         List<String> nullRule = new ArrayList<>();
         for (Shipped s : all) {

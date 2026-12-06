@@ -46,20 +46,25 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Live trades from Kafka: with the trading stream switched on, a trade published to the topic is what Live shows, and a
- * tombstone reaches an open view's live stream as a {@code deleted} patch and takes the trade out of type-ahead.
+ * Live records from Kafka: with a stream connector on (the fixture testing/connectors/curve-stream, over the market-data pack's interest rate
+ * curves), a record published to the topic is what Live shows, and a tombstone reaches an open view's live stream as a {@code deleted} patch
+ * and takes the record out of type-ahead. (Before the banking module left the framework, the trading pack's trade stream was the fixture.)
  */
 @Tag("kernel")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading", "DRISHTI_STREAM_TRADING=true",
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market-data",
+        "drishti.sources.connectors-dir=${drishti.test.dir}/connectors/curve-stream",
         "logging.level.org.apache.kafka=ERROR", "logging.level.kafka=ERROR"})
 @AutoConfigureMockMvc
-class TradingStreamTest {
+class CurveStreamTest {
 
-    static final EmbeddedKafkaKraftBroker BROKER = new EmbeddedKafkaKraftBroker(1, 1, "drishti.trading.trades");
+    static final String TOPIC = "drishti.test.curves";
+    static final String ID = "CRV-EUR-OIS";
+    static final EmbeddedKafkaKraftBroker BROKER = new EmbeddedKafkaKraftBroker(1, 1, TOPIC);
     static final KafkaProducer<String, String> PRODUCER;
     static final String SAMPLE;
 
     static {
+        com.ash.drishti.server.ConnectorFixtures.copy("curve-stream");
         BROKER.afterPropertiesSet();
         Properties p = new Properties();
         p.put("bootstrap.servers", BROKER.getBrokersAsString());
@@ -67,9 +72,12 @@ class TradingStreamTest {
         p.put("value.serializer", StringSerializer.class.getName());
         PRODUCER = new KafkaProducer<>(p);
         try {
-            SAMPLE = com.ash.drishti.common.PackSamples.document(com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("trading").resolve("samples"), "trade", "MX-20000001").orElseThrow();
-            String streamed = SAMPLE.replaceFirst("\"QUANTITY\": ?-?[0-9.]+", "\"QUANTITY\":1234567");
-            PRODUCER.send(new ProducerRecord<>("drishti.trading.trades", "MX-20000001", streamed)).get(10, TimeUnit.SECONDS);
+            SAMPLE = com.ash.drishti.common.PackSamples.document(com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("market-data").resolve("samples"), "ir-curve", ID).orElseThrow();
+            String streamed = SAMPLE.replaceFirst("\"CURVE_TYPE\": ?\"[^\"]*\"", "\"CURVE_TYPE\":\"Streamed curve\"");
+            if (streamed.equals(SAMPLE)) {
+                throw new IllegalStateException("the sample curve has no CURVE_TYPE to mark");
+            }
+            PRODUCER.send(new ProducerRecord<>(TOPIC, ID, streamed)).get(10, TimeUnit.SECONDS);
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
@@ -90,26 +98,26 @@ class TradingStreamTest {
     @LocalServerPort int port;
 
     @Test
-    void liveTradesComeFromTheStream() throws Exception {
+    void liveRecordsComeFromTheStream() throws Exception {
         long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
         String source = "";
-        while (!"trading-stream".equals(source) && System.nanoTime() < until) {
+        while (!"curve-stream".equals(source) && System.nanoTime() < until) {
             Thread.sleep(200);
-            String body = mvc.perform(get("/api/v1/views/trade/MX-20000001")).andReturn().getResponse().getContentAsString();
+            String body = mvc.perform(get("/api/v1/views/ir-curve/" + ID)).andReturn().getResponse().getContentAsString();
             source = com.jayway.jsonpath.JsonPath.read(body, "$.provenance.source");
         }
-        mvc.perform(get("/api/v1/views/trade/MX-20000001"))
-                .andExpect(jsonPath("$.provenance.source").value("trading-stream"))
+        mvc.perform(get("/api/v1/views/ir-curve/" + ID))
+                .andExpect(jsonPath("$.provenance.source").value("curve-stream"))
                 .andExpect(jsonPath("$.provenance.live").value(true))
-                .andExpect(jsonPath("$.strip[?(@.label == 'Quantity')].text").value(org.hamcrest.Matchers.hasItem("1,234,567")));
+                .andExpect(jsonPath("$.strip[?(@.label == 'Type')].text").value(org.hamcrest.Matchers.hasItem("Streamed curve")));
     }
 
     @Test
     void aTombstoneReachesTheOpenViewAsADeletedPatchAndLeavesTypeAhead() throws Exception {
-        String id = "MX-29999999";
-        PRODUCER.send(new ProducerRecord<>("drishti.trading.trades", id, SAMPLE.replace("MX-20000001", id))).get(10, TimeUnit.SECONDS);
+        String id = "CRV-ZZZ-STREAMED";                                    // no other source holds it
+        PRODUCER.send(new ProducerRecord<>(TOPIC, id, SAMPLE.replace(ID, id))).get(10, TimeUnit.SECONDS);
         long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
-        while (mvc.perform(get("/api/v1/views/trade/" + id)).andReturn().getResponse().getStatus() != 200 && System.nanoTime() < until) {
+        while (mvc.perform(get("/api/v1/views/ir-curve/" + id)).andReturn().getResponse().getStatus() != 200 && System.nanoTime() < until) {
             Thread.sleep(200);
         }
         until = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
@@ -118,7 +126,7 @@ class TradingStreamTest {
             Thread.sleep(200);
         }
         HttpClient http = HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(5)).build();
-        HttpResponse<java.io.InputStream> r = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/views/trade/" + id + "/stream"))
+        HttpResponse<java.io.InputStream> r = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/views/ir-curve/" + id + "/stream"))
                 .header("Accept", "text/event-stream").build(), HttpResponse.BodyHandlers.ofInputStream());
         assertThat(r.statusCode()).isEqualTo(200);
         String deleted = null;
@@ -131,21 +139,21 @@ class TradingStreamTest {
                 if (line.startsWith("event:")) {
                     event = line.substring(6).trim();
                 } else if (line.startsWith("data:") && "view".equals(event)) {
-                    PRODUCER.send(new ProducerRecord<>("drishti.trading.trades", id, null)).get(10, TimeUnit.SECONDS);   // the tombstone
+                    PRODUCER.send(new ProducerRecord<>(TOPIC, id, null)).get(10, TimeUnit.SECONDS);   // the tombstone
                 } else if (line.startsWith("data:") && "frame".equals(event) && line.contains("\"op\":\"deleted\"")) {
                     deleted = line.substring(5);
                 }
             }
             assertThat(deleted).as("a deleted patch on the live stream").isNotNull();
             assertThat(mvc.perform(get("/api/v1/command/suggest").param("q", id)).andReturn().getResponse().getContentAsString()).doesNotContain(id);
-            assertThat(mvc.perform(get("/api/v1/views/trade/" + id)).andReturn().getResponse().getStatus()).isEqualTo(404);
-            // the trade comes back: the open view is told it is restored
-            PRODUCER.send(new ProducerRecord<>("drishti.trading.trades", id, SAMPLE.replace("MX-20000001", id))).get(10, TimeUnit.SECONDS);
+            assertThat(mvc.perform(get("/api/v1/views/ir-curve/" + id)).andReturn().getResponse().getStatus()).isEqualTo(404);
+            // the record comes back: the open view is told it is restored
+            PRODUCER.send(new ProducerRecord<>(TOPIC, id, SAMPLE.replace(ID, id))).get(10, TimeUnit.SECONDS);
             while (!restored && (line = in.readLine()) != null && System.currentTimeMillis() < deadline) {
                 restored = line.startsWith("data:") && line.contains("\"op\":\"restored\"");
             }
         }
-        assertThat(restored).as("a restored patch once the trade is back").isTrue();
+        assertThat(restored).as("a restored patch once the record is back").isTrue();
         var frame = new com.fasterxml.jackson.databind.ObjectMapper().readTree(deleted);
         var patch = frame.get("patches").get(0);
         assertThat(patch.get("op").asText()).isEqualTo("deleted");

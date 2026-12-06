@@ -28,20 +28,20 @@ import org.junit.jupiter.api.Test;
 @Tag("kernel")
 class ExpectedModulesTest {
 
-    private static final String LINE = "2026-12-05 03:00:00 WARN  c.a.d.m.r.ModuleRuntime - module refused: banking 1.0.0: built for kernel 2.9.11.gate, this is 2.9.11.copy: install the matching module";
+    private static final String LINE = "2026-12-05 03:00:00 WARN  c.a.d.m.r.ModuleRuntime - module refused: market-data 1.0.0: built for kernel 2.9.11.gate, this is 2.9.11.copy: install the matching module";
 
     @Test
     void aStampMismatchOfAnExpectedModuleFailsWithTheReason() {
-        assertThatThrownBy(() -> ExpectedModules.check(List.of("ok", LINE), Set.of("banking", "market-data"), "server.log"))
+        assertThatThrownBy(() -> ExpectedModules.check(List.of("ok", LINE), Set.of("market-data", "reference-data"), "server.log"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("an expected module was refused")
-                .hasMessageContaining("banking 1.0.0: built for kernel 2.9.11.gate, this is 2.9.11.copy");
+                .hasMessageContaining("market-data 1.0.0: built for kernel 2.9.11.gate, this is 2.9.11.copy");
     }
 
     @Test
     void aModuleNobodyExpectedMayBeRefusedAndACleanLogPasses() {
-        ExpectedModules.check(List.of(LINE), Set.of("market-data"), "server.log");
-        ExpectedModules.check(List.of("started"), Set.of("banking"), "server.log");
-        assertThat(ExpectedModules.expected()).contains("banking");
+        ExpectedModules.check(List.of(LINE), Set.of("reference-data"), "server.log");
+        ExpectedModules.check(List.of("started"), Set.of("market-data"), "server.log");
+        assertThat(ExpectedModules.expected()).contains("market-data");          // a stock module's package (the install's packages folder)
     }
 }

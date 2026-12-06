@@ -121,6 +121,8 @@ class SizingPlannerTest(unittest.TestCase):
                 ("admin/CONFIGURATION.md", "guides/CLUSTER_GUIDE.md", "guides/OPERATIONS_GUIDE.md", "admin/BENCHMARK.md")}
         conf = docs["admin/CONFIGURATION.md"]
         for name, key, _f, _u, env, src, _w, _c in sp.SETTINGS:
+            if key.startswith("drishti.module."):
+                continue   # a module's own key is documented by that module (I9F_CARRY_IN F2: the planner becomes module-declared)
             rows = [line for line in conf.splitlines() if line.startswith(f"| `{key}` |")]
             self.assertTrue(rows, f"{key} is not in CONFIGURATION.md")
             if src == "docs":

@@ -107,7 +107,7 @@ class LauncherMemory(unittest.TestCase):
             with self.subTest(store):
                 _, steps = storeload.plan(store, [], 10, 1, [], data=ROOT / "data", env={}, cwd=ROOT, java="java", jar="drishti-server-exec.jar")
                 javas = [s for s in steps if s[0] == "java"]
-                self.assertEqual(len(javas), 1 if storeload.STORES[store].together else 2)
+                self.assertEqual(len(javas), 1)               # the one demo tar, one loader run
                 for s in javas:
                     self.assertIn("-Djdk.nio.maxCachedBufferSize=262144", s)
 

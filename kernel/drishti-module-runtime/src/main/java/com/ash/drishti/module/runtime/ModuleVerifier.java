@@ -100,6 +100,8 @@ public final class ModuleVerifier {
             throw new ModuleRefusedException("V5", label + ": the licence does not include " + m.licence().feature());
         }
         dataNeeds(c);
+        c.functionsFile();                                       // V6: the command catalogue reads and knows its sections
+        language(c);
         // V8: resources
         if (facts.budgetMb() > 0 && m.memoryMb() > facts.budgetMb()) {
             String words = label + ": needs " + m.memoryMb() + " MB; " + facts.budgetMb() + " MB in the module budget";
@@ -184,6 +186,15 @@ public final class ModuleVerifier {
             if (nativeCode && !facts.allowNative()) {
                 throw new ModuleRefusedException("V2", label + ": " + j + " bundles native code, which this site forbids");
             }
+        }
+    }
+
+    /** {@code language:} says what the package really holds (python part, java part, neither). */
+    static void language(ModuleCandidate c) {
+        DmodManifest m = c.manifest();
+        if (m.language() != null && !m.language().equals(m.languageOfPackage())) {
+            throw new ModuleRefusedException("V1", m.label() + ": `language: " + m.language() + "` but the package holds "
+                    + ("none".equals(m.languageOfPackage()) ? "no code (no java: or python: part)" : m.languageOfPackage() + " code"));
         }
     }
 

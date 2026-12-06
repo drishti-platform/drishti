@@ -415,12 +415,14 @@ the registry (other kernel parts ask the registry). Every field:
 | `provides.kinds` | no | kinds it owns (defined in its packs), by pack |
 | `java` | no | `jars:` (in `java/`), `entry:` the `DrishtiModule` class, `spring:` its auto-configuration, `exports:` packages other modules may *not* see (default none), `native:` true when a jar bundles native code |
 | `compute` | no | its engines (ids, words, pools, switches) |
-| `python` | no | `version:` (the least Python), `path:` (package folders, default `python`), `wheels:` (the vendored wheels folder, default `python/wheels`), `requires:` (each needs a pure-Python wheel in it), `engines:` (`module:Class` entry points), `pool:` (the module's pool settings). Built: section 4.6 |
+| `python` | no | `version:` (the least Python), `path:` (package folders, default `python`), `wheels:` (the vendored wheels folder, default `python/wheels`), `requires:` (each needs a pure-Python wheel in it), `engines:` (`module:Class` entry points), `host-requires:` (libraries the node's own Python must already have: name to a condition of `>= > == < <=` joined by commas; never installed, never also in `requires:`), `pool:` (the module's pool settings; `threads:` caps the threads of native libraries in a worker, default 1). Built: section 4.6 |
 | `packs` | no | its packs (folders under `packs/`) and which are on by default |
-| `data` | no | `needs:` file (`data/needs.yaml`, section 5) |
+| `data` | no | `needs:` file (`data/needs.yaml`, section 5); `sources:` a list of `public`, `customer`, `synthetic` |
 | `api` | no | `prefix:` (its REST namespace), `tokens:` |
 | `console` | no | `plugin:` (`console/plugin.yaml`, format 2: routes, aliases, words, menus; section 9), `handlers:` the context-builder jar under `console/java/` (Java, [the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)), `elements:` libraries it ships |
-| `functions` | no | `functions.yaml` (or inline): words, their APIs, their module |
+| `functions` | no | `functions: functions.yaml` (the file form) or an inline list of words. The file is the module's one command catalogue, with the sections `functions` (words), `pivot-words`, `cli`, `api`, `calc`, `engines`, `tools`; an unknown section is refused (V6) |
+| `landing` | no (required from API 1.0) | where the module opens: `home:<home id>`, `route:<route id>` or `sutra:<kind>`, one of its own package (conformance C17) |
+| `family`, `standalone`, `language` | no | for the catalogue: `family:` one lower-case word (`energy`, `cross-domain`); `standalone:` true when useful alone, false for an add-on; `language:` `java`, `python` or `none`, checked against the package (an id ending `_py` is `python`) |
 | `lenses`, `home` | no | `lenses/lenses.yaml`; Home cards and chips per lens |
 | `feeds` | no | its feed definitions (each fills one of its kinds) |
 | `bi` | no | its BI folders |

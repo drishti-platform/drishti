@@ -1,0 +1,33 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The command catalogue of this module (docs/MODULE_STANDARD.md, section 4). The calc: and engines: sections are GENERATED from the code
+# (python tools/functions_doc.py <id>) and never edited; the other sections are authored.
+
+format: 1
+functions:
+  - {word: PPROF, about: "Price profile", opens: "kind:price-profile"}
+  - {word: PVOL, about: "Price volatility", opens: "kind:price-volatility"}
+  - {word: HCORR, about: "Hub correlation", opens: "kind:hub-correlation"}
+  - {word: PDUR, about: "Price duration", opens: "kind:price-duration"}
+  - {word: MIXSH, about: "Mix share", opens: "kind:mix-share"}
+  - {word: LPFIT, about: "Load price fit", opens: "kind:load-price-fit"}
+  - {word: SBAND, about: "Storage band", opens: "kind:storage-band"}
+pivot-words: [EAMIX, EACORR]
+cli: {group: energy_analytics_py, file: "cli/energy_analytics_py_cli.py", commands: [kinds, explain, check, run]}
+api:
+  - "GET /m/energy_analytics_py/api/<kind>/{id}"
+engines:
+  - {name: PriceProfile, entry: "energy_analytics.engines:PriceProfile", kind: price-profile, word: PPROF, reads: [power-price, energy-hub], about: "Per hub, day and price type: average, peak, off-peak, minimum and maximum price and the hours above a threshold."}
+  - {name: PriceVolatility, entry: "energy_analytics.engines:PriceVolatility", kind: price-volatility, word: PVOL, reads: [power-price], about: "Per hub: the rolling annualised volatility of the daily log changes of the daily average price."}
+  - {name: HubCorrelation, entry: "energy_analytics.engines:HubCorrelation", kind: hub-correlation, word: HCORR, reads: [power-price], about: "The pairwise Pearson correlation of the hubs' daily average prices over a window."}
+  - {name: PriceDuration, entry: "energy_analytics.engines:PriceDuration", kind: price-duration, word: PDUR, reads: [power-price], about: "Per hub and month: the price duration curve at percentiles 0 to 100 and the share of hours at or above each level."}
+  - {name: MixShare, entry: "energy_analytics.engines:MixShare", kind: mix-share, word: MIXSH, reads: [generation-mix, energy-hub], about: "Per operator area and day: each fuel's share of the generation and the area's low-carbon share."}
+  - {name: LoadPriceFit, entry: "energy_analytics.engines:LoadPriceFit", kind: load-price-fit, word: LPFIT, reads: [power-price, power-load, energy-hub], about: "Per hub and month: the straight-line fit of the hourly price on the hourly load of the hub's area."}
+  - {name: StorageBand, entry: "energy_analytics.engines:StorageBand", kind: storage-band, word: SBAND, reads: [gas-storage], about: "The latest weekly gas storage of each region against the min, max and average of earlier years for the same week."}

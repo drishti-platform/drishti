@@ -73,6 +73,16 @@ public record ModuleCandidate(DmodManifest manifest, Path dir, Path dmod) {
         return out;
     }
 
+    /**
+     * The command catalogue ({@code functions.yaml}) when the module has one: the file {@code functions:} names, else {@code functions.yaml}
+     * at the module root. Refuses (V6) a file that does not read or whose sections are unknown.
+     */
+    public java.util.Optional<FunctionsFile> functionsFile() {
+        Object f = manifest.section("functions");
+        String file = f instanceof String s ? s : Files.isRegularFile(dir.resolve(FunctionsFile.NAME)) ? FunctionsFile.NAME : null;
+        return file == null ? java.util.Optional.empty() : java.util.Optional.of(FunctionsFile.of(yaml(file, "V6"), manifest.label()));
+    }
+
     /** The lens ids it brings ({@code lenses}: a file with {@code lenses: [{id}]}). */
     public List<String> lenses() {
         Object l = manifest.section("lenses");

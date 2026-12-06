@@ -18,7 +18,7 @@ menus, words, Home cards), its ``docs/`` (Help) and its ``elements/<lib>/`` (a d
 reads them and runs nothing of them: no module Python is imported, no route is registered by a module. Two sources, one way:
 
 * the server's module registry (``GET /public/modules/console``): every module this server booted, active or off; an active version's part arrives as a zip
-  (``/public/modules/console/<id>/<version>``) and is kept under ``<cache>/<id>/<version>/``. The console reads no modules folder
+  (``/public/modules/console/<id>/<version>``) and is kept under ``<cache>/<id>/<version>-<hash16>/`` (the version alone when the server gives no content hash). The console reads no modules folder
   (THIN_CONSOLE_DESIGN.md, step S2).
 
 What a snapshot holds is swapped whole (copy-on-write, no lock on the request path) and holds nothing of any person (session isolation):
@@ -29,6 +29,7 @@ the console part, a template that reaches past ``kernel/`` and its own namespace
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import hashlib
 import io
 import logging
@@ -89,11 +90,17 @@ class Part:
     visuals: tuple = ()          # its own visual types (``visuals:`` of plugin.yaml): kinds its domain library registers (the custom-visual SDK)
     presets: dict = field(default_factory=dict, hash=False, compare=False)       # its Pivot presets (``console/pivot-presets.yaml``, ``presets:``), by name, as the file has them
     in_context: dict = field(default_factory=dict, hash=False, compare=False)   # pages that open from another page (``in-context:`` of plugin.yaml): address -> where from
+    chash: str = ""             # the first 16 hex of the SHA-256 of its DMOD.MF the server lists (empty: a development folder or an older server)
     admin_pages: tuple = ()      # its Admin pages (``admin-pages:`` of plugin.yaml): ``{id, label, href, icon, desc}``, an administrator's tabs beside the kernel's
+
+    @property
+    def tag(self) -> str:
+        """The version as its URLs and cache folder name it: ``<version>-<hash16>`` when the server gave a content hash, else the version."""
+        return f"{self.version}-{self.chash}" if self.chash else self.version
 
     def visual_list(self) -> list[dict]:
         """Each visual with the address of the library file that registers it (``/m/<id>/elements/<lib>/<version>/<file>``)."""
-        return [dict(v, module=self.id, version=self.version, script=f"/m/{self.id}/elements/{v['library']}/{self.version}/{v['file']}")
+        return [dict(v, module=self.id, version=self.version, script=f"/m/{self.id}/elements/{v['library']}/{self.tag}/{v['file']}")
                 for v in self.visuals]
 
     @property
@@ -110,7 +117,7 @@ class Part:
         return self.folder / "docs" / "knowledge"
 
     def asset(self, path: str) -> str:
-        return f"/m/{self.id}/static/{self.version}/{path.lstrip('/')}"
+        return f"/m/{self.id}/static/{self.tag}/{path.lstrip('/')}"
 
     def route(self, rid: str) -> Route | None:
         return next((r for r in self.routes if r.id == rid), None)
@@ -237,9 +244,11 @@ class ModuleParts:
             if listed is None and self.snapshot is not EMPTY:
                 return False
             entries = [m for m in (listed or {}).get("modules") or [] if isinstance(m, dict) and m.get("id")]
-            key = repr(sorted((str(m.get("id")), str(m.get("version")), str(m.get("state"))) for m in entries)) + "|" + repr(sorted(loaded or []))
-            if key == self.snapshot.fingerprint:
-                return False
+            key = repr(sorted((str(m.get("id")), str(m.get("version")), str(m.get("state")), str(m.get("contentHash") or "")[:16])
+                              for m in entries)) + "|" + repr(sorted(loaded or []))
+            unhashed = any(m.get("console") and str(m.get("state")) == "active" and not m.get("contentHash") for m in entries)
+            if key == self.snapshot.fingerprint and not (force and unhashed):
+                return False                                    # (no hash to tell a changed copy: ``force`` fetches again)
             parts, gone, refused = {}, {}, {}
             for m in entries:
                 mid, ver, st = str(m["id"]), str(m.get("version") or ""), str(m.get("state") or "")
@@ -248,20 +257,50 @@ class ModuleParts:
                     continue
                 if not m.get("console"):
                     continue
-                folder = self.cache / mid / ver
-                if not (folder / "module.yaml").is_file():
+                h16 = str(m.get("contentHash") or "")[:16]
+                folder = self.cache / mid / (f"{ver}-{h16}" if h16 else ver)
+                if h16 and (folder / "module.yaml").is_file():
+                    pass                                        # the same content: kept
+                else:
                     try:
-                        await self._fetch(backend, mid, ver, folder)
+                        await self._fetch(backend, mid, ver, folder, replace=not h16)
                     except Exception as e:  # noqa: BLE001 - not handed over: absent here, said in the log
                         LOG.warning("module parts: %s %s not fetched (%s)", mid, ver, e)
                         continue
                 self._read(mid, folder, "server", parts, refused)
+                if mid in parts and h16:
+                    parts[mid] = dataclasses.replace(parts[mid], chash=h16)
             self.snapshot = Snapshot(parts, gone, refused, key)
-            self._envs = {k: v for k, v in self._envs.items() if k[0] in parts and parts[k[0]].version == k[1]}
+            self._envs = {k: v for k, v in self._envs.items() if k[0] in parts and parts[k[0]].tag == k[1]}
+            if listed is not None:
+                self._cleanup({str(m["id"]) for m in entries}, {mid: p.folder.name for mid, p in parts.items()})
             LOG.warning("module parts: hosted %s; gone %s; refused %s", sorted(parts), sorted(gone), sorted(refused))
             return True
 
-    async def _fetch(self, backend, mid: str, ver: str, folder: Path) -> None:
+    def _cleanup(self, listed: set[str], current: dict[str, str]) -> None:
+        """Deletes what the swap left behind: older folders of a hosted module, the whole folder of a module the server no longer lists.
+        A fetch another worker is making (``*.incoming-*`` younger than a few minutes) stays."""
+        try:
+            ids = [d for d in self.cache.iterdir() if d.is_dir()]
+        except OSError:
+            return
+        for d in ids:
+            if d.name not in listed:
+                shutil.rmtree(d, ignore_errors=True)
+                continue
+            if d.name not in current:
+                continue
+            for c in d.iterdir():
+                if c.name == current[d.name]:
+                    continue
+                try:
+                    if ".incoming-" in c.name and time.time() - c.stat().st_mtime < 300:
+                        continue
+                except OSError:
+                    continue
+                shutil.rmtree(c, ignore_errors=True) if c.is_dir() else c.unlink(missing_ok=True)
+
+    async def _fetch(self, backend, mid: str, ver: str, folder: Path, replace: bool = False) -> None:
         data = await backend.public(f"/public/modules/console/{quote(mid, safe='')}/{quote(ver, safe='')}", raw=True, timeout=60.0)
         if len(data) > MAX_ZIP:
             raise ValueError("the console part is larger than 64 MB")
@@ -276,8 +315,8 @@ class ModuleParts:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(z.read(info))
         folder.parent.mkdir(parents=True, exist_ok=True)
-        if not (folder / "module.yaml").is_file():
-            shutil.rmtree(folder, ignore_errors=True)               # a copy left half-made
+        if replace or not (folder / "module.yaml").is_file():
+            shutil.rmtree(folder, ignore_errors=True)               # a copy left half-made, or one without a hash to vouch for it
             try:
                 tmp.rename(folder)
                 return
@@ -419,7 +458,7 @@ class ModuleParts:
     def env(self, part: Part, base):
         """The module's own Jinja environment: the console's filters and globals, autoescape on, a loader that reads ``<id>:<path>`` from
         the module's templates and anything else from the console's (its templates reach only ``kernel/``: :meth:`check`)."""
-        key = (part.id, part.version)
+        key = (part.id, part.tag)
         hit = self._envs.get(key)
         if hit is not None:
             return hit

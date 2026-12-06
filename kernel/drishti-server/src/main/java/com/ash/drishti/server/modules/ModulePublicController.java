@@ -109,6 +109,7 @@ public class ModulePublicController {
             m.put("title", e.title());
             m.put("console", node.hasConsole(e.id()));
             m.put("claims", e.claims());
+            m.put("contentHash", node.contentHash(e.id()));
             out.add(m);
         }
         return Map.of("modules", out, "fingerprint", node.fingerprint());

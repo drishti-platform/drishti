@@ -33,6 +33,7 @@ Tools 1.1.0 (as before). Applications built on this release: **Drishti Banking 1
   `drishti-genomics`. A Genomics install and a Banking install are separate: one install runs one application.
 - **A framework install with no application** starts with the stock modules only and shows no banking or genomics page, command, lens, Help page or
   menu entry. The Home, the lenses and the Help list what the installed modules bring.
+- **A same-version module reinstall refreshes the console.** The console keys a module's hosted part by its content hash as well as its version, so a `.dmod` replaced at the same version (and the server restarted) is fetched again, its API proxy and pages answer, and the old copy is removed.
 - **The new logo.** The Drishti mark (the orbit with its satellites) replaces the old logo in the console header, the login page, the public bar, About, the
   favicons and the installed-app icons. Each application carries its own mark (an orbit with its satellite). A site's `ui.logo` and `ui.favicon`
   settings still override the defaults.

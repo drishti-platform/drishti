@@ -314,8 +314,19 @@ public final class ModuleNode implements AutoCloseable {
     /** A word that changes whenever a module of the boot comes, goes, changes version or state (the console follows it). */
     public String fingerprint() {
         StringBuilder print = new StringBuilder();
-        entries().forEach(e -> print.append(e.id()).append('@').append(e.version()).append(':').append(e.state()).append('|'));
+        ModuleHomes homes = ModuleHomes.current().orElse(ModuleHomes.none());
+        entries().forEach(e -> print.append(e.id()).append('@').append(e.version()).append(':').append(e.state()).append(':')
+                .append(contentHash(homes, e.id())).append('|'));
         return Integer.toHexString(print.toString().hashCode());
+    }
+
+    /** The content hash of a module's package (SHA-256 of its DMOD.MF), null for a development folder. */
+    public String contentHash(String id) {
+        return contentHash(ModuleHomes.current().orElse(ModuleHomes.none()), id);
+    }
+
+    private static String contentHash(ModuleHomes homes, String id) {
+        return homes.home(id).map(ModuleHomes.Home::contentHash).orElse(null);
     }
 
     /** The entry whose API prefix is {@code prefix}. */

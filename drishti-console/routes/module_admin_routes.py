@@ -83,7 +83,9 @@ def _file(root: Path, rest: str, module: str, version: str, request: Request):
     need = _modules.lens_modules(_edition.current_lens())
     if need is not None and module not in need:                     # the person's lens does not use the module (today's asset rule)
         return Response(status_code=404, headers={"Cache-Control": "no-store"})
-    return FileResponse(f, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+    p = request.app.state.module_parts.part(module)
+    immutable = p is not None and bool(p.chash)                    # the URL names the content only when the server gave a hash
+    return FileResponse(f, headers={"Cache-Control": "public, max-age=31536000, immutable" if immutable else "no-cache"})
 
 
 @router.get("/api/modules/hosted")
@@ -112,7 +114,7 @@ async def module_api(request: Request, module: str, rest: str):
 async def module_static(request: Request, module: str, version: str, rest: str):
     """A hosted module's static file (``console/static/``), at ``/m/<id>/static/<version>/<path>`` (section 9.7)."""
     p = _hosted(request, module)
-    if p is None or p.version != version:
+    if p is None or p.tag != version:
         return Response(status_code=404, headers={"Cache-Control": "no-store"})
     return _file(p.folder / "console" / "static", rest, module, version, request)
 
@@ -121,7 +123,7 @@ async def module_static(request: Request, module: str, version: str, rest: str):
 async def module_elements(request: Request, module: str, lib: str, version: str, rest: str):
     """A hosted module's domain Elements library (``elements/<lib>/``), at ``/m/<id>/elements/<lib>/<version>/<path>`` (section 9.7)."""
     p = _hosted(request, module)
-    if p is None or p.version != version:
+    if p is None or p.tag != version:
         return Response(status_code=404, headers={"Cache-Control": "no-store"})
     return _file(p.folder / "elements" / lib, rest, module, version, request)
 

@@ -101,7 +101,7 @@ class Glossary:
             stamp = f.stat().st_mtime
         except OSError:
             return []
-        key = (part.id, part.version)
+        key = (part.id, str(part.knowledge))
         with self._lock:
             hit = self._modules.get(key)
             if hit is None or hit[0] != stamp:

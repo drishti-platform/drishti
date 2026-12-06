@@ -452,7 +452,7 @@ that carries a copy of one (by content), a `vendor/` folder, a library with an E
 unprefixed static file is refused whole**, and Admin → Modules and `GET /api/modules/hosted` say why.
 
 **Where parts come from.** The server's module registry (`GET /public/modules/console`; an active version's part arrives as a zip from
-`/public/modules/console/<id>/<version>`, kept under the console's data folder, `module-parts/<id>/<version>/`), and the modules the product
+`/public/modules/console/<id>/<version>`, kept under the console's data folder, `module-parts/<id>/<version>-<hash16>/`, the first 16 hex of the listing's `contentHash`; the bare version when the server gives none, and then each changed listing fetches again; older folders and those of modules no longer listed are removed; a part's `/m/<id>/static/…` and `/elements/…` addresses carry the same `<version>-<hash16>` and are immutable only with a hash), and the modules the product
 ships (`modules/<id>/`, `module_manifests_dir`) while the server lists them loaded. The console asks every
 `modules.parts_refresh_seconds` (5) and at once after an apply in Admin → Modules.
 

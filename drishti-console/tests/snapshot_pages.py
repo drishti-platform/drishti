@@ -41,7 +41,7 @@ from page_walk import go, new_page, open_page
 KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
     # the Home's panels paint lazily: captured once every panel has drawn its content (counts, tiles), not on a pause
     "home": ("/", {"wait": "(() => { const ps = document.querySelectorAll('[data-role-home] .dv-panel');"
-                           " return ps.length > 0 && [...ps].every(p => p.querySelector('.dv-view') && (p.innerText || '').trim().length > 0); })()"}),
+                           " return ps.length > 0 && [...ps].every(p => { const b = p.querySelector('.dv-panel-b'); return b && b.children.length > 0 && ((b.innerText || '').trim().length > 0 || b.querySelector('svg,canvas,img')); }); })()"}),
     "pivot": ("/pivot", {}),
     # a shipped report on the stock economies (the drawn signal: the page is quiet)
     "bi-report": ("/bi/r/file:report:world-economics", {"tolerance": 0.01}),

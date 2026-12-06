@@ -230,14 +230,14 @@ def test_direct_lake_notebook_runs(monkeypatch):
     for m in NEEDS["09"]:
         pytest.importorskip(m)
     root = Path(os.environ.get("DRISHTI_DELTA_ROOT") or REPO / "data" / "delta" / "demo")
-    if not (root / "trading" / "trade_endur").is_dir():
+    if not (root / "macro" / "economy").is_dir():
         # no lake of the owner's stack on this machine (a drill's checkout has none): the cached demo lake of the saved test data, read only
         try:
             from var_stack import shared_cache_folder
             root = shared_cache_folder() / "delta"
         except RuntimeError as e:
             testenv.missing(f"the demo lake is not on disk at {root} and could not be built: {e}")
-    if not (root / "trading" / "trade_endur").is_dir():
+    if not (root / "macro" / "economy").is_dir():
         testenv.missing(f"the demo lake is not on disk at {root}")
     # the notebook reads the lake where the lake file's root says; another test's server fixture sets DRISHTI_DATA_DIR to a folder of its own,
     # so the root checked above is handed over: the test and the notebook read the same lake

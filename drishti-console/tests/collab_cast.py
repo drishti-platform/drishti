@@ -37,8 +37,10 @@ FILES = ("test_collab_polish_browser.py", "test_discussion_browser.py", "test_sh
          "test_share_view_state_browser.py")
 #: the shared lake's business date before its last (lane_profile.AS_OF): a past date the trades hold
 PIN = "2026-11-05"
-#: the trades like the demo's 1000001: its book and product (a reader without raw sees its TRADER_ID masked)
-LIKE = {"PORTFOLIO": "BOOK-COMM-2", "PRODUCT_TYPE": "ComSwap"}
+#: the lane fixture's kind (tools/lane_profile.py: pack test-trades) and the trades of it a file may take: one book, on the pinned date (a reader
+#: without raw sees its TRADER_ID masked)
+KIND = "trade"
+LIKE = {"book": "BOOK-FX-1", "tradeDate": PIN}
 
 
 def _worker() -> int:
@@ -54,13 +56,13 @@ def tag(module_file: str) -> str:
 def subject(server: str, module_file: str) -> tuple[str, str]:
     """(trade id, its TRADER_ID): this file's own trade on this worker."""
     from wb_live import lane_rows
-    rows = sorted((r for r in lane_rows(server, "TRD", 1000) if all(r.get(k) == v for k, v in LIKE.items()) and r.get("TRADER_ID")),
-                  key=lambda r: r["TRADE_ID"])
-    assert rows, f"the shared lake holds no trade like the demo's 1000001 ({LIKE})"
+    rows = sorted((r for r in lane_rows(server, KIND, 1000) if all(r.get(k) == v for k, v in LIKE.items()) and r.get("TRADER_ID")),
+                  key=lambda r: r["tradeId"])
+    assert rows, f"the lane fixture holds no trade like {LIKE}"
     lanes = lane_profile.LANES
     i = FILES.index(os.path.basename(module_file)) + len(FILES) * (_worker() + lane_profile.WORKERS * lanes.index(lane_profile.lane()))
     row = rows[i % len(rows)]
-    return row["TRADE_ID"], row["TRADER_ID"]
+    return row["tradeId"], row["TRADER_ID"]
 
 
 def bind(request, stack) -> None:

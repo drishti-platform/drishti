@@ -35,7 +35,9 @@ What the profile holds, in one place:
   named items there; the folder is watched), with the read-only test fixtures beside the shipped content: the connectors ``test-trades`` (60
   trades x 2 days under the tests' lower-case names, kind trade) and ``test-valuations`` (the same trades as valuations, kind
   trade-valuation), and the model ``test-trades-basic`` and report ``test-trades-overview`` (tools/lanefixture: the lane's own, over
-  ``test-valuations``). No fixture connector is a route of its kind (config/bindings.yaml is not touched): a kind reads the shared lake.
+  ``test-valuations``). The fixture kind ``trade`` (pack ``test-trades``) is the one kind a lane test reads that no stock pack holds: a
+  record with a masked non-key field (TRADER_ID) and a quantity, on two more days (PIN_DAYS); ``prepare`` writes the pack and a route
+  for it (config/bindings.yaml: trade reads ``test-trades``). Every other kind reads the shared lake.
 - ``ROLES`` and ``USERS``: the cast, seeded once when a sign-in server starts (wb_live): the BI people of the BI tests and one user per
   lane and worker, ``t-<lane>-<n>`` (an administrator, as the one desk user of sign-in off was), as whom a worker's browsers and API calls
   are signed in (the lane: DRILL_LANE, ``browser`` outside a drill).
@@ -137,7 +139,11 @@ def user_body(name: str, roles: list[str], desk: str) -> dict:
 DESKS = ["DESK-FX", "DESK-FI", "DESK-EQD"]
 BOOKS = ["BOOK-FX-1", "BOOK-FI-1", "BOOK-EQ-1"]
 DAYS = ("2026-10-07", "2026-10-08")
+#: the two business days of the shared lake the fixture trades also hold (a test pins a view to a past date of the lake)
+PIN_DAYS = ("2026-11-05", "2026-11-06")
 ROWS = 60
+#: the trader names of the fixture trades (TRADER_ID is masked for a reader without the raw power)
+TRADERS = ["FROSSI", "KUMAR", "NG"]
 
 
 def trade(day: str, i: int) -> dict:
@@ -146,7 +152,8 @@ def trade(day: str, i: int) -> dict:
     tid = f"BBG-{day.replace('-', '')[4:]}{i:03d}"
     return {"id": tid, "tradeId": tid, "desk": DESKS[i % 3], "book": BOOKS[i % 3], "productType": ["FX_FORWARD", "GOVT_BOND", "EQ_OPTION"][i % 3],
             "currency": ["USD", "EUR", "GBP"][i % 3], "status": "Live", "notional": 1_000_000.0 * (1 + i % 7), "mtm": ((i % 9) - 4) * 25_000,
-            "pnl1d": ((i % 5) - 2) * 4_000, "tradeDate": day, "n": n}
+            "pnl1d": ((i % 5) - 2) * 4_000, "tradeDate": day, "n": n,
+            "TRADER_ID": f"TRDR-{TRADERS[i % 3]}-{i:03d}", "QUANTITY": 100 * (1 + i % 11)}
 
 
 def valuation(t: dict) -> dict:
@@ -156,10 +163,12 @@ def valuation(t: dict) -> dict:
             "MTM": t["mtm"], "PNL_1D": t["pnl1d"], "TRADE_DATE": t["tradeDate"]}
 
 
-def write_lake(root: Path, days=DAYS, rows=ROWS) -> None:
-    """``root/risk`` the valuations, ``root/trade`` the trades (JSON lines, one folder a business day)."""
-    for day in days:
+def write_lake(root: Path, days=DAYS, rows=ROWS, trade_days=PIN_DAYS) -> None:
+    """``root/risk`` the valuations, ``root/trade`` the trades (JSON lines, one folder a business day; the trades also on ``trade_days``)."""
+    for day in (*days, *(d for d in trade_days if d not in days)):
         for sub, name, row in (("risk", "trade-valuation.jsonl", valuation), ("trade", "trade.jsonl", lambda t: t)):
+            if sub == "risk" and day not in days:
+                continue
             folder = root / sub / day
             folder.mkdir(parents=True, exist_ok=True)
             with open(folder / name, "w", encoding="utf-8") as f:
@@ -184,7 +193,7 @@ settings:
   rescan-seconds: 3600
   layout:
     trade:
-      columns: [tradeId, desk, book, productType, currency, status, notional, mtm, pnl1d, tradeDate]
+      columns: [tradeId, desk, book, productType, currency, status, notional, mtm, pnl1d, tradeDate, TRADER_ID, QUANTITY]
 """
 
 #: the fixtures' names (a test opens these, never the shipped ones, when it checks figures of its own)
@@ -222,6 +231,13 @@ def fixture_pack(config: Path) -> None:
     samples = folder / "samples"                     # the kind's fields as a pack's sample documents (a Transform lists a kind that has fields)
     samples.mkdir(exist_ok=True)
     (samples / "trade.jsonl").write_text("".join(json.dumps(trade(DAYS[0], i)) + "\n" for i in range(2)), encoding="utf-8")
+
+
+def fixture_route(config: Path) -> None:
+    """``config/bindings.yaml``: the fixture kind ``trade`` reads the connector ``test-trades`` (a site's own file, written once; an existing one is kept)."""
+    f = config / "bindings.yaml"
+    if not f.exists():
+        f.write_text("format: 1\nbindings:\n  trade: { read: [test-trades] }\n", encoding="utf-8")
 
 
 #: the shared lake's lakes of their own beside its ``delta/`` (config/lakes: ${drishti.data.dir}/delta/<name>)
@@ -265,6 +281,8 @@ def prepare(work: Path, lake: Path | None = None) -> None:
     connectors.mkdir(parents=True, exist_ok=True)
     (connectors / "test-valuations.yaml").write_text(VALUATION_CONNECTOR.format(root=lake / "risk"), encoding="utf-8")
     (connectors / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"), encoding="utf-8")
+    fixture_pack(config)                                       # the pack of the fixture kinds, and the route of ``trade``
+    fixture_route(config)
     if _tls_possible():
         flight_tls(work)
     if lake is not None:

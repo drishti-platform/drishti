@@ -12,11 +12,11 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""A real scratch stack for the streaming BI browser tests and the documentation pictures (Rupaka phase 5): the built server jar (security on, the trading and
-counterparty-risk packs, the demo source ticking every 200 ms) on :18995, the console on :17995 with sign-in, and the shipped live content: the
-models ``live-trading`` and ``live-exposure`` (``config/tables/bi``, with their tables), the reports ``live-trading-desk`` and ``live-exposure`` and the board ``desk-wall``. The live tables follow the
-trades and netting sets the demo ticker moves (750 trades; never millions). Everything lives in a scratch directory; ports in use are never touched (the stack
-refuses to start).
+"""A real scratch stack for the streaming BI browser tests and the documentation pictures (Rupaka phase 5): the built server jar (security on, the stock ``core`` and
+``market-data`` packs, the demo source ticking every 200 ms) on :18995, the console on :17995 with sign-in, and the live content of tools/lanefixture: the
+models ``live-bonds`` and ``live-fx`` (with their tables, over the pack's live bond and FX spot samples), the reports ``live-bond-desk`` and ``live-fx-pairs``
+and the board ``market-wall``. The live tables follow the 32 bonds and 12 FX pairs the demo ticker moves; never millions. Everything lives in a scratch
+directory; ports in use are never touched (the stack refuses to start).
 
 Users (password ``long-enough-pass-1``): rita is risk (bi, raw), ann is an analyst (bi, no raw: masked columns read the mask), wes writes (bi, bi-author), nobi has
 no BI power; the built-in admin ``drishti-dev-admin`` holds everything."""
@@ -34,7 +34,6 @@ from pathlib import Path
 from bi_stack import FORBIDDEN, listening, wait
 from java_launch import java_cmd, server_jars
 from scratch_ports import worker_port
-from pack_views import with_source_packs  # noqa: E402  (kind trade's routes are the source-system packs')
 
 ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"
@@ -46,21 +45,26 @@ SERVER = f"http://127.0.0.1:{SERVER_PORT}"
 CONSOLE_URL = f"http://127.0.0.1:{CONSOLE_PORT}"
 SECRET = "bi-live-scratch-secret-0123456789abcdef"
 PASSWORD = "long-enough-pass-1"
-REPORT = "file:report:live-trading-desk"
-EXPOSURE = "file:report:live-exposure"
-BOARD = "file:report:desk-wall"                     # 2.4.0: the board is a report with board pages
-# the demo source serves the market-risk pack's trade valuations, one a line (765 since 2.3.0); the live table holds all of them
-# (the banking application's pack: in the framework alone there is none, and the stack says so at start instead of failing to collect)
-_SAMPLES = next(ROOT.glob("modules/*/packs/market-risk/samples/trade-valuation.jsonl"), None)
-_VALUATIONS = [json.loads(line) for line in _SAMPLES.open(encoding="utf-8") if line.strip()] if _SAMPLES else []
-TRADES = len(_VALUATIONS)
-TRADE_IDS = {v["TRADE_ID"] for v in _VALUATIONS}          # ids are text with no assumed prefix (2.3.0): ENDUR's are digits
-# The shipped Desk wall warns when the net MTM is negative; the 2.3.0 valuations sum to a positive net MTM, so this stack's copy also warns on the
-# losses tile from the first loss (the sample warns below -1.5 bn): a tile the data always trips, to see the colours, the words and the shadow
-LOSSES_ALERT = ("alert: { on: Losses, warn: { op: lt, value: -1500000000 }, crit: { op: lt, value: -2500000000 } }",
-                "alert: { on: Losses, warn: { op: lt, value: 0 }, crit: { op: lt, value: -1000000000000000 } }")
-LIVE_FILES = {"reports": ["live-trading-desk", "live-exposure", "desk-wall"]}
-LIVE_MODELS = ["live-trading", "live-exposure"]          # the table layer's models and their tables (config/tables/bi), as the reports read them
+PACKS = ["core", "market-data"]                         # the stock packs the stack enables (and its users see)
+REPORT = "file:report:live-bond-desk"
+FX = "file:report:live-fx-pairs"
+BOARD = "file:report:market-wall"                   # the board is a report with board pages
+# the demo source serves the market-data pack's live samples, one document a line: the bonds and the FX spot pairs the live tables hold
+_SAMPLES = ROOT / "modules" / "market-data" / "packs" / "market-data" / "samples"
+
+
+def _ids(kind: str, key: str) -> set:
+    with (_SAMPLES / f"{kind}.jsonl").open(encoding="utf-8") as f:
+        return {json.loads(line)[key] for line in f if line.strip()}
+
+
+BOND_IDS = _ids("bond", "ISIN")                        # the keys of the bonds table
+BONDS = len(BOND_IDS)
+PAIRS = len(_ids("fx-spot", "PAIR"))
+FIXTURE = ROOT / "tools" / "lanefixture"
+LIVE_TABLES = ["live_bonds_bond", "live_fx_pair"]                        # the table layer's tables and models (config/tables/bi), as the reports read them
+LIVE_MODELS = ["live-bonds", "live-fx"]
+LIVE_REPORTS = ["live-bond-desk", "live-fx-pairs", "market-wall"]
 ROLES = {"live-risk": (["bi"], True), "live-analyst": (["bi"], False), "live-writer": (["bi", "bi-author"], True), "live-none": ([], False)}
 USERS = {"rita": "live-risk", "ann": "live-analyst", "wes": "live-writer", "nobi": "live-none"}
 
@@ -94,7 +98,7 @@ def seed() -> None:
         assert s == 200, r
     for user, role in USERS.items():
         s, r = admin("POST", "/admin/users", {"username": user, "displayName": user.capitalize(), "email": f"{user}@desk.test", "roles": [role],
-                                            "packs": ["trading", "counterparty-risk", "market-risk"], "password": PASSWORD, "mustChangePassword": False})
+                                            "packs": PACKS, "password": PASSWORD, "mustChangePassword": False})
         assert s in (200, 201, 409), r                                # 409: already seeded (a server the previous file left running)
 
 
@@ -110,9 +114,6 @@ class LiveStack:
             raise
 
     def _start(self) -> "LiveStack":
-        if _SAMPLES is None:
-            import pytest
-            pytest.skip("the BI live stack serves the market-risk pack's trade valuations (the banking application's): not in the framework")
         for port in (SERVER_PORT, CONSOLE_PORT):
             assert port not in FORBIDDEN and not listening(port), f"port {port} is in use: stop whatever listens there"
         jars = server_jars()
@@ -120,20 +121,16 @@ class LiveStack:
         if not jars or not Path(java).exists():
             raise FileNotFoundError("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
         work = self.tmp / "server"
-        from bi_samples import shipped
-        for kind, names in LIVE_FILES.items():
-            folder = work / "config" / "bi" / kind
-            folder.mkdir(parents=True)
-            for name in names:
-                suffix = {"reports": "report", "boards": "board"}[kind]
-                shutil.copy(shipped(kind, f"{name}.{suffix}.yaml"), folder)
-        from bi_samples import copy_samples
-        copy_samples(work / "config" / "bi", LIVE_MODELS)        # the models (the datasets of before the table layer are gone)
-        wall = work / "config" / "bi" / "reports" / "desk-wall.report.yaml"
-        text = wall.read_text(encoding="utf-8")
-        assert LOSSES_ALERT[0] in text, "the shipped Desk wall's losses alert changed: update LOSSES_ALERT"
-        wall.write_text(text.replace(*LOSSES_ALERT), encoding="utf-8")
-        env = clean_env(DRISHTI_PACKS=with_source_packs("trading,counterparty-risk,market-risk"), DRISHTI_SECURITY_ENABLED="true",
+        tables, reports = work / "config" / "tables" / "bi", work / "config" / "bi" / "reports"
+        tables.mkdir(parents=True)
+        reports.mkdir(parents=True)
+        for name in LIVE_TABLES:
+            shutil.copy(FIXTURE / f"{name}.table.yaml", tables)
+        for name in LIVE_MODELS:
+            shutil.copy(FIXTURE / f"{name}.model.yaml", tables)
+        for name in LIVE_REPORTS:
+            shutil.copy(FIXTURE / f"{name}.report.yaml", reports)
+        env = clean_env(DRISHTI_PACKS=",".join(PACKS), DRISHTI_SECURITY_ENABLED="true",
                    DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_BI_DIR=str(work / "config" / "bi"), DRISHTI_DATA_DIR=str(work / "data"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",
                                                  "--drishti.sources.plugins.demo.settings.tick-ms=200", f"--drishti.bi.query.store-dir={self.tmp / 'store'}", *self.extra], tmp=self.tmp / "jvm-tmp", cwd=work, env=env),

@@ -1,0 +1,54 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+# The BI browser tests' live fixture (drishti-console/tests/bi_live_stack.py copies it into its scratch server): read-only test content over the
+# stock market-data pack's live samples (the demo source ticks them), never shipped.
+
+# A second live report: the FX spot pairs as they tick. It is the second page of the "Market wall" board.
+
+rachana: 1
+report: live-fx-pairs
+version: 1
+title: Live FX pairs
+description: FX spot pairs with their one-day change, the biggest rises and falls and the widest spread, redrawn as they tick.
+tags: [live, streaming]
+model: live-fx@1
+theme: { palette: default }
+
+pages:
+  - id: fx
+    title: FX
+    visuals:
+      - { id: pairs,   type: card, title: Pairs,         at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Pairs] } }
+      - { id: net,     type: card, title: Net change,    at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [Net change] },
+          format: { conditional: [{ measure: Net change, op: lt, value: 0, colour: "#b3261e" }] } }
+      - { id: rise,    type: card, title: Biggest rise,  at: { x: 6, y: 0, w: 3, h: 2 }, wells: { values: [Biggest rise] } }
+      - { id: fall,    type: card, title: Biggest fall,  at: { x: 9, y: 0, w: 3, h: 2 }, wells: { values: [Biggest fall] } }
+      - id: worst
+        type: bar
+        title: Biggest falls
+        at: { x: 0, y: 2, w: 6, h: 6 }
+        wells: { axis: [fx.PAIR_NAME], values: [Net change] }
+        sort: { by: Net change, desc: false }
+        limit: 10
+        format: { labels: false }
+        alt: Bar chart of the ten pairs with the biggest one-day fall
+      - id: spreads
+        type: table
+        title: Widest spreads
+        at: { x: 6, y: 2, w: 6, h: 6 }
+        wells: { columns: [fx.PAIR, fx.PAIR_NAME, Widest spread, Net change] }
+        sort: { by: Widest spread, desc: true }
+        limit: 10

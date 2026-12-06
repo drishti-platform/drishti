@@ -24,7 +24,7 @@
   <script type="module" src="__CONSOLE__/embed/v2/elements/2/drishti-elements.js" crossorigin="anonymous"></script>
   <script type="module" src="/app.js"></script>
 </head>
-<body>
+<body data-mnemonics="__MNEMONICS__">
   <header class="bar">
     <b>Harbour CRM</b> <span class="muted">a host application on its own origin, with its own search and sign-in</span>
     <span class="who">signed in as <b id="who" data-testid="who">nobody</b>
@@ -34,7 +34,7 @@
     <aside class="side">
       <form id="search" role="search" autocomplete="off">
         <label for="q">Find an entity (a command or an id)</label>
-        <input id="q" data-testid="search" name="q" placeholder="TRD MX-20000001" spellcheck="false">
+        <input id="q" data-testid="search" name="q" placeholder="__HINT__" spellcheck="false">
         <button type="submit">Go</button>
         <p id="searchMsg" class="muted" role="status"></p>
       </form>
@@ -43,11 +43,11 @@
       <h2>As of</h2>
       <p><input type="date" id="asof" data-testid="asof"> <button type="button" id="live">Live</button></p>
       <h2>Watching</h2>
-      <drishti-view id="side" data-testid="side" kind="trade-valuation" entity="TVAL-1000002" header="strip" panels="none" theme="light" label="Watched valuation"></drishti-view>
+      <drishti-view id="side" data-testid="side" kind="__SIDE_KIND__" entity="__SIDE_ID__" header="strip" panels="none" theme="light" label="Watched entity"></drishti-view>
       <p class="muted" id="status" data-testid="status"></p>
     </aside>
     <section class="main">
-      <drishti-view id="main" data-testid="main" kind="trade-valuation" entity="TVAL-1000008" theme="light"></drishti-view>
+      <drishti-view id="main" data-testid="main" kind="__MAIN_KIND__" entity="__MAIN_ID__" theme="light"></drishti-view>
     </section>
   </main>
 </body>

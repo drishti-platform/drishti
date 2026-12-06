@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The scratch stack for the alert tests and pictures: tests/dist_stack.py (security on, the sample report "Trades overview", rows and a masked column per person, a local
+"""The scratch stack for the alert tests and pictures: tests/dist_stack.py (security on, the lane fixture report "Test trades overview", rows and a masked column per person, a local
 fake SMTP) with the alert evaluator told to look a second after a load, and the file connector told to rescan every second, so a test can add trades, announce the load
 and see the alert fire without waiting. ``add_trades`` appends losing trades to the lake the report reads; ``announce`` tells the server a load landed."""
 from __future__ import annotations
@@ -34,7 +34,7 @@ pages:
     title: Exposure
     tiles:
       - id: mtm
-        report: trades-overview
+        report: test-trades-overview
         visual: mtm
         title: Mark to market
         at: { x: 0, y: 0, w: 6, h: 3 }
@@ -70,5 +70,5 @@ class AlertsStack(DistStack):
             f.writelines(json.dumps(bi_report_stack.valuation(r)) + "\n" for r in rows)
 
     def announce(self, day: str = "2026-10-08") -> tuple:
-        """The ETL says the valuations of ``day`` (the lake's latest) landed: the kind the sample model reads (market-risk's trade-valuation, 2.3.0)."""
-        return bi_report_stack.admin("POST", "/packs/market-risk/loads", {"kind": "trade-valuation", "businessDate": day, "status": "ready", "rows": 70, "batchId": "alerts-test-" + str(time.time_ns())})
+        """The ETL says the valuations of ``day`` (the lake's latest) landed: the kind the fixture model reads (trade-valuation, of the fixture pack)."""
+        return bi_report_stack.admin("POST", f"/packs/{bi_report_stack.lane_profile.FIXTURE_PACK}/loads", {"kind": "trade-valuation", "businessDate": day, "status": "ready", "rows": 70, "batchId": "alerts-test-" + str(time.time_ns())})

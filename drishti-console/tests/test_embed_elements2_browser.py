@@ -94,7 +94,7 @@ def test_the_first_view_is_live_drawn_from_the_view_model_under_the_host_s_csp(h
     h.open()
     assert h.js("window.DrishtiElements.version") == rd.VERSION and h.js("window.DrishtiElements.renderer") == rd.VERSION
     assert h.title() == E.MAIN_ID
-    assert "MTM" in h.js("document.querySelector('#main').shadowRoot.querySelector('.dv-strip').innerText")
+    assert "Price" in h.js("document.querySelector('#main').shadowRoot.querySelector('.dv-strip').innerText")
     h.until(lambda: len(h.events("tick", "main")) >= 2, 25, "two ticks of the main view")
     views = [r for r in h.requests if r[0] == "GET" and "/embed/v2/views/" in r[1]]
     assert views and not [r for r in h.requests if "/embed/v1/" in r[1]], "Elements 2.0 speaks the embed API v2 only"
@@ -111,7 +111,7 @@ def test_the_view_model_carries_its_contract_and_masks(host):
     h.open()
     vm = h.js("document.querySelector('#main').handle.viewModel")
     assert vm["contract"] == "1.0" and vm["ref"] == {"kind": E.KIND, "id": E.MAIN_ID}
-    E.show(h, "trade", E.TRADE_ID)
+    E.show(h, E.KIND, E.SIDE_ID)
     assert "•••" in h.js("document.querySelector('#main').shadowRoot.querySelector('.dv-view').innerText")
 
 
@@ -130,7 +130,7 @@ def test_a_link_is_a_navigate_event_the_host_takes_over(host):
 def test_the_painter_draws_inside_the_element_and_about_comes_as_json(host):
     h = host()
     h.open()
-    E.show(h, "netting-set", E.NETTING_SET)
+    E.show(h, E.CURVE_KIND, E.CURVE_ID)
     root = "document.querySelector('#main').shadowRoot"
     h.until(lambda: h.js(f"{root}.querySelectorAll('.dv-panel').length > 0"), 15, "the panels, drawn by drishti-views")
     assert h.js(f"{root}.adoptedStyleSheets.length") == 1, "one sheet, adopted: the host page's style-src is not asked"

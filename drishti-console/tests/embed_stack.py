@@ -14,9 +14,9 @@
 
 """The stack the embed browser tests run on (docs/guides/INTEGRATION_GUIDE.md): a HOST application on another origin (tools/elements-demo), a real console and a real
 scratch server, with the fixtures (``stack``, ``browser``, ``host``) and the page helper the embed acceptance tests share (test_embed_elements2_browser.py,
-test_embed_controls_browser.py, test_embed_frameworks_browser.py).
+test_embed_frameworks_browser.py).
 
-The stack is three processes: the Drishti server (port 18969, the built jar, security on, the trading pack), the console
+The stack is three processes: the Drishti server (port 18969, the built jar, security on, the stock core and market-data packs), the console
 (17969, embed on) and the host (17968). The host application is registered at the server through the admin API (a client secret
 shown once, the demo host's public key), two users are created, and the host's backend does the RFC 8693 exchange with a
 user assertion it signs. A server already answering on 18969 is used as it is (the same token secret is assumed, embedding on);
@@ -51,10 +51,9 @@ from conftest import CONSOLE  # noqa: E402
 from scratch_ports import worker_ports  # noqa: E402
 from java_launch import java_cmd, server_jars
 from wb_live import should_reload  # noqa: E402 - one reload, for a changed network only
-from pack_views import with_source_packs  # noqa: E402  (kind trade's routes are the source-system packs')
 
 ROOT = CONSOLE.parent
-# (server, console, host) plus the pytest-xdist worker offset; a file that reuses this stack (test_embed_controls_browser.py) names its own PORTS
+# (server, console, host) plus the pytest-xdist worker offset; a file that reuses this stack names its own PORTS
 PORTS = worker_ports(*(os.environ.get(k, d) for k, d in (("DRISHTI_ELEMENTS_SERVER_PORT", 18969), ("DRISHTI_ELEMENTS_CONSOLE_PORT", 17969), ("DRISHTI_ELEMENTS_HOST_PORT", 17968))))
 
 
@@ -105,12 +104,12 @@ def register_host() -> str:
         made = _admin_call("POST", f"/admin/embed/apps/{APP_ID}/rotate-secret", {"graceSeconds": 3600})
     return made["secret"]
 BROWSERS = ["chromium", "firefox", "webkit"]
-# Since 2.3.0 trades are static (a trade changes when its source books a version) and the market-risk valuations tick: the host shows valuations
-KIND = "trade-valuation"
-MAIN_ID, SIDE_ID = "TVAL-1000008", "TVAL-1000002"
-TRADE_ID = "1000008"                 # the trade TVAL-1000008 values: static, with a masked trader
-NETTING_SET = "NS-ALDERSHOT-FRA"     # a live view with a table, a pivot and controls (counterparty-risk pack)
-RAPID = [f"TVAL-10000{n:02d}" for n in (1, 6, 7, 9, 10, 11, 12, 13, 14, 15)]      # ten valuations for the rapid-switching test
+# the entities the host shows: the market-data pack's live bonds (they tick), a live yield curve (a view with panels) and the server masks the issuer's name
+KIND = "bond"
+MAIN_ID, SIDE_ID = "BND-BRVERD054608", "BND-BRVERD178449"
+CURVE_KIND, CURVE_ID = "ir-curve", "CRV-AUD-GOVT"        # a live view with panels, a table and links
+REDACT = "ISSUER_NAME"                                  # drishti.security.redact: a field every embedded view masks
+PACKS = "core,market-data"
 
 
 def _listening(port: int) -> bool:
@@ -164,7 +163,7 @@ class Stack:
             f.write(json.dumps({key: value}) + "\n")
 
 
-#: the embed files (test_embed_controls_browser.py, test_embed_elements2_browser.py) share one own stack (embedding, the public and console
+#: the embed files (test_embed_elements2_browser.py) share one own stack (embedding, the public and console
 #: URLs fixed at start, the registered host): one xdist group, one worker, one start (wb_live.own_group_stack)
 GROUP = "own-embed"
 
@@ -188,7 +187,7 @@ def stack(request, tmp_path_factory):
                     testenv.missing("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
                 work = tmp / "server"
                 work.mkdir()
-                env = clean_env(DRISHTI_PACKS=with_source_packs("trading,counterparty-risk,market-risk"), DRISHTI_SECURITY_ENABLED="true",
+                env = clean_env(DRISHTI_PACKS=PACKS, DRISHTI_SECURITY_REDACT=REDACT, DRISHTI_SECURITY_ENABLED="true",
                            DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_PUBLIC_URL=SERVER, DRISHTI_CONSOLE_URL=CONSOLE_URL,
                            DRISHTI_LINKS_BASE=f"http://192.0.2.10:{CONSOLE_PORT}")      # the published link map needs a real address (never loopback): a documentation address, so an element's links resolve from it
                 s.procs["server"] = subprocess.Popen(java_cmd(java, ["-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false"], tmp=tmp / "jvm-tmp", cwd=work, env=env),
@@ -197,7 +196,7 @@ def stack(request, tmp_path_factory):
             s.app_secret = register_host()
             s.start_console()
             s.procs["host"] = subprocess.Popen([sys.executable, str(ROOT / "tools/elements-demo/server.py"), "--port", str(HOST_PORT), "--console", CONSOLE_URL,
-                                                "--server", SERVER, "--secret", s.app_secret], stdout=open(tmp / "host.log", "ab"), stderr=subprocess.STDOUT)
+                                                "--server", SERVER, "--secret", s.app_secret, "--main", f"{KIND}:{MAIN_ID}", "--side", f"{KIND}:{SIDE_ID}"], stdout=open(tmp / "host.log", "ab"), stderr=subprocess.STDOUT)
             _wait(HOST + "/api/me")
             s.ports = (SERVER_PORT, CONSOLE_PORT, HOST_PORT)
             yield s

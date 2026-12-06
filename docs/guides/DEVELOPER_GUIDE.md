@@ -1686,7 +1686,7 @@ multi-select offers only the others. `drishti_controls.js` builds a Sutra's `mul
 `MultiSelect`, `DatePicker` and `DateRangePicker` (the server's presets). Inside `<drishti-view>` drishti-inputs is one of the
 allow-listed scripts (`routes/embed_v2_routes.py` `SCRIPTS`), loaded before `controls`, with its style
 sheet in the renderer's sheet and on the host page (a picker's list floats in the page's body). Tests: `test_form_browser.py` (multi-select,
-search, keyboard, URL, phone), `test_controls_browser.py`, `test_embed_controls_browser.py`.
+search, keyboard, URL, phone), `test_controls_browser.py` (the embedded view's controls are tested in the application that ships a Sutra with them).
 
 ### 5.10 Write a view enhancer (the `init(root)` contract)
 

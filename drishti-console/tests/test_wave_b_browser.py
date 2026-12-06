@@ -11,10 +11,10 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""BI wave B in Chromium, over the real server and console (tests/bi_live_stack.py: security on, the demo ticker, the market-risk pack's 765 valuations; ports 18995 and 17995 unless
+"""BI wave B in Chromium, over the real server and console (tests/bi_live_stack.py: security on, the demo ticker, the market-data pack's bonds and FX pairs; ports 18995 and 17995 unless
 DRISHTI_BI_LIVE_SERVER_PORT and DRISHTI_BI_LIVE_CONSOLE_PORT move them): a board page in the report designer (2.4.0: a tile from a report, its alert with a
 hysteresis and notify,
-the YAML it writes, Save and the draft reopened), its finger-sized controls on a phone, the history line of the live desk, the temp folders on
+the YAML it writes, Save and the draft reopened), its finger-sized controls on a phone, the history line of the live bond desk, the temp folders on
 Admin Health, and an import rolled back from Environments.
 
 Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use. Never run with pytest -n (the ports are fixed)."""
@@ -33,7 +33,7 @@ from test_bi_live_browser import GROUP, browser, clean, sign_in, stack  # noqa: 
 pytestmark = pytest.mark.xdist_group(GROUP)
 import select_helpers  # noqa: E402
 
-BOARD_REPORT = "file:report:live-trading-desk"
+BOARD_REPORT = "file:report:live-bond-desk"
 
 
 EMPTY_BOARD = "rachana: 1\nboard: {name}\ntitle: {title}\npages:\n  - id: page1\n    title: Page 1\n    tiles: []\n"
@@ -54,7 +54,7 @@ def design_board(page, title="Wave B wall"):
     return made["body"]["id"]
 
 
-def add_tile(page, visual="desk/mtm"):
+def add_tile(page, visual="desk/avg-price"):
     page.click("[data-studio] [data-title]")
     page.keyboard.press("Escape")
     page.click('[data-types] [data-type="tile"]')
@@ -86,21 +86,21 @@ def test_the_board_designer_builds_a_board_with_an_alert_and_a_hysteresis(stack,
     tile = add_tile(page)
     expect(page.locator(f'[data-design-root] [data-visual="{tile}"] .bi-card-value')).to_have_count(1, timeout=20000)        # drawn with the report's numbers, as the author
     # the tile's alert: thresholds, the hysteresis, tell the readers
-    set_field(page, "[data-tile-alert-on]", "MTM")
+    set_field(page, "[data-tile-alert-on]", "Avg price")
     page.select_option("[data-tile-warn-op]", "lt")
-    set_field(page, "[data-tile-warn-value]", "150000000")
+    set_field(page, "[data-tile-warn-value]", "105")
     page.select_option("[data-tile-crit-op]", "lt")
-    set_field(page, "[data-tile-crit-value]", "100000000")
-    set_field(page, "[data-tile-hysteresis]", "5000000")
+    set_field(page, "[data-tile-crit-value]", "95")
+    set_field(page, "[data-tile-hysteresis]", "1")
     page.check("[data-tile-notify]")
     yaml = yaml_of(page)                                                                       # the designer wrote the YAML; nobody typed it
-    for line in ("layout: board", "type: tile", "report: live-trading-desk", "visual: mtm", "hysteresis: 5000000", "notify: true", "on: MTM"):
+    for line in ("layout: board", "type: tile", "report: live-bond-desk", "visual: avg-price", "hysteresis: 1", "notify: true", "on: Avg price"):
         assert line in yaml, (line, yaml)
     page.click('[data-tab="canvas"]')
     page.click("[data-save]")
     page.wait_for_function("() => /^Saved/.test((document.querySelector('[data-save] + .bi-near') || {}).textContent || '')", timeout=20000)
     body = fetch(page, "GET", f"/bi/api/items/{item}")["body"]
-    assert body["kind"] == "report" and "hysteresis: 5000000" in body["body"] and "from: { report: " in body["body"], body["body"]
+    assert body["kind"] == "report" and "hysteresis: 1" in body["body"] and "from: { report: " in body["body"], body["body"]
     page.reload()                                                                              # the saved draft opens as it was left
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     expect(page.locator(f'[data-design-root] [data-visual="{tile}"]')).to_have_count(1)
@@ -130,7 +130,7 @@ def test_the_live_desk_draws_the_history_line_from_the_server(stack, browser):
     page.wait_for_selector('[data-visual="last-hour"] .bi-chart', timeout=30000)
     page.wait_for_function("""() => { const c = echarts.getInstanceByDom(document.querySelector('[data-visual="last-hour"] .bi-chart'));
         return c && c.getOption().series.length >= 2 && c.getOption().series[0].data.length >= 2; }""", timeout=60000)
-    assert page.inner_text('[data-visual="last-hour"] .bi-vis-title') == "Net MTM and losses, last hour"
+    assert page.inner_text('[data-visual="last-hour"] .bi-vis-title') == "Average price and bonds below par, last hour"
     s, r = S.api("POST", f"/bi/reports/{REPORT}/query", "rita", ["live-risk"], {"page": "desk", "visual": "last-hour", "state": {}})    # the 2.1 live dataset, as its report asks it
     assert s == 200 and r["rowCount"] >= 2
     clean(page)
@@ -149,12 +149,12 @@ def test_admin_health_shows_the_temp_folders_of_both_processes(stack, browser):
 def test_an_import_is_rolled_back_from_environments(stack, browser):
     s, ws = S.admin("POST", "/bi/workspaces", {"name": "Wave B Desk"})
     assert s in (200, 201), ws
-    body = "report: wave-b-rep\nmodel: live-trading@1\npages:\n  - id: main\n    title: Main\n    visuals:\n      - { id: n, type: card, title: Trades, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n"
+    body = "report: wave-b-rep\nmodel: live-bonds@1\npages:\n  - id: main\n    title: Main\n    visuals:\n      - { id: n, type: card, title: Bonds, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Bonds] } }\n"
     s, rep = S.admin("POST", f"/bi/workspaces/{ws['id']}/items", {"kind": "report", "title": "Wave B report", "body": body})
     assert s in (200, 201), rep
     S.admin("POST", f"/bi/items/{rep['id']}/publish", {"note": "v1"})
     s, bundle = S.admin("GET", f"/bi/bundle?items={rep['id']}&dependencies=false")
-    S.admin("PUT", f"/bi/items/{rep['id']}", {"body": body.replace("title: Trades", "title: Trade count"), "message": "retitle"})
+    S.admin("PUT", f"/bi/items/{rep['id']}", {"body": body.replace("title: Bonds", "title: Bond count"), "message": "retitle"})
     s, done = S.admin("POST", "/bi/bundle/import", {"bundle": bundle, "dryRun": False, "overwrite": True})
     assert s == 200 and done["applied"], done
     page = sign_in(browser, "ada")
@@ -164,7 +164,7 @@ def test_an_import_is_rolled_back_from_environments(stack, browser):
     page.wait_for_function("() => /Rolled back/.test(document.querySelector('[data-msg]').textContent)")
     page.wait_for_function("(id) => document.querySelector(`[data-import-id='${id}']`).textContent.includes('rolled back by')", arg=done["importId"])
     s, now = S.admin("GET", f"/bi/items/{rep['id']}")
-    assert "Trade count" in now["body"], "the roll back restores the state before the import: the retitled draft"
+    assert "Bond count" in now["body"], "the roll back restores the state before the import: the retitled draft"
     clean(page)
 
 

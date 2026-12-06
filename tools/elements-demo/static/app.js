@@ -17,8 +17,8 @@
 const D = window.DrishtiElements;
 const $ = (s) => document.querySelector(s);
 const main = $('#main'), side = $('#side'), q = $('#q'), recent = $('#recent');
-const MNEMONIC = { trade: 'TRD', 'trade-valuation': 'TVAL', counterparty: 'CPTY' };       // the host's own habit: how it writes an entity in its search box
-let recents = [{ kind: 'trade-valuation', id: 'TVAL-1000008' }];   // a valuation: it ticks (a trade is static since 2.3.0)
+const MNEMONIC = JSON.parse(document.body.dataset.mnemonics || '{}');       // the host's own habit: how it writes an entity in its search box (server.py --mnemonics)
+let recents = [{ kind: main.getAttribute('kind'), id: main.getAttribute('entity') }];   // the entity the page opens with (server.py --main)
 
 // the host's token provider: its own backend asks Drishti for a token for the signed-in user (server to server)
 D.configure({

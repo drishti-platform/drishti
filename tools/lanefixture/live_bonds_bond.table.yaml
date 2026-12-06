@@ -1,0 +1,36 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+# The BI browser tests' live fixture (drishti-console/tests/bi_live_stack.py copies it into its scratch server): read-only test content over the
+# stock market-data pack's live samples (the demo source ticks them), never shipped.
+
+rachana: 3
+table: bi.live_bonds_bond
+version: 1.0.0
+title: Live bonds
+from: { kind: bond }
+keys: [ISIN]
+columns:
+  ISIN:         { path: "$.ISIN", type: string, key: true }
+  ISSUER_NAME:  { path: "$.ISSUER_NAME", type: string, masked: true }
+  RATING:       { path: "$.RATING", type: string }
+  CURVE:        { path: "$.BENCHMARK_CURVE", type: string }
+  COUPON:       { path: "$.COUPON", type: decimal }
+  MATURITY:     { path: "$.MATURITY", type: date }
+  PRICE:        { path: "$.PRICE", type: decimal, format: price2 }
+  YIELD:        { path: "$.YIELD", type: decimal }
+  Z_SPREAD:     { path: "$.Z_SPREAD", type: decimal, format: amount0 }
+  MOD_DURATION: { path: "$.MOD_DURATION", type: decimal }
+materialize: { live: { rows: 5000 } }

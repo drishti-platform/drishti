@@ -115,14 +115,27 @@ class ModuleDoorsInventoryTest {
         /** {@code GET /api/v1/modules/{id}/commands}. */
         COMMANDS_ENDPOINT,
         /** The GenUI and MCP tool lists, a fragment of the module's pack. */
-        GENUI
+        GENUI,
+        /** A pack's console parts and files ({@code /api/v1/packs/{name}/console}, {@code /api/v1/me/console}) and the pack lists. */
+        PACK_CONSOLE,
+        /** The commands list ({@code FunctionsController}): a command is listed when its kind may be opened. */
+        FUNCTIONS_LIST,
+        /** A share or a mention of a record of the module's kinds: delivered only to people who can reach it. */
+        SHARE_REACH,
+        /** Schedules, alerts, monitors, live streams, reports: run as their owner, at run time, through the owner's viewer. */
+        RUN_AS_OWNER,
+        /** A Home that needs the module. */
+        HOME,
+        /** {@code /public/about}, {@code /public/modules/*}: they name what is installed, so they answer a service identity or a session only. */
+        PUBLIC
     }
 
     /** The surfaces a module's manifest can contribute, each with the doors that reach it: a key not here is a surface without a door. */
     static final Map<String, List<Door>> SURFACES = Map.of(
             "packages", List.of(),                                          // code: reached only through the surfaces below
             "engines", List.of(Door.API_FUNCTION),                          // an engine runs behind its function's API
-            "packs", List.of(Door.KIND_OPEN, Door.VIEW_PIVOT_BI, Door.TYPEAHEAD, Door.LINK, Door.GENUI),
+            "packs", List.of(Door.KIND_OPEN, Door.VIEW_PIVOT_BI, Door.TYPEAHEAD, Door.LINK, Door.GENUI, Door.PACK_CONSOLE, Door.FUNCTIONS_LIST, Door.SHARE_REACH,
+                    Door.RUN_AS_OWNER),
             "connectors", List.of(Door.KIND_OPEN),                          // a connector's data is read as the kinds it feeds
             "api", List.of(Door.API_PREFIX, Door.API_MODULE_PATH, Door.EXPORT, Door.TOKEN, Door.EMBED),
             "functions", List.of(Door.WORD, Door.API_FUNCTION, Door.WORD_ENDPOINT, Door.COMMANDS_ENDPOINT));
@@ -150,7 +163,20 @@ class ModuleDoorsInventoryTest {
             Map.entry("sources/SourceSystemsWiring.java", "not a door: source systems switch with their module"),
             Map.entry("switches/SwitchesConfiguration.java", "not a door: wires the function switches"),
             Map.entry("lifecycle/ResolutionFollower.java", "not a door: follows the switch ledger at run time"),
-            Map.entry("api/HealthController.java", "not a door: counts modules on, names none to a person"));
+            Map.entry("api/HealthController.java", "not a door: counts modules on, names none to a person"),
+            Map.entry("api/PublicAboutController.java", "door: PUBLIC (module ids only to a service identity or a session)"),
+            Map.entry("modules/ModulePublicController.java", "door: PUBLIC (/public/modules/* need the service identity or a session; /api/v1/net is the cluster's)"),
+            Map.entry("api/SutraLibraryController.java", "door: GENUI (asks GenUiVisibility)"),
+            Map.entry("console/ConsoleAnswers.java", "not a door: /api/v1/console/bootstrap is for the service identity only (requireService)"),
+            Map.entry("home/HomeController.java", "door: HOME (a Home's modules through Entitlements.mayModule)"),
+            Map.entry("security/Entitlements.java", "the decision's one caller in the server: mayOpen, mayReach, reachState, mayPack, mayModule, subject"),
+            Map.entry("enginehost/ModuleEnginesCheck.java", "not a door: checks the engines a module brings at the start"),
+            Map.entry("lifecycle/LifecycleConfiguration.java", "not a door: pack lifecycles follow module switches"),
+            Map.entry("lifecycle/ModuleLifecycles.java", "not a door: pack lifecycles follow module switches"),
+            Map.entry("modules/host/ModuleWiring.java", "not a door: wires a module's surfaces at load (its routes are the API doors)"),
+            Map.entry("modules/ModuleClusterView.java", "not a door: Admin -> Modules (administrators only)"),
+            Map.entry("modules/ModuleNode.java", "not a door: the node's module host"),
+            Map.entry("security/SecurityConfiguration.java", "not a door: hands the registry to Entitlements"));
 
     static final Principal ANALYST = new Principal("ann", List.of("analyst"));
     static final Principal OUTSIDER = new Principal("carl", List.of("contractor"));
@@ -179,6 +205,7 @@ class ModuleDoorsInventoryTest {
             when(packs.ownedKinds()).thenReturn(Set.of("QSRKIND"));
             when(packs.kindAllowed(anyString(), anyString())).thenReturn(true);
             when(packs.isEnabled(anyString())).thenReturn(true);
+            when(packs.kindAssigned(anyString(), anyString())).thenReturn(true);
             when(packs.effective(anyString())).thenReturn(Set.of("quasar-pack", "quasar-fragments"));
             RoleCatalog roles = mock(RoleCatalog.class);
             for (String r : List.of("analyst", "contractor", "admin")) {
@@ -316,7 +343,57 @@ class ModuleDoorsInventoryTest {
             return held(!v.sees(OUTSIDER, "quasar-fragments", ID), "GenUI shows a fragment of the module's pack")
                     + control(v.sees(ANALYST, "quasar-fragments", ID) && v.sees(ADMIN, "quasar-fragments", ID), "GenUI");
         });
+        p.put(Door.PACK_CONSOLE, f -> held(!f.entitlements.mayPack(OUTSIDER, "quasar-pack") && !f.entitlements.mayPack(OUTSIDER, "quasar-fragments"), "mayPack of a pack of the module")
+                + control(f.entitlements.mayPack(ANALYST, "quasar-pack") && f.entitlements.mayPack(ADMIN, "quasar-pack") && f.entitlements.mayPack(OUTSIDER, "a-core-pack"), "mayPack")
+                + held(source("api/CatalogController.java").contains("entitlements.mayPack(who, p.name())"), "the pack list does not ask mayPack"));
+        p.put(Door.FUNCTIONS_LIST, f -> held(source("switches/FunctionsController.java").contains("entitlements.mayOpen(p, c.kind())") && !f.entitlements.mayOpen(OUTSIDER, "QSRKIND"),
+                "the commands list shows a command of the module (it lists by mayOpen)"));
+        p.put(Door.SHARE_REACH, f -> held(!f.entitlements.mayReach(OUTSIDER, "QSRKIND") && !"ok".equals(f.entitlements.reachState(OUTSIDER, "QSRKIND")),
+                "a share or a mention reaches a person without the module")
+                + control(f.entitlements.mayReach(ANALYST, "QSRKIND") && "ok".equals(f.entitlements.reachState(ANALYST, "QSRKIND")), "mayReach"));
+        p.put(Door.RUN_AS_OWNER, f -> held(!f.entitlements.viewer(OUTSIDER).mayOpen("QSRKIND"), "a run as an owner without the module opens its kind")
+                + control(f.entitlements.viewer(ANALYST).mayOpen("QSRKIND") && f.entitlements.viewer(ADMIN).mayOpen("QSRKIND"), "the viewer"));
+        p.put(Door.HOME, f -> held(!f.entitlements.mayModule(OUTSIDER, ID) && source("home/HomeController.java").contains("entitlements.mayModule(p, m)"),
+                "a Home that needs the module is offered")
+                + control(f.entitlements.mayModule(ANALYST, ID) && f.entitlements.mayModule(ADMIN, ID), "mayModule"));
+        p.put(Door.PUBLIC, f -> publicDoor(f));
         return p;
+    }
+
+    /** What names the installed modules is not for anyone who merely reaches the port. */
+    private String publicDoor(Fixture f) throws Exception {
+        SecurityProperties props = new SecurityProperties(true, null, null, null, null, null, null, null, null, null, null, null, null);
+        com.ash.drishti.server.security.TokenFilter tf = new com.ash.drishti.server.security.TokenFilter(props, mock(com.ash.drishti.server.security.TokenVerifier.class));
+        String out = "";
+        for (String path : List.of("/public/modules/manifests", "/public/modules/console", "/public/modules/console/" + ID + "/1.0.0")) {
+            org.springframework.mock.web.MockHttpServletRequest rq = new org.springframework.mock.web.MockHttpServletRequest("GET", path);
+            rq.setRequestURI(path);
+            rq.setServletPath(path);
+            org.springframework.mock.web.MockHttpServletResponse rs = new org.springframework.mock.web.MockHttpServletResponse();
+            org.springframework.mock.web.MockFilterChain chain = new org.springframework.mock.web.MockFilterChain();
+            tf.doFilter(rq, rs, chain);
+            out += held(rs.getStatus() == 401 && chain.getRequest() == null, path + " answered a caller with no credential (" + rs.getStatus() + ")");
+        }
+        @SuppressWarnings("unchecked")
+        ObjectProvider<Object> none = mock(ObjectProvider.class);
+        @SuppressWarnings("unchecked")
+        ObjectProvider<ModuleConfiguration.Started> started = mock(ObjectProvider.class);
+        when(started.getIfAvailable()).thenReturn(f.started);
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        com.ash.drishti.server.api.PublicAboutController about = new com.ash.drishti.server.api.PublicAboutController(mock(com.ash.drishti.common.Branding.class),
+                (ObjectProvider) none, props, (ObjectProvider) none, mock(com.ash.drishti.server.edition.EditionContext.class, org.mockito.Mockito.RETURNS_DEEP_STUBS),
+                (ObjectProvider) none, started, (ObjectProvider) none, (ObjectProvider) none, new MockEnvironment());
+        String anonymous = JSON.writeValueAsString(about.about(null)).toLowerCase(java.util.Locale.ROOT);
+        String signedIn = JSON.writeValueAsString(about.about(ANALYST)).toLowerCase(java.util.Locale.ROOT);
+        out += held(!anonymous.contains(ID) && !anonymous.contains("\"modules\""), "/public/about names the modules to a caller with no credential");
+        out += control(signedIn.contains(ID), "/public/about (the signed-in caller)");
+        org.springframework.mock.web.MockHttpServletRequest rq = new org.springframework.mock.web.MockHttpServletRequest("GET", "/public/about");
+        rq.setRequestURI("/public/about");
+        rq.setServletPath("/public/about");
+        org.springframework.mock.web.MockFilterChain chain = new org.springframework.mock.web.MockFilterChain();
+        tf.doFilter(rq, new org.springframework.mock.web.MockHttpServletResponse(), chain);
+        out += held(chain.getRequest() != null && chain.getRequest().getAttribute(Principal.ATTRIBUTE) == null, "/public/about is open for the server picker, with no person");
+        return out;
     }
 
     /** {@code ""} when the check holds, else the words (so probes add up). */
@@ -371,7 +448,7 @@ class ModuleDoorsInventoryTest {
         // and the doors the surfaces name are all in the list
         SURFACES.values().forEach(doors -> assertThat(doors).isSubsetOf(Door.values()));
         // every door is reached from some surface or is a door of the module list itself
-        Set<Door> reached = new java.util.HashSet<>(List.of(Door.MODULES_LIST, Door.LENS));
+        Set<Door> reached = new java.util.HashSet<>(List.of(Door.MODULES_LIST, Door.LENS, Door.HOME, Door.PUBLIC));   // reached by the module's presence, not one surface
         SURFACES.values().forEach(reached::addAll);
         assertThat(reached).containsAll(List.of(Door.values()));
     }
@@ -384,7 +461,8 @@ class ModuleDoorsInventoryTest {
             for (Path p : files.filter(x -> x.toString().endsWith(".java")).toList()) {
                 String text = Files.readString(p, StandardCharsets.UTF_8);
                 String rel = root.relativize(p).toString().replace('\\', '/');
-                boolean asks = text.contains("AccessRegistry") || text.contains(".moduleOn(") || text.contains("moduleOfApi(");
+                boolean asks = text.contains("AccessRegistry") || text.contains(".moduleOn(") || text.contains("moduleOfApi(")
+                        || text.matches("(?s).*(ModuleConfiguration\\.Started|\\bModuleNode\\b|\\bModuleRuntime\\b|moduleOfPack\\(|moduleOfFunction\\().*");
                 if (asks && !ASKERS.containsKey(rel)) {
                     unknown.add(rel);
                 }
@@ -394,6 +472,57 @@ class ModuleDoorsInventoryTest {
         for (String known : ASKERS.keySet()) {
             assertThat(root.resolve(known)).as("classified but gone: " + known).exists();
         }
+    }
+
+    @Test
+    void theAdminApiWritesTheRowsTheRegistryReadsAndOnlyForAnAdministrator() throws Exception {
+        Fixture f = new Fixture();
+        SwitchLedger ledger = mock(SwitchLedger.class);
+        @SuppressWarnings("unchecked")
+        ObjectProvider<SwitchLedger> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(ledger);
+        AuditLog audit = mock(AuditLog.class);
+        ModuleAdminController c = new ModuleAdminController(f.registry, f.started, f.entitlements, audit, provider);
+        RoleCatalog roles = mock(RoleCatalog.class);
+        when(roles.get()).thenReturn(Set.of("analyst", "contractor", "admin"));
+        List<Object> told = new ArrayList<>();
+        c.roles(roles, told::add);
+        org.mockito.ArgumentCaptor<java.util.Collection<SwitchLedger.Change>> rows = org.mockito.ArgumentCaptor.forClass(java.util.Collection.class);
+
+        Map<String, Object> out = c.change(new ModuleAdminController.Change(ID, true, "the desk needs it", "role:analyst"), ADMIN);
+        org.mockito.Mockito.verify(ledger).set(rows.capture(), org.mockito.ArgumentMatchers.eq("the desk needs it"), org.mockito.ArgumentMatchers.eq("root"));
+        assertThat(rows.getValue()).containsExactly(new SwitchLedger.Change("module", ID, "role:analyst", true));
+        assertThat(out.get("access")).isEqualTo("granted");
+        org.mockito.Mockito.verify(audit).record(org.mockito.ArgumentMatchers.eq("root"), org.mockito.ArgumentMatchers.eq("module-grant"),
+                org.mockito.ArgumentMatchers.eq("module/" + ID), org.mockito.ArgumentMatchers.contains("role:analyst"));
+        assertThat(told).hasSize(1);
+
+        c.change(new ModuleAdminController.Change(ID, false, "contractors leave", "role:contractor"), ADMIN);
+        org.mockito.Mockito.verify(audit).record(org.mockito.ArgumentMatchers.eq("root"), org.mockito.ArgumentMatchers.eq("module-deny"),
+                org.mockito.ArgumentMatchers.eq("module/" + ID), org.mockito.ArgumentMatchers.contains("role:contractor"));
+
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> c.change(new ModuleAdminController.Change(ID, true, "x", "role:analyst"), ANALYST)))
+                .as("only an administrator").isInstanceOf(DrishtiException.class);
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> c.change(new ModuleAdminController.Change(ID, true, "x", "role:nobody"), ADMIN)))
+                .as("a role nobody defined makes a dead row").hasMessageContaining("no role 'nobody'");
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> c.change(new ModuleAdminController.Change(ID, true, " ", "role:analyst"), ADMIN)))
+                .as("a reason is required").isInstanceOf(DrishtiException.class);
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> c.change(new ModuleAdminController.Change(ID, true, "x", "analyst"), ADMIN)))
+                .as("the grantee is a role").isInstanceOf(DrishtiException.class);
+    }
+
+    @Test
+    void aSubjectIsMadeInOnePlaceOnly() throws IOException {
+        Path root = Path.of("src/main/java/com/ash/drishti/server");
+        List<String> others = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(root)) {
+            for (Path p : files.filter(x -> x.toString().endsWith(".java")).toList()) {
+                if (Files.readString(p, StandardCharsets.UTF_8).contains("new Subject(") || Files.readString(p, StandardCharsets.UTF_8).contains("new com.ash.drishti.registry.Subject(")) {
+                    others.add(root.relativize(p).toString().replace('\\', '/'));
+                }
+            }
+        }
+        assertThat(others).as("the person as the registry asks is Entitlements.subject(Principal): an administrator by role, never through an embed token").containsExactly("security/Entitlements.java");
     }
 
     private static String source(String rel) throws IOException {

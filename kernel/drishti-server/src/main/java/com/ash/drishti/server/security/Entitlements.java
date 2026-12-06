@@ -71,6 +71,18 @@ public final class Entitlements {
         return new com.ash.drishti.registry.Subject(p.user(), java.util.Set.of(), java.util.Set.copyOf(p.roles()), isAdmin(p) && p.embedApp() == null);
     }
 
+    /** The person is entitled to the module (a Home that needs it, a card, a menu): the registry decides; sign-in or modules off: yes. */
+    public boolean mayModule(Principal p, String module) {
+        com.ash.drishti.registry.AccessRegistry r = modules;
+        return r == null || r.moduleAllowed(subject(p), module);
+    }
+
+    /** The person is entitled to the module that lists the pack (a pack of no module: always): the pack lists and the console parts follow it. */
+    public boolean mayPack(Principal p, String pack) {
+        com.ash.drishti.registry.AccessRegistry r = modules;
+        return r == null || r.moduleOfPack(pack).map(m -> r.moduleAllowed(subject(p), m)).orElse(true);
+    }
+
     /** The person is entitled to the module that brings the kind's pack (a kind of the core or of no module: always). */
     private boolean moduleAllows(Principal p, String kind) {
         com.ash.drishti.registry.AccessRegistry r = modules;

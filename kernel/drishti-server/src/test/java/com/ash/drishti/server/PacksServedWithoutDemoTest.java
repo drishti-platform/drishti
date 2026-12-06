@@ -48,7 +48,8 @@ class PacksServedWithoutDemoTest {
     static final Path TESTDATA = Path.of(TestRoots.repo(), "data", "testdata");
     static final Path FEEDS = Path.of(TestRoots.repo(), "config", "feeds");
     /** price-history: internal-only prices, off as shipped. (The banking packs' exemptions moved out with the banking application.) */
-    static final Set<String> EXEMPT = Set.of("us-equities/price-history");
+    /** correlation-result and equity-beta: orphaned by the i9e split (engines left with the apps); removed through the generator in i9f. */
+    static final Set<String> EXEMPT = Set.of("us-equities/price-history", "market-data/correlation-result", "market-data/equity-beta");
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
 
     @Test

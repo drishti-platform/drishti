@@ -17,6 +17,11 @@
     python3 tools/docs/guide_data.py            write every guide's data section
     python3 tools/docs/guide_data.py --check    fail on a stale section, a kind without its contract, or a sample without its page
 
+The framework's own spec is tools/docs/guide_data.yaml. A module contributes its own: ``docs/guide_data.yaml`` in its folder (the ``docs/``
+part of the module layout, read through the resolver's module list like the other module seams), the same format, each ``file`` and each
+``sample`` relative to the module's folder (its guides, its ``data/testdata``), its contract pages in its own ``docs/contracts/packs``. The
+framework names no module; a module's markers are generated and checked with the framework's.
+
 Per guide the spec names its file, its section number and, per dataset: the kind, the sample file glob under data/testdata (a
 .jsonl.gz, or a tar of <table>/<date>/*.jsonl.gz as DATA_LAKE_GUIDE.md describes), whether the feature needs it, what it is for (written
 by hand) and a link to the guide's own section. The tool writes, between ``<!-- guide-data:begin <id> -->`` and
@@ -41,11 +46,13 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
+import resolved  # noqa: E402
 from resolved import pack_dirs  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 SPEC = Path(__file__).resolve().with_name("guide_data.yaml")
 TESTDATA = ROOT / "data" / "testdata"
 CONTRACTS = ROOT / "config" / "packs"
 PACK_PAGES = ROOT / "docs" / "contracts" / "packs"
+MODULE_SPEC = Path("docs") / "guide_data.yaml"      # a module's spec, in its folder (the module layout's docs/)
 
 BEGIN = "<!-- guide-data:begin {id} -->"
 END = "<!-- guide-data:end -->"
@@ -73,59 +80,67 @@ def slug(heading: str) -> str:
     return s.replace(" ", "-")
 
 
-def contract_link(contract: dict, rel: str) -> str | None:
-    """The kind's section on its pack page (docs/contracts/packs/<pack>.md), relative to the guide's folder."""
-    page = PACK_PAGES / f"{contract['_pack']}.md"
-    if not page.exists():
-        return None
-    for line in page.read_text(encoding="utf-8").splitlines():
-        if line.startswith("## ") and line.rstrip().endswith(f"(`{contract['kind']}`)"):
-            return f"{rel}contracts/packs/{page.name}#{slug(line[3:])}"
-    return f"{rel}contracts/packs/{page.name}"
+def pack_pages(base: Path = ROOT) -> list[Path]:
+    """The folders of generated pack contract pages a guide of ``base`` links: its own ``docs/contracts/packs``, then the framework's."""
+    return [d for d in dict.fromkeys([base / "docs" / "contracts" / "packs", PACK_PAGES]) if d.is_dir()]
+
+
+def contract_link(contract: dict, gdir: Path, base: Path = ROOT) -> str | None:
+    """The kind's section on its pack page (docs/contracts/packs/<pack>.md), as a path from the guide's folder ``gdir``."""
+    for folder in pack_pages(base):
+        page = folder / f"{contract['_pack']}.md"
+        if not page.exists():
+            continue
+        to = os.path.relpath(page, gdir).replace(os.sep, "/")
+        for line in page.read_text(encoding="utf-8").splitlines():
+            if line.startswith("## ") and line.rstrip().endswith(f"(`{contract['kind']}`)"):
+                return f"{to}#{slug(line[3:])}"
+        return to
+    return None
 
 
 # ---------------------------------------------------------------- samples
 
-def sample_files(ds: dict) -> list[Path]:
+def sample_files(ds: dict, base: Path = ROOT) -> list[Path]:
     """The dataset's committed sample files (empty when it has no ``sample``); a glob that matches nothing is an error."""
     glob = ds.get("sample")
     if not glob:
         return []
-    files = sorted(p for p in TESTDATA.glob(glob) if p.is_file())
+    files = sorted(p for p in (base / "data" / "testdata").glob(glob) if p.is_file())
     if not files:
         raise ValueError(f"{ds['kind']}: no file matches data/testdata/{glob}")
     return files
 
 
-def sample_link(ds: dict, rel: str, contracts_by_folder: dict | None = None) -> str | None:
+def sample_link(ds: dict, gdir: Path, base: Path = ROOT) -> str | None:
     """The dataset's example on its pack's contract page (docs/contracts/packs/<pack>.md#example-<domain>-<table>, for the test data's
-    folder <domain>/<table>), relative to the guide's folder; None when no page has it."""
+    folder <domain>/<table>), as a path from the guide's folder ``gdir``; None when no page has it."""
     parts = Path(ds.get("sample") or "").parts
     if len(parts) < 2:
         return None
     anchor = f'<a id="example-{parts[0]}-{parts[1]}"></a>'
-    for page in sorted(PACK_PAGES.glob("*.md")):
-        if anchor in page.read_text(encoding="utf-8"):
-            return f"{rel}contracts/packs/{page.name}#example-{parts[0]}-{parts[1]}"
+    for folder in pack_pages(base):
+        for page in sorted(folder.glob("*.md")):
+            if anchor in page.read_text(encoding="utf-8"):
+                return f"{os.path.relpath(page, gdir).replace(os.sep, '/')}#example-{parts[0]}-{parts[1]}"
     return None
 
 
 # ---------------------------------------------------------------- the section
 
-def _rel(guide_file: str) -> str:
-    """The path from the guide's folder to docs/ (a module's guides live in its own folder, modules/<module>/guides)."""
-    return os.path.relpath("docs", Path(guide_file).parent) + "/"
-
-
-def build(guide: dict, cons: dict) -> tuple[str, list[str]]:
-    """The generated block of one guide (without the markers), and the problems found."""
+def build(guide: dict, cons: dict, base: Path = ROOT) -> tuple[str, list[str]]:
+    """The generated block of one guide (without the markers), and the problems found. ``base`` is the folder the spec's paths are
+    relative to: the checkout for the framework's spec, the module's folder for a module's."""
     problems: list[str] = []
-    num, rel = str(guide["number"]), _rel(guide["file"])
-    here = Path(guide["file"]).parent.as_posix()
-    to = lambda target: os.path.relpath(target, here)
+    num = str(guide["number"])
+    gdir = (base / guide["file"]).parent
+    rel = os.path.relpath(base / "docs", gdir).replace(os.sep, "/") + "/"     # a note's ``](../`` is written from docs/guides
+    to = lambda target: os.path.relpath(base / target, gdir).replace(os.sep, "/")
+    framework = base == ROOT
+    how = f"[how to read these tables]({to('docs/contracts/README.md')}#17-the-data-tables-of-the-guides)" if framework else "how to read these tables: the framework's data contracts guide"
+    lake = f"[DATA_LAKE_GUIDE.md]({to('docs/guides/DATA_LAKE_GUIDE.md')}#5-routing-business-dates-modes-repeats-and-undo)" if framework else "the framework's DATA_LAKE_GUIDE.md"
     out = ["Each dataset: what it is for, whether it is required and where its sample lives, linked to its data contract and its example "
-           f"([how to read these tables]({to('docs/contracts/README.md')}#17-the-data-tables-of-the-guides)). How files are named, dated and loaded: "
-           f"[DATA_LAKE_GUIDE.md]({to('docs/guides/DATA_LAKE_GUIDE.md')}#5-routing-business-dates-modes-repeats-and-undo).", "",
+           f"({how}). How files are named, dated and loaded: {lake}.", "",
            f"### {num}.1 At a glance", "",
            "| Dataset (kind) | What it is for | Required? | Sample files (`data/testdata/…`) | Guide |", "|---|---|---|---|---|"]
     subs: list[str] = []
@@ -135,7 +150,7 @@ def build(guide: dict, cons: dict) -> tuple[str, list[str]]:
         where = f"{guide['id']}/{kind}"
         if ckind and contract is None:
             problems.append(f"{where}: no data contract for kind {ckind!r} (set contract: null if it has none)")
-        link = contract_link(contract, rel) if contract else None
+        link = contract_link(contract, gdir, base) if contract else None
         label = ds.get("label") or f"`{kind}`"
         head = f"### {num}.{i} {label}: {ds['title']}"
         anchor = f"#{slug(head[4:])}"
@@ -149,18 +164,18 @@ def build(guide: dict, cons: dict) -> tuple[str, list[str]]:
             key = ", ".join(f"`{k}`" for k in contract.get("key") or []) or "none"
             subs.append(f"- **Data contract:** [`{ckind}`]({link}) ({contract.get('mnemonic', '—')}), key {key}; "
                         f"{len(contract.get('fields') or [])} fields, {len(req)} required; the file "
-                        f"[`{contract['_file'].name}`]({to(contract['_file'].relative_to(ROOT).as_posix())}).")
+                        f"[`{contract['_file'].name}`]({os.path.relpath(contract['_file'], gdir).replace(os.sep, '/')}).")
         elif ds.get("contract_note"):
             subs.append(f"- **Data contract:** {ds['contract_note'].strip().replace('](../', '](' + rel)}")   # a note's link is written from docs/guides
         try:
-            sample_files(ds)
+            sample_files(ds, base)
         except ValueError as e:
             problems.append(f"{where}: {e}")
             continue
         if not ds.get("sample"):
             subs.append(f"- **Example:** {(ds.get('sample_note') or 'no sample in the demo data.').strip()}")
             continue
-        example = sample_link(ds, rel)
+        example = sample_link(ds, gdir, base)
         if example is None:
             problems.append(f"{where}: no contract page has an example for data/testdata/{ds['sample']}"
                             " (run python3 tools/contracts.py docs)")
@@ -197,26 +212,51 @@ def load() -> list[dict]:
     return yaml.safe_load(SPEC.read_text(encoding="utf-8"))["guides"]
 
 
-def run(check: bool) -> int:
+def module_folders() -> list[Path]:
+    """The folders of the modules of this checkout that carry a guide-data spec (``docs/guide_data.yaml``), in module-id order, as the
+    resolver lists them (tools/resolved.py). A checkout whose resolver cannot answer (no kernel jar built) has the framework's spec only."""
+    try:
+        mods = sorted(resolved.module_list().values(), key=lambda m: m.id)
+    except resolved.Unbuilt as e:
+        print(f"guide-data: module specs not read: {e}", file=sys.stderr)
+        return []
+    return [m.folder for m in mods if m.folder is not None and (m.folder / MODULE_SPEC).is_file()]
+
+
+def specs(modules: list[Path] | None = None) -> list[tuple[Path, list[dict]]]:
+    """Every spec: ``(base, guides)``. The framework's (paths relative to the checkout), then each module's (relative to its folder)."""
+    out = [(ROOT, load())]
+    for folder in module_folders() if modules is None else modules:
+        doc = yaml.safe_load((Path(folder) / MODULE_SPEC).read_text(encoding="utf-8")) or {}
+        out.append((Path(folder), list(doc.get("guides") or [])))
+    return out
+
+
+def run(check: bool, modules: list[Path] | None = None) -> int:
     cons, problems, stale = contracts(), [], []
-    for guide in load():
-        path = ROOT / guide["file"]
-        block, found = build(guide, cons)
-        problems += found
-        text = path.read_text(encoding="utf-8")
-        new = splice(text, guide["id"], block)
-        if new is None:
-            problems.append(f"{guide['file']}: no {BEGIN.format(id=guide['id'])} … {END} markers")
-            continue
-        have = anchors(new)
-        for a in sorted(set(re.findall(r"\]\(#([^)]+)\)", block)) - have):
-            problems.append(f"{guide['file']}: the data section links to #{a}, a heading the guide does not have")
-        if new != text:
-            if check:
-                stale.append(guide["file"])
-            else:
-                path.write_text(new, encoding="utf-8")
-                print(f"wrote {guide['file']}")
+    for base, guides in specs(modules):
+        for guide in guides:
+            path = base / guide["file"]
+            shown = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
+            block, found = build(guide, cons, base)
+            problems += found
+            if not path.is_file():
+                problems.append(f"{shown}: the guide is not there")
+                continue
+            text = path.read_text(encoding="utf-8")
+            new = splice(text, guide["id"], block)
+            if new is None:
+                problems.append(f"{shown}: no {BEGIN.format(id=guide['id'])} … {END} markers")
+                continue
+            have = anchors(new)
+            for a in sorted(set(re.findall(r"\]\(#([^)]+)\)", block)) - have):
+                problems.append(f"{shown}: the data section links to #{a}, a heading the guide does not have")
+            if new != text:
+                if check:
+                    stale.append(shown)
+                else:
+                    path.write_text(new, encoding="utf-8")
+                    print(f"wrote {shown}")
     for p in problems:
         print(f"guide-data: {p}", file=sys.stderr)
     for f in stale:

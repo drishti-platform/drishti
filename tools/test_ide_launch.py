@@ -44,7 +44,7 @@ def test_the_command_lines(tmp_path):
     assert ide_launch.command(["console", "--profile", "demo", "--", "--server.port=17481"], env)[0][1:] == \
         [str(ROOT / "drishti-console" / "run_drishti_web.py"), "--settings", ini, "--profile", "demo", "--server.port=17481"]
     cmd = ide_launch.command(["server", "--profile", "demo", "--debug-port", "5005"], env)[0]
-    assert cmd[1:8] == [drishti, "--settings", ini, "--profile", "demo", "start", "server"] and cmd[8].endswith("address=*:5005")
+    assert cmd[1:8] == [drishti, "--settings", ini, "--profile", "demo", "start", "server"] and cmd[8].endswith("address=127.0.0.1:5005")
 
 
 def test_setup_needs_no_dev_ini_and_writes_into_the_named_folder(tmp_path):

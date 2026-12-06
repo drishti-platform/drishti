@@ -100,7 +100,7 @@ def test_lg6_the_server_launcher_runs_start_server_with_the_settings_folder_of_t
     cmd, _ = ide_launch.command(["server", "--profile", "demo", "--debug-port", "5005"], {"DRISHTI_ENVS": str(envs)})
     assert Path(cmd[1]) == ROOT / "tools" / "drishti.py"
     assert cmd[2:8] == ["--settings", str(envs / "dev.ini"), "--profile", "demo", "start", "server"]
-    assert cmd[8] == "--java-opt=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
+    assert cmd[8] == "--java-opt=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005"
     run = conf(ROOT / "drishti-console" / "run-configs" / "Drishti run server (demo).run.xml")
     attach = conf(ROOT / "run-configs" / "Drishti debug server (demo).run.xml")
     assert {x.get("name"): x.get("value") for x in run.findall("option")}["PARAMETERS"] == "server --profile demo --debug-port 5005"

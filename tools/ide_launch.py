@@ -73,7 +73,8 @@ def command(argv: list[str], environ=None) -> tuple[list[str], dict]:
                 *(["--profile", a.profile] if a.profile else []), *rest], {}
     head = [py, str(ROOT / "tools" / "drishti.py")]
     if a.kind == "server":
-        opt = ["--java-opt=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:%d" % a.debug_port] if a.debug_port else []
+        # the debug port answers this machine only: a JDWP port on every interface would run code for anyone on the network
+        opt = ["--java-opt=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:%d" % a.debug_port] if a.debug_port else []
         return [*head, "--settings", str(settings_file(folder, True)), "--profile", a.profile, "start", "server", *opt, *rest], {}
     if a.no_settings:                                    # setup: it makes the settings file, in the folder DRISHTI_ENVS names
         return [*head, *rest, "--envs-dir", str(folder)], {}

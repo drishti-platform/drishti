@@ -64,29 +64,6 @@ def test_a_nodes_off_list_is_read_as_a_list_not_as_a_yaml_boolean():
     assert clusterlakes.read_stack("a: true\nb: off\nc: yes\n") == {"a": True, "b": "off", "c": "yes"}
 
 
-@pytest.mark.skip(reason="the trade connectors (trade-endur, trade-wss ...) are the banking application's modules, not in the framework's stock modules; "
-                         "the application's own tests prove this over its modules")
-def test_the_lake_nodes_switch_off_every_connector_whose_tables_their_lake_does_not_hold(tmp_path):
-    """Over the shipped modules and packs: drishti-b's lake holds ENDUR and CALYPSO trades, drishti-c's MUREX; nothing else."""
-    nodes = {n["name"]: n for n in clusterlakes.read_stack(STACK)["nodes"]}
-    shared, murex = tmp_path / "shared", tmp_path / "murex"
-    for lake, tables in ((shared, ("trade_endur", "trade_calypso")), (murex, ("trade_murex",))):
-        for t in tables:
-            _table(lake, "trading", t)
-        _table(lake, "reference", "counterparty")
-        _table(lake, "credit", "netting-set")
-    lakes = ROOT / "config" / "lakes"
-    b = clusterlakes.switched_off(nodes["drishti-b"], shared, None, lakes)
-    c = clusterlakes.switched_off(nodes["drishti-c"], murex, None, lakes)
-    assert b[0] == "trade-murex" and {"trade-wss", "trade-ici", "trade-swapone"} <= set(b)
-    assert not {"trade-endur", "trade-calypso", "trade-pages"} & set(b)
-    assert c[:2] == ["trade-endur", "trade-calypso"] and {"risk-store", "exposure-store", "legal-store", "var-results", "trade-wss"} <= set(c)
-    assert not {"trade-murex", "trade-pages"} & set(c)
-    assert "funds-store" not in b, "a pack the node does not load is not named"
-    main = nodes["drishti-main"]
-    assert clusterlakes.switched_off(main, None, None, lakes) == list(main.get("off") or []), "the repository's own node: only its off: list"
-
-
 def test_a_nodes_own_connector_files_count_in_both_forms(tmp_path):
     lake, own, lakes = tmp_path / "lake", tmp_path / "connectors", tmp_path / "lakes"
     _table(lake, "trading", "trade_endur")

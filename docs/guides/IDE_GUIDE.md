@@ -333,7 +333,7 @@ profile, because browsers share sign-in cookies across the ports of one host. A 
 
 1. Run **Drishti: build all** after your last change to kernel code: the debugger runs the jar in `lib/`, so a breakpoint matches the source
    only when the jar was built from it.
-2. Start the server from PyCharm (or the terminal, or the VS Code task): **Drishti: run server (demo)** (debug port 5005; the built-in samples 5006, QA 5007).
+2. Start the server from PyCharm (or the terminal, or the VS Code task): **Drishti: run server (demo)** (debug port 5005, on this machine only; the built-in samples 5006, QA 5007).
    Then in IntelliJ run **Drishti: debug server (demo)** (Remote JVM Debug to `localhost:5005`; press **Debug**, Shift+F9). IntelliJ finds the source of each class
    in the project (**Edit Configurations → Search sources using module's classpath**: leave it at *&lt;whole project&gt;*, so the kernel and
    the modules' sources, `modules/*/java`, are both found). No *attach sources* is needed; a class from a library shows IntelliJ's

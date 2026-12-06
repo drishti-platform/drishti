@@ -189,7 +189,9 @@ def with_modules(manifest: dict | None) -> dict:
     if str(root / "tools") not in sys.path:
         sys.path.insert(0, str(root / "tools"))
     import resolved as resolution
-    r = resolution.repository()
+    import os
+    # a modules folder named on purpose (a settings file, the launch roots): its installed modules as the server resolves them; else the checkout
+    r = resolution.current() if (os.environ.get("DRISHTI_MODULES_HOME") or "").strip() else resolution.repository()
     needs = {mid for mid, mod in r.modules.items() if m["pack"] in mod.requires}
     conns = dict(m["connectors"])
     for name, t in r.connectors.templates.items():

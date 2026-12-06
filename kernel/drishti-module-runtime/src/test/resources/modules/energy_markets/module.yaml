@@ -1,0 +1,64 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+format: 1
+id: energy_markets
+version: "0.1.0"
+title: Energy markets
+about: "Power and gas prices, load, generation mix, storage and outages, as published by market operators and agencies"
+domain: energy
+origin: first-party
+publisher:
+  id: drishti
+  name: Ashutosh Sinha
+licence:
+  feature: energy_markets
+kernel: ">=0.2 <1.0"
+rachana: ">=1.0"
+contracts: ">=1.0"
+plugin-api: ">=2.0"
+elements: ">=3.6 <4"
+landing: "home:energy_markets"
+requires:
+  optional:
+    geography: ">=0.1 <1"
+    market_data: ">=1.0 <2"
+provides:
+  kinds:
+    energy_markets: [energy-hub, power-price, power-load, generation-mix, gas-price, gas-storage, outage]
+packs:
+  folder: packs
+  list: [energy_markets]
+data:
+  needs: data/needs.yaml
+console:
+  plugin: console/plugin.yaml
+  pivot-presets: console/pivot-presets.yaml
+functions:
+  - {word: EHUB}
+  - {word: PWR}
+  - {word: PLOAD}
+  - {word: PGEN}
+  - {word: GASP}
+  - {word: GSTO}
+  - {word: OUTG}
+cli: [cli/energy_markets_cli.py]
+lenses: lenses/energy_markets.yaml
+home:
+  home: energy_markets
+  file: homes/energy_markets.home.yaml
+docs:
+  readme: README.md
+  help: docs/help.yaml
+  guides: [docs/GUIDE.md, docs/DATA_GUIDE.md]
+  tutorials: [docs/TUTORIAL.md]
+  knowledge: docs/knowledge/energy_markets.md
+  glossary: docs/knowledge/glossary.yaml
+resources:
+  memory-mb: 64

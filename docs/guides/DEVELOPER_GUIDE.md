@@ -241,7 +241,7 @@ three ways:
 
 The packer and the verifier are `ModuleCli` inside the server jar (`<Drishti folder>/lib`, made by the build; `drishti.py … --jar` names another one). `pack` takes a folder in the `.dmod` layout (`module.yaml` at its root);
 the jar named in `module.yaml`'s `java.jars` is either already under `java/` or given with `--jar`. `verify` takes a `.dmod` (a folder only with `--manifest-only`) and
-`--conformance` for C1–C14, `--project <dir>` (the sources C10 reads), `--with <.dmod>` (more packages to take the modules it requires from; those beside it are always looked at); exit 0 when every check passed, 1 when one failed or
+`--conformance` for C1–C17, `--project <dir>` (the sources C10 reads), `--modules-path <folder>[,<folder>]` (folders to look for the modules it requires in), `--with <.dmod>` (more packages to take the modules it requires from; those beside it are always looked at); exit 0 when every check passed, 1 when one failed or
 the module was refused, 2 for usage. `inspect` prints the manifest, the parts and the hash list's verdict; `visual <folder> --id <module> --name <kind>` adds a visual. A Gradle build, for example. Run these from your module project's folder (the one with `module.yaml` at its top; the code is the Maven or Gradle project under `java/<id>/`).
 
 ```bash
@@ -276,7 +276,7 @@ python3 tools/drishti.py build sdk
 mvn -B -s sdk/settings.xml archetype:generate -DarchetypeGroupId=com.ash.drishti -DarchetypeArtifactId=drishti-module-archetype \
     -DarchetypeVersion=$(python3 tools/version.py) -DarchetypeRepository=file://$PWD/sdk/repo \
     -DgroupId=com.example.greet -DartifactId=greet -Dpackage=com.example.greet
-cd greet && mvn -s ../sdk/settings.xml -Ddrishti.home=.. verify    # the test, java/greet/target/dmod/greet-0.1.0.dmod, then "C1 No kernel internals: passed" ... C14
+cd greet && mvn -s ../sdk/settings.xml -Ddrishti.home=.. verify    # the test, java/greet/target/dmod/greet-0.1.0.dmod, then "C1 No kernel internals: passed" ... C17
 cp java/greet/target/dmod/greet-0.1.0.dmod ../modules/             # the modules folder beside the jar: a server loads its packages at start
 curl -s localhost:18480/api/v1/greet/greeting/Asha                 # the module's REST API, mounted by the kernel (after a restart)
 rm ../modules/greet-0.1.0.dmod                                     # removed the same way: its paths are unknown (404) at the next start
@@ -405,12 +405,15 @@ failure a sentence naming the file and the fix:
 | C8 Data contracts present | each provided kind has `packs/<pack>/contracts/<kind>.yaml` with `contract-format: 1`, a `binding-hint:` and no `storage:`; each need names a contract range |
 | C9 No secrets, no connectors, pure Python | private keys, cloud keys, `jdbc:` anywhere; connector and secret keys (`connector:`, `password:`, `token:` …) in YAML, except in connector templates (a source module's `connectors:` folder, a pack's `connectors:` entries and `connectors/examples/`) and inbox rules (`dataload:` of the module or a pack), where hosts and secrets stay `${...}` placeholders; the `python:` section's entry points present, every `requires:` vendored as a pure-Python wheel, nothing compiled |
 | C10 Licence headers | the publisher's copyright at the top of every Java source, script and style |
-| C11 Functions answer | loaded into `ModuleRuntime`, every function word has a route that answers 200 |
+| C11 Functions answer | loaded into `ModuleRuntime`, every word of `functions.yaml` has a route that answers 200; every `calc` and `engines` row has a `worked` line, and a `calc` line is run and must give its result; a required module found nowhere fails the check by name (give it with `--with` or put its folder on `--modules-path`; the parent pom passes the repository's `target/dmod` and the install's `modules` folder) |
 | C12 Two people at once | no static field that is not final, and no static collection that is not unmodifiable (the class initialiser's `List.of`, `Map.copyOf`, `Collections.unmodifiable…`, `Stream.toList`), in the module's classes; a field that is one value for the whole engine on purpose carries `@EngineWide("why")` (kernel API) |
 | C13 Off means gone | switched off, every route answers 404 and nothing stays loaded |
 | C14 Absent everywhere | stopped, no contribution is left and the class loader is collected |
+| C15 No thread of its own | no class makes a thread; named executors come from `ModuleExecutors` |
+| C16 Leaves nothing behind | no shutdown hook, JDBC driver registration, system property, MBean, `java.util.logging`, or `ThreadLocal` that is set and not removed |
+| C17 Landing resolves | `landing:` names a Home, console route or kind of the module's own package |
 
-`ModuleCliTest` (in `drishti-server`) runs these paths without Maven: it generates a module from the archetype's templates, compiles it, packs it with the one packer (`ModulePack`), passes the fourteen checks through `ModuleCli`, adds a visual, and a broken copy fails the checks with their words.
+`ModuleCliTest` (in `drishti-server`) runs these paths without Maven: it generates a module from the archetype's templates, compiles it, packs it with the one packer (`ModulePack`), passes the seventeen checks through `ModuleCli`, adds a visual, and a broken copy fails the checks with their words.
 
 ### 1.7a A module's console part
 
@@ -3134,7 +3137,7 @@ is in [section 1.7](#17-what-a-module-can-contribute).
 **4. Build it, one of three ways** (one packer, one set of checks; [section 1.6](#16-the-module-sdk)). Run these from your module project's folder (the one with `module.yaml` at its top; the code is the Maven or Gradle project under `java/<id>/`); the Python line needs the path to the Drishti folder's `tools/drishti.py`.
 
 ```bash
-mvn verify                                                              # Maven: java/freight/target/dmod/freight-0.1.0.dmod, then C1 ... C14
+mvn verify                                                              # Maven: java/freight/target/dmod/freight-0.1.0.dmod, then C1 ... C17
 python3 tools/drishti.py module pack . --jar java/freight/build/libs/freight.jar --out java/freight/build/dmod      # any build
 python3 tools/drishti.py module pack . --jar java/freight/build/libs/freight.jar --out java/freight/build/dmod      # Java and Python only
 ```

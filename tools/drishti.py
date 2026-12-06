@@ -156,6 +156,8 @@ def cmd_module(a, extra) -> int:
             args += [flag, str(val)]
     for w in getattr(a, "with_modules", None) or []:
         args += ["--with", absolute(w)]
+    for folders in getattr(a, "modules_path", None) or []:
+        args += ["--modules-path", ",".join(absolute(f.strip()) for f in folders.split(",") if f.strip())]
     for flag, on in (("--conformance", getattr(a, "conformance", False)), ("--json", getattr(a, "json", False)),
                      ("--manifest-only", getattr(a, "manifest_only", False))):
         if on and flag not in args:

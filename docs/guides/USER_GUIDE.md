@@ -316,6 +316,21 @@ a Sutra or an example opens it in the workbench as before.
 
 The box beside the brand in the top bar (press `/` anywhere to reach it): the form of a command, reserved words, knowledge, the data map, export, suggestions, aliases and what an error means. It is documented in one place, [CLI_REFERENCE.md › 20 The command line](CLI_REFERENCE.md#20-the-command-line-the-box-in-the-top-bar); [Pick lists](#pick-lists-when-a-command-names-several-entities) below stays here.
 
+### Your modules: `MODULE`
+
+A module is a part of Drishti with its own pages, commands and data. The word `MODULE` is how you move between them and choose what is in
+your Drishti (the full list of forms is in [the command catalog](COMMAND_CATALOG.md)):
+
+| Type | You get |
+|---|---|
+| `MODULE` | My modules: every module you may use |
+| `MODULE geography` | the module's landing page; if it is yours to use but not in your Drishti, a bar offers *Activate* |
+| `MODULE geography COMMANDS` | its commands: words, command-line group, API, calc functions, engines and tools, each with an example |
+| `MODULE geography ON` / `OFF` | puts it in or out of your Drishti. Turning one on turns on the modules it needs; one that is part of the application, or that another of your modules needs, cannot be turned off, and the answer says which |
+
+A module that is off, that you may not use or that does not exist gets one answer, *There is no module "x" for you*, so nothing is revealed.
+Turning a module off only tidies your menus: your saved work, tokens and links to it keep working.
+
 ## Pick lists: when a command names several entities
 
 A command that matches several entities shows a list to pick from. Drishti does

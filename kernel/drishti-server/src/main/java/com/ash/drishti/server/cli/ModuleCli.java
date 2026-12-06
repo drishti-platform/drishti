@@ -45,10 +45,10 @@ import java.util.Set;
  * packs ({@link ModulePack}, the one packager), installs packages and the server jar into an install, says whether the packages are current,
  * and verifies: the package rules and the API ranges (V1, V2, V3, V5,
  * V7, V8: {@link ModuleVerifier}), the origin and the kernel-internals allowance ({@link FirstParty}) and, with {@code --conformance}, the
- * fifteen conformance checks C1-C15 ({@link ModuleConformance}).
+ * seventeen conformance checks C1-C17 ({@link ModuleConformance}).
  *
  * <pre>
- * verify  FILE.dmod [--conformance] [--with FILE.dmod]... [--project DIR] [--first-party FILE] [--kernel-build ID] [--json]
+ * verify  FILE.dmod [--conformance] [--with FILE.dmod]... [--modules-path DIR[,DIR]]... [--project DIR] [--first-party FILE] [--kernel-build ID] [--json]
  * verify  FOLDER --manifest-only [--id ID] [--version V]          the manifest of a folder against a project's id and version
  * inspect FILE.dmod|FOLDER [--first-party FILE] [--kernel-build ID]   what the module is and holds, its origin and its hash list's verdict
  * visual  FOLDER --id ID --name NAME [--title T]                   adds a visual kind (an Elements extension) to a module folder
@@ -69,7 +69,7 @@ public final class ModuleCli {
 
     private static final String USAGE = """
             usage: java -jar drishti-server-exec.jar module COMMAND PATH [options]
-              verify  FILE.dmod [--conformance] [--with FILE.dmod]... [--project DIR] [--json]  the package rules and API ranges; --conformance adds C1-C15
+              verify  FILE.dmod [--conformance] [--with FILE.dmod]... [--modules-path DIR[,DIR]]... [--project DIR] [--json]  the package rules and API ranges; --conformance adds C1-C17
               verify  FOLDER --manifest-only [--id ID] [--version V]                              the manifest of a folder
               inspect FILE.dmod|FOLDER                                                            what the module is and holds, its origin, its hash list
               visual  FOLDER --id ID --name NAME [--title T]                                      add a visual kind to a module folder
@@ -141,7 +141,7 @@ public final class ModuleCli {
     }
 
     private static final List<String> FLAGS = List.of("--conformance", "--json", "--manifest-only");
-    private static final List<String> VALUED = List.of("--with", "--project", "--first-party", "--kernel-build", "--id", "--version", "--name", "--title",
+    private static final List<String> VALUED = List.of("--with", "--modules-path", "--project", "--first-party", "--kernel-build", "--id", "--version", "--name", "--title",
             "--jar", "--out", "--kernel-jar", "--into", "--only");
 
     private static Map<String, List<String>> options(String[] args) {
@@ -177,6 +177,19 @@ public final class ModuleCli {
     private static List<Path> with(Map<String, List<String>> opts) {
         List<Path> out = new ArrayList<>();
         for (String v : opts.getOrDefault("--with", List.of())) {
+            for (String s : v.split(",")) {
+                if (!s.isBlank()) {
+                    out.add(Path.of(s.strip()).toAbsolutePath());
+                }
+            }
+        }
+        return out;
+    }
+
+    /** {@code --modules-path <folder>[,<folder>]} (repeatable): the folders the required modules of the conformance checks are looked for in. */
+    private static List<Path> modulesPath(Map<String, List<String>> opts) {
+        List<Path> out = new ArrayList<>();
+        for (String v : opts.getOrDefault("--modules-path", List.of())) {
             for (String s : v.split(",")) {
                 if (!s.isBlank()) {
                     out.add(Path.of(s.strip()).toAbsolutePath());
@@ -226,7 +239,7 @@ public final class ModuleCli {
             List<ModuleConformance.Check> checks = List.of();
             if (opts.containsKey("--conformance")) {
                 Path project = one(opts, "--project") == null ? null : Path.of(one(opts, "--project")).toAbsolutePath();
-                checks = ModuleConformance.run(path, project, work.resolve("checks"), facts, with(opts));
+                checks = ModuleConformance.run(path, project, work.resolve("checks"), facts, with(opts), modulesPath(opts));
             }
             long failed = checks.stream().filter(c -> c.status() == ModuleConformance.Status.FAIL).count();
             // the libraries the module carries that the kernel ships (section 4.4): never used, so named

@@ -1,0 +1,25 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The command catalogue of this module (docs/MODULE_STANDARD.md, section 4). The calc: and engines: sections are GENERATED from the code
+# (python tools/functions_doc.py <id>) and never edited; the other sections are authored.
+
+format: 1
+functions:
+  - {word: EHUB, about: "Energy hub", opens: "kind:energy-hub"}
+  - {word: PWR, about: "Power price", opens: "kind:power-price"}
+  - {word: PLOAD, about: "Power load", opens: "kind:power-load"}
+  - {word: PGEN, about: "Generation mix", opens: "kind:generation-mix"}
+  - {word: GASP, about: "Gas price", opens: "kind:gas-price"}
+  - {word: GSTO, about: "Gas storage", opens: "kind:gas-storage"}
+  - {word: OUTG, about: Outage, opens: "kind:outage"}
+pivot-words: [ENPRICE, ENMIX, ENOUT]
+cli: {group: energy_markets, file: "cli/energy_markets_cli.py", commands: [kinds, lookup, build, verify]}
+api:
+  - "GET /m/energy_markets/api/<kind>/{id}"

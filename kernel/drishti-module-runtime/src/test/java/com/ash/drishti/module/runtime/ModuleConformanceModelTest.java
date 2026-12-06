@@ -1,0 +1,338 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishti.module.runtime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.ash.drishti.module.conformance.ModuleConformance;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** MM02: the conformance checks of the module model: --modules-path, a missing required module, C9 with host libraries, C11 worked lines, C16, C17. */
+@Tag("kernel")
+class ModuleConformanceModelTest {
+
+    @TempDir
+    Path tmp;
+
+    private int n;
+
+    private Path build(TestModule m) {
+        Path work = tmp.resolve("work" + n++);
+        m.install(work, work.resolve("modules"));
+        return work.resolve(Dmod.fileName(m.id, m.version));
+    }
+
+    private Map<String, ModuleConformance.Check> run(Path dmod, List<Path> with, List<Path> modulesPath) {
+        Map<String, ModuleConformance.Check> byId = new LinkedHashMap<>();
+        ModuleConformance.run(dmod, null, tmp.resolve("check" + n++), KernelFacts.ofKernel(), with, modulesPath).forEach(c -> byId.put(c.id(), c));
+        return byId;
+    }
+
+    private Map<String, ModuleConformance.Check> run(TestModule m) {
+        return run(build(m), List.of(), List.of());
+    }
+
+    private static void passes(ModuleConformance.Check c) {
+        assertThat(c.status()).as(c.line()).isEqualTo(ModuleConformance.Status.PASS);
+    }
+
+    @Test
+    void thereAreSeventeenChecksInOrder() {
+        assertThat(run(new TestModule("seven")).keySet()).containsExactly("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12",
+                "C13", "C14", "C15", "C16", "C17");
+    }
+
+    // ---- C17
+
+    @Test
+    void aLandingMustResolveInsideThePackage() {
+        TestModule ok = new TestModule("land-home");
+        ok.extraManifest = "landing: \"home:land-home\"\nhome: {home: land-home, file: homes/land-home.home.yaml}\n";
+        ok.extraFiles.put("homes/land-home.home.yaml", "format: 1\n");
+        passes(run(ok).get("C17"));
+
+        TestModule byFile = new TestModule("land-file");
+        byFile.extraManifest = "landing: \"home:land-file\"\n";
+        byFile.extraFiles.put("homes/land-file.home.yaml", "format: 1\n");
+        passes(run(byFile).get("C17"));
+
+        TestModule route = new TestModule("land-route");
+        route.extraManifest = "landing: \"route:greet\"\n";                      // TestModule's plugin has the route greet
+        passes(run(route).get("C17"));
+
+        TestModule sutra = new TestModule("land-sutra");
+        sutra.extraManifest = "landing: \"sutra:greeting-land-sutra\"\n";
+        passes(run(sutra).get("C17"));
+
+        TestModule none = new TestModule("land-none");
+        passes(run(none).get("C17"));                                              // optional until the kernel API 1.0
+    }
+
+    @Test
+    void aLandingThatPointsElsewhereFails() {
+        TestModule other = new TestModule("land-other");
+        other.extraManifest = "landing: \"home:geography\"\n";
+        assertThat(run(other).get("C17").problems()).singleElement().asString().contains("no Home geography", "never into another module or the kernel");
+
+        TestModule route = new TestModule("land-noroute");
+        route.extraManifest = "landing: \"route:nowhere\"\n";
+        assertThat(run(route).get("C17").problems()).singleElement().asString().contains("has no route nowhere");
+
+        TestModule sutra = new TestModule("land-nosutra");
+        sutra.extraManifest = "landing: \"sutra:country\"\n";
+        assertThat(run(sutra).get("C17").problems()).singleElement().asString().contains("provides no kind country");
+    }
+
+    // ---- C16
+
+    @Test
+    void aClassThatLeavesSomethingInTheJvmFails() {
+        TestModule m = new TestModule("leaks");
+        m.extraJarClasses.put("test/leaks/Leaker.java", """
+                package test.leaks;
+                public class Leaker {
+                    private static final ThreadLocal<String> TL = new ThreadLocal<>();
+                    public void go() {
+                        Runtime.getRuntime().addShutdownHook(new Thread(() -> { }));
+                        System.setProperty("a", "b");
+                        TL.set("x");
+                        java.util.logging.Logger.getLogger("x").setLevel(java.util.logging.Level.ALL);
+                    }
+                }
+                """);
+        List<String> problems = run(m).get("C16").problems();
+        assertThat(problems).anyMatch(p -> p.contains("test.leaks.Leaker refers to Runtime.addShutdownHook"))
+                .anyMatch(p -> p.contains("refers to System.setProperty"))
+                .anyMatch(p -> p.contains("sets a ThreadLocal and never removes it"))
+                .anyMatch(p -> p.contains("uses java.util.logging"));
+    }
+
+    @Test
+    void aThreadLocalThatIsRemovedPasses() {
+        TestModule m = new TestModule("tidy");
+        m.extraJarClasses.put("test/tidy/Tidy.java", """
+                package test.tidy;
+                public class Tidy {
+                    private static final ThreadLocal<String> TL = new ThreadLocal<>();
+                    public void go() { try { TL.set("x"); } finally { TL.remove(); } }
+                }
+                """);
+        passes(run(m).get("C16"));
+    }
+
+    // ---- required modules and --modules-path
+
+    @Test
+    void aRequiredModuleNobodyOffersIsAFailureThatNamesIt() {
+        TestModule base = new TestModule("base-mod");
+        base.functions = "[]";
+        TestModule top = new TestModule("top-mod");
+        top.requires = "base-mod: \">=1.0\"";
+        Path baseDmod = build(base);
+        Path topDmod = build(top);
+        Map<String, ModuleConformance.Check> without = run(topDmod, List.of(), List.of());
+        for (String id : List.of("C11", "C13", "C14")) {
+            assertThat(without.get(id).status()).isEqualTo(ModuleConformance.Status.FAIL);
+        }
+        assertThat(without.get("C11").problems()).singleElement().asString().contains("required module base-mod >=1.0 is not available", "no package of it was found",
+                "--with", "--modules-path");
+        assertThat(without.get("C13").problems()).singleElement().asString().startsWith("not run: required module base-mod");
+
+        // the folder holding the package is on --modules-path: the same check passes
+        Path folder = Files.exists(baseDmod) ? baseDmod.getParent() : tmp;
+        Path offered = tmp.resolve("offered");
+        Dmod.write(offered.resolve("base-mod/readme.txt"), "x");
+        copy(baseDmod, offered.resolve("base-mod").resolve(baseDmod.getFileName()));
+        Map<String, ModuleConformance.Check> with = run(topDmod, List.of(), List.of(offered));
+        passes(with.get("C11"));
+        passes(with.get("C13"));
+        passes(with.get("C14"));
+        assertThat(folder).isNotNull();
+    }
+
+    @Test
+    void aModulesPathFolderIsReadOneLevelDownAndInTargetDmod() {
+        TestModule base = new TestModule("deep-base");
+        base.functions = "[]";
+        TestModule top = new TestModule("deep-top");
+        top.requires = "deep-base: \">=1.0\"";
+        Path baseDmod = build(base);
+        Path topDmod = build(top);
+        Path repo = tmp.resolve("repo/modules");
+        copy(baseDmod, repo.resolve("deep-base/target/dmod").resolve(baseDmod.getFileName()));
+        passes(run(topDmod, List.of(), List.of(repo)).get("C11"));
+        assertThat(run(topDmod, List.of(), List.of(tmp.resolve("no-such-folder"))).get("C11").status()).isEqualTo(ModuleConformance.Status.FAIL);
+    }
+
+    @Test
+    void aRequiredModuleOfAnotherVersionIsNamedWithItsVersion() {
+        TestModule base = new TestModule("ver-base");
+        base.version = "1.0.0";
+        TestModule top = new TestModule("ver-top");
+        top.requires = "ver-base: \">=2.0\"";
+        Path baseDmod = build(base);
+        Path offered = tmp.resolve("offered2");
+        copy(baseDmod, offered.resolve(baseDmod.getFileName()));
+        assertThat(run(build(top), List.of(), List.of(offered)).get("C11").problems()).singleElement().asString()
+                .contains("ver-base >=2.0", "found only version 1.0.0");
+    }
+
+    private static void copy(Path from, Path to) {
+        try {
+            Files.createDirectories(to.getParent());
+            Files.copy(from, to);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    // ---- C9 with host libraries
+
+    private TestModule python(String extraPython) {
+        TestModule m = new TestModule("pyhost_py");
+        m.java = false;
+        m.extraManifest = "python:\n  version: \"3.11\"\n  engines: [calc.engine:Square]\n  host-requires: {numpy: \">=2.0\"}\n" + extraPython;
+        m.extraFiles.put("python/calc/__init__.py", "");
+        m.extraFiles.put("python/calc/engine.py", "class Square(Engine):\n    pass\n");
+        return m;
+    }
+
+    @Test
+    void hostLibrariesPassC9ButNativeFilesStillFail() {
+        passes(run(python("")).get("C9"));
+        TestModule nativeFile = python("");
+        nativeFile.extraFiles.put("python/calc/fast.so", "x");
+        assertThat(run(nativeFile).get("C9").problems()).anyMatch(p -> p.contains("fast.so is compiled or executable code"));
+    }
+
+    @Test
+    void aHostLibraryAlsoVendoredIsAC9Finding() {
+        TestModule m = python("  requires: [numpy==2.0.0]\n");
+        assertThat(run(m).get("C9").problems()).anyMatch(p -> p.contains("numpy is in both"));
+    }
+
+    // ---- C11: functions.yaml and worked lines
+
+    private TestModule withCatalogue(String yaml) {
+        TestModule m = new TestModule("cat-mod");
+        m.functions = "functions.yaml";
+        m.extraFiles.put("functions.yaml", yaml);
+        m.spring = "test.cat_mod.FnConfig";
+        m.extraJarClasses.put("test/cat_mod/FnConfig.java", """
+                package test.cat_mod;
+                import com.ash.drishti.kernel.api.function.FunctionProvider;
+                import java.util.List;
+                import org.springframework.context.annotation.Bean;
+                import org.springframework.context.annotation.Configuration;
+                import org.springframework.context.annotation.Import;
+                @Configuration
+                @Import(HelloConfig.class)
+                public class FnConfig {
+                    @Bean public FunctionProvider fns() {
+                        return new FunctionProvider() {
+                            public String source() { return "the cat-mod module"; }
+                            public List<Provided> functions() {
+                                return List.of(new Provided("cm_share", 2, 2, "value, total", "a share", a -> {
+                                    Object v = a.get(0);
+                                    Object t = a.get(1);
+                                    return v == null || t == null ? null : ((Number) v).doubleValue() / ((Number) t).doubleValue() * 100.0;
+                                }));
+                            }
+                        };
+                    }
+                }
+                """);
+        return m;
+    }
+
+    private static final String WORDS = "functions:\n  - {word: HELLO, about: Hello}\n";
+
+    @Test
+    void wordsComeFromFunctionsYamlAndWorkedLinesRun() {
+        Map<String, ModuleConformance.Check> r = run(withCatalogue(WORDS + """
+                calc:
+                  - {name: cm_share, worked: "cm_share(25, 200) = 12.5", implemented-by: "java:test.cat_mod.FnConfig"}
+                  - {name: cm_none, worked: "cm_share(null, 200) = null"}
+                engines:
+                  - {name: E, entry: "a.b:E", kind: k, worked: "e(1) = 1"}
+                """));
+        passes(r.get("C11"));
+    }
+
+    @Test
+    void aWrongOrMissingWorkedLineFailsC11() {
+        List<String> problems = run(withCatalogue(WORDS + """
+                calc:
+                  - {name: cm_share, worked: "cm_share(25, 200) = 99"}
+                  - {name: cm_missing}
+                  - {name: cm_unknown, worked: "cm_ghost(1) = 1"}
+                  - {name: cm_form, worked: "just words"}
+                engines:
+                  - {name: E, entry: "a.b:E"}
+                """)).get("C11").problems();
+        assertThat(problems).anyMatch(p -> p.contains("cm_share") && p.contains("gives 12.5"))
+                .anyMatch(p -> p.contains("calc cm_missing has no `worked` line"))
+                .anyMatch(p -> p.contains("cm_ghost, which no FunctionProvider"))
+                .anyMatch(p -> p.contains("cm_form") && p.contains("is not name(arguments) = result"))
+                .anyMatch(p -> p.contains("engines E has no `worked` line"));
+    }
+
+    @Test
+    void aCatalogueWithAnUnknownSectionFailsC11() {
+        assertThat(run(withCatalogue(WORDS + "commands: []\n")).get("C11").problems()).anyMatch(p -> p.contains("unknown section `commands`"));
+    }
+
+    @Test
+    void aWordWithoutARouteStillFailsC11() {
+        assertThat(run(withCatalogue("functions:\n  - {word: ABSENT}\n")).get("C11").problems()).anyMatch(p -> p.contains("function ABSENT has no route"));
+    }
+
+    /**
+     * The modules repository's modules that require geography: each fails alone, naming it, and passes with geography on --modules-path.
+     * (a module with a Java part is checked only when its jar is built; climate_and_emissions names lenses/climate.yaml, which the repository calls lenses/climate_and_emissions.yaml: its own defect, so
+     * only the required-module words are asserted for it.)
+     */
+    @Test
+    void modulesThatRequireGeographyPassWithItBeside() throws Exception {
+        String repo = System.getenv("DRISHTI_MODULES_REPO");
+        org.junit.jupiter.api.Assumptions.assumeTrue(repo != null && Files.isDirectory(Path.of(repo, "modules", "geography")), "DRISHTI_MODULES_REPO is not set");
+        Path out = tmp.resolve("real-dmod");
+        Path geography = ModulePack.pack(Path.of(repo, "modules", "geography"), List.of(), out.resolve("geography"), null).dmod();
+        for (String id : List.of("public_health", "supply_chain", "retail_sales", "climate_and_emissions")) {
+            Path dmod;
+            try {
+                dmod = ModulePack.pack(Path.of(repo, "modules", id), List.of(), out.resolve(id), null).dmod();
+            } catch (ModulePack.PackException e) {
+                continue;                                         // a module with a Java part needs its jar built first (mvn package in the repository)
+            }
+            assertThat(run(dmod, List.of(), List.of()).get("C11").problems()).as(id).anyMatch(p -> p.contains("required module geography"));
+            Map<String, ModuleConformance.Check> beside = run(dmod, List.of(), List.of(geography.getParent()));
+            assertThat(beside.get("C11").problems()).as(id).noneMatch(p -> p.contains("required module"));
+            if (!id.startsWith("climate")) {
+                for (String c : List.of("C11", "C13", "C14", "C16", "C17")) {
+                    assertThat(beside.get(c).status()).as(id + " " + beside.get(c).line()).isEqualTo(ModuleConformance.Status.PASS);
+                }
+            }
+        }
+    }
+}

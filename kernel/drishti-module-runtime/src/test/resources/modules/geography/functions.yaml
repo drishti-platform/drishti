@@ -1,0 +1,24 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The command catalogue of this module (docs/MODULE_STANDARD.md, section 4). The calc: and engines: sections are GENERATED from the code
+# (python tools/functions_doc.py <id>) and never edited; the other sections are authored.
+
+format: 1
+functions:
+  - {word: GEOC, about: Country, opens: "kind:country"}
+  - {word: GEOA, about: "Admin-1 region", opens: "kind:admin1"}
+  - {word: GEOT, about: City, opens: "kind:city"}
+  - {word: GEOP, about: "Postal area", opens: "kind:postal-area"}
+  - {word: GEOZ, about: "Time zone", opens: "kind:time-zone"}
+  - {word: GEOB, about: Boundary, opens: "kind:boundary"}
+pivot-words: [GEOPLACES, GEOCITIES]
+cli: {group: geography, file: "cli/geography_cli.py", commands: [kinds, lookup, build, verify]}
+api:
+  - "GET /m/geography/api/<kind>/{id}"

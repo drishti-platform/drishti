@@ -25,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * A module's manifest, {@code module.yaml} (KERNEL_AND_MODULES.md section 3.3), with every field of the design. The fields the runtime acts
@@ -64,7 +65,17 @@ public record DmodManifest(int format, String id, String version, String title, 
     public static final Set<String> FIELDS = Set.of("format", "id", "version", "title", "about", "domain", "publisher", "licence", "kernel",
             "rachana", "contracts", "plugin-api", "elements", "requires", "conflicts", "provides", "java", "compute", "python", "packs", "data",
             "api", "console", "functions", "lenses", "home", "feeds", "bi", "docs", "settings", "events", "parts", "resources", "health", "blotters",
-            "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli");
+            "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli", "landing", "family",
+            "standalone", "language");
+
+    /** The languages a module's code is written in ({@code language:}); {@code none} is a module of content only. */
+    public static final Set<String> LANGUAGES = Set.of("java", "python", "none");
+
+    /** The kinds of data a module's sources can be ({@code data.sources}). */
+    public static final Set<String> DATA_SOURCES = Set.of("public", "customer", "synthetic");
+
+    private static final Pattern LANDING = Pattern.compile("(home|route|sutra):([A-Za-z0-9][A-Za-z0-9_.-]{0,63})");
+    private static final Pattern FAMILY = Pattern.compile("[a-z][a-z0-9-]{0,39}");
 
     /** The licence part: the feature that unlocks the module and the limits it understands. */
     public record Licence(String feature, List<String> limits) {
@@ -230,9 +241,11 @@ public record DmodManifest(int format, String id, String version, String title, 
         if (origin != null && !origin.equals("first-party") && !origin.equals("third-party")) {
             throw new ModuleRefusedException("V1", label + ": `origin` is first-party or third-party (found " + origin + ")");
         }
+        catalogueKeys(m, id, label);
         Map<String, Object> rest = new LinkedHashMap<>();
         for (String k : List.of("compute", "python", "packs", "data", "functions", "lenses", "home", "feeds", "bi", "docs", "settings", "blotters",
-                "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli")) {
+                "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli",
+                "landing", "family", "standalone", "language")) {
             if (m.containsKey(k)) {
                 rest.put(k, m.get(k));
             }
@@ -242,6 +255,73 @@ public record DmodManifest(int format, String id, String version, String title, 
         return new DmodManifest(1, id, version, str(m.get("title")), str(m.get("about")), str(m.get("domain")), Map.copyOf(publisher),
                 new Licence(str(lic.get("feature")), strings(lic.get("limits"))), Map.copyOf(ranges), requires, strings(m.get("conflicts")),
                 Collections.unmodifiableMap(kinds), java, api, map(m.get("console")), memory, Collections.unmodifiableMap(rest));
+    }
+
+    /** V1 for the keys the module catalogue reads: {@code landing}, {@code family}, {@code standalone}, {@code language}, {@code data.sources}. */
+    private static void catalogueKeys(Map<String, Object> m, String id, String label) {
+        String landing = str(m.get("landing"));
+        if (m.containsKey("landing") && (landing == null || !LANDING.matcher(landing).matches())) {
+            throw new ModuleRefusedException("V1", label + ": `landing` is home:<id>, route:<id> or sutra:<kind> (found " + m.get("landing") + ")");
+        }
+        String family = str(m.get("family"));
+        if (m.containsKey("family") && (family == null || !FAMILY.matcher(family).matches())) {
+            throw new ModuleRefusedException("V1", label + ": `family` is one lower-case word, such as energy or cross-domain (found " + m.get("family") + ")");
+        }
+        Object standalone = m.get("standalone");
+        if (m.containsKey("standalone") && !(standalone instanceof Boolean)) {
+            throw new ModuleRefusedException("V1", label + ": `standalone` is true or false (found " + standalone + ")");
+        }
+        String language = str(m.get("language"));
+        if (m.containsKey("language") && (language == null || !LANGUAGES.contains(language))) {
+            throw new ModuleRefusedException("V1", label + ": `language` is java, python or none (found " + m.get("language") + ")");
+        }
+        if (language != null && id.endsWith("_py") && !"python".equals(language)) {
+            throw new ModuleRefusedException("V1", label + ": a module whose id ends in _py is written in Python: `language` must be python (found " + language + ")");
+        }
+        if ("python".equals(language) && !id.endsWith("_py")) {
+            throw new ModuleRefusedException("V1", label + ": `language: python` belongs to an id ending in _py (found " + id + ")");
+        }
+        Object sources = map(m.get("data")).get("sources");
+        if (sources != null) {
+            if (!(sources instanceof List<?> l) || l.isEmpty()) {
+                throw new ModuleRefusedException("V1", label + ": `data.sources` is a list of public, customer or synthetic");
+            }
+            for (Object o : l) {
+                if (str(o) == null || !DATA_SOURCES.contains(str(o))) {
+                    throw new ModuleRefusedException("V1", label + ": `data.sources` holds public, customer or synthetic (found " + o + ")");
+                }
+            }
+        }
+    }
+
+    /** The landing target ({@code home:<id>}, {@code route:<id>} or {@code sutra:<kind>}), or null when the manifest declares none. */
+    public String landing() {
+        return str(sections.get("landing"));
+    }
+
+    /** The catalogue family ({@code family:}), or null. */
+    public String family() {
+        return str(sections.get("family"));
+    }
+
+    /** {@code standalone:}: true when the module is useful alone, false for an add-on that needs another module, null when not declared. */
+    public Boolean standalone() {
+        return sections.get("standalone") instanceof Boolean b ? b : null;
+    }
+
+    /** {@code language:} (java, python or none), or null when not declared. */
+    public String language() {
+        return str(sections.get("language"));
+    }
+
+    /** {@code data.sources}: public, customer and/or synthetic; empty when not declared. */
+    public List<String> dataSources() {
+        return strings(map(sections.get("data")).get("sources"));
+    }
+
+    /** The language the package really has: python when it ships a {@code python:} part, java when it ships a {@code java:} part, else none. */
+    public String languageOfPackage() {
+        return sections.get("python") instanceof Map<?, ?> ? "python" : java != null ? "java" : "none";
     }
 
     private static List<Requirement> requirements(Object o, String label) {

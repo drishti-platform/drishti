@@ -1,0 +1,69 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+format: 1
+id: energy_analytics_py
+version: "0.1.0"
+title: Energy analytics
+about: "Statistics on the energy_markets tables: price profile, volatility, hub correlation, price duration, mix share, load-price fit, storage band; a module written entirely in Python"
+domain: energy_analytics_py
+origin: first-party
+publisher:
+  id: drishti
+  name: Ashutosh Sinha
+licence:
+  feature: energy_analytics_py
+kernel: ">=0.2 <1.0"
+rachana: ">=1.0"
+contracts: ">=1.0"
+plugin-api: ">=2.0"
+elements: ">=3.6 <4"
+landing: "home:energy_analytics_py"
+requires:
+  energy_markets: ">=0.1 <1"
+provides:
+  kinds:
+    energy_analytics_py:
+      - price-profile
+      - price-volatility
+      - hub-correlation
+      - price-duration
+      - mix-share
+      - load-price-fit
+      - storage-band
+packs:
+  folder: packs
+  list: [energy_analytics_py]
+data:
+  needs: data/needs.yaml
+console:
+  plugin: console/plugin.yaml
+  pivot-presets: console/pivot-presets.yaml
+functions:
+  - {word: PPROF}
+  - {word: PVOL}
+  - {word: HCORR}
+  - {word: PDUR}
+  - {word: MIXSH}
+  - {word: LPFIT}
+  - {word: SBAND}
+cli: [cli/energy_analytics_py_cli.py]
+lenses: lenses/energy_analytics_py.yaml
+home:
+  home: energy_analytics_py
+  file: homes/energy_analytics_py.home.yaml
+docs:
+  readme: README.md
+  help: docs/help.yaml
+  guides: [docs/GUIDE.md, docs/DATA_GUIDE.md]
+  tutorials: [docs/TUTORIAL.md]
+  knowledge: docs/knowledge/energy_analytics_py.md
+  glossary: docs/knowledge/glossary.yaml
+resources:
+  memory-mb: 64

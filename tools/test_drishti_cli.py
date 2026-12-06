@@ -485,6 +485,23 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class ModulesPath(unittest.TestCase):
+    def test_modules_path_reaches_the_verifier_as_absolute_folders(self):
+        import argparse
+        got = []
+        keep = D.run_module_cli
+        D.run_module_cli = lambda a, args, capture=False: (got.append(args), type("R", (), {"returncode": 0})())[1]
+        try:
+            a = argparse.Namespace(module_cmd="check", path="x.dmod", modules_path=["a, b", "c"], with_modules=[], project=None, first_party=None, kernel_build=None)
+            self.assertEqual(D.cmd_module(a, []), 0)
+        finally:
+            D.run_module_cli = keep
+        paths = [got[0][i + 1] for i, v in enumerate(got[0]) if v == "--modules-path"]
+        self.assertEqual(len(paths), 2)
+        self.assertEqual([pathlib.Path(p).name for p in paths[0].split(",")], ["a", "b"])
+        self.assertTrue(all(pathlib.Path(p).is_absolute() for p in paths[0].split(",")))
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

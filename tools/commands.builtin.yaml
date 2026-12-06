@@ -57,6 +57,9 @@ words:
   - word: WHAT
     example: WHAT netting set
     does: "Knowledge: what the words of your data mean. WHAT alone opens the Knowledge home; WHAT <term> opens the term's glossary entry (its long name or a synonym works too, any case: WHAT PFE, WHAT value at risk); other words search the Knowledge pages."
+  - word: MODULE
+    example: MODULE geography COMMANDS
+    does: "Your modules. MODULE alone opens My modules; MODULE <id> opens the module's landing page (with an Activate bar when it is yours to use but not in your Drishti); MODULE <id> COMMANDS lists the module's commands (words, command line, API, calc functions, engines, tools), each with its example; MODULE <id> ON or OFF puts it in or out of your Drishti (refused when the module is part of the application or another module of yours needs it). A module that is not there for you, is off or does not exist answers the same one sentence."
   - word: PREDEAL
     example: PREDEAL CP-ALDERSHOT LIKE 1000001 250M
     does: "The pre-deal check (the exposure engine's): does a new trade fit the counterparty's credit limit and its tenor buckets? LIKE <trade> copies a booked trade's paths, scaled to the notional (REVERSE: the other side; IN <netting set>); or <asset class> <notional> <maturity> describes it (the proxy, which only refers). Opens Counterparties → Pre-deal check: approve, refer or decline, the limit and each tenor bucket within, near or over (with the headroom), the exposure current and with the trade (EPE, EEPE, peak PFE, EAD), the method and the template shown; audited. PREDEAL alone opens the empty form."

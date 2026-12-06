@@ -415,12 +415,14 @@ the registry (other kernel parts ask the registry). Every field:
 | `provides.kinds` | no | kinds it owns (defined in its packs), by pack |
 | `java` | no | `jars:` (in `java/`), `entry:` the `DrishtiModule` class, `spring:` its auto-configuration, `exports:` packages other modules may *not* see (default none), `native:` true when a jar bundles native code |
 | `compute` | no | its engines (ids, words, pools, switches) |
-| `python` | no | `version:` (the least Python), `path:` (package folders, default `python`), `wheels:` (the vendored wheels folder, default `python/wheels`), `requires:` (each needs a pure-Python wheel in it), `engines:` (`module:Class` entry points), `pool:` (the module's pool settings). Built: section 4.6 |
+| `python` | no | `version:` (the least Python), `path:` (package folders, default `python`), `wheels:` (the vendored wheels folder, default `python/wheels`), `requires:` (each needs a pure-Python wheel in it), `engines:` (`module:Class` entry points), `host-requires:` (libraries the node's own Python must already have: name to a condition of `>= > == < <=` joined by commas; never installed, never also in `requires:`), `pool:` (the module's pool settings; `threads:` caps the threads of native libraries in a worker, default 1). Built: section 4.6 |
 | `packs` | no | its packs (folders under `packs/`) and which are on by default |
-| `data` | no | `needs:` file (`data/needs.yaml`, section 5) |
+| `data` | no | `needs:` file (`data/needs.yaml`, section 5); `sources:` a list of `public`, `customer`, `synthetic` |
 | `api` | no | `prefix:` (its REST namespace), `tokens:` |
 | `console` | no | `plugin:` (`console/plugin.yaml`, format 2: routes, aliases, words, menus; section 9), `handlers:` the context-builder jar under `console/java/` (Java, [the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)), `elements:` libraries it ships |
-| `functions` | no | `functions.yaml` (or inline): words, their APIs, their module |
+| `functions` | no | `functions: functions.yaml` (the file form) or an inline list of words. The file is the module's one command catalogue, with the sections `functions` (words), `pivot-words`, `cli`, `api`, `calc`, `engines`, `tools`; an unknown section is refused (V6) |
+| `landing` | no (required from API 1.0) | where the module opens: `home:<home id>`, `route:<route id>` or `sutra:<kind>`, one of its own package (conformance C17) |
+| `family`, `standalone`, `language` | no | for the catalogue: `family:` one lower-case word (`energy`, `cross-domain`); `standalone:` true when useful alone, false for an add-on; `language:` `java`, `python` or `none`, checked against the package (an id ending `_py` is `python`) |
 | `lenses`, `home` | no | `lenses/lenses.yaml`; Home cards and chips per lens |
 | `feeds` | no | its feed definitions (each fills one of its kinds) |
 | `bi` | no | its BI folders |
@@ -1198,7 +1200,7 @@ A module is a file and a restart: the commands are file operations that need no 
 | Command | Does |
 |---|---|
 | `drishti.py module pack <folder> [--jar <jar>] [--out <dir>]` | packs a module folder (`module.yaml` at its root) into `<out>/<id>-<version>.dmod`, the same bytes on every run, with its `.sha256` |
-| `drishti.py module verify <file> [--conformance]` | the package rules and API ranges through the server jar's own verifier; `--conformance` adds the checks C1–C14 (`module check` is the same with the checks on) |
+| `drishti.py module verify <file> [--conformance]` | the package rules and API ranges through the server jar's own verifier; `--conformance` adds the checks C1–C17 (`module check` is the same with the checks on); `--modules-path <folder>[,<folder>]` names where the modules it requires are looked for |
 | `drishti.py module inspect <file or folder>` | what a package or module folder is and holds, and the hash list's verdict |
 | `drishti.py module list [--loaded] [--json]` | the `.dmod` files of the modules folder; with `--loaded` also what the server booted or refused and why |
 | `drishti.py module run <file>` | the developer's loop: the kernel with this module only on a free port (section 8.4) |
@@ -1324,10 +1326,13 @@ Every module passes it before it is delivered: `module verify --conformance` (or
 | C8 | **Data contracts present** | every kind in `provides.kinds` has a contract (`contract-format: 1`) with `binding-hint:` and no `storage:`; every need names a contract range |
 | C9 | **No secrets, no connectors, pure Python** | the secret patterns and connector keys of section 5.10 in every file, samples included; the connector templates (a pack's `connectors:` section, a source module's `connectors/` files, section 18.5) may name plugins and kinds, and every host, user and secret in them is a `${...}` placeholder; the module's Python (section 4.6): entry points exist, declared requirements vendored as pure-Python wheels, nothing compiled |
 | C10 | **Licence headers** | the publisher's header on every source file (the parent pom's check) |
-| C11 | **Functions answer** | every word in `functions.yaml` answers through the harness (a page, a view or an API) |
+| C11 | **Functions answer** | every word of the command catalogue (`functions.yaml`, or the inline list) answers through the harness (a page, a view or an API); every `calc` and `engines` row has a `worked` line, `name(arguments) = result`, and a `calc` line is run against the module's `FunctionProvider`s and must give its result (an engine's line is checked for its form: its Python runs in the kernel's pool). The modules it requires are looked for in `--with` packages, the `--modules-path` folders (each folder's `.dmod` files, those one folder down and those in a `target/dmod` there) and the checked package's own folder; one found nowhere is a failure that names it and says what to supply, in C11, C13 and C14, never a skipped check |
 | C12 | **Two people at once** | the session-isolation test: two people, different row rules, concurrent requests, no crossed data in any page, API or cache |
 | C13 | **Off means gone** | the module switched off: every surface refused (the existing guarantee, ACCESS_MODEL section 6) |
 | C14 | **Absent everywhere** | the absence suite of section 12.11: install, record every surface, remove, assert each one gone and nothing left in the registry |
+| C15 | **No thread of its own** | no class makes a thread (`Thread`'s constructors, `Thread.ofPlatform`, `Thread.ofVirtual`, `Executors.*`, `parallelStream`); the threads are the kernel's `ModuleExecutors` |
+| C16 | **Leaves nothing behind** | no class parks something in a JDK-wide place that would keep its class loader after a remove: `Runtime.addShutdownHook`, `DriverManager.registerDriver`, `System.setProperty`, an MBean registration, `java.util.logging`, a `ThreadLocal` that is set and never removed |
+| C17 | **Landing resolves** | `landing:` names something of the module's own package: `home:<id>` a Home it ships, `route:<id>` a route of its console plugin, `sutra:<kind>` a kind it provides; never another module or the kernel. A manifest with none passes until the kernel API 1.0, where `landing:` is required |
 
 ### 8.7 The release path
 
@@ -1348,7 +1353,7 @@ Signing a package with a publisher key and a module repository are not built (se
 | 4 Show it | developer | Sutras first; composed pages in `console/` (section 9) | pages, words, menus, Home cards |
 | 5 Compute | developer | Java in `java/<project>/`, Python in `python/` | engines, `KindProvider`s, APIs |
 | 6 Run | developer | `drishti.py module run <file>` | the kernel + this module |
-| 7 Test | developer, CI | `mvn verify` | unit, harness, conformance (C1–C14), absence |
+| 7 Test | developer, CI | `mvn verify` | unit, harness, conformance (C1–C17), absence |
 | 8 Package | CI | `drishti.py module pack` | `sample-0.1.0.dmod` and its `.sha256` |
 | 9 Install | customer administrators | copy the file into the modules folder, restart | the module boots (section 4) |
 | 10 Bind data | customer data administrator | Admin → Data bindings | needs `BOUND` (section 5) |
@@ -2393,7 +2398,7 @@ module with its menus), asked again when `/public/about`'s `stamps.installation`
 **The content modules.** Four `.dmod`s, each a folder in the `.dmod` layout (`module.yaml`, `console/plugin.yaml` with a Sutra page per
 function under `/m/<id>/`, `docs/` with a README, Help section, guides and tutorial, `data/needs.yaml`) plus `content.yaml`, the
 repository content the packer brings in when it packs (the packs without their connector templates, the lens, the tutorial), so
-every file keeps one home. `python3 tools/drishti.py module pack modules/<id>` writes `<id>-1.0.0.dmod`; `module verify --conformance` passes C1 to C14.
+every file keeps one home. `python3 tools/drishti.py module pack modules/<id>` writes `<id>-1.0.0.dmod`; `module verify --conformance` passes C1 to C17.
 
 | Module | Packs | Lens | In |
 |---|---|---|---|

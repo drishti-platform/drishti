@@ -43,6 +43,8 @@ About 25 minutes.
 **In the UI.** Admin → Engines. Pick the **pivot** engine, press **Switch off**, give a reason ("tutorial 27") and confirm. The card says what happened in words (`live`, or `restart needed`).
 Open **History**: one line with who, when and why. Press **Switch on** and read the second line.
 
+![Admin, Engines: an engine switched off](img/switches/01-engine-off.jpg)
+
 **From the API.**
 
 ```bash
@@ -64,6 +66,8 @@ git status --short config/engines/pivot.yaml
 
 **In the UI.** On the engine's card the **source** column names the layer that decided: `setting`, `ledger: this node`, `ledger: all nodes`, `site file`, `release file` or `shipped`.
 
+![Admin, Modules: the modules and what each one switches](img/switches/03-modules.jpg)
+
 **On the command line.** Start the server with the launch setting that wins over everything else, as a Java system property:
 
 ```bash
@@ -79,6 +83,8 @@ The order is the launch setting, the ledger entry for this node, the ledger entr
 
 **In the UI.** Admin → Connectors, pick the `macro-store` connector, **Edit**, change the `description:` line, **Save**. The page shows the layers it is built from: the pack's template,
 your site file (read only), your Admin override, and the secrets layer. **Save** stores only what differs from the layers below.
+
+![Admin, Connectors: the connectors and where each one is defined](img/switches/02-connectors.jpg)
 
 **On the command line.**
 

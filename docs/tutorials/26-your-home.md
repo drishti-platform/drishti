@@ -46,6 +46,8 @@ About 20 minutes.
 modules up, each toned), the **key figures** (each with its change, a 30-day line and its limit or what it is counted against), then the panels in columns, exceptions
 and what needs you first, and the **launch bar** of your commands at the bottom. Click any row: it opens its function.
 
+![Your Home: the panels of your role](img/yourhome/01-home.jpg)
+
 **From the API.** The Homes you are offered, the one to open first marked, and the Home built for you:
 
 ```bash
@@ -98,6 +100,8 @@ layouts:
 
 **In the UI.** Press **Arrange my Home**. Each panel shows its own buttons in its header: **Pin**, **Up**, **Down**, **Hide** and, on a panel that needs attention, **Snooze for 4 hours**.
 Press **Hide** on the engines and modules panel: it leaves the page, and **Hidden: Show components** above the page brings it back. **Reset layout** puts the Home's own layout back.
+
+![Arrange: move, hide and show the panels](img/yourhome/03-arrange.jpg)
 
 **From the API.**
 
@@ -169,6 +173,8 @@ sed -n 15,40p config/homes/core/core.panels.yaml
 ## Step 7 · The same Home on a phone
 
 **In the UI.** Open your Home on a phone, or narrow the window under 640 pixels. The panels stack in the order the layout lists them, the buttons are 44 pixels tall, and nothing scrolls sideways.
+
+![The same Home on a phone](img/yourhome/07-phone.jpg)
 
 **You should see** one column of panels, no sideways scroll, and the same status line and figures as on the desktop.
 

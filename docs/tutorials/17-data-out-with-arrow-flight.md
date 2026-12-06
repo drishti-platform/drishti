@@ -42,6 +42,8 @@ About 15 minutes.
 **File.** `config/engines/flight.yaml`: `enabled: true`, `tls.certificate` and `tls.private-key` naming your PEM files.
 **Check.** Admin → Data out shows the port (18815 as shipped, `DRISHTI_FLIGHT_PORT`) and TLS.
 
+![Admin, Engines: Arrow Flight on](img/t35/01-flight-on.jpg)
+
 The row first says *restart needed* (the port opens at start). Turning an engine on is an administrator's change made signed in
 (Admin → Engines); an API token is refused: `403 DRS-5002: API tokens may not call this endpoint`.
 
@@ -50,6 +52,8 @@ The row first says *restart needed* (the port opens at start). Turning an engine
 ## Step 2 · Make a token with data:read
 
 **UI.** My account → API tokens → name "notebook", 30 days, scope **data:read** → Create; copy the `drk_…` token.
+
+![My account, API tokens: the token notebook with its scope data:read, without its secret](img/t35/02-token.jpg)
 
 **Command line.** A token cannot make tokens: the first one is always made signed in, on My account. The same call with a token is refused:
 
@@ -100,6 +104,8 @@ economies of that region. The read is yours: your entitlements, row rules and ma
 
 Open Admin → Data out: your live reads with their rows and bytes and, below, the last day's readers (Flight keeps them for
 `readers-hours`; the audit keeps them for good). A live stream can be stopped there with **Stop**; the reader ends with `DRS-5610`.
+
+![Admin, Data out: the service, its nodes, live reads and the readers](img/t35/03-data-out.jpg)
 
 **You should see** your reads among the last day's readers.
 

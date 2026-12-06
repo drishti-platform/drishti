@@ -39,6 +39,8 @@ About 20 minutes.
 
 Press `/` and type `EC`.
 
+![The command line after typing EC: the mnemonics ECON and ECG with their short names](img/t02/01-mnemonics.jpg)
+
 You should see the mnemonics that start with `EC` (`ECON` economy, `ECG` country group), each with its short name, then entities you opened
 lately. A mnemonic is the first word of a command; every pack that is switched on brings its own. `ECON` is an economy, `FX` a currency pair's spot rate, `CBANK` a central bank, `WDI` a country's development profile, `NEWS` a news feed. [BUILD_GUIDE.md](../guides/BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which) lists them all.
 
@@ -53,6 +55,10 @@ You should see entries of type `mnemonic` for `ECON` and `ECG`, each with its ti
 ## Step 2 · Type-ahead for an entity
 
 Clear the box and type `ECON ECON-C`.
+
+![ECON ECON-C: the economies whose id starts that way](img/t02/02-entities.jpg)
+
+![ECON united: the economies with that word in their name](img/t02/03-find-by-name.jpg)
 
 You should see the economies whose id starts with `ECON-C` (`ECON-CAN` Canada among them), each with where it comes from. The type-ahead matches the start of an id **or** a
 word in its title. Keys: `↓` and `↑` move, `Tab` copies the highlighted line into the box (the first, when none is highlighted), `Enter` opens it, `Esc` closes the list. Clear
@@ -77,6 +83,10 @@ subtitle `last seen <date>` marks an id offered only because it existed on an ea
 
 Type `ECON ECON-CAN` and press Enter: it names exactly one, and Canada opens straight away. Now type `ECON ECON-A` (the start of an id) and press Enter.
 
+![ECON ECON-CAN opened Canada at once](img/t02/04-bare-id.jpg)
+
+![ECON ECON-A: a pick list of the economies that match](img/t02/05-pick-list.jpg)
+
 You should see a **pick list** headed *Pick an economy*, with the count of economies that match and a table. The command names more than one, so Drishti asks. The rule: **one match opens; several
 give a pick list**. Click an id to open it. A bare id also works when its shape tells Drishti the kind: type
 `ECON-CAN` alone and it opens the same economy as `ECON ECON-CAN`. Case never matters (`econ-can` works too).
@@ -93,6 +103,10 @@ You should see, for the first, `"ref": null` with a `list` and a `matched` count
 ## Step 4 · Follow the links
 
 Open `ECON ECON-CAN` and look at the title, the strip and the panels.
+
+![Canada's page: the blue names are links to related entities](img/t02/06-links.jpg)
+
+![The income group High income, which the economy links to](img/t02/07-grouping.jpg)
 
 You should see blue names: the record carries the ids of related entities, and the pack declares each as a link. The labour market is `LABR-CAN`, the fiscal position `FISC-CAN`, the outlook `FCST-CAN-WEO`, the region group `ECG-NAC` and the income group `ECG-HIC`. Click one and that entity opens. **Alt+←** takes you back. Links and search all follow the date in the top
 bar, which is the next step.
@@ -111,6 +125,10 @@ The **business date** box in the top bar says which day you are looking at. Empt
 snapshots: they change only when a day is loaded, so nothing ticks on these pages. (With `DRISHTI_DEMO_ENABLED=true` the demo source ticks about twice a second and a live view
 moves as a whole: [the reports tutorial, Part F](../guides/bi/LIVE_REPORTS_AND_BOARDS.md#part-f--live-bi-and-boards).) Open `FX FX-EURUSD` (the euro against the dollar, from the market-data pack), click the date box and type
 the day before the latest date, then press Enter.
+
+![FX-EURUSD on the day before the latest date: the amber date box and the paused Live button](img/t02/08-past-date.jpg)
+
+![Back to live: the latest date and the green Live button](img/t02/09-live-toggle.jpg)
 
 You should see the same layout with that day's figures (`MID`, `BID`, `ASK`, `CHANGE_1D`). The date box is amber, the round **Live** button beside it turns red with two pause bars
 (it is paused: this is a still snapshot), and a **Compare** link appears in the title line. Click the red button.
@@ -136,6 +154,10 @@ python3 tools/drishti.py view get fx-spot/FX-EURUSD --date <the day before the l
 ## Step 6 · Compare two days
 
 Pick the latest date, open `FX FX-EURUSD` and click **Compare**.
+
+![What changed in FX-EURUSD between two days](img/t02/10-compare.jpg)
+
+![The Mid rate on each business day](img/t02/11-over-time.jpg)
 
 You should see *What changed in FX-EURUSD*, comparing the latest date with the business day before, and a table: one row per field that differs, with its label and path, the value on
 each date and the change, typically the rate (`MID`, `BID`, `ASK`), `CHANGE_1D` and the `SPOT_DATE`. Lists are matched by their keys, so a row inside a list reads by the item's id rather than a position. Choose any two dates at the top to compare further apart; filter to *changed*, *added* or *removed*; **CSV** downloads the table. Programs ask the server for the same thing:

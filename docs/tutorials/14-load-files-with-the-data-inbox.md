@@ -46,6 +46,8 @@ The reference is the [data guide, section 7](../guides/DATA_GUIDE.md#7-the-data-
 
 The inbox is an engine, off as shipped.
 
+![Admin, Engines: the Data inbox on](img/t36/01-engine-on.jpg)
+
 **The UI.** Admin → Engines → **Data inbox** → On, with a reason. The row says whether it took effect at once or needs
 a restart; once on, **Admin → Data loads** gets an **Inbox** tab.
 
@@ -92,6 +94,8 @@ You should see `Load now: a cycle started` and, from `ls`, the folders `inbox` a
 
 A file goes to the table its rule names. The shipped `config/dataload.yaml` has no rules (`rules: []`), so every file would fail: a
 file is **never guessed**.
+
+![Admin, Loads, Inbox: the routing rules](img/t36/02-rules.jpg)
 
 **The YAML.** Edit `config/dataload.yaml`. So that the demo lake stays as `lake demo` built it, the rule writes to a scratch lake of
 its own (`lake:`); without that key the file loads into the demo lake and replaces that business date there.
@@ -177,6 +181,8 @@ rows: 2
 ## Step 4 · Load now and watch it load
 
 A cycle runs every ten minutes; you need not wait.
+
+![The Inbox screen: waiting files, the last cycles and the ledger](img/t36/03-inbox.jpg)
 
 **The UI.** Press **Load now**. The file leaves **Waiting**; **Loading** shows the run (its id, the start time and node), its table *loading 1 of 1*
 and the loader's heap, then *committed 1 of 1* with the date's version and rows. The page redraws itself every 5 seconds while a run loads. **Last cycles** then shows the run *loaded*: files,

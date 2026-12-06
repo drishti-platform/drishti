@@ -37,6 +37,8 @@ About 20 minutes.
 
 **In the UI.** Type `FORM world-economy economy` and press Enter (or **Views**, **Forms**, **World economy**, then **Economy**).
 
+![The empty form for economies: a box, a list or tick boxes for each field](img/t03/01-empty-form.jpg)
+
 You should see a form headed **World economy** with the kind **Economy** selected and a box, a list or a set of tick boxes for each field people search by: the economy id, name, ISO3 code, region, income group, GDP (USD bn), GDP per capita, real growth, inflation, unemployment and debt to GDP. Each kind of
 field has its input:
 
@@ -74,6 +76,10 @@ You should see one line for each field of the form: its path, its type, its oper
 
 Fill in:
 
+![The Region dropdown: a filter box and a tick box for each value](img/t03/03-checkbox-dropdown.jpg)
+
+![The form filled in: Europe & Central Asia, High income, growth at least 2, inflation at most 3](img/t03/02-filled.jpg)
+
 1. **Region**: open the dropdown, type `europe` in its filter and tick `Europe & Central Asia`.
 2. **Income group**: tick `High income`.
 3. **Real growth (%)**: operator `≥`, `2`.
@@ -86,6 +92,8 @@ When it is closed it reads `All`, the value, or `2 selected: ...`. Press **Searc
 
 You should see the form fold to **one line of your criteria** so the table gets the room.
 Under it is **the search this form made**, in the grammar of Search by value, in the shape:
+
+![The results: the form folded to one line, the command the form made, the count and the table](img/t03/04-results.jpg)
 
 ```text
 ECON where REGION_NAME = 'Europe & Central Asia' and INCOME_NAME = 'High income' and GROWTH >= 2 and INFLATION <= 3 limit 100
@@ -112,6 +120,10 @@ You should see the first call answer with `{"command": "ECON where ..."}`, the c
 
 Press **Edit as text**: the command opens in the search box. Replace the conditions with a regular expression over the name:
 
+![ECON where matches(NAME, ...) finds Canada and Germany](img/t03/06-regex.jpg)
+
+![DRS-4010: back-references are not offered](img/t03/07-regex-refused.jpg)
+
 ```text
 ECON where matches(NAME, '^(Canada|Germany)$') limit 100
 ```
@@ -134,6 +146,12 @@ You should see a 400 problem answer whose `detail` starts `DRS-4010 back-referen
 ## Step 5 · Keep the search
 
 Go back to the results of Step 3. Under the table are four ways to keep it.
+
+![Save as named search, Watch as a monitor, Schedule a report and Share link](img/t03/05-save-and-watch.jpg)
+
+![Saved. Find it under your saved searches](img/t03/08-saved-search.jpg)
+
+![The monitor: one card for each economy](img/t03/09-monitor.jpg)
 
 You should see a box with a button **Watch as a monitor**, a link **Schedule a report**, a box **name this search** with **Save as named search**, and **Share link**. Type
 `Steady growth in Europe` in the name box and press **Save as named search**.

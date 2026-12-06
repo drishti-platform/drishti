@@ -41,6 +41,8 @@ About 25 minutes.
 says *Customizing · only you see changes until you share*, with **Cancel** and **Done**; every panel gets a dashed outline, a handle
 and its tools; the side panel on the right lists what you can do. The data stays live and is read as you (your roles and masks).
 
+![The page of an economy in Customize: the yellow bar, a dashed outline on every panel and the side panel](img/t24/01-customize.jpg)
+
 Try the basic tools: drag a panel's handle onto another panel (or use ↑ and ↓) to **move** it; **Hide** a panel (it is listed under
 *Hidden*, where **Show** brings it back). **Add to this page** searches the UI kit by what a part shows (*chart*, *note*, *map*): click a
 card or drag it onto the page.
@@ -130,6 +132,10 @@ Edit `my-page.sutra.yaml` in your editor and `design save <id> my-page.sutra.yam
 ## Step 4 · Outline and Grid: the same draft, other views
 
 The modes of the designer (Customize, Describe, Outline, Grid) edit one draft; the switcher carries it from one to the other.
+
+![Outline: the screen as a list of sections and panels](img/t24/02-outline.jpg)
+
+![Grid: the screen as a spreadsheet of cells](img/t24/03-grid.jpg)
 
 **In the UI.** **Outline** shows the screen as a list: its sections, the panels in each, with a line in plain words. Drag to reorder; each
 item has its width, area, section and refresh interval. **Grid** shows the screen as a spreadsheet: columns A, B, C (each header says its

@@ -1515,7 +1515,7 @@ admin *Sutras* page and in `GET /api/v1/sutras/problems`, under `<pack>/<file>`.
 `drishti.security.redact` reads `•••` for a role without `raw`; do not put values in a glossary entry. An expression that fails renders `—` and is
 counted, never shown as an error. A rendered text is capped at `drishti.about.max-rendered` characters. Formats are the pack's named formats.
 
-![For a viewer the masked limit reads as the mask in the sentence (a demo: shipped setups do not mask `LIMIT`)](img/about/05-viewer-masked.jpg)
+![For a viewer the masked growth reads as the mask in the sentence (a demo: shipped setups do not mask `GROWTH`)](img/about/05-viewer-masked.jpg)
 
 **Inheritance.** The catalogue is built from every loaded pack's file in the order `extends` defines, most specific pack first. A child can replace any
 entry by its key and cannot delete one; there is no inheritance between kinds. Put a shared word in the lowest pack that owns the concept (`GDP_USD_BN` in

@@ -89,7 +89,7 @@ def drop_panel(c: Ctx):
 
 @shot("06c-add-panel-chooser.jpg")
 def add_chooser(c: Ctx):
-    c.example("pnl-explain")
+    c.example("all-panels-showcase")
     c.page.get_by_role("button", name="Add panel", exact=True).click()
     c.page.keyboard.type("li")
     c.page.wait_for_timeout(300)
@@ -99,7 +99,7 @@ def add_chooser(c: Ctx):
 
 @shot("06d-remove-panel.jpg")
 def remove_panel(c: Ctx):
-    c.example("pnl-explain")
+    c.example("all-panels-showcase")
     ids = c.page.evaluate("window.Drishti.workbench.canvas.ids()")
     c.page.locator(f'[data-preview] [data-panel="{ids[-1]}"]').hover()
     c.page.get_by_role("button", name=re.compile("^Remove panel")).first.click()
@@ -354,8 +354,6 @@ FAMILIES = [("30-family-facts.jpg", "all-panels-showcase", "ops", "key figures, 
             ("32-family-pivot.jpg", "pivot-row-groups", None, "pivot row groups"),
             ("33-family-series.jpg", "exposure-profile", None, "time series"),
             ("34-family-market.jpg", "market-charts", None, "market"),
-            ("35-family-risk.jpg", "risk-distribution", None, "risk"),
-            ("36-family-pnl.jpg", "pnl-explain", None, "P&L"),
             ("37-family-relationships.jpg", "relationships", None, "relationships"),
             ("38-family-operations.jpg", "operations-status", None, "operations")]
 

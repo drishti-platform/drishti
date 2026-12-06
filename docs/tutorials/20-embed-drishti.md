@@ -175,6 +175,8 @@ If an element stays in `loading` with no event at all, the token provider never 
 
 ## Step 8 · Your page picks the entity
 
+An embedded view is responsive like the console's own pages: at a phone width (390 px) its panels stack in one column.
+
 The element draws what the server sends for one entity; **what picks the entity is the host's own page**. Set `kind` and `entity` and the element reloads in place and cancels the request it was making:
 
 ```html

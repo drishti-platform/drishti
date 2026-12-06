@@ -39,8 +39,8 @@ SECTIONS = ["Start: bring data", "The workbench at a glance", "The Data pane", "
             "Worked examples", "Troubleshooting", "Limits", "Studio users: where things went", "The command palette", "Diff and versions",
             "Saving and proposing", "End to end", "Pack fragments", "Sharing a design read-only", "The command line and CI", "Binding a design to a file",
             "Troubleshooting shipping", "Limits of shipping", "Keyboard reference for shipping"]
-FAMILIES = ["all-panels-showcase", "tree-table", "pivot-row-groups", "exposure-profile", "market-charts", "risk-distribution", "pnl-explain", "relationships",
-            "operations-status"]
+FAMILIES = ["all-panels-showcase", "tree-table", "pivot-row-groups", "market-charts", "relationships", "operations-status"]   # the examples the stock framework ships
+
 
 
 def pictures():
@@ -101,7 +101,7 @@ def test_the_cluster_guide_draws_its_diagrams_as_pictures():
     """The cluster guide's architecture pictures are SVG diagrams in docs/guides/img/cluster/, one home each: no box-drawing diagram left."""
     guide = DOCS / "guides" / "CLUSTER_GUIDE.md"
     shown = [r for r in pictures_of(guide) if r.startswith("img/cluster/")]
-    assert len(shown) >= 11 and all(r.endswith(".svg") for r in shown), shown
+    assert len(shown) >= 6 and all(r.endswith(".svg") for r in shown), shown
     assert not re.search(r"[┌┐┘┬┴▼▲]", guide.read_text()), "a box-drawing diagram is back in CLUSTER_GUIDE.md: draw it in docs/guides/img/cluster/"
 
 

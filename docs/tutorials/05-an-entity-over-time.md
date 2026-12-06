@@ -41,6 +41,10 @@ About 30 minutes.
 **In the UI.** Press `/` to reach the command line and type `FX FX-EURUSD` followed by a space. Once the id names one entity, the
 suggestions offer ranges (`30`, `3M`, `YTD` and `30 DIFF`). Choose `30`, or type `FX FX-EURUSD 30` and press Enter. The address becomes `/v/fx-spot/FX-EURUSD/history?days=30`.
 
+![FX FX-EURUSD followed by a space: the ranges the command line offers](img/t21/01-range-suggestions.jpg)
+
+![The history of FX-EURUSD over 30 business days](img/t21/02-fx-history.jpg)
+
 | You type | You get |
 |---|---|
 | `FX FX-EURUSD 30` | the last 30 business days on which the pair has data |
@@ -67,6 +71,8 @@ and one row per day with the columns of the pack's `history:` block (`MID`, `BID
 
 ## Step 2 · Reading the table
 
+You should see the table of Step 1 read like this:
+
 - **The header** gives the range (*30 business days*), the first and last dates, how many days have data, how many changed, how many were restated and
   on how many days there was no data (hover it for the dates). *known: latest* means each day is shown as it is known now.
 - **One row per business day, newest first.** The columns are the kind's fields named in its `history:` block, or, without one, its top-level fields. A list field is shown as
@@ -83,6 +89,10 @@ Move with `↑` `↓` (or `j` `k`). `←` `→` pick a column, and the cell is r
 
 **Changes only.** Press `C`. The days on which nothing moved are hidden, and the header reads *n of 30 days*. The address gains
 `&only=1`, so a link keeps it.
+
+![Changes only: the days on which nothing moved are hidden](img/t21/03-changes-only.jpg)
+
+![DIFF: one block for each changed day, before and after](img/t21/04-diff.jpg)
 
 **DIFF.** Press `D`, or end the command with `DIFF` (`FX FX-EURUSD 30 DIFF`). Each changed day becomes a block listing its changes, before
 and after. *Compare* opens the full comparison of that day and the one before, and *Open the day* opens the view as it was.
@@ -122,8 +132,8 @@ python3 tools/drishti.py view get fx-spot/FX-EURUSD --date <the day>
 
 ![Equity EQ-CSCA over 3 months: the headline numbers, the price chart and the table](img/t21/05-equity-history.jpg)
 
-- **The headline numbers** come from the chart's field (*Price*): *Last* 19.54, *Chg* +0.50 (+2.63%) over the range, *High* 20.16 on
-  2026-08-24, *Low* 17.90 on 2026-09-04, *Range* 2.26 and *Avg* 19.16.
+- **The headline numbers** come from the chart's field (*Price*): *Last* 21.84, *Chg* +2.46 (+12.69%) over the range, *High* 21.84 on
+  2026-12-04, *Low* 17.81 on 2026-10-06, *Range* 4.03 and *Avg* 19.66.
 - **The chart** is drawn in the theme's own colours: its *up* colour when the range ended higher, its *down* colour when lower. A dotted line marks where the
   range began. The crosshair follows the row you select, and hovering the chart shows the day and its value.
 - **The range buttons** `1M` `3M` `6M` `YTD` `1Y` (keys `1` `3` `6` `T` `Y`) ask for a new range, and the address follows, so *Back* works.
@@ -136,9 +146,9 @@ $ drishti.py history equity EQ-CSCA --range 3M
 ```
 
 ```text
-EQ EQ-CSCA  HISTORY  2026-07-20 -> 2026-10-19  66 days with data, 66 changed
+EQ EQ-CSCA  HISTORY  2026-09-05 -> 2026-12-04  60 days with data, 60 changed
 Cascadia Airlines Inc. · TSX · CAD
-PRICE: last 19.54  chg +0.50 (+2.63%)  high 20.16 (2026-08-24)  low 17.90 (2026-09-04)  range 2.26  avg 19.16
+PRICE: last 21.84  chg +2.46 (+12.69%)  high 21.84 (2026-12-04)  low 17.81 (2026-10-06)  range 4.03  avg 19.66
 Date        Price   Chg 1D   Market cap
 ----------  ------  -------  ---------------
 2026-10-19  19.54*  -1.36%*  30,709,733,636*
@@ -147,7 +157,7 @@ Date        Price   Chg 1D   Market cap
 …
 ```
 
-**You should see:** eight headline boxes, a line chart of 66 days and the table under it; `1` reloads the page as one month
+**You should see:** eight headline boxes, a line chart of 60 days and the table under it; `1` reloads the page as one month
 (`?range=1M`).
 
 **The YAML** that makes a kind a market kind: `chart:` names the fields to draw (and `headline:` the one the numbers are taken from, the first chart field when left out).
@@ -205,6 +215,8 @@ server's start and after a reload.
 
 **In the UI.** Press `E` for the export menu: CSV, Excel, or the server's JSON as served. With *changes only* on, only the changed days are
 exported, in all three. The JSON keeps the server's order (oldest first); CSV and Excel are newest first, and Excel's dates are dates. Every export reads through the server with your token, so your masks travel with it.
+
+![The export menu: CSV, Excel and JSON](img/t21/06-export.jpg)
 
 `Alt+S` (*Link*) copies a link that pins the last date: `…/v/fx-spot/FX-EURUSD/history?days=30&to=<date>`. A colleague opening it next week
 sees the same 30 rows. With *changes only* on, the link keeps `&only=1`. A link without `to` moves with the business date. You should see the

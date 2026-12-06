@@ -19,8 +19,8 @@ from _tut import OUT, SERVER_ENV, command, go, lake_days, login, page_shot  # no
 from shotlib import Ctx, register
 
 shot = register("t02", OUT / "t02")
-PAST, LAST = lake_days(2)                   # the demo lakes' last two business days (2026-10-15 and 2026-10-16 in the tutorial)
-AMENDED = "MX-20000022"                     # amended on the last day: VALIDATED v1 -> AMENDED v2
+PAST, LAST = lake_days(2)                   # the demo lakes' last two business days (the tutorial's "day before the latest date" and the latest)
+FX = "FX-EURUSD"                            # the euro against the dollar, from the market-data pack
 
 
 def type_only(c: Ctx, text: str):
@@ -34,49 +34,46 @@ def type_only(c: Ctx, text: str):
 def typeahead(c: Ctx):
     login(c)
     go(c, "/t", wait=".cmd-input")
-    type_only(c, "T")
+    type_only(c, "EC")
     c.save("01-mnemonics.jpg", clip={"x": 0, "y": 0, "width": 1280, "height": 420})
-    type_only(c, "NSET SUMMIT")
-    c.save("02-entities.jpg", clip={"x": 0, "y": 0, "width": 1280, "height": 260})
-    type_only(c, "CPTY north")
-    c.save("03-find-by-name.jpg", clip={"x": 0, "y": 0, "width": 1280, "height": 260})
+    type_only(c, "ECON ECON-C")
+    c.save("02-entities.jpg", clip={"x": 0, "y": 0, "width": 1280, "height": 360})
+    type_only(c, "ECON united")
+    c.save("03-find-by-name.jpg", clip={"x": 0, "y": 0, "width": 1280, "height": 360})
 
 
 @shot("04-bare-id.jpg", also=("05-pick-list.jpg",))
 def open_and_pick(c: Ctx):
     login(c)
     go(c, "/t", wait=".cmd-input")
-    command(c, "TRD MX-200000")
-    c.page.wait_for_url("**/s?*")
-    c.page.locator("table").first.wait_for(timeout=30000)
-    c.page.wait_for_timeout(1000)
-    c.save("05-pick-list.jpg")
-    go(c, "/t", wait=".cmd-input")
-    command(c, "cpty north")                                 # two counterparties match: a pick list (one match opens at once)
-    c.page.wait_for_url("**/s?*")
-    c.page.locator("table").first.wait_for(timeout=30000)
-    c.page.wait_for_timeout(1000)
+    command(c, "ECON ECON-CAN")                              # one match opens at once
+    c.page.wait_for_url("**/v/**")
+    c.page.locator("[data-panel]").first.wait_for(timeout=30000)
+    c.page.wait_for_timeout(1500)
     c.save("04-bare-id.jpg", clip={"x": 0, "y": 0, "width": 1280, "height": 420})
+    go(c, "/t", wait=".cmd-input")
+    command(c, "ECON ECON-A")                                # several economies match: a pick list
+    c.page.wait_for_timeout(4000)
+    c.save("05-pick-list.jpg", clip={"x": 0, "y": 280, "width": 1280, "height": 420})   # below the search help, whose placeholder text still names a bank book (reported)
 
 
 @shot("06-links.jpg", also=("07-grouping.jpg",))
 def links(c: Ctx):
     login(c)
-    go(c, "/v/trade/MX-20000001", wait="[data-panel]", settle=2000)
-    c.save("06-links.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 240})
-    c.page.fill("#asofDate + .di-upgraded input", LAST)                         # the netting set on the demo lakes' last business day (the tutorial's date)
-    c.page.keyboard.press("Enter")
-    c.page.wait_for_load_state()
+    go(c, "/v/economy/ECON-CAN", wait="[data-panel]", settle=2000)
+    c.save("06-links.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 420})
+    go(c, "/t", wait=".cmd-input")
+    command(c, "ECG ECG-HIC")                                # the income group the economy links to
+    c.page.wait_for_url("**/v/**")
     c.page.locator("[data-panel]").first.wait_for(timeout=30000)
-    # F7 opens the counterparty's trades, F7 there the counterparty, whose Netting sets table lists NS-MERIDIAN-RE-NY
-    go(c, "/v/netting-set/NS-MERIDIAN-RE-NY", wait="[data-panel]", settle=2500)
+    c.page.wait_for_timeout(2000)
     c.save("07-grouping.jpg")
 
 
 @shot("08-past-date.jpg", also=("09-live-toggle.jpg",))
 def past_date(c: Ctx):
     login(c)
-    go(c, f"/v/trade/{AMENDED}", wait="[data-panel]", settle=1500)
+    go(c, f"/v/fx-spot/{FX}", wait="[data-panel]", settle=1500)
     c.page.fill("#asofDate + .di-upgraded input", PAST)
     c.page.keyboard.press("Enter")
     c.page.wait_for_load_state()
@@ -93,7 +90,7 @@ def past_date(c: Ctx):
 @shot("10-compare.jpg", also=("11-over-time.jpg",))
 def compare(c: Ctx):
     login(c)
-    go(c, f"/v/trade/{AMENDED}", wait="[data-panel]", settle=1000)
+    go(c, f"/v/fx-spot/{FX}", wait="[data-panel]", settle=1000)
     c.page.fill("#asofDate + .di-upgraded input", LAST)
     c.page.keyboard.press("Enter")
     c.page.wait_for_load_state()
@@ -104,8 +101,8 @@ def compare(c: Ctx):
     c.page.locator("table").first.wait_for(timeout=30000)
     c.page.wait_for_timeout(1200)
     c.save("10-compare.jpg")
-    go(c, f"/v/trade/{AMENDED}", wait="[data-panel]", settle=1500)
-    c.page.locator('.strip dd[data-path="$.TRADE_STATUS"]').first.click()
+    go(c, f"/v/fx-spot/{FX}", wait="[data-panel]", settle=1500)
+    c.page.locator('.strip dd[data-path="$.MID"]').first.click()
     c.page.wait_for_timeout(2500)
     c.save("11-over-time.jpg")
 

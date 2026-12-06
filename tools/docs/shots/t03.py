@@ -21,11 +21,11 @@ from _tut import OUT, SERVER_ENV, go, login  # noqa: F401
 from shotlib import Ctx, register
 
 shot = register("t03", OUT / "t03")
-FORM = "/form/trading?kind=trade"
-RESULT = ("/form/trading?kind=trade&op.COUNTERPARTY=in&v.COUNTERPARTY=CP-MERIDIAN-RE&op.CURRENCY=in&v.CURRENCY=EUR&v.CURRENCY=USD"
-          "&op.QUANTITY=%3E%3D&v.QUANTITY=100m&op.TRADE_DATE=between&v.TRADE_DATE=2025-01-01&v2.TRADE_DATE=2025-12-31&run=1")
-REGEX = "TRD where matches(COUNTERPARTY, '^CP-(MERIDIAN|NORTHBRIDGE)$') limit 100"
-REFUSED = "TRD where matches(COUNTERPARTY, '(a)\\1') limit 100"
+FORM = "/form/world-economy?kind=economy"
+RESULT = ("/form/world-economy?kind=economy&op.REGION_NAME=in&v.REGION_NAME=Europe+%26+Central+Asia&op.INCOME_NAME=in&v.INCOME_NAME=High+income"
+          "&op.GROWTH=%3E%3D&v.GROWTH=2&op.INFLATION=%3C%3D&v.INFLATION=3&run=1")
+REGEX = "ECON where matches(NAME, '^(Canada|Germany)$') limit 100"
+REFUSED = "ECON where matches(NAME, '(a)\\1') limit 100"
 
 
 def open_form(c: Ctx, path: str = FORM, height: int = 1100):
@@ -33,30 +33,36 @@ def open_form(c: Ctx, path: str = FORM, height: int = 1100):
     go(c, path, height=height, wait="[data-qform]", settle=900)
 
 
+def field(c: Ctx, name: str):
+    return c.page.locator(f'.qf-field[data-field="{name}"]')
+
+
+def pick(c: Ctx, name: str, typed: str, option: str):
+    """Opens a choice field's dropdown, types into its filter box and ticks the option."""
+    field(c, name).locator(".di-ms-control").click()
+    c.page.keyboard.type(typed)
+    c.page.wait_for_timeout(300)
+    c.page.get_by_role("option", name=option).first.click()
+    c.page.wait_for_timeout(300)
+
+
+def compare(c: Ctx, name: str, op: str, value: str):
+    field(c, name).locator(".di-select-control").click()
+    c.page.get_by_role("option", name=op, exact=True).first.click()
+    field(c, name).locator('input[data-qf-v]').fill(value)
+
+
 @shot("01-empty-form.jpg", also=("02-filled.jpg", "03-checkbox-dropdown.jpg"))
 def fill(c: Ctx):
     open_form(c)
     c.save("01-empty-form.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 760})
-    cp = c.page.locator('.qf-field:has([name="v.COUNTERPARTY"]) .di-upgraded-checks')      # drishti-inputs' multi-select
-    cp.locator(".di-ms-control").click()
-    c.page.wait_for_timeout(300)
-    c.page.locator(".di-ms-pop .di-option", has_text="CP-MERIDIAN-RE").first.click()
-    c.page.keyboard.press("Escape")
-    c.page.locator('[name="op.QUANTITY"]').select_option(">=")
-    c.page.fill('[name="v.QUANTITY"]', "100m")
-    c.page.locator('[name="op.TRADE_DATE"]').select_option("between")
-    c.page.fill('[name="v.TRADE_DATE"] + .di-upgraded input', "2025-01-01")                  # drishti-inputs' date pickers
-    c.page.press('[name="v.TRADE_DATE"] + .di-upgraded input', "Tab")
-    c.page.fill('[name="v2.TRADE_DATE"] + .di-upgraded input', "2025-12-31")
-    c.page.press('[name="v2.TRADE_DATE"] + .di-upgraded input', "Tab")
-    cur = c.page.locator('.qf-field:has([name="v.CURRENCY"]) .di-upgraded-checks')
-    cur.locator(".di-ms-control").click()
-    c.page.wait_for_timeout(300)
-    c.page.locator(".di-ms-pop .di-option", has_text="EUR").first.click()
-    c.page.locator(".di-ms-pop .di-option", has_text="USD").first.click()
-    c.page.wait_for_timeout(300)
+    pick(c, "REGION_NAME", "europe", "Europe & Central Asia")
     c.save("03-checkbox-dropdown.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 900})
-    cur.locator("summary").click()
+    c.page.keyboard.press("Escape")
+    pick(c, "INCOME_NAME", "high", "High income")
+    c.page.keyboard.press("Escape")
+    compare(c, "GROWTH", "≥", "2")
+    compare(c, "INFLATION", "≤", "3")
     c.page.wait_for_timeout(300)
     c.save("02-filled.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 900})
 
@@ -74,9 +80,9 @@ def results(c: Ctx):
 
 @shot("06-regex.jpg", also=("07-regex-refused.jpg",))
 def regex(c: Ctx):
-    # the trading form has no text field: Edit as text, then a regular expression in the search box (Search by value)
+    # Edit as text, then a regular expression in the search box (Search by value)
     login(c)
-    go(c, "/s?q=" + urllib.parse.quote(REGEX), height=1500, wait="table", settle=800)
+    go(c, "/s?q=" + urllib.parse.quote(REGEX), height=1500, wait=None, settle=4000)
     c.save("06-regex.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 760})
     go(c, "/s?q=" + urllib.parse.quote(REFUSED), height=1500, wait="p.asof-banner[role=alert]", settle=500)
     box = c.page.locator("p.asof-banner[role=alert]").bounding_box()
@@ -87,13 +93,13 @@ def regex(c: Ctx):
 def keep(c: Ctx):
     open_form(c, RESULT, height=1500)
     c.page.locator("[data-qf-save]").wait_for(timeout=30000)
-    c.page.fill("#qfName", "Meridian RE EUR and USD 2025")
+    c.page.fill("#qfName", "Steady growth in Europe")
     c.page.locator("[data-qf-save] button").click()
     c.page.locator("[data-qf-saved]:not(:empty)").wait_for(timeout=30000)
     c.page.wait_for_timeout(400)
     box = c.page.locator(".qf-keep").bounding_box()
     c.save("08-saved-search.jpg", clip={"x": 0, "y": max(0, box["y"] - 20), "width": 1280, "height": box["height"] + 40})
-    c.page.fill("#qfWatch", "Meridian RE big trades")
+    c.page.fill("#qfWatch", "Europe growth watch")
     c.page.locator(".srch-watch button", has_text="Watch as a monitor").click()
     c.page.wait_for_load_state()
     c.page.wait_for_timeout(2500)

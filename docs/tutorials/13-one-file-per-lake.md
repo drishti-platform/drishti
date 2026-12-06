@@ -45,6 +45,8 @@ About 20 minutes.
 
 **The YAML.** `config/lakes/demo.yaml` describes the demo lake: its root and every table in it.
 
+![Admin, Data loads, Lakes: the tables of the demo lake](img/t34/01-lakes.jpg)
+
 ```yaml
 lake: demo
 format: delta
@@ -80,6 +82,8 @@ vectors, id, loads).
 
 **The YAML.** The market-data pack's connector `market-store` names the lake and its entries; nothing of the table is written here.
 
+![Admin, Connectors: market-store, the connector that names the lake](img/t34/02-connector.jpg)
+
 ```yaml
 # modules/market-data/packs/market-data/pack.yaml (the template the server reads in memory)
 connectors:
@@ -100,6 +104,8 @@ The pack recommends the entries in its own `lake:` block; they are copied into a
 ## Step 3 · Check the lake files against the tables
 
 **The command line.**
+
+![The lake's tables filtered to market.fx-spot](img/t34/03-fx-spot.jpg)
 
 ```bash
 python3 tools/drishti.py lake check

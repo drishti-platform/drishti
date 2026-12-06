@@ -40,6 +40,8 @@ About 25 minutes.
 Open **Admin**, then **Users**, and press **New user**: user name `vera`, display name `Vera Lim`, the role `viewer`, an email address, a password of at least ten characters with letters and digits, and tick *must change password* only if you
 want that to be part of your test. (Roles and packs per user are explained in [ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md).)
 
+![Admin, Users: Vera with the role viewer](img/t08/00-users.jpg)
+
 You should see Vera in the list with the role `viewer`. The bundled `viewer` role cannot see the fields the site masks (`drishti.security.redact`, a list of field names in the server's settings): that matters in Step 4. To follow Step 4 with stock data, an administrator adds `MID` to that list and restarts the server before you begin.
 
 **From the command line** there is no user command: users are an administrator's page (a personal API token cannot create one), and the list is one call from a signed-in
@@ -49,6 +51,10 @@ session, `GET /api/v1/admin/users`; each entry carries `username`, `displayName`
 
 Sign in as yourself, pick the day before the latest date in the date box and open `FX FX-EURUSD`. Whatever controls and filters a panel offers in its header, what you choose is in the page's address, so a link reproduces it. Press `Alt+S` (or **Share** in the title line).
 
+![The share dialog: To, a note and Send](img/t08/02-share-dialog.jpg)
+
+![Sent to 1 person](img/t08/03-share-sent.jpg)
+
 Type `ver` in **To** and press Enter to pick `Vera Lim` (you can also pick a role: everyone who holds it), write a note, and press `Ctrl+Enter` or **Send**. You should see the dialog name what is shared (*the whole view* as of the date, with your controls and
 filters), a **Copy link** button, and an option to start a discussion on the view alongside.
 
@@ -57,6 +63,14 @@ You should see `Sent to 1 person.` Nothing is emailed by default: the share goes
 ## Step 3 · The recipient opens it
 
 Sign in as `vera` in the other window.
+
+![The bell with a count](img/t08/04-bell.jpg)
+
+![The inbox: one share from the administrator](img/t08/05-inbox.jpg)
+
+![The shared view as Vera sees it, with the banner and the pinned date](img/t08/06-shared-view.jpg)
+
+![The same share on a phone: one column](img/t08/07-shared-phone.jpg)
 
 You should see a count on the bell. Click it (or press `Alt+I`).
 
@@ -72,6 +86,10 @@ On a phone the same share is one column: the banner, the date notice and the tit
 
 Back as yourself, on the same view, press `Alt+N` (or **Discussion**). In the drawer type `@ver` and press Enter to pick Vera, then ` is this the rate we agreed? the page says {` and type `mid` to pick the field to quote (*Mid*, `MID`), Enter, and finish the sentence.
 
+![Writing a comment: a mention and a quoted field](img/t08/08-discussion-write.jpg)
+
+![The comment posted as the first message of a thread](img/t08/09-discussion-posted.jpg)
+
 You should see a suggestion list for the mention and another for the `{` quote (fields of the view). A `{...}` in a comment is filled **when the reader opens it**, with the reader's own view of the value: you see the rate, Vera sees `•••`
 because the field is masked for her, and a field she may see shows its value. Press `Ctrl+Enter` to post.
 
@@ -81,6 +99,10 @@ You should see your comment as the first message of a thread on *The whole view*
 ## Step 5 · Vera answers
 
 As Vera, open the inbox.
+
+![Vera's inbox: a mention](img/t08/10-mention-inbox.jpg)
+
+![Vera's reply under the comment](img/t08/11-reply.jpg)
 
 You should see a new row, *Drishti dev admin mentioned you*, with the text. Open the view, press `Alt+N` and answer.
 

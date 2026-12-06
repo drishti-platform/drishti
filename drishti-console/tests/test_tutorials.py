@@ -60,7 +60,7 @@ def anchors(path: Path) -> set:
 
 # the documents that hold a tutorial as one of their parts, showing the pictures under docs/tutorials/img/
 GUIDES = ROOT / "docs" / "guides"
-SHOWING = [ROOT / "docs" / "DEPLOYMENT_AND_QA_GUIDE.md"] + [GUIDES / f"{g}.md" for g in ("WORLD_DATA_GUIDE", "BUILD_GUIDE")] + sorted((GUIDES / "bi").glob("*.md"))
+SHOWING = [ROOT / "docs" / "DEPLOYMENT_AND_QA_GUIDE.md"] + [GUIDES / f"{g}.md" for g in ("WORLD_DATA_GUIDE", "BUILD_GUIDE", "DATA_LAKE_GUIDE")] + sorted((GUIDES / "bi").glob("*.md"))
 
 
 TRACKS = ["Start", "BI and analysis", "Data in and out", "Build", "Operate"]
@@ -69,7 +69,7 @@ TRACKS = ["Start", "BI and analysis", "Data in and out", "Build", "Operate"]
 def test_the_written_tutorials_are_the_ones_kept_and_the_index_names_every_one_once_in_a_track():
     # One task per tutorial (a long one is split into focused parts, `tutorial-parts:` in config/docs-features.yaml), numbered in track order; the risk measures', BI's, the world data's and the source systems' tutorials are parts of
     # their one document (the BI folder's pages, WORLD_DATA_GUIDE, BUILD_GUIDE; the risk guides moved to the banking application), so their numbers are gone.
-    numbers = [*range(1, 6), 10, 11, *range(13, 21), 22, 24, 25, 26, 27]
+    numbers = [*range(1, 6), 10, 13, 14, 15, 17, 18, 19, 20, 22, 24, 25, 26, 27]
     assert [p.name[:2] for p in WRITTEN] == [f"{i:02d}" for i in numbers]
     index = (TUTORIALS / "README.md").read_text()
     rows = re.findall(r"^\|\s*(\d{1,2})\s*\|", index, re.M)

@@ -402,7 +402,7 @@ the registry (other kernel parts ask the registry). Every field:
 | Field | Required | Meaning |
 |---|---|---|
 | `format` | yes | manifest format, `1` |
-| `id` | yes | lower-case id, unique (`market-data`); also the folder, the class-loader name, the events prefix |
+| `id` | yes | the module id, unique (`market_data`); also the folder, the class-loader name, the events prefix. **The id rule** (one rule, `ModuleIds` in the module runtime, used by the manifest, the `api.prefix`, the console and the tools): lower-case letters `a-z`, digits and underscores, starting with a letter or digit, at most 64 characters, with at least one letter. Hyphens are accepted until i9f retires them, so existing modules (`market-data`) keep loading |
 | `version` | yes | semver of the module (`1.0.0`) |
 | `title`, `about` | yes | words for Admin, About, Help |
 | `domain` | yes | the domain it serves (`market-data`, `external-data`, `reference-data`) |

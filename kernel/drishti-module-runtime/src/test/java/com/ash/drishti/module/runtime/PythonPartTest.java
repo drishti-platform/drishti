@@ -121,7 +121,7 @@ class PythonPartTest {
         assertThat(p.path()).containsExactly("python");
         assertThat(p.wheels()).isEqualTo("python/wheels");
         assertThat(p.engines()).containsExactly("calc.engine:Square");
-        assertThat(PythonPart.poolName("Pyeng_X")).isEqualTo("m-pyeng-x");
+        assertThat(PythonPart.poolName("Pyeng_X")).isEqualTo("m-pyeng_x");
         DmodManifest bad = DmodManifest.read(new java.io.ByteArrayInputStream(yaml.replace("version: \"3.11\"", "version: 3").getBytes(StandardCharsets.UTF_8)), "test");
         assertThatThrownBy(bad::python).isInstanceOf(ModuleRefusedException.class).hasMessageContaining("python.version");
     }

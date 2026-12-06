@@ -3093,7 +3093,7 @@ module (V1). The fields that matter, in a minimal real manifest:
 
 ```yaml
 format: 1                                   # required, always 1
-id: freight                                 # required: lower-case letters, digits, dashes; names the folder <id>/<version>
+id: freight                                 # required: the module id rule (KERNEL_AND_MODULES: lower-case letters, digits, underscores, one letter at least; dashes accepted until i9f); names the folder <id>/<version>
 version: 0.1.0                              # required: a version; a stored version is never rebuilt with other bytes
 title: Freight                              # required
 about: Shipments, lanes and their costs     # required: one line

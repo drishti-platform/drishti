@@ -180,3 +180,16 @@ def test_without_a_content_hash_a_changed_listing_or_force_fetches_again(client,
     c.get("/t")
     assert reg.fetched == 3
     assert [d.name for d in (tmp_path / "parts" / "greeter").iterdir()] == ["1.0.1"]
+
+
+def test_module_ids_may_carry_underscores(client):
+    """The module id rule (kernel ModuleIds, i9e): underscores are allowed, hyphens accepted until i9f; the console's own checks and
+    its ``/m/<id>/`` routes take such an id (an unknown one is the ordinary 404, not a refusal of the path)."""
+    from core import module_api
+
+    for ok in ("energy_markets", "energy-markets", "a1"):
+        assert module_api.problems(ok, {"prefix": ok}) == [], ok
+    for bad in ("123", "_x", "Geo", "a" * 65):
+        assert module_api.problems("m", {"prefix": bad}), bad
+    assert client.get("/m/energy_markets/hello/asha").status_code == 404
+    assert client.get("/m/energy_markets/static/1.0.0/x.css").status_code == 404

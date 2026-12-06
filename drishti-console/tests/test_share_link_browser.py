@@ -22,11 +22,11 @@ from datetime import datetime, timezone
 from test_workbench_browser import browser, page, wait  # noqa: F401 - fixtures and helpers
 from wb_live import live_auth_console  # noqa: F401 - the fixture
 
-# a business date the shared lake holds the trade on (its newest) and a known-at after the lake was loaded (the lake's rows are known from when it was built,
+# a business date the shared lake holds the counterparty on (its newest) and a known-at after the lake was loaded (the lake's rows are known from when it was built,
 # so a known-at before that finds no source): the link is pinned to both
 ASOF = "2026-11-06"
 KNOWN_AT = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:00Z")
-LINK = f"/v/trade/1000001?asOf={ASOF}&knownAt={KNOWN_AT}&gen=1742"
+LINK = f"/v/counterparty/CP-ALDERSHOT?asOf={ASOF}&knownAt={KNOWN_AT}&gen=1742"
 
 
 def test_a_pinned_link_survives_sign_in_and_leaves_the_readers_date_alone(live_auth_console, page):
@@ -38,14 +38,14 @@ def test_a_pinned_link_survives_sign_in_and_leaves_the_readers_date_alone(live_a
     page.fill("input[name=user]", "drishti-dev-admin")
     page.fill("input[name=password]", "drishti-dev-admin123")
     page.click("form button[type=submit], form input[type=submit]")
-    page.wait_for_url(lambda u: "/v/trade/1000001" in u)
+    page.wait_for_url(lambda u: "/v/counterparty/CP-ALDERSHOT" in u)
     assert f"asOf={ASOF}" in page.url and f"knownAt={KNOWN_AT}" in page.url
     banner = page.locator(".pin-banner")
     banner.wait_for()
     assert ASOF in banner.inner_text() and "Go live" in banner.inner_text()
     names = {c["name"] for c in page.context.cookies()}
     assert "drishti_asof" not in names and "drishti_knownat" not in names                           # the pin set nothing saved
-    page.goto(base + "/v/trade/1000001")                                                          # the reader's own page: live
+    page.goto(base + "/v/counterparty/CP-ALDERSHOT")                                                          # the reader's own page: live
     page.locator(".vtitle .vid").wait_for()
     assert page.locator(".pin-banner").count() == 0
 

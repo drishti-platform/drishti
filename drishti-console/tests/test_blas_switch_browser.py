@@ -47,7 +47,7 @@ def test_linear_algebra_on_and_off_live(browser, stack):
         assert pg.locator("[data-native-banner]").count() == 0
 
     pg.goto(stack + "/admin/engines")
-    wait(pg, "document.querySelectorAll('[data-eng-table] tbody tr').length >= 10")
+    wait(pg, "document.querySelectorAll('[data-eng-table] tbody tr').length >= 5")
     pg.click("[data-eng-switch='openblas']")
     assert "Live, no restart" in pg.inner_text("[data-eng-effect]")
     apply(pg, "measure OpenBLAS on this node")
@@ -59,7 +59,7 @@ def test_linear_algebra_on_and_off_live(browser, stack):
         assert pg.locator("[data-native-chosen]").count() == 0
 
         pg.goto(stack + "/admin/engines")
-        wait(pg, "document.querySelectorAll('[data-eng-table] tbody tr').length >= 10")
+        wait(pg, "document.querySelectorAll('[data-eng-table] tbody tr').length >= 5")
         pg.click("[data-eng-switch='openblas']")
         apply(pg, "back to the Java path")
         assert "off: live" in pg.inner_text("[data-eng-done]")

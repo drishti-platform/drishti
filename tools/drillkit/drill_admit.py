@@ -41,6 +41,23 @@ import drill_plan  # noqa: E402
 FREE_FLOOR_GB = 12.0
 
 
+def is_java(p) -> bool:
+    """A part that runs Maven in a copy of the tree: the Java parts, the Java 25 re-run and the containers part."""
+    return p.kind == "java" or p.lane in ("java25", "containers")
+
+
+def builds_alone(p) -> bool:
+    """A part that compiles and packages in its own copy (J25 runs ``clean verify``, the containers part ``package``), where the Java parts only
+    run Surefire on the gate's classes: it shares the one Maven repository and the gate's jars with them, so it never runs beside another Java
+    part (J25 ended 1 after 6 s when it started while T-java was building)."""
+    return p.lane in ("java25", "containers")
+
+
+def java_clash(p, others) -> bool:
+    """Whether ``p`` may not start beside the parts ``others`` (Parts): a building part beside any Java part, or any Java part beside a building one."""
+    return is_java(p) and any(is_java(o) and (builds_alone(p) or builds_alone(o)) for o in others)
+
+
 def held_servers(parts: dict, status: dict[str, str]) -> list[str]:
     """The servers still needed: one a part that has not ended uses."""
     live = [parts[n] for n, st in status.items() if st != "ended"]
@@ -83,6 +100,8 @@ def decide(parts: dict, status: dict[str, str], monitor: dict | None = None, own
             if not running and not out and all(parts[m].exclusive for m in pending):
                 out.append(("start", n))
             continue
+        if java_clash(p, [parts[m] for m in running] + [parts[m] for _, m in out]):
+            continue   # waits for the Java part it would clash with (the Maven repository); it takes no room meanwhile
         need = keep if p.filler else blocked
         fits = thr + p.threads + need[0] <= cap[0] and gb + p.gb + need[1] <= cap[1]
         if fits and (free is None or free - p.gb >= FREE_FLOOR_GB):

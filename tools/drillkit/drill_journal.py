@@ -150,6 +150,16 @@ def java_done_classes(journal: str, lane: str, commit: str, tree: Path) -> list[
                   if all(r["outcome"] == "passed" and r["key"] == java_key(tree, r["module"], c) for r in rs))
 
 
+def red_lanes(journal: str, commit: str, exclude: set[str]) -> dict[str, int]:
+    """{lane: failed tests} at the commit, for the lanes not in ``exclude``: what a ``--parts`` run did not run and the journal still shows red."""
+    out: dict[str, int] = {}
+    for lane in sorted({r.get("lane", "") for r in read(journal) if r.get("commit") == commit} - exclude - {""}):
+        bad = sum(1 for r in passed(journal, lane, commit) if r["outcome"] == "failed")
+        if bad:
+            out[lane] = bad
+    return out
+
+
 def is_test_source(path: str) -> bool:
     return "/src/test/" in path or (path.startswith(("drishti-console/tests/", "tools/")) and Path(path).name.startswith("test_"))
 
@@ -201,7 +211,7 @@ def rebase(journal: str, commit: str, root: Path) -> tuple[int, int]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("prune", "rebase", "snapshot", "java-watch", "java-scan", "java-done", "summary", "resumed", "skipped"):
+    for name in ("prune", "rebase", "snapshot", "java-watch", "java-scan", "java-done", "summary", "resumed", "skipped", "red"):
         p = sub.add_parser(name)
         p.add_argument("--journal", default=os.environ.get("DRILL_JOURNAL", str(ROOT / "data" / "drill" / "journal.jsonl")))
         p.add_argument("--commit", default=os.environ.get("DRILL_COMMIT", ""))
@@ -210,6 +220,7 @@ def main() -> int:
         p.add_argument("--root", default=str(ROOT))
         p.add_argument("--list", default="", help="java-done: a comma list of simple class names to filter")
         p.add_argument("--count", type=int, default=0)
+        p.add_argument("--exclude", default="", help="red: a comma list of the lanes this run was asked to run")
         p.add_argument("--resumed-file", default=os.environ.get("DRILL_RESUMED", ""))
     a = ap.parse_args()
     if a.cmd == "rebase":   # --resume at a new commit: carry over what the changed main sources do not reach (then prune drops the rest)
@@ -242,6 +253,9 @@ def main() -> int:
         append(a.resumed_file, {"lane": a.lane, "count": a.count})
     elif a.cmd == "skipped":   # the number of skipped tests of a lane at the commit (the drill fails a lane that skipped too many)
         print(sum(1 for r in passed(a.journal, a.lane, a.commit) if r["outcome"] == "skipped"))
+    elif a.cmd == "red":   # a --parts run: the other lanes the journal still shows red (reported; never makes this run red)
+        red = red_lanes(a.journal, a.commit, {x for x in a.exclude.split(",") if x})
+        print(", ".join(f"{lane} ({n} failed)" for lane, n in red.items()))
     elif a.cmd == "summary":
         lanes: dict[str, dict] = {}
         for r in read(a.journal):

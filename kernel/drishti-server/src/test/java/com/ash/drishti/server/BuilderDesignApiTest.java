@@ -89,7 +89,7 @@ class BuilderDesignApiTest {
 
     @Test
     void everyExampleDraftsASutraThatPreviewsWithNoPanelErrors() throws Exception {
-        assertThat(names()).hasSizeGreaterThanOrEqualTo(10);
+        assertThat(names()).hasSizeGreaterThanOrEqualTo(9);
         for (String name : names()) {
             JsonNode d = design(body("trade", example(name)));
             assertThat(d.path("yaml").asText()).as(name).contains("rachana: 1", "panels:");
@@ -172,7 +172,7 @@ class BuilderDesignApiTest {
     @Test
     void aShapeAloneDraftsWithoutAPreview() throws Exception {
         MvcResult shape = mvc.perform(post("/api/v1/builder/shape").header("Authorization", author()).contentType(MediaType.APPLICATION_JSON)
-                .content(body("trade", example("pnl-explain")).toString())).andExpect(status().isOk()).andReturn();
+                .content(body("trade", example("all-panels-showcase")).toString())).andExpect(status().isOk()).andReturn();
         ObjectNode req = JSON.createObjectNode();
         req.put("kind", "trade");
         req.set("shape", JSON.readTree(shape.getResponse().getContentAsString()));
@@ -207,7 +207,7 @@ class BuilderDesignApiTest {
     @Test
     void suggestTakesAShapeAndRefusesAnUnknownPath() throws Exception {
         MvcResult shape = mvc.perform(post("/api/v1/builder/shape").header("Authorization", author()).contentType(MediaType.APPLICATION_JSON)
-                .content(body("trade", example("exposure-profile")).toString())).andExpect(status().isOk()).andReturn();
+                .content(body("trade", example("all-panels-showcase")).toString())).andExpect(status().isOk()).andReturn();
         ObjectNode req = JSON.createObjectNode();
         req.set("shape", JSON.readTree(shape.getResponse().getContentAsString()));
         req.put("path", "$.PROFILE");
@@ -220,7 +220,7 @@ class BuilderDesignApiTest {
     @Test
     void everySignedInUserMayDesignOrSuggest() throws Exception {
         String viewer = "Bearer " + tokens.mint("vic", List.of("viewer"), 300);
-        ObjectNode req = body("trade", example("pnl-explain"));
+        ObjectNode req = body("trade", example("all-panels-showcase"));
         req.put("path", "$.PNL_EXPLAIN");
         for (String url : new String[] {"/api/v1/builder/design", "/api/v1/builder/suggest"}) {
             mvc.perform(post(url).header("Authorization", viewer).contentType(MediaType.APPLICATION_JSON).content(req.toString()))
@@ -231,7 +231,7 @@ class BuilderDesignApiTest {
 
     @Test
     void aKindIsANameNotAFragmentOfYaml() throws Exception {
-        JsonNode doc = example("pnl-explain");
+        JsonNode doc = example("all-panels-showcase");
         for (String bad : new String[] {"x, priority: 9999, where: \"true\" }\nzzz: { a", "../../evil", "bad kind!"}) {
             mvc.perform(post("/api/v1/builder/design").header("Authorization", author()).contentType(MediaType.APPLICATION_JSON)
                     .content(body(bad, doc).toString())).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(containsString("'kind'")));
@@ -240,7 +240,7 @@ class BuilderDesignApiTest {
 
     @Test
     void limitsAreEnforcedLikeTheShapeEndpoint() throws Exception {
-        JsonNode doc = example("pnl-explain");
+        JsonNode doc = example("all-panels-showcase");
         mvc.perform(post("/api/v1/builder/design").header("Authorization", author()).contentType(MediaType.APPLICATION_JSON)
                 .content(body("trade", doc, doc, doc, doc, doc, doc, doc).toString()))
                 .andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("DRS-5005"))
@@ -264,7 +264,7 @@ class BuilderDesignApiTest {
             }
         }
         mvc.perform(post("/api/v1/builder/suggest").header("Authorization", author()).contentType(MediaType.APPLICATION_JSON)
-                .content(body("trade", example("pnl-explain")).toString())).andExpect(status().isBadRequest())
+                .content(body("trade", example("all-panels-showcase")).toString())).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("'path' is required")));
     }
 }

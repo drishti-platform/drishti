@@ -61,10 +61,10 @@ def test_the_set_covers_every_panel_kind_a_nested_pivot_and_a_tree_table():
     assert showcase == KINDS, "the showcase must hold all twenty-two kinds"
 
 
-def test_only_the_linked_sources_example_reads_other_entities():
+def test_no_stock_example_reads_other_entities():
     for name, sutra in _sutras().items():
         sourced = any("source" in p for p in _panels(sutra))
-        assert sourced == (name == "linked-sources"), name
+        assert not sourced, name      # a linked-source document lives as a fixture in testing/drishti-modules-it
 
 
 def test_names_are_a_whitelist_of_files_present(tmp_path):

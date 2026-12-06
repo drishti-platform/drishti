@@ -450,9 +450,11 @@ def test_back_from_the_landing_page_does_not_show_the_sign_in_form_again(stack, 
     pg.fill("#lu", "wes")
     pg.fill("#lp", bi_report_stack.PASSWORD)
     pg.click("button[type=submit]")
-    pg.wait_for_url("**/bi/catalogue**")
-    pg.go_back()                                                                                         # the form is never kept: signed in, it sends you on
-    pg.wait_for_url("**/bi/catalogue**")
+    pg.wait_for_url(lambda u: "/login" not in u and "/bi/catalogue" in u)
+    pg.evaluate("window.__before_back = 1")                                                              # mark this document: go_back also resolves on a same-document replaceState
+    pg.go_back(wait_until="commit")                                                                      # the form is never kept: signed in, it sends you on
+    pg.wait_for_function("!window.__before_back && location.pathname === '/bi/catalogue'")
+    pg.wait_for_load_state("load")
     assert pg.locator("#lu").count() == 0
     pg.goto(bi_report_stack.CONSOLE_URL + "/login?next=/bi/workspaces")                                                  # asking for it signed in goes straight on
     pg.wait_for_url("**/bi/workspaces")

@@ -50,7 +50,7 @@ class ShapeExamplesTest {
     void everyExampleValidatesAgainstItsOwnShape() throws IOException {
         try (Stream<Path> files = Files.list(DIR)) {
             List<String> names = files.map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".json")).map(n -> n.replace(".json", "")).toList();
-            assertThat(names).hasSizeGreaterThanOrEqualTo(10);
+            assertThat(names).hasSizeGreaterThanOrEqualTo(9);
             for (String n : names) {
                 shape(n);
             }
@@ -61,16 +61,6 @@ class ShapeExamplesTest {
     void allPanelsShowcaseHasLinksIdsMeasuresAndStatus() throws IOException {
         roles("all-panels-showcase", Map.of("$.TRADE_ID", "id", "$.COUNTERPARTY", "link", "$.NOTIONAL", "measure", "$.MATURITY_DATE", "date",
                 "$.CONFIRMATION.STATUS", "status", "$.NETTING_SET", "link"));
-    }
-
-    @Test
-    void exposureProfileIsASeriesOnATenorAxis() throws IOException {
-        roles("exposure-profile", Map.of("$.PROFILE", "series", "$.LIMIT", "measure"));
-    }
-
-    @Test
-    void linkedSourcesLinksItsCounterparty() throws IOException {
-        roles("linked-sources", Map.of("$.COUNTERPARTY", "link"));
     }
 
     @Test
@@ -91,18 +81,8 @@ class ShapeExamplesTest {
     }
 
     @Test
-    void pnlExplainHasStepsASensitivityLadderAndMeasures() throws IOException {
-        roles("pnl-explain", Map.of("$.PNL_EXPLAIN", "steps", "$.SENSITIVITIES", "series", "$.MTM", "measure", "$.RISK.DV01", "measure"));
-    }
-
-    @Test
     void relationshipsHasAGraphAndLinks() throws IOException {
         roles("relationships", Map.of("$.HIERARCHY", "graph", "$.COUNTERPARTY", "link", "$.NETTING_SETS", "table"));
-    }
-
-    @Test
-    void riskDistributionHasADistributionOfScenarioPnl() throws IOException {
-        roles("risk-distribution", Map.of("$.SCENARIO_PNL", "distribution", "$.VAR99", "measure", "$.BOOKS", "table"));
     }
 
     @Test

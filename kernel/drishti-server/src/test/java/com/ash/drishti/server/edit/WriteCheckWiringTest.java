@@ -22,9 +22,11 @@ import com.ash.drishti.server.connectors.WriteCheck;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The edit module gives the connectors their {@code writes:} check as a bean, so the write warnings stay as before the capability cut. */
+@Tag("kernel")
 class WriteCheckWiringTest {
 
     @Test

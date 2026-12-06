@@ -25,12 +25,12 @@ from wb_live import BROWSER_WAIT_MS, live_ship_console, new_design  # noqa: F401
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
-#: approval makes this Sutra live on the lane's common server: its ``where`` keeps it to its own samples (tradeId), so the shipped trade
+#: approval makes this Sutra live on the lane's common server: its ``where`` keeps it to its own samples (shipSample), so the shipped trade
 #: pages the other files open keep their own Sutras (test_shared_server_sutras.py)
 SUTRA = """rachana: 1.2
 sutra: ship-e2e
 version: 1
-match: { kind: trade, where: "nonblank($.tradeId)", priority: 100 }
+match: { kind: trade, where: "nonblank($.shipSample)", priority: 100 }
 title: { id: $.tradeId }
 panels:
   - id: terms
@@ -41,7 +41,7 @@ panels:
 
 
 def _open(page, base, name, sutra=SUTRA):
-    id_ = new_design(page, base, name, sutra=sutra, files={"a.json": '{"tradeId": "T-1", "book": "CONFIDENTIAL-BOOK"}', "b.json": '{"tradeId": "T-2", "book": "rates"}'})
+    id_ = new_design(page, base, name, sutra=sutra, files={"a.json": '{"shipSample": "y", "tradeId": "T-1", "book": "CONFIDENTIAL-BOOK"}', "b.json": '{"shipSample": "y", "tradeId": "T-2", "book": "rates"}'})
     page.goto(f"{base}/build/d/{id_}")
     wait(page, "window.Drishti.workbench && window.Drishti.workbench.store.state.id")
     page.locator("[data-preview] [data-panel]").first.wait_for(timeout=BROWSER_WAIT_MS)

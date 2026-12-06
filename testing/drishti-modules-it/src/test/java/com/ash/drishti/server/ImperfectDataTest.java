@@ -122,22 +122,21 @@ class ImperfectDataTest {
     }
 
     /**
-     * The deep-documents Sutra (BUILD_GUIDE.md section 6, Sutras over deep documents), over the real, deeply nested trade the guide teaches
-     * on: every panel has data. The trade ({@code MX-20000001}, synthetic) was a sample of the trading pack, which left the framework with the
-     * banking module; it is kept as this test's fixture ({@code testing/drishti-modules-it/src/test/resources/nested-documents/trade.jsonl}) so the guide stays proved.
+     * The deep-documents Sutra (BUILD_GUIDE.md section 6, Sutras over deep documents), over the stock economy {@code ECON-ABW} the guide
+     * teaches on (a sample of the world-economy pack): every panel has data and the strip reads the nested paths.
      */
     @Test
-    void theNestedDocumentsTutorialWorksOnARealTrade() throws Exception {
+    void theNestedDocumentsTutorialWorksOnARealEconomy() throws Exception {
         String guide = Files.readString(Path.of(TestRoots.repo(), "docs", "guides", "BUILD_GUIDE.md"));
         guide = guide.substring(guide.indexOf("## 6. Sutras over deep documents"));    // the deep-documents section (was NESTED_DOCUMENTS.md)
         var m = java.util.regex.Pattern.compile("(?ms)^```yaml\\s*$\\n((?:#[^\\n]*\\n|\\s*\\n)*rachana:.*?)^```\\s*$").matcher(guide);
         assertThat(m.find()).isTrue();
         Sutra s = com.ash.drishti.rachana.DrishtiRachana.parser().parse(m.group(1), "BUILD_GUIDE.md", "docs");
-        DataNode trade = codec.read(com.ash.drishti.common.PackSamples.document(Path.of(TestRoots.repo(), "testing", "drishti-modules-it", "src", "test", "resources", "nested-documents"), "trade", "MX-20000001").orElseThrow());
-        ViewModel vm = pipeline.preview(Optional.of(s), new EntityDocument(EntityRef.of("trade", "MX-20000001"), trade,
+        DataNode economy = codec.read(com.ash.drishti.common.PackSamples.document(Path.of(TestRoots.repo(), "modules", "external-data", "packs", "world-economy", "samples"), "economy", "ECON-ABW").orElseThrow());
+        ViewModel vm = pipeline.preview(Optional.of(s), new EntityDocument(EntityRef.of("economy", "ECON-ABW"), economy,
                 new Provenance("test", 1, Instant.now(), false)));
         assertThat(vm.panels()).allSatisfy(p -> assertThat(p.empty()).as(p.id()).isFalse());
-        assertThat(vm.strip()).extracting(ViewModel.Cell::label).contains("Transit", "Source");
-        assertThat(vm.strip()).filteredOn(c -> c.label().equals("Transit")).allSatisfy(c -> assertThat(c.text()).isEqualTo("00107"));
+        assertThat(vm.strip()).extracting(ViewModel.Cell::label).contains("Latest growth", "First year");
+        assertThat(vm.strip()).filteredOn(c -> c.label().equals("First year")).allSatisfy(c -> assertThat(c.text()).isEqualTo("2015"));
     }
 }

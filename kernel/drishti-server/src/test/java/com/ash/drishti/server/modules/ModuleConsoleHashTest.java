@@ -33,6 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * digest and {@code status()} carry) is listed with the console parts and is part of the fingerprint, and a reboot over the replaced
  * {@code .dmod} hands the new {@code plugin.yaml} over.
  */
+@Tag("kernel")
 class ModuleConsoleHashTest {
 
     @TempDir

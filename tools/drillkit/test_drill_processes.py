@@ -68,8 +68,16 @@ class AdmissionLoop(unittest.TestCase):
     def test_drill_dry_run_prints_the_pre_check_verdicts_and_finishes_in_seconds(self):
         import time
         t = time.time()
+        d = Path(tempfile.mkdtemp(prefix="drill-dry-env-"))
+        self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
+        # the drill takes every folder from the environment only (tools/drill-i9b.env names none): give it folders of its own
+        env = {"DRISHTI_RISK_HOME": "risk", "DRISHTI_ENGINES_HOME": "engines", "DRISHTI_LOCAL_MAVEN_REPO": "m2", "DRISHTI_TOOLS_HOME": "tools",
+               "DRISHTI_ENGINE_REPO": "engine", "DRISHTI_LAKE_CACHE": "lakecache", "PLAYWRIGHT_BROWSERS_PATH": "browsers", "DRILL_PYOVERLAY": "pyoverlay"}
+        for k, v in env.items():
+            (d / v).mkdir()
+            env[k] = str(d / v)
         r = subprocess.run(["bash", "tools/drill.sh", "--dry-run", "--lanes=tools"], cwd=ROOT, capture_output=True, text=True, timeout=120,
-                           env={**os.environ, "DRILL_DRY_SCALE": "3000"})
+                           env={**os.environ, **env, "DRILL_PORT_LOCK": str(d / "port.lock"), "DRILL_DRY_SCALE": "3000"})
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
         for what in ("maven.config revision", "maven repository", "lake cache", "wheel on PYTHONPATH", "risk home"):
             self.assertIn("dry pre-check: " + what, r.stdout)

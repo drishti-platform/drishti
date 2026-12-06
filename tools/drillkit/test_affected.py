@@ -144,10 +144,10 @@ def test_prune_keeps_the_newest(tmp_path, monkeypatch):
 def test_the_page_map_finds_a_page_and_when_unsure_retakes_all():
     pages = shots_affected.page_map()
     assert "about" in pages and pages["about"]
-    guides, _ = shots_affected.select(["drishti-console/drishti_console/static/drishti_var_explorer.js"], pages)
+    guides, _ = shots_affected.select(["drishti-console/web/static/js/drishti_about.js"], pages)
     assert guides and len(guides) < len(pages)
-    assert shots_affected.select(["drishti-console/drishti_console/templates/base.html"], pages)[0] == sorted(pages)
-    assert shots_affected.select(["drishti-console/drishti_console/static/drishti_zzzz_never.js"], pages)[0] == sorted(pages)
+    assert shots_affected.select(["drishti-console/web/templates/base.html"], pages)[0] == sorted(pages)
+    assert shots_affected.select(["drishti-console/web/static/js/drishti_zzzz_never.js"], pages)[0] == sorted(pages)
     assert shots_affected.select(["docs/x.md"], pages)[0] == []
 
 

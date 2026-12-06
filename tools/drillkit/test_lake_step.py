@@ -75,7 +75,7 @@ class HashIsReproducible(unittest.TestCase):
             first = lake_cache.loader_key(root)
             jar.write_bytes(b"another build of the same commit")
             self.assertEqual(lake_cache.loader_key(root), first)
-            (root / "pom.xml").write_text("<drishti.lake.version>0.9.4</drishti.lake.version>", encoding="utf-8")
+            (root / "pom.xml").write_text("<drishti.lake.version>0.9.5</drishti.lake.version>", encoding="utf-8")
             self.assertNotEqual(lake_cache.loader_key(root), first)
 
 

@@ -543,6 +543,10 @@ class BackendClient:
         loaded modules, the lenses and what is off."""
         return await self._send("GET", "/modules", ident)
 
+    async def module_switch(self, module: str, active: bool, ident=None) -> dict:
+        """The person's own switch (``PUT /api/v1/modules/mine/{id}`` ``{active}``): ``mine`` after the change, ``text`` and the ids ``changed``."""
+        return await self._send("PUT", f"/modules/mine/{quote(module, safe='')}", ident, json={"active": active})
+
     async def module_commands(self, module: str, ident=None) -> dict:
         """A module's command catalogue (``GET /api/v1/modules/{id}/commands``): its words, command line, API, calc functions, engines and tools."""
         return await self._send("GET", f"/modules/{quote(module, safe='')}/commands", ident)

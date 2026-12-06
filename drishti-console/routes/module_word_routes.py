@@ -32,15 +32,7 @@ from routes.common import ident, render
 router = APIRouter(include_in_schema=False)
 
 WORD = "MODULE"
-#: the sentence of every part whose server side is not built (the module-model adapter, ``core/module_pending.py``)
-PENDING_ON_OFF = "Not available on this server yet (MM11): switching a module for yourself waits for the activation policy"
 NOT_ON_SERVER = "MODULE is not available on this server yet: it does not know the module word"
-
-
-def is_switch(typed: str) -> bool:
-    """``MODULE <id> ON`` or ``OFF``: the forms that wait for MM11."""
-    t = typed.split()
-    return len(t) == 3 and t[0].upper() == WORD and t[2].upper() in ("ON", "OFF")
 
 
 def _error(text: str) -> RedirectResponse:
@@ -50,8 +42,6 @@ def _error(text: str) -> RedirectResponse:
 async def word_redirect(request: Request, typed: str) -> RedirectResponse:
     """Runs the typed ``MODULE ...`` as the person and goes where the server's answer says: My modules, the module's landing (or My modules with
     the module marked, when it is entitled but not in the person's Drishti or has no landing), its command catalogue, or the one refusal sentence."""
-    if is_switch(typed):
-        return _error(PENDING_ON_OFF)
     try:
         r = await request.app.state.backend.module_word(typed, ident(request))
     except BackendError as e:
@@ -59,6 +49,9 @@ async def word_redirect(request: Request, typed: str) -> RedirectResponse:
     kind, module = r.get("kind"), r.get("module") or ""
     if kind == "refused":
         return _error(str(r.get("text") or ""))
+    if kind == "changed":                                      # MODULE <id> ON|OFF: the person's own switch, stored by the server
+        request.app.state.packs.forget(ident(request))         # their answer is asked again at once, on every worker
+        return RedirectResponse(f"/modules?said={quote(str(r.get('text') or ''))}", status_code=303)
     if kind == "commands":
         return RedirectResponse(f"/modules/{quote(module, safe='')}/commands", status_code=303)
     if kind == "landing":
@@ -70,7 +63,7 @@ async def word_redirect(request: Request, typed: str) -> RedirectResponse:
 
 
 @router.get("/modules")
-async def my_modules(request: Request, open: str = ""):  # noqa: A002 - the query's name
+async def my_modules(request: Request, open: str = "", said: str = ""):  # noqa: A002 - the query's name
     """My modules: every module the person may use as a card. The cards are drawn by drishti-modules from the server's ``mine``; a server that does
     not publish it (before the module model) gets the honest unavailable state."""
     me = ident(request)
@@ -82,7 +75,7 @@ async def my_modules(request: Request, open: str = ""):  # noqa: A002 - the quer
     except BackendError as e:
         error = e.detail
     return render(request, "modules/mine.html", mine=mine, self_service=self_service, error=error, focus=open, me=me,
-                  pending_switch=PENDING_ON_OFF, screen="modules")
+                  said=said[:300], screen="modules")
 
 
 @router.get("/api/modules/mine")
@@ -99,18 +92,34 @@ async def mine_json(request: Request):
 
 @router.post("/api/modules/word")
 async def word_json(request: Request):
-    """The word as JSON for a page's script: ``{text}`` in, the server's answer out. ``ON`` and ``OFF`` are refused here (MM11)."""
+    """The word as JSON for a page's script: ``{text}`` in, the server's answer out. ``ON`` and ``OFF`` change the person's own activation."""
     try:
         body = await json_body(request, limit=1024)
     except BodyError as e:
         return JSONResponse({"code": "DRS-5001", "detail": str(e)}, status_code=400)
     text = str(body.get("text") or "")
-    if is_switch(text):
-        return JSONResponse({"code": "DRS-1025", "detail": PENDING_ON_OFF}, status_code=501)
     try:
-        return JSONResponse(await request.app.state.backend.module_word(text, ident(request)), headers={"Cache-Control": "no-store"})
+        got = await request.app.state.backend.module_word(text, ident(request))
+        if isinstance(got, dict) and got.get("kind") == "changed":
+            request.app.state.packs.forget(ident(request))
+        return JSONResponse(got, headers={"Cache-Control": "no-store"})
     except BackendError as e:
         return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status if 400 <= (e.status or 0) < 600 else 502)
+
+
+@router.put("/api/modules/mine/{module}")
+async def switch_mine(request: Request, module: str):
+    """My modules' switch: ``{active}`` in, the server's answer (``mine``, ``text``, ``changed``) out; the person's own answer is dropped on every worker."""
+    try:
+        body = await json_body(request, limit=1024)
+    except BodyError as e:
+        return JSONResponse({"code": "DRS-5001", "detail": str(e)}, status_code=400)
+    try:
+        got = await request.app.state.backend.module_switch(module, bool(body.get("active")), ident(request))
+    except BackendError as e:
+        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status if 400 <= (e.status or 0) < 600 else 502)
+    request.app.state.packs.forget(ident(request))
+    return JSONResponse(got, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/modules/{module}/commands")

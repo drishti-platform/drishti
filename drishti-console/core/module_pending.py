@@ -25,7 +25,6 @@ The documented shapes (the spec's sections 2, 3 and 4):
   policy: "always"|"on"|"off"}]}`` : the modules x roles grid with the activation policy column;
 * ``setup``      MM05/MM06  the guided setup's Add and Grant steps read ``available`` and ``access`` and write ``POST /api/v1/admin/modules/{id}/add``
   and ``POST /api/v1/admin/modules/{id}/grant``;
-* ``switching``  MM11       ``PUT /api/v1/modules/mine/{id}`` ``{active}`` : the person's own switch (the word ``MODULE <id> ON|OFF`` stores the same row).
 """
 from __future__ import annotations
 
@@ -50,13 +49,11 @@ class Pending:
 PENDING = {p.key: p for p in (
     Pending("available", "MM05, MM06", "Available modules", "Placing a package in a module folder and adding it to a running install.",
             "GET /api/v1/admin/modules/available"),
-    Pending("access", "MM10, MM11", "Access: modules by roles", "Entitlement per role and the activation policy of each module.",
+    Pending("access", "MM10", "Access: modules by roles", "Entitlement per role and the activation policy of each module.",
             "GET /api/v1/admin/modules/access"),
     Pending("setup-add", "MM05, MM06", "Add modules", "Adding a placed package to the running install.", "POST /api/v1/admin/modules/{id}/add"),
     Pending("setup-grant", "MM10", "Grant modules to roles", "Entitlement per role.", "POST /api/v1/admin/modules/{id}/grant"),
     Pending("setup-check", "MM10, MM11", "Check what a role sees", "The effective set of a person of a role.", "GET /api/v1/admin/modules/access"),
-    Pending("switching", "MM11", "Switching modules for yourself", "The activation policy and the person's activation row.",
-            "PUT /api/v1/modules/mine/{id}"),
 )}
 
 #: statuses that mean "this server does not know the endpoint yet"

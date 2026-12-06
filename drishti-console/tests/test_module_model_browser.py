@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The module model's screens in Chromium (docs/lenses/mockups/modules/): the switcher in the top bar (opened with Ctrl+K, filtered by typing, a pick opens the
-landing), My modules as cards whose switches say they wait for MM11, Admin -> Modules as four tabs with the unavailable parts said in words and the drawer, the
+landing), My modules as cards whose switches change the person's own activation, Admin -> Modules as four tabs with the unavailable parts said in words and the drawer, the
 Shell's setup page, and the phone widths. A stand-in server answers; run it through ~/.cache/drishti-lanes/heavy.sh."""
 import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import threading
@@ -103,12 +103,12 @@ def test_the_switcher_opens_with_ctrl_k_filters_and_lists_the_active_modules_by_
         ctx.close()
 
 
-def test_my_modules_shows_cards_and_says_the_switches_wait_for_mm11(url, browser):
+def test_my_modules_shows_cards_with_working_switches(url, browser):
     ctx, pg, errors = _open(browser, url, "/modules?open=aml", wait="[data-module-cards] .drishti-modcard")
     try:
         assert pg.eval_on_selector_all(".drishti-modcard", "e => e.length") == 3
-        assert "MM11" in pg.inner_text("[data-cards-said]")
-        assert pg.eval_on_selector_all(".drishti-modsw-switch", "e => e.every(x => x.disabled)")
+        assert "MM11" not in pg.inner_text("[data-cards-said]")
+        assert pg.eval_on_selector_all(".drishti-modsw-switch", "e => e.some(x => !x.disabled)")
         assert pg.is_visible('[data-module="geography"] a.drishti-modcards-open')
         assert not errors, errors
     finally:

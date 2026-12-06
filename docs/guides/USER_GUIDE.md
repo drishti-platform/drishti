@@ -326,9 +326,12 @@ Enter opens the module's landing page, Escape closes it. *My modules* is at the 
 server that does not publish your modules yet, the list holds the lenses and says so.
 
 **My modules** (`/modules`, or type `MODULE`). Every module your roles are entitled to, as a card under its family: what it is, its landing page and what
-it needs, an **Open** link, the word that opens it and whether it is active for you. Where a person may switch a module on or off for themselves, the
-switch on the card does it; **on this server the switches are off with a note** (*Not available on this server yet (MM11)*), because the
-activation policy that makes a person's choice take effect is not built yet. A module that is part of the application (a star on its card) stays on.
+it needs, an **Open** link, the word that opens it and whether it is active for you. Where your installation lets you switch a module for yourself, the
+switch on the card puts it in or out of **your Drishti**: a module that is out is no longer listed for you (the menus, the type-ahead, search, the
+switcher, Home and Help's index) and returns, one click away, in My modules. Switching changes only what is listed, never what you may open: the
+module's pages, its APIs, your tokens, schedules and saved links keep working, and an address or a word you type still opens it. Turning a module on turns on
+what it needs; a module another of yours needs cannot be turned off until that one is. A module that is part of the application (a star on its card) stays on,
+and where your administrator turned self-service off there are no switches.
 
 **The word** (the full list of forms is in [the command catalog](COMMAND_CATALOG.md)):
 
@@ -337,7 +340,7 @@ activation policy that makes a person's choice take effect is not built yet. A m
 | `MODULE` | My modules |
 | `MODULE geography` | the module's landing page (its Home, its page or its kind's page); a module that is yours but not active for you opens My modules with that card marked |
 | `MODULE geography COMMANDS` | its commands: words, command-line group, API, calc functions, engines and tools, each with an example |
-| `MODULE geography ON` / `OFF` | not available on this server yet (MM11): the command line says so and changes nothing |
+| `MODULE geography ON` / `OFF` | puts the module in or out of your Drishti (the same as its switch) and comes back to My modules with one sentence |
 
 A module that is off, that you may not use or that does not exist gets one answer, *There is no module "x" for you*, so nothing is revealed.
 

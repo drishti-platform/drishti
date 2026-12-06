@@ -200,6 +200,8 @@ class Edition:
             return False
         if code and _modules.word_refusal(code) is not None:     # its module is off, or the function is off or not the person's (KERNEL_AND_MODULES.md)
             return False
+        if code and _modules.word_unlisted(code):                # its module is entitled but not in the person's Drishti: not offered (still runs when typed)
+            return False
         if self.filtering is not self:                             # a lens: the distribution's answer
             return self.filtering.command_shown(code)
         allow = self.commands() if self.active else set()

@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The module model in the console (routes/module_word_routes.py, core/module_pending.py, the switcher, My modules, Admin -> Modules tabs and the Shell's
-first run): the word MODULE and where each answer goes, ON and OFF said as not available (MM11) without calling the server, My modules over the server's
+first run): the word MODULE and where each answer goes, ON and OFF sent to the server (MM11), My modules over the server's
 ``mine``, the command catalogue, the landing addresses (``/home/<id>``, ``/view/<kind>``), the Admin tabs with the honest unavailable parts, and the
 module events of the audit log. A stand-in server answers; the server's own rules are ModuleWordControllerTest and ModuleWordTest (Java)."""
 import json
@@ -81,11 +81,29 @@ def test_one_refusal_sentence_is_said_on_the_command_line(client, backend, monke
 
 
 @pytest.mark.parametrize("typed", ["MODULE geography ON", "module geography off"])
-def test_on_and_off_are_said_as_not_available_and_never_call_the_server(client, backend, monkeypatch, typed):
-    seen = _word(backend, monkeypatch, {"kind": "changed"})
+def test_on_and_off_go_to_the_server_and_come_back_to_my_modules_with_its_sentence(client, backend, monkeypatch, typed):
+    seen = _word(backend, monkeypatch, {"kind": "changed", "module": "geography", "address": None, "text": "Geography is out of your Drishti", "data": ["geography"], "bar": False})
     where = _go(client, typed)
-    assert where.startswith("/t?error=Not available on this server yet (MM11)")
-    assert seen == []
+    assert where == "/modules?said=Geography is out of your Drishti"
+    assert seen == [typed]
+
+
+def test_the_switch_puts_the_persons_own_activation_to_the_server(client, backend, monkeypatch):
+    sent = []
+
+    async def switch(module, active, ident=None):
+        sent.append((module, active))
+        return {"mine": MINE["mine"], "text": "Energy markets is now in your Drishti", "changed": [module]}
+    monkeypatch.setattr(backend, "module_switch", switch, raising=False)
+    h = {"Origin": "http://testserver"}
+    r = client.put("/api/modules/mine/energy", json={"active": True}, headers=h)
+    assert r.status_code == 200 and r.json()["text"].endswith("in your Drishti") and sent == [("energy", True)]
+
+    async def refused(module, active, ident=None):
+        raise BackendError(400, "DRS-5001", "Geography is part of this application and stays on")
+    monkeypatch.setattr(backend, "module_switch", refused, raising=False)
+    no = client.put("/api/modules/mine/geography", json={"active": False}, headers=h)
+    assert no.status_code == 400 and "stays on" in no.json()["detail"]
 
 
 def test_a_server_without_the_word_says_so(client, backend, monkeypatch):
@@ -93,13 +111,14 @@ def test_a_server_without_the_word_says_so(client, backend, monkeypatch):
     assert "does not know the module word" in _go(client, "MODULE")
 
 
-def test_my_modules_page_carries_the_servers_mine_and_the_switch_note(client, backend, monkeypatch):
+def test_my_modules_page_carries_the_servers_mine_and_the_switches_are_on(client, backend, monkeypatch):
     async def mine(ident=None):
         return MINE
     monkeypatch.setattr(backend, "modules_mine", mine, raising=False)
     page = client.get("/modules?open=energy").text
     assert "data-my-modules" in page and 'data-state="ready"' in page and 'data-focus="energy"' in page
-    assert "Not available on this server yet (MM11)" in page
+    assert "data-switch-note" not in page and "Not available on this server yet" not in page
+    assert "Geography is out of your Drishti" in client.get("/modules?said=Geography is out of your Drishti").text
     mounted = json.loads(page.split('data-mine="', 1)[1].split('"', 1)[0].replace("&#34;", '"').replace("&amp;", "&"))
     assert [m["id"] for m in mounted] == ["geography", "energy"]
     assert "drishti_modules.js" in page and "drishti_modules-page.js" in page
@@ -128,11 +147,12 @@ def test_the_switcher_is_in_the_bar_and_asks_for_the_modules_when_it_opens(clien
     assert gone.status_code == 404 and "not available on this server yet" in gone.json()["detail"]
 
 
-def test_the_json_word_refuses_on_and_off_and_passes_the_rest(client, backend, monkeypatch):
+def test_the_json_word_passes_on_and_off_and_the_rest(client, backend, monkeypatch):
     seen = _word(backend, monkeypatch, {"kind": "mine", "text": "My modules", "address": "/modules", "data": [], "bar": False})
     h = {"Origin": "http://testserver"}
     r = client.post("/api/modules/word", json={"text": "MODULE geography ON"}, headers=h)
-    assert r.status_code == 501 and "MM11" in r.json()["detail"] and seen == []
+    assert r.status_code == 200 and seen == ["MODULE geography ON"]
+    seen.clear()
     ok = client.post("/api/modules/word", json={"text": "MODULE"}, headers=h)
     assert ok.status_code == 200 and ok.json()["kind"] == "mine" and seen == ["MODULE"]
 

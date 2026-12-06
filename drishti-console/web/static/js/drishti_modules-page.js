@@ -12,8 +12,8 @@
  * written permission of the copyright holder.
  *
  * See the LICENSE file in the root of this repository for the full terms.
-/* My modules (templates/modules/mine.html): mounts drishti-modules' ModuleCards over the server's `mine` the page carries. The switches are taken away
-   with their reason (the activation policy, MM11, is not built): this script never calls the word MODULE ON or OFF. */
+/* My modules (templates/modules/mine.html): mounts drishti-modules' ModuleCards over the server's `mine` the page carries. A switch is the person's own
+   activation (MM11): PUT /api/modules/mine/<id> {active}, which the server stores; it changes only what is listed, never what the person may open. */
 (function () {
   'use strict';
   var root = document.querySelector('[data-my-modules]');
@@ -30,7 +30,17 @@
     modules: mine,
     selfService: root.getAttribute('data-self-service') !== 'false',
     focus: root.getAttribute('data-focus') || '',
-    switchNote: root.getAttribute('data-switch-note') || '',
+    onToggle: function (m, on) {
+      var meta = document.querySelector('meta[name="csrf-token"]');
+      return fetch(drishti_url('/api/modules/mine/' + encodeURIComponent(m.id)), {
+        method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': meta ? meta.getAttribute('content') : '' },
+        body: JSON.stringify({ active: on })
+      }).then(function (r) { return r.json().then(function (b) { if (!r.ok) { throw new Error(b.detail || ('The server refused (' + r.status + ')')); } return b; }); })
+        .then(function (b) {
+          (b.mine || []).forEach(function (n) { var o = mine.filter(function (x) { return x.id === n.id; })[0]; if (o) { o.active = !!n.active; } });
+          return b.text;
+        });
+    },
     adminHref: root.getAttribute('data-admin') ? root.getAttribute('data-admin-href') : '',
     onOpen: function (m) { if (m.landing) { window.location.href = m.landing; } }
   });

@@ -62,7 +62,7 @@ def module_active(request, module_id: str | None, domain: str | None = None) -> 
         return False
     if eds.server_modules is not None and module_id not in eds.server_modules:
         return False
-    return modules.module_on(domain or module_id)
+    return modules.module_listed(domain or module_id)       # listed: on, theirs and in their Drishti (activation lists, never gates)
 
 
 def hosted_shown(request, module_id: str) -> bool:
@@ -147,7 +147,7 @@ def _holds(request, edition: Edition, need: str, ctx: dict) -> bool:
     if kind == "engine":                                         # requires: engine:frtb-sa (ADMIN_GUIDE.md 5.2): it runs and the role opens it
         return engines.engine_available(value) and engine_opened(request, value)
     if kind == "module":                                         # requires: module:sample (KERNEL_AND_MODULES.md: on for this person)
-        return modules.module_on(value)
+        return modules.module_listed(value)
     return True
 
 
@@ -267,7 +267,7 @@ def lens_links(request) -> list[dict]:
     verb = "Switch to" if current.lens else "Open"
     out += [{"href": f"/lens/{n}", "label": f"{verb} {e.title}", "leave": False, "name": n} for n, e in sorted(editions.lenses.items())
             if (n != current.name or not current.lens) and not engines.lens_hidden(n)   # a lens whose engine runs nowhere (MR cube)
-            and not _lens_gone(request, n)]                     # or whose module went (KERNEL_AND_MODULES.md 12.3)
+            and modules.lens_listed(n) and not _lens_gone(request, n)]                     # or whose module went (KERNEL_AND_MODULES.md 12.3)
     return out
 
 
@@ -334,7 +334,7 @@ def _domain_hidden(*tagged: dict) -> bool:
     """The innermost ``domain:`` tag of an item, its column and its menu (core when none says), and whether that module is off."""
     for t in tagged:
         if isinstance(t, dict) and t.get("domain"):
-            return modules.tag_hidden(str(t["domain"]))
+            return modules.tag_unlisted(str(t["domain"]))
     return False
 
 

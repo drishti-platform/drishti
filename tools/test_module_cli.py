@@ -98,3 +98,10 @@ def test_a_dmod_in_the_modules_folder_is_read_without_unpacking_and_the_highest_
     assert [(w.name, rel) for _, w, rel in found] == [("zz-app-1.10.0.dmod", "cli/zzcli.py")]
     assert D.build_parser().parse_args(["zzgroup"]).group == "zzgroup"
     assert sorted(p.name for p in tmp_path.iterdir()) == ["zz-app-1.0.0.dmod", "zz-app-1.10.0.dmod"], "nothing is written beside the packages"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

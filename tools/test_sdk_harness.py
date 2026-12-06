@@ -138,3 +138,15 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_a_failed_start_names_the_refusal_above_the_tail():
+    trace = "\n".join(f"\tat x.Y.m{i}(Y.java:{i})" for i in range(400))
+    log = ("12:00 INFO starting\n12:01 ERROR DRS-1044 lake 'demo' is held by two layers\n"
+           "org.springframework.beans.factory.BeanCreationException: Error creating bean 'lakes': the distribution 'other' is not installed\n"
+           + trace + "\n")
+    out = H.not_ready_report(log)
+    assert "DRS-1044 lake 'demo'" in out and "the distribution 'other' is not installed" in out
+    assert out.index("why:") < out.index("last 1500 characters")
+    assert "why: no refusal line" in H.not_ready_report("12:00 INFO starting\n")
+

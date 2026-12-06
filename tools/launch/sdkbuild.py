@@ -33,6 +33,7 @@ A third party builds a module from this folder alone, with no kernel source::
     <home>/sdk/schemas/                  the JSON schemas the product ships (``contract.schema.json``)
     <home>/sdk/harness/sdk_harness.py    the start harness (tools/sdk_harness.py): boots an install with one module and checks what came up, so a
                                          domain application's repository tests its own start against this framework version
+                                         (with every repository module it imports beside it: javacmd.py, procs.py, ...)
 
 Maven builds the jars (``package``, never ``install``: nothing goes into ~/.m2); this file copies the jar and the flattened pom (the one
 version, ``${revision}``, resolved) of each artifact into the repository's layout. The repository is rewritten whole each time."""
@@ -312,8 +313,9 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
         rp.write_text(manage(rp.read_text(encoding="utf-8"), libs), encoding="utf-8")
     written.extend(copy_typings_and_schemas(root, sdk))
     (sdk / "harness").mkdir(parents=True, exist_ok=True)
-    shutil.copy2(root / "tools" / "sdk_harness.py", sdk / "harness" / "sdk_harness.py")
-    written.append("harness/sdk_harness.py")
+    for src in harness_files(root):
+        shutil.copy2(src, sdk / "harness" / src.name)
+        written.append(f"harness/{src.name}")
     (sdk / "harness" / "leak-words.json").write_text(leak_words_json(root), encoding="utf-8")
     written.append("harness/leak-words.json")
     (sdk / "settings.xml").write_text(_settings(repo), encoding="utf-8")
@@ -323,6 +325,42 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
         (sdk / "README.md").write_text(_framework_readme(version, [a for _, a, _ in artifacts]), encoding="utf-8")
         written.append("README.md")
     return written
+
+
+#: where a module the start harness imports may live in the repository (the harness folder of the SDK is flat: each one beside it)
+HARNESS_SOURCES = ("tools", "tools/launch")
+
+
+def harness_files(root: Path, entry: str = "sdk_harness.py") -> list[Path]:
+    """The start harness and every repository module it imports, directly or through another, at any level of the file (a function's own
+    ``import`` too): what ``<home>/sdk/harness`` must hold for ``python sdk_harness.py`` to run alone, outside the checkout. A name that is
+    not a file under :data:`HARNESS_SOURCES` is the standard library's (or not ours) and is not copied."""
+    import ast
+
+    def find(name: str) -> Path | None:
+        for folder in HARNESS_SOURCES:
+            p = root / folder / f"{name}.py"
+            if p.is_file():
+                return p
+        return None
+
+    first = root / "tools" / entry
+    out, todo, seen = [], [first], {first.stem}
+    while todo:
+        src = todo.pop(0)
+        out.append(src)
+        text = src.read_text(encoding="utf-8")
+        tree = ast.parse(text) if text.strip() else ast.Module(body=[], type_ignores=[])
+        for node in ast.walk(tree):
+            names = ([a.name for a in node.names] if isinstance(node, ast.Import)
+                     else [node.module] if isinstance(node, ast.ImportFrom) and node.module and not node.level else [])
+            for name in names:
+                top = name.split(".")[0]
+                p = find(top)
+                if p is not None and top not in seen:
+                    seen.add(top)
+                    todo.append(p)
+    return out
 
 
 def leak_words_json(root: Path) -> str:

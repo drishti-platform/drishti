@@ -210,3 +210,22 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_the_harness_folder_carries_every_module_the_harness_imports(tmp_path):
+    """<home>/sdk/harness runs alone: the start harness and each repository module it imports (at any depth, a function's own import too)."""
+    root = tmp_path / "r"
+    (root / "tools" / "launch").mkdir(parents=True)
+    (root / "tools" / "sdk_harness.py").write_text("import json\nif True:\n    import javacmd\n")
+    (root / "tools" / "javacmd.py").write_text("import os\ndef f():\n    import procs\n")
+    (root / "tools" / "launch" / "procs.py").write_text("import hostaddr\n")
+    (root / "tools" / "hostaddr.py").write_text("from pathlib import Path\n")
+    (root / "tools" / "unused.py").write_text("")
+    names = sorted(p.name for p in sdkbuild.harness_files(root))
+    assert names == ["hostaddr.py", "javacmd.py", "procs.py", "sdk_harness.py"]
+
+
+def test_the_real_harness_closure_holds_javacmd():
+    names = {p.name for p in sdkbuild.harness_files(ROOT)}
+    assert {"sdk_harness.py", "javacmd.py"} <= names, names
+

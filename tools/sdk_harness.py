@@ -153,6 +153,33 @@ def check(about: dict, manifests: dict, expect: list[str], only: bool, forbid: l
     return failures
 
 
+#: the markers of a line that says why a server stopped or refused to start (an exception's message, Spring Boot's failure banner and its
+#: description, a refused module, a Drishti error code at ERROR level)
+_WHY = ("Exception: ", "Error: ", "APPLICATION FAILED TO START", "Description:", "Reason:", "module refused:", "refused")
+
+
+def not_ready_report(log_text: str, tail: int = 1500) -> str:
+    """What a failed start prints: every line that says why (each once, in log order; a stack trace's ``at`` frames left out), then the log's
+    last ``tail`` characters. The refusal is often far above the tail (a stack trace follows it), so the tail alone does not name it."""
+    seen, why = set(), []
+    lines = log_text.splitlines()
+    for i, ln in enumerate(lines):
+        s = ln.strip()
+        if not s or s.startswith("at ") or s.startswith("..."):
+            continue
+        hit = any(m in s for m in _WHY) or (" ERROR " in f" {s} " and "DRS-" in s)
+        if hit and s not in seen:
+            seen.add(s)
+            why.append(s)
+            if s.startswith("Description:") and i + 1 < len(lines) and lines[i + 1].strip() == "" and i + 2 < len(lines):
+                nxt = lines[i + 2].strip()                                    # Spring Boot puts the description one blank line below
+                if nxt and nxt not in seen:
+                    seen.add(nxt)
+                    why.append(nxt)
+    head = ("why:\n" + "\n".join(f"  {w}" for w in why[-20:]) + "\n") if why else "why: no refusal line in the log\n"
+    return f"{head}last {tail} characters of the log:\n{log_text[-tail:]}"
+
+
 def refused(log_text: str) -> list[str]:
     """The log lines in which the server refused a module (``module refused: ...``): a refusal is a failure, never a silent kernel."""
     return [f"{line.split('module refused:', 1)[1].strip()}" for line in log_text.splitlines() if "module refused:" in line]
@@ -196,9 +223,7 @@ def run(a: argparse.Namespace) -> int:
     try:
         if not wait_ready(base, proc, a.timeout):
             text = (work / "server.log").read_text(errors="replace")
-            causes = [ln.strip() for ln in text.splitlines() if "Exception: " in ln and not ln.lstrip().startswith("at ")]
-            reason = f"\nwhy: {causes[-1]}" if causes else ""                # the refusal itself, which a stack trace's tail leaves out
-            print(f"the server did not become ready in {a.timeout:.0f} s (pid {proc.pid}, log {work / 'server.log'}):{reason}\n{text[-1500:]}",
+            print(f"the server did not become ready in {a.timeout:.0f} s (pid {proc.pid}, log {work / 'server.log'}):\n{not_ready_report(text)}",
                   file=sys.stderr)
             return 2
         about = json.loads(get(base + ABOUT)[1] or "{}")

@@ -496,22 +496,19 @@ def sutra_customize(c: Ctx):
 @shot("describe.jpg", also=("describe-light.jpg",))
 def sutra_describe(c: Ctx):
     from urllib.parse import quote
-    c.page.goto(c.base + "/designer/new?q=" + quote("TRD BOOK-RATES-2 · click a trade → cash flows + CPTY limits · refresh 30s"))
+    c.page.goto(c.base + "/designer/new?q=" + quote("ECON ECON-USA · refresh 30s"))
     c.until("document.querySelector('[data-result]') && !document.querySelector('[data-result]').hidden")
-    frame = c.page.frame_locator("[data-preview]")
-    frame.locator("#p-trades tbody tr[data-ev]").first.locator("td").nth(1).click()
-    frame.locator("#p-limit dd").first.wait_for()
     c.page.evaluate("window.scrollTo(0, 0)")
     c.save("describe.jpg")
     c.page.evaluate("document.documentElement.setAttribute('data-theme', 'light')")
-    c.page.fill("#describe", "TRD BOOK-RATES-2 · click a trade → limits · pizza")
+    c.page.fill("#describe", "ECON ECON-USA · refresh 30s · pizza")
     c.page.locator("[data-describe-form] button[type=submit]").click()
     c.until("document.querySelectorAll('[data-token]').length === 3")
     c.save("describe-light.jpg")
 
 
 
-# ---- forms (docs/guides/ADMIN_GUIDE.md; tests/test_record_forms_browser.py makes the same pictures) --------------------------
+# ---- forms (docs/guides/ADMIN_GUIDE.md; the application's test_record_forms_browser.py makes the same pictures) --------------------------
 
 @shot("form-beside.jpg")
 def form_beside(c: Ctx):

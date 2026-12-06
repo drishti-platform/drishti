@@ -19,8 +19,7 @@
   navigation; the page opens with it again; Reset gives the pack's page;
 * Customize on a book page: "when I click a row show its counterparty's credit limits", a record of another pack, fills on a click; an
   existing panel of the page moved under the table;
-* Describe builds a book-desk-like screen from one line, its live result fills on a click, and it is saved to the workspace; a line with
-  errors clears the result and says what to do;
+* (Describe's trade phrasings are the application's tests.)
 * a phone, three themes; the screenshots for the review (docs/guides/img/designer/).
 
 Skipped when Playwright, Chromium, the built server jar or a JDK is missing (wb_live.py). ``DRISHTI_DZ_BASE`` points the tests at a console
@@ -40,7 +39,6 @@ from docshots import docs_img
 TRADE = "/v/trade/MX-20000001"
 BOOK = "/v/portfolio-trades/BOOK-RATES-2"
 IMG = docs_img("guides/img/designer")                 # docs/guides/img/designer only when DRISHTI_SHOTS is set (docshots.py)
-LINE = "TRD BOOK-RATES-2 · click a trade → cash flows + CPTY limits · refresh 30s"
 
 
 #: the page customizations are the (signed-out) user's, so server-wide on the lane's server: the serial group (TEST_HARNESS.md, "Lane servers")
@@ -165,44 +163,6 @@ def test_customize_screenshot_dark_and_on_a_phone_in_blue(stack, browser):
     assert phone.locator(".dz-side").bounding_box()["width"] > 300                           # under the page, full width
     phone.locator("[data-dz-cancel]").click()
     phone.close()
-
-
-def test_describe_builds_a_book_desk_and_saves_it(stack, browser):
-    pg = page_in(browser, "terminal", {"width": 1440, "height": 900})
-    pg.goto(stack + "/designer/new?q=" + quote(LINE))
-    wait(pg, "document.querySelector('[data-result]') && !document.querySelector('[data-result]').hidden")
-    chips = pg.locator("[data-token]").all_inner_texts()
-    assert any("Trades of book BOOK-RATES-2" in c for c in chips) and any("refresh every 30 s" in c for c in chips)
-    frame = pg.frame_locator("[data-preview]")
-    frame.locator("#p-trades tbody tr[data-ev]").first.locator("td").nth(1).click()
-    frame.locator("tr.wire-kids #p-flows").wait_for()
-    frame.locator("#p-limit dd").first.wait_for()
-    IMG.mkdir(parents=True, exist_ok=True)
-    pg.evaluate("window.scrollTo(0, 0)")
-    pg.wait_for_timeout(300)
-    pg.screenshot(path=str(IMG / "describe.jpg"), type="jpeg", quality=84)
-    pg.locator("[data-show-sutra]").click()
-    assert "refresh: 30" in pg.locator("[data-yaml]").inner_text()                         # the Sutra, read only, when asked
-    pg.locator("[data-save]").click()
-    wait(pg, "document.querySelector('[data-saved] a')")
-    assert "Saved to your workspace" in pg.locator("[data-saved]").inner_text()
-    pg.close()
-
-
-def test_describe_says_what_it_did_not_understand_in_the_light_theme(stack, browser):
-    pg = page_in(browser, "light", {"width": 1280, "height": 860})
-    pg.goto(stack + "/designer/new?q=" + quote("TRD BOOK-RATES-2"))
-    wait(pg, "document.querySelector('[data-result]') && !document.querySelector('[data-result]').hidden")
-    pg.fill("#describe", "TRD BOOK-RATES-2 · click a trade → limits · pizza")
-    pg.locator("[data-describe-form] button[type=submit]").click()
-    wait(pg, "document.querySelectorAll('[data-token]').length === 3")
-    assert pg.locator(".dz-token.dz-unsure").count() == 1 and pg.locator(".dz-token.dz-error").count() == 1
-    assert "I did not understand 'pizza'" in pg.locator("[data-messages]").inner_text()
-    assert pg.locator("[data-result]").is_hidden() and pg.locator("[data-fix]").is_visible()     # no stale screen: the last good one is gone
-    assert "Fix the red part" in pg.locator("[data-fix]").inner_text()
-    assert pg.locator("[data-preview]").get_attribute("src") == "about:blank"
-    pg.screenshot(path=str(IMG / "describe-light.jpg"), type="jpeg", quality=84)
-    pg.close()
 
 
 def test_a_click_shows_a_linked_record_of_another_pack_and_a_moved_panel(stack, browser):

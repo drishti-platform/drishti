@@ -13,8 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Forms in the Sutra designer (RACHANA_REFERENCE.md 10, RACHANA_REFERENCE › Screen designer, section 31): Customize's "Let people edit this table" writes ``form:`` on a
-table (a form beside it, or its cells; which columns; New in a drawer), and Describe's ``edit trades beside|in the cells`` and ``new trade
-in a drawer`` write the same on the trades of a book. A field's type is guessed from its column (a number format or a name like NOTIONAL
+table (a form beside it, or its cells; which columns; New in a drawer), and a module's Describe vocabulary can write the same. A field's type is guessed from its column (a number format or a name like NOTIONAL
 is a number, money when the table has a currency column too; a date format or *_DATE a date, *_AT or *_TIME a date and time; a field the
 packs know names another record, such as COUNTERPARTY, a linked record picked by search) or chosen per column; the first column names the
 record and is read-only. Saving keeps drafts only (2.8.0 writes)."""
@@ -130,38 +129,3 @@ def form_of(entry: dict) -> dict:
     return {"mode": f.get("edit") or "off", "new": f.get("new") == "drawer",
             "fields": [x.get("bind") or x.get("id") for x in f.get("fields") or [] if isinstance(x, dict) and not x.get("readonly")],
             "types": {x.get("bind") or x.get("id"): x.get("type") or "text" for x in f.get("fields") or [] if isinstance(x, dict)}}
-
-
-def trade_form(mode: str, new: bool, currency: str | None = None) -> dict:
-    """The trades of a book, edited beside (or in the cells) and started in a drawer: Describe's ``edit trades beside`` and ``new trade in
-    a drawer``. The counterparty is chosen from the credit limits, and the drawer shows the limit after the trade. The notional is money:
-    ``currency`` is ``"field"`` when the trades carry a CURRENCY (the form gets a currency field and the notional is in it), else the
-    record's currency code (USD when it has none)."""
-    form: dict = {"title": "Edit trade", "key": "trade_id"}
-    if mode in ("beside", "cells"):
-        form["edit"] = mode
-    if new:
-        form.update({"new": "drawer", "new-label": "New trade",
-                     "steps": [{"id": "who", "label": "Who"}, {"id": "what", "label": "What"}, {"id": "check", "label": "Check"}]})
-    form["fields"] = [
-        {"id": "trade_id", "label": "Trade", "bind": "TRADE_ID", "readonly": True, "reason": "set by the booking system", "new": False},
-        {"id": "counterparty", "label": "Counterparty", "bind": "COUNTERPARTY", "type": "lookup", "required": True, "readonly": True,
-         "step": "who" if new else None,
-         "options": {"source": {"pack": "core", "kind": "counterparty", "where": "nonblank(@.COUNTERPARTY_ID)"},
-                     "value": "COUNTERPARTY_ID", "label": "NAME", "carry": ["RATING", "COUNTRY"]}},
-        {"id": "notional", "label": "Notional", "bind": "NOTIONAL", "type": "money",
-         "currency": "currency" if currency == "field" else (currency if currency and re.fullmatch(r"[A-Z]{3}", currency) else "USD"),
-         "min": 0, "required": True, "fmt": "amount0", "step": "what" if new else None},
-        *([{"id": "currency", "label": "Currency", "bind": "CURRENCY", "type": "enum", "options": list(CURRENCIES), "required": True,
-             "step": "what" if new else None}] if currency == "field" else []),
-        {"id": "maturity_date", "label": "Maturity", "bind": "MATURITY_DATE", "type": "date", "min": "today", "step": "what" if new else None},
-        {"id": "comment", "label": "Comment", "bind": "COMMENT", "type": "textarea", "max-length": 500, "step": "check" if new else None},
-    ]
-    for f in form["fields"]:
-        if f.get("step") is None:
-            f.pop("step", None)
-    form["rules"] = [{"rule": "notional <= 30000000", "severity": "warn", "fields": ["notional"],
-                      "message": "Above the desk limit of 30,000,000: a second approver is needed."}]
-    if new:
-        form["hints"] = [{"label": "PFE limit after this trade", "value": "counterparty.USED + notional", "of": "counterparty.LIMIT", "step": "what"}]
-    return form

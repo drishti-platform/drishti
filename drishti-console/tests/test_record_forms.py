@@ -15,7 +15,7 @@
 """Forms on view pages (RACHANA_REFERENCE.md 10), the console's half: a panel with a form carries it as data-form (never in an embed); a page
 with one loads the form scripts; /api/drafts passes each call to the server as the signed-in person and hands back the issues of a
 refused draft; the designer writes form: (Customize's Let people edit, Describe's edit … beside|cells and new … drawer). The browser
-half is test_record_forms_browser.py."""
+half is the application's test_record_forms_browser.py."""
 import json
 import re
 
@@ -158,32 +158,6 @@ def test_customize_guesses_or_takes_money_a_date_and_time_and_a_linked_record():
     assert {x["id"]: x for x in doc["panels"][0]["form"]["fields"]}["notional"]["type"] == "number"
     designer_forms.edit(doc, "trades", "beside", None, types={"NOTIONAL": "money"})
     assert {x["id"]: x for x in doc["panels"][0]["form"]["fields"]}["notional"]["currency"] == "USD"
-
-
-def test_describe_edits_trades_beside_or_in_cells_and_starts_new_ones_in_a_drawer():
-    aliases = {"TRD": {"kind": "trade", "label": "Trade"}}
-    p = describe.parse("TRD BOOK-RATES-2 · edit trades beside · new trade in a drawer", aliases)
-    assert p.ok and p.edit == "beside" and p.new
-    assert [t.role for t in p.tokens][1:] == ["form", "form"]
-    form = describe.sutra(p, "x")["panels"][0]["form"]
-    assert form["edit"] == "beside" and form["new"] == "drawer" and [s["id"] for s in form["steps"]] == ["who", "what", "check"]
-    assert form["hints"][0]["value"] == "counterparty.USED + notional"
-    assert describe.parse("TRD BOOK-RATES-2 · edit trades in the cells", aliases).edit == "cells"
-    q = describe.parse("CPTY CP-1 · edit trades beside", {"CPTY": {"kind": "counterparty"}})
-    assert not q.ok and "Customize" in q.messages[0]
-
-
-def test_describe_writes_the_notional_as_money_in_the_trades_currency_else_the_records():
-    p = describe.parse("TRD BOOK-RATES-2 · edit trades beside · new trade in a drawer", {"TRD": {"kind": "trade", "label": "Trade"}})
-    assert describe.currency_of({"TRADES": [{"TRADE_ID": "T1", "CURRENCY": "EUR"}], "CURRENCY": "GBP"}) == "field"
-    assert describe.currency_of({"TRADES": [{"TRADE_ID": "T1"}], "BASE_CURRENCY": "GBP"}) == "GBP"
-    assert describe.currency_of(None) is None and describe.currency_of({"CURRENCY": "lots"}) is None
-    fields = {f["id"]: f for f in describe.sutra(p, "x", currency="field")["panels"][0]["form"]["fields"]}
-    assert fields["notional"]["type"] == "money" and fields["notional"]["currency"] == "currency"
-    assert fields["currency"]["bind"] == "CURRENCY" and "EUR" in fields["currency"]["options"] and fields["currency"]["step"] == "what"
-    fields = {f["id"]: f for f in describe.sutra(p, "x", currency="GBP")["panels"][0]["form"]["fields"]}
-    assert fields["notional"]["currency"] == "GBP" and "currency" not in fields
-    assert {f["id"]: f for f in describe.sutra(p, "x")["panels"][0]["form"]["fields"]}["notional"]["currency"] == "USD"
 
 
 # --- test tags (tools/test_tags.py) ---

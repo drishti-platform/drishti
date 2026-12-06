@@ -512,7 +512,7 @@ async def new(request: Request, q: str = ""):
     if not enabled(request):
         return RedirectResponse("/build/new", status_code=303)
     return render(request, "designer/describe.html", modes=MODES, mode="describe", line=q[:500], screen="build", default_mode=await default_mode(request),
-                  example="TRD BOOK-RATES-2 · click a trade → cash flows + CPTY limits · refresh 30s")
+                  example=describe.EXAMPLE)
 
 
 @router.post("/describe")
@@ -530,7 +530,7 @@ async def describe_line(request: Request):
            "refreshNote": f"The page refreshes every {p.refresh} s (refresh: {p.refresh}); readers can pause it or slow it down." if p.refresh else ""}
     if not p.ok:
         return out
-    record = await _record(request, p.kind, p.id) if (p.edit or p.new) and p.kind in describe.TRADE_LISTS else None
+    record = await _record(request, p.kind, p.id) if describe.wants_record(p) else None
     doc = describe.sutra(p, text, currency=describe.currency_of(record))
     yaml_text = describe.dump(doc)
     backend, me = request.app.state.backend, ident(request)

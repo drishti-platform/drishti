@@ -4361,7 +4361,7 @@ panels:
   (`/api/v1/forms/lookup`, read as the viewer: a masked value is never offered or matched, the limit capped, a short budget) with the
   page's preloaded choices as the fallback; a draft's entity id is read once on the server and an unknown one refused in words.
   `default:` starts a new record with a value or an expression (`=amount * 0.001`) worked out as people type, and by the server
-  when a new record leaves the field empty. Describe writes an amount as `money` in the record's currency field.
+  when a new record leaves the field empty. A module's Describe vocabulary can write an amount as `money` in the record's currency field.
 
 Still to come: `submit` emitting an event (the write itself is section 11).
 
@@ -5342,8 +5342,8 @@ ECON ECON-USA · refresh 30s
 - The first part says what the screen is about: a command word of the command line (`ECON`, `CPTY`, `CRV` ...) or a kind's plain
   name, then an id.
 - Parts are separated by `·` (or `|` or `;`).
-- `click a row → A + B` says what a click opens, for the kinds whose page lists rows. Add *below*, *beside*, *under the row* or *as
-  tabs* to say where. `->`, `=>` and *shows* work as well as `→`.
+- A module can add phrasings of its own (a click that opens details, an edit form): it registers a Describe vocabulary
+  (`core/describe.py`, `Vocabulary`), and its words are accepted while the module is on. The framework's own grammar names no domain.
 - `refresh 30s` (or `2m`) is kept in the Sutra as `refresh: 30`, and the page acts on it: every panel is fetched again every 30 seconds
   (see *Refresh and freshness* below).
 

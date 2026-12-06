@@ -21,66 +21,40 @@ import yaml
 from core import describe, designer, designer_links
 from core.backend import BackendError
 
-ALIASES = {"TRD": {"kind": "trade", "label": "Trade"}, "CPTY": {"kind": "counterparty", "label": "Counterparty"},
-           "PTRD": {"kind": "portfolio-trades", "label": "Portfolio trades"}, "CTRD": {"kind": "counterparty-trades", "label": "Counterparty trades"},
-           "CRV": {"kind": "ir-curve", "label": "Curve"}}
+ALIASES = {"ECON": {"kind": "economy", "label": "Economy"}, "CPTY": {"kind": "counterparty", "label": "Counterparty"},
+           "FX": {"kind": "fx-spot", "label": "FX spot rate"}, "CRV": {"kind": "ir-curve", "label": "Curve"}}
 
 
 # ---- Describe: the parser ----------------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("line,kind,id_,shows,refresh", [
-    ("TRD BOOK-LDN-FX · click a trade → cash flows + CPTY limits · refresh 30s", "portfolio-trades", "BOOK-LDN-FX",
-     [("cash-flows", "expand-row"), ("limits", "detail-right")], 30),
-    ("TRD BOOK-RATES-2 | pick a trade -> cashflows below | refresh 2m", "portfolio-trades", "BOOK-RATES-2", [("cash-flows", "detail-below")], 120),
-    ("PTRD BOOK-RATES-2 ; select the trade => counterparty, credit limit", "portfolio-trades", "BOOK-RATES-2",
-     [("counterparty", "detail-right"), ("limits", "detail-right")], 0),
-    ("trades BOOK-RATES-2 · click a trade shows the trade details as tabs", "portfolio-trades", "BOOK-RATES-2", [("trade", "tabs")], 0),
-    ("TRD CP-NORTHBRIDGE · click a row → cash flows beside", "counterparty-trades", "CP-NORTHBRIDGE", [("cash-flows", "detail-right")], 0),
-    ("ctrd CP-NORTHBRIDGE · tap on a deal → payments under the row · update every 15 seconds", "counterparty-trades", "CP-NORTHBRIDGE",
-     [("cash-flows", "expand-row")], 15),
-    ("CPTY CP-NORTHBRIDGE", "counterparty", "CP-NORTHBRIDGE", [], 0),
-    ("CRV CRV-USD-OIS · refresh 1 min", "ir-curve", "CRV-USD-OIS", [], 60),
-    ("TRD MX-20000001", "trade", "MX-20000001", [], 0),
+@pytest.mark.parametrize("line,kind,id_,refresh", [
+    ("ECON ECON-USA · refresh 30s", "economy", "ECON-USA", 30),
+    ("economy ECON-CAN | refresh 2m", "economy", "ECON-CAN", 120),
+    ("economies ECON-GBR ; update every 15 seconds", "economy", "ECON-GBR", 15),
+    ("CPTY CP-ALDERSHOT", "counterparty", "CP-ALDERSHOT", 0),
+    ("FX FX-EURUSD · refresh 1 min", "fx-spot", "FX-EURUSD", 60),
+    ("crv CRV-USD-OIS", "ir-curve", "CRV-USD-OIS", 0),
 ])
-def test_phrasings_are_understood(line, kind, id_, shows, refresh):
+def test_phrasings_are_understood(line, kind, id_, refresh):
     p = describe.parse(line, ALIASES)
     assert p.ok, p.messages
     assert (p.kind, p.id, p.refresh) == (kind, id_, refresh)
-    assert [(s.key, place) for s, place in p.shows] == shows
-    assert not any(t.unsure for t in p.tokens)
+    assert not p.shows and not any(t.unsure for t in p.tokens)
 
 
 def test_the_understood_tokens_read_as_plain_words():
-    p = describe.parse("TRD BOOK-LDN-FX · click a trade → cash flows + CPTY limits · refresh 30s", ALIASES)
-    assert [t.text for t in p.tokens] == ["Trades of book BOOK-LDN-FX", "click a row → Cash flows (under the clicked row)",
-                                          "click a row → Counterparty limits", "refresh every 30 s"]
-    assert [t.role for t in p.tokens] == ["subject", "show", "show", "refresh"]
-
-
-@pytest.mark.parametrize("line,unsure_text,choices", [
-    ("BOOK-RATES-2 · click a trade → cash flows", "Trades of book BOOK-RATES-2", ["TRD BOOK-RATES-2", "CPTY BOOK-RATES-2"]),
-    ("TRD BOOK-RATES-2 · click a trade → limits", "click a row → Counterparty limits", None),
-    ("TRD BOOK-RATES-2 · click a trade → cash", "click a row → Cash flows (under the clicked row)", None),
-    ("TRD XYZ-1", "Trade XYZ-1", ["PTRD XYZ-1", "CTRD XYZ-1"]),
-])
-def test_where_the_parser_is_unsure_it_offers_the_fixes(line, unsure_text, choices):
-    p = describe.parse(line, ALIASES)
-    unsure = [t for t in p.tokens if t.unsure]
-    assert [t.text for t in unsure] == [unsure_text]
-    assert unsure[0].choices and unsure[0].message
-    if choices:
-        assert unsure[0].choices == choices
+    p = describe.parse("ECON ECON-USA · refresh 30s", ALIASES)
+    assert [t.text for t in p.tokens] == ["Economy ECON-USA", "refresh every 30 s"]
+    assert [t.role for t in p.tokens] == ["subject", "refresh"]
 
 
 @pytest.mark.parametrize("line,says", [
     ("", "Describe the screen"),
     ("XYZ 1", "I do not know 'XYZ'"),
-    ("TRD", "Say which trade"),
-    ("TRD BOOK-RATES-2 · pizza", "I did not understand 'pizza'"),
-    ("TRD BOOK-RATES-2 · click a trade → pizza", "I do not know how to show 'pizza'"),
-    ("CPTY CP-1 · click a trade → cash flows", "has no list of trades to click"),
-    ("TRD BOOK-RATES-2 · click a curve → cash flows", "say 'click a trade'"),
-    ("TRD BOOK-RATES-2 · refresh 0s", "Refresh between 1 second and a day"),
+    ("ECON", "Say which economy"),
+    ("ECON ECON-USA · pizza", "I did not understand 'pizza'"),
+    ("ECON ECON-USA · click a row → details", "I did not understand 'click a row"),
+    ("ECON ECON-USA · refresh 0s", "Refresh between 1 second and a day"),
 ])
 def test_what_is_not_understood_is_said_plainly(line, says):
     p = describe.parse(line, ALIASES)
@@ -89,24 +63,35 @@ def test_what_is_not_understood_is_said_plainly(line, says):
 
 
 def test_a_fast_refresh_is_kept_with_a_warning():
-    p = describe.parse("TRD BOOK-RATES-2 · refresh 2s", ALIASES)
+    p = describe.parse("ECON ECON-USA · refresh 2s", ALIASES)
     assert p.ok and p.refresh == 2 and "heavy" in p.messages[0]
 
 
-def test_the_sutra_written_is_a_book_desk():
-    p = describe.parse("TRD BOOK-RATES-2 · click a trade → cash flows + CPTY + CPTY limits + counterparty · refresh 30s", ALIASES)
-    doc = yaml.safe_load(describe.dump(describe.sutra(p, "the line")))
-    assert doc["match"] == {"kind": "portfolio-trades"} and doc["refresh"] == 30 and doc["sutra"] == "my-portfolio-trades-book-rates-2"
-    picker = doc["panels"][0]
-    assert picker["use"] == "row-picker@1" and picker["with"]["event"] == "open"
-    assert picker["children"][0]["place"] == "expand-row" and picker["children"][0]["source"]["id"] == "@parent.open.id"
-    assert [x.get("id") or x.get("use") for x in doc["panels"][1:]] == ["counterparty", "limit", "data-provenance@1"]   # each once
-    assert doc["panels"][2]["source"]["where"] == "@.COUNTERPARTY_ID == @trades.open.ref"
+def test_the_sutra_written_lists_the_records_fields_and_refreshes():
+    doc = yaml.safe_load(describe.dump(describe.sutra(describe.parse("ECON ECON-USA · refresh 30s", ALIASES), "the line")))
+    assert doc["match"] == {"kind": "economy"} and doc["refresh"] == 30 and doc["sutra"] == "my-economy-econ-usa"
+    assert [x["use"] for x in doc["panels"]] == ["field-list@1", "linked-entities@1", "data-provenance@1"]
 
 
-def test_a_single_record_screen_lists_its_fields_and_links():
-    doc = describe.sutra(describe.parse("CPTY CP-NORTHBRIDGE", ALIASES), "CPTY CP-NORTHBRIDGE")
-    assert [x["use"] for x in doc["panels"]] == ["field-list@1", "linked-entities@1", "data-provenance@1"] and "refresh" not in doc
+def test_a_vocabulary_a_module_registers_adds_its_phrasings_and_pages(monkeypatch):
+    """The framework's grammar names no domain: a module's Vocabulary reads the clauses and writes the page it owns."""
+    class Notes(describe.Vocabulary):
+        words = {"memo": "economy"}
+
+        def clause(self, out, clause):
+            if clause.strip().lower() != "with notes":
+                return False
+            out.tokens.append(describe.Token(clause, "a notes panel", "show", "notes"))
+            return True
+
+        def sutra(self, p, line, doc, currency):
+            doc["panels"] = [{"use": "note-list@1"}]
+            return doc if p.kind == "economy" else None
+    monkeypatch.setattr(describe, "_vocabularies", [Notes()])
+    p = describe.parse("memo ECON-USA · with notes", ALIASES)
+    assert p.ok and [t.role for t in p.tokens] == ["subject", "show"]
+    assert describe.sutra(p, "x")["panels"] == [{"use": "note-list@1"}]
+    assert describe.sutra(describe.parse("CPTY CP-1", ALIASES), "x")["panels"][0]["use"] == "field-list@1"      # not its kind: the stock page
 
 
 def test_the_alias_table_comes_from_the_packs_overviews():
@@ -411,32 +396,18 @@ def test_a_step_the_server_refuses_is_undone(client, on, backend, monkeypatch):
 
 
 def test_describe_builds_and_saves(client, on):
-    r = client.post("/designer/describe", json={"text": "TRD BOOK-RATES-2 · click a trade → cash flows · refresh 30s"}).json()
-    assert r["ok"] and r["kind"] == "portfolio-trades" and "refresh: 30" in r["yaml"] and "refreshes every 30 s" in r["refreshNote"]
-    assert r["preview"] == f"/v/portfolio-trades/BOOK-RATES-2?design={r['draft']}&embed=1" and on["views"][-1] == r["draft"]
-    again = client.post("/designer/describe", json={"text": "TRD BOOK-RATES-2", "draft": r["draft"]}).json()
+    r = client.post("/designer/describe", json={"text": "TRD IRS-47102 · refresh 30s"}).json()
+    assert r["ok"] and r["kind"] == "trade" and "refresh: 30" in r["yaml"] and "refreshes every 30 s" in r["refreshNote"]
+    assert r["preview"] == f"/v/trade/IRS-47102?design={r['draft']}&embed=1" and on["views"][-1] == r["draft"]
+    again = client.post("/designer/describe", json={"text": "TRD IRS-47102", "draft": r["draft"]}).json()
     assert again["draft"] == r["draft"]                                                     # the same draft, rewritten
     bad = client.post("/designer/describe", json={"text": "XYZ 1"}).json()
     assert not bad["ok"] and "draft" not in bad and "I do not know 'XYZ'" in bad["messages"][0]
-    saved = client.post(f"/designer/describe/save/{r['draft']}", json={"name": "My screen · Trades of book BOOK-RATES-2"}).json()
+    saved = client.post(f"/designer/describe/save/{r['draft']}", json={"name": "My screen · Trade IRS-47102"}).json()
     assert saved["build"] == f"/build/d/{r['draft']}"
-    page = client.get("/designer/new?q=TRD%20BOOK-RATES-2").text
-    assert 'value="TRD BOOK-RATES-2"' in page and 'aria-disabled="true"' not in page        # every mode is built
+    page = client.get("/designer/new?q=TRD%20IRS-47102").text
+    assert 'value="TRD IRS-47102"' in page and 'aria-disabled="true"' not in page        # every mode is built
     assert "data-describe-offer" in client.get("/build/new").text
-
-
-def test_describe_writes_the_notional_in_the_currency_the_book_s_trades_carry(client, on, backend, monkeypatch):
-    async def raw(kind, id_, ident=None):
-        return {"PORTFOLIO": "BOOK-RATES-2", "TRADES": [{"TRADE_ID": "T-1", "CURRENCY": "EUR"}]} if kind == "portfolio-trades" else {}
-    monkeypatch.setattr(backend, "raw", raw)
-    r = client.post("/designer/describe", json={"text": "TRD BOOK-RATES-2 · edit trades beside"}).json()
-    assert r["ok"] and "type: money" in r["yaml"] and "currency: currency" in r["yaml"] and "bind: CURRENCY" in r["yaml"]
-
-    async def raw_gbp(kind, id_, ident=None):
-        return {"PORTFOLIO": "BOOK-RATES-2", "BASE_CURRENCY": "GBP", "TRADES": [{"TRADE_ID": "T-1"}]}
-    monkeypatch.setattr(backend, "raw", raw_gbp)
-    r = client.post("/designer/describe", json={"text": "TRD BOOK-RATES-2 · edit trades beside"}).json()
-    assert "currency: GBP" in r["yaml"] and "bind: CURRENCY" not in r["yaml"]
 
 
 def test_the_page_is_a_flag_renaming_keeps_it_and_old_pages_are_migrated(client, on, backend):

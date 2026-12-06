@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-/* Why it moved as a page, layout A (the approved mock-up docs/lenses/mockups/var/why-it-moved.html; VAR_GUIDE.md section 3.11): the
+/* Why it moved as a page, layout A (the approved mock-up and VAR_GUIDE section 3.11 are the banking application's): the
    full Explain page opened at tab=why for a number whose explanation has steps (the server's why.answer: lines, states, steps,
    sentences). Top down: the compare line (this date against Previous day, 1 week, Month end or a picked date), four figures (the
    number on each date, the change, the tail scenario), the waterfall first and wide with, on its right, the clicked step's biggest

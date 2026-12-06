@@ -63,6 +63,8 @@ class ProductionProfileTest {
         safe.put("drishti.config.dir", dir.resolve("release/config").toString());     // named here: an earlier test's server start publishes its own into the JVM's system properties
         safe.put("drishti.site.dir", dir.resolve("etc-drishti").toString());
         safe.put("drishti.data.dir", dir.resolve("srv-data").toString());
+        safe.put("drishti.var.official.enabled", "true");                                       // R15: the captures a module's engine files declare
+        safe.put("drishti.ccr.exposure.official.enabled", "true");
         safe.put("lake.var.official.root", dir.resolve("srv-official").toString());               // R15: the official results' own roots
         safe.put("lake.ccr.official.root", dir.resolve("srv-official").toString());
     }
@@ -83,7 +85,9 @@ class ProductionProfileTest {
         assertEquals(List.of(), refusals(m -> {
             m.remove("lake.var.official.root");
             m.remove("lake.ccr.official.root");
-            m.put("drishti.modules.sample.enabled", "false");
+            // no module that publishes official results is on: its engine file, the only place the captures' switches come from, is absent
+            m.remove("drishti.var.official.enabled");
+            m.remove("drishti.ccr.exposure.official.enabled");
         }));
     }
 

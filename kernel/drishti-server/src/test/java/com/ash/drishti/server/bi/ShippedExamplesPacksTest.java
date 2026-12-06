@@ -104,7 +104,9 @@ class ShippedExamplesPacksTest {
                 }
             }
         }
-        assertThat(sources).as("data sources found in config/bi and config/tables").isGreaterThan(10);
+        // the stock content: the two economics tables (world_economics_economies, region_economics_regions); the banking tables left with the
+        // banking application
+        assertThat(sources).as("data sources found in config/bi and config/tables").isGreaterThanOrEqualTo(2);
         assertThat(problems).as("shipped BI items that read a retired or renamed pack").isEmpty();
     }
 

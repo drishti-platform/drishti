@@ -240,10 +240,11 @@ public final class ProductionProfile {
     /**
      * Rule R15: the official results are published to, and read from, one root of their own ({@code lake.var.official.root},
      * {@code lake.ccr.official.root}), read by the engine's file and by the reader's lake file alike. Production never falls back to the demo
-     * lake's variable ({@code DRISHTI_DELTA_ROOT}): an unset root is refused while the capture is on and the banking module is not switched off.
+     * lake's variable ({@code DRISHTI_DELTA_ROOT}): an unset root is refused while the capture is on. The capture's switch exists only where the
+     * module that publishes the results is on (its engine file declares it): a server without that module has nothing to publish and no rule.
      */
     private static void officialRoot(PropertyResolver env, String enabledKey, String enabledVar, String key, String what, List<String> out) {
-        boolean on = bool(env, enabledKey, bool(env, enabledVar, true)) && bool(env, "drishti.modules.banking.enabled", true);
+        boolean on = env.getProperty(enabledKey) != null && bool(env, enabledKey, bool(env, enabledVar, true));
         String root = env.getProperty(key);
         if (on && (root == null || root.isBlank())) {
             out.add(key + " is not set: the " + what + " would be published under the demo lake's folder (DRISHTI_DELTA_ROOT, or <data>/delta). Fix: name their own root "

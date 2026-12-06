@@ -26,7 +26,7 @@
 .EXAMPLE
   .\deploy\aws\delta-s3\delta-s3.ps1 create --bucket acme-drishti-lake --prefix delta --role drishti-server --dry-run
 .EXAMPLE
-  .\deploy\aws\delta-s3\delta-s3.ps1 check --bucket acme-drishti-lake --prefix delta --table risk/pnl-vector
+  .\deploy\aws\delta-s3\delta-s3.ps1 check --bucket acme-drishti-lake --prefix delta --table market/fx-spot
 #>
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))

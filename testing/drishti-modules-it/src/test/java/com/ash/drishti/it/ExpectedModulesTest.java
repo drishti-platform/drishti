@@ -21,9 +21,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.ash.drishti.server.ExpectedModules;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The loud check: a refused expected module fails the run with the reason; a refused module nobody expected, and a clean log, pass. */
+@Tag("kernel")
 class ExpectedModulesTest {
 
     private static final String LINE = "2026-12-05 03:00:00 WARN  c.a.d.m.r.ModuleRuntime - module refused: banking 1.0.0: built for kernel 2.9.11.gate, this is 2.9.11.copy: install the matching module";

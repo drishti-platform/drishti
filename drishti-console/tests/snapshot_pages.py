@@ -40,32 +40,13 @@ from page_walk import go, new_page, open_page
 #: a lens's Home is captured after entering the lens (its page asks to confirm: a POST), then the lens is left the same way
 KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
     "home": ("/", {}),
-    "home-risk": ("/lens/risk", {}),
-    "home-trading": ("/lens/trading", {}),
-    # the VaR page marks itself painted (data-painted) once its headline and its tab have drawn
-    "var-bank": ("/var?scope=BANK", {"wait": "!!document.querySelector('[data-var][data-painted]')"}),
-    "var-desk": ("/var?scope=DESK:DESK-RATES", {"wait": "!!document.querySelector('[data-var][data-painted]')"}),
-    "var-basket": ("/var?scope=BASKET:PF-ASHA-UNWIND", {"wait": "!!document.querySelector('[data-var][data-painted]')"}),
-    # Why it moved as a page (layout A: the compare line, four figures, the waterfall wide with the step's contributors beside it);
-    # its ready state: data-state turns ready once the waterfall and the side are drawn, or failed with the server's words
-    "why-it-moved": (go("VAR BANK EXPLAIN"), {"wait": "(() => { const p = document.querySelector('[data-explain-page]');"
-                                                       " return !!(p && p.dataset.state === 'ready' && p.querySelector('[data-dx-why-waterfall] [data-dx-waterfall] svg, [data-dx-why-waterfall] [data-dx-waterfall] canvas')); })()",
-                                                       "failed": "(() => { const p = document.querySelector('[data-explain-page]'); if (!p || p.dataset.state === 'loading') return null;"
-                                                       " if (p.dataset.state === 'failed') return 'the page failed: ' + p.innerText.slice(0, 300);"
-                                                       " return p.querySelector('[data-dx-why-waterfall]') ? null : 'ready without the waterfall: ' + p.innerText.slice(0, 300); })()"}),
-    # the cube's columns are sized as its rows arrive: a figure is cut short on one run and whole on another (2%)
-    "mr-cube": ("/pivot?preset=mr", {"tolerance": 0.02, "wait": "!/Computing the grid/i.test(document.querySelector('#main').innerText)"}),
     "pivot": ("/pivot", {}),
     # a live board: its trend's time axis moves with the clock (1%)
     # the lane has no live feed (demo off: a live table follows its kind's change stream), so the tiles show their empty live state ("Listening");
     # the capture waits until every tile has been answered once (each sets data-updated when it draws), never for a title that shows before any data
     "bi-report": ("/bi/r/file:report:desk-wall", {"tolerance": 0.01,
                   "wait": "(() => { const t = [...document.querySelectorAll('#main [data-tile]')]; return t.length > 0 && t.every(x => !!x.getAttribute('data-updated')); })()"}),
-    "frtb": (go("FRSA BANK"), {"wait": "!/loading/i.test(document.querySelector('#main').innerText)"}),
-    "simm": (go("SIMM"), {"wait": "!/Loading/i.test(document.querySelector('#main').innerText)"}),
-    "exposure": (go("EXP"), {}),
     "form": ("/forms", {}),
-    "trades": (go("TRD"), {}),
     "curves": (go("CRV"), {}),
     "fund": (go("FUND"), {}),
     "useq": (go("USEQ"), {}),
@@ -87,11 +68,10 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
 }
 
 #: the four groups, each about a quarter of the captures' time: every key page in exactly one (test_snapshot_groups.py checks it)
-GROUPS: dict[str, tuple[str, ...]] = {    # six, each under 300 s (home and pages took 342 s and 391 s as one file each)
-    "home": ("home", "home-risk", "home-trading"),
+GROUPS: dict[str, tuple[str, ...]] = {    # five, each under 300 s (home and pages took 342 s and 391 s as one file each)
+    "home": ("home",),
     "world": ("help", "elements-gallery", "elements-playground"),
-    "var": ("var-bank", "var-desk", "var-basket", "why-it-moved", "mr-cube", "frtb", "simm", "exposure"),
-    "pages": ("pivot", "bi-report", "form", "trades"),
+    "pages": ("pivot", "bi-report", "form"),
     "data": ("curves", "fund", "useq"),
     "admin": ("admin-connectors", "admin-loads", "admin-upload", "admin-bindings", "admin-cluster-modules", "admin-modules",
               "admin-white-label"),

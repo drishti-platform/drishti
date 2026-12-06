@@ -63,7 +63,7 @@ GUIDES = ROOT / "docs" / "guides"
 SHOWING = [ROOT / "docs" / "DEPLOYMENT_AND_QA_GUIDE.md"] + [GUIDES / f"{g}.md" for g in ("WORLD_DATA_GUIDE", "BUILD_GUIDE")] + sorted((GUIDES / "bi").glob("*.md"))
 
 
-TRACKS = ["Start", "Risk engines", "BI and analysis", "Data in and out", "Build", "Operate"]
+TRACKS = ["Start", "BI and analysis", "Data in and out", "Build", "Operate"]
 
 
 def test_the_written_tutorials_are_the_ones_kept_and_the_index_names_every_one_once_in_a_track():

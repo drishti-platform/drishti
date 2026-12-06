@@ -24,7 +24,7 @@ lakes:
     target-file-mb: 128
     checkpoint: true             # readers replay a short log
     vacuum-hours: 168            # files unreferenced for 7 days are removed; "known at" reaches back 7 days
-  # - root: s3://risk-lake/banking      # a lake in S3 or an S3-compatible store
+  # - root: s3://my-lake/demo           # a lake in S3 or an S3-compatible store
   #   storage-options: { AWS_REGION: us-east-1 }   # credentials from the environment, or AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY,
   #                                                 # AWS_ENDPOINT_URL for S3-compatible stores, AWS_ALLOW_HTTP: "true" for plain http
   #   keep-business-days: 1300

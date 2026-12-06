@@ -72,6 +72,7 @@ R: list[tuple[str, str, str, str, str]] = [
     (KERNEL_PACKS + r"/[^/]+/README\.md", "generate", "C", "", PACKGEN),
     (r"examples/packs/compute-demo/README\.md", "generate", "C", "", PACKGEN),
     (r"(examples|config/packs/core)/(packs/)?compute-demo/guides/[^/]+\.md", "merge", "A", GL + "bi/NOTEBOOK_AND_PYTHON.md", ""),
+    (r"(" + _pack("core") + r"|config/packs/core/core)/guides/core\.md", "merge", "A", GL + "DATA_GUIDE.md", ""),   # the pack's story (i9e: left BANK)
     (r"(" + _pack("core") + r"|config/packs/core/core)/guides/[^/]+\.md", "merge", "A", BANK, ""),
     (r"(" + _pack("gleif") + r"|config/packs/core/gleif)/guides/[^/]+\.md", "merge", "A", WORLD, ""),
     (r"data/(dataload|delta)/.+/README\.md|data/dataload/README\.md", "delete", "C", "", ""),
@@ -150,6 +151,7 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"modules/[^/]+/packs/[^/]+/README\.md", "generate", "C", "", PACKGEN),
     (r"modules/banking/packs/counterparty-risk/guides/[^/]+\.md", "merge", "A", BG + "EXPOSURE_GUIDE.md", ""),
     (r"modules/banking/packs/market-risk/guides/[^/]+\.md", "merge", "A", BG + "VAR_GUIDE.md", ""),
+    (r"modules/market-data/packs/market-data/guides/market-data\.md", "merge", "A", GL + "DATA_GUIDE.md", ""),   # the pack's story (i9e: left BANK)
     (r"modules/(banking/packs/trading|market-data/packs/market-data)/guides/[^/]+\.md", "merge", "A", BANK, ""),
     (r"modules/(external-data|news-and-events|capital-markets|economy)/packs/[^/]+/guides/[^/]+\.md", "merge", "A", WORLD, ""),
     (r"modules/(source-[^/]+|trading)/docs/guide\.md", "merge", "A", BANK, ""),

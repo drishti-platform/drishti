@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The Pivot's presets (config/pivot-presets.yaml; docs/guides/bi/README.md › Presets: the risk cubes): the MR and CCR cubes are named settings of
+"""The Pivot's presets (config/pivot-presets.yaml; docs/guides/bi/README.md › Presets): a preset (an application's cube) is named settings of
 the one pivot screen, a source, a lens and a landing, never grids of their own. Read once; the file is the product's, not a person's."""
 from __future__ import annotations
 

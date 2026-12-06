@@ -20,7 +20,7 @@ moved:
   - {from: 'compute/drishti-compute/README.md', to: 'docs/guides/DEVELOPER_GUIDE.md', how: merge}
   - {from: 'config/packs/core/compute-demo/guides/compute-demo.md', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md', how: merge}
   - {from: 'config/packs/core/core/guides/banking-data-model.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'config/packs/core/core/guides/core.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'config/packs/core/core/guides/core.md', to: 'docs/guides/DATA_GUIDE.md', how: merge}
   - {from: 'config/packs/core/gleif/guides/gleif.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'data/dataload/README.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'data/dataload/failed/README.md', to: '', how: delete, note: 'deleted outright'}
@@ -161,7 +161,7 @@ moved:
   - {from: 'modules/economy/packs/world-development/guides/world-development.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'modules/economy/packs/world-economy/guides/world-economy.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'modules/market-data/packs/market-data/guides/market-data-catalogue.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/market-data/packs/market-data/guides/market-data.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/market-data/packs/market-data/guides/market-data.md', to: 'docs/guides/DATA_GUIDE.md', how: merge}
   - {from: 'modules/source-calypso/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'modules/source-endur/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'modules/source-ici/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}

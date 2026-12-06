@@ -29,7 +29,7 @@ class SourcePackSwitchTest {
     void aSystemsPackIsItsLowerCaseName() {
         Set<String> systems = Set.of("ALPHA", "BETA", "GAMMA", "WSS", "DELTA", "ICI");
         assertThat(systems.stream().map(SourceSystemsWiring::packName).sorted().toList())
-                .containsExactly("beta", "alpha", "ici", "gamma", "delta", "wss");
+                .containsExactly("alpha", "beta", "delta", "gamma", "ici", "wss");
         assertThat(SourceSystemsWiring.packName("Gamma Desk 2")).isEqualTo("gamma-desk-2");
     }
 }

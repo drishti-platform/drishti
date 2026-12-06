@@ -55,3 +55,10 @@ def test_no_browser_test_sutra_takes_over_a_kind_of_the_common_server():
     found = {k: v for k, v in found.items() if v}
     assert not found, ("a browser test's Sutra matches a whole kind at a shipped priority on the lane's common server: give it a where that "
                        f"keeps it to its own samples (e.g. where: \"nonblank($.tradeId)\"): {found}")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

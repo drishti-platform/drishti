@@ -141,21 +141,6 @@ gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/switches/Comman
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/switches/FunctionsController.java	
 none	kernel/drishti-server/src/main/java/com/ash/drishti/server/switches/SwitchPeerController.java	cluster peer switch sync (net token)
 delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/tables/EditorController.java	gate in a called service: prove in the i10 matrix test
-gated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/ExposureController.java	
-delegated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/ExposurePreDealController.java	gate in a called service: prove in the i10 matrix test
-delegated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/frtb/FrtbController.java	gate in a called service: prove in the i10 matrix test
-delegated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/simm/SimmController.java	gate in a called service: prove in the i10 matrix test
-delegated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/MrCubeController.java	gate in a called service: prove in the i10 matrix test
-gated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarBasketController.java	
-gated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarController.java	
-delegated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarExplainController.java	gate in a called service: prove in the i10 matrix test
-gated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarMatrixController.java	
-delegated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarPlaygroundController.java	gate in a called service: prove in the i10 matrix test
-gated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarRegulatoryController.java	
-gated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarShardController.java	
-delegated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarStressWindowController.java	gate in a called service: prove in the i10 matrix test
-gated	modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarSystemBasketController.java	
 none	modules/market-data/java/market-data-service/src/main/java/com/ash/drishti/marketdata/MarketLandingController.java	landing page
-none	modules/trading-systems/java/trading-service/src/main/java/com/ash/drishti/trading/TradingLandingController.java	landing page
 none	kernel/drishti-server/src/main/java/com/ash/drishti/server/lakes/maintain/LakeMaintenanceController.java	administrators only; settings, schedules and runs of lake maintenance, no row data
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/memlake/LakeTablesController.java	

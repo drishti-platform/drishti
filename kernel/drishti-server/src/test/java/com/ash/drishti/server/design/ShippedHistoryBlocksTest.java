@@ -84,6 +84,6 @@ class ShippedHistoryBlocksTest {
             }
         }
         assertThat(found).isEmpty();
-        assertThat(blocks).isGreaterThanOrEqualTo(15);
+        assertThat(blocks).isGreaterThanOrEqualTo(8);   // the stock modules' blocks (a domain application checks its own)
     }
 }

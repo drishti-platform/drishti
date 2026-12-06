@@ -461,4 +461,5 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 
 ## See also
 
+- [How to use the core pack](../../../../docs/guides/DATA_GUIDE.md#core-pack): what it holds, its screens and a walk-through, in DATA_GUIDE.md.
 - [Packs](../../../../docs/guides/BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which) and the [pack developer's guide](../../../../docs/guides/BUILD_GUIDE.md) (the README standard).

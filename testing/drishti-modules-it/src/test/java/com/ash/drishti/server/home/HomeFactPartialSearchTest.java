@@ -34,6 +34,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  * fact is asked again once (the data is warm then), and when it stays partial the fact is left out and nothing is kept for the day.
  * (The home_fact diffs of the i9d drill, run under load: "Total assets 69.7bn" for "503.6bn".)
  */
+@Tag("kernel")
 class HomeFactPartialSearchTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

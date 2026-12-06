@@ -106,6 +106,8 @@ Each section keeps its own numbering (section 1's "section 4" is *4. The API ref
     - [10.10 Rotation](#1010-rotation)
     - [10.11 Troubleshooting](#1011-troubleshooting)
     - [Outbound HTTP proxy for connectors, AI providers and MCP servers](#outbound-http-proxy-for-connectors-ai-providers-and-mcp-servers)
+11. [Core pack](#core-pack)
+12. [Market data pack](#market-data-pack)
 
 ## 1. Telling Drishti new data has landed
 
@@ -3096,3 +3098,48 @@ counts both, can demand Basic `Proxy-Authorization` (answering 407 otherwise) an
 requests go through it with the right credentials, that an https target keeps its own TLS through the tunnel (and an untrusted one still fails), that
 the no-proxy list bypasses it, that the site default is inherited and `proxy: none` overrides it, and that a literal password is refused. The server
 tests check the masked Admin summary and the connection test; a Chromium test checks the connector page and the editor.
+
+## Core pack
+
+**The parties and the organisation every other pack builds on**, shipped by the **reference-data module**: counterparties (with their
+country of risk and UEN), counterparty groups, issuers, central counterparties, legal entities, books, desks, traders, holiday calendars and
+clearing accounts. Every page opens by its function word and an id:
+
+| Type | Shows |
+|---|---|
+| `CPTY CP-ALDERSHOT <GO>` | a counterparty: its rating, sector, country of risk, group and identifiers |
+| `GRP <id> <GO>` | a counterparty group and its members |
+| `LE <id> <GO>` | a legal entity |
+| `DESK <id> <GO>`, `BOOK <id> <GO>`, `TRDR <id> <GO>` | the organisation: a desk with its books and traders |
+| `CAL <id> <GO>` | a holiday calendar |
+
+The demo lake (`python tools/drishti.py lake demo`) loads sixty business days of every kind from the committed test data; a site loads its
+own extracts by the load rules ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)).
+
+### Data retrieval
+
+Every kind's data contract and example, where its data comes from and how it reaches the lake are generated into the pack's README: [*Data contracts*](../../modules/reference-data/packs/core/README.md#data-contracts) and [*Data retrieval*](../../modules/reference-data/packs/core/README.md#data-retrieval).
+
+## Market data pack
+
+**Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds**, shipped by the **market-data module** (the
+Market lens). Each kind is one function word:
+
+| Type | Shows |
+|---|---|
+| `CRV <id> <GO>`, `REPO <id> <GO>` | an interest-rate or repo curve: its pillars and history |
+| `FX FX-EURUSD <GO>`, `FXF <id> <GO>`, `FXV <id> <GO>` | an FX spot rate, forward curve or volatility surface |
+| `EQ <id> <GO>`, `EQX <id> <GO>`, `DIV <id> <GO>`, `EQV <id> <GO>` | an equity, an index, a dividend curve, an equity volatility surface |
+| `CDS <id> <GO>` | a credit curve |
+| `INF <id> <GO>`, `INFC <id> <GO>` | an inflation index and curve |
+| `CMD <id> <GO>`, `CMDC <id> <GO>`, `CMDV <id> <GO>` | a commodity, its forward curve and volatility surface |
+| `FIX <id> <GO>` | a rate index and its fixings |
+| `BND <id> <GO>` | a bond (the security master) |
+| `CORR <id> <GO>` | a correlation matrix |
+
+The demo lake loads sixty business days of every kind from the committed test data; the official sources a connector can read live when
+switched on (ECB FX, US Treasury curves, SOFR and €STR fixings) are listed in the README's *Data retrieval*.
+
+### Data retrieval
+
+Every kind's data contract and example, where its data comes from and how it reaches the lake are generated into the pack's README: [*Data contracts*](../../modules/market-data/packs/market-data/README.md#data-contracts) and [*Data retrieval*](../../modules/market-data/packs/market-data/README.md#data-retrieval).

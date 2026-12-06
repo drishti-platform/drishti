@@ -36,8 +36,8 @@ def test_every_rule_row_matches_and_totals_are_the_plans():
     rows, unmatched = corpus.build()
     assert unmatched == []
     n = corpus.counts(rows)
-    assert len(rows) == 455                       # main's 410, i8's eight documents, the six tools/loaders READMEs and their six generated Help pages (docs/loaders), the 24 load guides (docs/guides/loads) and three more generated pages (the table catalogue), the production standard, and two kept documents of i9c, and four i9d plan documents (deleted at the tag), the views guide and three more product documents (Rachana's two guides and its level 1.4 specification)
-    assert (n["merge"], n["delete"], n["generate"], n["move"], n["rename"], n["connector"]) == (102, 65, 98, 5, 2, 22)
+    assert len(rows) == 406                       # 455 before the banking application left with its 49 documents (i9e: its guides, lens mock-ups, load pages, contracts, plans and tutorials); main's 410, i8's eight documents, the six tools/loaders READMEs and their six generated Help pages (docs/loaders), the 24 load guides (docs/guides/loads) and three more generated pages (the table catalogue), the production standard, and two kept documents of i9c, and four i9d plan documents (deleted at the tag), the views guide and three more product documents (Rachana's two guides and its level 1.4 specification)
+    assert (n["merge"], n["delete"], n["generate"], n["move"], n["rename"], n["connector"]) == (102, 65, 82, 5, 2, 22)
     assert len({r[0] for r in rows}) == len(rows)
 
 
@@ -126,8 +126,8 @@ def test_merge_audit_finds_a_lost_heading_and_a_lost_block_and_honours_the_log()
 
 def test_merge_audit_over_the_tree_finds_nothing_missing_with_both_merge_logs(capsys):
     d = ROOT / "tools" / "docs"
-    assert merge_audit.main(["--show", "0", "--log", str(d / "merge_log_A.txt"), "--log", str(d / "merge_log_B.txt"), "--log", str(d / "merge_log_N_A.txt"), "--log", str(d / "merge_log_N_B.txt"), "--log", str(d / "merge_log_N_T.txt"), "--log", str(d / "merge_log_N_L.txt"), "--log", str(d / "merge_log_N_F.txt")]) == 0
-    assert "127 merged sources audited, 0 items not found" in capsys.readouterr().out
+    assert merge_audit.main(["--show", "0", "--log", str(d / "merge_log_A.txt"), "--log", str(d / "merge_log_B.txt"), "--log", str(d / "merge_log_N_A.txt"), "--log", str(d / "merge_log_N_B.txt"), "--log", str(d / "merge_log_N_T.txt"), "--log", str(d / "merge_log_N_L.txt"), "--log", str(d / "merge_log_N_F.txt"), "--log", str(d / "merge_log_N_I9E.txt")]) == 0
+    assert "89 merged sources audited, 0 items not found" in capsys.readouterr().out   # 127 before i9e: 38 merged into documents that left with the banking application
 
 
 # i7m, plan section 5: a document's appended parts take the next numbers, so no two headings of one level carry the same leading number

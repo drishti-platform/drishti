@@ -16,10 +16,10 @@
 """The AWS side of Drishti's S3 Tables connector (iceberg plugin, catalog: s3tables): a table bucket, a namespace for a Drishti domain
 and the IAM policy the server and the loaders need, created, checked and removed with boto3 (no AWS CLI, so Windows works).
 
-    s3_tables.py create --bucket drishti-risk --namespace risk [--role drishti-server] [--read-only]
-    s3_tables.py check  --bucket drishti-risk --namespace risk [--table pnl_vector]
-    s3_tables.py remove --bucket drishti-risk --namespace risk [--delete-tables] [--delete-bucket] --yes
-    s3_tables.py policy --bucket drishti-risk [--read-only]          the IAM policy document, printed (no AWS call)
+    s3_tables.py create --bucket drishti-market --namespace market [--role drishti-server] [--read-only]
+    s3_tables.py check  --bucket drishti-market --namespace market [--table fx_spot]
+    s3_tables.py remove --bucket drishti-market --namespace market [--delete-tables] [--delete-bucket] --yes
+    s3_tables.py policy --bucket drishti-market [--read-only]         the IAM policy document, printed (no AWS call)
 
 Every command takes --region/--profile (else AWS_REGION/AWS_PROFILE and the default credential chain), --env FILE and --dry-run.
 `check` reads one table end to end the way Drishti does: the S3 Tables API, then the Iceberg REST endpoint with SigV4 (config,
@@ -51,7 +51,7 @@ def endpoint(region: str) -> str:
 
 
 def s3_name(name: str) -> str:
-    """A kind or domain as an S3 Tables name, as the connector maps it (pnl-vector -> pnl_vector)."""
+    """A kind or domain as an S3 Tables name, as the connector maps it (fx-spot -> fx_spot)."""
     return name.strip().lower().replace("-", "_").replace(".", "_")
 
 
@@ -290,13 +290,13 @@ def parser() -> argparse.ArgumentParser:
         c.add_argument("--policy-name", default=None, help="the IAM policy (default: drishti-s3tables-<bucket>[-read])")
         c.add_argument("--read-only", action="store_true", help="a server's policy: reads only (the loader's adds the writes)")
         if name != "policy":
-            c.add_argument("--namespace", default=A.env("DRISHTI_S3TABLES_NAMESPACE", default="risk"),
-                           help="the namespace, a Drishti domain (default: DRISHTI_S3TABLES_NAMESPACE, else risk)")
+            c.add_argument("--namespace", default=A.env("DRISHTI_S3TABLES_NAMESPACE", default="market"),
+                           help="the namespace, a Drishti domain (default: DRISHTI_S3TABLES_NAMESPACE, else market)")
         if name == "create":
             c.add_argument("--role", default=None, help="an IAM role to attach the policy to (the ECS task role)")
         if name == "check":
             c.add_argument("--arn", default=A.env("DRISHTI_S3TABLES_ARN"), help="the table bucket ARN (default: built from --bucket)")
-            c.add_argument("--table", default=None, help="the table to read (a kind such as pnl-vector; default: the first)")
+            c.add_argument("--table", default=None, help="the table to read (a kind such as fx-spot; default: the first)")
             c.add_argument("--skip-policy", action="store_true", help="do not look for the IAM policy (a role managed elsewhere)")
         if name == "remove":
             c.add_argument("--delete-tables", action="store_true", help="also delete the namespace's tables and their data")

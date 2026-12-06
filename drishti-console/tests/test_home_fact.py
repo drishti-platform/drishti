@@ -26,19 +26,19 @@ ROW = {"ID": "book-over-limit-desk-within", "PACK": "market-risk", "DOMAIN": "Ma
        "WHY": "The book's VaR is 6.5m against a limit of 2.5m.", "CAPTION": "Share of the VaR limit used, 2026-09-30", "PICTURE_KIND": "bars",
        "PICTURE": [{"LABEL": "BOOK-COMM-1", "VALUE": 2.586, "DISPLAY": "259%", "TONE": "alert", "WIDTH": 100.0},
                    {"LABEL": "Commodities", "VALUE": 0.76, "DISPLAY": "76%", "TONE": "base", "WIDTH": 29.4}],
-       "OPEN": "VAR NODE MGMT~BOOK-COMM-1", "WHAT": "VaR limit", "KNOWLEDGE": "risk.md#market-risk-a-worked-example-on-the-demo-data"}
+       "OPEN": "VAR NODE MGMT~BOOK-COMM-1", "WHAT": "VaR limit", "KNOWLEDGE": "data.md#1-market-data"}
 
 
 def test_a_home_fact_row_is_dressed_for_the_tile_and_linked():
     class Lib:
-        by_file = {Path("/docs/knowledge/risk.md"): "knowledge-risk"}
+        by_file = {Path("/docs/knowledge/data.md"): "knowledge-data"}
     out = fact_view.present({"date": "2026-09-30", "facts": [ROW]}, None, Lib())
     f = out["facts"][0]
     assert out["date"] == "2026-09-30" and f["id"] == "book-over-limit-desk-within" and f["text"].startswith("BOOK-COMM-1 is at **259%**")
     assert [b["display"] for b in f["picture"]["bars"]] == ["259%", "76%"] and f["picture"]["bars"][0]["width"] == 100.0
     assert f["picture"]["caption"].endswith("2026-09-30")
     assert f["href"].startswith("/go?q=VAR%20NODE%20MGMT~BOOK-COMM-1") and f["whatHref"] == "/what?q=VaR%20limit"
-    assert f["knowledgeHref"] == "/help/knowledge-risk#market-risk-a-worked-example-on-the-demo-data"
+    assert f["knowledgeHref"] == "/help/knowledge-data#1-market-data"
 
 
 def test_share_and_line_pictures_and_a_row_without_one():

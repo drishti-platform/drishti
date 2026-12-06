@@ -86,7 +86,7 @@ p.dx-pop-h { margin-right: var(--d-sp-18); font-size: var(--d-fs-13); }
 .dx-link:hover { text-decoration: underline; }
 .dx-link:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
 
-/* Why it moved as a page, layout A (docs/lenses/mockups/var/why-it-moved.html): compare line, four figures, the waterfall wide with the
+/* Why it moved as a page, layout A (the approved mock-up, kept with the banking application): compare line, four figures, the waterfall wide with the
    step's contributors on its right (as wide as the waterfall: the contributors' table, five columns with a trade id, needs about 680 px, and the
    renderer's table never wraps a cell; narrower, it scrolls inside its panel), the rest folded below */
 .dx-why-page { display: flex; flex-direction: column; gap: var(--d-sp-10); margin: 0 var(--d-sp-16); }

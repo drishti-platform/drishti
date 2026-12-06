@@ -24,9 +24,9 @@
   passed on: create | check | remove | policy, --env FILE, --dry-run, --yes; --help for the rest. Guide: deploy\aws\s3-tables\README.md.
 
 .EXAMPLE
-  .\deploy\aws\s3-tables\s3-tables.ps1 create --bucket drishti-risk --namespace risk --role drishti-server --dry-run
+  .\deploy\aws\s3-tables\s3-tables.ps1 create --bucket drishti-market --namespace market --role drishti-server --dry-run
 .EXAMPLE
-  .\deploy\aws\s3-tables\s3-tables.ps1 check --bucket drishti-risk --namespace risk --table pnl-vector
+  .\deploy\aws\s3-tables\s3-tables.ps1 check --bucket drishti-market --namespace market --table fx-spot
 #>
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))

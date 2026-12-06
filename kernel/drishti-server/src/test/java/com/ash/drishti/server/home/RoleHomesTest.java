@@ -54,11 +54,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 @Tag("kernel")
 class RoleHomesTest {
 
-    static final Map<String, List<String>> ROLES = Map.ofEntries(Map.entry("risk-manager", List.of("risk-manager")), Map.entry("trader", List.of("trader")),
-            Map.entry("risk-officer", List.of("risk-officer")), Map.entry("credit-officer", List.of("credit-officer")),
-            Map.entry("operations", List.of("operations")), Map.entry("quant", List.of("quant")), Map.entry("economist", List.of("economist")),
-            Map.entry("market-data-reader", List.of("market-data")), Map.entry("desk-head", List.of("desk-head")),
-            Map.entry("risk-controller", List.of("risk-controller")), Map.entry("platform-admin", List.of("administrator")));
+    /** The stock Homes' roles (config/homes and the stock modules), and the two fixture Homes' (src/test/resources/home-fixture). */
+    static final Map<String, List<String>> ROLES = Map.ofEntries(Map.entry("operations", List.of("operations")), Map.entry("economist", List.of("economist")),
+            Map.entry("market-data-reader", List.of("market-data")), Map.entry("platform-admin", List.of("administrator")),
+            Map.entry("desk-lead", List.of("desk-lead")), Map.entry("desk-member", List.of("desk-member")));
 
     @TempDir Path data;
 
@@ -76,12 +75,43 @@ class RoleHomesTest {
         return new HomeCatalogue(new HomeProperties(true, homes().toString(), data.toString(), ROLES, "17:00", 30), shipped());
     }
 
+    /**
+     * The fixture Homes of a module that follows a figure by desk against a limit (desk-lead, desk-member, their panels): the shipped Homes no
+     * longer carry an engine-driven KPI, limit table or followed measure since the banking module left the framework, so the engine-facing
+     * tests read these neutral copies of that shape. Engine {@code sample} is the tests' fake MeasureSource.
+     */
+    static Path fixture() {
+        return Path.of(com.ash.lake.tck.TestRoots.module(), "src", "test", "resources", "home-fixture");
+    }
+
+    /** The shipped Home files and the fixture's, as one catalogue source. */
+    static java.util.function.Supplier<List<Path>> shippedAndFixture() {
+        java.util.function.Supplier<List<Path>> shipped = shipped();
+        return () -> {
+            List<Path> all = new java.util.ArrayList<>(shipped.get());
+            try (var s = Files.list(fixture())) {
+                s.filter(f -> f.getFileName().toString().endsWith(".yaml")).sorted().forEach(all::add);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            return List.copyOf(all);
+        };
+    }
+
+    static HomeCatalogue fixtureCatalogue(Path data) {
+        return new HomeCatalogue(new HomeProperties(true, homes().toString(), data.toString(), ROLES, "17:00", 30), shippedAndFixture());
+    }
+
+    HomeCatalogue fixtureCatalogue() {
+        return fixtureCatalogue(data);
+    }
+
     @Test
     void everyHomeFileLoads() {
         HomeCatalogue c = catalogue();
         assertEquals(Map.of(), c.faults());
-        assertEquals(Set.of("risk-manager", "trader", "risk-officer", "credit-officer", "operations", "quant", "economist", "market-data", "desk-head",
-                "risk-controller", "administrator"),
+        // the stock Homes (the banking Homes left with the banking application)
+        assertEquals(Set.of("operations", "economist", "market-data", "administrator"),
                 c.all().stream().map(HomeDefinition::name).collect(java.util.stream.Collectors.toSet()));
     }
 
@@ -89,27 +119,26 @@ class RoleHomesTest {
     @Test
     void aPersonWithSeveralRolesAlwaysOpensTheSameHome() {
         java.util.LinkedHashMap<String, List<String>> order = new java.util.LinkedHashMap<>();
-        order.put("quant", List.of("quant"));
+        order.put("operations", List.of("operations"));
         order.put("economist", List.of("economist"));
-        order.put("trader", List.of("trader"));
+        order.put("market-data", List.of("market-data"));
         HomeCatalogue c = new HomeCatalogue(new HomeProperties(true, homes().toString(), data.toString(), order, "17:00", 30), shipped());
-        List<List<String>> arrivals = List.of(List.of("trader", "economist", "quant"), List.of("economist", "quant", "trader"), List.of("quant", "trader", "economist"));
+        List<List<String>> arrivals = List.of(List.of("market-data", "economist", "operations"), List.of("economist", "operations", "market-data"),
+                List.of("operations", "market-data", "economist"));
         List<String> admin = c.offered(new Principal("a", List.of("admin")), true, m -> true, m -> true).stream().map(HomeDefinition::name).toList();
         assertEquals(admin, c.all().stream().map(HomeDefinition::name).toList());   // an administrator: the Homes in the files' order
         for (int i = 0; i < 20; i++) {
             for (List<String> roles : arrivals) {
                 List<HomeDefinition> offered = c.offered(new Principal("u", roles), false, m -> true, m -> true);
-                assertEquals(List.of("quant", "economist", "trader"), offered.stream().map(HomeDefinition::name).toList());
-                assertEquals("quant", c.start(offered, "").orElseThrow().name());
-                assertEquals("trader", c.start(offered, "trader").orElseThrow().name());   // the person's own choice comes first
+                assertEquals(List.of("operations", "economist", "market-data"), offered.stream().map(HomeDefinition::name).toList());
+                assertEquals("operations", c.start(offered, "").orElseThrow().name());
+                assertEquals("market-data", c.start(offered, "market-data").orElseThrow().name());   // the person's own choice comes first
             }
         }
     }
 
     @ParameterizedTest
-    @CsvSource({"risk-manager,risk-manager", "trader,trader", "risk-officer,risk-officer", "credit-officer,credit-officer", "operations,operations",
-            "quant,quant", "economist,economist", "market-data-reader,market-data", "desk-head,desk-head",
-            "risk-controller,risk-controller", "platform-admin,administrator"})
+    @CsvSource({"operations,operations", "economist,economist", "market-data-reader,market-data", "platform-admin,administrator"})   // the stock Homes
     void aRoleOpensItsHomeAndOnlyItsHome(String role, String home) {
         HomeCatalogue c = catalogue();
         List<HomeDefinition> offered = c.offered(new Principal("u", List.of(role)), false, m -> true, m -> true);
@@ -121,14 +150,14 @@ class RoleHomesTest {
     @Test
     void anAdministratorOpensEveryHomeAndAnUnknownRoleNone() {
         HomeCatalogue c = catalogue();
-        assertEquals(12, c.offered(new Principal("a", List.of("admin")), true, m -> true, m -> true).size());
+        assertEquals(4, c.offered(new Principal("a", List.of("admin")), true, m -> true, m -> true).size());   // the four stock Homes
         assertTrue(c.offered(new Principal("x", List.of("viewer")), false, m -> true, m -> true).isEmpty());
     }
 
     @Test
     void aHomeNeedsItsModules() {
         HomeCatalogue c = catalogue();
-        assertTrue(c.offered(new Principal("r", List.of("risk-manager")), false, m -> !m.equals("banking"), m -> true).isEmpty());
+        assertTrue(c.offered(new Principal("r", List.of("market-data-reader")), false, m -> !m.equals("market-data"), m -> true).isEmpty());
         assertEquals(1, c.offered(new Principal("e", List.of("economist")), false, m -> m.equals("external-data"), m -> true).size());
     }
 
@@ -156,7 +185,7 @@ class RoleHomesTest {
         throw new AssertionError("a relative folder must be refused");
     }
 
-    /** A fake engine: desk VaR with a limit, and a KPI. */
+    /** A fake engine: the figure by desk with a limit, and a KPI. */
     static class FakeVar implements MeasureSource {
         boolean on = true;
         Double yesterday;                                   // the KPI's figure of 2026-11-19, none when null
@@ -164,11 +193,11 @@ class RoleHomesTest {
         final java.util.List<LocalDate> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
 
         public String engine() {
-            return "var";
+            return "sample";
         }
 
         public List<LimitTable> limitTables() {
-            return List.of(new LimitTable("home_desk_limits", "VAR", "desk", "DESK"));
+            return List.of(new LimitTable("home_desk_limits", "FIG", "desk", "DESK"));
         }
 
         public boolean on() {
@@ -181,7 +210,7 @@ class RoleHomesTest {
 
         public OptionalDouble kpi(Principal p, String m, Map<String, Object> a, LocalDate d) {
             asked.add(d);
-            if (!m.equals("VAR")) {
+            if (!m.equals("FIG")) {
                 return OptionalDouble.empty();
             }
             return d.equals(LocalDate.parse("2026-11-20")) ? OptionalDouble.of(5_000_000) : yesterday == null ? OptionalDouble.empty() : OptionalDouble.of(yesterday);
@@ -208,19 +237,19 @@ class RoleHomesTest {
         HomeStore store = new HomeStore(data, 30);
         FakeVar var = new FakeVar();
         HomeTables t = tables(var, store);
-        HomeDefinition d = catalogue().find("risk-manager").orElseThrow();
-        Principal p = new Principal("u", List.of("risk-manager"));
+        HomeDefinition d = fixtureCatalogue().find("desk-lead").orElseThrow();
+        Principal p = new Principal("u", List.of("desk-lead"));
 
         List<Map<String, Object>> exc = t.rows("home_exceptions", p, d).orElseThrow();
         assertEquals(2, exc.size(), "95% is high, 80% medium, 20% nothing; one row a subject");
         assertEquals("high", exc.get(0).get("SEVERITY"));
-        assertEquals("VAR DESK DESK-A", exc.get(0).get("COMMAND"));
+        assertEquals("FIG DESK DESK-A", exc.get(0).get("COMMAND"));
         assertEquals("HIGH bad", exc.get(0).get("SEV_CHIP"), "the severity as the chip the console draws, toned by the server");
         assertTrue(String.valueOf(exc.get(0).get("MESSAGE")).contains("97%"));
 
         List<Map<String, Object>> kpis = t.rows("home_kpis", p, d).orElseThrow();
         assertEquals(1, kpis.size(), "only the figures the engine answers");
-        assertEquals("VaR 99% 1d", kpis.get(0).get("LABEL"));
+        assertEquals("Figure 1d", kpis.get(0).get("LABEL"));
         assertEquals("5.0m", kpis.get(0).get("VALUE_TEXT"), "the server writes the figure in its format");
         assertEquals("no earlier figure", kpis.get(0).get("CAPTION"));
 
@@ -246,7 +275,7 @@ class RoleHomesTest {
         assertTrue(t.rows("home_kpis", p, d).orElseThrow().isEmpty());
         assertTrue(t.rows("home_exceptions", p, d).orElseThrow().isEmpty());
         assertTrue(t.rows("home_desk_limits", p, d).isEmpty(), "an engine that is off: the table is absent and its panel left out");
-        assertTrue(t.rows("home_stress", p, d).isEmpty(), "a table nobody serves yet is absent");
+        assertTrue(t.rows("home_partner_limits", p, d).isEmpty(), "a table nobody serves yet is absent");
     }
 
     /** A loaded module's MeasureSource and HomeTable reach the Homes through the bridge's live collection (a product bug before: the panels were empty). */
@@ -258,9 +287,9 @@ class RoleHomesTest {
                 return "other";
             }
         }, store);
-        HomeDefinition d = catalogue().find("risk-manager").orElseThrow();
-        Principal p = new Principal("u", List.of("risk-manager"));
-        assertTrue(t.rows("home_kpis", p, d).orElseThrow().isEmpty(), "no source of the engine var yet");
+        HomeDefinition d = fixtureCatalogue().find("desk-lead").orElseThrow();
+        Principal p = new Principal("u", List.of("desk-lead"));
+        assertTrue(t.rows("home_kpis", p, d).orElseThrow().isEmpty(), "no source of the engine sample yet");
         Runnable w1 = com.ash.drishti.common.Extensions.add(MeasureSource.class, "test-module", new FakeVar());
         Runnable w2 = com.ash.drishti.common.Extensions.add(com.ash.drishti.kernel.api.home.HomeTable.class, "test-module", new com.ash.drishti.kernel.api.home.HomeTable() {
             public String name() {
@@ -289,35 +318,35 @@ class RoleHomesTest {
         Files.createSymbolicLink(link, homes());
         HomeCatalogue c = new HomeCatalogue(new HomeProperties(true, link.toString(), data.toString(), ROLES, "17:00", 30));
         assertEquals(Map.of(), c.faults());
-        assertEquals(5, c.all().size());
+        assertEquals(4, c.all().size(), "config/homes: administrator, operations, economist, market-data (risk-controller left with the banking application)");
     }
 
     @Test
     void theSnapshotIsTakenOnceAndTheEventsAndDriversAreKept() {
         HomeStore store = new HomeStore(data, 30);
         LocalDate day = LocalDate.parse("2026-11-19");
-        store.putSnapshot(day, Instant.parse("2026-11-19T22:00:00Z"), List.of(new HomeData.MeasureValue("desk", "DESK-A", "VAR", 1.5)));
+        store.putSnapshot(day, Instant.parse("2026-11-19T22:00:00Z"), List.of(new HomeData.MeasureValue("desk", "DESK-A", "FIG", 1.5)));
         assertTrue(store.hasSnapshot(day));
         assertEquals(1.5, store.snapshot(day).get(0).value());
         store.addEvent(day, new HomeData.Event("feed", "p/k", "load", Instant.parse("2026-11-19T23:00:00Z"), "loaded"));
         assertEquals(1, store.events(day, Instant.parse("2026-11-19T22:00:00Z")).size());
         assertEquals(0, store.events(day, Instant.parse("2026-11-20T00:00:00Z")).size());
-        store.putDrivers(day, List.of(new HomeData.Driver("desk", "DESK-A", "VAR", "market-data", 0.5)));
+        store.putDrivers(day, List.of(new HomeData.Driver("desk", "DESK-A", "FIG", "market-data", 0.5)));
         assertEquals("market-data", store.drivers(day).get(0).driver());
         store.putSnapshot(day.plusDays(40), Instant.parse("2026-12-29T22:00:00Z"), List.of());
         assertFalse(store.hasSnapshot(day), "days beyond keep-days are removed");
     }
 
     /**
-     * A fake engine that answers as the person: the firm (every row) and a restricted trader (their own desk) get different figures on every
-     * day, as an engine applying row rules does. Firm: VaR 5M today, 4M before; desk VaR by desk A 3M (2M before) and B 2M. Restricted: only
+     * A fake engine that answers as the person: the firm (every row) and a restricted desk member (their own desk) get different figures on every
+     * day, as an engine applying row rules does. Firm: the figure 5M today, 4M before; the figure by desk A 3M (2M before) and B 2M. Restricted: only
      * desk A's own books, 1M today, 0.9M before.
      */
     static final class ScopedVar implements MeasureSource {
         static final LocalDate TODAY = LocalDate.parse("2026-11-20");
 
         public String engine() {
-            return "var";
+            return "sample";
         }
 
         public boolean on() {
@@ -329,7 +358,7 @@ class RoleHomesTest {
         }
 
         public List<LimitTable> limitTables() {
-            return List.of(new LimitTable("home_desk_limits", "VAR", "desk", "DESK"));
+            return List.of(new LimitTable("home_desk_limits", "FIG", "desk", "DESK"));
         }
 
         static boolean full(Principal p) {
@@ -337,7 +366,7 @@ class RoleHomesTest {
         }
 
         public OptionalDouble kpi(Principal p, String m, Map<String, Object> a, LocalDate d) {
-            if (!m.equals("VAR") && !m.equals("PNL_DAY")) {
+            if (!m.equals("FIG") && !m.equals("FLOW")) {
                 return OptionalDouble.empty();
             }
             return OptionalDouble.of(full(p) ? (d.equals(TODAY) ? 5_000_000 : 4_000_000) : (d.equals(TODAY) ? 1_000_000 : 900_000));
@@ -356,7 +385,7 @@ class RoleHomesTest {
     }
 
     /**
-     * Session isolation (pre-gate B1): a restricted trader and a full-access person open Homes with the same KPIs; the firm snapshot has been
+     * Session isolation (pre-gate B1): a restricted desk member and a full-access person open Homes with the same KPIs; the firm snapshot has been
      * taken. Each gets their own figures, deltas and history, and the restricted person never a firm figure (no 4M or 5M, no desk B).
      */
     /**
@@ -371,8 +400,8 @@ class RoleHomesTest {
         LocalDate today = LocalDate.parse("2026-11-20");
         var.held = java.util.Set.of(today, today.minusDays(2));
         HomeTables t = tables(var, store);
-        HomeDefinition d = catalogue().find("risk-manager").orElseThrow();
-        Principal p = new Principal("u", List.of("risk-manager"));
+        HomeDefinition d = fixtureCatalogue().find("desk-lead").orElseThrow();
+        Principal p = new Principal("u", List.of("desk-lead"));
         List<Map<String, Object>> hist = t.rows("home_kpi_history", p, d).orElseThrow();
         assertFalse(var.asked.isEmpty(), "the held earlier day is asked");
         assertTrue(var.held.containsAll(var.asked), "only held dates asked: " + var.asked);
@@ -389,13 +418,13 @@ class RoleHomesTest {
         ScopedVar var = new ScopedVar();
         BusinessDates dates = new BusinessDates(new BusinessDateProperties(null, "UTC", null, "2026-11-20"), Clock.fixed(Instant.parse("2026-11-20T18:00:00Z"), ZoneOffset.UTC));
         HomeClock clock = new HomeClock(dates, Clock.fixed(Instant.parse("2026-11-20T18:00:00Z"), ZoneOffset.UTC));
-        HomeCatalogue cat = catalogue();
+        HomeCatalogue cat = fixtureCatalogue();
         new MeasureSnapshotJob(cat, store, clock, List.of(var)).run(LocalDate.parse("2026-11-19"), java.time.LocalTime.parse("17:00"));
         assertTrue(store.hasSnapshot(LocalDate.parse("2026-11-19")), "the firm snapshot exists, so serving it would show here");
         HomeTables t = new HomeTables(new HomeProperties(true, null, data.toString(), null, null, null), store, clock, List.of(var), List.of(),
                 ChangeEngineHost.NOT_HOSTED, List::of, (who, kind) -> true);
-        HomeDefinition trader = cat.find("trader").orElseThrow(), manager = cat.find("risk-manager").orElseThrow();
-        Principal restricted = new Principal("trader-a", List.of("trader")), full = new Principal("chief", List.of("admin"));
+        HomeDefinition trader = cat.find("desk-member").orElseThrow(), manager = cat.find("desk-lead").orElseThrow();
+        Principal restricted = new Principal("member-a", List.of("desk-member")), full = new Principal("chief", List.of("admin"));
 
         for (HomeDefinition h : List.of(trader, manager)) {
             for (Map<String, Object> k : t.rows("home_kpis", restricted, h).orElseThrow()) {
@@ -430,7 +459,7 @@ class RoleHomesTest {
         HomeTables t = new HomeTables(new HomeProperties(true, null, data.toString(), null, null, null), store,
                 new HomeClock(dates, Clock.fixed(Instant.parse("2026-11-20T18:00:00Z"), ZoneOffset.UTC)), List.of(new FakeVar()), List.of(), ChangeEngineHost.NOT_HOSTED,
                 () -> states, (who, kind) -> who.roles().contains("admin") || kind.equals("curve"));
-        HomeDefinition d = catalogue().find("risk-manager").orElseThrow();
+        HomeDefinition d = fixtureCatalogue().find("desk-lead").orElseThrow();
         Principal market = new Principal("m", List.of("market-data-reader")), admin = new Principal("a", List.of("admin"));
         assertEquals(List.of("curve"), t.rows("home_loads", market, d).orElseThrow().stream().map(r -> r.get("KIND")).toList());
         assertEquals(2, t.rows("home_loads", admin, d).orElseThrow().size());
@@ -438,10 +467,10 @@ class RoleHomesTest {
         assertTrue(digest.contains("curve loaded") && !digest.contains("record loaded"), digest.toString());
     }
 
-    /** A fake engine whose desk VaR moved: DESK-A now 150 (was 100), DESK-B unchanged. */
+    /** A fake engine whose desk figure moved: DESK-A now 150 (was 100), DESK-B unchanged. */
     static final class MovingVar implements MeasureSource {
         public String engine() {
-            return "var";
+            return "sample";
         }
 
         public boolean on() {
@@ -457,8 +486,8 @@ class RoleHomesTest {
         }
 
         public List<HomeData.MeasureValue> values(Principal p, String m, String kind, LocalDate d) {
-            return List.of(new HomeData.MeasureValue("desk", "DESK-A", "VAR", d.equals(LocalDate.parse("2026-11-20")) ? 150 : 100),
-                    new HomeData.MeasureValue("desk", "DESK-B", "VAR", 80));
+            return List.of(new HomeData.MeasureValue("desk", "DESK-A", "FIG", d.equals(LocalDate.parse("2026-11-20")) ? 150 : 100),
+                    new HomeData.MeasureValue("desk", "DESK-B", "FIG", 80));
         }
 
         public List<HomeData.LimitRow> limits(Principal p, String m, String kind, LocalDate d) {
@@ -478,7 +507,7 @@ class RoleHomesTest {
         Path dir = Files.createDirectories(data.resolve("homes/x"));
         Files.writeString(dir.resolve("one.sutra.yaml"), "rachana: 1.2\nsutra: home-one\n");
         Files.writeString(dir.resolve("one.home.yaml"), "home: one\ntitle: One\nsutra: one.sutra.yaml\nmeasures: one.measures.yaml\n");
-        Files.writeString(dir.resolve("one.measures.yaml"), "home: one\nfollow:\n  - { measure: VAR, engine: var, subjects: desk, min-abs: 10, min-rel: 0 }\nevents: [ load ]\n");
+        Files.writeString(dir.resolve("one.measures.yaml"), "home: one\nfollow:\n  - { measure: FIG, engine: sample, subjects: desk, min-abs: 10, min-rel: 0 }\nevents: [ load ]\n");
         Files.writeString(dir.resolve("two.sutra.yaml"), "rachana: 1.2\nsutra: home-two\n");
         Files.writeString(dir.resolve("two.home.yaml"), "home: two\ntitle: Two\nsutra: two.sutra.yaml\n");
         HomeCatalogue c = new HomeCatalogue(new HomeProperties(true, data.resolve("homes").toString(), data.toString(), Map.of("r", List.of("one", "two")), null, null));
@@ -496,7 +525,7 @@ class RoleHomesTest {
 
         List<String> texts = t.rows("home_digest", p, one, Instant.parse("2026-11-20T00:00:00Z")).orElseThrow().stream().map(r -> String.valueOf(r.get("TEXT"))).toList();
         assertTrue(texts.contains("p/today loaded") && !texts.contains("p/new loaded") && !texts.contains("p/old loaded"), "only what happened since the visit: " + texts);
-        assertTrue(texts.stream().anyMatch(x -> x.equals("DESK-A VAR 100 to 150 (+50)")) && texts.stream().noneMatch(x -> x.contains("DESK-B") || x.contains("not a kind")),
+        assertTrue(texts.stream().anyMatch(x -> x.equals("DESK-A FIG 100 to 150 (+50)")) && texts.stream().noneMatch(x -> x.contains("DESK-B") || x.contains("not a kind")),
                 "a followed measure that moved, not one that did not, and no event of another kind: " + texts);
         List<String> since = t.rows("home_digest", p, one, Instant.parse("2026-11-19T21:00:00Z")).orElseThrow().stream().map(r -> String.valueOf(r.get("TEXT"))).toList();
         assertTrue(since.contains("p/new loaded") && since.contains("p/today loaded") && !since.contains("p/old loaded"));
@@ -537,7 +566,7 @@ class RoleHomesTest {
         return new HomePersonal() {
             public List<Map<String, Object>> alerts(Principal p) {
                 return switch (p.user()) {
-                    case "ann" -> List.of(Map.of("id", "a1", "rule", "r1", "title", "VaR breach", "severity", "critical", "stage", "raised", "message", "99% of limit"),
+                    case "ann" -> List.of(Map.of("id", "a1", "rule", "r1", "title", "Figure breach", "severity", "critical", "stage", "raised", "message", "99% of limit"),
                             Map.of("id", "a2", "rule", "r2", "title", "Old", "severity", "low", "stage", "resolved"),
                             Map.of("id", "a3", "rule", "r3", "title", "Asleep", "severity", "high", "stage", "raised", "snoozedUntil", "2026-11-21T00:00:00Z"));
                     case "bob" -> List.of(Map.of("id", "b1", "rule", "r9", "title", "Bob only", "severity", "medium", "stage", "raised"));
@@ -566,15 +595,15 @@ class RoleHomesTest {
         HomeTables t = new HomeTables(new HomeProperties(true, null, data.toString(), null, null, null), new HomeStore(data, 30),
                 new HomeClock(dates, Clock.fixed(Instant.parse("2026-11-20T18:00:00Z"), ZoneOffset.UTC)), List.of(), List.of(), ChangeEngineHost.NOT_HOSTED, List::of,
                 (who, kind) -> true, personal());
-        HomeDefinition d = catalogue().find("risk-manager").orElseThrow();
-        Principal ann = new Principal("ann", List.of("risk-manager"));
-        Principal bob = new Principal("bob", List.of("risk-manager"));
-        Principal eve = new Principal("eve", List.of("risk-manager"));
+        HomeDefinition d = fixtureCatalogue().find("desk-lead").orElseThrow();
+        Principal ann = new Principal("ann", List.of("desk-lead"));
+        Principal bob = new Principal("bob", List.of("desk-lead"));
+        Principal eve = new Principal("eve", List.of("desk-lead"));
 
         List<Map<String, Object>> a = t.rows("home_needs", ann, d).orElseThrow();
         assertEquals(2, a.size(), "the raised alert and the approval to decide; not the resolved, the snoozed or her own item: " + a);
         assertEquals("high", a.get(0).get("SEVERITY"));
-        assertTrue(String.valueOf(a.get(0).get("MESSAGE")).startsWith("Alert: VaR breach"));
+        assertTrue(String.valueOf(a.get(0).get("MESSAGE")).startsWith("Alert: Figure breach"));
         assertEquals("Approve: Change X (from bob)", a.get(1).get("MESSAGE"));
         List<Map<String, Object>> b = t.rows("home_needs", bob, d).orElseThrow();
         assertEquals(1, b.size());

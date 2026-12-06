@@ -203,7 +203,7 @@ help-sections:
   - { id: build, name: Build, icon: braces, blurb: "Packs, Sutras, write-back, connectors, views in any web page" }
   - { id: operate, name: Operate, icon: hdd-stack, blurb: "Configuration, editions, lenses, clusters, deploy, users, troubleshooting" }
   - { id: reference, name: Reference, icon: book, blurb: "API, command line, tools, the Rachana and ViewModel references, release notes" }
-  - { id: knowledge, name: Knowledge, icon: lightbulb, blurb: "What the words of a bank's data mean: eight domains and the glossary" }
+  - { id: knowledge, name: Knowledge, icon: lightbulb, blurb: "What the words in your data mean: the knowledge pages and the glossary" }
   - { id: internal, name: Internal, icon: binoculars, roles: [admin], blurb: "Administrators only: the competitive analysis" }
 
 # Pages the menus do not list because they open from another page (the guard, tests/test_sitemap.py, holds each to a page of a menu):

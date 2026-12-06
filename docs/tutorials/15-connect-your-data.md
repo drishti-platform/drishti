@@ -60,7 +60,7 @@ You should see folders named for business dates (`2026-09-17`, `2026-09-18`, ...
 
 Choose **Admin**, then **Connectors**. Type `feed` in the filter box.
 
-You should see every connector, one row each, with its origin (`file` means a file in the connector folder, `config/connectors/`), plugin, kinds, state, which packs use it and
+You should see every connector, one row each, with its origin (`pack` is a pack's template, read in memory; `admin` a connector saved in Admin, kept in the database; `file` a file you placed in the connector folder, `config/connectors/`: the server only reads it), plugin, kinds, state, which packs use it and
 when it last changed. Filtered by `feed` there are five, all used by the market-data pack and all `disabled` until you switch them on: `ecb-estr-feed`, `ecb-fx-feed`, `fred-feed`, `nyfed-sofr-feed` and `us-treasury-feed`.
 
 **From the command line** the same list is `connector list` (Step 7 shows it whole).
@@ -82,7 +82,7 @@ The note says `kind 'desk-quote' is not owned by a loaded pack`: Drishti reads t
 that pack. Test never changes what runs. Press **Save**.
 
 
-You should see `desk-quotes` in the list as origin `file`, plugin `file`, state `running`. The server applied it without a restart. On disk it is the file `config/connectors/desk-quotes.yaml`:
+You should see `desk-quotes` in the list as origin `admin`, plugin `file`, state `running`. The server applied it without a restart. Saved here, it is kept in the database as an Admin override: the server writes no connector file (connectors are read only; a file in `config/connectors/` is yours to place). Its definition, as text:
 
 ```yaml
 plugin: file
@@ -97,9 +97,9 @@ settings:
 
 Click the connector's name for its own page.
 
-![The page of desk-quotes: plugin, origin and file, state, the file as text, and its history](img/t04/05-detail.jpg)
+![The page of desk-quotes: plugin, origin, state, the definition as text, and its history](img/t04/05-detail.jpg)
 
-You should see its summary (plugin, where it is defined, whether it is switched on, its status and when the file changed), the kinds it serves, the settings in effect, the file as read-only text and the history of kept versions, with **Edit**, **Test connection**, **Disable** and **Delete** under the summary.
+You should see its summary (plugin, where it is defined, whether it is switched on, its status and when it changed), the kinds it serves, the settings in effect, the definition as read-only text and the history of kept versions, with **Edit**, **Test connection**, **Disable** and **Delete** under the summary.
 
 ## Step 4 · The same from the command line
 
@@ -147,8 +147,7 @@ file's text in its history:
 
 ```text
 $ python3 tools/drishti.py connector get desk-quotes
-connector desk-quotes   origin file   plugin file   running   version 8d514db5f63a52da
-  file ~/drishti/config/connectors/desk-quotes.yaml
+connector desk-quotes   origin admin   plugin file   running   version 8d514db5f63a52da
   kinds desk-quote
   settings (credentials masked):
   setting         value
@@ -258,7 +257,7 @@ The page then shows the effective proxy, masked, and where it came from; **Test 
 **In the UI**, Admin → Connectors without a filter. **From the command line:**
 
 ```bash
-python3 tools/drishti.py connector list --origin file
+python3 tools/drishti.py connector list --origin admin
 ```
 
 You should see the number of connectors and, for each, its name, origin, plugin, kinds, state, the pack that uses it and its problems: the stores of the packs over the demo lakes (`market-store`, `macro-store`, `civic-store`, `centralbank-store` and the others), the feeds that are off until you switch them on, `desk-quotes` running and, if you
@@ -272,7 +271,7 @@ $ python3 tools/drishti.py connector history desk-quotes
   20261017T213952520  2026-10-17T21:39:52.519270886Z  826
 ```
 
-Switch the ledger connector off, then delete it (a connector a pack uses asks first; one that is not used goes at once, its text kept in the history folder):
+Switch the ledger connector off, then delete it (a connector a pack uses asks first; one that is not used goes at once, its earlier text kept in the database's history):
 
 ```text
 $ python3 tools/drishti.py connector disable desk-ledger

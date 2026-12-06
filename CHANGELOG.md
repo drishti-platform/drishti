@@ -17,13 +17,27 @@
 
 ## 2.9.11.i9e (unreleased)
 
+- **The framework is domain-free: banking and genomics are applications in their own repositories** (`drishti-banking` 1.0.0 with Drishti Risk 0.2.3, and
+  `drishti-genomics` 0.1.0), each installed into a framework folder with its own `tools/app.py` (`check`, `build`, `pack`, `install`, `install-console`,
+  `test`). The framework holds the kernel, the four stock modules (`external-data`, `market-data`, `news-and-events`, `reference-data`), the console, Rachana
+  and the platform engines, and names neither application in its code, its shipped configuration or its console. Moved out: market risk (VaR, ES, FRTB SA,
+  SIMM), counterparty exposure, the trading-system modules (Endur, Calypso, Murex, WSS, SwapOne, ICI), the Risk, Trading and Market lenses, the Risk engine JARs,
+  the genomics pack, console part and Help, their guides, tests, goldens and side by sides (the framework's drill has no in-tree pairs). An application is
+  built against one exact framework revision and its module SDK (`python tools/drishti.py build sdk --framework`); its `.dmod` files are packed on the install
+  against that install's exec jar, and a file packed against another jar is refused at the start with the reason. The console reads the application's plugin
+  folder named by `plugins.dirs`. `doctor --acceptance` reads the checks the installed modules declare (`--expect CHECK=VALUE` replaced `--expect-var` and
+  `--expect-es`; with no module the PASS line names the kernel steps). Moving a running single install: `UPGRADE_FROM_SINGLE_INSTALL.md` in the Banking repository.
+  The demo accounts are two (`drishti-dev-analyst` and `drishti-dev-market`); `drishti.rachana.libraries.bundled-names` names the Rachana libraries an install
+  bundles; the pinned Lake is **0.9.4** (the lake files list `lake.lakes.files`, `lake.business.today`, promoted nested columns in `lake check`; the Lake wheel is
+  checked at run time against `lib/lake-wheel.pin` and installed by the operator, never by the tools). What is carried to i9f: [docs/plans/I9F_CARRY_IN.md](docs/plans/I9F_CARRY_IN.md).
+
 - **The module API proxy finished (KERNEL_AND_MODULES.md 9.5), banking's pass-through handlers retired onto it**: `/m/<id>/api/<path>` forwards to
   the server's `/api/v1/<prefix>/<path>` as the person for exactly the endpoints a module declares under `api:` in its `console/plugin.yaml`
   (`prefix`, `limits`, `proxy: METHOD /path`; a variable can be held to a pattern with `where`, an endpoint given its own `timeout` and `max-body`);
   GET, POST, PUT and DELETE (a write passes the console's same-origin check and carries JSON), the query and body as they came, the answer streamed
   back with its status, media type (JSON, JSON Lines, CSV, Arrow, xlsx) and file name, a busy refusal with its `Retry-After`; anything undeclared is
   404 at the console. No module code in the console (`core/module_api.py`, one door `BackendClient.open_stream`). A bad `api:` block refuses the
-  module's console part with the reason. Banking declares 85 endpoints (`modules/banking/console/plugin.yaml`); its VaR, exposure, FRTB-SA, SIMM, MR
+  module's console part with the reason. the Banking application declares 85 endpoints (its `modules/banking/console/plugin.yaml`); its VaR, exposure, FRTB-SA, SIMM, MR
   cube, regulatory and scenario-matrix JSON handlers (`/api/var/**`, `/api/exposure/**`, `/api/frtb/**`, `/api/simm/**`, `/api/pivot/mr/**`,
   `/api/smat/matrix`) are gone from `drishti-console/plugins/banking`; its pages call `/m/banking/api/...` with the server's own parameter names (the
   FRTB switches are sent as `curvatureSource`, `girrCurvatureShock`, `fxCurvatureDivisor`, `girrCorrelation`). A module without an `api:` block passes

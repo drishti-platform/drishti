@@ -24,7 +24,7 @@ almost everything here; it is all under **Admin** in the top bar. Every setting 
 ## Contents
 
 1. [Signing in and out](#1-signing-in-and-out)
-2. [Your first ten minutes: add a person](#2-your-first-ten-minutes-add-a-person), with [the demo user](#27-the-demo-user)
+2. [Your first ten minutes: add a person](#2-your-first-ten-minutes-add-a-person), with [the demo user](#27-the-demo-users)
 3. [Roles](#3-roles)
 4. [Packs per user](#4-packs-per-user)
 5. [Single sign-on (OpenID Connect)](#5-single-sign-on-openid-connect)
@@ -88,15 +88,16 @@ On a fresh installation the server creates one account the first time it starts:
 |---|---|---|
 | `drishti-dev-admin` | `drishti-dev-admin123` | `admin` |
 
-The demo profile (`drishti.profile=demo`, which `start all --demo` uses) also creates a demo user on that first start
-([section 2.7](#27-the-demo-user)):
+The demo profile (`drishti.profile=demo`, which `start all --demo` uses) also creates two demo users on that first start
+([section 2.7](#27-the-demo-users)):
 
 | User | Password | Role |
 |---|---|---|
+| `drishti-dev-analyst` | `drishti-dev-analyst123` | `data-analyst` |
 | `drishti-dev-market` | `drishti-dev-market123` | `market-data-reader` |
 
 Open the console (for example `http://localhost:17480`), click **Sign in** and use those details. Until you change the password, every
-admin page shows a red warning naming every account that still has a published password (the development admin, the demo user). Under
+admin page shows a red warning naming every account that still has a published password (the development admin, the demo users). Under
 the production profile (`drishti.profile=production`) none of them is ever created and a start that would create them is refused
 ([the production standard](../admin/PRODUCTION_STANDARD.md#1-the-production-profile), [section 10](#10-rules-drishti-enforces)).
 
@@ -152,14 +153,15 @@ Sign out and sign in as `priya`. Then:
 Back as the admin, open **Admin → Audit log**. You should see, newest first, `login` (priya), `user-created` (priya) and `role-created`
 (econ-reader), each with who did it and when. Type `priya` in the filter to see only what concerns her.
 
-### 2.7 The demo user
+### 2.7 The demo users
 
-The demo profile creates this user for you; on any other installation make it by hand with the steps below. It sees one slice of the
-product: market data. Access has two parts and a user needs both: a **role** says which kinds of data they may open, and **packs** say
+The demo profile creates these two users for you; on any other installation make them by hand with the steps below. `drishti-dev-market` sees one slice of the
+product, market data; `drishti-dev-analyst` (role `data-analyst`: reference data, market data and news; packs `core`, `gleif`, `market-data`, `news-and-markets`, and BI) sees those three domains. Access has two parts and a user needs both: a **role** says which kinds of data they may open, and **packs** say
 which domains appear for them at all. Opening a kind needs a role that allows it **and** the pack that holds it.
 
 | User | Sees | Role | Packs |
 |---|---|---|---|
+| `drishti-dev-analyst` | reference data, market data and news | `data-analyst` | `core`, `gleif`, `market-data`, `news-and-markets` |
 | `drishti-dev-market` | market data only | `market-data-reader` | `market-data` |
 
 **By hand.** Sign in as an administrator. **Admin → Roles → New role**: fill in the name and description, click the pack button of the
@@ -170,7 +172,7 @@ at least 10 characters with letters and digits, and **Save**. The demo profile d
 password in the table of [section 2.1](#21-sign-in-as-the-development-admin); until a password is changed, Admin shows the red
 default-password warning, so never run the demo profile in production.
 
-**Home of the demo user.** `drishti-dev-market` holds a role that is tied to a Home of its own (`market-data`; [section 15.1](#151-configuring-role-homes) shows how to change it in **Admin → Roles**). The development administrator is offered every Home.
+**Home of the demo users.** `drishti-dev-market` holds a role that is tied to a Home of its own (`market-data`; [section 15.1](#151-configuring-role-homes) shows how to change it in **Admin → Roles**). The development administrator is offered every Home.
 
 **Check it.** Sign out and sign in as the user (a private window is quickest):
 

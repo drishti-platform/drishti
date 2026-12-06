@@ -8,6 +8,5 @@ kernel/drishti-api/src/main/java/com/ash/drishti/api/resolution/PackResolver.jav
 kernel/drishti-common/src/main/java/com/ash/drishti/common/SharedLib.java : engine service file x1
 kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/ModulePack.java : module.yaml x1
 kernel/drishti-packs/src/main/java/com/ash/drishti/packs/distribution/ModuleManifests.java : module.yaml x2
-kernel/drishti-packs/src/main/java/com/ash/drishti/packs/module/ModuleSettingsEnvironmentPostProcessor.java : module.yaml x2
 kernel/drishti-registry/src/main/java/com/ash/drishti/registry/YamlAccessStore.java : module.yaml x1
 kernel/drishti-server/src/main/java/com/ash/drishti/server/modules/ModulePublicController.java : module.yaml x1

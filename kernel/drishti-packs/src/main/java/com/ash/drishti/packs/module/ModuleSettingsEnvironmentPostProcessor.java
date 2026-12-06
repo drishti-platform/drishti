@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.packs.module;
 
+import com.ash.drishti.module.runtime.DmodManifest;
 import com.ash.drishti.packs.distribution.Distributions;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -83,7 +84,7 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
      */
     public static List<String> retired(ConfigurableEnvironment env, Path moduleDir) {
         Map<String, ModuleSettingsSchema> one = new LinkedHashMap<>();
-        Path f = moduleDir == null ? null : moduleDir.resolve("module.yaml");
+        Path f = moduleDir == null ? null : moduleDir.resolve(DmodManifest.FILE);
         if (f == null || !Files.isRegularFile(f)) {
             return List.of();
         }
@@ -102,7 +103,7 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
     public static Map<String, ModuleSettingsSchema> schemas(org.springframework.core.env.Environment env) {
         Map<String, ModuleSettingsSchema> out = new LinkedHashMap<>();
         for (com.ash.drishti.api.resolution.ModuleHomes.Home h : Distributions.homes(env).homes().values()) {
-            Path f = h.dir().resolve("module.yaml");
+            Path f = h.dir().resolve(DmodManifest.FILE);
             if (Files.isRegularFile(f)) {
                 try {
                     add(out, YAML.readTree(java.nio.file.Files.readAllBytes(f)));
@@ -142,7 +143,7 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
     static List<JsonNode> manifests(org.springframework.core.env.Environment env) {
         List<JsonNode> out = new ArrayList<>();
         for (com.ash.drishti.api.resolution.ModuleHomes.Home h : Distributions.homes(env).homes().values()) {
-            Path f = h.dir().resolve("module.yaml");
+            Path f = h.dir().resolve(DmodManifest.FILE);
             if (Files.isRegularFile(f)) {
                 try {
                     out.add(YAML.readTree(java.nio.file.Files.readAllBytes(f)));

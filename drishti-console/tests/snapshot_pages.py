@@ -39,7 +39,9 @@ from page_walk import go, new_page, open_page
 #: script true once the page has drawn, scroll: capture this part of the page alone instead of the viewport});
 #: a lens's Home is captured after entering the lens (its page asks to confirm: a POST), then the lens is left the same way
 KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
-    "home": ("/", {}),
+    # the Home's panels paint lazily: captured once every panel has drawn its content (counts, tiles), not on a pause
+    "home": ("/", {"wait": "(() => { const ps = document.querySelectorAll('[data-role-home] .dv-panel');"
+                           " return ps.length > 0 && [...ps].every(p => p.querySelector('.dv-view') && (p.innerText || '').trim().length > 0); })()"}),
     "pivot": ("/pivot", {}),
     # a shipped report on the stock economies (the drawn signal: the page is quiet)
     "bi-report": ("/bi/r/file:report:world-economics", {"tolerance": 0.01}),

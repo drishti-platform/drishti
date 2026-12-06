@@ -4,7 +4,10 @@
   PROPRIETARY AND CONFIDENTIAL. See the LICENSE file in the root of this repository.
 -->
 
-<p align="center"><img src="docs/requirements/drishti-logo.png" alt="Drishti" width="560"></p>
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="drishti-console/web/static/img/drishti_logo-on-dark.svg">
+  <img src="drishti-console/web/static/img/drishti_logo-on-light.svg" alt="Drishti framework mark: a ring and core with an orbit and three satellites" width="140">
+</picture></p>
 
 # Drishti
 

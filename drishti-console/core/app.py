@@ -494,6 +494,8 @@ def create_app(settings: Settings) -> FastAPI:
     _base_path.install(templates.env, base)                               # BASE and the filter u: href="{{ BASE }}/bi", "{{ item.href | u }}"
     from core.asof import to_local
 
+    from core import brand_assets
+    templates.env.globals["BRAND_ASSETS"] = brand_assets.template_globals()   # the default logo, favicon and touch icon (a configured one wins)
     templates.env.globals["known_local"] = to_local
     from core.admin_forms import admin_form
     from core import plugins as _plugins

@@ -130,7 +130,8 @@ body {
 :root:is([data-theme^="crimson"], [data-theme="blue"], [data-theme="green"]) .tbar .tbar-menu-btn.active::after, :root:is([data-theme^="crimson"], [data-theme="blue"], [data-theme="green"]) .tbar .tbar-menu-btn.show::after { background: var(--d-on-band); }
 :root:is([data-theme^="crimson"], [data-theme="blue"], [data-theme="green"]) .tbar .tbar-name small { color: var(--d-on-band); -webkit-text-fill-color: var(--d-on-band); opacity: .95; }
 :root:is([data-theme^="crimson"], [data-theme="blue"], [data-theme="green"]) .tbar .brand-mark { color: var(--d-on-band); }
-:root:is([data-theme^="crimson"], [data-theme="blue"], [data-theme="green"]) .tbar .brand-mark .eye { stroke: var(--d-on-band); }   /* the eye's outline is ink elsewhere: white on a coloured bar */
+:root:is([data-theme^="crimson"], [data-theme="blue"], [data-theme="green"]) .tbar .brand-mark .eye { stroke: var(--d-on-band); }
+:root:is([data-theme^="crimson"], [data-theme="blue"], [data-theme="green"]) :is(.tbar, .nav-public) .brand-mark .sat { fill: var(--d-on-band); }   /* the eye's outline is ink elsewhere: white on a coloured bar */
 
 
 /* The public pages' bar (landing, About, Help signed out) in the same colours as the top bar: the theme's gradient, white text,

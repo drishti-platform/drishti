@@ -35,7 +35,7 @@ def archetype_zip(extra: dict[str, bytes] | None = None) -> bytes:
     with zipfile.ZipFile(out, "w") as z:
         for f in sorted(ARCHETYPE.rglob("*")):
             rel = f.relative_to(ARCHETYPE).as_posix()
-            if not f.is_file() or not (rel == "module.yaml" or rel.startswith(("console/", "docs/"))):
+            if not f.is_file() or rel in (extra or {}) or not (rel == "module.yaml" or rel.startswith(("console/", "docs/"))):
                 continue
             text = f.read_text(encoding="utf-8")
             for k, v in FILL.items():

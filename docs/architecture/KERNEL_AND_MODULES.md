@@ -791,6 +791,16 @@ prefix.
   docs like the kernel's.
 - **Sitemap and menus**: module menu entries carry `requires: module:<id>` as today; lens files from `lenses/` replace
   `config/lenses/<module>/`.
+- **Four contribution points, read through the hosted-part resolver** (`core/module_parts.py`; the framework names no application, a module
+  fills them by its own folder and they go with it when it is off or not in the distribution; a name the kernel or an earlier module by id owns keeps
+  its first owner, the later one is left out and logged):
+  1. *Pivot presets*: `console/pivot-presets.yaml` (`presets:`, the format of the kernel's `config/pivot-presets.yaml`), merged by `pivot_presets.merged`.
+  2. *Knowledge*: `docs/knowledge/*.md` pages (the Knowledge section of Help, a group per module) and `docs/knowledge/glossary.yaml` (the glossary format of
+     `docs/knowledge/`), merged into `WHAT <term>`, its type-ahead and the Home facts' links.
+  3. *Menus and in-context pages*: `menus:` (as before) and `in-context:` (address → where it opens from) of `console/plugin.yaml`; the sitemap guard reads
+     the kernel's `config/sitemap.yaml` with the modules' entries (`menus.spec_of(..., parts)`).
+  4. *Admin pages*: `admin-pages:` of `console/plugin.yaml` (`id`, `label`, `route:` or `href:`, `icon`, `desc`): tabs after the kernel's in the Admin strip and
+     ids of `ADMIN <page>`, for an administrator only, after the server's own `admin-pages` answer and under the distribution's `admin.pages` filter.
 
 ### 4.8 Order of start
 

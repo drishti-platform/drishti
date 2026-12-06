@@ -672,9 +672,10 @@ def create_app(settings: Settings) -> FastAPI:
     templates.env.globals["TUTORIALS_WORD"] = tutorial_count_word(app.state.docs_dir)       # "Eighteen": the Tutorials card counts the written tutorials, it is never typed
     app.state.libraries = LRU(8)                      # help libraries by pack set (routes/common.py library)
     app.state.library_builds = {}                     # a pack set's library being built (one at a time)
+    from core import modules as _modules_on
     from core.knowledge import Glossary
 
-    app.state.glossary = Glossary(app.state.docs_dir)          # WHAT <term>: docs/knowledge/glossary.yaml (routes/help_routes.py)
+    app.state.glossary = Glossary(app.state.docs_dir, lambda: app.state.module_parts, _modules_on.module_on)          # WHAT <term>: docs/knowledge/glossary.yaml (routes/help_routes.py)
     import yaml
 
     try:                                                       # "What does this mean?" on a data page: config/help.yaml knowledge:

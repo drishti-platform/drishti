@@ -16,12 +16,14 @@
 the one pivot screen, a source, a lens and a landing, never grids of their own. Read once; the file is the product's, not a person's."""
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
 import yaml
 
+LOG = logging.getLogger("drishti.console.pivot_presets")
 FILE = Path(__file__).resolve().parent.parent / "config" / "pivot-presets.yaml"
 
 
@@ -42,16 +44,39 @@ class Preset:
     meanwhile: dict | None = None
 
 
-@lru_cache(maxsize=1)
-def presets() -> dict[str, Preset]:
-    data = yaml.safe_load(FILE.read_text(encoding="utf-8")) or {}
+def _build(raw: dict) -> dict[str, Preset]:
     out = {}
-    for name, p in (data.get("presets") or {}).items():
+    for name, p in (raw or {}).items():
+        p = p or {}
         out[str(name)] = Preset(name=str(name), title=str(p.get("title") or name), word=str(p.get("word") or "").upper(), source=str(p.get("source") or ""),
                                 lens=str(p.get("lens") or ""), landing=str(p.get("landing") or "source"), help=str(p.get("help") or "pivot"),
                                 engine=str(p.get("engine") or ""), under_construction=str(p.get("under_construction") or ""),
                                 mode=mode_of(p.get("mode")), view=str(p.get("view") or ""), views=tuple(_view(v) for v in (p.get("views") or [])),
                                 meanwhile=p.get("meanwhile"))
+    return out
+
+
+@lru_cache(maxsize=1)
+def presets() -> dict[str, Preset]:
+    """The kernel's own presets (config/pivot-presets.yaml)."""
+    data = yaml.safe_load(FILE.read_text(encoding="utf-8")) or {}
+    return _build(data.get("presets"))
+
+
+def merged(parts=()) -> dict[str, Preset]:
+    """The kernel's presets with those of the modules that are on (``parts``: their hosted console parts, each reading its own
+    ``console/pivot-presets.yaml``), in module-id order. A name or a word already taken is kept by its first owner (the kernel's, then the
+    module that sorts first); the later one is left out and said in the log, never half-merged."""
+    out = dict(presets())
+    words = {p.word: n for n, p in out.items() if p.word}
+    for part in parts:
+        for name, p in _build(getattr(part, "presets", None)).items():
+            if name in out or (p.word and p.word in words):
+                LOG.warning("pivot presets: %s's preset %r is left out (the name or its word %r is taken)", getattr(part, "id", "?"), name, p.word)
+                continue
+            out[name] = p
+            if p.word:
+                words[p.word] = name
     return out
 
 
@@ -76,17 +101,19 @@ def _view(v: dict) -> dict:
     return out
 
 
-def get(name: str) -> Preset | None:
-    return presets().get((name or "").strip().lower())
+def get(name: str, parts=()) -> Preset | None:
+    """A preset by name: the kernel's, or a module's among ``parts`` (the modules that are on)."""
+    key = (name or "").strip().lower()
+    return presets().get(key) or (merged(parts).get(key) if parts else None)
 
 
-def command(words: list[str]) -> str | None:
+def command(words: list[str], parts=()) -> str | None:
     """Where a preset's word goes (``CCUBE ...`` -> ``/pivot?preset=ccr``), or None when the words are no preset's: ``<WORD>`` its landing,
     ``<WORD> @owner/name`` a saved view, ``<WORD> <text>`` the text laid over the landing (the preset form of the PIVOT grammar)."""
     from urllib.parse import urlencode
     if words and words[-1].upper() == "<GO>":
         words = words[:-1]
-    cube = next((p for p in presets().values() if words and p.word and p.word == words[0].upper()), None)
+    cube = next((p for p in merged(parts).values() if words and p.word and p.word == words[0].upper()), None)
     if cube is None:
         return None
     where = "/pivot?preset=" + cube.name

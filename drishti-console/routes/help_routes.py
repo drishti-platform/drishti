@@ -252,7 +252,7 @@ async def what(request: Request, q: str = ""):
     if not words:
         return RedirectResponse(f"/help/{home}" if home else "/help", status_code=303)
     entry = request.app.state.glossary.find(words)
-    slug = lib.by_file.get(folder / entry.page) if entry else None
+    slug = lib.by_file.get((entry.folder or folder).resolve() / entry.page) if entry else None
     if entry and slug:
         return RedirectResponse(f"/help/{slug}#{entry.anchor}", status_code=303)
     hits = await help_pages(request, words, category=CATEGORY)

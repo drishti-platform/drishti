@@ -286,6 +286,19 @@ class Library:
                 grp["guides"].insert(0 if g["slug"] == "getting-started" else len(grp["guides"]), guide)
                 cat["guides"] = [x for gr in cat["groups"] for x in gr["guides"]]
             self.contextual.update({k: v for k, v in pack.get("contextual", {}).items() if v in self.guides})
+        know = cats.get("knowledge")
+        hosted = modules.state().parts if know is not None else None          # the hosted modules' Knowledge pages (docs/knowledge/): the section's own group each
+        for k in hosted.knowledge_pages() if hosted is not None else []:
+            if k["slug"] in self.guides:
+                continue
+            grp = next((x for x in know["groups"] if x["title"] == k["module_title"]), None)
+            if grp is None:
+                grp = {"title": k["module_title"], "words": [], "guides": []}
+                know["groups"].append(grp)
+            guide = Guide(k["slug"], k["title"], "", "lightbulb", "knowledge", "knowledge", k["path"], domain=k["module"], group=k["module_title"])
+            self.guides[guide.slug] = guide
+            grp["guides"].append(guide)
+            know["guides"] = [x for gr in know["groups"] for x in gr["guides"]]
         self.by_file = {g.path.resolve(): g.slug for g in self.guides.values() if not g.section or g.section == INTRO}   # a section page does not own its document; the opening page of a split one does
         self.listed = sum(1 for g in self.guides.values() if g.listed and not g.roles and not g.parent)      # a guide folder's subpages are part of its one page
         self._documents(cats)

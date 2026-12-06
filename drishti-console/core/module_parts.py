@@ -87,6 +87,9 @@ class Part:
     source: str = "server"
     api: object = None           # its declared API (``api:`` of plugin.yaml, core/module_api.py): the endpoints its pages may call, nothing else
     visuals: tuple = ()          # its own visual types (``visuals:`` of plugin.yaml): kinds its domain library registers (the custom-visual SDK)
+    presets: dict = field(default_factory=dict, hash=False, compare=False)       # its Pivot presets (``console/pivot-presets.yaml``, ``presets:``), by name, as the file has them
+    in_context: dict = field(default_factory=dict, hash=False, compare=False)   # pages that open from another page (``in-context:`` of plugin.yaml): address -> where from
+    admin_pages: tuple = ()      # its Admin pages (``admin-pages:`` of plugin.yaml): ``{id, label, href, icon, desc}``, an administrator's tabs beside the kernel's
 
     def visual_list(self) -> list[dict]:
         """Each visual with the address of the library file that registers it (``/m/<id>/elements/<lib>/<version>/<file>``)."""
@@ -100,6 +103,11 @@ class Part:
     @property
     def pages(self) -> Path:
         return self.folder / "console" / "pages"
+
+    @property
+    def knowledge(self) -> Path:
+        """Where its Knowledge pages and glossary sit (``docs/knowledge/``: ``*.md`` pages and ``glossary.yaml``, the kernel's own layout)."""
+        return self.folder / "docs" / "knowledge"
 
     def asset(self, path: str) -> str:
         return f"/m/{self.id}/static/{self.version}/{path.lstrip('/')}"
@@ -152,6 +160,15 @@ def _routes(module: str, raw: list) -> tuple:
         out.append(Route(str(r["id"]), path, rx, str(r.get("page") or ""), str(r.get("sutra") or ""), str(r.get("function") or "").upper(),
                          str(r.get("title") or r["id"])))
     return tuple(out)
+
+
+def _admin_href(mid: str, page: dict, plugin: dict) -> str:
+    """An Admin page's address: its ``route:`` (a route of the module, under /m/<id>/), else its ``href``, else ``/admin/<id>``."""
+    if page.get("route"):
+        r = next((r for r in _routes(mid, plugin.get("routes")) if r.id == str(page["route"])), None)
+        if r is not None:
+            return r.url(mid)
+    return str(page.get("href") or f"/admin/{page['id']}")
 
 
 def _yaml(f: Path) -> dict:
@@ -285,8 +302,14 @@ class ModuleParts:
         visuals = tuple({k: str(x.get(k) or "") for k in ("kind", "library", "file", "title", "summary")}
                         for x in plugin.get("visuals") or [] if isinstance(x, dict) and x.get("kind") and x.get("library") and x.get("file")
                         and (folder / "elements" / str(x["library"]) / str(x["file"])).is_file())
+        presets = _yaml(folder / "console" / "pivot-presets.yaml").get("presets")
+        in_context = {str(k): str(v or "") for k, v in (plugin.get("in-context") or {}).items()} if isinstance(plugin.get("in-context"), dict) else {}
+        admin = tuple({"id": str(x["id"]), "label": str(x.get("label") or x["id"]), "href": _admin_href(mid, x, plugin),
+                       "icon": str(x.get("icon") or "puzzle"), "desc": str(x.get("desc") or ""), "module": mid}
+                      for x in plugin.get("admin-pages") or [] if isinstance(x, dict) and x.get("id"))
         parts[mid] = Part(mid, str(manifest.get("version") or ""), title, folder, _routes(mid, plugin.get("routes")), menus, cards, lenses,
-                          _help(mid, title, folder, manifest), source, api=module_api.parse(mid, plugin.get("api")), visuals=visuals)
+                          _help(mid, title, folder, manifest), source, api=module_api.parse(mid, plugin.get("api")), visuals=visuals,
+                          presets=dict(presets) if isinstance(presets, dict) else {}, in_context=in_context, admin_pages=admin)
 
     # ---- the checks (section 11: Elements are the console's; section 14.2.1: declarative only) ------------------------------------
     def kernel_hashes(self) -> frozenset[str]:
@@ -359,9 +382,23 @@ class ModuleParts:
     def cards(self, lens: str | None = None) -> list[dict]:
         return [c for p in self.snapshot.parts.values() for c in p.cards if not c.get("lens") or c.get("lens") == lens]
 
+    def ordered(self, shown=None) -> list[Part]:
+        """The hosted parts in the one order every merge reads them (by module id), only those ``shown(id)`` keeps (None: every one)."""
+        return [p for _i, p in sorted(self.snapshot.parts.items()) if shown is None or shown(p.id)]
+
     def visuals(self) -> list[dict]:
         """Every hosted module's own visuals (the Elements gallery shows them while the module is on, and only then)."""
         return [v for p in self.snapshot.parts.values() for v in p.visual_list()]
+
+    def knowledge_pages(self) -> list[dict]:
+        """The Knowledge pages the hosted modules carry (``docs/knowledge/*.md`` of each, the kernel's own layout): ``{slug, title, path, module,
+        module_title}`` in module-id then file order, each slug ``knowledge-<module>-<file>``. The Help library adds them to the Knowledge section."""
+        out = []
+        for p in self.ordered():
+            for f in sorted(p.knowledge.glob("*.md")) if p.knowledge.is_dir() else []:
+                title = next((ln[2:].strip() for ln in f.read_text(encoding="utf-8").splitlines() if ln.startswith("# ")), f.stem)
+                out.append({"slug": f"knowledge-{p.id}-{f.stem.lower()}", "title": title, "path": f, "module": p.id, "module_title": p.title})
+        return out
 
     def help_heads(self) -> list[dict]:
         return [h for p in self.snapshot.parts.values() for h in p.help.get("help-sections") or []]

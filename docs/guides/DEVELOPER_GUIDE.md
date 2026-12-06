@@ -423,8 +423,20 @@ console. Everything is declared in `console/plugin.yaml` (`format: 2`):
 | `routes:` | pages under `/m/<id>/…`: `page:` a template of the module (tier 2), `sutra:` a Sutra, opened as the kernel's page of its `function:` (tier 1); the word opens the route (`GREET asha` → `/m/greet/hello/asha`) | `{id: hello, path: "/hello/{name}", page: hello.html, function: GREET}` |
 | `menus:` | top-bar entries: `menu:` a menu of the product (`help`, `views`, `economies` …) or a new one of the module; `route:` + `params:`, `href:` or `cmd:` | `{menu: help, label: Say hello, route: hello, params: {name: world}}` |
 | `home: cards:` | Home's quick cards (`lens:` to show one in one lens only) | `{title: Say hello, route: hello, params: {name: world}, cmd: GREET world}` |
+| `in-context:` | pages that open from another page and have no menu entry of their own (the sitemap guard holds each to a page of a menu): address → where it is reached from | `/m/greet/board: "the Greet board tab of Admin"` |
+| `admin-pages:` | Admin tabs after the kernel's, for an administrator only: `id`, `label`, `route:` (a route of the module) or `href:`, `icon`, `desc`; `ADMIN <id>` opens it, and a distribution's `admin.pages` filter applies as to any Admin page | `{id: greet-board, label: Greet board, route: board}` |
 
 Help comes from `docs/help.yaml` (`sections:` with `pages:` of `file:` relative to it; one Help section each, `/help/section/module-<id>`).
+
+**Two more places a module fills, by their folder alone** (read with the console part, only while the module is on and in the distribution; a name
+the kernel or an earlier module (by id) already owns keeps its first owner, and the later one is left out and said in the console's log):
+
+- **Pivot presets**: `console/pivot-presets.yaml`, the kernel's own file format (`presets: {<name>: {title, word, source, lens, landing, help, engine, mode, view, views, meanwhile}}`;
+  `config/pivot-presets.yaml` documents each key). `/pivot?preset=<name>` and the preset's word open it; a preset's word grammar is registered by the module's
+  Java/Python plugin as before.
+- **Knowledge**: `docs/knowledge/*.md` are Knowledge pages (listed in Help's Knowledge section under the module's title, slug `knowledge-<id>-<file>`), and
+  `docs/knowledge/glossary.yaml` is the module's glossary in the kernel's format (`domains:` page and title, `terms:` term, name, synonyms, domain, meaning,
+  command). `WHAT <term>` opens an entry on the module's page at its anchor `term-<term in lower case, hyphens>`; the pages carry that anchor as a heading.
 
 **Templates** live in `console/templates/` (or `console/pages/`) and are rendered in the module's **own Jinja environment**: they extend
 `kernel/page.html` (the console's shell: top bar, command line, theme; blocks `title`, `assets`, `page` or `content`, `aside`, `scripts`),

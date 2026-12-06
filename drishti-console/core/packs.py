@@ -222,6 +222,14 @@ def samples(packs: list[dict]) -> list[dict]:
 
 
 def admin_pages(request) -> list[str]:
-    """The Admin pages this person's roles open, in the server's order (their answer's ``admin-pages``; none before it answers)."""
+    """The Admin pages this person's roles open, in the server's order (their answer's ``admin-pages``; none before it answers), then the
+    pages the hosted modules that are on declare (``admin-pages:`` of their plugin.yaml; an administrator's only). A page id the server
+    already lists keeps its place."""
     person = getattr(getattr(request, "state", None), "person", None) or {}
-    return list(person.get("admin-pages") or [])
+    out = list(person.get("admin-pages") or [])
+    me = getattr(getattr(request, "state", None), "identity", None)
+    if me is not None and getattr(me, "is_admin", False):
+        from core import menus
+        for p in menus.shown_parts(request):
+            out += [a["id"] for a in p.admin_pages if a["id"] not in out]
+    return out

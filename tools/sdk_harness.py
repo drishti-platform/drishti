@@ -35,6 +35,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import secrets
 import shutil
 import socket
 import subprocess
@@ -185,9 +186,9 @@ def refused(log_text: str) -> list[str]:
     return [f"{line.split('module refused:', 1)[1].strip()}" for line in log_text.splitlines() if "module refused:" in line]
 
 
-def get(url: str, timeout: float = 5.0) -> tuple[int, str]:
+def get(url: str, timeout: float = 5.0, headers: dict | None = None) -> tuple[int, str]:
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as r:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=timeout) as r:
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, ""
@@ -217,7 +218,10 @@ def run(a: argparse.Namespace) -> int:
     port = free_port()
     java = os.environ.get("DRISHTI_JAVA") or shutil.which("java") or "java"
     log = (work / "server.log").open("wb")
-    proc = subprocess.Popen(command(home, work, java, a.heap), env=environment(os.environ, port, a.distribution), stdout=log, stderr=subprocess.STDOUT,
+    import servicecred                                   # the console's service credential: the module lists are named to it only
+    env = environment(os.environ, port, a.distribution)
+    env[servicecred.SECRET] = secrets.token_hex(24)      # this run's own secret: the server starts with it, the harness signs with it, nothing prints it
+    proc = subprocess.Popen(command(home, work, java, a.heap), env=env, stdout=log, stderr=subprocess.STDOUT,
                             cwd=work, start_new_session=True)
     base = f"http://127.0.0.1:{port}"
     try:
@@ -226,8 +230,15 @@ def run(a: argparse.Namespace) -> int:
             print(f"the server did not become ready in {a.timeout:.0f} s (pid {proc.pid}, log {work / 'server.log'}):\n{not_ready_report(text)}",
                   file=sys.stderr)
             return 2
-        about = json.loads(get(base + ABOUT)[1] or "{}")
-        manifests = json.loads(get(base + MANIFESTS)[1] or "{}")
+        cred = servicecred.headers(env)
+        answers = [get(base + path, headers=cred) for path in (ABOUT, MANIFESTS)]
+        for (status, _), path in zip(answers, (ABOUT, MANIFESTS)):
+            try:
+                servicecred.check(status, path, env)
+            except servicecred.Refused as e:
+                print("FAIL " + str(e))
+                return 1
+        about, manifests = (json.loads(body or "{}") for _, body in answers)
         failures = check(about, manifests, a.expect_module or [], a.only_modules, a.forbid_word or [])
         failures += [f"module refused: {line}" for line in refused((work / "server.log").read_text(errors="replace"))]
         probes = [parse_probe(x, True) for x in a.probe or []] + [parse_probe(x, False) for x in a.probe_optional or []] + (DEFAULT_PROBES if a.probe_defaults else [])

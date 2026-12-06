@@ -39,6 +39,7 @@ import argparse
 import json
 import os
 import re
+import secrets
 import socket
 import subprocess
 import sys
@@ -48,10 +49,15 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import servicecred  # noqa: E402 - the console's service credential (tools/servicecred.py)
+
+#: this run's own token secret, shared by both containers through their environment (never printed, never on a command line)
+SECRETS = {servicecred.SECRET: secrets.token_hex(24)}
 GOLDEN = Path(__file__).resolve().parent / "container_smoke.json"
 TAG = "drill-smoke"
 LABEL = "drishti.drill=smoke"
-#: the kernel's public answers the smoke reads (no token: the image as a first visitor meets it)
+#: the kernel's public answers the smoke reads (asked as the console's service identity: the server names its modules to it only)
 ABOUT, MANIFESTS = "/public/about", "/public/modules/manifests"
 #: the console pages opened through the console container: Home, Help, Admin -> Engines (kernel pages: no module's page)
 PAGES = ("/", "/help", "/admin/engines")
@@ -128,9 +134,14 @@ def lake() -> Path:
     return (shared_cache_folder() / "delta").resolve()
 
 
-def get(url: str, timeout: float = 30) -> tuple[int, dict | str]:
+def credential() -> dict:
+    """The service identity's headers (tools/servicecred.py), from the token secret this run gave both containers (:data:`SECRETS`)."""
+    return servicecred.headers(SECRETS)
+
+
+def get(url: str, timeout: float = 30, headers: dict | None = None) -> tuple[int, dict | str]:
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as r:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=timeout) as r:
             body = r.read().decode()
             return r.status, json.loads(body) if body[:1] in "{[" else body
     except urllib.error.HTTPError as e:
@@ -159,10 +170,13 @@ def logs(container: str) -> str:
 def answers(server: str) -> dict:
     """What the golden holds: the modules the image loaded (from /public/about and /public/modules/manifests, sorted, the core left out):
     the kernel's answers, the same on any framework image of this revision. The about answer must name a product."""
-    status, about = get(server + ABOUT, timeout=60)
+    status, about = get(server + ABOUT, timeout=60, headers=credential())
+    refusal = servicecred.explain(status, ABOUT, SECRETS)
+    if refusal:
+        raise SystemExit(f"smoke: FAILED: {refusal}")
     if status != 200 or not isinstance(about, dict):
         raise SystemExit(f"smoke: FAILED: {ABOUT} answered {status}: {str(about)[:300]}")
-    status, man = get(server + MANIFESTS, timeout=60)
+    status, man = get(server + MANIFESTS, timeout=60, headers=credential())
     if status != 200 or not isinstance(man, dict):
         raise SystemExit(f"smoke: FAILED: {MANIFESTS} answered {status}: {str(man)[:300]}")
     if not str(about.get("product") or "").strip():
@@ -173,7 +187,7 @@ def answers(server: str) -> dict:
 
 def modules_up(server: str) -> bool:
     """The module registry has answered: /public/about names its modules (a list, empty on a kernel-only image)."""
-    status, about = get(server + ABOUT, 5)
+    status, about = get(server + ABOUT, 5, headers=credential())
     return status == 200 and isinstance(about, dict) and isinstance(about.get("modules"), list)
 
 
@@ -226,8 +240,8 @@ def boot_and_check(record: bool, keep: bool) -> int:
     try:
         sh("docker", "run", "-d", "--network", "host", "--memory", "3g", "--name", server, "--label", LABEL,
            "-e", f"DRISHTI_PORT={sp}", "-e", "DRISHTI_DELTA_ROOT=/lake", "-e", "DRISHTI_DEMO_ENABLED=false", "-e", "DRISHTI_OFFLINE=true",
-           "-e", "DRISHTI_PACKS=default",
-           "-v", f"{lk}:/lake:ro", f"drishti-server:{TAG}", stdout=subprocess.DEVNULL)
+           "-e", "DRISHTI_PACKS=default", "-e", servicecred.SECRET,
+           "-v", f"{lk}:/lake:ro", f"drishti-server:{TAG}", stdout=subprocess.DEVNULL, env={**os.environ, **SECRETS})
         base = f"http://127.0.0.1:{sp}"
         wait_for("liveness", lambda: get(base + "/actuator/health/liveness", 3)[0] == 200, 300, server)
         wait_for("the module registry", lambda: modules_up(base), 300, server)
@@ -245,8 +259,8 @@ def boot_and_check(record: bool, keep: bool) -> int:
                 return 1
             print(f"smoke: the kernel's answers match: {got}", flush=True)
         sh("docker", "run", "-d", "--network", "host", "--memory", "1g", "--name", console, "--label", LABEL,
-           "-e", f"DRISHTI_CONSOLE_PORT={cp}", "-e", f"DRISHTI_SERVER={base}", "-e", "DRISHTI_CONSOLE_HOST=127.0.0.1",
-           f"drishti-console:{TAG}", stdout=subprocess.DEVNULL)
+           "-e", f"DRISHTI_CONSOLE_PORT={cp}", "-e", f"DRISHTI_SERVER={base}", "-e", "DRISHTI_CONSOLE_HOST=127.0.0.1", "-e", servicecred.SECRET,
+           f"drishti-console:{TAG}", stdout=subprocess.DEVNULL, env={**os.environ, **SECRETS})
         cbase = f"http://127.0.0.1:{cp}"
         wait_for("console", lambda: get(cbase + "/healthz", 3)[0] == 200, 120, console)
         faults = pages(cbase)

@@ -927,7 +927,7 @@ field is for. It is open to every signed-in user (designing is not saving; savin
 
 ```bash
 curl -s -X POST $B/builder/shape -H 'Content-Type: application/json' \
-  -d "{\"samples\":[{\"name\":\"pnl-explain.json\",\"document\":$(cat docs/guides/examples/pnl-explain.json)}]}" \
+  -d '{"samples":[{"name":"quote.json","document":{"id":"EURUSD-2026-12-04","symbol":"EURUSD","bid":1.0841,"ask":1.0843,"asOf":"2026-12-04"}}]}' \
   | jq -c '.roles'
 ```
 

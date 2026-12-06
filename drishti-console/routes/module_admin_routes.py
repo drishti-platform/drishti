@@ -22,7 +22,9 @@ from urllib.parse import quote
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
+from core import module_pending
 from core.backend import BackendError
+from core.csrf import BodyError, json_body
 from core.module_api import forward as module_api_forward
 from routes.common import ident, render
 
@@ -34,8 +36,11 @@ def _admin(request: Request):
     return me if me is not None and me.is_admin else None
 
 
+TABS = ("installed", "available", "access", "activity")
+
+
 @router.get("/admin/modules")
-async def modules_page(request: Request, module: str = ""):
+async def modules_page(request: Request, module: str = "", tab: str = ""):
     """The modules of this installation: one row each (version, state, origin), the selected one's detail beside it."""
     me = _admin(request)
     if me is None:
@@ -47,7 +52,60 @@ async def modules_page(request: Request, module: str = ""):
     mods = data.get("modules") or []
     chosen = next((m for m in mods if m.get("id") == module), mods[0] if mods else None)
     saved = await saved_needing_modules(request) if mods and any(m.get("state") != "loaded" or not m.get("on") for m in mods) else []
-    return render(request, "admin/modules.html", data=data, error=error, chosen=chosen, saved=saved, me=me)
+    backend = request.app.state.backend
+    available = await module_pending.read(backend, "available", me)           # MM05/MM06: said as not available until the server has it
+    access = await module_pending.read(backend, "access", me)                 # MM10/MM11
+    strip = [{"id": n.get("id"), "self": bool(n.get("self")), "routable": bool(n.get("up", True)), "fingerprint": n.get("fingerprint") or "",
+              "agrees": bool(n.get("agrees", True))} for n in data.get("nodes") or []]
+    return render(request, "admin/modules.html", data=data, error=error, chosen=chosen, saved=saved, me=me, available=available, access=access,
+                  activity=await module_activity(request, me), strip=strip, tab=tab if tab in TABS else "installed")
+
+
+@router.get("/admin/modules/setup")
+async def modules_setup(request: Request):
+    """The Shell's guided setup: Place (real: the folder and commands), then Add, Grant and Check (said as not available until MM05/MM06 and MM10)."""
+    me = _admin(request)
+    if me is None:
+        return render(request, "admin/forbidden.html", status_code=403)
+    try:
+        data, error = await request.app.state.backend.admin("GET", "/modules", me), None
+    except BackendError as e:
+        data, error = {}, e.detail
+    placed = bool(data.get("modules"))
+    steps = [{"id": "place", "title": "Place", "about": "Copy .dmod files into the module folder, or unzip a catalogue release there.", "state": "done" if placed else "current"},
+             {"id": "add", "title": "Add", "about": "Pick what to install on this cluster.", "state": "unavailable"},
+             {"id": "grant", "title": "Grant", "about": "Say which roles may use each one.", "state": "unavailable"},
+             {"id": "check", "title": "Check", "about": "See what a person of that role sees.", "state": "unavailable"}]
+    return render(request, "admin/modules_setup.html", data=data, error=error, steps=steps, pending={k: v.as_dict() for k, v in module_pending.PENDING.items()}, me=me)
+
+
+async def module_activity(request: Request, me) -> list[dict]:
+    """The module events of the audit log, newest first (``module-switch`` today; ``module-add``, ``module-grant`` ... as the server records them): the
+    Activity tab. An unreadable log leaves it empty, never the page broken."""
+    try:
+        events = await request.app.state.backend.admin("GET", "/audit", me, limit=500)
+    except BackendError:
+        return []
+    return [e for e in events or [] if str(e.get("subject") or "").startswith("module/")][:200]
+
+
+@router.post("/admin/api/modules/switch")
+async def module_switch(request: Request):
+    """One module switched on or off for the whole cluster, with its reason (``POST /api/v1/admin/modules``): the drawer's form. The server checks the
+    administrator, the reason and the core, records it in the switch ledger and audits it; this passes the answer back."""
+    me = _admin(request)
+    if me is None:
+        return JSONResponse({"code": "DRS-1001", "detail": "administrators only"}, status_code=403)
+    try:
+        body = await json_body(request, limit=2048)
+    except BodyError as e:
+        return JSONResponse({"code": "DRS-5001", "detail": str(e)}, status_code=400)
+    try:
+        got = await request.app.state.backend.admin("POST", "/modules", me, {"module": str(body.get("module") or ""), "enabled": bool(body.get("enabled")),
+                                                                              "reason": str(body.get("reason") or "")})
+    except BackendError as e:
+        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status if 400 <= (e.status or 0) < 600 else 502)
+    return JSONResponse(got, headers={"Cache-Control": "no-store"})
 
 
 async def saved_needing_modules(request: Request) -> list[dict]:

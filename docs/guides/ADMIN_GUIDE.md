@@ -1515,6 +1515,25 @@ restart (section 22.1; on a cluster, [CLUSTER_GUIDE.md section 1.10](CLUSTER_GUI
 module that is not installed** lists the saved items (Build's kinds) kept while the module they use is off or gone. The page is for administrators; the
 data is `GET /api/v1/admin/modules` (contract `admin-modules/1`, [KERNEL_AND_MODULES.md section 4.2.2](../architecture/KERNEL_AND_MODULES.md)).
 
+**Admin → Modules in four tabs.** The page is a tab strip over four panels, with a strip of the cluster's nodes above the tiles.
+
+| Tab | What it holds | State |
+|---|---|---|
+| **Installed** | the tiles, the *Nodes disagree* banner, the nodes × modules matrix, the install commands and the saved work that needs a module | built |
+| **Available** | packages found in the module folders that are not part of the set (title, family, version, origin, needs, data sources, landing) | waits for add and remove on a running install (MM05, MM06); the tab says *Not available on this server yet* and names the endpoint it will read, `GET /api/v1/admin/modules/available` |
+| **Access** | modules × roles with each module's activation policy | waits for entitlement per role and the activation policy (MM10, MM11); `GET /api/v1/admin/modules/access` |
+| **Activity** | the module events of the audit log, newest first: who switched what and why | built (it reads the audit log) |
+
+The **node strip** shows each node with the first characters of its module fingerprint and whether it agrees with the others. A click on a module opens
+its **drawer** beside the page: version, origin, content hash, file, where the switch comes from, the parts placed and the problems, and a form to
+switch the module on or off **for everyone** with a required reason (kept in the audit log; the switch is an entry of the switch ledger, as in section 22).
+The address `?tab=activity` and `?module=trading` open a tab or a drawer directly. `Admin → Modules → setup` (`/admin/modules/setup`) is the first-run page of an installation with no module: *Place* (copy the
+`.dmod` files into the modules folder; the commands are shown) is built; *Add*, *Grant* and *Check* wait for MM05 to MM06 and MM10 and say so.
+
+**The Shell's first run.** An installation with no module placed or loaded (the framework as shipped) opens an empty Home. An administrator sees *No module
+is installed yet*, a button to the setup page and a checklist (Place, Add, Grant, Check); a person sees *Nothing is available to you yet* and a link to My modules.
+The checklist items whose server side is not built are marked *Not available on this server yet* and are not links.
+
 A module that is switched off answers `404` on its pages and API (*Not available*); a module whose file was taken out is unknown (`404`).
 Alert rules that use either show *paused · needs module X*; nothing saved is deleted, and the module back, it works again.
 

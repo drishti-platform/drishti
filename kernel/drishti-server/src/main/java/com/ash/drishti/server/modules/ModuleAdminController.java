@@ -189,7 +189,18 @@ public class ModuleAdminController {
         out.put("off", registry.modules().stream().filter(s -> !started.loaded(s.id())).map(this::offEntry).toList());
         out.put("lenses", registry.lensesFor(who).stream().map(ModuleAdminController::lens).toList());
         out.put("functions", Map.of("off", functionsOff(who)));
+        ModuleWordController words = this.words == null ? null : this.words.getIfAvailable();
+        if (words != null) {
+            out.putAll(words.mineOf(p));                       // mine: what the person may use and has in their Drishti (i9f section 3.2)
+        }
         return out;
+    }
+
+    private volatile ObjectProvider<ModuleWordController> words;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void words(ObjectProvider<ModuleWordController> words) {
+        this.words = words;
     }
 
     /** A loaded module: id, title, domain and its landing address (resolved once from {@code landing:} and its routes), null when it declares none. */

@@ -316,20 +316,30 @@ a Sutra or an example opens it in the workbench as before.
 
 The box beside the brand in the top bar (press `/` anywhere to reach it): the form of a command, reserved words, knowledge, the data map, export, suggestions, aliases and what an error means. It is documented in one place, [CLI_REFERENCE.md › 20 The command line](CLI_REFERENCE.md#20-the-command-line-the-box-in-the-top-bar); [Pick lists](#pick-lists-when-a-command-names-several-entities) below stays here.
 
-### Your modules: `MODULE`
+### Your modules: the switcher, My modules and `MODULE`
 
-A module is a part of Drishti with its own pages, commands and data. The word `MODULE` is how you move between them and choose what is in
-your Drishti (the full list of forms is in [the command catalog](COMMAND_CATALOG.md)):
+A module is a part of Drishti with its own pages, commands and data. Three things take you between them.
+
+**The switcher.** The control beside the brand in the top bar shows where you are (your lens, or the product) and opens a list: the lenses first, then
+your modules by family (cross-domain first). Type to narrow it, **Ctrl+K** (Cmd+K on a Mac) opens it with the cursor in the filter, Up and Down move,
+Enter opens the module's landing page, Escape closes it. *My modules* is at the foot. The list is read from the server the first time you open it; on a
+server that does not publish your modules yet, the list holds the lenses and says so.
+
+**My modules** (`/modules`, or type `MODULE`). Every module your roles are entitled to, as a card under its family: what it is, its landing page and what
+it needs, an **Open** link, the word that opens it and whether it is active for you. Where a person may switch a module on or off for themselves, the
+switch on the card does it; **on this server the switches are off with a note** (*Not available on this server yet (MM11)*), because the
+activation policy that makes a person's choice take effect is not built yet. A module that is part of the application (a star on its card) stays on.
+
+**The word** (the full list of forms is in [the command catalog](COMMAND_CATALOG.md)):
 
 | Type | You get |
 |---|---|
-| `MODULE` | My modules: every module you may use |
-| `MODULE geography` | the module's landing page; if it is yours to use but not in your Drishti, a bar offers *Activate* |
+| `MODULE` | My modules |
+| `MODULE geography` | the module's landing page (its Home, its page or its kind's page); a module that is yours but not active for you opens My modules with that card marked |
 | `MODULE geography COMMANDS` | its commands: words, command-line group, API, calc functions, engines and tools, each with an example |
-| `MODULE geography ON` / `OFF` | puts it in or out of your Drishti. Turning one on turns on the modules it needs; one that is part of the application, or that another of your modules needs, cannot be turned off, and the answer says which |
+| `MODULE geography ON` / `OFF` | not available on this server yet (MM11): the command line says so and changes nothing |
 
 A module that is off, that you may not use or that does not exist gets one answer, *There is no module "x" for you*, so nothing is revealed.
-Turning a module off only tidies your menus: your saved work, tokens and links to it keep working.
 
 ## Pick lists: when a command names several entities
 

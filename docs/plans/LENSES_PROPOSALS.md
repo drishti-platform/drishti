@@ -3791,3 +3791,62 @@ and `ACT`; the phone view stacks ACT and WATCH first; the browser suite at 390 a
 ## Mock-up index and build checklists
 
 The mock-up pages stay under `docs/lenses/mockups/<name>/`; each entry below is that folder's note.
+
+### Modules (the i9f module model): switcher, Admin → Modules, the Shell's first run
+
+Mock-ups in [`mockups/modules/`](../lenses/mockups/modules/index.html); the owner's picks of 2026-12-06 are the three files copied there (the other variants stay in the
+bench scratch). **Chosen:** set 1 A (dropdown by family, cards for My modules) with C's Ctrl+K type-to-filter; set 2 A (four tabs) with B's per-module drawer
+and C's per-node strip; set 3 A (guided setup, with the grant step) with C's checklist on the empty Home; starter sets later. The parts are drawn by
+Drishti Elements' `drishti-modules` library (the console holds a copy of its 3.7.0 bundle, `static/js/drishti_modules.js`, until the pin moves).
+
+| Mock-up | Chosen | Built | Partly built | Not built |
+|---|---|---:|---:|---:|
+| [1 Switcher and My modules](../lenses/mockups/modules/1-switcher/a-dropdown.html) | A + C's Ctrl+K | 9 | 1 | 1 |
+| [2 Admin → Modules](../lenses/mockups/modules/2-admin-modules/a-tabs.html) | A + B's drawer + C's node strip | 8 | 3 | 1 |
+| [3 The Shell's first run](../lenses/mockups/modules/3-shell-first-run/a-guided-setup.html) | A + C's checklist | 3 | 3 | 2 |
+
+#### Modules 1: the switcher and My modules (`1-switcher/a-dropdown.html`)
+
+| # | Panel | Reads | State |
+|---|---|---|---|
+| S1 | The control in the top bar: current lens or product by title, caret | the shell model (`switcher`: current, lenses) | built |
+| S2 | The list: lenses first (current marked), then active modules by family, cross-domain first | lenses from the bar; modules from `GET /api/v1/modules` (`mine`), asked when first opened | built |
+| S3 | The filter field, focused on open; Ctrl+K (Cmd+K) opens it | none | built (the mock-up's Ctrl+M for My modules is not bound: the foot shows the word `MODULE`) |
+| S4 | Keyboard: Up, Down, Home, End, Enter, Escape; ARIA combobox over a listbox | none | built |
+| S5 | *My modules…* at the foot | `/modules` | built |
+| S6 | A server that does not publish `mine`: the lenses and one sentence | none | built |
+| S7 | The old lens links in Views and on Home fold into the switcher | none | partly built: the switcher lists the same lenses; the links stay until the page walk is updated |
+| M1 | My modules cards by family: title, star when pinned, about, landing, needs, Open, word, chip | `mine` | built |
+| M2 | The switch on a card | the activation policy (MM11) | not built: the switches are off with *Not available on this server yet (MM11)* |
+| M3 | The filter, the empty state *Nothing is available to you yet*, the administrator's link | `mine` | built |
+| M4 | `MODULE`, `MODULE <id>`, `MODULE <id> COMMANDS` on the command line; the *Activate and open* mark | `POST /api/v1/modules/word` | built; `ON`/`OFF` say they are not available (MM11) and call nothing |
+
+#### Modules 2: Admin → Modules (`2-admin-modules/a-tabs.html`)
+
+| # | Panel | Reads | State |
+|---|---|---|---|
+| A1 | Tiles, the nodes × modules matrix with the filter chips, the banner, install commands, saved work | `GET /api/v1/admin/modules` (`admin-modules/1`) | built (Installed tab) |
+| A2 | The tab strip: Installed, Available, Access, Activity, counts, `?tab=` | none | built |
+| A3 | Per-node summary strip | the nodes of `admin-modules/1` | built |
+| A4 | Per-module drawer: details, where each node has it, problems | the module rows | built |
+| A5 | The drawer's switch with a required reason | `POST /api/v1/admin/modules` | built (for the whole cluster, through the switch ledger) |
+| A6 | Available: add | the module folders (MM05, MM06) | not built: *Not available on this server yet*, the endpoint named; drawn from the documented shape when the server answers |
+| A7 | Access: modules × roles, the policy column | entitlement and policy (MM10, MM11) | partly built: the same adapter and the documented shape; no server yet |
+| A8 | Activity: the module events | the audit log | built |
+| A9 | The *staged / leaving / waiting* chips and the remove drain | cluster rollout (MM06, MM07) | partly built: states the digest has today; the drain waits for MM06 |
+| A10 | The host-library check under Installed | MM09 | partly built: shown as problems the server reports; no separate panel |
+| A11 | Add under an open tab, remove | MM06 | not built |
+| A12 | Phone width: no sideways scroll, the matrix scrolls in its card | none | built |
+
+#### Modules 3: the Shell's first run (`3-shell-first-run/a-guided-setup.html`)
+
+| # | Panel | Reads | State |
+|---|---|---|---|
+| F1 | The empty Home for an administrator: *No module is installed yet*, Add modules | `GET /api/v1/modules` (no module, none placed) | built |
+| F2 | The checklist on the empty Home (Place, Add, Grant, Check) | the same, and the adapter | built; the steps whose server side is not built are marked and are not links |
+| F3 | The guided setup page, four steps (`/admin/modules/setup`), *Place* with the commands | the modules folder | built |
+| F4 | Add and Grant as one table, the right panel previewing a role's view | MM05, MM06, MM10 | not built: said as not available, endpoints named |
+| F5 | The user's empty Home: *Nothing is available to you yet*, My modules | `mine` | built |
+| F6 | The user after a grant: My modules with Activate and open | MM10, MM11 | partly built: My modules shows what is entitled; Activate waits for MM11 |
+| F7 | Starter sets | — | later (owner pick) |
+| F8 | `drishti.shell` replacing `drishti.kernel`; capability `shell` renamed `host_app` | the distribution files | not built here (the distribution lane) |

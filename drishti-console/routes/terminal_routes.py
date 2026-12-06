@@ -115,6 +115,9 @@ async def go(request: Request, q: str = ""):
         if _genui.ask_is_on(request):
             question = typed.split(None, 1)[1].strip() if " " in typed else ""
             return RedirectResponse("/genui/ask" + (f"?q={quote(question)}" if question else ""), status_code=303)
+    if head == "MODULE":                                           # the kernel word MODULE: My modules, a landing, a command catalogue (routes/module_word_routes.py)
+        from routes import module_word_routes
+        return await module_word_routes.word_redirect(request, typed)
     if (gone := _modules.typed_refusal(typed)) is not None:        # a function whose module is off, switched off or not the person's
         return RedirectResponse(f"/t?error={quote(gone)}", status_code=303)   # (KERNEL_AND_MODULES.md): "VRES is not available to you: ..."
     if (hosted := request.app.state.module_parts.word(head)) is not None and hosted[1].page and _modules.module_on(hosted[0].id):

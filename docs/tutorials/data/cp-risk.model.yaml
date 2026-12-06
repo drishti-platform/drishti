@@ -21,7 +21,7 @@ model: cp-risk
 version: 1.0.0
 title: Counterparty P&L and exposure
 datasets:
-  trade: {dataset: pack.market-risk.trade-valuation@^1, role: fact}     # every trade's valuation (MTM, P&L) from every source system
+  trade: {dataset: rates-trades@^1, role: fact}     # every trade's valuation (MTM, P&L) from every source system
   netting_set: {dataset: counterparty-exposure-official-netting-sets@^1, role: fact}   # the computed exposure of each netting set
   counterparty: {dataset: pack.core.counterparty@^1, role: dimension}
   desk: {dataset: pack.core.desk@^1, role: dimension}

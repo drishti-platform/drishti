@@ -78,7 +78,7 @@ terms:
   - term: Bank legal entity
     synonyms: [le, booking entity, legal entity]
     domain: data
-    meaning: "One of the bank's own companies that books trades (LE-NY, LE-LDN, LE-FRA, LE-TKY), with its regulator and desks."
+    meaning: "One of your own companies that books business (LE-NY, LE-LDN, LE-FRA, LE-TKY), with its regulator and desks."
     command: LE LE-LDN
   - term: Issuer
     synonyms: [iss, reference entity]
@@ -187,7 +187,7 @@ terms:
   - term: Kind
     synonyms: [entity kind, data kind]
     domain: data
-    meaning: "One type of record (trade, grouping, economy) with its key and fields. Every command opens a kind."
+    meaning: "One type of record (record, grouping, economy) with its key and fields. Every command opens a kind."
     command: FUNC
   - term: Mnemonic
     synonyms: [command, command word, function]
@@ -197,7 +197,7 @@ terms:
   - term: Fundamental data
     synonyms: [fundamental, stored data, source data]
     domain: data
-    meaning: "Data as its owner delivers it (trades, counterparties, curves, GLEIF records). Drishti keeps it as it is and computes everything else from it."
+    meaning: "Data as its owner delivers it (records, counterparties, curves, GLEIF records). Drishti keeps it as it is and computes everything else from it."
     command: TRD 1000001
   - term: Computed data
     synonyms: [computed, derived, computed kind, on demand]
@@ -219,12 +219,12 @@ terms:
   - term: Grain
     synonyms: [row grain]
     domain: data
-    meaning: "What one row means: one grouping per business date, one trade's path values at one grid date."
+    meaning: "What one row means: one grouping per business date, one record's values at one grid date."
     cli: drishti.py contract show grouping
   - term: Link
     synonyms: [links, foreign key, relationship]
     domain: data
-    meaning: "A field that holds another kind's id (a trade's COUNTERPARTY): click it to open that record. Links make the data a graph."
+    meaning: "A field that holds another kind's id (a record's COUNTERPARTY): click it to open that record. Links make the data a graph."
     command: CPTY CP-ALDERSHOT
   - term: Lake
     synonyms: [delta lake, demo lake, lakes]
@@ -242,11 +242,11 @@ terms:
   - term: Entitlement
     synonyms: [mask, masks, row rule, permissions, who sees what]
     domain: data
-    meaning: "What a user may see: whole kinds, rows (a desk's trades) or fields (a masked counterparty). Computed answers are over the trades you may see."
+    meaning: "What a user may see: whole kinds, rows (a desk's records) or fields (a masked counterparty). Computed answers are over the rows you may see."
   - term: External data
     synonyms: [public data, open data]
     domain: data
-    meaning: "Data from outside the bank (World Bank, IMF, GLEIF, SEC EDGAR, Yahoo Finance ...), each with its licence and refresh script. IMF and Yahoo data are for internal use only."
+    meaning: "Data from outside your organisation (World Bank, IMF, GLEIF, SEC EDGAR, Yahoo Finance ...), each with its licence and refresh script. IMF and Yahoo data are for internal use only."
 
   # ---- economies -----------------------------------------------------------------------------------------------------------------
   - term: Economy
@@ -308,7 +308,7 @@ terms:
   - term: Jurisdiction
     synonyms: [jur, country, government]
     domain: world
-    meaning: "A country's government, office holders, elections and parties (CIA World Factbook). The bank's legal entities link to theirs."
+    meaning: "A country's government, office holders, elections and parties (CIA World Factbook). Your legal entities link to theirs."
     command: JUR JUR-GBR
   # ---- companies, funds and ETFs -------------------------------------------------------------------------------------------------
   - term: US company
@@ -358,7 +358,7 @@ terms:
   - term: Index membership
     synonyms: [idx, index members, constituents, index constituents]
     domain: world
-    meaning: "The companies of an index or list: the S&P 500, Nasdaq-100 and Dow 30 as their tracking ETFs (SPY, QQQ, DIA) report holding them, the bank lists kept by Drishti. No weights or levels."
+    meaning: "The companies of an index or list: the S&P 500, Nasdaq-100 and Dow 30 as their tracking ETFs (SPY, QQQ, DIA) report holding them, the lists kept by Drishti. No weights or levels."
     command: IDX SP500
   - term: Mutual fund
     synonyms: [fund, open-end fund, mutual funds, open-ended fund]

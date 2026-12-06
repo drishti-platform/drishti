@@ -101,7 +101,7 @@ def test_the_sutra_written_is_a_book_desk():
     assert picker["use"] == "row-picker@1" and picker["with"]["event"] == "open"
     assert picker["children"][0]["place"] == "expand-row" and picker["children"][0]["source"]["id"] == "@parent.open.id"
     assert [x.get("id") or x.get("use") for x in doc["panels"][1:]] == ["counterparty", "limit", "data-provenance@1"]   # each once
-    assert doc["panels"][2]["source"]["where"] == "@.COUNTERPARTY == @trades.open.ref"
+    assert doc["panels"][2]["source"]["where"] == "@.COUNTERPARTY_ID == @trades.open.ref"
 
 
 def test_a_single_record_screen_lists_its_fields_and_links():

@@ -22,7 +22,7 @@ G17=0
 G18=0
 G19=0
 
-G20.tier1.shipped=86
-G20.tier1.other=2051
-G20.tier2.shipped=1081
-G20.tier2.other=3139
+G20.tier1.shipped=0
+G20.tier1.other=1999
+G20.tier2.shipped=1059
+G20.tier2.other=3135

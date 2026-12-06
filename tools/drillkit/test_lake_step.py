@@ -69,7 +69,7 @@ class HashIsReproducible(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="lake-key-") as d:
             root = Path(d)
             (root / "lib").mkdir()
-            (root / "pom.xml").write_text("<drishti.lake.version>0.9.3</drishti.lake.version>", encoding="utf-8")
+            (root / "pom.xml").write_text("<drishti.lake.version>0.9.4</drishti.lake.version>", encoding="utf-8")
             jar = root / "lib" / "drishti-server-1-exec.jar"
             jar.write_bytes(b"one")
             first = lake_cache.loader_key(root)

@@ -72,10 +72,8 @@ depends-on:
   packs:
   - core
   connectors:
-  - correlation-engine
   - ecb-estr-feed
   - ecb-fx-feed
-  - equity-analytics
   - fred-feed
   - market-store
   - nyfed-sofr-feed
@@ -83,7 +81,6 @@ depends-on:
   plugins:
   - delta
   - feed
-  - reactive
   settings:
   - DRISHTI_FEED_ECB_ESTR
   - DRISHTI_FEED_ECB_FX
@@ -660,19 +657,19 @@ Links: `EQUITY_IDS` → `equity`, `FX_IDS` → `fx-spot`.
 
 ### `correlation-result`
 
-**Correlations of a factor set (computed from price history)** · mnemonic `CORRC` · read through connector `correlation-engine`.
+**Correlations of a factor set (computed from price history)** · mnemonic `CORRC`.
 
 **Id:** set by its connector (no samples ship).
 
-No samples ship: documents are read live from its connector `correlation-engine` (plugin `reactive`).
+No samples ship: documents are read live from its connector.
 
 ### `equity-beta`
 
-**An equity's beta against its index (computed from price history)** · mnemonic `EQB` · read through connector `equity-analytics`.
+**An equity's beta against its index (computed from price history)** · mnemonic `EQB`.
 
 **Id:** set by its connector (no samples ship).
 
-No samples ship: documents are read live from its connector `equity-analytics` (plugin `reactive`). The fields its screens show:
+No samples ship: documents are read live from its connector. The fields its screens show:
 
 | Field | Shown as |
 |---|---|
@@ -786,8 +783,6 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 | `ecb-fx-feed` | `feed` | `fx-spot` | `${DRISHTI_FEED_ECB_FX:false}` |
 | `us-treasury-feed` | `feed` | `ir-curve` | `${DRISHTI_FEED_US_TREASURY:false}` |
 | `fred-feed` | `feed` | `rate-fixing` | `${DRISHTI_FEED_FRED:false}` |
-| `correlation-engine` | `reactive` | `correlation-result` | `${DRISHTI_LAKE_ENABLED:true}` |
-| `equity-analytics` | `reactive` | `equity-beta` | `${DRISHTI_LAKE_ENABLED:true}` |
 
 Settings (environment variables) its connectors read: `DRISHTI_FEED_ECB_ESTR`, `DRISHTI_FEED_ECB_FX`, `DRISHTI_FEED_FRED`, `DRISHTI_FEED_NYFED_SOFR`, `DRISHTI_FEED_US_TREASURY`, `DRISHTI_FRED_SERIES`, `DRISHTI_LAKE_ENABLED`, `FRED_API_KEY`.
 
@@ -854,8 +849,8 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | `FIX` | `rate-fixing` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/); official public data optional: SOFR, Federal Reserve Bank of New York (NY Fed terms of use: reuse with attribution); Euro short-term rate (ECB) (ECB: free reuse with the source acknowledged) (`drishti.py feed run market-data`, to the data folder; read live by the feed connectors, off as shipped) | `data/testdata/market-data/rate-fixing/` → `lake demo` → connector `market-store` |
 | `BND` | `bond` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/market-data/bond/` → `lake demo` → connector `market-store` |
 | `CORR` | `correlation-matrix` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/market-data/correlation-matrix/` → `lake demo` → connector `market-store` |
-| `CORRC` | `correlation-result` | computed by Drishti: the reactive connector correlation-engine (a Java engine an application brings: CorrelationEngine); see the [Groupings and analytics guide](../../../../docs/guides/bi/README.md) | nothing to load: computed from its inputs when asked |
-| `EQB` | `equity-beta` | computed by Drishti: the reactive connector equity-analytics (a Java engine an application brings: BetaEngine); see the [Groupings and analytics guide](../../../../docs/guides/bi/README.md) | nothing to load: computed from its inputs when asked |
+| `CORRC` | `correlation-result` | computed by Drishti: the reactive connector correlation-engine (a Java engine an application brings: CorrelationEngine) | nothing to load: computed from its inputs when asked |
+| `EQB` | `equity-beta` | computed by Drishti: the reactive connector equity-analytics (a Java engine an application brings: BetaEngine) | nothing to load: computed from its inputs when asked |
 
 ### External sources
 

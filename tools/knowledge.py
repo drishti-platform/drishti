@@ -105,7 +105,7 @@ def _title(e: dict) -> str:
 def domain_section(data: dict, domain: str) -> str:
     """A page's Glossary section: its terms in the file's order, each with its anchor, meaning and the command that shows it."""
     rows = [e for e in data["terms"] if e["domain"] == domain]
-    out = [START, "", f"{len(rows)} terms. Type `WHAT <term>` on the command line to open any of them (`WHAT PFE`).", "",
+    out = [START, "", f"{len(rows)} terms. Type `WHAT <term>` on the command line to open any of them (`WHAT kind`).", "",
            "| Term | Meaning | See it in Drishti |", "|---|---|---|"]
     out += [f'| <a id="{anchor(e["term"])}"></a>{_title(e)} | {_cell(e["meaning"])} | {_shows(e)} |' for e in rows]
     return "\n".join(out + ["", END])

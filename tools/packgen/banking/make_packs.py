@@ -319,12 +319,11 @@ def add_var_kinds(m: dict) -> None:
 
 def add_corr_kinds(m: dict) -> None:
     """CORR computed from price history (corr_kinds.py) in the market-data manifest: the computed kind correlation-result, its mnemonic,
-    route and the reactive correlation-engine."""
+    route and the reactive correlation-engine. The connectors and their routes belong to the banking application's market-risk pack
+    (the Java engines are the application's); the framework's market-data pack carries the kinds only."""
     for k, (mnem, label, _pattern, _id) in CK.KINDS.items():
         m["kinds"].append(k)
         m["mnemonics"][mnem] = {"kind": k, "label": label}
-        m["routes"][k] = CK.SERVED_BY[k]
-    m["connectors"].update(CK.CONNECTORS)
 
 
 def add_ccr_kinds(m: dict) -> None:

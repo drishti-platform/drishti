@@ -257,18 +257,16 @@ def _child(s: Show) -> dict:
 
 
 def _listeners(s: Show) -> list:
-    wait = "Pick a trade to see its counterparty" if s.key == "counterparty" else "Pick a trade to see its counterparty's limits"
+    wait = "Pick a trade to see its counterparty" if s.key == "counterparty" else "Pick a trade to see its counterparty's reference record"
     if s.key == "counterparty":
         return [{"id": "counterparty", "kind": "kv", "title": "Counterparty", "area": "right", "waits": wait,
                  "source": {"pack": "core", "kind": "counterparty", "id": "@trades.open.ref"},
                  "columns": [{"label": "Name", "bind": "$src.NAME"}, {"label": "Rating", "bind": "$src.RATING"},
                              {"label": "Country", "bind": "$src.COUNTRY"}]}]
-    return [{"id": "limit", "kind": "kv", "title": "Counterparty limits", "area": "right", "waits": wait,
-             "source": {"pack": "counterparty-risk", "kind": "credit-limit", "where": "@.COUNTERPARTY == @trades.open.ref", "limit": 1},
-             "columns": [{"label": "Counterparty", "bind": "$src[0].COUNTERPARTY"}, {"label": "Limit", "bind": "$src[0].LIMIT", "fmt": "compact"},
-                         {"label": "Used", "bind": "$src[0].USED", "fmt": "compact"},
-                         {"label": "Utilisation", "bind": "$src[0].UTILISATION", "fmt": "pct0"},
-                         {"label": "Status", "bind": "$src[0].STATUS", "tone": "status"}]}]
+    return [{"id": "limit", "kind": "kv", "title": "Counterparty reference", "area": "right", "waits": wait,
+             "source": {"pack": "core", "kind": "counterparty", "where": "@.COUNTERPARTY_ID == @trades.open.ref", "limit": 1},
+             "columns": [{"label": "Counterparty", "bind": "$src[0].COUNTERPARTY_ID"}, {"label": "Name", "bind": "$src[0].NAME"},
+                         {"label": "Rating", "bind": "$src[0].RATING"}, {"label": "Country", "bind": "$src[0].COUNTRY"}]}]
 
 
 def slug(text: str) -> str:

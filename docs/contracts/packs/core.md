@@ -58,7 +58,7 @@ A legal entity the bank trades with: identifiers (LEI, UEN), rating, sector, cou
 | `NAME` | text | required |  | The counterparty's legal name. | `Aldershot Pension Trust` |  |
 | `LEI` | text | optional |  | The counterparty's Legal Entity Identifier: 20 characters, ISO 17442. | `549300H5KZ2QJHEAMB55` |  |
 | `RATING` | text | required |  | The counterparty's credit rating, S&P-style (AA-, BBB+ …). | `AA-` |  |
-| `SECTOR` | text | optional |  | The counterparty's industry sector (Pensions, Banking, Utilities …). | `Pensions` |  |
+| `SECTOR` | text | optional |  | The counterparty's industry sector (Pensions, Insurance, Utilities …). | `Pensions` |  |
 | `COUNTRY` | text | required |  | The counterparty's country, ISO 3166-1 alpha-2. | `GB` |  |
 | `TYPE` | text | optional |  | The kind of counterparty (Bank, Corporate, Hedge fund, Insurer, Pension fund …). | `Pension fund` |  |
 | `COUNTRY_OF_RISK` | text | optional |  | The country of risk, ISO 3166-1 alpha-2; trades carry the same value as COUNTERPARTY_COUNTRY_OF_RISK. | `GB` |  |
@@ -69,7 +69,7 @@ A legal entity the bank trades with: identifiers (LEI, UEN), rating, sector, cou
 | `NETTING_SETS` | record list | derived |  | The counterparty's netting sets: one object per netting set. *the reverse of the netting set's COUNTERPARTY link, derived by Drishti; a master file does not carry it* |  | `netting-set` |
 | `KYC` | record | optional |  | The counterparty's know-your-customer record: one object. |  |  |
 | `GROUP` | id | optional |  | The group it belongs to: a GROUP_ID of the core pack's counterparty-group kind (GRP-…). | `GRP-ALDERSHOT` (pattern `^GRP-`) | `counterparty-group` |
-| `CREDIT_LIMIT` | id | optional |  | Its credit limit: a LIMIT_ID of the counterparty-risk pack's credit-limit kind (LIM-…). | `LIM-ALDERSHOT` (pattern `^LIM-`) | `credit-limit` |
+| `CREDIT_LIMIT` | id | optional |  | Its credit limit: a LIMIT_ID of an application's credit-limit kind (LIM-…). | `LIM-ALDERSHOT` (pattern `^LIM-`) | `credit-limit` |
 | `HIERARCHY` | record | derived |  | The counterparty in its legal hierarchy, as a graph: its group over its members, and under it its agreement, CSA and netting sets. *the legal graph, derived by Drishti from the group, agreements, CSAs and netting sets* |  |  |
 | `CREDIT_CURVE` | id | optional |  | Its CDS curve, when it is also a bond issuer: a CURVE_ID of the market-data pack's credit-curve kind (CDS-…). | `CDS-CASCADIA` (pattern `^CDS-`) | `credit-curve` |
 | `LEGAL_ENTITY` | id | optional |  | The bank's legal entity that faces it: an ENTITY_ID of the core pack's legal-entity kind (LE-…). | `LE-NY` (pattern `^LE-`) | `legal-entity` |
@@ -78,8 +78,8 @@ A legal entity the bank trades with: identifiers (LEI, UEN), rating, sector, cou
 
 | Field | Type | Presence | Unit | Description | Example or values | Link |
 |---|---|---|---|---|---|---|
-| `ID` | id | required |  | The netting set: a NETTING_SET_ID of the counterparty-risk pack's netting-set kind (NS-…). | `NS-ALDERSHOT-FRA` |  |
-| `AGREEMENT` | id | required |  | The master agreement governing it: an AGREEMENT_ID of the counterparty-risk pack's agreement kind (AGR-…). | `AGR-ALDERSHOT-ISDA` (pattern `^AGR-`) | `agreement` |
+| `ID` | id | required |  | The netting set: a NETTING_SET_ID of an application's netting-set kind (NS-…). | `NS-ALDERSHOT-FRA` |  |
+| `AGREEMENT` | id | required |  | The master agreement governing it: an AGREEMENT_ID of an application's agreement kind (AGR-…). | `AGR-ALDERSHOT-ISDA` (pattern `^AGR-`) | `agreement` |
 | `TRADES` | integer | required |  | How many trades the netting set holds. | `3` |  |
 | `NET_MTM` | amount | required | USD | The netting set's net MTM, in the bank's reporting currency (USD in the demo); positive when the counterparty owes the bank. | `-339550` |  |
 
@@ -325,7 +325,7 @@ Issuer of bonds and reference entity for CDS.
 | `ISSUER_ID` | id | required |  | The record's id (the business key) | `ISS-BUND` (pattern `^ISS-`) |  |
 | `NAME` | text | required |  | The issuer's legal name. | `Federal Republic of Germany` |  |
 | `RATING` | text | required |  | The issuer's credit rating, S&P-style (AAA, BBB- …). | `AAA` |  |
-| `SECTOR` | text | required |  | The issuer's sector (Sovereign, Banking, Airlines …). | `Sovereign` |  |
+| `SECTOR` | text | required |  | The issuer's sector (Sovereign, Insurance, Airlines …). | `Sovereign` |  |
 | `COUNTRY` | text | required |  | The issuer's country, ISO 3166-1 alpha-2. | `DE` |  |
 | `BONDS` | record list | required |  | The issuer's bonds: one object per bond. |  |  |
 | `CREDIT_CURVE` | id | required |  | The issuer's CDS curve: a CURVE_ID of the market-data pack's credit-curve kind (CDS-…). | `CDS-BUND` (pattern `^CDS-`) | `credit-curve` |
@@ -613,7 +613,7 @@ A trading book: owner desk, trades and risk.
 | `TOP_TRADES` | record list | derived |  | The book's largest trades by absolute MTM, at most ten: one object per trade, largest first. *a roll-up Drishti computes from the book's trade valuations; a master file does not carry it and an upstream value is ignored* |  |  |
 | `DESK` | id | required |  | The desk the book sits under: a DESK_ID of the core pack's desk kind (DESK-…). | `DESK-COMM` (pattern `^DESK-`) | `desk` |
 | `ACCOUNTING_TREATMENT` | text | optional |  | The accounting classification of the book's positions, e.g. Fair value (FVTPL). | `Fair value (FVTPL)` |  |
-| `REGULATORY_BOOK` | text | optional |  | Trading book or banking book, as the book is classified for regulatory capital. | `Trading book` |  |
+| `REGULATORY_BOOK` | text | optional |  | Trading book or non-trading book, as the book is classified for regulatory capital. | `Trading book` |  |
 | `VOLCKER` | text | optional |  | The book's Volcker-rule permitted activity (e.g. Market making). | `Market making` |  |
 
 **Nested `TOP_TRADES[]`**

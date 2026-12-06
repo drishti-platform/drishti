@@ -4140,7 +4140,7 @@ sudo $PY $D doctor --server http://127.0.0.1:18480 --token-file /root/drishti.to
 ```
 
 `doctor` checks Java, the jar, Python, the folders and ports (and with `--server` the token) and changes nothing. **`doctor --acceptance` is for a
-demo stack only**: it signs in to the console as the *development administrator* and compares the release's demo figures, so
+demo stack only**: it signs in to the console as the *development administrator* and asks every check the release and the loaded modules declare, so
 in production it fails by design (that administrator must not exist, [4.4](#44-the-first-administrator)). Production is verified by the
 health checks above, `GET /api/v1/about` with an administrator's token, and an administrator's sign-in.
 
@@ -4450,7 +4450,7 @@ systemd ([section 6](#6-run-as-services-systemd)); `start`, `stop` and `status` 
 | `$PY $D --settings <settings> stop server` / `stop console` / `stop all` | stops them (the server drains first) | `status` no longer lists them |
 | `$PY $D server health --server http://127.0.0.1:18480 --token-file <file>` | the administrator's health report | status `UP`, exit 0 |
 | `$PY $D doctor --server http://127.0.0.1:18480 --token-file <file>` | is this machine ready: Java, jar, Python, folders, ports, the token; changes nothing | green, yellow and red lines each with a fix; exit 1 on any red |
-| `$PY $D doctor --acceptance` | **demo stack only**: signs in as the development administrator and compares the release's demo figures | exit 0 only when they agree; in production it fails by design |
+| `$PY $D doctor --acceptance` | **demo stack only**: signs in as the development administrator and asks every check the release and the loaded modules declare | exit 0 only when they agree; in production it fails by design |
 | `$PY $D lake demo --engine java` | builds the demo lakes from `data/testdata`; **a demo or QA machine only** | the lakes are listed, with the command to start next |
 | `$PY $D lake build --from <file or folder> --kind <kind> --lake <lake> --mode overwrite-dates` | loads your own JSON Lines into a lake ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)) | the table, rows and dates written |
 | `$PY $D launchers --list` | prints every IDE launcher with the exact command it runs (developers; not needed in production) | each launcher, its group, its command and folder |

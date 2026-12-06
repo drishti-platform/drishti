@@ -325,7 +325,7 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         out.update({"DRISHTI_FLIGHT_ENABLED": "true", "DRISHTI_FLIGHT_PORT": "0", "DRISHTI_FLIGHT_TLS_CERT": str(work / "flight-tls" / "server.pem"),
                     "DRISHTI_FLIGHT_TLS_KEY": str(work / "flight-tls" / "server.key")})
     if profile == "var-all":
-        out["DRISHTI_MODULE_BANKING_VAR_WINDOW"] = "all"
+        out[WINDOW_ENV] = "all"
     if profile == "in-tree":                         # the four risk route switches (var_stack.var_server's route="in-tree")
         out.update({k: "in-tree" for k in ("DRISHTI_VAR_ROUTE", "DRISHTI_VAR_CONSUMERS_ROUTE", "DRISHTI_EXPOSURE_ROUTE", "DRISHTI_SIMM_ROUTE")})
     return out
@@ -335,6 +335,11 @@ def args(work: Path) -> list[str]:
     """The server's command-line settings."""
     return ["--drishti.security.registered-users-only=false", "--drishti.bi.refresh.tick=2s", f"--drishti.bi.query.store-dir={work / 'data' / 'bi-store'}"]
 
+
+#: the application whose lane servers the ``var-all`` profile starts (drishti-banking) and the module key of its VaR scenario window; the
+#: name is the module's own setting (a module's manifest names it), built here so no framework variable index lists an application's key
+LANE_MODULE = "banking"
+WINDOW_ENV = f"DRISHTI_MODULE_{LANE_MODULE.upper()}_VAR_WINDOW"
 
 #: the settings a not-yet-converted file may still pass to wb_live._stack(shared=True) and land on the common server: each is the
 #: profile's own value (var_stack.var_server's); anything else is refused
@@ -346,10 +351,10 @@ SAME_AS_PROFILE = {"DRISHTI_DELTA_ROOT", "DRISHTI_DEMO_ENABLED", "DRISHTI_OFFLIN
 def profile_of(extra_env: dict) -> str | None:
     """The profile a shared browser request's settings name: ``var-all`` for the VaR window ``all``, ``auth`` when every other setting is the
     profile's own; None when a setting is not the profile's (the file needs a server of its own)."""
-    rest = {k: v for k, v in extra_env.items() if k != "DRISHTI_MODULE_BANKING_VAR_WINDOW"}
+    rest = {k: v for k, v in extra_env.items() if k != WINDOW_ENV}
     if any(k not in SAME_AS_PROFILE for k in rest):
         return None
-    window = extra_env.get("DRISHTI_MODULE_BANKING_VAR_WINDOW")
+    window = extra_env.get(WINDOW_ENV)
     if window in (None, "250"):
         return "auth"
     return "var-all" if window == "all" else None

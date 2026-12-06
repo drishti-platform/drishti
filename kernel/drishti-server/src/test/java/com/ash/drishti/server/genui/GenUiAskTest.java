@@ -63,6 +63,18 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 @Tag("kernel")
 class GenUiAskTest {
 
+    private static Runnable libraries;
+
+    @org.junit.jupiter.api.BeforeAll
+    static void offerTheLibrariesUsed() {
+        libraries = GenUiTestLibraries.open();
+    }
+
+    @org.junit.jupiter.api.AfterAll
+    static void restoreTheLibraries() {
+        libraries.run();
+    }
+
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String QUESTION = "show me the limits";
     private static final String LIMITS = "rachana: 1.3\nsutra: limits-board\nversion: 1\ndoc:\n  summary: Limit use across the firm, breaches first.\n"

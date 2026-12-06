@@ -12,11 +12,11 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# The local Drishti*net cluster of deploy/stack/ (README.md): every node, its port, packs, lake and the connectors it switches off, and
+# The local Drishti*net cluster of deploy/stack/ (README.md): every node, its port and heap, and
 # the console. drishti.py start cluster reads this file; adding a node is one entry under nodes (its net folder is made from it on the first start).
 # No secret here: the keys are in secrets.env (git-ignored), made by drishti.py start cluster on the first start.
 # What every node and the console run is a profile (config/profiles/<profile>.ini, the same file the IDE launchers and start --demo read),
-# then this cluster's own settings file (a node's off: list becomes an 'enabled: false' override file in that node's own connectors folder, data/stack/nodes/<node>/connectors/; a home: repo node takes no off:, switch its connectors off in config/connectors/); this file holds only what makes it a cluster: the nodes, their ports, packs and lakes, what is off.
+# then this cluster's own settings file (a node's off: list becomes an 'enabled: false' override file in that node's own connectors folder, data/stack/nodes/<node>/connectors/; a home: repo node takes no off:, switch its connectors off in config/connectors/); this file holds only what makes it a cluster: the nodes, their ports and heaps.
 
 # host: 192.168.1.20              # the address every node advertises and the console is given; empty: this machine's primary IPv4
                                    # (the default route's interface, never a docker bridge). Members never advertise 127.0.0.1.
@@ -34,11 +34,6 @@ gossip:                            # nodes/<node>/net/gossip.yaml of a new node
 # DRISHTI_BUSINESS_TODAY in the environment to pin another. The JDK: the one lookup of every tool (drishti.java.home of --settings,
 # DRISHTI_JAVA_HOME, JAVA_HOME, the PATH).
 
-lakes:                             # synthetic trades (tools/bench/trades.py), built into data/stack/lakes/<name> when missing, laid out as the demo
-                                   # lake file says (config/lakes/demo.yaml); a node with lake: reads that lake file with its root there
-  shared: { systems: endur,calypso, per-day: 1500, days: 60, counterparties: 300 }
-  murex:  { systems: murex, per-day: 1500, days: 60, counterparties: 300 }
-
 nodes:
   # your own stack: home: repo, so its data is the repository's data/ (the demo lake), exactly as when you start the server from
   # the IDE; its connectors are the modules' templates (with any override of yours in config/connectors/)
@@ -49,24 +44,18 @@ nodes:
     jvm: [-XX:G1PeriodicGCInterval=60000]
     env: { DRISHTI_COMPUTE_ENABLED: "true" }   # the Python compute workers (the exact what-ifs); its packs and the data inbox are the profile's
 
-  # synthetic ENDUR and CALYPSO trades (ids 10000000+, CLY-30000000+); its data and connectors under data/stack/nodes/drishti-b
+  # a member of the cluster: its data and connectors under data/stack/nodes/drishti-b. The framework's stack runs the stock modules only; an
+  # application adds its own packs, lakes: and off: entries to the stack file it ships
   - name: drishti-b
     port: 18791
     heap: 1536m
-    lake: shared
-    packs: trading,endur,calypso,murex,wss,ici,swapone   # the trade kind's routes come from the source-system packs beside the trading pack
     settings: member.ini            # after the profile: no data inbox on this node (drishti-main runs it)
-    off: [trade-murex]
     args: [--drishti.security.registered-users-only=false]
 
-  # synthetic MUREX trades (MX-50000000+)
   - name: drishti-c
     port: 18792
     heap: 1536m
-    lake: murex
-    packs: trading,endur,calypso,murex,wss,ici,swapone
     settings: member.ini
-    off: [trade-endur, trade-calypso]
     args: [--drishti.security.registered-users-only=false]
 
 console:

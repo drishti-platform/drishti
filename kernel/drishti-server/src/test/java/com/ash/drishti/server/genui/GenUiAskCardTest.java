@@ -38,6 +38,18 @@ import org.junit.jupiter.api.io.TempDir;
 @Tag("kernel")
 class GenUiAskCardTest {
 
+    private static Runnable libraries;
+
+    @org.junit.jupiter.api.BeforeAll
+    static void offerTheLibrariesUsed() {
+        libraries = GenUiTestLibraries.open();
+    }
+
+    @org.junit.jupiter.api.AfterAll
+    static void restoreTheLibraries() {
+        libraries.run();
+    }
+
     private static final Principal WHO = new Principal("ask-card", List.of());
     private static final GenUiCatalogue CATALOGUE = new GenUiCatalogue(GenUiSource.live(p -> null));
 

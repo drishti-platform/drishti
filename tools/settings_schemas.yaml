@@ -61,7 +61,7 @@ schemas:
       - { key: "menus[].id", type: string, meaning: "The menu's id (what an edition's menus.<id> names)" }
       - { key: "menus[].label", type: string, meaning: "Its name in the top bar" }
       - { key: "menus[].icon", type: string, meaning: "Its Bootstrap icon name" }
-      - { key: "menus[].domain", type: string, default: core, meaning: "The domain module the menu belongs to (banking, external-data; core when not said): the domain split moves its entries" }
+      - { key: "menus[].domain", type: string, default: core, meaning: "The domain module the menu belongs to (external-data, news-and-events, an application's module; core when not said): the domain split moves its entries" }
       - { key: "menus[].also", type: list, default: "[]", meaning: "Items listed in other menus that this menu's strip also draws, by id (the Admin tabs' BI settings and My account, the BI rail's Pivot and Build home), without listing them twice" }
       - { key: "menus[].personal", type: boolean, default: "false", meaning: "The person's own menu (My account): never drawn as a top menu" }
       - { key: "menus[].subject", type: boolean, default: "false", meaning: "A lens's subject menu (Curves, Economies ...): drawn only where an edition's menus.top names it" }
@@ -141,7 +141,7 @@ schemas:
       - { key: "sections[].groups[].guides[].children[].icon", type: string, meaning: "Its icon" }
       - { key: "sections[].groups[].guides[].children[].summary", type: string, meaning: "The row's summary, also searched" }
       - { key: "sections[].groups[].guides[].children[].until", type: string, default: none, meaning: "The page runs down to this heading (any level; @end = the document's end), else to the next heading of its level" }
-      - { key: "sections[].groups[].guides[].domain", type: string, default: core, meaning: "The domain module the page belongs to (core, banking, external-data, news-and-events, reference-data): while it is off for the person the page is not listed, searched or served" }
+      - { key: "sections[].groups[].guides[].domain", type: string, default: core, meaning: "The domain module the page belongs to (core, external-data, news-and-events, reference-data, an application's module): while it is off for the person the page is not listed, searched or served" }
       - { key: "sections[].groups[].guides[].lenses", type: list, default: none, meaning: "The lenses that show the page (none: every lens; the full product shows every page)" }
       - { key: knowledge, type: map, default: shipped, meaning: "\"What does this mean?\" beside a data page: screen or kind -> the Knowledge page or glossary entry that explains it" }
       - { key: "knowledge.<name>", type: string, meaning: "One screen or kind and its Knowledge target" }
@@ -227,8 +227,8 @@ schemas:
     keys:
       - { key: enabled, type: boolean, default: "the manifest's (true)", meaning: "false: the module is off here, unless the switch ledger has an entry for it (Admin -> Modules and POST /api/v1/admin/modules record one; the server never writes this file); drishti.modules.<id>.enabled given at launch wins over both" }
       - { key: module, type: map, default: "none", meaning: "The module named at this site: a server without the module's jar knows it and leaves it off as not installed (its packs, lakes, tables, models and reports in its domain folders are not read); with the jar, the jar's manifest wins and this is ignored" }
-      - { key: module.id, type: string, default: "none", meaning: "The module's id (banking)" }
-      - { key: module.domain, type: string, default: "none", meaning: "Its domain: the folder name of its packs, lakes, tables and reports (config/packs/banking/)" }
+      - { key: module.id, type: string, default: "none", meaning: "The module's id" }
+      - { key: module.domain, type: string, default: "none", meaning: "Its domain: the folder name of its packs, lakes, tables and reports (config/packs/<domain>/)" }
       - { key: module.title, type: string, default: "none", meaning: "Its name in GET /api/v1/admin/modules and in messages" }
   lake-file:
     area: connectors
@@ -265,7 +265,7 @@ schemas:
       - { key: pack, type: string, meaning: "Required: the pack's name, equal to its folder's name (else the pack is refused)" }
       - { key: version, type: string, default: "0", meaning: "X.Y.Z, shown in About, Admin -> Health and Admin -> Packs and checked by deploys and the registry" }
       - { key: code, type: string, default: none, meaning: "The pack's short code: typed alone it opens the pack's overview (/p/<pack>); must not equal a mnemonic" }
-      - { key: domain, type: string, default: core, meaning: "The domain it serves (core, banking, external-data, news-and-events, reference-data): a pack of a domain loads only while a module of that domain is on (docs/architecture/KERNEL_AND_MODULES.md)" }
+      - { key: domain, type: string, default: core, meaning: "The domain it serves (core, external-data, news-and-events, reference-data, an application's module): a pack of a domain loads only while a module of that domain is on (docs/architecture/KERNEL_AND_MODULES.md)" }
       - { key: title, type: string, default: "the pack's name", meaning: "Its name in menus, help and admin pages" }
       - { key: description, type: string, default: "", meaning: "One paragraph for About and the help centre" }
       - { key: sample, type: boolean, default: "false", meaning: "A demonstration pack: drishti.packs.samples can hide it from business users" }
@@ -380,7 +380,7 @@ schemas:
       - { key: "hierarchies.<name>.levels", type: string, default: none, meaning: "The promoted columns, top first: DIVISION > DESK > TT_BOOK (each in layout.<kind>.columns of every source kind)" }
       - { key: "hierarchies.<name>.level-names", type: string, default: "each column in lower case", meaning: "The level of each column's nodes, also the reference kind their names are read from: division > desk > book" }
       - { key: "hierarchies.<name>.root", type: map, default: "{id: BANK, name: <title>}", meaning: "The root node's id and name" }
-      - { key: "hierarchies.<name>.empty-label", type: string, default: "drishti.module.banking.var.hierarchy.empty-label", meaning: "The name of a (Blank) node: rows with an empty level value" }
+      - { key: "hierarchies.<name>.empty-label", type: string, default: "(Blank)", meaning: "The name of a (Blank) node: rows with an empty level value" }
       - { key: "hierarchies.<name>.ids", type: string, default: path, meaning: "path or leaf: how node ids are made" }
       - { key: "hierarchies.<name>.word", type: string, default: none, meaning: "The scope word naming a node (LL:LL-0003)" }
       - { key: "hierarchies.<name>.limits", type: string, default: none, meaning: "The kind its nodes' VaR limits come from (var-limit)" }
@@ -404,7 +404,6 @@ schemas:
 # by: server, console, packs, tools.
 env:
   - { name: DRISHTI_SITE_DIR, by: console, default: "<config> (the developer layout)", sets: "the site folder (drishti.site.dir)", meaning: "The folder of every site file and every Admin change (production: /etc/drishti); the release folder is never written. The console reads its own approved settings from <site>/console/application.local.yaml (core/config.py local_file); unset: drishti-console/config/application.local.yaml. Set by the settings file key drishti.site.dir, which the console shares with the server" }
-  - { name: DRISHTI_MODULE_BANKING_VAR_WINDOW, by: tools, default: "(the module's own default)", sets: "the banking module's VaR scenario window of a lane server", meaning: "The banking module's own setting for the VaR scenario window, set by the lane profile of the tests (tools/lane_profile.py); it replaces the retired DRISHTI_MODULE_BANKING_VAR_WINDOW" }
   - { name: DRISHTI_JAVA, by: tools, default: "(none)", sets: "the Java the SDK harness runs", meaning: "The java executable the SDK harness starts its server with (tools/sdk_harness.py); unset: the one lookup of the tools (JAVA_HOME, the PATH)" }
   - { name: DRISHTI_SLOT_WAIT_S, by: tools, default: "1800", sets: "how long a test waits for a lane-server slot", meaning: "Seconds a test waits for one of the lane's own-server slots before failing with the held slots named (tools/lane_servers.py slot)" }
   - { name: DRISHTI_TEST_TIMEOUT_S, by: tools, default: "600", sets: "the per-test time limit of the console tests", meaning: "Seconds one console test body may run before it fails (drishti-console/tests/harness_plugin.py); no effect on Windows" }

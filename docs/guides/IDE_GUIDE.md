@@ -486,7 +486,7 @@ launcher changes, change `tools/launch/launchers.yaml` and this table together.
 | | Drishti: run console (Finance) | the Finance distribution on 17481 | the same with `--distribution=finance --server.port=17481` |
 | PyCharm-console-check | Drishti: check environment | machine and server on 18480 | `<py> tools/drishti.py --settings <dev> --profile demo doctor` |
 | | Drishti: check environment (QA) | the QA server | the same with `--profile qa` |
-| | Drishti: check acceptance | demo stack only: VAR BANK through the console | `<py> tools/drishti.py --settings <dev> --profile demo doctor --acceptance` |
+| | Drishti: check acceptance | every check the release and the loaded modules declare | `<py> tools/drishti.py --settings <dev> --profile demo doctor --acceptance` |
 
 The server and console launchers also set `DRISHTI_TOKEN_SECRET` and `DRISHTI_SESSION_SECRET` in their environment; `launchers --run` sets
 them as the launcher does.

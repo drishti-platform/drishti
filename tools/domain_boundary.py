@@ -56,6 +56,14 @@ BASELINE = HERE / "domain_boundary.baseline"
 CEILINGS = HERE / "domain_boundary.ceilings"
 GUARDS = ("G14", "G15", "G16", "G17", "G18", "G19")
 WORDS = HERE / "domain_foreign_words.yaml"
+#: The named exceptions of G20 tier 1 in shipped files, each with its reason: a file here is not counted under G20.tier1.shipped (the
+#: ceiling stays 0; never a raised ceiling). Each goes when its reason is done (i9f). A glob matches repository-relative paths.
+G20_TIER1_ALLOW: dict[str, str] = {
+    "config/lakes/demo.yaml": "i9f: M2 Lake per-module tables / F2 planner",
+    "docs/admin/TABLE_CATALOGUE.md": "i9f: M2 Lake per-module tables / F2 planner",
+    "kernel/drishti-server/src/main/resources/capacity/**": "i9f: M2 Lake per-module tables / F2 planner",
+}
+
 SKIP_DIRS = {"node_modules", "target", "__pycache__", ".pytest_cache", "vendor"}
 MARK = ds.MARK
 
@@ -363,13 +371,14 @@ def g20_scan() -> list[tuple[str, str, str, int]]:
         scope = _g20_scope(rel)
         if scope is None or not p.is_file() or p.stat().st_size > 5_000_000:
             continue
+        allowed = scope == "shipped" and any(_glob_match(rel, pt) for pt in G20_TIER1_ALLOW)
         raw = p.read_bytes()
         if b"\0" in raw[:4096]:
             continue
         text = raw.decode("utf-8", "ignore")
         data = any(_glob_match(rel, pt) for pt in _words().get("data_files") or [])
         for tier, n in g20_hits(text, data).items():
-            if n:
+            if n and not (allowed and tier == "tier1"):
                 rows.append((tier, scope, rel, n))
     return rows
 

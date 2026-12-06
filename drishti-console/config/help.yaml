@@ -23,7 +23,7 @@
 #           sees it greyed instead); Help is documentation, open to anyone who can open Help, whatever an engine's opens: (its catalogue entry) says;
 #   pair:   the tutorial drawn beside a guide on its row (the tutorial is a page of the same group);
 #   roles:  only people with one of these roles (or an administrator) see the page: hidden from the sections and search, 404 at its address.
-#   domain: the domain module the page belongs to (core, banking, external-data, news-and-events, reference-data; config/docs-features.yaml agrees): while that
+#   domain: the domain module the page belongs to (core, external-data, news-and-events, reference-data, an application's module; config/docs-features.yaml agrees): while that
 #           module is off for the person the page is not listed, searched or served (a module's own Help file: its pages are its own);
 # A group's words: the command words shown beside its title.
 # Every other document under docs/ (and the top-level *.md) is reachable unlisted at a slug made from its path
@@ -260,7 +260,7 @@ sections:
     groups:
       - title: "Internal"
         guides:
-          - { slug: competitive-analysis, domain: core, doc: strategy/COMPETITIVE_ANALYSIS.md, title: "Competitive analysis (internal)", icon: binoculars, roles: [admin], summary: "Internal, not for customers, administrators only: where {product} stands against banking, finance and risk vendors and against general data and analytics platforms; built today against planned; capability matrices; per competitor where it wins, where it loses and how to position it; what still decides deals; pricing observations; sources." }
+          - { slug: competitive-analysis, domain: core, doc: strategy/COMPETITIVE_ANALYSIS.md, title: "Competitive analysis (internal)", icon: binoculars, roles: [admin], summary: "Internal, not for customers, administrators only: where {product} stands against finance and risk vendors and against general data and analytics platforms; built today against planned; capability matrices; per competitor where it wins, where it loses and how to position it; what still decides deals; pricing observations; sources." }
 
 # "What does this mean?" beside a data page's help (the explorers' ?, a view's About): the Knowledge page, or glossary entry, that
 # explains the screen (var, exposure) or the kind of the record (core/app.py reads it at start; tests/test_help.py checks each target).

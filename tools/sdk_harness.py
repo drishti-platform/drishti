@@ -195,8 +195,11 @@ def run(a: argparse.Namespace) -> int:
     base = f"http://127.0.0.1:{port}"
     try:
         if not wait_ready(base, proc, a.timeout):
-            tail = (work / "server.log").read_text(errors="replace")[-1500:]
-            print(f"the server did not become ready in {a.timeout:.0f} s (pid {proc.pid}, log {work / 'server.log'}):\n{tail}", file=sys.stderr)
+            text = (work / "server.log").read_text(errors="replace")
+            causes = [ln.strip() for ln in text.splitlines() if "Exception: " in ln and not ln.lstrip().startswith("at ")]
+            reason = f"\nwhy: {causes[-1]}" if causes else ""                # the refusal itself, which a stack trace's tail leaves out
+            print(f"the server did not become ready in {a.timeout:.0f} s (pid {proc.pid}, log {work / 'server.log'}):{reason}\n{text[-1500:]}",
+                  file=sys.stderr)
             return 2
         about = json.loads(get(base + ABOUT)[1] or "{}")
         manifests = json.loads(get(base + MANIFESTS)[1] or "{}")
@@ -255,5 +258,10 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    __import__("sys").path.append(str(__import__("pathlib").Path(__file__).resolve().parents[0])); import javacmd; javacmd.use_drishti_tmp()   # the temp folder is Drishti's, never /tmp
+    sys.path.append(str(Path(__file__).resolve().parents[0]))
+    try:                                              # in the checkout: the temp folder is Drishti's, never /tmp
+        import javacmd
+        javacmd.use_drishti_tmp()
+    except ImportError:                               # shipped alone in <home>/sdk/harness: each run's folders are under its --work folder
+        pass
     sys.exit(main())

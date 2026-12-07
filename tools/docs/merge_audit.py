@@ -104,7 +104,8 @@ def audit(sources: dict[str, str], homes: dict[str, str], docs: dict[str, str], 
 
 
 #: code folders moved after the reference tag (the loaders under tools/loaders/): a source document's commands name the new place, as the merged text does
-CODE_MOVES = (("tools/mrloader/", "tools/loaders/mrloader/"), ("tools\\mrloader\\", "tools\\loaders\\mrloader\\"))
+CODE_MOVES = (("tools/mrloader/", "tools/loaders/mrloader/"), ("tools\\mrloader\\", "tools\\loaders\\mrloader\\"),
+              ("drishti-console/web/static/vendor/drishti-elements/", "vendor/drishti-elements/"), ("market-data", "market_data"))
 
 
 def git_show(ref: str, path: str) -> str | None:

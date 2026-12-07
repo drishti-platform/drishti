@@ -1616,6 +1616,9 @@ python3 tools/drishti.py module status acme
   the Approvals inbox (kind **module**). A second administrator holding `modules:install` approves or rejects it (a rejection needs a
   reason); the person who proposed it can only withdraw it (`DRS-2007`). Approving is what runs it. `four-eyes: off` turns this off
   (development); `auto` (the default) follows the profile.
+- **On a cluster.** A server that is one of several members refuses every add, remove and approval with `409 DRS-1033` in words (adding or removing
+  a module on all nodes at once comes in a later release); the CLI prints them and Admin → Modules shows them in its Install card. Put the file in every
+  node's module folder (or take it out) and restart the nodes one at a time. A single server is not affected.
 - **When the server cannot do it while it runs.** Adding and removing on a running server needs the module runtime of the node (and, in a
   cluster, its rollout). A server without it answers `503 DRS-1032`, *not available on this server yet (MM06)*: nothing is changed, no
   proposal is queued, the audit log records nothing as done. Then a module is installed as a file in the module folder of every node and a

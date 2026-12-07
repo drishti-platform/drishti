@@ -1272,7 +1272,7 @@ A reason is required for `add` and `remove` (exit 2, no call is made without one
 installation (`drishti.profile: production`, or `drishti.modules.four-eyes: on`) an add or a remove does not run: it is a proposal in the
 Approvals inbox (kind `module`), and the command prints its id and the command that decides it
 (`python3 tools/drishti.py approvals approve module <id>`, by a second administrator holding `modules:install`; never the person who
-proposed it). Where the server cannot yet add or remove a module while it runs, it answers `503 DRS-1032` *not available on this server yet
+proposed it). On a cluster the server answers `409 DRS-1033` in words and changes nothing (cluster-wide add and remove come in a later release; `start cluster --app` is refused likewise). Where the server cannot add or remove a module while it runs, it answers `503 DRS-1032` *not available on this server yet
 (MM06)* and nothing changes; the file in the modules folder and a restart of each node stay the way to install, and `module list`,
 `module list --available` and `module status` work either way. The API behind these commands is
 [API_REFERENCE.md "Admin → Modules"](API_REFERENCE.md#admin--modules-admin-modules2).

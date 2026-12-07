@@ -102,6 +102,7 @@
   <section class="mod-card" aria-labelledby="install-h" data-modules-install>
     <h2 class="ib-h2" id="install-h">Install or upgrade</h2>
     <p class="text-muted-d">{{ inst.note }}</p>
+    {% if inst.runtime and inst.runtime.cluster %}<p class="text-muted-d" data-install-cluster role="note">{{ inst.runtime.says }}</p>{% endif %}
     {% if inst.modulesFolder %}<p>Modules folder: <span class="mono">{{ inst.modulesFolder }}</span></p>{% endif %}
     <pre class="mod-cmd" data-install-text>{{ inst.text }}</pre>
     <p><button type="button" class="btn-pill ib-btn" data-copy-fix="{{ inst.text or '' }}">Copy commands</button></p>

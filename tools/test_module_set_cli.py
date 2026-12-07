@@ -137,6 +137,15 @@ class ModuleSetCli(unittest.TestCase):
             run("add", "acme", "--reason", "x")
         self.assertIn("not available on this server yet (MM06)", str(e.exception))
 
+    def test_a_cluster_refusal_is_printed_in_the_servers_words(self):
+        Api.refuse = ("the server said 409 DRS-1033: adding a module is refused while the server runs: this server is one of 3 in a cluster, "
+                      "and a module is not added or removed on a cluster while it runs: adding or removing a module on all nodes at once comes in a later release")
+        for argv in (("add", "acme", "--reason", "x"), ("remove", "acme", "--reason", "x")):
+            with self.assertRaises(CliError) as e:
+                run(*argv)
+            self.assertIn("DRS-1033", str(e.exception))
+            self.assertIn("comes in a later release", str(e.exception))
+
     def test_status_asks_for_one_module_and_prints_a_node_column_each(self):
         Api.answer = {"nodes": [{"id": "a"}, {"id": "b"}], "install": {"runtime": {"says": "not available on this server yet (MM06)"}},
                       "modules": [{"id": "acme", "version": "1.0", "on": True, "cells": [{"node": "a", "state": "loaded"}, {"node": "b", "state": "absent"}]}],

@@ -107,6 +107,19 @@ async def rupaka(request: Request, rest: str):
 
 @router.get("/go")
 async def go(request: Request, q: str = ""):
+    return await run_go(request, q, confirmed=False)
+
+
+@router.post("/go")
+async def go_confirmed(request: Request):
+    """The same command line, sent as a same-origin form POST (the command bar for a word that changes state, and the Confirm button): a
+    state-changing word runs only here; opened by an address (GET) it shows what it would do and asks (core/csrf.py refuses a POST from another site)."""
+    from urllib.parse import parse_qs
+    got = parse_qs((await request.body()).decode("utf-8", "replace"), keep_blank_values=True)
+    return await run_go(request, (got.get("q") or [""])[0], confirmed=True)
+
+
+async def run_go(request: Request, q: str, confirmed: bool):
     typed = q.replace("<GO>", "").replace("<go>", "").strip()
     ed = getattr(request.state, "edition", None) or request.app.state.editions.instance
     head = typed.split(None, 1)[0].upper() if typed else ""
@@ -117,6 +130,8 @@ async def go(request: Request, q: str = ""):
             return RedirectResponse("/genui/ask" + (f"?q={quote(question)}" if question else ""), status_code=303)
     if head == "MODULE":                                           # the kernel word MODULE: My modules, a landing, a command catalogue (routes/module_word_routes.py)
         from routes import module_word_routes
+        if not confirmed and module_word_routes.changes_state(typed):      # a GET never changes state: show the command and ask
+            return render(request, "terminal/confirm.html", command=typed, q=q, screen="confirm")
         return await module_word_routes.word_redirect(request, typed)
     if (gone := _modules.typed_refusal(typed)) is not None:        # a function whose module is off, switched off or not the person's
         return RedirectResponse(f"/t?error={quote(gone)}", status_code=303)   # (KERNEL_AND_MODULES.md): "VRES is not available to you: ..."

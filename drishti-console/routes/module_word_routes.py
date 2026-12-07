@@ -40,6 +40,12 @@ def not_entitled(module: str) -> str:
     return f"{module} is not available to you: ask your administrator"
 
 
+def changes_state(typed: str) -> bool:
+    """Whether the typed word changes state: ``MODULE <id> ON`` or ``OFF`` (the only word of the command line that does; every other word reads)."""
+    parts = typed.replace("<GO>", "").replace("<go>", "").split()
+    return len(parts) >= 3 and parts[0].upper() == WORD and parts[-1].upper() in ("ON", "OFF")
+
+
 def _error(text: str) -> RedirectResponse:
     return RedirectResponse(f"/t?error={quote(text)}", status_code=303)
 

@@ -56,13 +56,19 @@
   /** Enter on the line: ``ask <question>`` is handed over as a form POST (a gesture: the model is asked only now, and the question is in no address); the
       rest goes to /go. The server sends an ``ask`` line it cannot take (no model) back to /go. */
   function send() {
-    var m = /^\s*ask\s+(\S[\s\S]*)$/i.exec(input.value.replace(/<\s*GO\s*>/ig, ''));
+    var text = input.value.replace(/<\s*GO\s*>/ig, '');
+    if (/^\s*module\s+\S+\s+(on|off)\s*$/i.test(text)) { post(drishti_url('/go'), 'q', input.value); return; }     // a word that changes state: a POST, never an address
+    var m = /^\s*ask\s+(\S[\s\S]*)$/i.exec(text);
     if (!m) { form.submit(); return; }
+    post(drishti_url('/genui/ask'), 'question', m[1].trim());
+  }
+
+  function post(url, name, value) {
     var f = document.createElement('form');
     f.method = 'post';
-    f.action = drishti_url('/genui/ask');
+    f.action = url;
     var q = document.createElement('input');
-    q.type = 'hidden'; q.name = 'question'; q.value = m[1].trim();
+    q.type = 'hidden'; q.name = name; q.value = value;
     f.appendChild(q);
     document.body.appendChild(f);
     f.submit();

@@ -458,6 +458,10 @@
   MappedIdFile$Handle public java.lang.String com.ash.drishti.api.MappedIdFile$Handle.id(int)
   MappedIdFile$Handle public long com.ash.drishti.api.MappedIdFile$Handle.fileBytes()
   MappedIdFile$Handle public void com.ash.drishti.api.MappedIdFile$Handle.close()
+  ModuleIdMap public static boolean com.ash.drishti.api.ModuleIdMap.isOld(java.lang.String)
+  ModuleIdMap public static java.lang.String com.ash.drishti.api.ModuleIdMap.current(java.lang.String)
+  ModuleIdMap public static java.lang.String com.ash.drishti.api.ModuleIdMap.name(java.lang.String,java.lang.String)
+  ModuleIdMap public static java.util.Map<java.lang.String, java.lang.String> com.ash.drishti.api.ModuleIdMap.all()
   NodeType public boolean com.ash.drishti.api.NodeType.isScalar()
   NodeType public char com.ash.drishti.api.NodeType.code()
   NodeType public static com.ash.drishti.api.NodeType com.ash.drishti.api.NodeType.valueOf(java.lang.String)
@@ -1836,6 +1840,7 @@ ListValues
 MappedIdFile
 MappedIdFile$Closed
 MappedIdFile$Handle
+ModuleIdMap
 NodeType
 OptionalAbsent
 PackFolders

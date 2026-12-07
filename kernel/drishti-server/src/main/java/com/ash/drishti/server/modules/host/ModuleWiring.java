@@ -64,6 +64,7 @@ public final class ModuleWiring {
         this.audit = audit;
         this.env = env;
         this.dataDir = Path.of(env == null ? com.ash.drishti.api.Roots.data() : env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data())).toAbsolutePath().normalize();
+        ModuleFolders.upgrade(dataDir, k -> env == null ? System.getenv(k) : env.getProperty(k));   // folders of old module ids move once, or the start is refused
         this.guard = new ModuleCallGuard(ModuleCallGuard.Settings.of(env));
         this.bridge = new ModuleBridge(sources, engines, (id, p) -> folders.getOrDefault(id, Map.of()), budget, guard);
     }
@@ -142,12 +143,19 @@ public final class ModuleWiring {
         if (f == null || r == null) {
             return;
         }
+        java.util.List<com.ash.drishti.server.feeds.ModuleFeedRefresh.Engine> engines = new java.util.ArrayList<>();
+        module.candidate().functionsFile().ifPresent(ff -> ff.rows("engines").forEach(row -> {
+            Object kind = row.get("kind");
+            if (kind != null) {
+                engines.add(new com.ash.drishti.server.feeds.ModuleFeedRefresh.Engine(String.valueOf(row.get("name")), String.valueOf(row.get("entry")), String.valueOf(kind)));
+            }
+        }));
         List<String> kinds = r.kinds();
-        if (kinds.isEmpty()) {
-            kinds = module.manifest().kinds().values().stream().flatMap(List::stream).toList();
+        if (kinds.isEmpty()) {                       // all: the kinds the module's engines produce, never the inputs it provides
+            kinds = engines.stream().map(com.ash.drishti.server.feeds.ModuleFeedRefresh.Engine::kind).distinct().toList();
         }
         f.arm(new com.ash.drishti.server.feeds.ModuleFeedRefresh.Spec(module.id(), module.manifest().title() == null ? module.id() : module.manifest().title(),
-                r.at(), r.days(), kinds, r.enabled()));
+                r.at(), r.days(), kinds, r.enabled(), engines));
     }
 
     /** The pack loader a site's content module's packs load through when it starts (its manifest's {@code packs: {list}}). */
@@ -263,7 +271,7 @@ public final class ModuleWiring {
         if (module.candidate() != null && module.candidate().dir() != null) {
             where.put("module-dir", module.candidate().dir().toAbsolutePath().toString());
         }
-        where.put("data-dir", com.ash.drishti.api.ModuleIdMap.folder(dataDir.resolve("modules"), module.id()).toString());
+        where.put("data-dir", ModuleFolders.folder(dataDir.resolve("modules"), module.id()).toString());
         folders.put(module.id(), Map.copyOf(where));
         int n = bridge.connect(module, contributions);
         if (module.manifest() != null && module.manifest().api() != null && module.manifest().api().prefix() != null) {
@@ -274,7 +282,7 @@ public final class ModuleWiring {
         List<DrishtiModule> started = new ArrayList<>();
         try {
             for (DrishtiModule m : ModuleBridge.found(module, DrishtiModule.class)) {
-                m.start(new KernelModuleContext(module.id(), router, audit, com.ash.drishti.api.ModuleIdMap.folder(dataDir.resolve("modules"), module.id()), env, kernel));
+                m.start(new KernelModuleContext(module.id(), router, audit, ModuleFolders.folder(dataDir.resolve("modules"), module.id()), env, kernel));
                 started.add(m);
             }
         } catch (RuntimeException | LinkageError e) {

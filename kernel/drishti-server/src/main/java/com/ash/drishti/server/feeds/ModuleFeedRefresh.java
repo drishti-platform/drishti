@@ -56,10 +56,18 @@ public final class ModuleFeedRefresh implements AutoCloseable {
     private static final Logger LOG = LoggerFactory.getLogger(ModuleFeedRefresh.class);
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    /** One module's refresh: its id, title, the schedule and the kinds it recomputes. */
-    public record Spec(String module, String title, String at, String days, List<String> kinds, boolean enabled) {
+    /** One engine row of the module's {@code functions.yaml}: its name, its entry and the computed kind it produces. */
+    public record Engine(String name, String entry, String kind) {}
+
+    /** One module's refresh: its id, title, the schedule, the kinds it recomputes and the engines of the module that produce them. */
+    public record Spec(String module, String title, String at, String days, List<String> kinds, boolean enabled, List<Engine> engines) {
         public Spec {
             kinds = List.copyOf(kinds);
+            engines = List.copyOf(engines);
+        }
+
+        public Spec(String module, String title, String at, String days, List<String> kinds, boolean enabled) {
+            this(module, title, at, days, kinds, enabled, List.of());
         }
 
         /** The words of Admin → Data feeds' schedule column. */
@@ -68,10 +76,13 @@ public final class ModuleFeedRefresh implements AutoCloseable {
         }
     }
 
-    /** Recomputes the kinds of one module for the business date; throws when it failed. */
+    /**
+     * Recomputes the module's own kinds for the business date and returns what it did, in words for the ledger; throws when it failed (the ledger
+     * then says {@code failed}, with the words of the exception).
+     */
     @FunctionalInterface
     public interface Recompute {
-        void run(String module, List<String> kinds, LocalDate businessDate, String trigger);
+        String run(Spec spec, LocalDate businessDate, String trigger);
     }
 
     private final Path ledger;
@@ -174,16 +185,17 @@ public final class ModuleFeedRefresh implements AutoCloseable {
         Instant started = clock.instant();
         LocalDate date = businessDate.get();
         if (!moduleOn.test(spec.module())) {
-            append(row(spec, trigger, "refused", started, date, 0, spec.title() + " is switched off: its refresh did not run."));
+            append(row(spec, trigger, "refused", started, date, 0, spec.title() + " is switched off: its refresh did not run.", null));
             return "refused";
         }
         try {
-            recompute.run(spec.module(), spec.kinds(), date, trigger);
-            append(row(spec, trigger, "ok", started, date, Duration.between(started, clock.instant()).toMillis() / 1000.0, null));
+            String did = recompute.run(spec, date, trigger);
+            append(row(spec, trigger, "ok", started, date, Duration.between(started, clock.instant()).toMillis() / 1000.0, null, did));
             return "ok";
         } catch (RuntimeException e) {
             LOG.warn("module feed {}: the refresh failed: {}", spec.module(), e.toString());
-            append(row(spec, trigger, "failed", started, date, Duration.between(started, clock.instant()).toMillis() / 1000.0, String.valueOf(e.getMessage())));
+            append(row(spec, trigger, "failed", started, date, Duration.between(started, clock.instant()).toMillis() / 1000.0,
+                    e.getMessage() == null ? e.toString() : e.getMessage(), null));
             return "failed";
         }
     }
@@ -207,7 +219,7 @@ public final class ModuleFeedRefresh implements AutoCloseable {
         return out;
     }
 
-    private Map<String, Object> row(Spec spec, String trigger, String status, Instant at, LocalDate date, double seconds, String error) {
+    private Map<String, Object> row(Spec spec, String trigger, String status, Instant at, LocalDate date, double seconds, String error, String did) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("at", at.toString());
         m.put("feed", spec.module());
@@ -219,6 +231,9 @@ public final class ModuleFeedRefresh implements AutoCloseable {
         m.put("kinds", spec.kinds());
         if (error != null) {
             m.put("error", error);
+        }
+        if (did != null && !did.isBlank()) {
+            m.put("did", did);
         }
         return m;
     }

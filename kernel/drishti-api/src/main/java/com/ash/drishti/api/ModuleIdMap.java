@@ -68,29 +68,6 @@ public final class ModuleIdMap {
         return "module".equals(scope) ? current(name) : name;
     }
 
-    /**
-     * A folder named by a module id, under {@code parent}: when the install still holds the folder of the module's old id (a data folder of an
-     * earlier release) and none of the new one, the old folder is moved to the new name once; the folder's path either way. Nothing is created.
-     */
-    public static java.nio.file.Path folder(java.nio.file.Path parent, String id) {
-        java.nio.file.Path now = parent.resolve(id);
-        if (java.nio.file.Files.exists(now)) {
-            return now;
-        }
-        for (Map.Entry<String, String> e : MAP.entrySet()) {
-            java.nio.file.Path old = parent.resolve(e.getKey());
-            if (e.getValue().equals(id) && java.nio.file.Files.isDirectory(old)) {
-                try {
-                    java.nio.file.Files.move(old, now, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-                } catch (java.io.IOException ex) {
-                    throw new java.io.UncheckedIOException("cannot move " + old + " to " + now + " (the folder of the module's old id)", ex);
-                }
-                break;
-            }
-        }
-        return now;
-    }
-
     /** Every old id and its current id (read only). */
     public static Map<String, String> all() {
         return MAP;

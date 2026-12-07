@@ -71,6 +71,10 @@ public final class RetiredModules {
         List<String> out = new ArrayList<>();
         Map<String, String> all = new java.util.TreeMap<>(RETIRED);
         more.forEach(all::putIfAbsent);
+        // the hyphen ids of before i9f: one more source of retired ids (the one map, com.ash.drishti.api.ModuleIdMap); a site's setting under
+        // an old id would otherwise be ignored without a word (gate G-BC M3)
+        com.ash.drishti.api.ModuleIdMap.all().forEach((old, now) -> all.putIfAbsent(old, "the module " + now + " (the id lost its hyphen; the key is now "
+                + "drishti.modules." + now + ".<setting>)"));
         all.forEach((id, use) -> {
             if (modulesDir != null) {
                 for (String ext : List.of("yaml", "yml")) {
@@ -81,10 +85,12 @@ public final class RetiredModules {
                     }
                 }
             }
-            String key = "drishti.modules." + id + ".enabled";
-            String where = whereSet.apply(key);
-            if (where != null) {
-                out.add(RetiredNames.line(key, where, "drishti.modules.<id>.enabled of " + use));
+            for (String setting : List.of("enabled", "activation")) {
+                String key = "drishti.modules." + id + "." + setting;
+                String where = whereSet.apply(key);
+                if (where != null) {
+                    out.add(RetiredNames.line(key, where, "drishti.modules.<id>." + setting + " of " + use));
+                }
             }
         });
         return List.copyOf(out);

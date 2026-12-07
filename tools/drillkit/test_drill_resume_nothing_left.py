@@ -88,3 +88,10 @@ def test_a_building_part_and_a_java_part_pending_together_start_one():
 def test_the_building_part_starts_once_the_java_part_ended_and_other_parts_are_unaffected():
     assert ("start", "J25") in _decide({"N-java": "ended", "J25": "pending"})
     assert not A.java_clash(D.BY_NAME["N-console"], [D.BY_NAME["J25"]])
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

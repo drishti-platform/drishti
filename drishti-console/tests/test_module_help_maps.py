@@ -62,3 +62,10 @@ def test_the_knowledge_map_keeps_the_consoles_own_word_and_takes_assignment(back
     assert know.get("x-kind") == "knowledge-world#term-gdp" and "x-kind" in know
     del know["x-kind"]
     assert know.get("x-kind") is None
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

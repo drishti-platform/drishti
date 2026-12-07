@@ -22,7 +22,7 @@ class: fundamental
 status: active
 title: Correlation matrix
 description: 'A correlation set: the factors whose pairwise correlations basket, quanto and spread products use. The set keeps its
-  definition only; the correlations are the computed kind correlation-result (CORRC), worked out from the factors'' price history when asked.'
+  definition only; the correlations are not kept on the record (an application that computes them from the factors'' price history brings its own kind).'
 source: md-hub
 grain: One row per correlation matrix per business date, keyed by MATRIX_ID.
 key:
@@ -88,8 +88,7 @@ validation:
 notes:
 - 'Dated by the lake''s business_date partition: `drishti.py lake build` writes each test-data file''s day into it; the documents carry no date
   field of their own.'
-- 'AVERAGE, PAIRS, WINDOW and ESTIMATOR are not kept on the record: the correlations are computed (correlation-result, docs/guides/bi/README.md,
-  section 15).'
+- 'AVERAGE, PAIRS, WINDOW and ESTIMATOR are not kept on the record: an application that computes the correlations brings its own kind.'
 review:
 - 'required inferred from 100% coverage in 6 documents (3 samples and 3 test-data documents (data/testdata/market_data/correlation-matrix/correlation-matrix.2026-07-08.jsonl.gz,
   data/testdata/market_data/correlation-matrix/correlation-matrix.2026-09-30.jsonl.gz)): confirm each required field is mandatory upstream, and each optional

@@ -61,7 +61,7 @@ public final class OverrideStore {
      * A module set document ({@code scope module}): the name is the module id, the document the JSON of one add, stage or leave of the
      * cluster's module set ({@code ModuleSetDocument} in the module runtime), {@code removed} the module taken out of the set.
      */
-    public static final String MODULE = "module";
+    public static final String MODULE = com.ash.drishti.kernel.api.ledger.StampedDocument.MODULE_SCOPE;
     private static final java.util.Set<String> SCOPES = java.util.Set.of(CONNECTOR, SETTING, MODULE);
     /** How many earlier texts of a document are kept. */
     public static final int DEFAULT_KEEP = 50;
@@ -81,7 +81,7 @@ public final class OverrideStore {
      * @param at when, on that node's clock
      */
     public record Doc(String scope, String name, String document, boolean removed, long version, long stamp, String node, String actor, String reason,
-            Instant at) {
+            Instant at) implements com.ash.drishti.kernel.api.ledger.StampedDocument {
 
         public Doc {
             document = document == null ? "" : document;
@@ -92,11 +92,6 @@ public final class OverrideStore {
 
         public String key() {
             return scope + ":" + name;
-        }
-
-        /** The merge rule: the higher stamp wins; at the same stamp the greater node id. */
-        public boolean newerThan(Doc o) {
-            return o == null || stamp > o.stamp || stamp == o.stamp && node.compareTo(o.node) > 0;
         }
 
         /** True when the document is a deletion marker: the connector is hidden. */

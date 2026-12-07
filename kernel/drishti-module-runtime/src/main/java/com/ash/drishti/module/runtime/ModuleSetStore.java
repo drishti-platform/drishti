@@ -15,41 +15,51 @@
  */
 package com.ash.drishti.module.runtime;
 
-import com.ash.drishti.identity.OverrideStore;
+import com.ash.drishti.kernel.api.ledger.StampedDocument;
 import java.util.List;
 
 /**
- * The adapter between the module set and the override store: reads the rows of scope {@link OverrideStore#MODULE} and writes a document
- * as one row (name = the module id). The row's merge, log and gossip are the store's own; this class adds no rule.
+ * The adapter between the module set and a replicated ledger: reads the rows of scope {@link StampedDocument#MODULE_SCOPE} and writes a document
+ * as one row (name = the module id). The row's merge, log and gossip are the ledger's own (the server wires the identity module's override
+ * store as the {@link Ledger}); this class adds no rule.
  */
 public final class ModuleSetStore {
 
-    private final OverrideStore store;
+    /** The port to the ledger that holds the rows; implemented by the server over the override store. */
+    public interface Ledger {
+        /** Every row of every scope, withdrawn ones included. */
+        List<? extends StampedDocument> entries();
 
-    public ModuleSetStore(OverrideStore store) {
+        /** Writes a row (a withdrawn one when {@code removed}); the row written. */
+        StampedDocument set(String scope, String name, String document, boolean removed, String reason, String actor);
+    }
+
+    private final Ledger store;
+
+    public ModuleSetStore(Ledger store) {
         this.store = store;
     }
 
     /** Every row of the scope, withdrawn ones included (the set needs them to take a base module out). */
-    public List<OverrideStore.Doc> rows() {
-        return store.entries().stream().filter(d -> OverrideStore.MODULE.equals(d.scope())).toList();
+    public List<StampedDocument> rows() {
+        return store.entries().stream().filter(d -> StampedDocument.MODULE_SCOPE.equals(d.scope())).map(d -> (StampedDocument) d).toList();
     }
 
     /** Writes or replaces a module's document; the row written. Refused (IllegalArgumentException) when the document is not valid. */
-    public OverrideStore.Doc put(ModuleSetDocument doc, String reason, String actor) {
+    public StampedDocument put(ModuleSetDocument doc, String reason, String actor) {
         List<String> p = doc.problems();
         if (!p.isEmpty()) {
             throw new IllegalArgumentException("a module set document is not valid: " + String.join("; ", p));
         }
-        return store.set(OverrideStore.MODULE, doc.id(), doc.toJson(), false, reason, actor);
+        return store.set(StampedDocument.MODULE_SCOPE, doc.id(), doc.toJson(), false, reason, actor);
     }
 
     /** Takes a module out of the set (a withdrawn row); the row written. */
-    public OverrideStore.Doc remove(String id, String reason, String actor) {
+    public StampedDocument remove(String id, String reason, String actor) {
         if (!ModuleIds.isValid(id)) {
             throw new IllegalArgumentException("the module id `" + id + "` is not valid: " + ModuleIds.MESSAGE);
         }
-        return store.set(OverrideStore.MODULE, id, "", true, reason, actor);
+        return store.set(StampedDocument.MODULE_SCOPE, id, "", true, reason, actor);
     }
 
     /** The set of the rows now held, over a distribution (null: none named). */

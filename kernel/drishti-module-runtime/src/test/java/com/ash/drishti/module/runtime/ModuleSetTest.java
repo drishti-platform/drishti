@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ash.drishti.identity.OverrideStore;
+import com.ash.drishti.kernel.api.ledger.StampedDocument;
 import com.ash.drishti.module.runtime.ModuleSet.Offered;
 import com.ash.drishti.module.runtime.ModuleSet.Status;
 import com.ash.drishti.module.runtime.ModuleSetDocument.State;
@@ -44,12 +44,16 @@ class ModuleSetTest {
         return new Offered(id, version, hash, List.of(requires));
     }
 
-    private static OverrideStore.Doc row(String id, ModuleSetDocument d, long stamp, String node) {
-        return new OverrideStore.Doc(OverrideStore.MODULE, id, d.toJson(), false, 1, stamp, node, "a", "r", Instant.EPOCH);
+    /** A ledger row as the identity module's store would hand it over. */
+    private record Row(String scope, String name, String document, boolean removed, long version, long stamp, String node, String actor,
+            String reason, Instant at) implements StampedDocument {}
+
+    private static Row row(String id, ModuleSetDocument d, long stamp, String node) {
+        return new Row(StampedDocument.MODULE_SCOPE, id, d.toJson(), false, 1, stamp, node, "a", "r", Instant.EPOCH);
     }
 
-    private static OverrideStore.Doc gone(String id, long stamp, String node) {
-        return new OverrideStore.Doc(OverrideStore.MODULE, id, "", true, 1, stamp, node, "a", "r", Instant.EPOCH);
+    private static Row gone(String id, long stamp, String node) {
+        return new Row(StampedDocument.MODULE_SCOPE, id, "", true, 1, stamp, node, "a", "r", Instant.EPOCH);
     }
 
     private static ModuleSetDocument doc(String id, State s, String hash) {
@@ -131,24 +135,24 @@ class ModuleSetTest {
 
     @Test
     void theNewerByStampThenNodeWinsInEitherOrder() {
-        OverrideStore.Doc add = row("risk", doc("risk", State.ACTIVE, ""), 5, "n1");
-        OverrideStore.Doc rem = gone("risk", 7, "n1");
+        Row add = row("risk", doc("risk", State.ACTIVE, ""), 5, "n1");
+        Row rem = gone("risk", 7, "n1");
         assertEquals(List.of("geo"), ModuleSet.of(List.of("geo"), null, List.of(add, rem), OFFER).installed());
         assertEquals(List.of("geo"), ModuleSet.of(List.of("geo"), null, List.of(rem, add), OFFER).installed());
         // same stamp: the greater node id wins
-        OverrideStore.Doc addB = row("risk", doc("risk", State.ACTIVE, ""), 9, "n2");
-        OverrideStore.Doc remA = gone("risk", 9, "n1");
+        Row addB = row("risk", doc("risk", State.ACTIVE, ""), 9, "n2");
+        Row remA = gone("risk", 9, "n1");
         assertEquals(List.of("geo", "risk"), ModuleSet.of(List.of("geo"), null, List.of(addB, remA), OFFER).installed());
         assertEquals(List.of("geo", "risk"), ModuleSet.of(List.of("geo"), null, List.of(remA, addB), OFFER).installed());
         // a full tie is settled by the text, not by the order
-        OverrideStore.Doc t1 = row("risk", doc("risk", State.ACTIVE, ""), 9, "n1");
-        OverrideStore.Doc t2 = gone("risk", 9, "n1");
+        Row t1 = row("risk", doc("risk", State.ACTIVE, ""), 9, "n1");
+        Row t2 = gone("risk", 9, "n1");
         assertEquals(ModuleSet.of(List.of("geo"), null, List.of(t1, t2), OFFER).fingerprint(), ModuleSet.of(List.of("geo"), null, List.of(t2, t1), OFFER).fingerprint());
     }
 
     @Test
     void anyOrderOfManyDocumentsGivesOneAnswer() {
-        List<OverrideStore.Doc> rows = new ArrayList<>();
+        List<Row> rows = new ArrayList<>();
         Random r = new Random(7);
         String[] ids = {"geo", "risk", "news"};
         for (int i = 0; i < 30; i++) {
@@ -202,20 +206,20 @@ class ModuleSetTest {
 
     @Test
     void anUnreadableOrMismatchedDocumentIsIgnoredWithAReason() {
-        OverrideStore.Doc bad = new OverrideStore.Doc(OverrideStore.MODULE, "risk", "{\"id\":\"risk\",\"colour\":\"red\"}", false, 1, 5, "n1", "", "", Instant.EPOCH);
-        OverrideStore.Doc wrong = row("news", doc("risk", State.ACTIVE, ""), 5, "n1");
+        Row bad = new Row(StampedDocument.MODULE_SCOPE, "risk", "{\"id\":\"risk\",\"colour\":\"red\"}", false, 1, 5, "n1", "", "", Instant.EPOCH);
+        Row wrong = row("news", doc("risk", State.ACTIVE, ""), 5, "n1");
         ModuleSet s = ModuleSet.of(List.of("geo"), null, List.of(bad, wrong), OFFER);
         assertEquals(List.of("geo"), s.installed());
         assertEquals(2, s.problems().size());
         assertTrue(s.problems().stream().anyMatch(p -> p.contains("no field colour")));
         // rows of another scope are not documents of the set
-        OverrideStore.Doc other = new OverrideStore.Doc(OverrideStore.SETTING, "risk", "x", false, 1, 5, "n1", "", "", Instant.EPOCH);
+        Row other = new Row("setting", "risk", "x", false, 1, 5, "n1", "", "", Instant.EPOCH);
         assertTrue(ModuleSet.of(List.of("geo"), null, List.of(other), OFFER).problems().isEmpty());
     }
 
     @Test
     void theFingerprintIsStableAndSeesEveryDecision() {
-        List<OverrideStore.Doc> rows = List.of(row("risk", doc("risk", State.ACTIVE, ""), 5, "n1"));
+        List<Row> rows = List.of(row("risk", doc("risk", State.ACTIVE, ""), 5, "n1"));
         String a = ModuleSet.of(List.of("geo"), null, rows, OFFER).fingerprint();
         // a second node: other stamp and node, same decision; offers and distribution listed in another order
         String b = ModuleSet.of(List.of("geo"), null, List.of(row("risk", doc("risk", State.ACTIVE, ""), 99, "n9")), List.of(OFFER.get(2), OFFER.get(1), OFFER.get(0))).fingerprint();
@@ -243,9 +247,36 @@ class ModuleSetTest {
         assertThrows(IllegalArgumentException.class, () -> ModuleSetDocument.read("{\"id\":\"geo\",\"state\":\"active\",\"version\":3}"));
     }
 
+    /** A ledger over a list, with the stamp and node of one node; a merge keeps the newer row of each name. */
+    private static final class FakeLedger implements ModuleSetStore.Ledger {
+        private final java.util.Map<String, Row> rows = new java.util.TreeMap<>();
+        private final String node;
+        private long clock;
+
+        FakeLedger(String node) {
+            this.node = node;
+        }
+
+        @Override
+        public List<Row> entries() {
+            return List.copyOf(rows.values());
+        }
+
+        @Override
+        public Row set(String scope, String name, String document, boolean removed, String reason, String actor) {
+            Row r = new Row(scope, name, document, removed, 1, ++clock, node, actor, reason, Instant.EPOCH);
+            rows.put(scope + ":" + name, r);
+            return r;
+        }
+
+        void merge(List<Row> theirs) {
+            theirs.forEach(t -> rows.merge(t.scope() + ":" + t.name(), t, (a, b) -> b.newerThan(a) ? b : a));
+        }
+    }
+
     @Test
-    void theStoreAdapterRoundTripsThroughTheOverrideStoreAndRestartsStable() {
-        OverrideStore store = OverrideStore.inMemory("n1");
+    void theStoreAdapterRoundTripsThroughTheLedgerAndRestartsStable() {
+        FakeLedger store = new FakeLedger("n1");
         ModuleSetStore a = new ModuleSetStore(store);
         a.put(doc("risk", State.ACTIVE, ""), "add", "ash");
         a.put(doc("news", State.ACTIVE, ""), "add", "ash");
@@ -253,7 +284,7 @@ class ModuleSetTest {
         ModuleSet s = a.set(List.of("geo"), null, OFFER);
         assertEquals(List.of("geo", "risk"), s.installed());
         // a restart: the same rows re-read give the same fingerprint
-        OverrideStore other = OverrideStore.inMemory("n2");
+        FakeLedger other = new FakeLedger("n2");
         other.merge(store.entries());
         assertEquals(s.fingerprint(), new ModuleSetStore(other).set(List.of("geo"), null, OFFER).fingerprint());
         assertThrows(IllegalArgumentException.class, () -> a.put(new ModuleSetDocument("Bad id", "", "", "", State.ACTIVE, "", "", ""), "x", "y"));

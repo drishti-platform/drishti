@@ -15,7 +15,6 @@
  */
 package com.ash.drishti.server.lifecycle;
 
-import com.ash.drishti.server.lifecycle.PackOverlay;
 import com.ash.tools.codec.Hashes;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;

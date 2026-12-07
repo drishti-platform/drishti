@@ -15,9 +15,9 @@
  */
 package com.ash.drishti.module.runtime;
 
-import com.ash.drishti.identity.OverrideStore;
+import com.ash.drishti.kernel.api.ledger.StampedDocument;
+import com.ash.tools.codec.Hashes;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -33,7 +33,7 @@ import java.util.TreeSet;
 
 /**
  * The cluster's module set, as data and pure logic: the distribution's {@code modules:} plus the administrators' documents
- * ({@link ModuleSetDocument}, rows of the override store, scope {@link OverrideStore#MODULE}). A folder of {@code .dmod} files only
+ * ({@link ModuleSetDocument}, rows of the override store, scope {@link StampedDocument#MODULE_SCOPE}). A folder of {@code .dmod} files only
  * <em>offers</em>; the set decides what is installed. Nothing here touches the running server: the live snapshot (MM05b) calls
  * {@link #of}.
  *
@@ -44,7 +44,7 @@ import java.util.TreeSet;
  * <li>With a distribution: the base is its modules. A document that is active adds a module; a document that is {@code removed} or
  * {@code leaving} takes a base module out, <b>unless the distribution marks it required</b> (refused in words, the module stays); a staged
  * document adds nothing yet.</li>
- * <li>Two documents of one id: the newer by (stamp, node) wins, by {@link OverrideStore.Doc#newerThan}, the ledger's own rule.</li>
+ * <li>Two documents of one id: the newer by (stamp, node) wins, by {@link StampedDocument#newerThan}, the ledger's own rule.</li>
  * <li>A document naming a content hash selects the package with that hash; another package of the id is {@linkplain #available() available}.
  * Without a hash, one offered package is the package; two are refused in words (one id, one package).</li>
  * <li>A member that requires an absent module is reported in {@link #problems()}; nothing is added for it.</li>
@@ -114,10 +114,10 @@ public final class ModuleSet {
      *
      * @param distributionModules the ids the distribution names, or null when no distribution is named
      * @param requiredIds the distribution's {@code required: true} modules (always in the set; null is none)
-     * @param documents the rows of scope {@link OverrideStore#MODULE}, removed rows included (null is none)
+     * @param documents the rows of scope {@link StampedDocument#MODULE_SCOPE}, removed rows included (null is none)
      * @param packagesOffered every package the module folders offer (null is none)
      */
-    public static ModuleSet of(Collection<String> distributionModules, Collection<String> requiredIds, Collection<OverrideStore.Doc> documents,
+    public static ModuleSet of(Collection<String> distributionModules, Collection<String> requiredIds, Collection<? extends StampedDocument> documents,
             Collection<Offered> packagesOffered) {
         List<String> problems = new ArrayList<>();
         boolean dist = distributionModules != null;
@@ -133,12 +133,12 @@ public final class ModuleSet {
         } else {
             base.addAll(offered.keySet());
         }
-        Map<String, OverrideStore.Doc> newest = newestRows(documents);
+        Map<String, StampedDocument> newest = newestRows(documents);
         Map<String, ModuleSetDocument> docs = new TreeMap<>();
         Set<String> members = new TreeSet<>(base);
         Set<String> staged = new TreeSet<>();
         Set<String> leaving = new TreeSet<>();
-        for (OverrideStore.Doc row : newest.values()) {
+        for (StampedDocument row : newest.values()) {
             String id = row.name();
             ModuleSetDocument d = null;
             if (!row.removed()) {
@@ -228,16 +228,16 @@ public final class ModuleSet {
         return new ModuleSet(dist, chosen, st, docs, List.copyOf(avail), List.copyOf(new LinkedHashSet<>(problems)), fingerprint(members, chosen, docs, staged, leaving));
     }
 
-    private static Map<String, OverrideStore.Doc> newestRows(Collection<OverrideStore.Doc> rows) {
-        Map<String, OverrideStore.Doc> out = new TreeMap<>();
+    private static Map<String, StampedDocument> newestRows(Collection<? extends StampedDocument> rows) {
+        Map<String, StampedDocument> out = new TreeMap<>();
         if (rows == null) {
             return out;
         }
-        for (OverrideStore.Doc r : rows) {
-            if (r == null || !OverrideStore.MODULE.equals(r.scope()) || r.name() == null) {
+        for (StampedDocument r : rows) {
+            if (r == null || !StampedDocument.MODULE_SCOPE.equals(r.scope()) || r.name() == null) {
                 continue;
             }
-            OverrideStore.Doc held = out.get(r.name());
+            StampedDocument held = out.get(r.name());
             if (held == null || wins(r, held)) {
                 out.put(r.name(), r);
             }
@@ -245,8 +245,8 @@ public final class ModuleSet {
         return out;
     }
 
-    /** The ledger's rule ({@link OverrideStore.Doc#newerThan}); only a full tie (same stamp and node) is settled by the text, so input order never matters. */
-    private static boolean wins(OverrideStore.Doc a, OverrideStore.Doc b) {
+    /** The ledger's rule ({@link StampedDocument#newerThan}); only a full tie (same stamp and node) is settled by the text, so input order never matters. */
+    private static boolean wins(StampedDocument a, StampedDocument b) {
         if (a.newerThan(b)) {
             return true;
         }
@@ -272,11 +272,7 @@ public final class ModuleSet {
         }
         staged.forEach(id -> sb.append("staged ").append(id).append(' ').append(docs.get(id) == null ? "" : docs.get(id).contentHash()).append('\n'));
         leaving.forEach(id -> sb.append("leaving ").append(id).append('\n'));
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(sb.toString().getBytes(StandardCharsets.UTF_8)));
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return HexFormat.of().formatHex(Hashes.digest("SHA-256").digest(sb.toString().getBytes(StandardCharsets.UTF_8)));
     }
 
     /** True when a distribution was named; false means every offered package is installed. */

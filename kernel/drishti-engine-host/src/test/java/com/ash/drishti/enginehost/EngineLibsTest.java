@@ -19,7 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.engine.host.EngineLib;
-import com.ash.engine.host.Provided;
 
 import java.io.IOException;
 import java.nio.file.Files;

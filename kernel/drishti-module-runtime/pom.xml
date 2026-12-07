@@ -29,7 +29,6 @@
     <dependency><groupId>com.ash.tools</groupId><artifactId>tools-codec</artifactId></dependency>
     <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
     <!-- the module set documents are rows of the override store (scope module): its Doc and its (stamp, node) rule, the one merge rule -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-identity</artifactId></dependency>
     <!-- the boot fills drishti-api's plain value of its result (api.resolution.ModuleHomes) for the readers below this module -->
     <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-api</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>

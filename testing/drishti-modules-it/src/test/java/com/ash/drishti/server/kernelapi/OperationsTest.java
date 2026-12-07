@@ -23,6 +23,7 @@ import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.kernel.api.services.Kernel;
 import com.ash.drishti.kernel.api.services.Operation;
 import com.ash.drishti.kernel.api.services.Person;
+import com.ash.drishti.server.modules.host.OperationRegistry;
 import com.ash.drishti.server.security.TokenVerifier;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

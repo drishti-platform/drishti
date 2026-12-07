@@ -72,7 +72,7 @@ public final class RuleText {
         return out.toString();
     }
 
-    /** A hyphen belongs to a name only inside a dotted dataset name ({@code pack.market-data.fx-spot.x}), never as a minus between two words. */
+    /** A hyphen belongs to a name only inside a dotted dataset name ({@code pack.market_data.fx-spot.x}), never as a minus between two words. */
     private static boolean dotted(String text, int from, int at) {
         return text.startsWith(DatasetDef.PACK_PREFIX, from) && at > from;
     }

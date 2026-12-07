@@ -73,7 +73,7 @@ SUBTYPES = {
     "market-risk/pnl-vector": ("`VALUE_TYPE`, `GRAIN`, `RUN_KIND` and `TRADE_STATUS`", _form),
     "market-risk/scenario-pv": ("`VALUE_TYPE`, `GRAIN`, `RUN_KIND` and `TRADE_STATUS`", _form),
     "counterparty-risk/agreement": ("`TYPE`", lambda d: d.get("TYPE") or "(no type)"),
-    "market-data/ir-curve": ("`CURVE_TYPE`", lambda d: d.get("CURVE_TYPE") or "(no curve type)"),
+    "market_data/ir-curve": ("`CURVE_TYPE`", lambda d: d.get("CURVE_TYPE") or "(no curve type)"),
     "news-and-markets/quote": ("`INSTRUMENT_TYPE`", lambda d: d.get("INSTRUMENT_TYPE") or "(no instrument type)"),
     "funds/fund": ("`TYPE`", lambda d: d.get("TYPE") or "(no type)"),
     "gleif/lei-entity": ("`CATEGORY` (blank: a general entity)", lambda d: d.get("CATEGORY") or "General entity"),

@@ -35,13 +35,13 @@ brand:
 theme: { tokens: light, mode: light, density: comfortable }   # slate and teal, light, comfortable
 
 modules:
-  - { id: external-data,    required: true }
-  - { id: news-and-events,  required: true }
-  - { id: market-data,      required: true }
-  - { id: reference-data,   required: true }
+  - { id: external_data,    required: true }
+  - { id: news_and_events,  required: true }
+  - { id: market_data,      required: true }
+  - { id: reference_data,   required: true }
 
 lenses:
-  offered: [markets, world]                # Markets: the external-data module's lens (companies, funds, market data); World: its world lens
+  offered: [markets, world]                # Markets: the external_data module's lens (companies, funds, market data); World: its world lens
   default: markets
 
 menus:

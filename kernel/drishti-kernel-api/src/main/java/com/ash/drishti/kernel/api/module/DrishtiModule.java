@@ -21,7 +21,7 @@ package com.ash.drishti.kernel.api.module;
  */
 public interface DrishtiModule {
 
-    /** The module's id, as its manifest names it ({@code market-data}). */
+    /** The module's id, as its manifest names it ({@code market_data}). */
     String id();
 
     /** Started with the kernel's services: kinds as the person, settings, folders, audit, the business date. */

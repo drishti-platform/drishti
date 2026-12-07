@@ -225,7 +225,7 @@ You should see, in the panel **Where it is**, the world with **Australia highlig
 
 You should see the country change colour and a tip, `Indonesia · click to open`. Click it.
 
-You should see **Indonesia's own page** (`JUR-IDN`), with the map now highlighting Indonesia. The panel that did all of this is three lines of the pack's Sutra, `modules/external-data/packs/world-economy/sutras/politics-and-society/jurisdiction.v1.sutra.yaml`:
+You should see **Indonesia's own page** (`JUR-IDN`), with the map now highlighting Indonesia. The panel that did all of this is three lines of the pack's Sutra, `modules/external_data/packs/world-economy/sutras/politics-and-society/jurisdiction.v1.sutra.yaml`:
 
 ```yaml
 - id: geography

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""A real scratch stack for the governance browser tests and the documentation pictures (Rupaka phase 4): the built server jar (security on, the stock core and market-data packs) on :18992,
+"""A real scratch stack for the governance browser tests and the documentation pictures (Rupaka phase 4): the built server jar (security on, the stock core and market_data packs) on :18992,
 the console on :17992 with sign-in, a small file lake behind the lane fixture's connectors ``test-trades`` and ``test-valuations`` (120 trades over two days, never millions), and the people and content
 publishing needs: a workspace *Rates Desk*, a published and certified dataset *Trades model*, a published and certified report *Trades report* on it, and an unpublished
 dataset *Positions model*. Everything lives in a scratch directory; ports in use are never touched (the stack refuses to start).
@@ -49,7 +49,7 @@ SERVER = f"http://127.0.0.1:{SERVER_PORT}"
 CONSOLE_URL = f"http://127.0.0.1:{CONSOLE_PORT}"
 SECRET = "bi-gov-scratch-secret-0123456789abcdef01"
 PASSWORD = "long-enough-pass-1"
-PACKS = ["core", "market-data"]
+PACKS = ["core", "market_data"]
 ROLES = {"bi-reader": (["bi"], False), "bi-writer": (["bi", "bi-author"], False), "bi-reviewer": (["bi", "bi-author"], True), "bi-steward": (["bi", "bi-steward"], False), "bi-none": ([], False)}
 USERS = {"ann": "bi-writer", "bob": "bi-reviewer", "cat": "bi-reader", "sue": "bi-steward", "nobi": "bi-none", "root": "admin"}
 

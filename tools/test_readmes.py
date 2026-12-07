@@ -102,9 +102,9 @@ def test_the_validator_catches_what_the_standard_forbids(tmp_path):
 
 
 def test_a_pack_readme_data_structure_table_names_fields_types_and_nested_lists():
-    text = (pack_dir("market-data") / "README.md").read_text(encoding="utf-8")
+    text = (pack_dir("market_data") / "README.md").read_text(encoding="utf-8")
     meta, body = R.split(text)
-    assert meta["pack"] == "market-data" and "fx-spot" in meta["kinds"] and meta["commands"]["FX"] == "fx-spot"
+    assert meta["pack"] == "market_data" and "fx-spot" in meta["kinds"] and meta["commands"]["FX"] == "fx-spot"
     data = R.sections(body)["Data structures"]
     assert "| `PAIR` | string |" in data
     assert "| `HISTORY[]` | `DATE` (date), `MID` (number) |" in data and "| `POINTS[]` |" in data

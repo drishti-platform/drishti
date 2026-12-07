@@ -46,7 +46,7 @@ def _lens() -> str:
 
 
 class Recorded:
-    """One module's recorded answers (``market-data``, ``trading``) and the API prefix they answer (``/market-data/landing``)."""
+    """One module's recorded answers (``market_data``, ``trading``) and the API prefix they answer (``/market_data/landing``)."""
 
     def __init__(self, module: str, prefix: str):
         self.module, self.prefix = module, prefix

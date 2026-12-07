@@ -16,7 +16,7 @@
 scratch data folder (DRISHTI_DATA_DIR under pytest's temporary folder), written as dated JSONL.gz, nothing loaded. Set
 DRISHTI_FEEDS_USER_AGENT to your organisation's contact if you run them in production (the default names the owner's).
 
-    python3 -m pytest tools/loaders/common/tests/test_live.py --live -k market-data
+    python3 -m pytest tools/loaders/common/tests/test_live.py --live -k market_data
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ SMALL = {
     "gleif": ["api", "--scope", "NAME:moody,CAP:5"],
     "us-equities": ["--scope", "AAPL"],
     "funds": ["--scope", "FUNDS:3,HOLDINGS:50"],
-    "market-data": ["estr"],
+    "market_data": ["estr"],
     "world-economy": ["worldbank", "--no-imf", "--scope", "NY.GDP.MKTP.CD"],
     "news-and-markets": ["news", "--scope", "NEWS-TESLA"],
     "yahoo-prices": ["--scope", "AAPL"],

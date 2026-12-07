@@ -98,7 +98,7 @@ def test_the_modules_page_on_a_desktop(url, browser):
         pg.click('[data-filter="problem"]')
         pg.wait_for_function("() => document.querySelectorAll('[data-modules-table] tbody tr:not([hidden])').length === 3")
         shown = pg.eval_on_selector_all("[data-modules-table] tbody tr:not([hidden])", "rs => rs.map(r => r.getAttribute('data-module'))")
-        assert sorted(shown) == ["capitalmarkets", "source-swapone", "trading"]
+        assert sorted(shown) == ["capitalmarkets", "source_swapone", "trading"]
         pg.click('[data-filter=""]')
         pg.wait_for_function("() => document.querySelectorAll('[data-modules-table] tbody tr:not([hidden])').length === 10")
         assert "module verify" in pg.inner_text("[data-install-text]")

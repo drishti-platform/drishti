@@ -50,7 +50,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
-        "drishti.packs.enabled=market-data", "drishti.security.redact=TEN_Y,ZERO_RATE,INSTRUMENT,CALENDAR",
+        "drishti.packs.enabled=market_data", "drishti.security.redact=TEN_Y,ZERO_RATE,INSTRUMENT,CALENDAR",
         "drishti.security.roles.masked.kinds[0]=*", "drishti.security.roles.masked.raw=false",
         "drishti.security.roles.full.kinds[0]=*", "drishti.security.roles.full.raw=true"})
 @AutoConfigureMockMvc

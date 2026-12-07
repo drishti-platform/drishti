@@ -411,7 +411,7 @@ above, for the whole home named (not only its arithmetic).
 | 23 | Derived kinds | members of other kinds | grouped entities per date (a book's P&L from its trades) | computed once per date and refresh; shares gathered across nodes | `engine/source/derived` (2,435); packs `trading`, `markets-pack`, `counterparties-pack`, `world-economy`, `us-equities`, `gleif` | R | declarations answered by `query` (EN-51) |
 | 24 | BI runs | a question as its runner | a stored result under a key with the security signature | bounded jobs, queues, schedules | `server/bi/runs` (33) | host | the host's request classes, queue and answer cache: one, for every engine |
 | 25 | Rachana figures in Drishti | a Sutra's `measure(...)`, `cell(...)`, `_once` aggregates, a pivot panel | one figure | at bind, answered by the pivot engine as the person | `bicompute/rachana`, `RachanaFigures`, `DrishtiBinder` | Q | asks of `query`. Rule: a figure over rows the page does not hold in full comes from `query`; Core's list aggregates are for rows it holds |
-| 26 | Reactive compute | declared kinds, parameters, reads | computed kinds | triggers, coalescing, cache; Java or Python | `compute.reactive` (21); `VectorSumEngine`, Python `path-sum`; `market-data` reactive kinds | host | `engine-host` (section 12) |
+| 26 | Reactive compute | declared kinds, parameters, reads | computed kinds | triggers, coalescing, cache; Java or Python | `compute.reactive` (21); `VectorSumEngine`, Python `path-sum`; `market_data` reactive kinds | host | `engine-host` (section 12) |
 | 27 | People's Python | frames read as the person; approved code | a frame, a visual, a custom aggregate's state | three worker pools: `python` (items, tables, transforms, notebooks), `pivot-fn` (custom functions), reactive | `server/bi/python`, `bi/transform`, `pivot/functions`, `compute/worker` | R, Q; process | `python`: one engine, one pool (EN-54) |
 | 28 | Capacity sizing | counts typed by an administrator, coefficients | heap, memory, disk, CPU, settings, warnings | expressions of `capacity/planner.yaml` evaluated three times: in the browser, in `drishti.py admin capacity-workbook`, in the workbook | `server/capacity`, `drishti_capacity.js`, the Python tool | R, X; no inputs | `capacity`: one evaluator, workbook generated (EN-55) |
 | 29 | Economy and public sector | loaded series | groupings (row 23). **No derived series is computed today** | | `world-economy` | R | `indicators` when built: born as an engine |
@@ -792,7 +792,7 @@ the reason.
 | 5 | None conforms, the input is optional: the engine runs; the outputs that need it answer `NOT_FOUND` naming it | stressed risk measure without a stress set |
 
 - **Several packs and modules feed one engine** without any of them knowing: positions from `trading`, scenario PVs from
-  `markets-pack`, FX from `market-data`. The engine sees three inputs.
+  `markets-pack`, FX from `market_data`. The engine sees three inputs.
 - **Several kinds into one input** (positions from each trading system, kept as separate Delta sources): the site lists them
   under one input; the host presents their union with a source column. The engine sees one table.
 - **Column names that differ** are mapped in the site's file (`columns: { DESK: TT_DESK }`); a row filter is one Rachana-EL
@@ -852,7 +852,7 @@ engine offers fails the build (today's "server computes risk" check, made genera
    `risk/scenario-values@1`), `scenario-sets`, `fx-scenarios` (optional), `limits` (optional), `actual-pnl` (optional); snapshot
    `date`; outputs `var`, `contributions`, `path`, `history`, `backtest`, `parametric`, `stress-window`, `sensitivities`,
    `cube`; capabilities explain, workbook, incremental (the intraday overlay), partition (shards).
-2. The `markets-pack` pack's kinds declare `conforms` (4.1). `trading` and `market-data` declare theirs.
+2. The `markets-pack` pack's kinds declare `conforms` (4.1). `trading` and `market_data` declare theirs.
 3. `drishti-<app>-1.0.0.jar` is copied into `lib/engines`; the site's `config/engines/<engine>.yaml` names no artifact (under
    trust `pinned` it carries the version and the hash). Binding rule 2 resolves
    every input; nothing is written by hand. The site adds only what is its own: `hot` snapshots, memory, the nightly official

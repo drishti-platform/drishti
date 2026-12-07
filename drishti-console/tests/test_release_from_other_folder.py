@@ -201,7 +201,7 @@ def _count(s: Server, kind: str) -> int:
 
 
 def _checks(s: Server) -> tuple[int, ...]:
-    """CPTY and CRV (the reference-data and market-data kinds) and FORMS answer; returns the kinds' record counts."""
+    """CPTY and CRV (the reference_data and market_data kinds) and FORMS answer; returns the kinds' record counts."""
     deadline = time.monotonic() + 300
     while True:                                          # the lake's connector comes up a moment after the server
         try:

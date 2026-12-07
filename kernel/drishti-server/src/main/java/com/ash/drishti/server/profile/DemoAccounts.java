@@ -30,9 +30,9 @@ public final class DemoAccounts {
 
     public static final List<Account> ALL = List.of(
             new Account("drishti-dev-analyst", "Demo Analyst", "drishti-dev-analyst123", "data-analyst", "Reference data, market data and news",
-                    List.of("core", "gleif", "market-data", "news-and-markets"), List.of("bi")),
+                    List.of("core", "gleif", "market_data", "news-and-markets"), List.of("bi")),
             new Account("drishti-dev-market", "Demo Market", "drishti-dev-market123", "market-data-reader", "Market data only",
-                    List.of("market-data"), List.of()));
+                    List.of("market_data"), List.of()));
 
     private DemoAccounts() {
     }

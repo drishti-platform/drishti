@@ -49,7 +49,7 @@ class PacksServedWithoutDemoTest {
     static final Path FEEDS = Path.of(TestRoots.repo(), "config", "feeds");
     /** price-history: internal-only prices, off as shipped. (The banking packs' exemptions moved out with the banking application.) */
     /** correlation-result and equity-beta: orphaned by the i9e split (engines left with the apps); removed through the generator in i9f. */
-    static final Set<String> EXEMPT = Set.of("us-equities/price-history", "market-data/correlation-result", "market-data/equity-beta");
+    static final Set<String> EXEMPT = Set.of("us-equities/price-history", "market_data/correlation-result", "market_data/equity-beta");
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
 
     @Test
@@ -86,7 +86,7 @@ class PacksServedWithoutDemoTest {
             }
         }
         // the stock modules' packs (the trading pack left with the banking application)
-        assertThat(packs).contains("core", "market-data", "us-equities", "gleif", "world-economy");
+        assertThat(packs).contains("core", "market_data", "us-equities", "gleif", "world-economy");
         assertThat(unserved).as("kinds no non-demo connector serves (PACK_DEVELOPER_GUIDE: never rely on the demo connector)").isEmpty();
     }
 

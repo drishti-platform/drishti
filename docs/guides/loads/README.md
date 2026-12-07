@@ -24,7 +24,7 @@ Commands are shown for Linux (`python3.13 tools/drishti.py ...`) and Windows (`p
 | Data | Page | The daily command | When |
 |---|---|---|---|
 | **Public market and reference data** | | | |
-| Market data (ECB FX, Treasury curve, SOFR, EUR STR) | [load-market-data.md](load-market-data.md) | `drishti.py feed run market-data` | weekdays 18:30 |
+| Market data (ECB FX, Treasury curve, SOFR, EUR STR) | [load-market-data.md](load-market-data.md) | `drishti.py feed run market_data` | weekdays 18:30 |
 | GLEIF legal entities | [load-gleif.md](load-gleif.md) | `drishti.py feed run gleif` | daily 05:30 |
 | US funds and ETFs | [load-funds.md](load-funds.md) | `drishti.py feed run funds` | daily 06:15 |
 | US equities | [load-us-equities.md](load-us-equities.md) | `drishti.py feed run us-equities` | daily 07:00 |

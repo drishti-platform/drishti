@@ -75,26 +75,26 @@ The kernel knows no industry: it has no idea what a country, a curve or a gene i
 
 | Module | Brings |
 |---|---|
-| `reference-data` | parties, legal entities (GLEIF), books, desks, calendars: the shared base the other modules refer to |
-| `market-data` | prices, curves, volatilities and FX; correlations and betas computed from them |
-| `external-data` | economies, central banks, national statistics, the OECD, development indicators, US listed companies (SEC EDGAR), funds and ETFs |
-| `news-and-events` | news, official press releases and the GDELT event stream |
+| `reference_data` | parties, legal entities (GLEIF), books, desks, calendars: the shared base the other modules refer to |
+| `market_data` | prices, curves, volatilities and FX; correlations and betas computed from them |
+| `external_data` | economies, central banks, national statistics, the OECD, development indicators, US listed companies (SEC EDGAR), funds and ETFs |
+| `news_and_events` | news, official press releases and the GDELT event stream |
 
 A field of your own, or a whole application of one field, is another module (or several) built the same way; it is documented in its own repository.
 
-**Example.** `WDI WDI-CAN <GO>` is typed into a console and answered by the `external-data` module running inside a kernel, from the
+**Example.** `WDI WDI-CAN <GO>` is typed into a console and answered by the `external_data` module running inside a kernel, from the
 development indicators loaded into a lake.
 
 ## 2. A request's journey
 
-![A request's journey in eight steps: the person types WDI WDI-CAN on the console; the console calls the kernel as the person; any node takes the call; placement forwards it to a node where external-data runs; the module checks access; the page asks for kinds, which bindings map to the development-store connector; the connector reads the worldlake Delta tables; the answer returns](docs/how-it-fits/request-journey.svg)
+![A request's journey in eight steps: the person types WDI WDI-CAN on the console; the console calls the kernel as the person; any node takes the call; placement forwards it to a node where external_data runs; the module checks access; the page asks for kinds, which bindings map to the development-store connector; the connector reads the worldlake Delta tables; the answer returns](docs/how-it-fits/request-journey.svg)
 
 1. **Person → console.** An analyst types `WDI WDI-CAN <GO>` on the console.
-2. **Console → kernel.** The console knows `WDI` belongs to external-data and is offered in this distribution and lens. It opens the page
+2. **Console → kernel.** The console knows `WDI` belongs to external_data and is offered in this distribution and lens. It opens the page
    `/world-development/development-profile/WDI-CAN` and calls its kernel entry node **as that person** (the kernel decides what the person may
    see, never the console).
 3. **Any node.** Any kernel node of the cluster may take the call; it need not be the one that serves it.
-4. **Placement.** If external-data is not placed on this node, the call is **forwarded once** to a node where it is placed and up. The answer's
+4. **Placement.** If external_data is not placed on this node, the call is **forwarded once** to a node where it is placed and up. The answer's
    `X-Drishti-Placement` header names the node that ran it. A node never serves a part it is not placed for.
 5. **Module.** The kernel checks that the module is on, the function is on and the person may use it, and writes the audit line.
 6. **Bindings.** The page asks for a **kind** (`development-profile`), never for a database. The kernel's bindings say which connector serves it.
@@ -153,7 +153,7 @@ A module (a room) brings its **screens** (books): pages, dashboards, forms and S
 the Markets shelf and the World shelf at once. A screen gets its data through the room's **bindings** (pipes) from the kernel, and the
 person sees it only with the **keys**: the access rights checked on every call.
 
-**Example.** `external-data-1.0.0.dmod` says `origin: first-party`, `requires: optional reference-data`, the functions `WRLD`, `ECON`, `WDI`, `CBNK`, `USEQ`, `FUND` and
+**Example.** `external_data-1.0.0.dmod` says `origin: first-party`, `requires: optional reference_data`, the functions `WRLD`, `ECON`, `WDI`, `CBNK`, `USEQ`, `FUND` and
 others, and the packs `world-economy`, `world-development`, `central-banks`, `national-statistics`, `oecd`, `us-equities` and `funds`. A third-party
 module says `origin: third-party` and brings its own readers, kinds and visuals.
 
@@ -266,8 +266,8 @@ build and one console build make all of them.
 
 | Distribution | For | Modules | Start |
 |---|---|---|---|
-| **Drishti Finance** | investment and research analysts, economists | external-data, news-and-events, market-data, reference-data | `python tools/drishti.py start all --distribution finance` |
-| **Drishti Public Sector** | public-sector analysts and economists | external-data, news-and-events | `python tools/drishti.py start all --distribution public-sector` |
+| **Drishti Finance** | investment and research analysts, economists | external_data, news_and_events, market_data, reference_data | `python tools/drishti.py start all --distribution finance` |
+| **Drishti Public Sector** | public-sector analysts and economists | external_data, news_and_events | `python tools/drishti.py start all --distribution public-sector` |
 | **Drishti Kernel** | a bare kernel to build an application on | none | `python tools/drishti.py start all --distribution kernel` |
 | **Drishti All** | developers, QA, demos; the default | every module | `python tools/drishti.py start all` |
 
@@ -281,10 +281,10 @@ brand:
   tagline: Companies, funds, markets and economies. One grammar.
 theme: { tokens: light, mode: light, density: comfortable }
 modules:
-  - { id: external-data,   required: true }
-  - { id: news-and-events, required: true }
-  - { id: market-data,     required: true }
-  - { id: reference-data,  required: true }
+  - { id: external_data,   required: true }
+  - { id: news_and_events, required: true }
+  - { id: market_data,     required: true }
+  - { id: reference_data,  required: true }
 lenses:
   offered: [markets, world]
   default: markets
@@ -294,7 +294,7 @@ docs: { title: Drishti Finance Help }
 ```
 
 What a distribution leaves out **does not exist in it**: not on the command line, in menus, Home, Help or the catalogue the AI reads.
-`WDI` typed in a distribution without external-data answers *DRS-4023 WDI is not in this distribution*.
+`WDI` typed in a distribution without external_data answers *DRS-4023 WDI is not in this distribution*.
 
 - **Choosing one**: `--distribution <name|path>` on `tools/drishti.py start all`, `start server` and `start console`, else
   `DRISHTI_DISTRIBUTION`, else `drishti.distribution`. On Windows: `py -3.13 tools\drishti.py start all --distribution finance`.
@@ -358,18 +358,18 @@ Every file the request touches, from start to answer:
 | # | File | What it contributes |
 |---|---|---|
 | 1 | `deploy/stack/stack.yaml` or `tools/drishti.py start all --distribution public-sector` | starts the server and a console with the distribution `public-sector` |
-| 2 | `config/distributions/drishti.public-sector.yaml` (+ `kernel.yaml`) | brand *Drishti Public Sector*, modules `external-data` and `news-and-events`, the World lens |
-| 3 | `<home>/modules/external-data-1.0.0.dmod` | the package the modules folder holds; the server makes its module host from the packages at every start |
+| 2 | `config/distributions/drishti.public-sector.yaml` (+ `kernel.yaml`) | brand *Drishti Public Sector*, modules `external_data` and `news_and_events`, the World lens |
+| 3 | `<home>/modules/external_data-1.0.0.dmod` | the package the modules folder holds; the server makes its module host from the packages at every start |
 | 4 | `META-INF/DMOD.MF` + `first-party.yaml` | the package is intact and is the product's own |
-| 5 | `config/modules/external-data.yaml` | `enabled: true` |
-| 6 | external-data's `module.yaml` | function `WDI`; the pack `world-development` |
-| 7 | external-data's `console/plugin.yaml` | the console's `wdi` page (path `/world-development/development-profile/{id}`, function `WDI`) |
-| 8 | external-data's `data/needs.yaml` | the kinds it reads, among them `development-profile` |
+| 5 | `config/modules/external_data.yaml` | `enabled: true` |
+| 6 | external_data's `module.yaml` | function `WDI`; the pack `world-development` |
+| 7 | external_data's `console/plugin.yaml` | the console's `wdi` page (path `/world-development/development-profile/{id}`, function `WDI`) |
+| 8 | external_data's `data/needs.yaml` | the kinds it reads, among them `development-profile` |
 | 9 | `packs/world-development/contracts/development-profile.contract.yaml` | the kind's key, cadence and `binding-hint` |
 | 10 | `config/bindings.yaml`, else the pack's `routes:` | `development-profile` → the connector `development-store` |
 | 11 | the pack's `connectors:` template, read in memory (no file is written; `config/connectors/development-store.yaml` would override it) | plugin `delta`, lake `worldlake` |
 | 12 | `config/lakes/worldlake.yaml` | format `delta`, root `<data folder>/delta/worldlake`, the tables |
-| 13 | `config/placement.yaml` | external-data is first-party: not named, so it runs on every node; named, only where placed (others forward) |
+| 13 | `config/placement.yaml` | external_data is first-party: not named, so it runs on every node; named, only where placed (others forward) |
 
 The answer goes back through the kernel to the console, which draws it; Explain on any figure shows how it was calculated.
 

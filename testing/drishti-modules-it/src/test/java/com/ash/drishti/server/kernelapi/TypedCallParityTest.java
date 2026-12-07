@@ -66,11 +66,11 @@ import org.springframework.web.bind.annotation.RestController;
  * of this test). Rows: an administrator, a masked role, a row-ruled role, a role the kind is closed to, a lens, an earlier date box, another
  * language, a read-only API token and a token with the scope that opens the one POST; a refusal is the same status, code and words both
  * ways. The rows run several people at once on shared threads (session isolation). {@link FixedToday}: the same with
- * {@code drishti.business-date.today} fixed. The rows are the market-data pack's interest rate curves (CRV, kind ir-curve: four per currency),
- * the lens is the market-data module's (market); the trades of the trading pack the test read before went with the banking module.
+ * {@code drishti.business-date.today} fixed. The rows are the market_data pack's interest rate curves (CRV, kind ir-curve: four per currency),
+ * the lens is the market_data module's (market); the trades of the trading pack the test read before went with the banking module.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market-data",
+        "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market_data",
         "drishti.lenses-dir=../../config/lenses", "drishti.rachana.hot-reload=false",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db", "drishti.identity.iterations=1000",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
@@ -337,7 +337,7 @@ class TypedCallParityTest {
     @org.springframework.context.annotation.Import(Probes.class)
     @NestedTestConfiguration(NestedTestConfiguration.EnclosingConfiguration.OVERRIDE)
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-            "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market-data",
+            "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market_data",
             "drishti.lenses-dir=../../config/lenses", "drishti.rachana.hot-reload=false", "drishti.business-date.today=2026-11-06",
             "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db",
             "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",

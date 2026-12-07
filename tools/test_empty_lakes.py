@@ -67,7 +67,7 @@ def test_worldlake_and_newslake_hold_exactly_the_public_sector_tables():
 def test_each_public_sector_pack_reads_its_lake_and_its_feed_loads_it():
     for pack, lake in PUBLIC_SECTOR.items():
         m = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))
-        module = pack_dir(pack).parent.parent.name          # the module that ships the pack (i8: external-data, news-and-events)
+        module = pack_dir(pack).parent.parent.name          # the module that ships the pack (i8: external_data, news_and_events)
         assert m["domain"] == module, pack
         lakes = {(c.get("settings") or {}).get("lake") for c in (m.get("connectors") or {}).values()}
         assert lakes == {lake}, pack

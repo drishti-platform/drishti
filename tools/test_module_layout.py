@@ -87,7 +87,7 @@ CONTENT, BUILD = module_layout.lists()
 
 
 def test_there_are_modules():
-    assert sorted(m.name for m in MODULES) == ["external-data", "market-data", "news-and-events", "reference-data"], MODULES
+    assert sorted(m.name for m in MODULES) == ["external_data", "market_data", "news_and_events", "reference_data"], MODULES
 
 
 @pytest.mark.parametrize("module", MODULES, ids=[m.name for m in MODULES])

@@ -107,7 +107,7 @@ class BrokenPartsStartTest {
             assertThat(severities).as("worst first").isSortedAccordingTo(java.util.Comparator.reverseOrder());
             List<String> loaded = new ArrayList<>();
             health.path("packs").forEach(r -> loaded.add(r.path("name").asText()));
-            assertThat(loaded).as("the shipped packs load beside the broken ones").contains("core", "market-data", "gleif", "us-equities")
+            assertThat(loaded).as("the shipped packs load beside the broken ones").contains("core", "market_data", "gleif", "us-equities")
                     .doesNotContain("zz-broken", "zz-child");
             String log = Files.readString(work.resolve("server.log"), StandardCharsets.UTF_8);
             assertThat(log).as("the module boot refuses the two broken packages by name").contains("zz-garbage-1.0.0.dmod").contains("zz-badyaml");

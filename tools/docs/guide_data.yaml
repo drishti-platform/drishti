@@ -85,12 +85,12 @@ guides:
         guide: "[14](#14-country-group)"
         sample_note: |
           no sample in the demo data (`data/testdata`); the world-economy pack ships its public data with the pack
-          (`modules/external-data/packs/world-economy/samples/`).
+          (`modules/external_data/packs/world-economy/samples/`).
         about: |
           `REGION_GROUP`, `INCOME_GROUP`, `GDP_USD_BN`, `POPULATION_M`, `GROWTH`, `INFLATION`, `YEAR` and `GDP_PATH`: the country groups (ECG).
       - kind: correlation-matrix
         title: the correlation sets
-        sample: market-data/correlation-matrix/correlation-matrix.*.jsonl.gz
+        sample: market_data/correlation-matrix/correlation-matrix.*.jsonl.gz
         required: for CORR
         for: the factors of each correlation set
         guide: "[15](#15-correlation-result)"
@@ -98,21 +98,21 @@ guides:
           A correlation set's factors; the correlations themselves are computed from the factors' price histories.
       - kind: equity
         title: the equities' price history
-        sample: market-data/equity/equity.*.jsonl.gz
+        sample: market_data/equity/equity.*.jsonl.gz
         required: for CORR and EQB
         for: each equity's quote and `HISTORY[]`
         about: |
           An equity's quote and its history (`HISTORY[]`): the returns of CORR and the beta of EQB.
       - kind: equity-index
         title: the indices' price history
-        sample: market-data/equity-index/equity-index.*.jsonl.gz
+        sample: market_data/equity-index/equity-index.*.jsonl.gz
         required: for EQB
         for: each index's level and `HISTORY[]`
         about: |
           An index's level and history: the market leg of an equity's beta (EQB).
       - kind: fx-spot
         title: FX history
-        sample: market-data/fx-spot/fx-spot.*.jsonl.gz
+        sample: market_data/fx-spot/fx-spot.*.jsonl.gz
         required: for CORR
         for: each currency pair's quote and `HISTORY[]`
         about: |
@@ -151,10 +151,10 @@ guides:
       - kind: bond
         label: A stored kind
         title: a table source
-        sample: market-data/bond/bond.*.jsonl.gz
+        sample: market_data/bond/bond.*.jsonl.gz
         required: for a table source
         for: 'the rows of a pivot over a stored kind (`"source": "bond"`)'
         guide: "[3](PIVOT.md#3-sources-and-fields)"
         about: |
-          The market-data pack's bonds: a stored kind read as a table; its text fields are the rows and columns, its numbers the
+          The market_data pack's bonds: a stored kind read as a table; its text fields are the rows and columns, its numbers the
           measures. Any stored kind is pivoted the same way.

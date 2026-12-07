@@ -42,14 +42,14 @@ are in [LENSES_PROPOSALS.md](../plans/LENSES_PROPOSALS.md)).
 
 **Built.** "Market data in one product: curves, fixings, FX, volatility surfaces and cubes, credit curves, equities,
 inflation, commodities, bonds and correlations"
-([`modules/market-data/lenses/market.yaml`](../../modules/market-data/lenses/market.yaml)). The lens opens the market-data analyst's Home; set-up and running: ADMIN_GUIDE.md section 16.3; every kind and field: the
-[market-data pack README](../../modules/market-data/packs/market-data/README.md). 
+([`modules/market_data/lenses/market.yaml`](../../modules/market_data/lenses/market.yaml)). The lens opens the market-data analyst's Home; set-up and running: ADMIN_GUIDE.md section 16.3; every kind and field: the
+[market_data pack README](../../modules/market_data/packs/market_data/README.md). 
 
 ### 1.2 What it answers today
 
 | Need | Status | Where |
 |---|---|---|
-| Rates (`CRV`, `REPO`, `IRV`, `CPV`, `FIX`, `INF`, `INFC`); FX (`FX`, `FXF`, `FXV`); credit and bonds (`CDS`, `BND`); equities and commodities (`EQ`, `EQX`, `DIV`, `EQV`, `CMD`, `CMDC`, `CMDV`); correlations computed from history (`CORR`, `CORRC`, `EQB`) | **Built** | `market.yaml` `commands.allow`; [market-data README](../../modules/market-data/packs/market-data/README.md) |
+| Rates (`CRV`, `REPO`, `IRV`, `CPV`, `FIX`, `INF`, `INFC`); FX (`FX`, `FXF`, `FXV`); credit and bonds (`CDS`, `BND`); equities and commodities (`EQ`, `EQX`, `DIV`, `EQV`, `CMD`, `CMDC`, `CMDV`); correlations computed from history (`CORR`, `CORRC`, `EQB`) | **Built** | `market.yaml` `commands.allow`; [market_data README](../../modules/market_data/packs/market_data/README.md) |
 | Holiday calendars and issuers (`CAL`, `ISS`) | **Loaded, hidden** (the checks use calendars). **Decided:** show them in Market | ADMIN_GUIDE.md section 16.3 |
 | An item's history; query by form | **Built** (the pack's `history:` block) | [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time) |
 | Biggest moves in σ of each item's own history; a curve against a week ago | **Built** (per pillar and decomposed: not built) | section 1.2.1 |
@@ -79,7 +79,7 @@ On the committed demo every check is clean; the checks are proved on crafted bad
 ## 2. World lens
 
 **Built.** "The public-data packs in one product: economies and regions, news and quotes, US companies and filings, legal entities
-(GLEIF), funds and ETFs" ([`config/lenses/external-data/world.yaml`](../../config/lenses/external-data/world.yaml)). It is **context**: none of its packs links into a site's own data. The lens opens the economist's Home; set-up:
+(GLEIF), funds and ETFs" ([`config/lenses/external_data/world.yaml`](../../config/lenses/external_data/world.yaml)). It is **context**: none of its packs links into a site's own data. The lens opens the economist's Home; set-up:
 ADMIN_GUIDE.md section 16.4. **Licensing first:** the IMF figures, Yahoo prices and Google News headlines
 are **internal only**, shown inside the organisation; any showing outside needs a decision first
 ([WORLD_DATA_GUIDE.md section 19.9](../guides/WORLD_DATA_GUIDE.md#199-licences-and-internal-only-data)). 
@@ -88,14 +88,14 @@ are **internal only**, shown inside the organisation; any showing outside needs 
 
 | Need | Status | Where |
 |---|---|---|
-| About 200 economies (output, growth, prices, jobs, debt, external balance); governments, parties, office holders, elections; social and governance indicators (`ECON`, `MACRO`, `FCST`, `LABR`, `FISC`, `SOCI`, `JUR`, `PARTY`, `OFFC`, `ELEC`) | **Built** (World Bank, IMF, CIA World Factbook, UNDP, WGI); elections' next date is free text | [world-economy README](../../modules/external-data/packs/world-economy/README.md) |
+| About 200 economies (output, growth, prices, jobs, debt, external balance); governments, parties, office holders, elections; social and governance indicators (`ECON`, `MACRO`, `FCST`, `LABR`, `FISC`, `SOCI`, `JUR`, `PARTY`, `OFFC`, `ELEC`) | **Built** (World Bank, IMF, CIA World Factbook, UNDP, WGI); elections' next date is free text | [world-economy README](../../modules/external_data/packs/world-economy/README.md) |
 | IMF forecasts with their vintage (`FCST`, `VINTAGE`) | **Built**, internal only | same |
 | Country groups (World Bank regions, income groups, the World), GDP-weighted (`ECG`, `macro-groupings`) | **Built**; G7 and G20 are member lists in the Home's script | same |
 | Regional economies (`REGE`) | **Built**, illustrative ("not for reporting") | same |
-| Fifteen news topics and twenty companies with headlines; live quotes (offline: a captured snapshot) | **Built**, Google News and Yahoo, internal only, quotes off until enabled; index levels and FX not in the snapshot | [news-and-markets README](../../modules/news-and-events/packs/news-and-markets/README.md) |
-| S&P 500, Nasdaq-100, Dow 30 and the US, Canadian and UK banks filing with the SEC: filings, ten years of XBRL financials, LEI, SIC, index membership (`USEQ`, `FACT`, `FILING`, `EDGAR`) | **Built**; index weights, levels and GICS not shipped; prices live only (`PXH`, off by default, internal only) | [us-equities README](../../modules/external-data/packs/us-equities/README.md) |
-| LEI records, groups (ultimate parent and up to 50 consolidated entities), relationships, mappings, late renewals (`LEI`, `LEIG`, `LEIR`, `LEIC`, `LEIM`); company and LEI linked both ways | **Built**, CC0 | [gleif README](../../modules/reference-data/packs/gleif/README.md) |
-| The 200 largest US funds and ETFs: holdings, derivatives and counterparties, flows, returns, N-CEN facts; who holds a company, what tracks an index (`FUND`, `HELD`, `TRACK`) | **Built**, public domain; newest N-PORT only; no NAV history | [funds README](../../modules/external-data/packs/funds/README.md) |
+| Fifteen news topics and twenty companies with headlines; live quotes (offline: a captured snapshot) | **Built**, Google News and Yahoo, internal only, quotes off until enabled; index levels and FX not in the snapshot | [news-and-markets README](../../modules/news_and_events/packs/news-and-markets/README.md) |
+| S&P 500, Nasdaq-100, Dow 30 and the US, Canadian and UK banks filing with the SEC: filings, ten years of XBRL financials, LEI, SIC, index membership (`USEQ`, `FACT`, `FILING`, `EDGAR`) | **Built**; index weights, levels and GICS not shipped; prices live only (`PXH`, off by default, internal only) | [us-equities README](../../modules/external_data/packs/us-equities/README.md) |
+| LEI records, groups (ultimate parent and up to 50 consolidated entities), relationships, mappings, late renewals (`LEI`, `LEIG`, `LEIR`, `LEIC`, `LEIM`); company and LEI linked both ways | **Built**, CC0 | [gleif README](../../modules/reference_data/packs/gleif/README.md) |
+| The 200 largest US funds and ETFs: holdings, derivatives and counterparties, flows, returns, N-CEN facts; who holds a company, what tracks an index (`FUND`, `HELD`, `TRACK`) | **Built**, public domain; newest N-PORT only; no NAV history | [funds README](../../modules/external_data/packs/funds/README.md) |
 | BI: `world-economics-economies`, `region-economics-regions` and their reports | **Partly built** (companies, funds, entities: not built) | `world.yaml` `bi` |
 | One standalone refresh script per pack (`status`, `refresh --dry-run`, `refresh`) | **Built** | [WORLD_DATA_GUIDE.md section 19.2](../guides/WORLD_DATA_GUIDE.md#192-the-feeds) |
 | A lens beside the others on a full instance (`drishti.lenses: default`) | **Built** | [ADMIN_GUIDE.md section 14](../guides/ADMIN_GUIDE.md#14-offer-lenses-to-people) |

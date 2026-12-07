@@ -191,7 +191,7 @@ public final class PackAccess {
         return registry.packs().stream().map(Pack::name).toList();
     }
 
-    /** An enabled pack whose code ({@code MKT}) or name ({@code market-data}) is {@code text}, ignoring case. */
+    /** An enabled pack whose code ({@code MKT}) or name ({@code market_data}) is {@code text}, ignoring case. */
     public java.util.Optional<String> byCodeOrName(String text) {
         return byCodeOrName(null, text, false);
     }

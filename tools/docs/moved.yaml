@@ -81,7 +81,7 @@ moved:
   - {from: 'docs/contracts/samples/funds.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/gdelt-events.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/gleif.md', to: '', how: delete, note: 'deleted outright'}
-  - {from: 'docs/contracts/samples/market-data.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/contracts/samples/market_data.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/national-statistics.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/news-and-markets.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/oecd.md', to: '', how: delete, note: 'deleted outright'}
@@ -151,14 +151,14 @@ moved:
   - {from: 'modules/economy/packs/official-news/guides/official-news.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'modules/economy/packs/world-development/guides/world-development.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'modules/economy/packs/world-economy/guides/world-economy.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/market-data/packs/market-data/guides/market-data-catalogue.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/market-data/packs/market-data/guides/market-data.md', to: 'docs/guides/DATA_GUIDE.md', how: merge}
-  - {from: 'modules/source-calypso/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/source-endur/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/source-ici/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/source-murex/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/source-swapone/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/source-wss/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/market_data/packs/market_data/guides/market-data-catalogue.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/market_data/packs/market_data/guides/market_data.md', to: 'docs/guides/DATA_GUIDE.md', how: merge}
+  - {from: 'modules/source_calypso/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/source_endur/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/source_ici/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/source_murex/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/source_swapone/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/source_wss/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'modules/trading/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'testing/connectors/README.md', to: 'docs/architecture/TEST_HARNESS.md', how: merge}
   - {from: 'tools/dev/asset_prefix_docs.md', to: 'docs/guides/DEVELOPER_GUIDE.md', how: merge}
@@ -195,7 +195,7 @@ moved:
   - {from: 'docs/contracts/samples/funds.md', to: 'docs/contracts/packs/funds.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-funds-<leaf>'}
   - {from: 'docs/contracts/samples/gdelt-events.md', to: 'docs/contracts/packs/gdelt-events.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-gdelt-events-<leaf>'}
   - {from: 'docs/contracts/samples/gleif.md', to: 'docs/contracts/packs/gleif.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-gleif-<leaf>'}
-  - {from: 'docs/contracts/samples/market-data.md', to: 'docs/contracts/packs/market-data.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-market-data-<leaf>'}
+  - {from: 'docs/contracts/samples/market_data.md', to: 'docs/contracts/packs/market_data.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-market_data-<leaf>'}
   - {from: 'docs/contracts/samples/national-statistics.md', to: 'docs/contracts/packs/national-statistics.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-national-statistics-<leaf>'}
   - {from: 'docs/contracts/samples/news-and-markets.md', to: 'docs/contracts/packs/news-and-markets.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-news-and-markets-<leaf>'}
   - {from: 'docs/contracts/samples/oecd.md', to: 'docs/contracts/packs/oecd.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-oecd-<leaf>'}
@@ -226,7 +226,7 @@ moved:
   - {from: 'modules/economy/packs/official-news/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
   - {from: 'modules/economy/packs/world-development/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
   - {from: 'modules/economy/packs/world-economy/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
-  - {from: 'modules/market-data/packs/market-data/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
+  - {from: 'modules/market_data/packs/market_data/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
   # lane C (i7m: the 12 not-built computed-measure contracts live under docs/plans/contracts/)
   - {from: 'docs/contracts/CVA.md', to: 'docs/plans/contracts/CVA.md', how: move, note: 'planned, not built'}
   - {from: 'docs/contracts/LIM.md', to: 'docs/plans/contracts/LIM.md', how: move, note: 'planned, not built'}
@@ -728,7 +728,7 @@ moved:
   - {from: 'docs/guides/USER_GUIDE.md#core-9', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10181-core-9', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/USER_GUIDE.md#counterparty-risk-12', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10182-counterparty-risk-12', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/USER_GUIDE.md#finance-10-the-retired-example-pack-under-examplespacks', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10186-finance-10-the-retired-example-pack-under-examplespacks', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/USER_GUIDE.md#market-data-27', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10183-market-data-27', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/USER_GUIDE.md#market_data-27', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10183-market-data-27', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/USER_GUIDE.md#market-risk-6', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10184-market-risk-6', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/USER_GUIDE.md#the-shipped-packs-snippets', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#1081-the-shipped-packs-snippets', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/USER_GUIDE.md#trading-9', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md#10185-trading-9', how: redirect, note: 'section moved'}

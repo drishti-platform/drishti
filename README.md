@@ -67,7 +67,7 @@ How the pieces fit, one picture per idea: [HOW_IT_FITS.md](HOW_IT_FITS.md) ([PDF
 WDI WDI-CAN <GO>                               →  a country's development indicators, with the world map by GDP per head
 ECON CAN <GO>                                  →  an economy: indicators, forecasts, the central bank
 USEQ AAPL <GO>                                 →  a listed company: filings, facts, prices
-CRV USD-SOFR <GO>                              →  a curve from the market-data pack
+CRV USD-SOFR <GO>                              →  a curve from the market_data pack
 NEWS rates <GO>                                →  the news and events about a topic
 PIVOT <GO>                                     →  any table or measure as a pivot, every total computed from its own members
 ```
@@ -91,7 +91,7 @@ This is **Drishti <version>**, the domain-free framework, built after **v2.9.11.
 |---|---|
 | `kernel/` | the server, its API, identity, registry, packs runtime and the module runtime (11 Maven modules) |
 | `compute/` | the compute libraries: Rachana, tables, BI compute, inference |
-| `modules/` | the 4 `.dmod` modules (external-data, market-data, news-and-events, reference-data) with their 13 packs |
+| `modules/` | the 4 `.dmod` modules (external_data, market_data, news_and_events, reference_data) with their 13 packs |
 | `plugins/` | the 13 connector plugins, `plugins/drishti-plugin-*/` (activemq, aerospike, cassandra, delta, duckdb, iceberg, iceberg-external, jdbc, kafka, mongodb, rabbitmq, redis, s3), each with its README; their jars are packed into the server jar |
 | `drishti-console/` | the web console (Python), its launchers and its tests ([README](drishti-console/README.md)) |
 | `tools/` | the one command line, `tools/drishti.py`, the launcher table and the checks |
@@ -202,13 +202,13 @@ About **749k lines of product code** and **284k lines of tests** (38% of the pro
 | What | Count |
 |---|---|
 | Maven modules | 44 in 10 subject folders: `compute/`, `drishti-sdk/`, `examples/`, `kernel/`, `lake/`, `modules/`, `net/`, `packaging/`, `plugins/`, `testing/` |
-| Modules (`.dmod`) | 4: external-data, market-data, news-and-events, reference-data |
+| Modules (`.dmod`) | 4: external_data, market_data, news_and_events, reference_data |
 | Lenses | 5: world, markets, publicsector, cio, oversight |
-| Functions a module declares | 87 (37 external-data, 23 market-data, 10 news-and-events, 17 reference-data); every other command word is the kernel's |
+| Functions a module declares | 87 (37 external_data, 23 market_data, 10 news_and_events, 17 reference_data); every other command word is the kernel's |
 | Console routes | 612 |
 | Server REST handlers | 766 |
 | Drishti's own Elements libraries (Drishti Elements itself: vendored) | 1 libraries, 10 ES modules |
-| Domain packs | 13: external-data 7, market-data 1, news-and-events 3, reference-data 2 |
+| Domain packs | 13: external_data 7, market_data 1, news_and_events 3, reference_data 2 |
 | Sutras in the shipped packs | 88 |
 | Connectors | 13 plugins (a driver or native library each) and 9 built-in types |
 | Feeds | 13 |

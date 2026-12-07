@@ -18,7 +18,7 @@ stand-in of the server's module registry (tests/module_parts_fake.py: the SDK ar
 - removed: the page is the Module removed A page (410), the menu, card, Help section and tool are gone, an open page of it is frozen under
   the notice, and the saved Sutra that uses it says "needs module greeter";
 - reinstalled: all of it is back;
-- the external-data module's World page (the World lens's Home) is drawn from the module's own folder, its lists on the Elements grid.
+- the external_data module's World page (the World lens's Home) is drawn from the module's own folder, its lists on the Elements grid.
 
 Skipped when Playwright or its Chromium is missing."""
 import server_answers

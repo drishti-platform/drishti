@@ -23,6 +23,6 @@
 #   partition  partition columns after business_date (lake build --partition-by), or - for none
 #
 # table                  kind    pack                   connector       landing                 date   partition
-market/equity            equity   modules/market-data/packs/market-data   market-store   {date}/equity/    -      CURRENCY
-market/commodity         commodity modules/market-data/packs/market-data  market-store   {date}/commodity/ -      -
-market/bond              bond     modules/market-data/packs/market-data   market-store   {date}/bond/      -      CURRENCY
+market/equity            equity   modules/market_data/packs/market_data   market-store   {date}/equity/    -      CURRENCY
+market/commodity         commodity modules/market_data/packs/market_data  market-store   {date}/commodity/ -      -
+market/bond              bond     modules/market_data/packs/market_data   market-store   {date}/bond/      -      CURRENCY

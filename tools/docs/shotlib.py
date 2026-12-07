@@ -39,7 +39,7 @@ def server_jars() -> list:
     """The server's exec jars in <home>/lib, oldest first (the newest is last): where every tool finds them."""
     return sorted(javacmd.lib_dir(ROOT).glob(javacmd.JAR_GLOB), key=lambda p: p.stat().st_mtime)
 EXAMPLES = ROOT / "docs" / "guides" / "examples"
-PACKS = "core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets"
+PACKS = "core,market_data,trading,counterparty-risk,market-risk,world-economy,news-and-markets"
 SERVER_PORT = int(os.environ.get("DRISHTI_SHOTS_SERVER_PORT", 18997))      # the scratch ports; override when another run holds them
 CONSOLE_PORT = int(os.environ.get("DRISHTI_SHOTS_CONSOLE_PORT", 17997))
 FORBIDDEN = {18480, 17480}

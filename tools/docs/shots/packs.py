@@ -40,8 +40,8 @@ if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 PACK = ROOT / "docs" / "guides" / "examples" / "pack" / "helpdesk"
-QUICKSTART = ["core", "market-data", "trading", "market-risk", "counterparty-risk", "world-economy", "news-and-markets"]
-LISTED = "core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets"
+QUICKSTART = ["core", "market_data", "trading", "market-risk", "counterparty-risk", "world-economy", "news-and-markets"]
+LISTED = "core,market_data,trading,counterparty-risk,market-risk,world-economy,news-and-markets"
 SERVER_PORT, CONSOLE_PORT = 18996, 17996
 shot = register("packs")
 

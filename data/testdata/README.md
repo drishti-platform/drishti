@@ -22,8 +22,8 @@ start, demo: within minutes, on a laptop.
 ```
 data/testdata/
   testdata.yaml                 the manifest: business dates, and per dataset its pack, kind, connector, key, partitions, files and counts
-  core/<kind>/                  the reference-data module's core pack: counterparties, groups, legal entities, books, desks, traders, calendars, issuers, CCPs, clearing accounts
-  market-data/<kind>/           curves, vol surfaces and cubes, FX, fixings, indices, equities, commodities, bonds, correlations
+  core/<kind>/                  the reference_data module's core pack: counterparties, groups, legal entities, books, desks, traders, calendars, issuers, CCPs, clearing accounts
+  market_data/<kind>/           curves, vol surfaces and cubes, FX, fixings, indices, equities, commodities, bonds, correlations
   news-and-markets/<kind>/      a REAL snapshot of the twenty companies' quotes (a year of daily bars) and headlines, and the pack's lists
   world-economy/<kind>/         REAL public data: economies, indicators, forecasts, governments, parties, elections (World Bank, IMF, UNDP, CIA Factbook; IMF: internal demos only)
   central-banks, national-statistics, oecd, world-development/<kind>/   REAL public data, live-run snapshots, loaded into worldlake
@@ -112,26 +112,26 @@ on the last day, and the folder's compressed size (MB). The 30 reference and mar
 | `core/issuer` | core · `issuer` | `ISSUER_ID` | `reference-store` → `reference/issuer` | business_date | 16 | 0–0 | 16 | 0.00 |
 | `core/legal-entity` | core · `legal-entity` | `ENTITY_ID` | `reference-store` → `reference/legal-entity` | business_date | 4 | 4–4 | 4 | 0.07 |
 | `core/trader` | core · `trader` | `TRADER_ID` | `reference-store` → `reference/trader` | business_date | 20 | 0–0 | 20 | 0.00 |
-| `market-data/bond` | market-data · `bond` | `ISIN` | `market-store` → `market/bond` | business_date | 32 | 32–32 | 32 | 0.47 |
-| `market-data/cap-vol-surface` | market-data · `cap-vol-surface` | `SURFACE_ID` | `market-store` → `market/cap-vol-surface` | business_date | 7 | 0–0 | 7 | 0.00 |
-| `market-data/commodity` | market-data · `commodity` | `COMMODITY_ID` | `market-store` → `market/commodity` | business_date | 8 | 8–8 | 8 | 0.61 |
-| `market-data/commodity-curve` | market-data · `commodity-curve` | `CURVE_ID` | `market-store` → `market/commodity-curve` | business_date | 8 | 7–8 | 8 | 0.06 |
-| `market-data/commodity-vol-surface` | market-data · `commodity-vol-surface` | `SURFACE_ID` | `market-store` → `market/commodity-vol-surface` | business_date | 8 | 0–0 | 8 | 0.00 |
-| `market-data/correlation-matrix` | market-data · `correlation-matrix` | `MATRIX_ID` | `market-store` → `market/correlation-matrix` | business_date | 3 | 0–0 | 3 | 0.00 |
-| `market-data/credit-curve` | market-data · `credit-curve` | `CURVE_ID` | `market-store` → `market/credit-curve` | business_date | 16 | 0–0 | 16 | 0.00 |
-| `market-data/dividend-curve` | market-data · `dividend-curve` | `CURVE_ID` | `market-store` → `market/dividend-curve` | business_date | 15 | 0–0 | 15 | 0.00 |
-| `market-data/equity` | market-data · `equity` | `TICKER` | `market-store` → `market/equity` | business_date | 10 | 10–10 | 10 | 0.93 |
-| `market-data/equity-index` | market-data · `equity-index` | `INDEX_ID` | `market-store` → `market/equity-index` | business_date | 5 | 5–5 | 5 | 0.09 |
-| `market-data/equity-vol-surface` | market-data · `equity-vol-surface` | `SURFACE_ID` | `market-store` → `market/equity-vol-surface` | business_date | 15 | 0–0 | 15 | 0.00 |
-| `market-data/fx-forward-curve` | market-data · `fx-forward-curve` | `CURVE_ID` | `market-store` → `market/fx-forward-curve` | business_date | 12 | 11–12 | 12 | 0.09 |
-| `market-data/fx-spot` | market-data · `fx-spot` | `PAIR` | `market-store` → `market/fx-spot` | business_date | 12 | 12–12 | 12 | 0.18 |
-| `market-data/fx-vol-surface` | market-data · `fx-vol-surface` | `SURFACE_ID` | `market-store` → `market/fx-vol-surface` | business_date | 12 | 0–0 | 12 | 0.00 |
-| `market-data/inflation-curve` | market-data · `inflation-curve` | `CURVE_ID` | `market-store` → `market/inflation-curve` | business_date | 4 | 0–0 | 4 | 0.00 |
-| `market-data/inflation-index` | market-data · `inflation-index` | `INDEX_ID` | `market-store` → `market/inflation-index` | business_date | 4 | 0–0 | 4 | 0.00 |
-| `market-data/ir-curve` | market-data · `ir-curve` | `CURVE_ID` | `market-store` → `market/ir-curve` | business_date | 28 | 28–28 | 28 | 0.42 |
-| `market-data/ir-vol-cube` | market-data · `ir-vol-cube` | `CUBE_ID` | `market-store` → `market/ir-vol-cube` | business_date | 7 | 0–0 | 7 | 0.00 |
-| `market-data/rate-fixing` | market-data · `rate-fixing` | `INDEX_ID` | `market-store` → `market/rate-fixing` | business_date | 7 | 5–7 | 7 | 0.12 |
-| `market-data/repo-curve` | market-data · `repo-curve` | `CURVE_ID` | `market-store` → `market/repo-curve` | business_date | 7 | 7–7 | 7 | 0.03 |
+| `market_data/bond` | market_data · `bond` | `ISIN` | `market-store` → `market/bond` | business_date | 32 | 32–32 | 32 | 0.47 |
+| `market_data/cap-vol-surface` | market_data · `cap-vol-surface` | `SURFACE_ID` | `market-store` → `market/cap-vol-surface` | business_date | 7 | 0–0 | 7 | 0.00 |
+| `market_data/commodity` | market_data · `commodity` | `COMMODITY_ID` | `market-store` → `market/commodity` | business_date | 8 | 8–8 | 8 | 0.61 |
+| `market_data/commodity-curve` | market_data · `commodity-curve` | `CURVE_ID` | `market-store` → `market/commodity-curve` | business_date | 8 | 7–8 | 8 | 0.06 |
+| `market_data/commodity-vol-surface` | market_data · `commodity-vol-surface` | `SURFACE_ID` | `market-store` → `market/commodity-vol-surface` | business_date | 8 | 0–0 | 8 | 0.00 |
+| `market_data/correlation-matrix` | market_data · `correlation-matrix` | `MATRIX_ID` | `market-store` → `market/correlation-matrix` | business_date | 3 | 0–0 | 3 | 0.00 |
+| `market_data/credit-curve` | market_data · `credit-curve` | `CURVE_ID` | `market-store` → `market/credit-curve` | business_date | 16 | 0–0 | 16 | 0.00 |
+| `market_data/dividend-curve` | market_data · `dividend-curve` | `CURVE_ID` | `market-store` → `market/dividend-curve` | business_date | 15 | 0–0 | 15 | 0.00 |
+| `market_data/equity` | market_data · `equity` | `TICKER` | `market-store` → `market/equity` | business_date | 10 | 10–10 | 10 | 0.93 |
+| `market_data/equity-index` | market_data · `equity-index` | `INDEX_ID` | `market-store` → `market/equity-index` | business_date | 5 | 5–5 | 5 | 0.09 |
+| `market_data/equity-vol-surface` | market_data · `equity-vol-surface` | `SURFACE_ID` | `market-store` → `market/equity-vol-surface` | business_date | 15 | 0–0 | 15 | 0.00 |
+| `market_data/fx-forward-curve` | market_data · `fx-forward-curve` | `CURVE_ID` | `market-store` → `market/fx-forward-curve` | business_date | 12 | 11–12 | 12 | 0.09 |
+| `market_data/fx-spot` | market_data · `fx-spot` | `PAIR` | `market-store` → `market/fx-spot` | business_date | 12 | 12–12 | 12 | 0.18 |
+| `market_data/fx-vol-surface` | market_data · `fx-vol-surface` | `SURFACE_ID` | `market-store` → `market/fx-vol-surface` | business_date | 12 | 0–0 | 12 | 0.00 |
+| `market_data/inflation-curve` | market_data · `inflation-curve` | `CURVE_ID` | `market-store` → `market/inflation-curve` | business_date | 4 | 0–0 | 4 | 0.00 |
+| `market_data/inflation-index` | market_data · `inflation-index` | `INDEX_ID` | `market-store` → `market/inflation-index` | business_date | 4 | 0–0 | 4 | 0.00 |
+| `market_data/ir-curve` | market_data · `ir-curve` | `CURVE_ID` | `market-store` → `market/ir-curve` | business_date | 28 | 28–28 | 28 | 0.42 |
+| `market_data/ir-vol-cube` | market_data · `ir-vol-cube` | `CUBE_ID` | `market-store` → `market/ir-vol-cube` | business_date | 7 | 0–0 | 7 | 0.00 |
+| `market_data/rate-fixing` | market_data · `rate-fixing` | `INDEX_ID` | `market-store` → `market/rate-fixing` | business_date | 7 | 5–7 | 7 | 0.12 |
+| `market_data/repo-curve` | market_data · `repo-curve` | `CURVE_ID` | `market-store` → `market/repo-curve` | business_date | 7 | 7–7 | 7 | 0.03 |
 
 **Market data is one picture each day** (`tools/testdata/marketdays.py`, QA2-201). An equity's `PRICE` and a commodity's `FRONT` are
 the close of the document's own `OHLC` bar of that day, an index `LEVEL`, an FX `MID` and a bond `PRICE` the day's point of its own
@@ -221,8 +221,8 @@ and the docs (`tools/testdata/test_public_data_pattern.py` guards that nothing i
 <!-- BEGIN public-data table (tools/testdata/publicsnap.py) -->
 | Pack | Kind | Files | Rows | Source | Date | Refresh |
 |---|---|---|---|---|---|---|
-| `news-and-markets` | `quote` | `news-and-markets/quote/quote.2026-11-27.jsonl.gz` | 20 | Yahoo Finance (yfinance connector) | 2026-11-27 | `python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news-and-events/packs/news-and-markets/tools/make_samples.py (lists)` |
-| `news-and-markets` | `news` | `news-and-markets/news/news.2026-11-27.jsonl.gz` | 71 | Google News (news connector) | 2026-11-27 | `python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news-and-events/packs/news-and-markets/tools/make_samples.py (lists)` |
+| `news-and-markets` | `quote` | `news-and-markets/quote/quote.2026-11-27.jsonl.gz` | 20 | Yahoo Finance (yfinance connector) | 2026-11-27 | `python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py (lists)` |
+| `news-and-markets` | `news` | `news-and-markets/news/news.2026-11-27.jsonl.gz` | 71 | Google News (news connector) | 2026-11-27 | `python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py (lists)` |
 | `us-equities` | `us-company` | `us-equities/us-company/us-company.2026-11-27.jsonl.gz` | 2,508 | SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities) | 2026-11-27 | `python3 tools/drishti.py feed run us-equities --snapshot` |
 | `us-equities` | `index-membership` | `us-equities/index-membership/index-membership.2026-11-27.jsonl.gz` | 7 | SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities) | 2026-11-27 | `python3 tools/drishti.py feed run us-equities --snapshot` |
 | `us-equities` | `filing-feed` | `us-equities/filing-feed/filing-feed.2026-11-27.jsonl.gz` | 6 | SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities) | 2026-11-27 | `python3 tools/drishti.py feed run us-equities --snapshot` |
@@ -256,8 +256,8 @@ and the docs (`tools/testdata/test_public_data_pattern.py` guards that nothing i
 | `world-economy` | `election` | `world-economy/election/election.2026-11-27.jsonl.gz` | 378 | World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot --internal-ok) (IMF data: internal demos only) | 2026-11-27 | `python3 tools/drishti.py feed run world-economy --snapshot --internal-ok` |
 | `world-economy` | `region` | `world-economy/region/region.2026-11-27.jsonl.gz` | 7 | World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot --internal-ok) (IMF data: internal demos only) | 2026-11-27 | `python3 tools/drishti.py feed run world-economy --snapshot --internal-ok` |
 | `world-economy` | `social-indicator` | `world-economy/social-indicator/social-indicator.2026-11-27.jsonl.gz` | 4,297 | World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot --internal-ok) (IMF data: internal demos only) | 2026-11-27 | `python3 tools/drishti.py feed run world-economy --snapshot --internal-ok` |
-| `news-and-markets` | `listed-company` | `news-and-markets/listed-company/listed-company.2026-11-27.jsonl.gz` | 20 | the pack's own lists (modules/news-and-events/packs/news-and-markets/README.md) | 2026-11-27 | `python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news-and-events/packs/news-and-markets/tools/make_samples.py (lists)` |
-| `news-and-markets` | `news-topic` | `news-and-markets/news-topic/news-topic.2026-11-27.jsonl.gz` | 15 | the pack's own lists (modules/news-and-events/packs/news-and-markets/README.md) | 2026-11-27 | `python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news-and-events/packs/news-and-markets/tools/make_samples.py (lists)` |
+| `news-and-markets` | `listed-company` | `news-and-markets/listed-company/listed-company.2026-11-27.jsonl.gz` | 20 | the pack's own lists (modules/news_and_events/packs/news-and-markets/README.md) | 2026-11-27 | `python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py (lists)` |
+| `news-and-markets` | `news-topic` | `news-and-markets/news-topic/news-topic.2026-11-27.jsonl.gz` | 15 | the pack's own lists (modules/news_and_events/packs/news-and-markets/README.md) | 2026-11-27 | `python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py (lists)` |
 <!-- END public-data table -->
 
 ## The manual way: one dataset at a time
@@ -277,7 +277,7 @@ python3 tools/drishti.py lake build --from data/testdata/core/counterparty/count
 ```
 
 A change file holds only that day's new and changed documents, so it is not a day's state on its own: later days are the snapshot with
-the changes applied by key. `lake demo --only market-data/ir-curve` does that for one dataset, `--only core` for one pack.
+the changes applied by key. `lake demo --only market_data/ir-curve` does that for one dataset, `--only core` for one pack.
 
 **Pointing packs at the lakes.** Each pack's Delta connectors read `${DRISHTI_DELTA_ROOT:<data>/delta}` ([DATA_GUIDE.md section 9](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors)). Start the server with `DRISHTI_DELTA_ROOT=/elsewhere` to read a lake built elsewhere with `lake demo --lake /elsewhere`.
 

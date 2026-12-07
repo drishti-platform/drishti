@@ -399,7 +399,7 @@ Each row was tried against a scratch server. Points to know:
 * **An empty default.** `${DRISHTI_PLUGIN_DIR:}` has an empty default: nothing is set when the variable is absent. A variable that is
   *set to empty* (`DRISHTI_PACKS=`) gives the empty string, not the default.
 * **Which applies, the placeholder or the relaxed name?** Both exist for a key such as `drishti.packs.enabled`
-  (written `${DRISHTI_PACKS:core,market-data,…}` in the file). The placeholder is how the *file's own value* is computed.
+  (written `${DRISHTI_PACKS:core,market_data,…}` in the file). The placeholder is how the *file's own value* is computed.
   The relaxed name (`DRISHTI_PACKS_ENABLED`, [above](#two-kinds-of-environment-variable)) overrides the key itself, so
   with both set the relaxed one wins: `DRISHTI_PACKS=central-banks DRISHTI_PACKS_ENABLED=world-economy` loads only `world-economy`.
   A key with no placeholder in the file has only the relaxed name.
@@ -1309,7 +1309,7 @@ menus' order and the placeholder and never hides anything.
 | `drishti.lenses` | `default` (`DRISHTI_LENSES`; empty turns lenses off) | The lenses a person may open ("Open Drishti World" and "Open Drishti Market"): `default` is every lens of the modules that are on, or a comma list (it may hold `default`); a person inside one switches to another; a name that cannot be offered is left out with an ERROR in the log and a red line on Admin → Health. A distribution's `lenses.default` is everyone's starting workspace. |
 
 The lens files: the server's `drishti.lenses-dir` (default `<config>/lenses`), `config/lenses/<module>/<lens>.yaml`, sent to the console in its installation answer (a
-lens's Home is the role Home it names with `home.home`: Drishti Market's `market-data`,
+lens's Home is the role Home it names with `home.home`: Drishti Market's `market_data`,
 Drishti World's `economist`; a person's View as choice of books is their `tradingView` setting
 (ADMIN_GUIDE.md)). Its own feature
 switches, each on by default and preset by a distribution's `features:` through `config/distributions/kernel.yaml`'s `features:`:
@@ -3137,7 +3137,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.offline.enabled` | boolean | `false` | `DRISHTI_OFFLINE` | server | Offline mode, for a machine with no internet (a demonstration laptop): connectors of the plugins below, whose data comes from public web services, never start, whatever their files say; Admin -&gt; Connectors shows them "off (offline mode)", and their kinds are served by the other connectors that hold them (news-and-markets: news-store, built from the captured snapshot by `drishti.py lake demo`). | restart |  | admin |
-| `drishti.offline.plugins` | string | `news,yfinance,feed` |  | server | the public-data feed plugin too (US Treasury, ECB, NY Fed, FRED: market-data pack) | restart |  | admin |
+| `drishti.offline.plugins` | string | `news,yfinance,feed` |  | server | the public-data feed plugin too (US Treasury, ECB, NY Fed, FRED: market\_data pack) | restart |  | admin |
 
 #### `drishti.net`
 
@@ -3684,9 +3684,9 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.homes.roles.platform-admin` | list | `[administrator]` |  | server | the platform administrator's Home | restart |  | admin |
 | `drishti.homes.roles.quant` | list | `[quant]` |  | server | the quant's Home | restart |  | admin |
 | `drishti.homes.roles.analyst` | list | `[quant]` |  | server | an analyst opens the quant's Home | restart |  | admin |
-| `drishti.homes.roles.data-analyst` | list | `[market-data, economist]` |  | server | the demo user drishti-dev-analyst (demo profile): the market-data Home first, the economist's second | restart |  | admin |
+| `drishti.homes.roles.data-analyst` | list | `[market_data, economist]` |  | server | the demo user drishti-dev-analyst (demo profile): the market\_data Home first, the economist's second | restart |  | admin |
 | `drishti.homes.roles.economist` | list | `[economist]` |  | server | the economist's Home | restart |  | admin |
-| `drishti.homes.roles.market-data-reader` | list | `[market-data]` |  | server | the demo user drishti-dev-market (demo profile): the market-data Home (Calm layout, the market cards) | restart |  | admin |
+| `drishti.homes.roles.market-data-reader` | list | `[market_data]` |  | server | the demo user drishti-dev-market (demo profile): the market\_data Home (Calm layout, the market cards) | restart |  | admin |
 
 #### `drishti.trading`
 
@@ -4281,7 +4281,7 @@ One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DI
 | `ui.phone.enabled` | boolean | `true` | `DRISHTI_UI_PHONE` | console | true: a phone or tablet gets the tiered page; false: every screen gets every panel, as before | restart |  | admin |
 | `ui.phone.kinds` | map | `{}` |  | console | a panel kind's tier over the built-in one, such as { table: more, map: desk } | restart |  | admin |
 | `ui.phone.rules` | list | `[]` |  | console | the site's tiers and caps: \[{ kind: provenance, tier: desk }, { panel: "\*contrib\*", max: more }]; keys panel, kind, title, sutra, entity (globs), tier or max | restart |  | admin |
-| `ui.phone.packs` | map | `{}` |  | console | a pack's rules, for the entity kinds it owns: { market-data: \[{ panel: "\*history\*", tier: more }] } | restart |  | admin |
+| `ui.phone.packs` | map | `{}` |  | console | a pack's rules, for the entity kinds it owns: { market\_data: \[{ panel: "\*history\*", tier: more }] } | restart |  | admin |
 | `ui.phone.pages` | map | `{}` |  | console | the VaR and exposure pages: { var: { contrib: glance, tiles: { max: glance } } } | restart |  | admin |
 
 #### `ui.facts`
@@ -4494,7 +4494,7 @@ The console's content files under `drishti-console/config/`: menus, the help cen
 | `menus[].id` | string | none |  | console | The menu's id (what an edition's menus.&lt;id&gt; names) | live |  | admin |
 | `menus[].label` | string | none |  | console | Its name in the top bar | live |  | admin |
 | `menus[].icon` | string | none |  | console | Its Bootstrap icon name | live |  | admin |
-| `menus[].domain` | string | `core` |  | console | The domain module the menu belongs to (external-data, news-and-events, an application's module; core when not said): the domain split moves its entries | live |  | admin |
+| `menus[].domain` | string | `core` |  | console | The domain module the menu belongs to (external\_data, news\_and\_events, an application's module; core when not said): the domain split moves its entries | live |  | admin |
 | `menus[].also` | list | `[]` |  | console | Items listed in other menus that this menu's strip also draws, by id (the Admin tabs' BI settings and My account, the BI rail's Pivot and Build home), without listing them twice | live |  | admin |
 | `menus[].personal` | boolean | `false` |  | console | The person's own menu (My account): never drawn as a top menu | live |  | admin |
 | `menus[].subject` | boolean | `false` |  | console | A lens's subject menu (Curves, Economies ...): drawn only where an edition's menus.top names it | live |  | admin |
@@ -4571,7 +4571,7 @@ The console's content files under `drishti-console/config/`: menus, the help cen
 | `sections[].groups[].guides[].children[].icon` | string | none |  | console | Its icon | live |  | admin |
 | `sections[].groups[].guides[].children[].summary` | string | none |  | console | The row's summary, also searched | live |  | admin |
 | `sections[].groups[].guides[].children[].until` | string | `none` |  | console | The page runs down to this heading (any level; @end = the document's end), else to the next heading of its level | live |  | admin |
-| `sections[].groups[].guides[].domain` | string | `core` |  | console | The domain module the page belongs to (core, external-data, news-and-events, reference-data, an application's module): while it is off for the person the page is not listed, searched or served | live |  | admin |
+| `sections[].groups[].guides[].domain` | string | `core` |  | console | The domain module the page belongs to (core, external\_data, news\_and\_events, reference\_data, an application's module): while it is off for the person the page is not listed, searched or served | live |  | admin |
 | `sections[].groups[].guides[].lenses` | list | `none` |  | console | The lenses that show the page (none: every lens; the full product shows every page) | live |  | admin |
 | `knowledge` | map | `shipped` |  | console | "What does this mean?" beside a data page: screen or kind -&gt; the Knowledge page or glossary entry that explains it | live |  | admin |
 | `knowledge.<name>` | string | none |  | console | One screen or kind and its Knowledge target | live |  | admin |
@@ -5290,7 +5290,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `pack` | string | none |  | the pack | Required: the pack's name, equal to its folder's name (else the pack is refused) | live |  | admin |
 | `version` | string | `0` |  | the pack | X.Y.Z, shown in About, Admin -&gt; Health and Admin -&gt; Packs and checked by deploys and the registry | live |  | admin |
 | `code` | string | `none` |  | the pack | The pack's short code: typed alone it opens the pack's overview (/p/&lt;pack&gt;); must not equal a mnemonic | live |  | admin |
-| `domain` | string | `core` |  | the pack | The domain it serves (core, external-data, news-and-events, reference-data, an application's module): a pack of a domain loads only while a module of that domain is on (docs/architecture/KERNEL\_AND\_MODULES.md) | live |  | admin |
+| `domain` | string | `core` |  | the pack | The domain it serves (core, external\_data, news\_and\_events, reference\_data, an application's module): a pack of a domain loads only while a module of that domain is on (docs/architecture/KERNEL\_AND\_MODULES.md) | live |  | admin |
 | `title` | string | `the pack's name` |  | the pack | Its name in menus, help and admin pages | live |  | admin |
 | `description` | string | empty |  | the pack | One paragraph for About and the help centre | live |  | admin |
 | `sample` | boolean | `false` |  | the pack | A demonstration pack: drishti.packs.samples can hide it from business users | live |  | admin |
@@ -5441,11 +5441,11 @@ A lens file (`config/lenses/<module>/<lens>.yaml`): a workspace a person opens, 
 | `menus.help` | list | `[help-centre, knowledge, install, about]` |  | a lens (the console) | the Help menu's items by id | restart |  | admin |
 | `menus.footer` | list | `[help, about, release-notes]` |  | a lens (the console) | the footer's links by id | restart |  | admin |
 | `menus.placeholder` | string | `"CRV CRV-USD-OIS, FXV FXV-EURUSD, IRV IRV-USD, CDS where SPREAD_5Y > 100 …  t...` |  | a lens (the console) | the command line's placeholder text | restart |  | admin |
-| `home.home` | string | `market-data` |  | a lens (the console) | the role Home this lens opens (docs/architecture/ROLE\_HOME\_SUTRAS.md): Home is the one Home machinery (2026-12-01); its landings are retired | restart |  | admin |
+| `home.home` | string | `market_data` |  | a lens (the console) | the role Home this lens opens (docs/architecture/ROLE\_HOME\_SUTRAS.md): Home is the one Home machinery (2026-12-01); its landings are retired | restart |  | admin |
 | `home.sections` | map | `{ stats: off, grammar: off, pipeline: off, capabilities: off, views: off }` |  | a lens (the console) | the product's Home (signed out, or landing=today) | restart |  | admin |
 | `quality.stale-days` | integer | `2` |  | a lens (the console) | stale: data older than the business date by more than this many business days | restart |  | admin |
 | `offered-by-default` | boolean | `false` |  | a lens (the console) | Drishti Finance's lens (its distribution offers it); the full product offers the Market lens of the same data | restart |  | admin |
-| `menus.markets` | list | `[news, quote, idx]` |  | a lens (the console) | the Markets menu's news and quotes (its market-data columns are for the trading lens) | restart |  | admin |
+| `menus.markets` | list | `[news, quote, idx]` |  | a lens (the console) | the Markets menu's news and quotes (its market\_data columns are for the trading lens) | restart |  | admin |
 
 #### Feature presets: `kernel.yaml` `features:`
 

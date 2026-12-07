@@ -30,9 +30,9 @@
    brand.tagline, modules). In landing.html these are {{ PRODUCT }}, {{ TAGLINE }} and the distribution's module list. */
 var DIST = {
   all:  {product: "Drishti",      tagline: "Any data. Any domain. One grammar.",
-         modules: ["domain", "market-data", "capitalmarkets", "economy"], cards: [["VAR BANK", "risk measure"], ["EQ", "Equities"], ["ECON", "Economies"], ["BI", "Reports and boards"]]},
+         modules: ["domain", "market_data", "capitalmarkets", "economy"], cards: [["VAR BANK", "risk measure"], ["EQ", "Equities"], ["ECON", "Economies"], ["BI", "Reports and boards"]]},
   risk: {product: "the domain application", tagline: "risk measure, exposure and limits from your own pricing data",
-         modules: ["domain", "market-data"], cards: [["VAR BANK", "risk measure"], ["EXP BANK", "Exposure"], ["margin model", "Initial margin"], ["BI", "Reports and boards"]]}
+         modules: ["domain", "market_data"], cards: [["VAR BANK", "risk measure"], ["EXP BANK", "Exposure"], ["margin model", "Initial margin"], ["BI", "Reports and boards"]]}
 };
 var Q = new URLSearchParams(location.search), D = DIST[Q.get("dist")] || DIST.all;
 document.documentElement.setAttribute("data-theme", Q.get("theme") === "light" ? "light" : "terminal");
@@ -135,7 +135,7 @@ h1 .acc{color:var(--d-accent)}
 <script>
 (function () {
   var NS = "http://www.w3.org/2000/svg";
-  var ALL = [["domain", "domain"], ["market-data", "market data"], ["capitalmarkets", "capital markets"], ["economy", "economy"]];
+  var ALL = [["domain", "domain"], ["market_data", "market data"], ["capitalmarkets", "capital markets"], ["economy", "economy"]];
   var has = function (id) { return D.modules.indexOf(id) >= 0; };
   function el(tag, attrs, parent, text) {
     var e = document.createElementNS(NS, tag);
@@ -185,7 +185,7 @@ h1 .acc{color:var(--d-accent)}
     el("text", {x: cx, y: cy + 18, "text-anchor": "middle", "class": "k-sub"}, s, "one foundation");
     return s;
   }
-  var names = {"domain": "domain", "market-data": "market data", "capitalmarkets": "capital markets", "economy": "economy"};
+  var names = {"domain": "domain", "market_data": "market data", "capitalmarkets": "capital markets", "economy": "economy"};
   var fill = {
     product: D.product, tagline: D.tagline,
     modcount: D.modules.length + " modules on one kernel",

@@ -39,7 +39,7 @@ doc: docs/connectors/types/feed/README.md
 # The feed connector
 
 Built-in connector `feed` (`plugins/drishti-connectors`, package `plugin.feeds`): real overnight rates, reference FX and a government curve beside a pack's own data.
-The `market-data` pack names five connectors on it, each **off** until its variable is `true`.
+The `market_data` pack names five connectors on it, each **off** until its variable is `true`.
 
 ## What it reads
 
@@ -49,7 +49,7 @@ data and says so in health. It is **dated**: a read on a date takes the newest o
 `businessDate` is that observation's date. History is the publisher's window of the last fetch (60 fixings, 90 days of FX, one to two
 months of curve), not an accumulation.
 
-| `feed` | Connector (market-data pack) | Switch | Kind | Ids |
+| `feed` | Connector (market_data pack) | Switch | Kind | Ids |
 |---|---|---|---|---|
 | `nyfed-sofr` | `nyfed-sofr-feed` | `DRISHTI_FEED_NYFED_SOFR` | `rate-fixing` | `FIX-SOFR-NYFED` |
 | `ecb-estr` | `ecb-estr-feed` | `DRISHTI_FEED_ECB_ESTR` | `rate-fixing` | `FIX-ESTR-ECB` |
@@ -97,7 +97,7 @@ document, searches by its own field names and type-ahead work. The feeds are off
 ## Examples
 
 ```yaml
-# config/connectors/nyfed-sofr-feed.yaml (written from the market-data pack's template at first start)
+# config/connectors/nyfed-sofr-feed.yaml (written from the market_data pack's template at first start)
 plugin: feed
 enabled: "${DRISHTI_FEED_NYFED_SOFR:false}"
 kinds: [rate-fixing]
@@ -126,7 +126,7 @@ settings:
   stale-after: 4d
 ```
 
-A feed without the market-data pack is a named connector of your own (`plugin: feed`, `settings.feed`); its kinds need a pack mnemonic
+A feed without the market_data pack is a named connector of your own (`plugin: feed`, `settings.feed`); its kinds need a pack mnemonic
 before a user can type them. Two connectors with the same `feed` fetch independently. Without internet, point `url` at a
 [mirror](#running-without-internet-mirrors). There is no hand-written example file and no loader: the files come from the pack's
 templates (`drishti.py connector list`). Reading one:
@@ -201,7 +201,7 @@ A read never waits for the network and never fails: an id the connector does not
 answers *not held* and the router asks the next connector. Provenance is `source` = the connector, `generation` = `fetchedAt` in epoch
 milliseconds, `live: false`, `businessDate` = the observation date used.
 
-**Where a read goes.** The market-data pack routes `rate-fixing`, `fx-spot` and `ir-curve` to `market-store` (the Delta lake). The
+**Where a read goes.** The market_data pack routes `rate-fixing`, `fx-spot` and `ir-curve` to `market-store` (the Delta lake). The
 lake and the demo samples do not hold the feed ids, answer *not held*, and the feed answers. Three feed connectors serve
 `rate-fixing`; each answers *not held* for the others' ids. The feeds are not a `union`
 ([connector files](../../../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors)).

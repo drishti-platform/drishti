@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """A real scratch stack for the streaming BI browser tests and the documentation pictures (Rupaka phase 5): the built server jar (security on, the stock ``core`` and
-``market-data`` packs, the demo source ticking every 200 ms) on :18995, the console on :17995 with sign-in, and the live content of tools/lanefixture: the
+``market_data`` packs, the demo source ticking every 200 ms) on :18995, the console on :17995 with sign-in, and the live content of tools/lanefixture: the
 models ``live-bonds`` and ``live-fx`` (with their tables, over the pack's live bond and FX spot samples), the reports ``live-bond-desk`` and ``live-fx-pairs``
 and the board ``market-wall``. The live tables follow the 32 bonds and 12 FX pairs the demo ticker moves; never millions. Everything lives in a scratch
 directory; ports in use are never touched (the stack refuses to start).
@@ -45,12 +45,12 @@ SERVER = f"http://127.0.0.1:{SERVER_PORT}"
 CONSOLE_URL = f"http://127.0.0.1:{CONSOLE_PORT}"
 SECRET = "bi-live-scratch-secret-0123456789abcdef"
 PASSWORD = "long-enough-pass-1"
-PACKS = ["core", "market-data"]                         # the stock packs the stack enables (and its users see)
+PACKS = ["core", "market_data"]                         # the stock packs the stack enables (and its users see)
 REPORT = "file:report:live-bond-desk"
 FX = "file:report:live-fx-pairs"
 BOARD = "file:report:market-wall"                   # the board is a report with board pages
-# the demo source serves the market-data pack's live samples, one document a line: the bonds and the FX spot pairs the live tables hold
-_SAMPLES = ROOT / "modules" / "market-data" / "packs" / "market-data" / "samples"
+# the demo source serves the market_data pack's live samples, one document a line: the bonds and the FX spot pairs the live tables hold
+_SAMPLES = ROOT / "modules" / "market_data" / "packs" / "market_data" / "samples"
 
 
 def _ids(kind: str, key: str) -> set:

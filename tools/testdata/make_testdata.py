@@ -21,7 +21,7 @@
 
 One folder per dataset: trades/endur, trades/calypso, trades/murex (5,000 trades each, the common 47-attribute UPPER_SNAKE schema),
 trades/wss, trades/swapone, trades/ici (a few hundred each, mocked in each system's own native field style, one shared table: tools/samplegen/source_systems.py),
-then <pack>/<kind> for every kind of core, market-data, counterparty-risk and market-risk (universe.py). Each folder holds one file per
+then <pack>/<kind> for every kind of core, market_data, counterparty-risk and market-risk (universe.py). Each folder holds one file per
 business date named by the lake table it feeds, <table>.<YYYY-MM-DD>.jsonl.gz (docs/guides/DATA_LAKE_GUIDE.md section 5.2): the
 first day's the whole snapshot, each later day's what changed (history.py); the market-risk pack's VaR data (positions, P&L vectors, hierarchies, the
 nodes' 250-day history, portfolios) is dated by its files instead (``dated-by``: every row's date its file's; tools/packgen/var/make_var_data.py). the economy module's packs (world-economy, news-and-markets, the six public-sector packs) are real public data: committed snapshots
@@ -65,7 +65,7 @@ import marketdays as MK  # noqa: E402
 import publicsnap as PS  # noqa: E402
 import universe as UV  # noqa: E402
 
-PACKS = ("core", "market-data", "trading", "counterparty-risk", "market-risk", "world-economy", "news-and-markets", "compute-demo")
+PACKS = ("core", "market_data", "trading", "counterparty-risk", "market-risk", "world-economy", "news-and-markets", "compute-demo")
 FROM_SAMPLES = ("compute-demo",)       # the others are committed snapshots (publicsnap.py PACKS: the economy module's packs)
 SYSTEMS = ("ENDUR", "CALYPSO", "MUREX")
 KEEP = (CM.PACK, *PS.PACKS)   # real, dated snapshots (capture_market.py, the us-equities and gleif generators): never regenerated here

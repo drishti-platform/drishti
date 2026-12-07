@@ -17,7 +17,7 @@
 lenses:
   - id: world
     title: World
-    modules: [external-data]
+    modules: [external_data]
     functions: [ECON, MACRO, FCST, LABR, FISC, ECG, REGE, JUR, PARTY, OFFC, ELEC, REGN, SOCI, TOPIC, NEWS, CO, QUOTE, USEQ, IDX, SIC, EDGAR, FILING,
       FACT, PXH, LEI, LEIG, LEIR, LEIC, LEIM, FUND, HELD, TRACK,
       PRESS, PREL, GDELT]               # the public sector's free news (official press releases, GDELT world events)
@@ -30,7 +30,7 @@ lenses:
   # the economy module's Public sector lens: development indicators, central banks, national statistics, the OECD, official news, world events
   - id: markets                          # Drishti Finance's markets desk (config/lenses/capitalmarkets/markets.yaml): no risk number
     title: Markets
-    modules: [external-data]
+    modules: [external_data]
     functions: [USEQ, USEQS, IDX, SIC, EDGAR, FILING, FACT, PXH, LEI, LEIG, LEIR, LEIC, LEIM, FUND, FUNDS, HELD, TRACK,
       MKT, CRV, REPO, IRV, CPV, FIX, INF, INFC, FX, FXF, FXV, CDS, BND, EQ, EQX, DIV, EQV, CMD, CMDC, CMDV, CORR, CORRC, EQB]
     cards:                               # Home's "Markets" cards: each opens its command; one whose function is off is not shown
@@ -42,7 +42,7 @@ lenses:
     chips: [USEQ MSFT, SIC 3674, FUND QQQ, EQ EQ-AAPL, FX FX-EURUSD, CDS where SPREAD_5Y > 100]
   - id: publicsector
     title: Public sector
-    modules: [external-data]
+    modules: [external_data]
     functions: [WDI, WDIS, CBANK, CBSER, NSTAT, OECD, OECDS, PRESS, PREL, GDELT]
     menus: [views, bi, admin, help]   # the top menus by id
     cards:                            # Home's quick cards: each opens its command; one whose function is off is not shown
@@ -56,7 +56,7 @@ lenses:
       - { title: "The world's news by tone (GDELT)", cmd: GDELT GDELT-CAN, icon: broadcast }
     chips: [WDI WDI-USA, CBANK CBANK-FED, OECD OECD-USA, PRESS PRESS-ECB]   # Home's chips (the same rule as the cards)
     help: [docs-guides-public-sector-guide, docs-tutorials-14-public-sector-data, world-development-pack, central-banks-pack,
-      national-statistics-pack, oecd-pack, official-news-pack, gdelt-events-pack, external-data]
+      national-statistics-pack, oecd-pack, official-news-pack, gdelt-events-pack, external_data]
   - id: cio
     title: Chief information officer
     modules: []

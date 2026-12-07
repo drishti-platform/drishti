@@ -65,7 +65,7 @@ class ModuleControllerPathsGuardTest {
             }
         }
         assertThat(wrong).as("controllers outside their module's /api/v1/<prefix> (or its declared api.paths)").isEmpty();
-        assertThat(controllers).as("the guard reads the modules' controllers").isPositive();   // the stock modules' (market-data); an application's are checked by its own run of this guard
+        assertThat(controllers).as("the guard reads the modules' controllers").isPositive();   // the stock modules' (market_data); an application's are checked by its own run of this guard
     }
 
     private static int check(Path module, String prefix, List<String> declared, List<String> wrong) throws IOException {

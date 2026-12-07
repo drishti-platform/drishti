@@ -95,17 +95,17 @@ def _market_cache(tmp_path) -> Path:
 
 
 def test_market_data_feed_keeps_each_documents_own_date(tmp_path, data):
-    rc, entry, logs = run("market-data", "--since", "2026", "--cache", str(_market_cache(tmp_path)))
+    rc, entry, logs = run("market_data", "--since", "2026", "--cache", str(_market_cache(tmp_path)))
     assert rc == 0, logs
     assert set(entry["datasets"]) == {"fx-spot", "ir-curve", "rate-fixing"}
     assert len(entry["dates"]) >= 1 and all(d <= "2026-11-07" for d in entry["dates"])           # dated: source (each AS_OF)
     day = entry["dates"][-1]
-    man = json.loads((data / "datafeeds" / "market-data" / day / "manifest.json").read_text())
+    man = json.loads((data / "datafeeds" / "market_data" / day / "manifest.json").read_text())
     assert man["licence"]["redistribution"] == "attribution" and all(f["rows"] > 0 for f in man["files"])
 
 
 def test_market_data_has_no_snapshot(data):
-    rc, entry, _ = run("market-data", snapshot=True)
+    rc, entry, _ = run("market_data", snapshot=True)
     assert rc == FB.REFUSED and "synthetic" in entry["error"]
 
 
@@ -154,13 +154,13 @@ def test_news_and_markets_dry_run_names_its_sources(data):
 def test_market_data_is_incremental_by_day(tmp_path, data):
     """The second run loads nothing it loaded before: only business dates after the state's last one; --since loads them again."""
     cache = _market_cache(tmp_path)
-    rc, first, logs = run("market-data", "--cache", str(cache))
+    rc, first, logs = run("market_data", "--cache", str(cache))
     assert rc == 0 and first["files"] >= 1, logs
-    state = json.loads((data / "datafeeds" / "market-data" / "state.json").read_text())
+    state = json.loads((data / "datafeeds" / "market_data" / "state.json").read_text())
     assert {d: state["datasets"][d]["last"] for d in ("fx-spot", "ir-curve", "rate-fixing")} and max(first["dates"]) in {v["last"] for v in state["datasets"].values()}
-    rc, again, logs = run("market-data", "--cache", str(cache))
+    rc, again, logs = run("market_data", "--cache", str(cache))
     assert rc == 0 and again["files"] == 0 and again["rows"] == 0, logs
-    rc, back, _ = run("market-data", "--cache", str(cache), since=date(2026, 1, 1))
+    rc, back, _ = run("market_data", "--cache", str(cache), since=date(2026, 1, 1))
     assert rc == 0 and back["files"] == first["files"]
 
 

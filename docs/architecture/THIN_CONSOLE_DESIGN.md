@@ -124,7 +124,7 @@ then compute:
 
 | Console file (lines) | What it computes | Where it belongs | Risk | Server API today |
 |---|---|---|---|---|
-| `plugins/<module>/market_landing.py` (499) | the market-data landing's tiles, curves and biggest moves; the Quality landing's checks | the market-data module's API | **M** | **no** Deleted in step S8a. |
+| `plugins/<module>/market_landing.py` (499) | the market-data landing's tiles, curves and biggest moves; the Quality landing's checks | the market_data module's API | **M** | **no** Deleted in step S8a. |
 | `core/facts.py`, `core/facts_expr.py` (gone) | Home's fact of the day: an expression language over the server's answers | the kernel's `FactService` on Rachana-EL; the console draws `GET /api/v1/homes/facts` (`core/fact_view.py`) | **L** | **yes** |
 | `core/half_up.py` (38) | half-up rounding "as the server's `FormatSpec` rounds" | stays, for drawing only (bar widths, shares); a number shown as a number is the server's formatted text | **L** | not needed |
 
@@ -206,17 +206,17 @@ distribution:
     words-off: [GENE, ...]   kinds-off: [...]   menus: {top: [...]}   admin-pages-off: [...]   help-off: [...]   cards-off: [...]
   lenses: {default: market, offered: [market, world]}
 lenses:                                              # each lens file as the server read it: arrangement only
-  market: {title, description, home, menus: {...}, chips: [...], cards: [...], needs: [market-data]}
+  market: {title, description, home, menus: {...}, chips: [...], cards: [...], needs: [market_data]}
 modules:                                             # every module the registry knows, in requirement order
-  - {id: market-data, title, version, domain, state: loaded | off | removed, reason, requires: [...],
+  - {id: market_data, title, version, domain, state: loaded | off | removed, reason, requires: [...],
      words: [...], paths: [...], statics: [...], menus: [...],
      console-part: {version: "2.9.11", digest: "…"}}  # the bundle to host (GET /public/modules/console/{id}/{version})
 engines:                                             # the catalogue and what runs, together
   - {id: query, title, module: kernel, here: true, cluster: true, words: [...], paths: [...], api: [...], menus: [...], help: [...], tiles: [...],
      refusal: "the query engine runs on no server of this cluster (DRS-1020)"}
 commands:                                            # every command word of the installation and what it needs
-  USEQ: {pack: us-equities, module: market-data, loaded: false}
-  GDELT: {pack: gdelt-events, module: news-and-events, loaded: true}
+  USEQ: {pack: us-equities, module: market_data, loaded: false}
+  GDELT: {pack: gdelt-events, module: news_and_events, loaded: true}
 under-construction: {hidden: [...], chip: [...]}
 limits: {builder: {max-samples, max-file-mb, ...}, controls: {...}, form: {...}}   # the numbers the console pre-checks with
 ```
@@ -241,7 +241,7 @@ stamp: "p-91c…"                      # changes when the person's roles, packs,
 person: {user, display, roles: [...], admin: false}
 lens: {current: market, open: [market, world]}
 packs:                               # assigned to the person; active says which are on now
-  - {name: reference-data, title, version, active: true, kinds: [...], mnemonics: {...}, forms: {...},
+  - {name: reference_data, title, version, active: true, kinds: [...], mnemonics: {...}, forms: {...},
      examples: [...], monitors: {...}, alerts: [...], python: {enabled, snippets}, console: {digest: "…"}}
 modules-off: {sample: "not licensed for you"}
 functions:                           # by word: absent = may use
@@ -281,7 +281,7 @@ the data map. `/console/files/{path}` serves a Help guide's Markdown or picture,
 ### 3.5 The resolution for administrators and tools: `GET /api/v1/admin/resolution` (new) and `resolve` on the command line
 
 `ConfigResolution` as JSON: packs (name, version, origin, module, folder, state, `replaces`, reason), modules, effective connectors
-(each key's layer; secrets as their `${…}` references, never values), bindings, inbox rules, problems, and `?why=pack:reference-data`.
+(each key's layer; secrets as their `${…}` references, never values), bindings, inbox rules, problems, and `?why=pack:reference_data`.
 Admin → Packs, Connectors and Data bindings read their "origin" columns from it.
 
 | | |
@@ -399,7 +399,7 @@ about three weeks to Drill A and two more to Drill B.
 | **S7** | `core/ai/` and `core/retry.py` deleted whole (the `server` provider too: `POST /api/ai/chat` passes the call to the server directly); Admin -> AI shows the server's layer, Test connection and Retry now ask the server; the console's `ai.*`, `mcp.*`, `retry.*` settings and the six Python test files deleted | the Health line naming a console provider file a site still keeps (Q4's "said on Health") |
 | **S6** | `limits` in the bootstrap: `builder` (`core/builder.py` `Limits.of`), `controls` (`core/controls.py` `of`), `form` (`core/forms.py` `limits`); the console's `builder.max_*` settings and its number copies deleted. Admin -> Configuration shows the server's values as masked by the server and asks `POST /api/v1/admin/settings/secret-keys` for the console's own keys; `is_secret` deleted. `core/hostrule.py` deleted: its rule moved into `tools/hostaddr.py` (the tools'); `core/cluster.py` takes the server's member list as the server checked it; the relay's advertised address is refused only for a loopback, wildcard or link-local literal | the `settings` stamp; a removed console key still set named on Health. Built since: Help's documents ship with the console (4.1; `<install>/docs` and the root documents, as the console images copy them, held by `test_console_ships_its_help.py`), Help -> Configuration among them, and the detached-console test ships them with its copy |
 | **S5** | `resolve --json` in the kernel jar (`ResolveCli`: packs, modules, effective connectors over a folder, templates, rules, problems; `--root`, `--site`, `--connectors`); `tools/resolved.py` reads it, kept under `<data>/tmp/resolved/` by its inputs' modification times; the tools and the console tests moved to it; `core/resolution.py` and `test_resolution.py` deleted; the guard: no Python resolver comes back; the console start no longer sets `DRISHTI_PACKS` | `core/schemakit` stays in the console until the pack design job moves to the server (S8b, i7); the timing of the slowest generator before and after; the outputs byte-identical before and after |
-| **S8a** | the market-data module's server part (`modules/<module>/java/…`, in its `.dmod`) computes the landing's figures (`/api/v1/market-data/landing/*`) as the person through `KernelCalls` (drishti-kernel-api; the kernel's `LoopbackKernelCalls` calls its own API with the person's headers); the console passes the answers on; `market_landing.py` and its tests deleted; the Java tests of the landings (`MarketLandingRecordTest`: the Python's figures, two people at once) record every answer the console's tests read (`drishti-console/tests/answers/landings/`, kept current by `RecordedAnswers` as the installation answers are), and the console's market-data stand-in replays them (`landing_answers.py`), holding no figure | — |
+| **S8a** | the market_data module's server part (`modules/<module>/java/…`, in its `.dmod`) computes the landing's figures (`/api/v1/market_data/landing/*`) as the person through `KernelCalls` (drishti-kernel-api; the kernel's `LoopbackKernelCalls` calls its own API with the person's headers); the console passes the answers on; `market_landing.py` and its tests deleted; the Java tests of the landings (`MarketLandingRecordTest`: the Python's figures, two people at once) record every answer the console's tests read (`drishti-console/tests/answers/landings/`, kept current by `RecordedAnswers` as the installation answers are), and the console's market-data stand-in replays them (`landing_answers.py`), holding no figure | — |
 
 ### 5.1 No dual machinery, step by step
 

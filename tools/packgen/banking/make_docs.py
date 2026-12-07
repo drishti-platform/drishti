@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Writes the banking packs' READMEs (modules/<module>/packs/<pack>/README.md) from pack.yaml, the samples, the Sutras and the
-contracts, so they cannot drift from what the packs contain. Each pack's story (an overview, the product catalogue, the market-data
+contracts, so they cannot drift from what the packs contain. Each pack's story (an overview, the product catalogue, the market_data
 catalogue, the cross-pack data model) is a section of a feature guide since i7k (modules/banking/guides/BANK_DATA_GUIDE.md, VAR_GUIDE.md,
 EXPOSURE_GUIDE.md).
 
@@ -33,7 +33,7 @@ if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 
-PACKS = ["core", "market-data", "trading", "market-risk", "counterparty-risk"]
+PACKS = ["core", "market_data", "trading", "market-risk", "counterparty-risk"]
 
 
 def files() -> dict[Path, str]:

@@ -756,7 +756,7 @@ options win over it):
 
 ```bash
 python3 tools/drishti.py lake build --from economy.2026-11-05.jsonl.gz --lake examplelake \
-    --pack modules/external-data/packs/world-economy --connector macro-store --key ECONOMY_ID --mode overwrite-dates
+    --pack modules/external_data/packs/world-economy --connector macro-store --key ECONOMY_ID --mode overwrite-dates
 ```
 
 ```text
@@ -876,7 +876,7 @@ without `id:` takes it, else the kind's key), or the loader alone from the serve
 
 ```bash
 python3 tools/drishti.py lake build --from economy.2026-11-05.jsonl.gz --lake demo \
-    --pack modules/external-data/packs/world-economy --connector macro-store --mode overwrite-dates --engine java
+    --pack modules/external_data/packs/world-economy --connector macro-store --mode overwrite-dates --engine java
 ```
 
 ```text

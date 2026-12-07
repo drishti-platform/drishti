@@ -17,7 +17,7 @@
 A bank may send a position's or trade's scenario P&L as **scenario PVs** in the trade's own currency (the ``scenario-pv`` kind) instead of a
 P&L vector, with each currency's **scenario FX** when it has it (``fx-scenario``). Every demo record comes that way (``PV_SYSTEMS``), per position.
 
-- **Scenario FX.** For each currency of ``CURRENCIES``: today's rate is the market-data pack's ``fx-spot`` mid on the business date, as USD
+- **Scenario FX.** For each currency of ``CURRENCIES``: today's rate is the market_data pack's ``fx-spot`` mid on the business date, as USD
   per one unit (``FX-EURUSD`` 1.174; ``FX-USDJPY`` 148.2 is 1 / 148.2), and the rate under scenario j moves with the factor model's FX
   factor of the currency on that day: ``RATE × (1 + VOL × move[FX.<ccy>][j])`` (factors.Market: correlated, fat-tailed, clustered), so an
   FX trade and its currency's rate move together. Rounded to 10 decimals.

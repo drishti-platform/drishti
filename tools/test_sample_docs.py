@@ -63,7 +63,7 @@ def test_every_contract_matches_all_its_test_data():
 def test_an_example_names_no_release_and_folds_long_arrays():
     ex = S.examples()
     assert len(ex) >= 67
-    fx = ex["market-data/fx-spot"]["record"]
+    fx = ex["market_data/fx-spot"]["record"]
     assert any(isinstance(v, list) and v and isinstance(v[-1], str) and v[-1].startswith("… ") for v in fx.values()), "a long series is folded"
 
 

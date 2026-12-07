@@ -23,5 +23,5 @@ rows:
   - {regex: "modules/(source-[^/]+|trading)/docs/guide\\.md", class: merge, lane: A, target: "modules/banking/guides/BANK_DATA_GUIDE.md"}
   - {regex: "tools/mrloader/(README|docs/README|docs/DAILY_RUNBOOK|samples/README)\\.md", class: merge, lane: A, target: "modules/banking/guides/BANK_DATA_GUIDE.md"}
   - {regex: "tools/mrloader/docs/[^/]+\\.md", class: delete, lane: B, target: "", tool: "tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)"}
-  - {regex: "(modules/reference-data/packs/core|config/packs/core/core)/guides/(?!core\\.md)[^/]+\\.md", class: merge, lane: A, target: "modules/banking/guides/BANK_DATA_GUIDE.md"}
-  - {regex: "modules/market-data/packs/market-data/guides/(?!market-data\\.md)[^/]+\\.md", class: merge, lane: A, target: "modules/banking/guides/BANK_DATA_GUIDE.md"}
+  - {regex: "(modules/reference_data/packs/core|config/packs/core/core)/guides/(?!core\\.md)[^/]+\\.md", class: merge, lane: A, target: "modules/banking/guides/BANK_DATA_GUIDE.md"}
+  - {regex: "modules/market_data/packs/market_data/guides/(?!market_data\\.md)[^/]+\\.md", class: merge, lane: A, target: "modules/banking/guides/BANK_DATA_GUIDE.md"}

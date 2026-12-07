@@ -29,7 +29,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Admin health names the modules a server runs on its packages: market-data, the stock code module (it ships a server part, java/), the part
+ * Admin health names the modules a server runs on its packages: market_data, the stock code module (it ships a server part, java/), the part
  * of ConnectorApiTest that needs a real module. Banking was the code module named here before it left the framework.
  */
 @Tag("kernel")
@@ -42,7 +42,7 @@ class ModuleHealthTest {
     @Test
     void healthNamesTheMarketDataModuleAsTheCodeModule() throws Exception {
         mvc.perform(get("/api/v1/admin/health")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.modules.summary").value(containsString("market-data")))
-                .andExpect(jsonPath("$.modules.code[*].id").value(hasItem("market-data")));
+                .andExpect(jsonPath("$.modules.summary").value(containsString("market_data")))
+                .andExpect(jsonPath("$.modules.code[*].id").value(hasItem("market_data")));
     }
 }

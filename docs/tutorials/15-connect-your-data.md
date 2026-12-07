@@ -61,7 +61,7 @@ You should see folders named for business dates (`2026-09-17`, `2026-09-18`, ...
 Choose **Admin**, then **Connectors**. Type `feed` in the filter box.
 
 You should see every connector, one row each, with its origin (`pack` is a pack's template, read in memory; `admin` a connector saved in Admin, kept in the database; `file` a file you placed in the connector folder, `config/connectors/`: the server only reads it), plugin, kinds, state, which packs use it and
-when it last changed. Filtered by `feed` there are five, all used by the market-data pack and all `disabled` until you switch them on: `ecb-estr-feed`, `ecb-fx-feed`, `fred-feed`, `nyfed-sofr-feed` and `us-treasury-feed`.
+when it last changed. Filtered by `feed` there are five, all used by the market_data pack and all `disabled` until you switch them on: `ecb-estr-feed`, `ecb-fx-feed`, `fred-feed`, `nyfed-sofr-feed` and `us-treasury-feed`.
 
 **From the command line** the same list is `connector list` (Step 7 shows it whole).
 

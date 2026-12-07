@@ -41,7 +41,7 @@ import org.yaml.snakeyaml.Yaml;
  * F-T2: the shipped facts on the one expression language reproduce, exactly, what the console's own language answered
  * ({@code facts/recorded/*.json}, recorded once from the console over fixed engine answers: the answer key): the same figures, the same
  * words, the same picture. Plus the rules of the file and of a fact that the console's {@code test_home_facts.py} held. The framework's
- * shipped facts are the funds pack's three (external-data); the four of the banking packs (market-risk, counterparty-risk) went to the banking
+ * shipped facts are the funds pack's three (external_data); the four of the banking packs (market-risk, counterparty-risk) went to the banking
  * application with the banking module, so a fact that needs a second pack and a bars picture are proved here on small fixtures instead.
  */
 @Tag("kernel")
@@ -76,12 +76,12 @@ class FactServiceTest {
         return Path.of(System.getProperty("lake.module.root")).resolve("src/test/resources/facts");
     }
 
-    /** The framework's packs that ship a facts file (the stock modules: only external-data's funds pack has one). */
+    /** The framework's packs that ship a facts file (the stock modules: only external_data's funds pack has one). */
     static final List<String> SHIPPED_PACKS = List.of("funds");
 
     /** A shipped pack's facts file: where the pack carries it. */
     static Path shippedFile(String pack) {
-        return Path.of(System.getProperty("lake.repo.root")).resolve("modules/external-data/packs").resolve(pack).resolve("config/facts.yaml");
+        return Path.of(System.getProperty("lake.repo.root")).resolve("modules/external_data/packs").resolve(pack).resolve("config/facts.yaml");
     }
 
     static List<Fact> shipped() throws Exception {

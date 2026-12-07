@@ -11,5 +11,5 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-# the market-data pack's Delta store off: the demo source serves the pack's sample curves, the source whose index the test narrows by
+# the market_data pack's Delta store off: the demo source serves the pack's sample curves, the source whose index the test narrows by
 enabled: false

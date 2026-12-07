@@ -11,7 +11,7 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""The product's modules as packages: every module folder without a server part (external-data, news-and-events, the source-* modules) is packed
+"""The product's modules as packages: every module folder without a server part (external_data, news_and_events, the source-* modules) is packed
 by the one packager and goes through the conformance checks C1-C15 (both ModuleCli of the server jar, when the jar is built:
 python tools/drishti.py build jar); their manifests say what they require; a module with a server part is not packed without
 its jar; and every module under modules/ with a java: block is in the set packaging/dist ships (or is listed here as not shipped, with the reason).
@@ -37,7 +37,7 @@ import modulesbuild  # noqa: E402
 from procs import LaunchError  # noqa: E402
 
 MODULES = ROOT / "modules"
-CONTENT = ["external-data", "news-and-events", "reference-data"]
+CONTENT = ["external_data", "news_and_events", "reference_data"]
 
 # a module with a java: block that packaging/dist does NOT pack: the reason (none today: every one is shipped)
 NOT_SHIPPED: dict[str, str] = {}
@@ -113,7 +113,7 @@ def shipped_requirements(mid: str, tmp: Path) -> list[str]:
     return out
 
 
-@pytest.mark.parametrize("mid", ["external-data", "news-and-events"])
+@pytest.mark.parametrize("mid", ["external_data", "news_and_events"])
 def test_a_content_module_carries_its_content_and_no_code(mid, tmp_path):
     dmod = pack_module(MODULES / mid, tmp_path)
     with zipfile.ZipFile(dmod) as z:
@@ -129,7 +129,7 @@ def test_a_content_module_carries_its_content_and_no_code(mid, tmp_path):
     assert not restricted & set(names), sorted(restricted & set(names))
     for r in restricted:
         assert (MODULES / mid / r).is_file(), r
-    if mid == "external-data":
+    if mid == "external_data":
         assert restricted == {f"packs/world-economy/samples/{n}.jsonl" for n in ("economic-forecast", "economy", "fiscal-position", "macro-indicator")}
         shipped = {Path(n).name for n in names if n.startswith("packs/world-economy/samples/")}
         assert {"jurisdiction.jsonl", "region.jsonl", "region-economy.jsonl", "election.jsonl", "party.jsonl", "office-holder.jsonl",
@@ -143,7 +143,7 @@ def test_a_content_module_carries_its_content_and_no_code(mid, tmp_path):
         assert not [n for n, t in shipped_text.items() if re.search(r"imf|weo", t, re.I)], "a shipped sample names the IMF"
 
 
-@pytest.mark.parametrize("mid", ["market-data"])
+@pytest.mark.parametrize("mid", ["market_data"])
 def test_a_module_with_a_server_part_is_not_packed_without_its_jar(mid, tmp_path):
     assert manifest(mid).get("java") is not None
     with pytest.raises(LaunchError, match="neither in the folder nor given"):
@@ -151,10 +151,10 @@ def test_a_module_with_a_server_part_is_not_packed_without_its_jar(mid, tmp_path
 
 
 def test_market_data_carries_its_pack_and_the_others_need_only_what_they_name():
-    assert "market-data" in str(manifest("market-data").get("packs"))
-    assert manifest("market-data").get("origin") == "first-party"
-    assert required("news-and-events") == ["market-data"]
-    assert required("external-data") == ["reference-data"]           # the kernel only, and the LEI link of us-equities (optional)
+    assert "market_data" in str(manifest("market_data").get("packs"))
+    assert manifest("market_data").get("origin") == "first-party"
+    assert required("news_and_events") == ["market_data"]
+    assert required("external_data") == ["reference_data"]           # the kernel only, and the LEI link of us-equities (optional)
 
 
 def test_every_module_with_a_java_block_is_shipped_or_listed_as_not_shipped_with_a_reason():
@@ -167,7 +167,7 @@ def test_every_module_with_a_java_block_is_shipped_or_listed_as_not_shipped_with
     assert not missing, f"{missing}: has a java: block but packaging/dist does not pack it (add pack-<module> there, or list it in NOT_SHIPPED with the reason)"
     assert all(NOT_SHIPPED[m].strip() for m in NOT_SHIPPED)
     assert not (set(NOT_SHIPPED) & shipped), "listed as not shipped, but packaged"
-    assert {"market-data"} <= shipped
+    assert {"market_data"} <= shipped
 
 
 def test_packaging_dist_packs_every_module_folder():
@@ -177,7 +177,7 @@ def test_packaging_dist_packs_every_module_folder():
 
 def test_dist_pom_has_a_check_for_every_module_with_a_server_part():
     pom = (ROOT / "packaging/dist/pom.xml").read_text(encoding="utf-8")
-    for mid in ("market-data",):
+    for mid in ("market_data",):
         assert f"<id>check-{mid}</id>" in pom, mid
     assert "ModuleTool" not in pom and "drishti-module-tool" not in pom
 

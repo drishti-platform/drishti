@@ -74,7 +74,7 @@
     <module>plugins/drishti-plugin-s3</module>
     <module>examples/connector</module>
     <module>kernel/drishti-server</module>
-    <module>modules/market-data</module>
+    <module>modules/market_data</module>
     <module>packaging/drishti-app</module>
     <module>packaging/dist</module>
     <module>testing/drishti-it</module>

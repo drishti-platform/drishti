@@ -21,7 +21,7 @@ kpis:
   - { label: Sources up,  engine: platform, measure: SOURCES_UP, of: SOURCES, fmt: count, open: "HEALTH" }
   - { label: Late loads,  engine: platform, measure: LOADS_LATE, fmt: count, open: "LOADS" }
 follow:
-  - { measure: FIG,      engine: sample, subjects: desk, min-abs: 100000, min-rel: 0.05, open: "FIG DESK {subject}", drivers: [new-records, market-data] }
+  - { measure: FIG,      engine: sample, subjects: desk, min-abs: 100000, min-rel: 0.05, open: "FIG DESK {subject}", drivers: [new-records, market_data] }
   - { measure: LIM_USE,  engine: sample, subjects: desk, min-abs: 0,      min-rel: 0.05, open: "FIG DESK {subject}", fmt: pct0 }
 events: [ load, limit-state ]
 exceptions:

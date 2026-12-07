@@ -16,7 +16,7 @@
 scratch server, with the fixtures (``stack``, ``browser``, ``host``) and the page helper the embed acceptance tests share (test_embed_elements2_browser.py,
 test_embed_frameworks_browser.py).
 
-The stack is three processes: the Drishti server (port 18969, the built jar, security on, the stock core and market-data packs), the console
+The stack is three processes: the Drishti server (port 18969, the built jar, security on, the stock core and market_data packs), the console
 (17969, embed on) and the host (17968). The host application is registered at the server through the admin API (a client secret
 shown once, the demo host's public key), two users are created, and the host's backend does the RFC 8693 exchange with a
 user assertion it signs. A server already answering on 18969 is used as it is (the same token secret is assumed, embedding on);
@@ -104,12 +104,12 @@ def register_host() -> str:
         made = _admin_call("POST", f"/admin/embed/apps/{APP_ID}/rotate-secret", {"graceSeconds": 3600})
     return made["secret"]
 BROWSERS = ["chromium", "firefox", "webkit"]
-# the entities the host shows: the market-data pack's live bonds (they tick), a live yield curve (a view with panels) and the server masks the issuer's name
+# the entities the host shows: the market_data pack's live bonds (they tick), a live yield curve (a view with panels) and the server masks the issuer's name
 KIND = "bond"
 MAIN_ID, SIDE_ID = "BND-BRVERD054608", "BND-BRVERD178449"
 CURVE_KIND, CURVE_ID = "ir-curve", "CRV-AUD-GOVT"        # a live view with panels, a table and links
 REDACT = "ISSUER_NAME"                                  # drishti.security.redact: a field every embedded view masks
-PACKS = "core,market-data"
+PACKS = "core,market_data"
 
 
 def _listening(port: int) -> bool:

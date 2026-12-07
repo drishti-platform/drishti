@@ -39,7 +39,7 @@ if str(ROOT / "tools") not in sys.path:
 from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 
 shot = register("deploy")
-QUICKSTART = ["core", "market-data", "trading", "market-risk", "counterparty-risk", "world-economy", "news-and-markets"]
+QUICKSTART = ["core", "market_data", "trading", "market-risk", "counterparty-risk", "world-economy", "news-and-markets"]
 HELPDESK = ROOT / "docs" / "guides" / "examples" / "pack" / "helpdesk"
 STATE: dict = {}
 ROW = "table.adm-tbl:not([data-kept]):not([data-history]) tr[data-pack='desk-lake']"

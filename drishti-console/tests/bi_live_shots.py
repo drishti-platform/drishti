@@ -17,7 +17,7 @@ test: run it by hand).
 
     python3 drishti-console/tests/bi_live_shots.py <pictures dir> <captures.json>
 
-Ports 18995 (server) and 17995 (console), a scratch directory, the shipped live samples over the demo source ticking every 200 ms (the market-data pack's bonds and FX spot pairs).
+Ports 18995 (server) and 17995 (console), a scratch directory, the shipped live samples over the demo source ticking every 200 ms (the market_data pack's bonds and FX spot pairs).
 No Perspective pictures: since 2.3.0 a 2.1 perspective-grid is drawn as Drishti's own grid, pictured as the live grid.
 Pictures are desktop (1600 px: the top bar needs it) and the phone (390 px)."""
 import json

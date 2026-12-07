@@ -69,8 +69,8 @@ processes, and users only ever talk to the console:
 | **console** (FastAPI on uvicorn, Python): the web pages; it computes nothing itself | 17480 | `/healthz`, `/readyz` | none | `tools/drishti.py start console`, or `drishti-console/run_drishti_web.py` |
 
 Subjects come as **packs**. Thirteen ship in `modules/` and load by default: `core` (shared reference kinds) and `gleif` (legal entities) in
-reference-data, `market-data` (curves, surfaces, FX, fixings), `world-economy`, `world-development`, `national-statistics`, `oecd`,
-`central-banks`, `funds` and `us-equities` in external-data, and `news-and-markets`, `official-news` and `gdelt-events` in news-and-events. A
+reference_data, `market_data` (curves, surfaces, FX, fixings), `world-economy`, `world-development`, `national-statistics`, `oecd`,
+`central-banks`, `funds` and `us-equities` in external_data, and `news-and-markets`, `official-news` and `gdelt-events` in news_and_events. A
 pack loads the packs it builds on. Every field is written in UPPER_SNAKE (`CURVE_ID`, `TICKER`), as the source systems name them. The
 example packs live in `examples/packs/` and load only when you ask ([BUILD_GUIDE.md](BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which)).
 
@@ -200,7 +200,7 @@ Measured: about 15 minutes and 4.2 GB for sixty days. What it does:
 `--lake DIR` builds elsewhere (then it writes, for each connector that reads the demo lake, a small override in `config/connectors/`
 naming its template and only `settings.root`; with `DRISHTI_DELTA_ROOT=DIR` set for `lake demo` and the server's
 `--lake-root DIR` instead, nothing is written to `config/`),
-`--only market-data/,world-economy/` builds some datasets, `--with-real FILE` adds a local real extract to your local lake only (never to
+`--only market_data/,world-economy/` builds some datasets, `--with-real FILE` adds a local real extract to your local lake only (never to
 `data/testdata`); every option: `drishti.py lake demo --help`. **Skip it** and the server still starts: the packs' samples answer for
 today, and a past date says *No data held for <date>*.
 
@@ -223,7 +223,7 @@ for a service manager, is in [5.3](#53-running-as-services-systemd): it needs `D
 | Setting | Meaning |
 |---|---|
 | `-Djava.io.tmpdir=<data>/tmp/server` (the script sets it) | Java's temporary folder: DuckDB, RocksDB and CatBoost unpack their native libraries there (DuckDB 60 MB a start), not in `/tmp`, and the server removes stale copies at start. Only the command line moves it (or `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=…`); without it the server warns in its log and on Admin → Health |
-| [`DRISHTI_PACKS`](../admin/CONFIGURATION.md#every-placeholder) (`drishti.packs.enabled`) | the packs to load, comma-separated; a pack's parents load with it and a pack that `includes` others brings them (`market-data` brings `core`); `-name` switches a pack off (`default,-funds`). Unset (`default`): the packs of every module that is on (every shipped pack is on by default); the word `default` may stand in a list (`default,my-pack`) |
+| [`DRISHTI_PACKS`](../admin/CONFIGURATION.md#every-placeholder) (`drishti.packs.enabled`) | the packs to load, comma-separated; a pack's parents load with it and a pack that `includes` others brings them (`market_data` brings `core`); `-name` switches a pack off (`default,-funds`). Unset (`default`): the packs of every module that is on (every shipped pack is on by default); the word `default` may stand in a list (`default,my-pack`) |
 | `DRISHTI_STUDIO_SAVE=true` | lets the Build workbench save Sutras (the view layouts); only in authoring environments |
 | `DRISHTI_SECURITY_ENABLED=true` | sign-in on: every call needs a token. Off by default |
 | [`DRISHTI_TOKEN_SECRET`](../admin/CONFIGURATION.md#every-placeholder) | the secret the server and the console share to sign tokens, at least 32 bytes. The value above is the development secret: never on a shared machine |
@@ -423,7 +423,7 @@ its `lib\` (one jar there; `py -3.13 tools\drishti.py build jar` puts a freshly 
 ```powershell
 py -3.13 tools\drishti.py setup                                                 # Java 21+, the data folder, dev.ini; checks this Python's libraries (installed by your pip command above)
 py -3.13 tools\drishti.py --settings <settings folder>\dev.ini lake demo --engine java
-py -3.13 tools\drishti.py start server --packs market-data --background
+py -3.13 tools\drishti.py start server --packs market_data --background
 py -3.13 tools\drishti.py start console --background
 py -3.13 tools\drishti.py status                                                # both running, UP, with their LAN addresses
 py -3.13 tools\drishti.py stop all
@@ -498,7 +498,7 @@ sudo -u drishti python3.13 tools/drishti.py setup   # checks them
 
 ```bash
 cd /opt/drishti
-sudo -u drishti env DRISHTI_PACKS=market-data,world-economy python3 /opt/drishti/tools/drishti.py start server --data-dir /opt/drishti/data
+sudo -u drishti env DRISHTI_PACKS=market_data,world-economy python3 /opt/drishti/tools/drishti.py start server --data-dir /opt/drishti/data
 # a second terminal
 sudo -u drishti python3 /opt/drishti/tools/drishti.py start console --server http://<this machine's address>:18480
 ```
@@ -581,7 +581,7 @@ DRISHTI_TOKEN_SECRET=$(openssl rand -hex 32)
 DRISHTI_SESSION_SECRET=$(openssl rand -hex 32)
 DRISHTI_ADMIN_USER=your-name
 DRISHTI_ADMIN_PASSWORD=$(openssl rand -base64 18)
-DRISHTI_PACKS=market-data,world-economy
+DRISHTI_PACKS=market_data,world-economy
 EOF
 chmod 600 deploy/.env
 docker compose --env-file deploy/.env -f deploy/docker/compose.yaml up -d
@@ -618,7 +618,7 @@ The image ships the packs it was built with. Provide yours without rebuilding by
 ```yaml
 # compose.yaml (service drishti-server)
 environment:
-  DRISHTI_PACKS: market-data,my-pack
+  DRISHTI_PACKS: market_data,my-pack
 volumes:
   - /srv/drishti/packs:/opt/drishti/data/packs/installed:ro      # filled by `pack deploy --to /srv/drishti/packs`
   - /srv/lake:/opt/drishti/data/delta/demo:ro
@@ -638,7 +638,7 @@ spec:
       volumeMounts: [{ name: packs, mountPath: /packs }]
   containers:
     - name: drishti-server
-      env: [{ name: DRISHTI_PACKS, value: "market-data,world-economy" }, { name: DRISHTI_PACKS_DIR, value: "/packs" }]
+      env: [{ name: DRISHTI_PACKS, value: "market_data,world-economy" }, { name: DRISHTI_PACKS_DIR, value: "/packs" }]
       volumeMounts: [{ name: packs, mountPath: /packs, readOnly: true }]
 ```
 
@@ -734,7 +734,7 @@ server:
   port: 18481
 drishti:
   packs:
-    enabled: market-data,world-economy
+    enabled: market_data,world-economy
   rachana:
     studio-save: true
 ```
@@ -840,9 +840,9 @@ and secrets and embedded applications declared in configuration; Python and Java
 - **Compute engines** (the pivot engine, the capacity, indicators, query and Python engines, the in-memory lake, the data inbox, Flight, OpenBLAS) are
   switched on or off per server in **Admin → Engines** (an entry of the switch ledger); the engine's file holds its settings:
   [ADMIN_GUIDE.md](ADMIN_GUIDE.md), the ledger itself in [SWITCHES.md](../architecture/SWITCHES.md).
-- **Modules.** Drishti runs as a core plus modules; four ship in `modules/`: **market-data**, **reference-data**,
-  **external-data** (the world-economy, public-sector, us-equities and funds packs: [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md))
-  and **news-and-events**. A module is
+- **Modules.** Drishti runs as a core plus modules; four ship in `modules/`: **market_data**, **reference_data**,
+  **external_data** (the world-economy, public-sector, us-equities and funds packs: [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md))
+  and **news_and_events**. A module is
   on when its jar is in the server, it is licensed (`config/access/licence.yaml`; none: the development licence, every module) and enabled
   (Admin → Modules or `POST /api/v1/admin/modules` record it in the switch ledger for the whole cluster, above the default in
   `config/modules/<module>.yaml`, which the server never writes; `drishti.modules.<module>.enabled` or `DRISHTI_MODULES_<MODULE>_ENABLED` given at launch
@@ -855,7 +855,7 @@ and secrets and embedded applications declared in configuration; Python and Java
   ```bash
   curl -s -H "Authorization: Bearer $TOKEN" http://localhost:18480/api/v1/admin/modules | jq '.modules[] | {id, on, reason, loaded}'
   curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' http://localhost:18480/api/v1/admin/modules \
-    -d '{"module": "news-and-events", "enabled": false, "reason": "a site without news"}'
+    -d '{"module": "news_and_events", "enabled": false, "reason": "a site without news"}'
   DRISHTI_MODULES_NEWS_AND_EVENTS_ENABLED=false java -jar lib/drishti-server-*-exec.jar     # off for one run
   ```
 
@@ -903,7 +903,7 @@ file in `config/connectors/` (`DRISHTI_CONNECTORS_DIR`) named after the connecto
 example for every store, is [DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors).
 
 ```
-pack.yaml (market-data)           the template market-store (the pack's connectors:)   the system behind it
+pack.yaml (market_data)           the template market-store (the pack's connectors:)   the system behind it
 kinds: [ir-curve, ...]            plugin: delta, lake: demo, its settings
 connectors: {market-store: ...}   ──►  config/connectors/market-store.yaml (optional):    a Delta lake, a database,
 routes: {ir-curve: market-store}        template: market-store, settings: {root: /srv/lakes/market}   a Kafka topic, ...
@@ -1022,7 +1022,7 @@ Drishti's memory does not grow with the days kept ([the Aerospike connector](../
 
 ### 7.4 Public feeds
 
-The `market-data` pack has five public feeds, each off until switched on and refreshed every 60 minutes: `DRISHTI_FEED_NYFED_SOFR=true`
+The `market_data` pack has five public feeds, each off until switched on and refreshed every 60 minutes: `DRISHTI_FEED_NYFED_SOFR=true`
 (`nyfed-sofr-feed`, rate fixings), `DRISHTI_FEED_ECB_ESTR=true` (`ecb-estr-feed`), `DRISHTI_FEED_ECB_FX=true` (`ecb-fx-feed`, FX spots),
 `DRISHTI_FEED_US_TREASURY=true` (`us-treasury-feed`, the curve) and `DRISHTI_FEED_FRED=true` (`fred-feed`; needs `FRED_API_KEY`, series from
 `DRISHTI_FRED_SERIES`, default `DGS10,DFF`). Each needs internet access (or a proxy). A feed that fails keeps its last good data and shows as down
@@ -1099,20 +1099,20 @@ touched by `pack deploy`: copy during the day, switch at the moment you choose.
 ### 8.2 Make a bundle
 
 ```bash
-python3 tools/drishti.py pack bundle modules/market-data/packs/market-data --out dist
+python3 tools/drishti.py pack bundle modules/market_data/packs/market_data --out dist
 ```
 
 ```text
-== market-data: sutra lint: exit 0
-== market-data: sutra test: exit 0
-bundled market-data 1.0.0: 428 files
-  dist/market-data-1.0.0.tar.gz
+== market_data: sutra lint: exit 0
+== market_data: sutra test: exit 0
+bundled market_data 1.0.0: 428 files
+  dist/market_data-1.0.0.tar.gz
   sha256 bd505178b12aa7c25c6cdab0ba8280e3c749bc050906280ba61e2a6bb6c5f901
 ```
 
 It runs `pack check` first (`--no-check` skips it), so a pack that does not lint and test never becomes an artifact. You get
-`dist/market-data-1.0.0.tar.gz` (copy **this**), its `.sha256` (keep it beside the archive) and `market-data-1.0.0.manifest.json` (the manifest, also
-inside the archive as `market-data/MANIFEST.json`): `pack` and `version` from `pack.yaml` (**bump `version` for every release**), `title`,
+`dist/market_data-1.0.0.tar.gz` (copy **this**), its `.sha256` (keep it beside the archive) and `market_data-1.0.0.manifest.json` (the manifest, also
+inside the archive as `market_data/MANIFEST.json`): `pack` and `version` from `pack.yaml` (**bump `version` for every release**), `title`,
 `extends`, `kinds`, `requiresServer` (the lowest server version, default this checkout's; `--requires-server 1.14.0` to say lower),
 `generator`, `data` (the pack's `ingest:` block and connector names: the layout the data must have) and `files` (each with its SHA-256 and
 size). The archive is **reproducible** (no timestamps, owners or machine paths; `.git`, `__pycache__` and editor files left out): the same
@@ -1121,11 +1121,11 @@ content gives the same bytes.
 ### 8.3 Verify a bundle, offline
 
 ```bash
-python3 tools/drishti.py pack verify dist/market-data-1.0.0.tar.gz
+python3 tools/drishti.py pack verify dist/market_data-1.0.0.tar.gz
 ```
 
 ```text
-verify dist/market-data-1.0.0.tar.gz: market-data 1.0.0
+verify dist/market_data-1.0.0.tar.gz: market_data 1.0.0
   checksums ok
   schema    ok
   server    ok
@@ -1135,13 +1135,13 @@ verified
 
 | Check | Fails when |
 |---|---|
-| (first) the archive's SHA-256 against its `.sha256`; unsafe entries (links, `..`, absolute paths) | the file changed after bundling or was damaged in transfer: `drishti: market-data-1.0.0.tar.gz: sha256 does not match …` before anything is unpacked |
+| (first) the archive's SHA-256 against its `.sha256`; unsafe entries (links, `..`, absolute paths) | the file changed after bundling or was damaged in transfer: `drishti: market_data-1.0.0.tar.gz: sha256 does not match …` before anything is unpacked |
 | `checksums`: every manifest file present with its checksum, **no unlisted file**, `pack.yaml` agrees | a file was edited, added or removed after bundling |
 | `schema`: `pack`, `version`, list-shaped `kinds` and `extends`, a `sutras/` folder, the `ingest:` block | `pack.yaml` is malformed |
 | `server`: `requiresServer` against `--server-version` (default this checkout's) | the target is older than the bundle needs |
 | `sutra`: `sutra lint` and `sutra test` on the unpacked content (needs Java 21 and the exec jar; `--no-sutra` skips) | a Sutra does not parse or a test fails |
 
-`pack verify` also takes a **folder**, which finds drift in a deployed pack (`pack verify prod/packs/market-data --no-sutra` after a hand edit says
+`pack verify` also takes a **folder**, which finds drift in a deployed pack (`pack verify prod/packs/market_data --no-sutra` after a hand edit says
 `checksums FAILED - checksum mismatch: pack.yaml`, `NOT verified`, exit 1). `--json` gives a machine-readable report; exit codes 0 verified, 1
 not verified, 2 usage. The `.sha256` protects against damage and accidents; through an untrusted store publish the pack signed instead
 (`pack publish`, `verify --registry`; [8.11](#811-permissions-ownership-and-registry-keys)).
@@ -1149,38 +1149,38 @@ not verified, 2 usage. The `.sha256` protects against damage and accidents; thro
 ### 8.4 Deploy by copying
 
 ```bash
-python3 tools/drishti.py pack deploy dist/market-data-1.0.0.tar.gz --to /opt/drishti/packs --backup /opt/drishti/backups --no-sutra
+python3 tools/drishti.py pack deploy dist/market_data-1.0.0.tar.gz --to /opt/drishti/packs --backup /opt/drishti/backups --no-sutra
 ```
 
 ```text
 verified
-deployed market-data 1.0.0 to /opt/drishti/packs/market-data; previous 1.0.0 kept at /opt/drishti/backups/market-data-1.0.0-20261017T214051_360916
+deployed market_data 1.0.0 to /opt/drishti/packs/market_data; previous 1.0.0 kept at /opt/drishti/backups/market_data-1.0.0-20261017T214051_360916
 next: a running server watches its packs folder (drishti.packs.watch): it checks the copied pack and loads it by itself within seconds, no restart; …
 ```
 
-It verifies; copies into a temporary sibling `.market-data.incoming-<pid>` (same file system, so the last step is a rename; a dot folder is ignored by
-the server); checks the copy against the manifest; moves the current `market-data/` to the backup folder as `<name>-<version>-<UTC stamp>`; renames the
+It verifies; copies into a temporary sibling `.market_data.incoming-<pid>` (same file system, so the last step is a rename; a dot folder is ignored by
+the server); checks the copy against the manifest; moves the current `market_data/` to the backup folder as `<name>-<version>-<UTC stamp>`; renames the
 new folder into place; and puts the old one back if that rename fails. A reader never sees a half-copied pack and the previous version is never
 lost. Options: `--to DIR` (the packs folder, or `installed-dir` to override a shipped pack of the same name), `--backup DIR` (default
-`<to>/previous-versions`; keep it outside the packs folder if that is mounted into containers), `--dry-run` (`dry run: would copy market-data 1.0.0 to
-prod/packs/market-data (a new pack)`), and `--no-sutra`, `--server-version V`, `--strict`, `--json` as for verify. A failed verification copies nothing
+`<to>/previous-versions`; keep it outside the packs folder if that is mounted into containers), `--dry-run` (`dry run: would copy market_data 1.0.0 to
+prod/packs/market_data (a new pack)`), and `--no-sutra`, `--server-version V`, `--strict`, `--json` as for verify. A failed verification copies nothing
 (exit 1).
 
 **Remote machines**: `pack deploy` writes the local disk. Copy the artifact and run it there, or verify here and `rsync -a` the verified folder:
 
 ```bash
-scp dist/market-data-1.0.1.tar.gz* ops@prod1:/srv/drishti/incoming/
-ssh ops@prod1 'python3 /srv/drishti/tools/drishti.py pack deploy /srv/drishti/incoming/market-data-1.0.1.tar.gz --to /srv/drishti/packs --backup /srv/drishti/backups --no-sutra'
+scp dist/market_data-1.0.1.tar.gz* ops@prod1:/srv/drishti/incoming/
+ssh ops@prod1 'python3 /srv/drishti/tools/drishti.py pack deploy /srv/drishti/incoming/market_data-1.0.1.tar.gz --to /srv/drishti/packs --backup /srv/drishti/backups --no-sutra'
 ```
 
 **By hand, no tool at all** (only `tar` and `sha256sum` on the server):
 
 ```bash
 cd /srv/drishti/incoming
-sha256sum -c market-data-1.0.1.tar.gz.sha256                            # market-data-1.0.1.tar.gz: OK
-mkdir -p ../stage && tar -xzf market-data-1.0.1.tar.gz -C ../stage      # outside the packs folder
-mv ../packs/market-data ../backups/market-data-1.0.0                        # keep the old one (skip on a first deploy)
-mv ../stage/market-data ../packs/market-data                                # the rename is the switch (same file system)
+sha256sum -c market_data-1.0.1.tar.gz.sha256                            # market_data-1.0.1.tar.gz: OK
+mkdir -p ../stage && tar -xzf market_data-1.0.1.tar.gz -C ../stage      # outside the packs folder
+mv ../packs/market_data ../backups/market_data-1.0.0                        # keep the old one (skip on a first deploy)
+mv ../stage/market_data ../packs/market_data                                # the rename is the switch (same file system)
 rmdir ../stage
 ```
 
@@ -1191,16 +1191,16 @@ rmdir ../stage
 What you tested is what you ship: build once, on CI, and copy the same file through the stages.
 
 ```text
-git (modules/market-data/packs/market-data, tag v1.0.1)
+git (modules/market_data/packs/market_data, tag v1.0.1)
    │  CI: pack check, pack bundle
    ▼
-market-data-1.0.1.tar.gz + .sha256        ← built ONCE, stored as a CI artifact
+market_data-1.0.1.tar.gz + .sha256        ← built ONCE, stored as a CI artifact
    │  pack deploy                  │  pack deploy                  │  pack deploy
    ▼                               ▼                               ▼
  dev server                     test server                     prod server
 ```
 
-1. **Never rebuild per environment**: `sha256sum market-data-1.0.1.tar.gz` prints the same on every machine, and `pack verify` checks it.
+1. **Never rebuild per environment**: `sha256sum market_data-1.0.1.tar.gz` prints the same on every machine, and `pack verify` checks it.
 2. **Differences between environments live in configuration**, never in the pack: `DRISHTI_PACKS`, `DRISHTI_DELTA_ROOT`, connector files,
    secrets in the environment file.
 3. Promote by **copying the artifact** (a shared folder, an artifact store, `scp`).
@@ -1216,7 +1216,7 @@ into `<pack>/config/`; check it first with `pack about-check modules/<module>/pa
 version, a checksum, a rollback); hot-copy is for emergencies, and `pack verify <deployed folder>` reports the drift until you redeploy:
 
 ```bash
-cp new-curve.sutra.yaml /opt/drishti/packs/market-data/sutras/       # live within a second or two
+cp new-curve.sutra.yaml /opt/drishti/packs/market_data/sutras/       # live within a second or two
 curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin/health | python3 -c "import json,sys; print([(p['name'],p['sutraProblems']) for p in json.load(sys.stdin)['packs']])"
 ```
 
@@ -1227,9 +1227,9 @@ Never write into the folder the server reads while it is half-finished: write el
 - **Files root** (`<root>/<domain>/<business-date>/<kind>.jsonl`; the connector lists folders every 30 s):
 
   ```bash
-  python3 tools/drishti.py data ingest --from new-day.jsonl --pack modules/market-data/packs/market-data --store files --root /srv/stage/files
-  cp -r /srv/stage/files/market-data/2026-10-05 /srv/drishti/files/market-data/.2026-10-05.part     # a dot name the connector skips
-  mv /srv/drishti/files/market-data/.2026-10-05.part /srv/drishti/files/market-data/2026-10-05      # the rename is atomic
+  python3 tools/drishti.py data ingest --from new-day.jsonl --pack modules/market_data/packs/market_data --store files --root /srv/stage/files
+  cp -r /srv/stage/files/market_data/2026-10-05 /srv/drishti/files/market_data/.2026-10-05.part     # a dot name the connector skips
+  mv /srv/drishti/files/market_data/.2026-10-05.part /srv/drishti/files/market_data/2026-10-05      # the rename is atomic
   ```
 
   A single file: write `<kind>.jsonl.tmp` and `mv` it into place ([the file connector](../../docs/connectors/types/file/README.md)). A whole
@@ -1257,16 +1257,16 @@ In the console: Admin → Packs (each pack's loaded and installed version and st
 ### 8.9 Roll back
 
 ```bash
-python3 tools/drishti.py pack rollback market-data --to /opt/drishti/packs --backup /opt/drishti/backups
+python3 tools/drishti.py pack rollback market_data --to /opt/drishti/packs --backup /opt/drishti/backups
 ```
 
 ```text
-restored market-data 1.0.0 from /opt/drishti/backups/market-data-1.0.0-20261017T214051_360916; the 1.0.0 it replaced is kept at /opt/drishti/backups/market-data-1.0.0-20261017T214051_738374
+restored market_data 1.0.0 from /opt/drishti/backups/market_data-1.0.0-20261017T214051_360916; the 1.0.0 it replaced is kept at /opt/drishti/backups/market_data-1.0.0-20261017T214051_738374
 ```
 
 It puts back the **newest** backup (`--version 1.0.0` picks one), keeps the version it replaced (a rollback is itself undoable) and swaps in one
-rename; the watcher reloads it (restart only with `drishti.packs.watch: off`). By hand: `mv packs/market-data backups/market-data-bad && mv
-backups/market-data-1.0.0-… packs/market-data`. Data rolls back with `mv files files.new && mv files.old files`, or for Delta with `RESTORE` or time
+rename; the watcher reloads it (restart only with `drishti.packs.watch: off`). By hand: `mv packs/market_data backups/market-data-bad && mv
+backups/market_data-1.0.0-… packs/market_data`. Data rolls back with `mv files files.new && mv files.old files`, or for Delta with `RESTORE` or time
 travel on the table.
 
 ### 8.10 Git as the source of truth, and a CI example
@@ -1288,8 +1288,8 @@ jobs:
         with: { python-version: "3.13" }
       - run: python -m pip install pyyaml
       - run: ./mvnw -q -DskipTests package -pl :drishti-app -am        # the exec jar that lint and test use
-      - run: python tools/drishti.py pack check modules/market-data/packs/market-data --strict --junit build/reports
-      - run: python tools/drishti.py pack bundle modules/market-data/packs/market-data --out dist
+      - run: python tools/drishti.py pack check modules/market_data/packs/market_data --strict --junit build/reports
+      - run: python tools/drishti.py pack bundle modules/market_data/packs/market_data --out dist
       - run: python tools/drishti.py pack verify dist/market-data-*.tar.gz
       - uses: actions/upload-artifact@v4
         with: { name: market-data-bundle, path: "dist/market-data-*" }
@@ -1331,10 +1331,10 @@ kinds, ids, business dates and one Sutra per type, and previews them), then hand
 The tools are the same in PowerShell; keep the packs folder and the backup folder on the **same drive** so the swap is a rename:
 
 ```powershell
-py -3.13 tools\drishti.py pack bundle modules\market-data\packs\market-data --out dist
-py -3.13 tools\drishti.py pack deploy dist\market-data-1.0.1.tar.gz --to D:\drishti\packs --backup D:\drishti\backups
-Get-FileHash dist\market-data-1.0.1.tar.gz -Algorithm SHA256     # compare with the .sha256 file
-tar -xzf dist\market-data-1.0.1.tar.gz -C D:\drishti\stage       # tar.exe ships with Windows 10+; then move the folder into the packs folder
+py -3.13 tools\drishti.py pack bundle modules\market_data\packs\market_data --out dist
+py -3.13 tools\drishti.py pack deploy dist\market_data-1.0.1.tar.gz --to D:\drishti\packs --backup D:\drishti\backups
+Get-FileHash dist\market_data-1.0.1.tar.gz -Algorithm SHA256     # compare with the .sha256 file
+tar -xzf dist\market_data-1.0.1.tar.gz -C D:\drishti\stage       # tar.exe ships with Windows 10+; then move the folder into the packs folder
 ```
 
 An antivirus or an open Explorer window on a pack folder can block the rename (*Access is denied*): close it and retry; the old version is put back
@@ -1906,7 +1906,7 @@ curl -s localhost:18480/api/v1/admin/health | python3 -m json.tool | head -40
           "reads": { "reads": 4, "found": 4, "errors": 0, "lastError": null, "p50Ms": 11.07, "p99Ms": 18.604 }, … },
         …
     ],
-    "packs": [ { "name": "market-data", "kinds": 20, "sutras": 20, "sutraProblems": [], "connectorsDown": [],
+    "packs": [ { "name": "market_data", "kinds": 20, "sutras": 20, "sutraProblems": [], "connectorsDown": [],
                  "connectorsOff": ["ecb-estr-feed", "fred-feed"], "status": "UP", … }, … ],
     "sutras": { "hotReload": "WATCHING", "problemFiles": 0 },
     "live": { "frames": 11660, "p50Ms": 0.809, "streams": 0, "p99Ms": 1.198, "topics": 0, "droppedFrames": 0 }
@@ -2670,7 +2670,7 @@ install's `tools/` beside the lakes (`builder.tools_dir`) and is offered only on
 
 ```cron
 # m  h  dom mon dow  command
-30 21 *   *   1-5  cd /opt/drishti && python3 tools/drishti.py lake build --from /srv/drop/curves-$(date +\%F).json.gz --pack modules/market-data/packs/market-data --kind ir-curve --connector market-store --key CURVE_ID --lake /srv/drishti/delta --as-of $(date +\%F) --signal http://localhost:18480 --token-file /etc/drishti/loads.token -q >> /var/log/drishti/lake-build.log 2>&1
+30 21 *   *   1-5  cd /opt/drishti && python3 tools/drishti.py lake build --from /srv/drop/curves-$(date +\%F).json.gz --pack modules/market_data/packs/market_data --kind ir-curve --connector market-store --key CURVE_ID --lake /srv/drishti/delta --as-of $(date +\%F) --signal http://localhost:18480 --token-file /etc/drishti/loads.token -q >> /var/log/drishti/lake-build.log 2>&1
 ```
 
 Or as a systemd timer (a missed run is caught up after a reboot; `systemctl status` shows the exit code):
@@ -2685,7 +2685,7 @@ After=network-online.target
 Type=oneshot
 User=drishti
 WorkingDirectory=/opt/drishti
-ExecStart=/bin/sh -c 'python3 tools/drishti.py lake build --from /srv/drop/curves-$(date +%%F).json.gz --pack modules/market-data/packs/market-data --kind ir-curve --connector market-store --key CURVE_ID --lake /srv/drishti/delta --as-of $(date +%%F) --signal http://localhost:18480 --token-file /etc/drishti/loads.token -q'
+ExecStart=/bin/sh -c 'python3 tools/drishti.py lake build --from /srv/drop/curves-$(date +%%F).json.gz --pack modules/market_data/packs/market_data --kind ir-curve --connector market-store --key CURVE_ID --lake /srv/drishti/delta --as-of $(date +%%F) --signal http://localhost:18480 --token-file /etc/drishti/loads.token -q'
 # 2 (written with rejects) is not a failure of the unit; alert on it from the summary instead
 SuccessExitStatus=2
 Environment=DRISHTI_LAKE_HEAP=2g
@@ -2852,7 +2852,7 @@ security on add `-H "Authorization: Bearer $TOKEN"` to server calls (an administ
 ### 20.1 Source down or slow
 
 A *source* is where Drishti reads entities from (a Delta Lake domain, a database, Kafka, a REST service, S3, a feed): a plugin instance, usually a
-connector a pack names (the `market-data` pack's `market-store`, in `config/connectors/`). When one
+connector a pack names (the `market_data` pack's `market-store`, in `config/connectors/`). When one
 fails the others keep serving; only its kinds are affected.
 
 **Symptoms.** A view shows `DRS-1003` (the source failed) or `DRS-1004` (it timed out); linked entities show *pending* or *missing*; `DRS-1001 no source
@@ -2873,7 +2873,7 @@ for p in d["packs"]:
     if p["connectorsDown"] or p["connectorsOff"]: print("pack", p["name"], "down:", p["connectorsDown"], "off:", p["connectorsOff"])'
 ```
 
-On a healthy server you should see `status: UP {…}`, `failed to start: {}` and only connectors that are off by design (`pack market-data down: [] off:
+On a healthy server you should see `status: UP {…}`, `failed to start: {}` and only connectors that are off by design (`pack market_data down: [] off:
 ['ecb-fx-feed']`).
 
 | Field | Meaning | Next |
@@ -3320,7 +3320,7 @@ quote values with `{$.path}` so each reader sees their own.
 | A pack problem in Admin → Health | `curl -s …/api/v1/admin/health \| python3 -c "import json,sys; [print(p['name'], p['status'], p['sutraProblems'], p['connectorsDown']) for p in json.load(sys.stdin)['packs']]"`; Sutras: 20.2; connectors: 20.1 |
 | A pack is *off* in Admin → Packs, or its users get `DRS-5002` | an administrator switched it off (*Changed* says when and who; audit `pack-disabled`): **Switch on** (live) |
 | A pack says *not loaded* | its folder is there but `DRISHTI_PACKS` did not name it: **Load** (live). *cannot load '<pack>': kind <kind> is defined by both pack '<a>' and pack '<b>'*: it clashes with a loaded pack |
-| "Switch off" is greyed, or `'core' is needed by [market-data]; switch those off first` | switch off the dependants first |
+| "Switch off" is greyed, or `'core' is needed by [market_data]; switch those off first` | switch off the dependants first |
 
 ### 21.9 Alerts on numbers
 

@@ -14,7 +14,7 @@
 
 
 # The BI browser tests' live fixture (drishti-console/tests/bi_live_stack.py copies it into its scratch server): read-only test content over the
-# stock market-data pack's live samples (the demo source ticks them), never shipped.
+# stock market_data pack's live samples (the demo source ticks them), never shipped.
 
 # A wall of live tiles from two reports over two live tables, for a screen on the wall: the kiosk button (or ?kiosk=1) fills the screen, hides the menus and turns
 # the pages every 20 seconds. A tile changes colour when its number crosses a threshold. A board holds no data and no query: each tile names a report and one of

@@ -37,10 +37,10 @@ public final class RetiredModules {
      * ({@code settings.retired-modules} of a manifest: {@code [{id, use}]}, read by {@link #declared}).
      */
     public static final Map<String, String> RETIRED = Map.of(
-            "economy", "the modules external-data (packs world-economy, world-development, national-statistics, oecd, central-banks) and news-and-events "
+            "economy", "the modules external_data (packs world-economy, world-development, national-statistics, oecd, central-banks) and news_and_events "
                     + "(packs official-news, gdelt-events, news-and-markets); switch the one you meant",
-            "capitalmarkets", "the module external-data (packs funds, us-equities)",
-            "capital-markets", "the module external-data (packs funds, us-equities)");
+            "capitalmarkets", "the module external_data (packs funds, us-equities)",
+            "capital-markets", "the module external_data (packs funds, us-equities)");
 
     /** The retired module ids a module's manifest declares ({@code settings.retired-modules}: each {@code {id, use}}), in its order. */
     public static Map<String, String> declared(com.fasterxml.jackson.databind.JsonNode manifest) {

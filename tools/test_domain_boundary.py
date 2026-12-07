@@ -60,8 +60,8 @@ def test_the_vocabulary_comes_from_the_manifests(tmp_path, monkeypatch):
     (tmp_path / "modules" / "banking" / "module.yaml").write_text(
         "id: banking\ncompute:\n  engines: [frtb-sa, mr-cube, var]\npacks:\n  list: [market-risk]\n"
         "provides:\n  kinds:\n    market-risk: [scenario-set, var]\n", encoding="utf-8")
-    (tmp_path / "modules" / "market-data").mkdir()
-    (tmp_path / "modules" / "market-data" / "module.yaml").write_text("id: market-data\ncompute:\n  engines: [curve-builder]\n", encoding="utf-8")
+    (tmp_path / "modules" / "market_data").mkdir()
+    (tmp_path / "modules" / "market_data" / "module.yaml").write_text("id: market_data\ncompute:\n  engines: [curve-builder]\n", encoding="utf-8")
     monkeypatch.setattr(db, "ROOT", tmp_path)
     v = db.vocabulary()
     assert set(v) == {"banking"}                                              # a stock module is no domain module

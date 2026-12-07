@@ -62,7 +62,7 @@ public final class ConnectorLayers {
      */
     public record Effective(ConnectorFiles.Definition definition, String layer, Map<String, String> origins, boolean superseded) {}
 
-    /** A template and where it comes from ({@code pack trading}, {@code module source-endur}). */
+    /** A template and where it comes from ({@code pack trading}, {@code module source_endur}). */
     public record Template(String name, String owner, Map<String, Object> definition) {}
 
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
@@ -311,7 +311,7 @@ public final class ConnectorLayers {
     }
 
     /** True when the site's file is a generated file nobody edited: it is ignored, the template is in force. */
-    /** The key of an override that names the template it changes ({@code template: module source-endur}); Admin and the tools write it. */
+    /** The key of an override that names the template it changes ({@code template: module source_endur}); Admin and the tools write it. */
     public static final String TEMPLATE_KEY = "template";
 
     private static final Pattern TEMPLATE_LINE = Pattern.compile("(?m)^template:\\s*['\"]?([^'\"#\\n]+?)['\"]?\\s*(#.*)?$");

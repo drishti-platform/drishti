@@ -12,18 +12,18 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Official public market data for the market-data pack, captured to files so it works offline: ECB euro reference FX rates,
+"""Official public market data for the market_data pack, captured to files so it works offline: ECB euro reference FX rates,
 the US Treasury par yield curve, SOFR (New York Fed) and euro short-term rate (ECB).
 
-    python3 tools/drishti.py feed status market-data
-    python3 tools/drishti.py feed run market-data --dry-run
-    python3 tools/drishti.py feed run market-data                             a year of history, loaded into capitalmarket
-    python3 tools/drishti.py feed run market-data -- ecb-fx --years 5 --scope USDMXN,EURSEK
-    python3 tools/drishti.py feed run market-data -- us-treasury sofr --since 2020
+    python3 tools/drishti.py feed status market_data
+    python3 tools/drishti.py feed run market_data --dry-run
+    python3 tools/drishti.py feed run market_data                             a year of history, loaded into capitalmarket
+    python3 tools/drishti.py feed run market_data -- ecb-fx --years 5 --scope USDMXN,EURSEK
+    python3 tools/drishti.py feed run market_data -- us-treasury sofr --since 2020
 
 The pack reads the same sources live through its feed connectors (nyfed-sofr-feed, ecb-estr-feed, ecb-fx-feed, us-treasury-feed;
 off by default). This script writes them as documents in the pack's own shapes, one file a kind and business
-date named by the load rules (fx-spot.<AS_OF>.jsonl, ir-curve.<AS_OF>.jsonl, rate-fixing.<AS_OF>.jsonl), so the market-data feed loads them into the lake. The pack's committed samples are synthetic and are
+date named by the load rules (fx-spot.<AS_OF>.jsonl, ir-curve.<AS_OF>.jsonl, rate-fixing.<AS_OF>.jsonl), so the market_data feed loads them into the lake. The pack's committed samples are synthetic and are
 never overwritten: the output always goes to the data folder (or --out outside the repository). Guide: docs/guides/WORLD_DATA_GUIDE.md.
 """
 from __future__ import annotations
@@ -41,7 +41,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "common")]
 import pullkit as B  # noqa: E402
 
-PACK = "market-data"
+PACK = "market_data"
 PAIRS = ["EURUSD", "EURGBP", "EURJPY", "EURCHF", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD", "USDCAD", "USDINR", "USDBRL", "USDKRW"]
 UST_TENORS = [("1 Mo", "1M"), ("2 Mo", "2M"), ("3 Mo", "3M"), ("4 Mo", "4M"), ("6 Mo", "6M"), ("1 Yr", "1Y"), ("2 Yr", "2Y"),
               ("3 Yr", "3Y"), ("5 Yr", "5Y"), ("7 Yr", "7Y"), ("10 Yr", "10Y"), ("20 Yr", "20Y"), ("30 Yr", "30Y")]
@@ -294,7 +294,7 @@ def refresh(a, log=print) -> int:
     selected = B.pick(SOURCES, a.sources)
     out = Path(a.out).expanduser().resolve() if a.out else B.data_dir() / "datafeeds" / "sources" / PACK
     if B.is_committed(out):
-        raise B.Refusal(f"refused: {out} is inside the repository. The market-data pack's committed samples are synthetic and generated; "
+        raise B.Refusal(f"refused: {out} is inside the repository. The market_data pack's committed samples are synthetic and generated; "
                         "official market data goes to the data folder (leave out --out) or a folder outside the repository.")
     B.guard_out(selected, out, a.internal_ok)
     run = B.Run(PACK, a, out, log)
@@ -338,20 +338,20 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if a.command == "status":
             return B.status(PACK, SOURCES, Path(a.cache) if a.cache else B.data_dir() / "datafeeds" / "sources" / "cache" / PACK,
-                            "<data>/datafeeds/sources/market-data (fx-spot.<date>.jsonl, ir-curve.<date>.jsonl, rate-fixing.<date>.jsonl)")
+                            "<data>/datafeeds/sources/market_data (fx-spot.<date>.jsonl, ir-curve.<date>.jsonl, rate-fixing.<date>.jsonl)")
         return refresh(a)
     except B.Refusal as e:
         print(e, file=sys.stderr)
         return 3
 
 
-# ---------------------------------------------------------------- the feed (config/feeds/market-data.yaml)
+# ---------------------------------------------------------------- the feed (config/feeds/market_data.yaml)
 
 import packscript as PS  # noqa: E402
 
 
 class MarketDataFeed(PS.PackFeed):
-    """`drishti.py feed run market-data`: ECB euro reference rates, the US Treasury par curve, SOFR and euro short-term rate, each
+    """`drishti.py feed run market_data`: ECB euro reference rates, the US Treasury par curve, SOFR and euro short-term rate, each
     document under its own business date, loaded into capitalmarket. The pack's committed samples are synthetic: no --snapshot."""
     module, pack, prog = sys.modules[__name__], PACK, "official_market_data.py"
     data_subdir = None
@@ -397,4 +397,4 @@ class MarketDataFeed(PS.PackFeed):
             run.log("  some sources failed or had check problems: the others were loaded (the next run tries again)")
 
     def snapshot(self, run):
-        raise PS.FB.FeedRefused("market-data keeps no committed snapshot (its samples are synthetic); run the feed to load the lake")
+        raise PS.FB.FeedRefused("market_data keeps no committed snapshot (its samples are synthetic); run the feed to load the lake")

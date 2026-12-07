@@ -103,7 +103,7 @@ class WriteTest(unittest.TestCase):
             self.assertTrue(m.get("form"), f"{yml.parent.name} has no form: section")
             self.assertEqual(set(m["form"]) - set(m["kinds"]), set(), yml.parent.name)
             found += 1
-        self.assertEqual(found, 13)                   # the stock packs (core, market-data, news-and-markets, world-economy), us-equities, gleif, funds, the six public-sector packs;
+        self.assertEqual(found, 13)                   # the stock packs (core, market_data, news-and-markets, world-economy), us-equities, gleif, funds, the six public-sector packs;
                                                       # retired ones: examples/packs
 
 

@@ -189,7 +189,7 @@ public class CommandController {
         if (listable) {
             edition.requireCode(head);                                // a command the edition hides: DRS-4023
         }
-        if (!listable && !text.contains(" ")) {                       // MKT, market-data: the pack's overview
+        if (!listable && !text.contains(" ")) {                       // MKT, market_data: the pack's overview
             Optional<String> pack = packs.byCodeOrName(text);
             if (pack.isPresent()) {
                 return new ApiDtos.CommandResponse(null, null, null, null, pack.get());

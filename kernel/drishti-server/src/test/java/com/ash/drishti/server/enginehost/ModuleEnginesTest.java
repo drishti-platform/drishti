@@ -57,8 +57,8 @@ class ModuleEnginesTest {
 
     @Test
     void aModuleWithoutEnginesNeedsNone() {
-        assertThat(ModuleEngines.read("market-data", Map.of()).needs()).isEmpty();
-        assertThat(ModuleEngines.read("market-data", null).problems()).isEmpty();
+        assertThat(ModuleEngines.read("market_data", Map.of()).needs()).isEmpty();
+        assertThat(ModuleEngines.read("market_data", null).problems()).isEmpty();
     }
 
     @Test
@@ -110,7 +110,7 @@ class ModuleEnginesTest {
     @Test
     void everyModuleManifestOfTheRepositoryIsInTheNewForm() throws IOException {
         Path root = Path.of(com.ash.lake.tck.TestRoots.repo()).toAbsolutePath().normalize();     // anchored, not the working folder
-        assertThat(root.resolve("modules/market-data/module.yaml")).as("the repository root").isRegularFile();
+        assertThat(root.resolve("modules/market_data/module.yaml")).as("the repository root").isRegularFile();
         ObjectMapper yaml = new ObjectMapper(new YAMLFactory());
         List<Path> manifests;
         try (Stream<Path> s = Files.list(root.resolve("modules"))) {

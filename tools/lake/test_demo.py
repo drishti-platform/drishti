@@ -56,7 +56,7 @@ from pathlib import Path
 
 
 def write(testdata, out, dates, last, mode):
-    folder = Path(out) / "market-data" / "rate-fixing"
+    folder = Path(out) / "market_data" / "rate-fixing"
     folder.mkdir(parents=True, exist_ok=True)
     for d in dates:
         rows = [{"INDEX_ID": i, "BUSINESS_DATE": d, "RATE": 0.04, "MODE": mode} for i in ("FIX-A", "FIX-B")]
@@ -84,18 +84,18 @@ def _gz(path: Path, docs: list[dict]) -> None:
 
 
 def tiny_testdata(td: Path, dates: list[str]) -> Path:
-    """A test data folder of its own (testdata.yaml and its files) for the stock packs: reference-data's counterparties and market-data's FX
-    spots (the first day's snapshot, then one change a day), market-data's rate fixings dated by their files and ``generated:``
+    """A test data folder of its own (testdata.yaml and its files) for the stock packs: reference_data's counterparties and market_data's FX
+    spots (the first day's snapshot, then one change a day), market_data's rate fixings dated by their files and ``generated:``
     (the committed folder holds the last date's one row), and a ``local-extras:`` builder."""
     cps = [{"COUNTERPARTY_ID": f"CP-{n}", "NAME": f"Counterparty {n.title()}", "COUNTRY": "GB", "RATING": "A", "NET_MTM": 1.0}
            for n in ("ONE", "TWO", "THREE")]
     fx = [{"PAIR": f"FX-{p}USD", "MID": 1.1, "SPOT_DATE": dates[0], "HISTORY": [{"DATE": dates[0], "MID": 1.1}]} for p in ("EUR", "GBP")]
     _gz(td / "core" / "counterparty" / f"counterparty.{dates[0]}.jsonl.gz", cps)
-    _gz(td / "market-data" / "fx-spot" / f"fx-spot.{dates[0]}.jsonl.gz", fx)
+    _gz(td / "market_data" / "fx-spot" / f"fx-spot.{dates[0]}.jsonl.gz", fx)
     for i, d in enumerate(dates[1:], 1):
         _gz(td / "core" / "counterparty" / f"counterparty.{d}.jsonl.gz", [{**cps[0], "NET_MTM": float(i)}])
-        _gz(td / "market-data" / "fx-spot" / f"fx-spot.{d}.jsonl.gz", [{**fx[0], "MID": 1.1 + i / 100}])
-    _gz(td / "market-data" / "rate-fixing" / f"rate-fixing.{dates[-1]}.jsonl.gz",
+        _gz(td / "market_data" / "fx-spot" / f"fx-spot.{d}.jsonl.gz", [{**fx[0], "MID": 1.1 + i / 100}])
+    _gz(td / "market_data" / "rate-fixing" / f"rate-fixing.{dates[-1]}.jsonl.gz",
         [{"INDEX_ID": "FIX-COMMITTED", "BUSINESS_DATE": dates[-1], "RATE": 0.04}])
     (td / "tools").mkdir(parents=True, exist_ok=True)
     (td / "tools" / "gen_fixings.py").write_text(GENERATOR)
@@ -104,8 +104,8 @@ def tiny_testdata(td: Path, dates: list[str]) -> Path:
                 "local-extras": {"by": "tools/extras.py", "call": "build"},
                 "datasets": [
                     {"folder": "core/counterparty", "pack": "core", "kind": "counterparty", "connector": "reference-store", "key": "COUNTERPARTY_ID"},
-                    {"folder": "market-data/fx-spot", "pack": "market-data", "kind": "fx-spot", "connector": "market-store", "key": "PAIR"},
-                    {"folder": "market-data/rate-fixing", "pack": "market-data", "kind": "rate-fixing", "connector": "market-store",
+                    {"folder": "market_data/fx-spot", "pack": "market_data", "kind": "fx-spot", "connector": "market-store", "key": "PAIR"},
+                    {"folder": "market_data/rate-fixing", "pack": "market_data", "kind": "rate-fixing", "connector": "market-store",
                      "key": "INDEX_ID", "dated-by": "BUSINESS_DATE", "generated": {"by": "tools/gen_fixings.py", "call": "write"}}]}
     (td / "testdata.yaml").write_text(yaml.safe_dump(manifest, sort_keys=False))
     return td
@@ -179,7 +179,7 @@ class LakeDemo(unittest.TestCase):
                     with contextlib.redirect_stdout(io.StringIO()) as out:
                         self.assertEqual(demo.run(a), 0)
                     # no server: the stamp the server reads at its next start, in its BI store
-                    b = demo.build_parser().parse_args(["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--only", "market-data/fx-spot",
+                    b = demo.build_parser().parse_args(["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--only", "market_data/fx-spot",
                                                         "--as-of", "2026-10-30", "-q", "--server", "http://127.0.0.1:9"])
                     with contextlib.redirect_stdout(io.StringIO()) as out2:
                         self.assertEqual(demo.run(b), 0)
@@ -210,7 +210,7 @@ class LakeDemo(unittest.TestCase):
             self.assertIn("Demo lake ready", out.getvalue())
             # the server told: each table written, each of the seven dates
             told = {(path.split("/")[4], body["kind"], body["businessDate"]) for path, body in server.got}
-            self.assertIn(("market-data", "rate-fixing", "2026-10-30"), told)
+            self.assertIn(("market_data", "rate-fixing", "2026-10-30"), told)
             self.assertIn(("core", "counterparty", "2026-10-22"), told)
             self.assertEqual(len(server.got), 3 * 7, sorted(told))
             self.assertIn("data-load signals", out.getvalue())
@@ -226,7 +226,7 @@ class LakeDemo(unittest.TestCase):
             conn.mkdir()
             with data_dir(tmp / "data"):
                 a = demo.build_parser().parse_args(["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--only",
-                                                    "market-data/rate-fixing", "--exposure", "committed", "--as-of", "data", "-q", "--no-signal"])
+                                                    "market_data/rate-fixing", "--exposure", "committed", "--as-of", "data", "-q", "--no-signal"])
                 with contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(demo.run(a), 0)
             fixings = rows_of(lake / "market" / "rate-fixing")
@@ -244,7 +244,7 @@ class KeepOtherDates(unittest.TestCase):
             tmp = Path(tmp)
             td, lake, conn = tiny_testdata(tmp / "testdata", SEVEN[-3:]), tmp / "lake", tmp / "connectors"
             conn.mkdir()
-            base = ["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--only", "market-data/rate-fixing", "-q", "--no-signal"]
+            base = ["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--only", "market_data/rate-fixing", "-q", "--no-signal"]
             with data_dir(tmp / "data"):
                 for extra in (["--as-of", "data"], ["--as-of", "2026-09-29", "--keep-other-dates"]):
                     with contextlib.redirect_stdout(io.StringIO()):
@@ -275,7 +275,7 @@ class TheDemoLakesOwnFolder(unittest.TestCase):
             os.environ["DRISHTI_DATA_DIR"] = str(data)
             os.environ.pop("DRISHTI_DELTA_ROOT", None)
             try:
-                a = demo.build_parser().parse_args(["--testdata", str(td), "--connectors-dir", str(conn), "--only", "market-data/rate-fixing", "-q",
+                a = demo.build_parser().parse_args(["--testdata", str(td), "--connectors-dir", str(conn), "--only", "market_data/rate-fixing", "-q",
                                                     "--no-signal", "--as-of", "data"])
                 with contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(demo.run(a), 0)
@@ -440,7 +440,7 @@ class TellServer(unittest.TestCase):
         import demo
         d = object.__new__(demo.DemoLake)
         d.a = argparse.Namespace(no_signal=False, server=url, token_file=None, signal_once=once, quiet=True)
-        d.written = [("market-data", "fx-spot", "market/fx-spot"), ("core", "counterparty", "reference/counterparty")]
+        d.written = [("market_data", "fx-spot", "market/fx-spot"), ("core", "counterparty", "reference/counterparty")]
         d.dates = ["2026-10-19", "2026-10-20"]
         d.run_id = "t"
         d.data = Path(tmp)

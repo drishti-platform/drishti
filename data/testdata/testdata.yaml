@@ -79,8 +79,8 @@ business-dates:
 - '2026-09-30'
 as-of: '2026-09-30'
 datasets:
-- folder: market-data/bond
-  pack: market-data
+- folder: market_data/bond
+  pack: market_data
   kind: bond
   connector: market-store
   key: ISIN
@@ -1357,8 +1357,8 @@ datasets:
     files:
     - calendar.2026-09-30.jsonl.gz
     bytes: 20
-- folder: market-data/cap-vol-surface
-  pack: market-data
+- folder: market_data/cap-vol-surface
+  pack: market_data
   kind: cap-vol-surface
   connector: market-store
   key: SURFACE_ID
@@ -2635,8 +2635,8 @@ datasets:
     files:
     - clearing-account.2026-09-30.jsonl.gz
     bytes: 1792
-- folder: market-data/commodity
-  pack: market-data
+- folder: market_data/commodity
+  pack: market_data
   kind: commodity
   connector: market-store
   key: COMMODITY_ID
@@ -3061,8 +3061,8 @@ datasets:
     files:
     - commodity.2026-09-30.jsonl.gz
     bytes: 10209
-- folder: market-data/commodity-curve
-  pack: market-data
+- folder: market_data/commodity-curve
+  pack: market_data
   kind: commodity-curve
   connector: market-store
   key: CURVE_ID
@@ -3487,8 +3487,8 @@ datasets:
     files:
     - commodity-curve.2026-09-30.jsonl.gz
     bytes: 1052
-- folder: market-data/commodity-vol-surface
-  pack: market-data
+- folder: market_data/commodity-vol-surface
+  pack: market_data
   kind: commodity-vol-surface
   connector: market-store
   key: SURFACE_ID
@@ -3913,8 +3913,8 @@ datasets:
     files:
     - commodity-vol-surface.2026-09-30.jsonl.gz
     bytes: 20
-- folder: market-data/correlation-matrix
-  pack: market-data
+- folder: market_data/correlation-matrix
+  pack: market_data
   kind: correlation-matrix
   connector: market-store
   key: MATRIX_ID
@@ -5191,8 +5191,8 @@ datasets:
     files:
     - counterparty-group.2026-09-30.jsonl.gz
     bytes: 1078
-- folder: market-data/credit-curve
-  pack: market-data
+- folder: market_data/credit-curve
+  pack: market_data
   kind: credit-curve
   connector: market-store
   key: CURVE_ID
@@ -6043,8 +6043,8 @@ datasets:
     files:
     - desk.2026-09-30.jsonl.gz
     bytes: 106392
-- folder: market-data/dividend-curve
-  pack: market-data
+- folder: market_data/dividend-curve
+  pack: market_data
   kind: dividend-curve
   connector: market-store
   key: CURVE_ID
@@ -6469,8 +6469,8 @@ datasets:
     files:
     - dividend-curve.2026-09-30.jsonl.gz
     bytes: 20
-- folder: market-data/equity
-  pack: market-data
+- folder: market_data/equity
+  pack: market_data
   kind: equity
   connector: market-store
   key: TICKER
@@ -6895,8 +6895,8 @@ datasets:
     files:
     - equity.2026-09-30.jsonl.gz
     bytes: 15439
-- folder: market-data/equity-index
-  pack: market-data
+- folder: market_data/equity-index
+  pack: market_data
   kind: equity-index
   connector: market-store
   key: INDEX_ID
@@ -7321,8 +7321,8 @@ datasets:
     files:
     - equity-index.2026-09-30.jsonl.gz
     bytes: 1469
-- folder: market-data/equity-vol-surface
-  pack: market-data
+- folder: market_data/equity-vol-surface
+  pack: market_data
   kind: equity-vol-surface
   connector: market-store
   key: SURFACE_ID
@@ -7747,8 +7747,8 @@ datasets:
     files:
     - equity-vol-surface.2026-09-30.jsonl.gz
     bytes: 20
-- folder: market-data/fx-forward-curve
-  pack: market-data
+- folder: market_data/fx-forward-curve
+  pack: market_data
   kind: fx-forward-curve
   connector: market-store
   key: CURVE_ID
@@ -8173,8 +8173,8 @@ datasets:
     files:
     - fx-forward-curve.2026-09-30.jsonl.gz
     bytes: 1445
-- folder: market-data/fx-spot
-  pack: market-data
+- folder: market_data/fx-spot
+  pack: market_data
   kind: fx-spot
   connector: market-store
   key: PAIR
@@ -8599,8 +8599,8 @@ datasets:
     files:
     - fx-spot.2026-09-30.jsonl.gz
     bytes: 2930
-- folder: market-data/fx-vol-surface
-  pack: market-data
+- folder: market_data/fx-vol-surface
+  pack: market_data
   kind: fx-vol-surface
   connector: market-store
   key: SURFACE_ID
@@ -9025,8 +9025,8 @@ datasets:
     files:
     - fx-vol-surface.2026-09-30.jsonl.gz
     bytes: 20
-- folder: market-data/inflation-curve
-  pack: market-data
+- folder: market_data/inflation-curve
+  pack: market_data
   kind: inflation-curve
   connector: market-store
   key: CURVE_ID
@@ -9451,8 +9451,8 @@ datasets:
     files:
     - inflation-curve.2026-09-30.jsonl.gz
     bytes: 20
-- folder: market-data/inflation-index
-  pack: market-data
+- folder: market_data/inflation-index
+  pack: market_data
   kind: inflation-index
   connector: market-store
   key: INDEX_ID
@@ -9877,8 +9877,8 @@ datasets:
     files:
     - inflation-index.2026-09-30.jsonl.gz
     bytes: 20
-- folder: market-data/ir-curve
-  pack: market-data
+- folder: market_data/ir-curve
+  pack: market_data
   kind: ir-curve
   connector: market-store
   key: CURVE_ID
@@ -10303,8 +10303,8 @@ datasets:
     files:
     - ir-curve.2026-09-30.jsonl.gz
     bytes: 6887
-- folder: market-data/ir-vol-cube
-  pack: market-data
+- folder: market_data/ir-vol-cube
+  pack: market_data
   kind: ir-vol-cube
   connector: market-store
   key: CUBE_ID
@@ -11581,8 +11581,8 @@ datasets:
     files:
     - legal-entity.2026-09-30.jsonl.gz
     bytes: 1178
-- folder: market-data/rate-fixing
-  pack: market-data
+- folder: market_data/rate-fixing
+  pack: market_data
   kind: rate-fixing
   connector: market-store
   key: INDEX_ID
@@ -12007,8 +12007,8 @@ datasets:
     files:
     - rate-fixing.2026-09-30.jsonl.gz
     bytes: 2048
-- folder: market-data/repo-curve
-  pack: market-data
+- folder: market_data/repo-curve
+  pack: market_data
   kind: repo-curve
   connector: market-store
   key: CURVE_ID
@@ -13352,7 +13352,7 @@ datasets:
   key: COMPANY_ID
   snapshot: true
   captured: '2026-11-27'
-  source: the pack's own lists (modules/news-and-events/packs/news-and-markets/README.md)
+  source: the pack's own lists (modules/news_and_events/packs/news-and-markets/README.md)
   documents: 20
   files:
   - listed-company.2026-11-27.jsonl.gz
@@ -13365,7 +13365,7 @@ datasets:
   key: TOPIC_ID
   snapshot: true
   captured: '2026-11-27'
-  source: the pack's own lists (modules/news-and-events/packs/news-and-markets/README.md)
+  source: the pack's own lists (modules/news_and_events/packs/news-and-markets/README.md)
   documents: 15
   files:
   - news-topic.2026-11-27.jsonl.gz

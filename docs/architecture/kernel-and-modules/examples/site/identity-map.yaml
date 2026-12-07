@@ -34,7 +34,7 @@ map:
   - group: desk-rates
     roles: [trader]
     lenses: [trading]
-    modules: [domain, market-data]        # within what the signed licence allows; never widens it
+    modules: [domain, market_data]        # within what the signed licence allows; never widens it
   - group: markets-pack
     roles: [risk-analyst]
     lenses: [markets-pack, cio]

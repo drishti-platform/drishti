@@ -1,6 +1,6 @@
 # Lane A merge log: one line per dropped item: <old path> | <heading or first line of the block> | <the place that already says it>
 modules/banking/packs/trading/guides/trading.md | Data contracts | docs/contracts/packs/<pack>.md and the pack README (generated from the contracts)
-modules/market-data/packs/market-data/guides/market-data.md | Data contracts | docs/contracts/packs/<pack>.md and the pack README (generated from the contracts)
+modules/market_data/packs/market_data/guides/market_data.md | Data contracts | docs/contracts/packs/<pack>.md and the pack README (generated from the contracts)
 config/packs/core/core/guides/core.md | Data contracts | docs/contracts/packs/<pack>.md and the pack README (generated from the contracts)
 config/packs/core/compute-demo/guides/compute-demo.md | Data contracts | docs/contracts/packs/compute-demo.md (generated)
 modules/banking/packs/counterparty-risk/guides/counterparty-risk.md | Data contracts | docs/contracts/packs/counterparty-risk.md (generated)
@@ -16,31 +16,31 @@ modules/economy/packs/oecd/guides/oecd.md | Data contracts | docs/contracts/pack
 modules/economy/packs/official-news/guides/official-news.md | Data contracts | docs/contracts/packs/<pack>.md and the pack README (generated)
 modules/economy/packs/world-development/guides/world-development.md | Data contracts | docs/contracts/packs/<pack>.md and the pack README (generated)
 modules/economy/packs/world-economy/guides/world-economy.md | Data contracts | docs/contracts/packs/<pack>.md and the pack README (generated)
-modules/source-calypso/docs/guide.md | What the module ships | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-calypso/docs/guide.md | Bind it | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-calypso/docs/guide.md | Load a file | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-calypso/docs/guide.md | # config/connectors/trade-calypso.yaml (from connectors/delta.yaml) | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
-modules/source-calypso/docs/guide.md | cp calypso-2026-11-03.jsonl.gz data/dataload/inbox/ | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
-modules/source-ici/docs/guide.md | What the module ships | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-ici/docs/guide.md | Bind it | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-ici/docs/guide.md | Load a file | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-ici/docs/guide.md | # config/connectors/trade-ici.yaml (from connectors/delta.yaml) | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
-modules/source-ici/docs/guide.md | cp ici-2026-11-03.jsonl.gz data/dataload/inbox/ | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
-modules/source-murex/docs/guide.md | What the module ships | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-murex/docs/guide.md | Bind it | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-murex/docs/guide.md | Load a file | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-murex/docs/guide.md | # config/connectors/trade-murex.yaml (from connectors/delta.yaml) | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
-modules/source-murex/docs/guide.md | cp murex-2026-11-03.jsonl.gz data/dataload/inbox/ | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
-modules/source-swapone/docs/guide.md | What the module ships | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-swapone/docs/guide.md | Bind it | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-swapone/docs/guide.md | Load a file | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-swapone/docs/guide.md | # config/connectors/trade-swapone.yaml (from connectors/delta.yaml) | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
-modules/source-swapone/docs/guide.md | cp swapone-2026-11-03.jsonl.gz data/dataload/inbox/ | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
-modules/source-wss/docs/guide.md | What the module ships | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-wss/docs/guide.md | Bind it | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-wss/docs/guide.md | Load a file | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
-modules/source-wss/docs/guide.md | # config/connectors/trade-wss.yaml (from connectors/delta.yaml) | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
-modules/source-wss/docs/guide.md | cp wss-2026-11-03.jsonl.gz data/dataload/inbox/ | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
+modules/source_calypso/docs/guide.md | What the module ships | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_calypso/docs/guide.md | Bind it | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_calypso/docs/guide.md | Load a file | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_calypso/docs/guide.md | # config/connectors/trade-calypso.yaml (from connectors/delta.yaml) | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
+modules/source_calypso/docs/guide.md | cp calypso-2026-11-03.jsonl.gz data/dataload/inbox/ | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
+modules/source_ici/docs/guide.md | What the module ships | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_ici/docs/guide.md | Bind it | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_ici/docs/guide.md | Load a file | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_ici/docs/guide.md | # config/connectors/trade-ici.yaml (from connectors/delta.yaml) | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
+modules/source_ici/docs/guide.md | cp ici-2026-11-03.jsonl.gz data/dataload/inbox/ | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
+modules/source_murex/docs/guide.md | What the module ships | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_murex/docs/guide.md | Bind it | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_murex/docs/guide.md | Load a file | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_murex/docs/guide.md | # config/connectors/trade-murex.yaml (from connectors/delta.yaml) | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
+modules/source_murex/docs/guide.md | cp murex-2026-11-03.jsonl.gz data/dataload/inbox/ | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
+modules/source_swapone/docs/guide.md | What the module ships | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_swapone/docs/guide.md | Bind it | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_swapone/docs/guide.md | Load a file | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_swapone/docs/guide.md | # config/connectors/trade-swapone.yaml (from connectors/delta.yaml) | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
+modules/source_swapone/docs/guide.md | cp swapone-2026-11-03.jsonl.gz data/dataload/inbox/ | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
+modules/source_wss/docs/guide.md | What the module ships | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_wss/docs/guide.md | Bind it | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_wss/docs/guide.md | Load a file | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
+modules/source_wss/docs/guide.md | # config/connectors/trade-wss.yaml (from connectors/delta.yaml) | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
+modules/source_wss/docs/guide.md | cp wss-2026-11-03.jsonl.gz data/dataload/inbox/ | modules/banking/guides/BANK_DATA_GUIDE.md, the Endur block with the system name changed
 docs/guides/PVF_LOADING.md | Load your scenario PV and portfolio files into the Delta lake, and remove older scenario PV dates | modules/banking/guides/BANK_DATA_GUIDE.md, the document's title (it is renamed and its title now names the whole guide: Bank data: what a bank sends each day and how it is loaded)
 bin/README.md | python tools/drishti.py setup | docs/guides/CLI_REFERENCE.md (setup), linked from OPERATIONS_GUIDE (one home per command)
 tools/mrloader/README.md | python3 -m pip install -r requirements-polars.txt      # Windows: py -3.13 -m pip install -r requirements-polars.txt | modules/banking/guides/BANK_DATA_GUIDE.md (inline command, same text)

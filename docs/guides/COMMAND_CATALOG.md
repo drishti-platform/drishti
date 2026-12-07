@@ -33,7 +33,7 @@ In numbers: 68 fundamental, 0 engine input, 0 Drishti's own and 6 computed; 0 mo
 - [Funds and ETFs (`funds`)](#funds-and-etfs-funds)
 - [GDELT events (`gdelt-events`)](#gdelt-events-gdelt-events)
 - [GLEIF legal entities (`gleif`)](#gleif-legal-entities-gleif)
-- [Market data (`market-data`)](#market-data-market-data)
+- [Market data (`market_data`)](#market-data-market_data)
 - [National statistics (`national-statistics`)](#national-statistics-national-statistics)
 - [News and markets (`news-and-markets`)](#news-and-markets-news-and-markets)
 - [OECD (`oecd`)](#oecd-oecd)
@@ -81,7 +81,7 @@ A pack's code typed alone opens the pack's overview.
 | `FUNDS` | `funds` | The 200 largest US mutual funds and ETFs by net assets with their holdings, from SEC public data: Form N-PORT holdings, derivatives and counterparties, flows and monthly returns; Form N-CEN census facts; prospectus fees, turnover and calendar-year returns. A holding opens its company (us-equities), a company lists the funds that hold it, an index the funds that track it. |
 | `GDLT` | `gdelt-events` | What the world's news reported about each country yesterday, from the GDELT Project's daily event files: the number of events whose first actor is the country, how widely they were reported, their average tone and Goldstein scale, the share of conflict and of cooperation, the events by CAMEO category, thirty days of history and the most-mentioned stories, each a link to the original. The world map is shaded by tone. Free and open with a citation (GDELT terms). Filled daily by the gdelt-events feed into the newslake lake. |
 | `GLEIF` | `gleif` | Legal Entity Identifiers from GLEIF (CC0): the legal entities of the us-equities companies' ownership groups and of the large banks (the FSB's G-SIBs and others), insurers, asset managers and market infrastructures, with their parents and children, addresses, registration and renewal, BICs and ISINs. Off by default; with us-equities on, a company and its LEI record link both ways. |
-| `MKT` | `market-data` | Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds. |
+| `MKT` | `market_data` | Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds. |
 | `STCAN` | `national-statistics` | Statistics Canada's headline statistics by vector from its Web Data Service (Statistics Canada Open Licence): the consumer price index, unemployment, monthly GDP, population, housing starts and the overnight money market rate. Each series shows its latest value, the change on the period and on the year, and its history. Filled daily by the national-statistics feed into the worldlake lake; more vectors are a line each in the feed's YAML. |
 | `NWMK` | `news-and-markets` | Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) fetched on demand. Internal demonstration only: Yahoo's endpoint is unofficial and its terms restrict use; names leave the network when the connectors are on. Off until the connectors are enabled; offline (DRISHTI_OFFLINE=true, or the connectors off) the demo lake serves a captured snapshot of the same quotes and headlines. |
 | `OECDP` | `oecd` | The OECD members' business cycle, jobs, prices and growth from the OECD Data Explorer's SDMX API: the composite leading indicator, the harmonised unemployment rate, consumer price inflation and real GDP growth. A country's page shows the latest of each measure and the members on a map shaded by inflation; each series shows its monthly or quarterly history. Filled daily by the oecd feed into the worldlake lake. |
@@ -146,7 +146,7 @@ Legal Entity Identifiers from GLEIF (CC0): the legal entities of the us-equities
 | `LEIC` | LEI country | A country's legal entities in the pack, computed from the entities when asked: the entities, the groups present, legal forms and cities. | `LEIC GB` | computed |  |
 | `LEIM` | ISIN or BIC to LEI | An ISIN, BIC or MIC and the legal entity GLEIF's mapping files give it. | `LEIM WABTUS3WXXX` | fundamental |  |
 
-## Market data (`market-data`)
+## Market data (`market_data`)
 
 Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds.
 

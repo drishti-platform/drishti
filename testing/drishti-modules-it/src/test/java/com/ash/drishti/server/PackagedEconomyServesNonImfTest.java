@@ -53,7 +53,7 @@ class PackagedEconomyServesNonImfTest {
 
     /** The first id the package's samples catalogue lists for a kind (the packaged samples are two documents a kind). */
     private static String firstOf(String kind) throws Exception {
-        try (var lines = java.nio.file.Files.lines(java.nio.file.Path.of(com.ash.lake.tck.TestRoots.repo(), "modules", "external-data", "packs", "world-economy", "samples", "catalog.jsonl"))) {
+        try (var lines = java.nio.file.Files.lines(java.nio.file.Path.of(com.ash.lake.tck.TestRoots.repo(), "modules", "external_data", "packs", "world-economy", "samples", "catalog.jsonl"))) {
             return lines.filter(l -> l.contains("\"kind\":\"" + kind + "\"")).findFirst().map(l -> l.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1")).orElseThrow();
         }
     }

@@ -36,9 +36,9 @@ class ModuleAccessRowsRequiredTest {
         AccessRegistry registry = mock(AccessRegistry.class);
         SwitchLedger ledger = mock(SwitchLedger.class);
         ModuleAccessRows rows = new ModuleAccessRows(registry, () -> ledger, mock(AuditLog.class), () -> null, () -> null)
-                .required(new RequiredModules(() -> Set.of("market-data"), registry, () -> "Acme Risk"));
-        assertThatThrownBy(() -> rows.write("market-data", "role:analyst", false, "tidy", "root", List.of()))
-                .hasMessageContaining("market-data is part of Acme Risk and is for everyone");
+                .required(new RequiredModules(() -> Set.of("market_data"), registry, () -> "Acme Risk"));
+        assertThatThrownBy(() -> rows.write("market_data", "role:analyst", false, "tidy", "root", List.of()))
+                .hasMessageContaining("market_data is part of Acme Risk and is for everyone");
         verifyNoInteractions(ledger);
     }
 }

@@ -32,7 +32,7 @@ alarms by [`deploy/aws/delta-lake/`](../../../deploy/aws/delta-lake/).
 
 ## What it reads
 
-`market-store.yaml` reads the market-data pack's market domain (curves, surfaces, prices and fixings) in the
+`market-store.yaml` reads the market_data pack's market domain (curves, surfaces, prices and fixings) in the
 layout of the local lake. A domain application's own domains are templates of its modules, not files of this folder. Nothing is written by the server; the loaders write the same tables (`drishti.py lake build`, the parallel
 loader with an `s3://` target).
 

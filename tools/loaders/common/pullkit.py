@@ -339,7 +339,7 @@ class Run:
 
 
 # Each source module's feed (config/feeds/<feed>.yaml): the command that runs it is `drishti.py feed run <feed>`.
-FEEDS = {"world_economy.py": "world-economy", "news_and_markets.py": "news-and-markets", "official_market_data.py": "market-data",
+FEEDS = {"world_economy.py": "world-economy", "news_and_markets.py": "news-and-markets", "official_market_data.py": "market_data",
          "us_equities.py": "us-equities", "gleif.py": "gleif", "funds.py": "funds"}
 
 

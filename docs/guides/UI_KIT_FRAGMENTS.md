@@ -25,18 +25,18 @@
 | [`row-picker`](#row-picker) | ui-kit | A table of records whose rows, clicked, fire an event with the row's key (master of a master-detail screen) |
 | [`series-line`](#series-line) | ui-kit | A line chart of one series read from a list of rows: x along the bottom, y up the side. |
 | [`source-footer`](#source-footer) | ui-kit | The foot of a screen over published data: its source and licence, how the view was built, and its links. |
-| [`funds/holder-list`](#fundsholder-list) | external-data / funds | The funds that hold one company, by value: each fund's weight, value and shares as it filed them on Form N-PORT. |
-| [`us-equities/annual-financials`](#us-equitiesannual-financials) | external-data / us-equities | A company's annual financials: revenue and net income as a chart over the years, and every figure in a table. |
-| [`us-equities/company-card`](#us-equitiescompany-card) | external-data / us-equities | A listed US company's key facts: identity, listing, sector, latest fiscal year and identifiers. |
-| [`us-equities/filing-card`](#us-equitiesfiling-card) | external-data / us-equities | One SEC filing's details: company, form, dates, 8-K items and its links on EDGAR. |
-| [`us-equities/filing-list`](#us-equitiesfiling-list) | external-data / us-equities | SEC filings as a table whose rows, clicked, fire open with the filing's accession number |
-| [`news-and-markets/headline-pipeline`](#news-and-marketsheadline-pipeline) | news-and-events / news-and-markets | How the headlines were chosen: each relevance step with what it kept and dropped. |
-| [`news-and-markets/headlines`](#news-and-marketsheadlines) | news-and-events / news-and-markets | Headlines newest first as a table: when published, the publisher, the headline and its link. |
-| [`news-and-markets/price-bars`](#news-and-marketsprice-bars) | news-and-events / news-and-markets | Every bar of a price history as a table: date, open, high, low, close and volume. |
-| [`news-and-markets/quote-ranges`](#news-and-marketsquote-ranges) | news-and-events / news-and-markets | A quote's ranges and size: day and 52-week ranges, volume, market cap, previous close and as of. |
-| [`news-and-markets/snapshot-note`](#news-and-marketssnapshot-note) | news-and-events / news-and-markets | A note, only on a snapshot, that the data is served offline from the demo lake, not live. |
-| [`gleif/entity-card`](#gleifentity-card) | reference-data / gleif | A legal entity's key facts from its LEI record: identity, registration, renewal, parent and group. |
-| [`gleif/entity-list`](#gleifentity-list) | reference-data / gleif | Legal entities as a table whose rows, clicked, fire open with the entity's LEI |
+| [`funds/holder-list`](#fundsholder-list) | external_data / funds | The funds that hold one company, by value: each fund's weight, value and shares as it filed them on Form N-PORT. |
+| [`us-equities/annual-financials`](#us-equitiesannual-financials) | external_data / us-equities | A company's annual financials: revenue and net income as a chart over the years, and every figure in a table. |
+| [`us-equities/company-card`](#us-equitiescompany-card) | external_data / us-equities | A listed US company's key facts: identity, listing, sector, latest fiscal year and identifiers. |
+| [`us-equities/filing-card`](#us-equitiesfiling-card) | external_data / us-equities | One SEC filing's details: company, form, dates, 8-K items and its links on EDGAR. |
+| [`us-equities/filing-list`](#us-equitiesfiling-list) | external_data / us-equities | SEC filings as a table whose rows, clicked, fire open with the filing's accession number |
+| [`news-and-markets/headline-pipeline`](#news-and-marketsheadline-pipeline) | news_and_events / news-and-markets | How the headlines were chosen: each relevance step with what it kept and dropped. |
+| [`news-and-markets/headlines`](#news-and-marketsheadlines) | news_and_events / news-and-markets | Headlines newest first as a table: when published, the publisher, the headline and its link. |
+| [`news-and-markets/price-bars`](#news-and-marketsprice-bars) | news_and_events / news-and-markets | Every bar of a price history as a table: date, open, high, low, close and volume. |
+| [`news-and-markets/quote-ranges`](#news-and-marketsquote-ranges) | news_and_events / news-and-markets | A quote's ranges and size: day and 52-week ranges, volume, market cap, previous close and as of. |
+| [`news-and-markets/snapshot-note`](#news-and-marketssnapshot-note) | news_and_events / news-and-markets | A note, only on a snapshot, that the data is served offline from the demo lake, not live. |
+| [`gleif/entity-card`](#gleifentity-card) | reference_data / gleif | A legal entity's key facts from its LEI record: identity, registration, renewal, parent and group. |
+| [`gleif/entity-list`](#gleifentity-list) | reference_data / gleif | Legal entities as a table whose rows, clicked, fire open with the entity's LEI |
 
 ## cashflow-ladder
 
@@ -102,7 +102,7 @@ use: curve-overview@1
 with: {curve-code: CRV, curve-key: F2, table-key: F3}
 ```
 
-Used in: `modules/market-data/packs/market-data/sutras/market-data/ir-curve.v1.sutra.yaml`.
+Used in: `modules/market_data/packs/market_data/sutras/market_data/ir-curve.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
@@ -168,7 +168,7 @@ Example:
 {use: data-provenance@1}
 ```
 
-Used in: `config/ui-kit/fragments/source-footer.v1.fragment.yaml`, `modules/external-data/packs/funds/sutras/fund-holder.v1.sutra.yaml`, `modules/external-data/packs/funds/sutras/index-funds.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/filing.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/price-history.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/sic-directory.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/cap-vol-surface.v1.sutra.yaml` and 40 more.
+Used in: `config/ui-kit/fragments/source-footer.v1.fragment.yaml`, `modules/external_data/packs/funds/sutras/fund-holder.v1.sutra.yaml`, `modules/external_data/packs/funds/sutras/index-funds.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/filing.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/price-history.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/sic-directory.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/bond.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/cap-vol-surface.v1.sutra.yaml` and 40 more.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
@@ -232,7 +232,7 @@ use: explainer-note@1
 with: {text: 'Zero rates are continuously compounded, act/365.', area: right}
 ```
 
-Used in: `modules/external-data/packs/funds/sutras/fund-holder.v1.sutra.yaml`, `modules/external-data/packs/funds/sutras/fund.v1.sutra.yaml`, `modules/external-data/packs/funds/sutras/index-funds.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/price-history.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/correlation-matrix.v1.sutra.yaml`, `modules/news-and-events/packs/news-and-markets/sutras/listed-company.v1.sutra.yaml`, `modules/news-and-events/packs/news-and-markets/sutras/news-topic.v1.sutra.yaml`, `modules/reference-data/packs/gleif/sutras/lei-browse.v1.sutra.yaml` and 2 more.
+Used in: `modules/external_data/packs/funds/sutras/fund-holder.v1.sutra.yaml`, `modules/external_data/packs/funds/sutras/fund.v1.sutra.yaml`, `modules/external_data/packs/funds/sutras/index-funds.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/price-history.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/correlation-matrix.v1.sutra.yaml`, `modules/news_and_events/packs/news-and-markets/sutras/listed-company.v1.sutra.yaml`, `modules/news_and_events/packs/news-and-markets/sutras/news-topic.v1.sutra.yaml`, `modules/reference_data/packs/gleif/sutras/lei-browse.v1.sutra.yaml` and 2 more.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
@@ -262,7 +262,7 @@ use: field-list@1
 with: {id: pair, title: Conventions, rows: $.CONVENTIONS, area: right}
 ```
 
-Used in: `config/ui-kit/fragments/source-footer.v1.fragment.yaml`, `modules/external-data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/sic-directory.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/macro-indicator.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/region-economy.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/politics-and-society/election.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/politics-and-society/jurisdiction.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/politics-and-society/office-holder.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/politics-and-society/social-indicator.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml` and 10 more.
+Used in: `config/ui-kit/fragments/source-footer.v1.fragment.yaml`, `modules/external_data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/sic-directory.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/macro-indicator.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/region-economy.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/politics-and-society/election.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/politics-and-society/jurisdiction.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/politics-and-society/office-holder.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/politics-and-society/social-indicator.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/bond.v1.sutra.yaml` and 10 more.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
@@ -323,7 +323,7 @@ Example:
 {use: linked-entities@1}
 ```
 
-Used in: `config/ui-kit/fragments/source-footer.v1.fragment.yaml`, `modules/external-data/packs/us-equities/sutras/filing.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/commodity-curve.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/commodity.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/credit-curve.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/dividend-curve.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/equity-index.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/equity.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/fx-forward-curve.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/fx-spot.v1.sutra.yaml` and 13 more.
+Used in: `config/ui-kit/fragments/source-footer.v1.fragment.yaml`, `modules/external_data/packs/us-equities/sutras/filing.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/bond.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/commodity-curve.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/commodity.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/credit-curve.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/dividend-curve.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/equity-index.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/equity.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/fx-forward-curve.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/fx-spot.v1.sutra.yaml` and 13 more.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
@@ -364,7 +364,7 @@ with: {id: by-desk, title: Exposure by desk, rows: $.BY_DESK, name-label: Desk, 
     used, %', second: USED, key: F3}
 ```
 
-Used in: `modules/external-data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/labour-market.v1.sutra.yaml`.
+Used in: `modules/external_data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/labour-market.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
@@ -435,7 +435,7 @@ use: ranked-bars@1
 with: {id: by-book, title: P&L by book, rows: $.BY_BOOK, label: BOOK, value: PNL, key: F2}
 ```
 
-Used in: `modules/external-data/packs/funds/sutras/fund-holder.v1.sutra.yaml`, `modules/external-data/packs/funds/sutras/index-funds.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/sic-directory.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/fiscal-position.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/politics-and-society/party.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/politics-and-society/region.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/politics-and-society/social-indicator.v1.sutra.yaml`, `modules/market-data/packs/market-data/sutras/market-data/dividend-curve.v1.sutra.yaml` and 8 more.
+Used in: `modules/external_data/packs/funds/sutras/fund-holder.v1.sutra.yaml`, `modules/external_data/packs/funds/sutras/index-funds.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/sic-directory.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/fiscal-position.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/politics-and-society/party.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/politics-and-society/region.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/politics-and-society/social-indicator.v1.sutra.yaml`, `modules/market_data/packs/market_data/sutras/market_data/dividend-curve.v1.sutra.yaml` and 8 more.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
@@ -474,7 +474,7 @@ with: {highlight: $.COUNTRY_ISO3, link-kind: country-risk, link-id: 'CR-{iso3}',
     score}
 ```
 
-Used in: `modules/external-data/packs/oecd/sutras/oecd-country.v1.sutra.yaml`, `modules/external-data/packs/world-development/sutras/development-profile.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml`, `modules/news-and-events/packs/gdelt-events/sutras/event-country.v1.sutra.yaml`.
+Used in: `modules/external_data/packs/oecd/sutras/oecd-country.v1.sutra.yaml`, `modules/external_data/packs/world-development/sutras/development-profile.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml`, `modules/news_and_events/packs/gdelt-events/sutras/event-country.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
@@ -520,7 +520,7 @@ with: {id: trades, title: Trades, rows: $.TRADES, event: open, key: TRADE_ID, ke
   b: CURRENCY, b-label: Currency, amount: NOTIONAL, amount-label: Notional, date: MATURITY_DATE, date-label: Maturity}
 ```
 
-Used in: `modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml`.
+Used in: `modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
@@ -553,7 +553,7 @@ use: series-line@1
 with: {id: curve, title: Zero rates (%), rows: $.POINTS, x: TENOR, y: ZERO_RATE, fmt: price2, code: CRV, key: F2}
 ```
 
-Used in: `config/ui-kit/fragments/curve-overview.v1.fragment.yaml`, `modules/external-data/packs/central-banks/sutras/central-bank.v1.sutra.yaml`, `modules/external-data/packs/central-banks/sutras/rate-series.v1.sutra.yaml`, `modules/external-data/packs/national-statistics/sutras/statistics-series.v1.sutra.yaml`, `modules/external-data/packs/oecd/sutras/oecd-series.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/price-history.v1.sutra.yaml`, `modules/external-data/packs/world-development/sutras/development-series.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/economic-forecast.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml` and 23 more.
+Used in: `config/ui-kit/fragments/curve-overview.v1.fragment.yaml`, `modules/external_data/packs/central-banks/sutras/central-bank.v1.sutra.yaml`, `modules/external_data/packs/central-banks/sutras/rate-series.v1.sutra.yaml`, `modules/external_data/packs/national-statistics/sutras/statistics-series.v1.sutra.yaml`, `modules/external_data/packs/oecd/sutras/oecd-series.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/price-history.v1.sutra.yaml`, `modules/external_data/packs/world-development/sutras/development-series.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/economic-forecast.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml` and 23 more.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
@@ -578,13 +578,13 @@ Example:
 {use: source-footer@1}
 ```
 
-Used in: `modules/external-data/packs/central-banks/sutras/central-bank.v1.sutra.yaml`, `modules/external-data/packs/central-banks/sutras/rate-series.v1.sutra.yaml`, `modules/external-data/packs/funds/sutras/fund.v1.sutra.yaml`, `modules/external-data/packs/national-statistics/sutras/statistics-series.v1.sutra.yaml`, `modules/external-data/packs/oecd/sutras/oecd-country.v1.sutra.yaml`, `modules/external-data/packs/oecd/sutras/oecd-series.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml`, `modules/external-data/packs/world-development/sutras/development-profile.v1.sutra.yaml`, `modules/external-data/packs/world-development/sutras/development-series.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/economic-forecast.v1.sutra.yaml`, `modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml` and 13 more.
+Used in: `modules/external_data/packs/central-banks/sutras/central-bank.v1.sutra.yaml`, `modules/external_data/packs/central-banks/sutras/rate-series.v1.sutra.yaml`, `modules/external_data/packs/funds/sutras/fund.v1.sutra.yaml`, `modules/external_data/packs/national-statistics/sutras/statistics-series.v1.sutra.yaml`, `modules/external_data/packs/oecd/sutras/oecd-country.v1.sutra.yaml`, `modules/external_data/packs/oecd/sutras/oecd-series.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml`, `modules/external_data/packs/world-development/sutras/development-profile.v1.sutra.yaml`, `modules/external_data/packs/world-development/sutras/development-series.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/economic-forecast.v1.sutra.yaml`, `modules/external_data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml` and 13 more.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
 ## funds/holder-list
 
-`funds/holder-list@1`, since 2.9.2, group external-data / funds
+`funds/holder-list@1`, since 2.9.2, group external_data / funds
 
 The funds that hold one company, by value: each fund's weight, value and shares as it filed them on Form N-PORT.
 
@@ -607,13 +607,13 @@ use: holder-list@1
 with: {id: holders, rec: $}
 ```
 
-Used in: `modules/external-data/packs/funds/sutras/fund-holder.v1.sutra.yaml`.
+Used in: `modules/external_data/packs/funds/sutras/fund-holder.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
 ## us-equities/annual-financials
 
-`us-equities/annual-financials@1`, since 2.7.0, group external-data / us-equities
+`us-equities/annual-financials@1`, since 2.7.0, group external_data / us-equities
 
 A company's annual financials: revenue and net income as a chart over the years, and every figure in a table.
 
@@ -637,13 +637,13 @@ use: annual-financials@1
 with: {key: F2, chart-key: F3}
 ```
 
-Used in: `modules/external-data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml`.
+Used in: `modules/external_data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
 ## us-equities/company-card
 
-`us-equities/company-card@1`, since 2.7.0, group external-data / us-equities
+`us-equities/company-card@1`, since 2.7.0, group external_data / us-equities
 
 A listed US company's key facts: identity, listing, sector, latest fiscal year and identifiers.
 
@@ -665,13 +665,13 @@ use: company-card@1
 with: {area: right}
 ```
 
-Used in: `modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml`.
+Used in: `modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
 ## us-equities/filing-card
 
-`us-equities/filing-card@1`, since 2.7.0, group external-data / us-equities
+`us-equities/filing-card@1`, since 2.7.0, group external_data / us-equities
 
 One SEC filing's details: company, form, dates, 8-K items and its links on EDGAR.
 
@@ -693,13 +693,13 @@ use: filing-card@1
 with: {key: F2}
 ```
 
-Used in: `modules/external-data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/filing.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml`.
+Used in: `modules/external_data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/filing.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
 ## us-equities/filing-list
 
-`us-equities/filing-list@1`, since 2.7.0, group external-data / us-equities
+`us-equities/filing-list@1`, since 2.7.0, group external_data / us-equities
 
 SEC filings as a table whose rows, clicked, fire open with the filing's accession number
 
@@ -727,13 +727,13 @@ use: filing-list@1
 with: {key: F4}
 ```
 
-Used in: `modules/external-data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml`, `modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml`.
+Used in: `modules/external_data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml`, `modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
 ## news-and-markets/headline-pipeline
 
-`news-and-markets/headline-pipeline@1`, since 2.7.0, group news-and-events / news-and-markets
+`news-and-markets/headline-pipeline@1`, since 2.7.0, group news_and_events / news-and-markets
 
 How the headlines were chosen: each relevance step with what it kept and dropped.
 
@@ -755,13 +755,13 @@ use: headline-pipeline@1
 with: {key: F4, area: right}
 ```
 
-Used in: `modules/news-and-events/packs/news-and-markets/sutras/news.v1.sutra.yaml`.
+Used in: `modules/news_and_events/packs/news-and-markets/sutras/news.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
 ## news-and-markets/headlines
 
-`news-and-markets/headlines@1`, since 2.7.0, group news-and-events / news-and-markets
+`news-and-markets/headlines@1`, since 2.7.0, group news_and_events / news-and-markets
 
 Headlines newest first as a table: when published, the publisher, the headline and its link.
 
@@ -783,13 +783,13 @@ use: headlines@1
 with: {key: F2}
 ```
 
-Used in: `modules/news-and-events/packs/news-and-markets/sutras/news.v1.sutra.yaml`.
+Used in: `modules/news_and_events/packs/news-and-markets/sutras/news.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
 ## news-and-markets/price-bars
 
-`news-and-markets/price-bars@1`, since 2.7.0, group news-and-events / news-and-markets
+`news-and-markets/price-bars@1`, since 2.7.0, group news_and_events / news-and-markets
 
 Every bar of a price history as a table: date, open, high, low, close and volume.
 
@@ -811,13 +811,13 @@ use: price-bars@1
 with: {key: F4}
 ```
 
-Used in: `modules/news-and-events/packs/news-and-markets/sutras/quote.v1.sutra.yaml`.
+Used in: `modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
 ## news-and-markets/quote-ranges
 
-`news-and-markets/quote-ranges@1`, since 2.7.0, group news-and-events / news-and-markets
+`news-and-markets/quote-ranges@1`, since 2.7.0, group news_and_events / news-and-markets
 
 A quote's ranges and size: day and 52-week ranges, volume, market cap, previous close and as of.
 
@@ -838,13 +838,13 @@ use: quote-ranges@1
 with: {key: F3, area: right}
 ```
 
-Used in: `modules/news-and-events/packs/news-and-markets/sutras/quote.v1.sutra.yaml`.
+Used in: `modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
 ## news-and-markets/snapshot-note
 
-`news-and-markets/snapshot-note@1`, since 2.7.0, group news-and-events / news-and-markets
+`news-and-markets/snapshot-note@1`, since 2.7.0, group news_and_events / news-and-markets
 
 A note, only on a snapshot, that the data is served offline from the demo lake, not live.
 
@@ -863,13 +863,13 @@ use: snapshot-note@1
 with: {area: right}
 ```
 
-Used in: `modules/news-and-events/packs/news-and-markets/sutras/news.v1.sutra.yaml`, `modules/news-and-events/packs/news-and-markets/sutras/quote.v1.sutra.yaml`.
+Used in: `modules/news_and_events/packs/news-and-markets/sutras/news.v1.sutra.yaml`, `modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
 ## gleif/entity-card
 
-`gleif/entity-card@1`, since 2.7.0, group reference-data / gleif
+`gleif/entity-card@1`, since 2.7.0, group reference_data / gleif
 
 A legal entity's key facts from its LEI record: identity, registration, renewal, parent and group.
 
@@ -891,13 +891,13 @@ use: entity-card@1
 with: {area: right}
 ```
 
-Used in: `modules/reference-data/packs/gleif/sutras/lei-country.v1.sutra.yaml`, `modules/reference-data/packs/gleif/sutras/lei-entity.v1.sutra.yaml`, `modules/reference-data/packs/gleif/sutras/lei-group.v1.sutra.yaml`, `modules/reference-data/packs/gleif/sutras/lei-mapping.v1.sutra.yaml`, `modules/reference-data/packs/gleif/sutras/lei-relationship.v1.sutra.yaml`.
+Used in: `modules/reference_data/packs/gleif/sutras/lei-country.v1.sutra.yaml`, `modules/reference_data/packs/gleif/sutras/lei-entity.v1.sutra.yaml`, `modules/reference_data/packs/gleif/sutras/lei-group.v1.sutra.yaml`, `modules/reference_data/packs/gleif/sutras/lei-mapping.v1.sutra.yaml`, `modules/reference_data/packs/gleif/sutras/lei-relationship.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.
 
 ## gleif/entity-list
 
-`gleif/entity-list@1`, since 2.7.0, group reference-data / gleif
+`gleif/entity-list@1`, since 2.7.0, group reference_data / gleif
 
 Legal entities as a table whose rows, clicked, fire open with the entity's LEI
 
@@ -926,6 +926,6 @@ use: entity-list@1
 with: {id: children, title: Children, rows: $.CHILDREN, c: KIDS, c-label: Their children}
 ```
 
-Used in: `modules/reference-data/packs/gleif/sutras/lei-country.v1.sutra.yaml`, `modules/reference-data/packs/gleif/sutras/lei-entity.v1.sutra.yaml`, `modules/reference-data/packs/gleif/sutras/lei-group.v1.sutra.yaml`.
+Used in: `modules/reference_data/packs/gleif/sutras/lei-country.v1.sutra.yaml`, `modules/reference_data/packs/gleif/sutras/lei-entity.v1.sutra.yaml`, `modules/reference_data/packs/gleif/sutras/lei-group.v1.sutra.yaml`.
 
 Picture: none committed; the Elements gallery shows the panel it draws.

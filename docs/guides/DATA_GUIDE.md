@@ -754,7 +754,7 @@ Where the generators put their output:
 
 | Generator | Output |
 |---|---|
-| `tools/packgen/world/make.py` | `modules/external-data/packs/world-economy/samples/<kind>.jsonl` |
+| `tools/packgen/world/make.py` | `modules/external_data/packs/world-economy/samples/<kind>.jsonl` |
 | `tools/realdata/normalise.py` | `tools/realdata/dataset/*.jsonl` (a country, group, series or Factbook profile a line) and the `meta.json` manifest |
 
 ### 2.3 Reading: JSONL first, JSON still, CSV deprecated
@@ -1264,7 +1264,7 @@ version: 1.0.0
 title: Economy watch
 extends:
 - core                 # reference data and core's reference-store connector
-- market-data                  # curves, indices… and market-store plus the five feeds
+- market_data                  # curves, indices… and market-store plus the five feeds
 kinds:                         # a kind belongs to exactly one pack
 - release
 - forecast
@@ -1313,7 +1313,7 @@ undeclared-kinds plugin such as `file`). Then:
 - A source that holds nothing passes on; one that fails stops the read (`DRS-1003`), so a lake that is down shows as
   an error rather than silently serving other data.
 
-**Inheritance.** Enabling `economy-watch` (`DRISHTI_PACKS=economy-watch`) loads `core` and `market-data` too
+**Inheritance.** Enabling `economy-watch` (`DRISHTI_PACKS=economy-watch`) loads `core` and `market_data` too
 (`extends:` and `requires:` both pull parents in), and every connector the three name runs: `reference-store`,
 `market-store`, the five feeds (off unless switched on), `watch-store` and `watch-stream`. Where two packs declare
 the same connector name (or route, mnemonic, field, badge or role):
@@ -1497,7 +1497,7 @@ in `config/connectors.examples/` declares one.
 
 ### 9.4 Examples, one per store
 
-**Delta Lake** (a whole site connector of the shape the shipped templates have: `modules/external-data/packs/world-economy/pack.yaml`, its `connectors:` entry `macro-store`, shortened):
+**Delta Lake** (a whole site connector of the shape the shipped templates have: `modules/external_data/packs/world-economy/pack.yaml`, its `connectors:` entry `macro-store`, shortened):
 
 ```yaml
 plugin: delta
@@ -1776,7 +1776,7 @@ on a deploy. The connector that runs is computed in memory from three layers (th
 
 | Layer | Where | What it holds |
 |---|---|---|
-| **Template** (read-only) | a loaded pack's `connectors:` entry, or a file directly in the connectors folder of a module that is on (`modules/external-data/packs/world-economy/pack.yaml`, its `connectors:` entry `macro-store`; files under `connectors/examples/` are examples to copy, not templates) | the whole connector as shipped; its name is the file's `name:` key, else the file's name |
+| **Template** (read-only) | a loaded pack's `connectors:` entry, or a file directly in the connectors folder of a module that is on (`modules/external_data/packs/world-economy/pack.yaml`, its `connectors:` entry `macro-store`; files under `connectors/examples/` are examples to copy, not templates) | the whole connector as shipped; its name is the file's `name:` key, else the file's name |
 | **Site override** | `config/connectors/<name>.yaml` | only the keys the site changes, merged over the template key by key (a setting's dotted path is its key: `settings.lake-tables`). Any key may change, the plugin included; every other key is still inherited; a key set to `null` removes the inherited one. Over a template that names a lake, `settings.root` alone keeps the lake and reads its tables under that root; with `domain`, `table.<kind>` or `layout.<kind>` the file is the older form and the template's lake keys are dropped. A file with no template of its name is a complete **site connector** and names its plugin |
 | **Secrets** | `${VAR}` and `file:` references in the file | resolved when the connector starts; a template never holds one |
 
@@ -2035,19 +2035,19 @@ $ drishti.py connector list
   centralbank-store      pack    delta            running                         central-banks
   civic-store            pack    delta            running                         world-economy
   development-store      pack    delta            running                         world-development
-  ecb-estr-feed          pack    feed             off (served from the snapshot)  market-data
-  ecb-fx-feed            pack    feed             off (served from the snapshot)  market-data
-  fred-feed              pack    feed             off (served from the snapshot)  market-data
+  ecb-estr-feed          pack    feed             off (served from the snapshot)  market_data
+  ecb-fx-feed            pack    feed             off (served from the snapshot)  market_data
+  fred-feed              pack    feed             off (served from the snapshot)  market_data
   funds-store            pack    delta            running                         funds
   gdelt-store            pack    delta            running                         gdelt-events
   gleif-groupings        pack    derived          running                         gleif
   gleif-store            pack    delta            running                         gleif
   macro-groupings        pack    derived          running                         world-economy
   macro-store            pack    delta            running                         world-economy
-  market-store           pack    delta            running                         market-data
+  market-store           pack    delta            running                         market_data
   news                   pack    news             off (served from the snapshot)  news-and-markets
   news-store             pack    delta            running                         news-and-markets
-  nyfed-sofr-feed        pack    feed             off (served from the snapshot)  market-data
+  nyfed-sofr-feed        pack    feed             off (served from the snapshot)  market_data
   oecd-store             pack    delta            running                         oecd
   officialnews-store     pack    delta            running                         official-news
   reference-store        pack    delta            running                         core
@@ -2055,7 +2055,7 @@ $ drishti.py connector list
   us-equities-groupings  pack    derived          running                         us-equities
   us-equities-prices     pack    yfinance         disabled                        us-equities
   us-equities-store      pack    delta            running                         us-equities
-  us-treasury-feed       pack    feed             off (served from the snapshot)  market-data
+  us-treasury-feed       pack    feed             off (served from the snapshot)  market_data
   yfinance               pack    yfinance         off (served from the snapshot)  news-and-markets
 
 $ drishti.py connector get macro-store
@@ -3003,7 +3003,7 @@ tests check the masked Admin summary and the connection test; a Chromium test ch
 
 ## Core pack
 
-**The parties and the organisation every other pack builds on**, shipped by the **reference-data module**: counterparties (with their
+**The parties and the organisation every other pack builds on**, shipped by the **reference_data module**: counterparties (with their
 country of risk and UEN), counterparty groups, issuers, central counterparties, legal entities, books, desks, traders, holiday calendars and
 clearing accounts. Every page opens by its function word and an id:
 
@@ -3020,11 +3020,11 @@ own extracts by the load rules ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)).
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from and how it reaches the lake are generated into the pack's README: [*Data contracts*](../../modules/reference-data/packs/core/README.md#data-contracts) and [*Data retrieval*](../../modules/reference-data/packs/core/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from and how it reaches the lake are generated into the pack's README: [*Data contracts*](../../modules/reference_data/packs/core/README.md#data-contracts) and [*Data retrieval*](../../modules/reference_data/packs/core/README.md#data-retrieval).
 
 ## Market data pack
 
-**Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds**, shipped by the **market-data module** (the
+**Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds**, shipped by the **market_data module** (the
 Market lens). Each kind is one function word:
 
 | Type | Shows |
@@ -3044,4 +3044,4 @@ switched on (ECB FX, US Treasury curves, SOFR and €STR fixings) are listed in 
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from and how it reaches the lake are generated into the pack's README: [*Data contracts*](../../modules/market-data/packs/market-data/README.md#data-contracts) and [*Data retrieval*](../../modules/market-data/packs/market-data/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from and how it reaches the lake are generated into the pack's README: [*Data contracts*](../../modules/market_data/packs/market_data/README.md#data-contracts) and [*Data retrieval*](../../modules/market_data/packs/market_data/README.md#data-retrieval).

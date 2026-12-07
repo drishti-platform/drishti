@@ -83,7 +83,7 @@ def stack(tmp_path_factory):
     (root / "trading" / "trade_products.table.yaml").write_text(DESKS)
     (root / "trading" / "trading_brief.model.yaml").write_text(MODEL)
     yield from _stack(tmp_path_factory, {"DRISHTI_SECURITY_ENABLED": "true", "DRISHTI_TOKEN_SECRET": TOKEN_SECRET,
-                                         "DRISHTI_TABLES_ROOT": str(root), "DRISHTI_OFFLINE": "true", "DRISHTI_PACKS": "core,market-data,test-trades",
+                                         "DRISHTI_TABLES_ROOT": str(root), "DRISHTI_OFFLINE": "true", "DRISHTI_PACKS": "core,market_data,test-trades",
                                          # Python runs on the server's compute pool python, in the interpreter that runs this test (the pinned libraries)
                                          "DRISHTI_COMPUTE_ENABLED": "true", "DRISHTI_PYTHON": sys.executable,
                                          "DRISHTI_COMPUTE_FILE": str(CONSOLE.parent / "config" / "compute" / "compute.yaml")}, auth=True, fixtures=True)

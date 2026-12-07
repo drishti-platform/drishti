@@ -143,6 +143,6 @@ gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/switches/Comman
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/switches/FunctionsController.java	
 none	kernel/drishti-server/src/main/java/com/ash/drishti/server/switches/SwitchPeerController.java	cluster peer switch sync (net token)
 delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/tables/EditorController.java	gate in a called service: prove in the i10 matrix test
-none	modules/market-data/java/market-data-service/src/main/java/com/ash/drishti/marketdata/MarketLandingController.java	landing page
+none	modules/market_data/java/market-data-service/src/main/java/com/ash/drishti/marketdata/MarketLandingController.java	landing page
 none	kernel/drishti-server/src/main/java/com/ash/drishti/server/lakes/maintain/LakeMaintenanceController.java	administrators only; settings, schedules and runs of lake maintenance, no row data
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/memlake/LakeTablesController.java	

@@ -132,7 +132,7 @@ class ImperfectDataTest {
         var m = java.util.regex.Pattern.compile("(?ms)^```yaml\\s*$\\n((?:#[^\\n]*\\n|\\s*\\n)*rachana:.*?)^```\\s*$").matcher(guide);
         assertThat(m.find()).isTrue();
         Sutra s = com.ash.drishti.rachana.DrishtiRachana.parser().parse(m.group(1), "BUILD_GUIDE.md", "docs");
-        DataNode economy = codec.read(com.ash.drishti.common.PackSamples.document(Path.of(TestRoots.repo(), "modules", "external-data", "packs", "world-economy", "samples"), "economy", "ECON-ABW").orElseThrow());
+        DataNode economy = codec.read(com.ash.drishti.common.PackSamples.document(Path.of(TestRoots.repo(), "modules", "external_data", "packs", "world-economy", "samples"), "economy", "ECON-ABW").orElseThrow());
         ViewModel vm = pipeline.preview(Optional.of(s), new EntityDocument(EntityRef.of("economy", "ECON-ABW"), economy,
                 new Provenance("test", 1, Instant.now(), false)));
         assertThat(vm.panels()).allSatisfy(p -> assertThat(p.empty()).as(p.id()).isFalse());

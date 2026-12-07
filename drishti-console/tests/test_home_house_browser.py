@@ -31,7 +31,7 @@ from page_walk import layout_faults  # noqa: E402
 from scratch_ports import worker_port  # noqa: E402
 from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared browser fixture
 
-LOADED = {"all": ("external-data", "news-and-events", "market-data", "reference-data"), "public-sector": ("external-data", "news-and-events")}
+LOADED = {"all": ("external_data", "news_and_events", "market_data", "reference_data"), "public-sector": ("external_data", "news_and_events")}
 PORTS = {"all": worker_port(17945), "public-sector": worker_port(17946)}
 
 
@@ -44,7 +44,7 @@ class Stand(FakeBackend):
 
     async def modules(self, ident=None):
         answer = await super().modules(ident)
-        titles = {"external-data": "External data", "news-and-events": "News and events", "market-data": "Market data", "reference-data": "Reference data"}
+        titles = {"external_data": "External data", "news_and_events": "News and events", "market_data": "Market data", "reference_data": "Reference data"}
         return {**answer, "modules": [{"id": m, "title": titles.get(m, m), "domain": m} for m in ("core",) + self.loaded]}
 
 

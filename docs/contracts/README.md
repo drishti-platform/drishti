@@ -177,7 +177,7 @@ Every table in the risk lake joins to the masters and to each other through thes
 ## 7. Currencies, units and signs
 
 - **Reporting currency:** every amount an engine aggregates is in **USD** unless its contract says otherwise. A contract that accepts
-  other currencies names the FX source and the rate date (the business date's close, from the market-data pack).
+  other currencies names the FX source and the rate date (the business date's close, from the market_data pack).
 - **Native amounts** may be kept beside the reporting amount (`PV_NATIVE`, `CURRENCY`), for display only.
 - **Signs, from the bank's point of view:**
   - a P&L or a scenario P&L is **positive for a gain** and negative for a loss;

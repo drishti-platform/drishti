@@ -67,7 +67,7 @@ final class PostgresLayout {
         return "\"" + column(path) + "\"";
     }
 
-    /** A schema name from a data domain ({@code market-data} is {@code market_data}), checked to be plain. */
+    /** A schema name from a data domain ({@code market_data} is {@code market_data}), checked to be plain. */
     static String schema(String domain) {
         String s = domain.replace("-", "_").toLowerCase(java.util.Locale.ROOT);
         if (!NAME.matcher(s).matches()) {

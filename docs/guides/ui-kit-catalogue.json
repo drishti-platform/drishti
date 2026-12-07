@@ -187,7 +187,7 @@
     }
    ],
    "used_in": [
-    "modules/market-data/packs/market-data/sutras/market-data/ir-curve.v1.sutra.yaml"
+    "modules/market_data/packs/market_data/sutras/market_data/ir-curve.v1.sutra.yaml"
    ],
    "picture": null
   },
@@ -355,57 +355,57 @@
    ],
    "used_in": [
     "config/ui-kit/fragments/source-footer.v1.fragment.yaml",
-    "modules/external-data/packs/funds/sutras/fund-holder.v1.sutra.yaml",
-    "modules/external-data/packs/funds/sutras/index-funds.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/filing.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/price-history.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/sic-directory.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/cap-vol-surface.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/commodity-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/commodity-vol-surface.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/commodity.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/correlation-matrix.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/credit-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/dividend-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/equity-beta.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/equity-index.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/equity-vol-surface.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/equity.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/fx-forward-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/fx-spot.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/fx-vol-surface.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/inflation-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/inflation-index.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/ir-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/ir-vol-cube.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/rate-fixing.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/repo-curve.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/listed-company.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/news-topic.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/news.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/quote.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/collateral-and-margin/clearing-account.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/counterparty-and-legal/ccp.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/counterparty-and-legal/counterparty-group.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/counterparty-and-legal/counterparty.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/counterparty-and-legal/issuer.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/market-data/calendar.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/organisation/book.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/organisation/desk.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/organisation/legal-entity.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/organisation/trader.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-browse.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-countries.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-country.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-entity.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-group.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-mapping.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-relationship.v1.sutra.yaml"
+    "modules/external_data/packs/funds/sutras/fund-holder.v1.sutra.yaml",
+    "modules/external_data/packs/funds/sutras/index-funds.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/filing.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/price-history.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/sic-directory.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/bond.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/cap-vol-surface.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/commodity-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/commodity-vol-surface.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/commodity.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/correlation-matrix.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/credit-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/dividend-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/equity-beta.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/equity-index.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/equity-vol-surface.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/equity.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/fx-forward-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/fx-spot.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/fx-vol-surface.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/inflation-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/inflation-index.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/ir-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/ir-vol-cube.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/rate-fixing.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/repo-curve.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/listed-company.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/news-topic.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/news.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/collateral-and-margin/clearing-account.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/counterparty-and-legal/ccp.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/counterparty-and-legal/counterparty-group.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/counterparty-and-legal/counterparty.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/counterparty-and-legal/issuer.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/market_data/calendar.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/organisation/book.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/organisation/desk.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/organisation/legal-entity.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/organisation/trader.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-browse.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-countries.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-country.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-entity.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-group.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-mapping.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-relationship.v1.sutra.yaml"
    ],
    "picture": null
   },
@@ -558,20 +558,20 @@
     }
    ],
    "used_in": [
-    "modules/external-data/packs/funds/sutras/fund-holder.v1.sutra.yaml",
-    "modules/external-data/packs/funds/sutras/fund.v1.sutra.yaml",
-    "modules/external-data/packs/funds/sutras/index-funds.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/price-history.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/correlation-matrix.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/listed-company.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/news-topic.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-browse.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-entity.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-group.v1.sutra.yaml"
+    "modules/external_data/packs/funds/sutras/fund-holder.v1.sutra.yaml",
+    "modules/external_data/packs/funds/sutras/fund.v1.sutra.yaml",
+    "modules/external_data/packs/funds/sutras/index-funds.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/price-history.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/correlation-matrix.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/listed-company.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/news-topic.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-browse.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-entity.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-group.v1.sutra.yaml"
    ],
    "picture": null
   },
@@ -637,27 +637,27 @@
    ],
    "used_in": [
     "config/ui-kit/fragments/source-footer.v1.fragment.yaml",
-    "modules/external-data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/sic-directory.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/macro-indicator.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/region-economy.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/election.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/jurisdiction.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/office-holder.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/social-indicator.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/commodity.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/correlation-matrix.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/equity.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/fx-spot.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/news.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/quote.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-browse.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-countries.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-country.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-group.v1.sutra.yaml"
+    "modules/external_data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/sic-directory.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/macro-indicator.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/region-economy.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/election.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/jurisdiction.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/office-holder.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/social-indicator.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/bond.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/commodity.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/correlation-matrix.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/equity.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/fx-spot.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/news.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-browse.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-countries.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-country.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-group.v1.sutra.yaml"
    ],
    "picture": null
   },
@@ -794,30 +794,30 @@
    ],
    "used_in": [
     "config/ui-kit/fragments/source-footer.v1.fragment.yaml",
-    "modules/external-data/packs/us-equities/sutras/filing.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/commodity-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/commodity.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/credit-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/dividend-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/equity-index.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/equity.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/fx-forward-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/fx-spot.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/fx-vol-surface.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/inflation-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/inflation-index.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/ir-curve.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/listed-company.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/news-topic.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/collateral-and-margin/clearing-account.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/counterparty-and-legal/counterparty.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/counterparty-and-legal/issuer.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/organisation/book.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/organisation/desk.v1.sutra.yaml",
-    "modules/reference-data/packs/core/sutras/organisation/trader.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-entity.v1.sutra.yaml"
+    "modules/external_data/packs/us-equities/sutras/filing.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/bond.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/commodity-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/commodity.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/credit-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/dividend-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/equity-index.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/equity.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/fx-forward-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/fx-spot.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/fx-vol-surface.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/inflation-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/inflation-index.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/ir-curve.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/listed-company.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/news-topic.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/collateral-and-margin/clearing-account.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/counterparty-and-legal/counterparty.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/counterparty-and-legal/issuer.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/organisation/book.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/organisation/desk.v1.sutra.yaml",
+    "modules/reference_data/packs/core/sutras/organisation/trader.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-entity.v1.sutra.yaml"
    ],
    "picture": null
   },
@@ -951,8 +951,8 @@
     }
    ],
    "used_in": [
-    "modules/external-data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/labour-market.v1.sutra.yaml"
+    "modules/external_data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/labour-market.v1.sutra.yaml"
    ],
    "picture": null
   },
@@ -1153,26 +1153,26 @@
     }
    ],
    "used_in": [
-    "modules/external-data/packs/funds/sutras/fund-holder.v1.sutra.yaml",
-    "modules/external-data/packs/funds/sutras/index-funds.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/sic-directory.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/fiscal-position.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/party.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/region.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/social-indicator.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/dividend-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/inflation-curve.v1.sutra.yaml",
-    "modules/news-and-events/packs/gdelt-events/sutras/event-country.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/news.v1.sutra.yaml",
-    "modules/news-and-events/packs/official-news/sutras/release-source.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-browse.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-countries.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-country.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-group.v1.sutra.yaml"
+    "modules/external_data/packs/funds/sutras/fund-holder.v1.sutra.yaml",
+    "modules/external_data/packs/funds/sutras/index-funds.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/sic-directory.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/fiscal-position.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/party.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/region.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/social-indicator.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/dividend-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/inflation-curve.v1.sutra.yaml",
+    "modules/news_and_events/packs/gdelt-events/sutras/event-country.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/news.v1.sutra.yaml",
+    "modules/news_and_events/packs/official-news/sutras/release-source.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-browse.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-countries.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-country.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-group.v1.sutra.yaml"
    ],
    "picture": null
   },
@@ -1290,10 +1290,10 @@
     }
    ],
    "used_in": [
-    "modules/external-data/packs/oecd/sutras/oecd-country.v1.sutra.yaml",
-    "modules/external-data/packs/world-development/sutras/development-profile.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml",
-    "modules/news-and-events/packs/gdelt-events/sutras/event-country.v1.sutra.yaml"
+    "modules/external_data/packs/oecd/sutras/oecd-country.v1.sutra.yaml",
+    "modules/external_data/packs/world-development/sutras/development-profile.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml",
+    "modules/news_and_events/packs/gdelt-events/sutras/event-country.v1.sutra.yaml"
    ],
    "picture": null
   },
@@ -1456,8 +1456,8 @@
     }
    ],
    "used_in": [
-    "modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml"
+    "modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml"
    ],
    "picture": null
   },
@@ -1556,40 +1556,40 @@
    ],
    "used_in": [
     "config/ui-kit/fragments/curve-overview.v1.fragment.yaml",
-    "modules/external-data/packs/central-banks/sutras/central-bank.v1.sutra.yaml",
-    "modules/external-data/packs/central-banks/sutras/rate-series.v1.sutra.yaml",
-    "modules/external-data/packs/national-statistics/sutras/statistics-series.v1.sutra.yaml",
-    "modules/external-data/packs/oecd/sutras/oecd-series.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/price-history.v1.sutra.yaml",
-    "modules/external-data/packs/world-development/sutras/development-series.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/economic-forecast.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/fiscal-position.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/labour-market.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/macro-indicator.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/region.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/social-indicator.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/cap-vol-surface.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/commodity-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/commodity-vol-surface.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/credit-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/equity-index.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/equity-vol-surface.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/equity.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/fx-forward-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/fx-spot.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/fx-vol-surface.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/inflation-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/ir-curve.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/ir-vol-cube.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/rate-fixing.v1.sutra.yaml",
-    "modules/market-data/packs/market-data/sutras/market-data/repo-curve.v1.sutra.yaml",
-    "modules/news-and-events/packs/gdelt-events/sutras/event-country.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/quote.v1.sutra.yaml"
+    "modules/external_data/packs/central-banks/sutras/central-bank.v1.sutra.yaml",
+    "modules/external_data/packs/central-banks/sutras/rate-series.v1.sutra.yaml",
+    "modules/external_data/packs/national-statistics/sutras/statistics-series.v1.sutra.yaml",
+    "modules/external_data/packs/oecd/sutras/oecd-series.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/financial-fact.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/price-history.v1.sutra.yaml",
+    "modules/external_data/packs/world-development/sutras/development-series.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/economic-forecast.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/fiscal-position.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/labour-market.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/macro-indicator.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/region.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/social-indicator.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/bond.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/cap-vol-surface.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/commodity-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/commodity-vol-surface.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/credit-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/equity-index.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/equity-vol-surface.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/equity.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/fx-forward-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/fx-spot.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/fx-vol-surface.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/inflation-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/ir-curve.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/ir-vol-cube.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/rate-fixing.v1.sutra.yaml",
+    "modules/market_data/packs/market_data/sutras/market_data/repo-curve.v1.sutra.yaml",
+    "modules/news_and_events/packs/gdelt-events/sutras/event-country.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml"
    ],
    "picture": null
   },
@@ -1643,39 +1643,39 @@
     }
    ],
    "used_in": [
-    "modules/external-data/packs/central-banks/sutras/central-bank.v1.sutra.yaml",
-    "modules/external-data/packs/central-banks/sutras/rate-series.v1.sutra.yaml",
-    "modules/external-data/packs/funds/sutras/fund.v1.sutra.yaml",
-    "modules/external-data/packs/national-statistics/sutras/statistics-series.v1.sutra.yaml",
-    "modules/external-data/packs/oecd/sutras/oecd-country.v1.sutra.yaml",
-    "modules/external-data/packs/oecd/sutras/oecd-series.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml",
-    "modules/external-data/packs/world-development/sutras/development-profile.v1.sutra.yaml",
-    "modules/external-data/packs/world-development/sutras/development-series.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/economic-forecast.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/fiscal-position.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/labour-market.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/macro-indicator.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/economics/region-economy.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/election.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/jurisdiction.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/office-holder.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/party.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/region.v1.sutra.yaml",
-    "modules/external-data/packs/world-economy/sutras/politics-and-society/social-indicator.v1.sutra.yaml",
-    "modules/news-and-events/packs/gdelt-events/sutras/event-country.v1.sutra.yaml",
-    "modules/news-and-events/packs/official-news/sutras/press-release.v1.sutra.yaml",
-    "modules/news-and-events/packs/official-news/sutras/release-source.v1.sutra.yaml"
+    "modules/external_data/packs/central-banks/sutras/central-bank.v1.sutra.yaml",
+    "modules/external_data/packs/central-banks/sutras/rate-series.v1.sutra.yaml",
+    "modules/external_data/packs/funds/sutras/fund.v1.sutra.yaml",
+    "modules/external_data/packs/national-statistics/sutras/statistics-series.v1.sutra.yaml",
+    "modules/external_data/packs/oecd/sutras/oecd-country.v1.sutra.yaml",
+    "modules/external_data/packs/oecd/sutras/oecd-series.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml",
+    "modules/external_data/packs/world-development/sutras/development-profile.v1.sutra.yaml",
+    "modules/external_data/packs/world-development/sutras/development-series.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/country-group.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/economic-forecast.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/fiscal-position.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/labour-market.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/macro-indicator.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/economics/region-economy.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/election.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/jurisdiction.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/office-holder.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/party.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/region.v1.sutra.yaml",
+    "modules/external_data/packs/world-economy/sutras/politics-and-society/social-indicator.v1.sutra.yaml",
+    "modules/news_and_events/packs/gdelt-events/sutras/event-country.v1.sutra.yaml",
+    "modules/news_and_events/packs/official-news/sutras/press-release.v1.sutra.yaml",
+    "modules/news_and_events/packs/official-news/sutras/release-source.v1.sutra.yaml"
    ],
    "picture": null
   },
   {
    "id": "funds/holder-list",
    "version": 1,
-   "group": "external-data / funds",
-   "file": "modules/external-data/packs/funds/sutras/common/holder-list.v1.fragment.yaml",
+   "group": "external_data / funds",
+   "file": "modules/external_data/packs/funds/sutras/common/holder-list.v1.fragment.yaml",
    "since": "2.9.2",
    "summary": "The funds that hold one company, by value: each fund's weight, value and shares as it filed them on Form N-PORT.",
    "description": "One row a fund: the fund (opens its page), its type, the company's weight in the fund (percent of its net assets), the value and the shares it holds, and the date of the report. Read from a fund-holder record: the page's own ($) or a linked one ($src) on a page of another pack.",
@@ -1736,15 +1736,15 @@
     }
    ],
    "used_in": [
-    "modules/external-data/packs/funds/sutras/fund-holder.v1.sutra.yaml"
+    "modules/external_data/packs/funds/sutras/fund-holder.v1.sutra.yaml"
    ],
    "picture": null
   },
   {
    "id": "us-equities/annual-financials",
    "version": 1,
-   "group": "external-data / us-equities",
-   "file": "modules/external-data/packs/us-equities/sutras/common/annual-financials.v1.fragment.yaml",
+   "group": "external_data / us-equities",
+   "file": "modules/external_data/packs/us-equities/sutras/common/annual-financials.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "A company's annual financials: revenue and net income as a chart over the years, and every figure in a table.",
    "description": "Two panels over a list of fiscal years (us-company FINANCIALS rows: YEAR, PERIOD_END, REVENUE, NET_INCOME, the net margin computed from them, ASSETS, LIABILITIES, EQUITY, EPS_DILUTED): an area chart of revenue and net income, one point a year, and a table of every figure, the newest year last. The figures are the annual values of the company's 10-K XBRL filings.",
@@ -1818,16 +1818,16 @@
     }
    ],
    "used_in": [
-    "modules/external-data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml"
+    "modules/external_data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml"
    ],
    "picture": null
   },
   {
    "id": "us-equities/company-card",
    "version": 1,
-   "group": "external-data / us-equities",
-   "file": "modules/external-data/packs/us-equities/sutras/common/company-card.v1.fragment.yaml",
+   "group": "external_data / us-equities",
+   "file": "modules/external_data/packs/us-equities/sutras/common/company-card.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "A listed US company's key facts: identity, listing, sector, latest fiscal year and identifiers.",
    "description": "One us-company record as label and value pairs: its name and ticker (a link to the company page), exchange and listing market, SIC code (a link to the sector) and division, the indexes it belongs to, the latest fiscal year's revenue, net income and net margin, and its CIK, LEI (a link to its record in the gleif pack), headquarters, founding date and website. rec names the record: $ on the company's own page, $src in a child that reads the company as its source.",
@@ -1889,17 +1889,17 @@
     }
    ],
    "used_in": [
-    "modules/external-data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml"
+    "modules/external_data/packs/us-equities/sutras/index-membership.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/sic-sector.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml"
    ],
    "picture": null
   },
   {
    "id": "us-equities/filing-card",
    "version": 1,
-   "group": "external-data / us-equities",
-   "file": "modules/external-data/packs/us-equities/sutras/common/filing-card.v1.fragment.yaml",
+   "group": "external_data / us-equities",
+   "file": "modules/external_data/packs/us-equities/sutras/common/filing-card.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "One SEC filing's details: company, form, dates, 8-K items and its links on EDGAR.",
    "description": "A filing record as label and value pairs: the accession number (a link to the filing's page), the company (a link), the form and what it is, the filing and report dates, the 8-K items it reports, the primary document and its size, and two links that open on sec.gov: the document itself and the filing's EDGAR index (every exhibit). rec names the record: $ on the filing's own page, $src in a child that reads the filing as its source.",
@@ -1961,17 +1961,17 @@
     }
    ],
    "used_in": [
-    "modules/external-data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/filing.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml"
+    "modules/external_data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/filing.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml"
    ],
    "picture": null
   },
   {
    "id": "us-equities/filing-list",
    "version": 1,
-   "group": "external-data / us-equities",
-   "file": "modules/external-data/packs/us-equities/sutras/common/filing-list.v1.fragment.yaml",
+   "group": "external_data / us-equities",
+   "file": "modules/external_data/packs/us-equities/sutras/common/filing-list.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "SEC filings as a table whose rows, clicked, fire open with the filing's accession number",
    "description": "One row a filing, newest first: the filing date, the form, what the form is, one more field (the report date on a company's page, the company in a browser of many companies) and the accession number. Clicking a row fires open with a payload of two fields, id (the accession number, a filing id) and ref (the form, or the company when ref names it); give the use children that read @parent.open.id to open the filing beside or under the row.",
@@ -2068,16 +2068,16 @@
     }
    ],
    "used_in": [
-    "modules/external-data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml",
-    "modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml"
+    "modules/external_data/packs/us-equities/sutras/filing-feed.v1.sutra.yaml",
+    "modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml"
    ],
    "picture": null
   },
   {
    "id": "news-and-markets/headline-pipeline",
    "version": 1,
-   "group": "news-and-events / news-and-markets",
-   "file": "modules/news-and-events/packs/news-and-markets/sutras/common/headline-pipeline.v1.fragment.yaml",
+   "group": "news_and_events / news-and-markets",
+   "file": "modules/news_and_events/packs/news-and-markets/sutras/common/headline-pipeline.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "How the headlines were chosen: each relevance step with what it kept and dropped.",
    "description": "The news connector's pipeline one row a step (fetched, relevance, duplicates): the step and how many headlines it kept and dropped, so a reader sees why a page has the headlines it has. It reads PIPELINE rows (STEP, KEPT, DROPPED).",
@@ -2132,15 +2132,15 @@
     }
    ],
    "used_in": [
-    "modules/news-and-events/packs/news-and-markets/sutras/news.v1.sutra.yaml"
+    "modules/news_and_events/packs/news-and-markets/sutras/news.v1.sutra.yaml"
    ],
    "picture": null
   },
   {
    "id": "news-and-markets/headlines",
    "version": 1,
-   "group": "news-and-events / news-and-markets",
-   "file": "modules/news-and-events/packs/news-and-markets/sutras/common/headlines.v1.fragment.yaml",
+   "group": "news_and_events / news-and-markets",
+   "file": "modules/news_and_events/packs/news-and-markets/sutras/common/headlines.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "Headlines newest first as a table: when published, the publisher, the headline and its link.",
    "description": "The news connector's headlines one row each, newest first as the connector orders them: when each was published, its publisher, the headline and the link to the story. It reads ITEMS rows (PUBLISHED, SOURCE, TITLE, LINK). Use it on any page of a name's news.",
@@ -2194,15 +2194,15 @@
     }
    ],
    "used_in": [
-    "modules/news-and-events/packs/news-and-markets/sutras/news.v1.sutra.yaml"
+    "modules/news_and_events/packs/news-and-markets/sutras/news.v1.sutra.yaml"
    ],
    "picture": null
   },
   {
    "id": "news-and-markets/price-bars",
    "version": 1,
-   "group": "news-and-events / news-and-markets",
-   "file": "modules/news-and-events/packs/news-and-markets/sutras/common/price-bars.v1.fragment.yaml",
+   "group": "news_and_events / news-and-markets",
+   "file": "modules/news_and_events/packs/news-and-markets/sutras/common/price-bars.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "Every bar of a price history as a table: date, open, high, low, close and volume.",
    "description": "A price history one row a bar, in the order of the list: its date, open, high, low and close as prices and its volume as a whole number. It reads the yfinance connector's HISTORY rows (DATE, OPEN, HIGH, LOW, CLOSE, VOLUME). Use it under a closing price line, for the reader who wants the numbers.",
@@ -2256,15 +2256,15 @@
     }
    ],
    "used_in": [
-    "modules/news-and-events/packs/news-and-markets/sutras/quote.v1.sutra.yaml"
+    "modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml"
    ],
    "picture": null
   },
   {
    "id": "news-and-markets/quote-ranges",
    "version": 1,
-   "group": "news-and-events / news-and-markets",
-   "file": "modules/news-and-events/packs/news-and-markets/sutras/common/quote-ranges.v1.fragment.yaml",
+   "group": "news_and_events / news-and-markets",
+   "file": "modules/news_and_events/packs/news-and-markets/sutras/common/quote-ranges.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "A quote's ranges and size: day and 52-week ranges, volume, market cap, previous close and as of.",
    "description": "The ranges and size of one quote as labels and values: the day range, the 52-week range, the volume, the market capitalisation, the previous close and when the quote is as of. It reads the yfinance connector's quote fields (DAY_RANGE, FIFTY_TWO_WEEK_RANGE, VOLUME, MARKET_CAP, PREVIOUS_CLOSE, AS_OF). Use it beside a quote's price line.",
@@ -2313,15 +2313,15 @@
     }
    ],
    "used_in": [
-    "modules/news-and-events/packs/news-and-markets/sutras/quote.v1.sutra.yaml"
+    "modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml"
    ],
    "picture": null
   },
   {
    "id": "news-and-markets/snapshot-note",
    "version": 1,
-   "group": "news-and-events / news-and-markets",
-   "file": "modules/news-and-events/packs/news-and-markets/sutras/common/snapshot-note.v1.fragment.yaml",
+   "group": "news_and_events / news-and-markets",
+   "file": "modules/news_and_events/packs/news-and-markets/sutras/common/snapshot-note.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "A note, only on a snapshot, that the data is served offline from the demo lake, not live.",
    "description": "Shown only when the record carries SNAPSHOT (the demo lake's captured quotes and headlines): the snapshot's label and that it is served offline from the demo lake (news-store), because the live connector is off or the server runs offline. Use it on any page the news or yfinance connector answers.",
@@ -2357,16 +2357,16 @@
     }
    ],
    "used_in": [
-    "modules/news-and-events/packs/news-and-markets/sutras/news.v1.sutra.yaml",
-    "modules/news-and-events/packs/news-and-markets/sutras/quote.v1.sutra.yaml"
+    "modules/news_and_events/packs/news-and-markets/sutras/news.v1.sutra.yaml",
+    "modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml"
    ],
    "picture": null
   },
   {
    "id": "gleif/entity-card",
    "version": 1,
-   "group": "reference-data / gleif",
-   "file": "modules/reference-data/packs/gleif/sutras/common/entity-card.v1.fragment.yaml",
+   "group": "reference_data / gleif",
+   "file": "modules/reference_data/packs/gleif/sutras/common/entity-card.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "A legal entity's key facts from its LEI record: identity, registration, renewal, parent and group.",
    "description": "One lei-entity record as label and value pairs: the legal name (a link to the entity's page), its LEI, legal form and category, jurisdiction and country (a link to the country), city, the registration number at its business register, the entity and registration status, the next renewal date, the LOU that manages the LEI, the direct parent and the ownership group (links), its children in the pack and its BIC and ISIN counts. rec names the record: $ on the entity's own page, $src in a child that reads the entity as its source.",
@@ -2428,19 +2428,19 @@
     }
    ],
    "used_in": [
-    "modules/reference-data/packs/gleif/sutras/lei-country.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-entity.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-group.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-mapping.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-relationship.v1.sutra.yaml"
+    "modules/reference_data/packs/gleif/sutras/lei-country.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-entity.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-group.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-mapping.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-relationship.v1.sutra.yaml"
    ],
    "picture": null
   },
   {
    "id": "gleif/entity-list",
    "version": 1,
-   "group": "reference-data / gleif",
-   "file": "modules/reference-data/packs/gleif/sutras/common/entity-list.v1.fragment.yaml",
+   "group": "reference_data / gleif",
+   "file": "modules/reference_data/packs/gleif/sutras/common/entity-list.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "Legal entities as a table whose rows, clicked, fire open with the entity's LEI",
    "description": "One row a legal entity: its legal name, two more fields (the country and the level in the group on a group page, the city and the late-renewal flag on a country page, the country and the number of its own children for an entity's children) and its LEI. Every column filters. Clicking a row fires open with a payload of two fields, id and ref, both the LEI (an id of lei-entity); give the use children that read @parent.open.id to open the entity's summary beside the table.",
@@ -2545,9 +2545,9 @@
     }
    ],
    "used_in": [
-    "modules/reference-data/packs/gleif/sutras/lei-country.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-entity.v1.sutra.yaml",
-    "modules/reference-data/packs/gleif/sutras/lei-group.v1.sutra.yaml"
+    "modules/reference_data/packs/gleif/sutras/lei-country.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-entity.v1.sutra.yaml",
+    "modules/reference_data/packs/gleif/sutras/lei-group.v1.sutra.yaml"
    ],
    "picture": null
   }

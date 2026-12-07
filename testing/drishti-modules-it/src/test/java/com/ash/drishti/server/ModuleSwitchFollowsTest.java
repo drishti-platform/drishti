@@ -35,9 +35,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 /**
  * A module switched at run time (KERNEL_AND_MODULES.md section 18.7, inventory 8.6): one rebuild of the resolution, and the packs, the
  * connector templates and the inbox rules follow. Off: the module's packs unload, its templates and rules leave the resolution; on again: they
- * come back. The switches are entries of the switch ledger, as Admin records them. On the stock modules: external-data (world-economy) and
- * news-and-events (official-news, whose pack declares the connector officialnews-store). No stock module ships inbox rules (the
- * trading-systems module that did is the banking application's now), so the rules' part is not asserted here: the resolution rebuilds them
+ * come back. The switches are entries of the switch ledger, as Admin records them. On the stock modules: external_data (world-economy) and
+ * news_and_events (official-news, whose pack declares the connector officialnews-store). No stock module ships inbox rules (the
+ * trading_systems module that did is the banking application's now), so the rules' part is not asserted here: the resolution rebuilds them
  * by the same switch as the templates.
  */
 @Tag("kernel")
@@ -87,21 +87,21 @@ class ModuleSwitchFollowsTest {
         assertThat(names()).contains("official-news", "world-economy");
         assertThat(connectors()).contains("officialnews-store", "macro-store");
 
-        switchModule("external-data", false);
+        switchModule("external_data", false);
         // the packs unload from the server's new resolution, which is held a moment apart: wait for both
         until("world-economy to unload", () -> !names().contains("world-economy")
                 && resolution().packs().off().containsKey("world-economy"));
         assertThat(names()).contains("official-news");                                        // nothing else moves
         assertThat(connectors()).contains("officialnews-store").doesNotContain("macro-store");
 
-        switchModule("news-and-events", false);                                 // the module: its packs' connectors go with it
-        until("the news-and-events packs and connectors to leave", () -> !names().contains("official-news")
+        switchModule("news_and_events", false);                                 // the module: its packs' connectors go with it
+        until("the news_and_events packs and connectors to leave", () -> !names().contains("official-news")
                 && !connectors().contains("officialnews-store"));
 
-        switchModule("external-data", true);
-        switchModule("news-and-events", true);
+        switchModule("external_data", true);
+        switchModule("news_and_events", true);
         until("world-economy back", () -> names().contains("world-economy") && connectors().contains("macro-store"));
-        until("news-and-events back", () -> names().contains("official-news") && connectors().contains("officialnews-store"));
+        until("news_and_events back", () -> names().contains("official-news") && connectors().contains("officialnews-store"));
         assertThat(follower.followed()).isPositive();
     }
 }

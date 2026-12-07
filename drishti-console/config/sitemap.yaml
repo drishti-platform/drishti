@@ -30,7 +30,7 @@
 #   engine:<id>          the compute engine runs on a server of the cluster
 #   module:<id>          the domain module is on for the person (KERNEL_AND_MODULES.md)
 # Visibility tags, on an item, a column or a menu (the innermost wins): domain: the domain module it belongs to (core when not said;
-# external-data, market-data: drawn while the module is on for the person, as the server says: core/modules.py). What a person sees follows
+# external_data, market_data: drawn while the module is on for the person, as the server says: core/modules.py). What a person sees follows
 # their role (requires:), per request: nothing is kept per person; a lens arranges the menus and hides nothing.
 # also: [ids] on a menu draws items listed elsewhere in it (the Admin strip's BI settings and Commands, the BI rail's Pivot) without
 # listing them twice. rail: false on a BI item keeps it out of the BI rail (the top bar's BI menu only).

@@ -30,10 +30,10 @@
 <text x="526" y="172" font-size="14" font-weight="700" fill="#1f5fbf" text-anchor="start">MODULES (.dmod)</text>
 <text x="526" y="191" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">packages, built apart</text>
 <text x="526" y="209" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start"></text>
-<text x="526" y="227" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">external-data</text>
-<text x="526" y="245" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">market-data</text>
-<text x="526" y="263" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">news-and-events</text>
-<text x="526" y="281" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">reference-data</text>
+<text x="526" y="227" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">external_data</text>
+<text x="526" y="245" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">market_data</text>
+<text x="526" y="263" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">news_and_events</text>
+<text x="526" y="281" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">reference_data</text>
 <text x="526" y="299" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">and the ones you write</text>
 <text x="526" y="317" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start"></text>
 <text x="526" y="335" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">each brings packs, compute,</text>

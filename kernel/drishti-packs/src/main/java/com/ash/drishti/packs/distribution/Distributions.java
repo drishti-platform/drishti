@@ -204,7 +204,7 @@ public final class Distributions {
         Set<String> wordsOff = new LinkedHashSet<>();
         Set<String> featuresOff = new LinkedHashSet<>();
         Set<String> wordsOn = new LinkedHashSet<>(texts(kernel.path("words")));
-        for (ModuleManifests.Entry mod : known.values()) {                 // requirement order: market-data before the packs that extend it
+        for (ModuleManifests.Entry mod : known.values()) {                 // requirement order: market_data before the packs that extend it
             if (modules.contains(mod.id())) {
                 packs.addAll(mod.packs());
                 domains.put(mod.id(), mod.domain());

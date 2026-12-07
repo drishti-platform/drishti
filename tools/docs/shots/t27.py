@@ -14,7 +14,7 @@
 
 """Pictures of the groupings tutorial, groupings and analytics computed (docs/guides/bi/README.md), written to
 docs/tutorials/img/t27/. They need a server and console with the public-data packs on the demo lake
-(DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif) and sign-in off:
+(DRISHTI_PACKS=core,market_data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif) and sign-in off:
 
     python3 tools/docs/screenshots.py --guide t27
 
@@ -33,7 +33,7 @@ shot = register("t27", OUT / "t27")
 # the lake `drishti.py lake demo` built (DRISHTI_SHOTS_DELTA_ROOT names another), read with the demo connector off
 SERVER_ENV = {"DRISHTI_SECURITY_ENABLED": "false", "DRISHTI_DEMO_ENABLED": "false",
               DEMO_ROOT_ENV: os.environ.get("DRISHTI_SHOTS_DELTA_ROOT") or lakeconfig.root("demo"),
-              "DRISHTI_PACKS": "core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif"}
+              "DRISHTI_PACKS": "core,market_data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif"}
 
 
 def view(c: Ctx, kind: str, ident: str, name: str, wait: str = "[data-panel]"):

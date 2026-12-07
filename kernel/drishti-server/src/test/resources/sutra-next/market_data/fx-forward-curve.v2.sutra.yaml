@@ -1,0 +1,47 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The fx-forward-curve Sutra as tools/packgen/banking/make_sutras.py generated it before Sutra Next (written inline, no fragments), as version 2 so it
+# wins while the market_data equivalence test draws the "before" view. Test data only.
+rachana: 1.2
+sutra: fx-forward-curve
+version: 2
+description: Forward points by tenor for a pair.
+match: { kind: fx-forward-curve, priority: 10 }
+title: { pill: Market data · FX forward curve, id: $.CURVE_ID }
+strip:
+  - { label: Pair, bind: $.PAIR }
+  - { label: Spot, bind: $.SPOT, fmt: rate5 }
+  - { label: "3M points", bind: $.POINTS_3M, fmt: pips1, tone: sign, emphasis: true }
+  - { label: "1Y points", bind: $.POINTS_1Y, fmt: pips1, tone: sign }
+panels:
+  - id: points
+    kind: line
+    title: Forward points (pips)
+    key: F2
+    rows: $.POINTS
+    x: TENOR
+    y: PIPS
+    fmt: pips1
+  - id: outright
+    kind: table
+    title: Outrights
+    rows: $.POINTS
+    columns:
+      - { label: Tenor, bind: "@.TENOR" }
+      - { label: Points, bind: "@.PIPS", fmt: pips1, tone: sign }
+      - { label: Outright, bind: "@.OUTRIGHT", fmt: rate5 }
+  - { id: built, kind: provenance, title: How this view was built }
+  - { id: refs, kind: links, title: Linked entities, code: REFS, area: right }
+keys: { F7: "link($.FX_SPOT, 'fx-spot')", F8: impact, F9: raw }

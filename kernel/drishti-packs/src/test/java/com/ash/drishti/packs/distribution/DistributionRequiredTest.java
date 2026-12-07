@@ -42,7 +42,7 @@ class DistributionRequiredTest {
 
     @Test
     void everyListedModuleMustBePresentWhateverRequiredSays() throws IOException {
-        assertThat(read("  - {id: market-data}\n  - {id: reference-data, required: true}\n").modules()).contains("market-data", "reference-data");
+        assertThat(read("  - {id: market_data}\n  - {id: reference_data, required: true}\n").modules()).contains("market_data", "reference_data");
         for (String entry : List.of("{id: nothing-here}", "{id: nothing-here, required: false}", "{id: nothing-here, required: true}")) {
             assertThatThrownBy(() -> read("  - " + entry + "\n")).hasMessageContaining("nothing-here").hasMessageContaining("not among the modules");
         }
@@ -50,7 +50,7 @@ class DistributionRequiredTest {
 
     @Test
     void aRequiredModuleCannotAlsoBeLeftOut() {
-        assertThatThrownBy(() -> read("  - {id: market-data, required: true, enabled: false}\n"))
+        assertThatThrownBy(() -> read("  - {id: market_data, required: true, enabled: false}\n"))
                 .hasMessageContaining("required: true and enabled: false");
     }
 }

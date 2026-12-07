@@ -46,12 +46,12 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Live records from Kafka: with a stream connector on (the fixture testing/connectors/curve-stream, over the market-data pack's interest rate
+ * Live records from Kafka: with a stream connector on (the fixture testing/connectors/curve-stream, over the market_data pack's interest rate
  * curves), a record published to the topic is what Live shows, and a tombstone reaches an open view's live stream as a {@code deleted} patch
  * and takes the record out of type-ahead. (Before the banking module left the framework, the trading pack's trade stream was the fixture.)
  */
 @Tag("kernel")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market-data",
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market_data",
         "drishti.sources.connectors-dir=${drishti.test.dir}/connectors/curve-stream",
         "logging.level.org.apache.kafka=ERROR", "logging.level.kafka=ERROR"})
 @AutoConfigureMockMvc
@@ -72,7 +72,7 @@ class CurveStreamTest {
         p.put("value.serializer", StringSerializer.class.getName());
         PRODUCER = new KafkaProducer<>(p);
         try {
-            SAMPLE = com.ash.drishti.common.PackSamples.document(com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("market-data").resolve("samples"), "ir-curve", ID).orElseThrow();
+            SAMPLE = com.ash.drishti.common.PackSamples.document(com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("market_data").resolve("samples"), "ir-curve", ID).orElseThrow();
             String streamed = SAMPLE.replaceFirst("\"CURVE_TYPE\": ?\"[^\"]*\"", "\"CURVE_TYPE\":\"Streamed curve\"");
             if (streamed.equals(SAMPLE)) {
                 throw new IllegalStateException("the sample curve has no CURVE_TYPE to mark");

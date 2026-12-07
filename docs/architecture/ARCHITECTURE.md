@@ -255,7 +255,7 @@ any schema-aware editor complete and check Sutras with it. With `hot-reload` on,
 invalid edit keeps the last good version and is listed at `GET /api/v1/sutras/problems`. Bindings use a small,
 compiled, side-effect-free expression language (**Rachana-EL**) — not scripting.
 
-A real Sutra, abbreviated (`modules/news-and-events/packs/news-and-markets/sutras/quote.v1.sutra.yaml`, after its copyright comment):
+A real Sutra, abbreviated (`modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml`, after its copyright comment):
 
 ```yaml
 rachana: 1.3
@@ -362,7 +362,7 @@ way (the examples below).
 
 ### Example 1: Sutra → ViewModel → HTML
 
-**The Sutra.** `QUOTE QUOTE-MSFT` matches `modules/news-and-events/packs/news-and-markets/sutras/quote.v1.sutra.yaml`. Its strip and its panels, which it takes from fragments:
+**The Sutra.** `QUOTE QUOTE-MSFT` matches `modules/news_and_events/packs/news-and-markets/sutras/quote.v1.sutra.yaml`. Its strip and its panels, which it takes from fragments:
 
 ```yaml
 match: { kind: quote, priority: 10 }
@@ -412,7 +412,7 @@ the live flash and the export read. When a tick changes the panel, the console r
 Sutra is in [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#from-an-inferred-layout-to-a-sutra).
 
 **Query by form.** `FORM funds <GO>` goes to `/form/funds` (`drishti-console/routes/form_routes.py`, `form_page`); the form is the pack's `form:` block
-(`modules/external-data/packs/funds/pack.yaml`). The route asks the server for the form (`GET /api/v1/forms/funds?kind=fund`: the fields with their operators and
+(`modules/external_data/packs/funds/pack.yaml`). The route asks the server for the form (`GET /api/v1/forms/funds?kind=fund`: the fields with their operators and
 the values the data holds), and `core/forms.py` groups the fields for `web/templates/terminal/form.html`, which has one branch per field **type** (`text`,
 `number`/`amount`, `date`, `enum`, `id`, `bool`), never per pack or field. The address holds the criteria; `forms.criteria_from` reads them and the server compiles
 them to the search grammar (`POST /api/v1/forms/{form}/{kind}/compile`, answering `{"command": "..."}`). The route runs that command as any search
@@ -643,7 +643,7 @@ connectors, starter workspaces, help guides and sample data.
   modules' `packs/` folders. Before any bean is built, `PackEnvironmentPostProcessor` loads them and adds
   their content as the **lowest-precedence** property source, so site configuration always wins. No core module
   depends on `drishti-packs`; they only read ordinary properties.
-- **Inheritance (ADR-015).** A pack may say `extends: [parent, …]`. Enabling a pack loads its ancestors too: enabling `market-data` also loads
+- **Inheritance (ADR-015).** A pack may say `extends: [parent, …]`. Enabling a pack loads its ancestors too: enabling `market_data` also loads
   `core`. The order
   is a C3 linearisation (`PackLineage`, as Python orders classes): where related packs define the same mnemonic,
   field, badge, role, route or connector, the child wins over its parents and the rightmost parent over the others;
@@ -652,8 +652,8 @@ connectors, starter workspaces, help guides and sample data.
 - **Per-user packs.** Installed packs are what the server runs; an admin **assigns** packs to users (default
   `drishti.packs.default-for-users`), and each user chooses which assigned ones are **active**. A kind owned by an
   inactive pack cannot be opened (`PackAccess`).
-- **Shipped packs** (`modules/*/packs/`, 13): `core` and `gleif` (reference-data), `market-data`, `world-economy`, `world-development`, `national-statistics`,
-  `oecd`, `central-banks`, `funds` and `us-equities` (external-data), and `news-and-markets`, `official-news` and `gdelt-events` (news-and-events).
+- **Shipped packs** (`modules/*/packs/`, 13): `core` and `gleif` (reference_data), `market_data`, `world-economy`, `world-development`, `national-statistics`,
+  `oecd`, `central-banks`, `funds` and `us-equities` (external_data), and `news-and-markets`, `official-news` and `gdelt-events` (news_and_events).
 
 `GET /api/v1/packs` lists the loaded packs; the console reads their console content from the same folders. See
 [BUILD_GUIDE.md](../guides/BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which) and ADR-010.

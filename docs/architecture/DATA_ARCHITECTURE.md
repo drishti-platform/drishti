@@ -144,7 +144,7 @@ If you only want to *use* live views, read the first section and stop. Operators
 
 ### What you see in the browser
 
-1. Open a live entity, for example type `EQ EQ-CSCA <GO>` (an equity in the `market-data` pack's samples).
+1. Open a live entity, for example type `EQ EQ-CSCA <GO>` (an equity in the `market_data` pack's samples).
 2. The top bar shows **`Live, p99 N ms`**. N is the 99th percentile, over the last 30 seconds and across the
    whole server, of the time from a source tick to a finished frame. Single-digit milliseconds is normal.
 3. The `Price` figure in the header strip changes every few hundred milliseconds and flashes when it does.
@@ -859,7 +859,7 @@ See [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md#10-connectors-choosing-com
 
 ### The demo source
 
-The `demo` plugin ticks entities whose fixture says `live` (for example the `market-data` pack's sample equities,
+The `demo` plugin ticks entities whose fixture says `live` (for example the `market_data` pack's sample equities,
 curves and spot rates) every `tick-ms` (400 ms), but only while someone watches. It takes a random-walk
 step and keeps dependent values consistent (the sample's `_meta.walk` says how). Its settings:
 
@@ -1161,7 +1161,7 @@ workbench gets a History tab later (open question 3). `docs/guides/BUILD_GUIDE.m
 
 #### 6.2 Embedded series
 
-The market samples (`modules/market-data/packs/market-data/samples/equity.jsonl`, `fx-spot.jsonl`) carry their own history inside today's document
+The market samples (`modules/market_data/packs/market_data/samples/equity.jsonl`, `fx-spot.jsonl`) carry their own history inside today's document
 (`HISTORY: [{DATE, CLOSE}]`, `[{DATE, MID}]`). When `series:` is declared and the kind's sources hold no daily documents in the range,
 the rows come from that list in the newest document (`"basis": "embedded"` in the answer): a chart and a one-column table, no versions.
 When daily documents exist they win, because they carry every field. *Implementation:* when the stored days start inside the window
@@ -1171,7 +1171,7 @@ series row only the series' own fields count as changes.
 
 #### 6.3 Shipped packs
 
-The `market-data` pack declares `history:` for equity, equity-index, fx-spot, ir-curve, credit-curve, commodity and bond. A derived kind whose
+The `market_data` pack declares `history:` for equity, equity-index, fx-spot, ir-curve, credit-curve, commodity and bond. A derived kind whose
 pages are rebuilt per day at a cost is declared `enabled: false` (open question 2).
 
 ### 7. The server endpoint
@@ -3651,6 +3651,6 @@ when it does not add up.
 | Σ over a set | float64 accumulation; a member with no value is **counted as missing**, never as 0 |
 | Fraction | a ratio is stored and passed as a fraction (0.667), formatted as a percentage only on screen |
 
-**Sum currency.** A sum over members in more than one currency is made in one stated currency, each member converted at the market-data pack's close mid
+**Sum currency.** A sum over members in more than one currency is made in one stated currency, each member converted at the market_data pack's close mid
 for *d* **before** it is added, never added unconverted, and a member that cannot be converted is counted as missing. A derived kind reads one source kind and cannot
 join FX, so a derived total over members in more than one currency says *not converted*; the converted figure is an engine's.

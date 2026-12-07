@@ -288,18 +288,18 @@ Each dataset: what it is for, whether it is required and where its sample lives,
 
 | Dataset (kind) | What it is for | Required? | Sample files (`data/testdata/…`) | Guide |
 |---|---|---|---|---|
-| [A stored kind](#52-a-stored-kind-a-table-source) | the rows of a pivot over a stored kind (`"source": "bond"`) | for a table source | `market-data/bond/bond.*.jsonl.gz` | [3](PIVOT.md#3-sources-and-fields) |
+| [A stored kind](#52-a-stored-kind-a-table-source) | the rows of a pivot over a stored kind (`"source": "bond"`) | for a table source | `market_data/bond/bond.*.jsonl.gz` | [3](PIVOT.md#3-sources-and-fields) |
 
 The pivot reads any stored kind through its connector ([section 3](PIVOT.md#3-sources-and-fields)); a domain application's examples
 use its own kinds. A field's type and unit (money, rate) come from the kind's data contract.
 
 ### 5.2 A stored kind: a table source
 
-The market-data pack's bonds: a stored kind read as a table; its text fields are the rows and columns, its numbers the
+The market_data pack's bonds: a stored kind read as a table; its text fields are the rows and columns, its numbers the
 measures. Any stored kind is pivoted the same way.
 
-- **Data contract:** [`bond`](../../contracts/packs/market-data.md#bnd-bond-security-master-bond) (BND), key `ISIN`; 15 fields, 15 required; the file [`bond.contract.yaml`](../../../modules/market-data/packs/market-data/contracts/bond.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market-data.md#example-market-data-bond) (files `data/testdata/market-data/bond/bond.*.jsonl.gz`).
+- **Data contract:** [`bond`](../../contracts/packs/market_data.md#bnd-bond-security-master-bond) (BND), key `ISIN`; 15 fields, 15 required; the file [`bond.contract.yaml`](../../../modules/market_data/packs/market_data/contracts/bond.contract.yaml).
+- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market_data-bond) (files `data/testdata/market_data/bond/bond.*.jsonl.gz`).
 <!-- guide-data:end -->
 
 ### 6. Presets

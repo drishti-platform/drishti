@@ -26,7 +26,7 @@ def _land(client, url, **params):
 
 def test_studio_names_no_entity_of_a_pack_that_may_be_absent(client, with_packs, monkeypatch):
     monkeypatch.setattr(client.app.state.examples, "default", "")   # no default example
-    for packs in (("core", "market-data", "trading"), ("no-such-pack",)):
+    for packs in (("core", "market_data", "trading"), ("no-such-pack",)):
         with_packs(*packs)
         page = _land(client, "/studio")
         assert "IRS-48213" not in page and "CP-NORTHBRIDGE" not in page and "irs-vanilla" not in page
@@ -41,7 +41,7 @@ def test_studio_keeps_an_entity_asked_for(client, with_packs):
 
 
 def test_landing_commands_come_from_the_installed_packs(client, with_packs):
-    with_packs("market-data")
+    with_packs("market_data")
     page = client.get("/?home=none").text
     assert "IRS-48213" not in page and "FXS-20931" not in page and "CFT-77120" not in page
     assert "CRV CRV-USD-OIS &lt;GO&gt;" in page and "data-commands=" in page

@@ -211,7 +211,7 @@ def net_explain(*, roles=(), **_) -> Markup:
 def net_node(*, tags=(), peer_only=(), **_) -> Markup:
     """Admin › Drishti*net, Access: this node's tags and the packs it serves to peers only."""
     props = {"tags": K.text("This node's tags (comma-separated)", None, mono=True, hook={"data-node-tags": ""}, placeholder="region:emea, tier:risk"),
-             "peerOnly": K.text("Packs served to peers only (comma-separated)", None, mono=True, hook={"data-node-peer-only": ""}, placeholder="market-data")}
+             "peerOnly": K.text("Packs served to peers only (comma-separated)", None, mono=True, hook={"data-node-peer-only": ""}, placeholder="market_data")}
     return K.host(K.schema(props), {"tags": ", ".join(tags or []), "peerOnly": ", ".join(peer_only or [])}, attrs={"data-node-fields": ""}, layout="columns",
                   label="This node")
 

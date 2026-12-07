@@ -21,7 +21,7 @@ the feature is for, then walks through an example: the exact text to type and wh
 If Drishti is not running yet, start with [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) (ten minutes) or
 [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) (every step explained).
 
-The examples use the packs of the stock modules (`core`, `market-data`, `world-economy`, `news-and-markets` and the others in `modules/*/packs`)
+The examples use the packs of the stock modules (`core`, `market_data`, `world-economy`, `news-and-markets` and the others in `modules/*/packs`)
 on the demo lakes of the quick start (`drishti.py lake demo`; [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine)), so the ids they show exist. If your administrator loaded other packs, the
 **Examples** list on the terminal page shows ids that work for you, and every pack's guide (*Help → Help
 centre → Domain packs*) has a *Finding things* section with the same commands for its own kinds.
@@ -125,7 +125,7 @@ An administrator is offered every Home whose modules are on (the **Home** picker
   (**ALERTS**, **APPROVALS**). Another person's alerts and approvals never appear here. **Snooze for 4 hours** puts the panel to sleep.
 - **Pinned:** the entities you pinned with **Pin** on a view (up to 20), as kind and id, in the order you pinned them; when your Home follows a measure for that kind the row also shows its figure and its change. Empty until you pin one.
 - **Your role's working panels,** best first for the role. An economist sees the indicators, the
-  release calendar and headlines (the external-data module supplies them). Every Home also has **Quick mnemonics**, **Data loads** and
+  release calendar and headlines (the external_data module supplies them). Every Home also has **Quick mnemonics**, **Data loads** and
   **Since you were here**.
 - **Since you were here:** what the server recorded since you were last on your Home (data loads and measures that moved). The first time you come there is no earlier visit and the panel reads since the Home's reference cut-off.
   A refresh or a click on the page does not move that time; only coming back after more than half an hour does.
@@ -2361,7 +2361,7 @@ theme designer), chosen by its author in BI Studio: [REPORT_FILE_FORMAT_STATEMEN
 
 A pack brings one domain: its mnemonics, layouts and data. If you may use more than one pack, the round
 **box** tool in the top bar shows how many you have switched on, for example `7`. Hover over it to read
-their names (*Packs shown: core, market-data, …*).
+their names (*Packs shown: core, market_data, …*).
 
 Worked example: see only the economy and news packs.
 

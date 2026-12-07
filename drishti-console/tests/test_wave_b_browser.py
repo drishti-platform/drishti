@@ -11,7 +11,7 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""BI wave B in Chromium, over the real server and console (tests/bi_live_stack.py: security on, the demo ticker, the market-data pack's bonds and FX pairs; ports 18995 and 17995 unless
+"""BI wave B in Chromium, over the real server and console (tests/bi_live_stack.py: security on, the demo ticker, the market_data pack's bonds and FX pairs; ports 18995 and 17995 unless
 DRISHTI_BI_LIVE_SERVER_PORT and DRISHTI_BI_LIVE_CONSOLE_PORT move them): a board page in the report designer (2.4.0: a tile from a report, its alert with a
 hysteresis and notify,
 the YAML it writes, Save and the draft reopened), its finger-sized controls on a phone, the history line of the live bond desk, the temp folders on

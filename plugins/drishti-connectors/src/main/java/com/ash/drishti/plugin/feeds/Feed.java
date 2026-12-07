@@ -22,7 +22,7 @@ import java.util.NavigableMap;
 
 /**
  * One public data feed: where to fetch it, how to read the response into dated observations per entity, and how to
- * turn an entity's observations up to a business date into the document its market-data Sutra reads. Adapters are
+ * turn an entity's observations up to a business date into the document its market_data Sutra reads. Adapters are
  * stateless; the plugin fetches, caches and serves.
  */
 interface Feed {

@@ -21,7 +21,7 @@ On Linux write `python3`; on Windows `py -3.13` and `\` in paths. `PY` below sta
 | `funds` | US funds and ETFs: SEC N-PORT holdings, N-CEN, risk/return, tickers, GLEIF fund links | `capitalmarket` | `fund`, `fund-holder`, `index-funds` | daily 06:15 | none | public domain |
 | `us-equities` | about 2,500 US companies (the Dow, S&P 500, Nasdaq-100 and Russell 2000 members, and banks): Wikidata, SEC EDGAR filings and XBRL facts, index membership from the tracking ETFs, Nasdaq symbols | `capitalmarket` | `us-company`, `index-membership`, `filing-feed`, `filing`, `financial-fact` | daily 07:00 | none | public domain / CC0 |
 | `yahoo-prices` | daily prices through the us-equities-prices connector | `capitalmarket` | `price-history` | weekdays 22:30, **off as shipped** | `DRISHTI_TOKEN` if the server is secured | **internal only** (Yahoo terms) |
-| `market-data` | ECB FX, US Treasury par curve, SOFR, euro short-term rate | `capitalmarket` | `fx-spot`, `ir-curve`, `rate-fixing` | weekdays 18:30 | none | free reuse with attribution |
+| `market_data` | ECB FX, US Treasury par curve, SOFR, euro short-term rate | `capitalmarket` | `fx-spot`, `ir-curve`, `rate-fixing` | weekdays 18:30 | none | free reuse with attribution |
 | `central-banks` | FRED and Bank of Canada series | `worldlake` | `central-bank`, `rate-series` | weekdays 18:15 | `DRISHTI_FRED_API_KEY` (optional) | attribution |
 | `national-statistics` | Statistics Canada tables | `worldlake` | `statistics-series` | weekdays 09:00 | none | Open Licence, attribution |
 | `oecd` | OECD Data Explorer series | `worldlake` | `oecd-country`, `oecd-series` | daily 07:00 | none | CC BY 4.0, attribution |

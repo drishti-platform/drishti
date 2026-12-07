@@ -48,19 +48,19 @@ def test_java_the_map_does_not_narrow_selects_every_console_test():
 
 
 def test_a_module_file_without_maven_runs_the_modules_tests_on_the_packages():
-    plan = affected.classify(["modules/external-data/packs/world-economy/pack.yaml"])
+    plan = affected.classify(["modules/external_data/packs/world-economy/pack.yaml"])
     assert {"testing/drishti-modules-it", "packaging/dist"} <= plan.modules and not plan.everything
     assert plan.all_console and plan.all_tools
 
 
 def test_a_modules_java_reaches_the_distribution():
-    plan = affected.classify(["modules/market-data/java/market-data-service/src/main/java/com/ash/X.java"])
-    assert {"modules/market-data/java/market-data-service", "packaging/dist"} <= plan.modules
+    plan = affected.classify(["modules/market_data/java/market-data-service/src/main/java/com/ash/X.java"])
+    assert {"modules/market_data/java/market-data-service", "packaging/dist"} <= plan.modules
 
 
 def test_a_java_test_stays_in_its_module():
-    plan = affected.classify(["modules/market-data/java/market-data-service/src/test/java/com/ash/XTest.java"])
-    assert plan.modules == {"modules/market-data/java/market-data-service"} and not plan.console and not plan.all_console
+    plan = affected.classify(["modules/market_data/java/market-data-service/src/test/java/com/ash/XTest.java"])
+    assert plan.modules == {"modules/market_data/java/market-data-service"} and not plan.console and not plan.all_console
 
 
 def test_a_console_test_runs_alone_and_docs_run_the_docs_tests():

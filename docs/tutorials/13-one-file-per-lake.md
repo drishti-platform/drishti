@@ -80,12 +80,12 @@ vectors, id, loads).
 
 ## Step 2 · A connector names the lake
 
-**The YAML.** The market-data pack's connector `market-store` names the lake and its entries; nothing of the table is written here.
+**The YAML.** The market_data pack's connector `market-store` names the lake and its entries; nothing of the table is written here.
 
 ![Admin, Connectors: market-store, the connector that names the lake](img/t34/02-connector.jpg)
 
 ```yaml
-# modules/market-data/packs/market-data/pack.yaml (the template the server reads in memory)
+# modules/market_data/packs/market_data/pack.yaml (the template the server reads in memory)
 connectors:
   market-store:
     plugin: delta
@@ -123,8 +123,8 @@ comparison as JSON is `GET /api/v1/admin/lakes/files?check=true`.
 **The command line.** Into the scratch folder, with the demo lake's layout:
 
 ```bash
-python3 tools/drishti.py lake build --from data/testdata/market-data/fx-spot/fx-spot.2026-07-08.jsonl.gz --as-of 2026-07-08 \
-    --pack modules/market-data/packs/market-data --kind fx-spot --lake demo --lake-root $SCRATCH/lake
+python3 tools/drishti.py lake build --from data/testdata/market_data/fx-spot/fx-spot.2026-07-08.jsonl.gz --as-of 2026-07-08 \
+    --pack modules/market_data/packs/market_data --kind fx-spot --lake demo --lake-root $SCRATCH/lake
 ```
 
 You should see the loader's engine line, a table of the business dates and partitions written, a line with the documents read, rows written and rejected, and the path of the run's summary under `$SCRATCH/lake/_drishti-lake/runs/`.
@@ -132,8 +132,8 @@ You should see the loader's engine line, a table of the business dates and parti
 Now ask for a partition the lake file does not have:
 
 ```bash
-python3 tools/drishti.py lake build --from data/testdata/market-data/fx-spot/fx-spot.2026-07-08.jsonl.gz --as-of 2026-07-08 \
-    --pack modules/market-data/packs/market-data --kind fx-spot --lake demo --lake-root $SCRATCH/lake --partition-by PAIR
+python3 tools/drishti.py lake build --from data/testdata/market_data/fx-spot/fx-spot.2026-07-08.jsonl.gz --as-of 2026-07-08 \
+    --pack modules/market_data/packs/market_data --kind fx-spot --lake demo --lake-root $SCRATCH/lake --partition-by PAIR
 ```
 
 You should see the load refused, with exit code 1, and a message that names both layouts, the one you asked for (`['PAIR']`) and the one of table `market.fx-spot` in `config/lakes/demo.yaml`, and ends `the lake file decides; drop --partition-by or correct the lake file`. Nothing is written.
@@ -163,9 +163,9 @@ export LAKE_LAKES_DIR=$SCRATCH/lakes
 **The command line.** The parallel loader appends and records the batch; the Python path refuses an append (it does not record batches):
 
 ```bash
-python3 tools/drishti.py lake build --engine java --from data/testdata/market-data/fx-spot --pack modules/market-data/packs/market-data \
+python3 tools/drishti.py lake build --engine java --from data/testdata/market_data/fx-spot --pack modules/market_data/packs/market_data \
     --kind fx-spot --lake intraday --batch-id intraday-0915
-python3 tools/drishti.py lake build --engine java --from data/testdata/market-data/fx-spot --pack modules/market-data/packs/market-data \
+python3 tools/drishti.py lake build --engine java --from data/testdata/market_data/fx-spot --pack modules/market_data/packs/market_data \
     --kind fx-spot --lake intraday --batch-id intraday-0915      # the same batch again
 ```
 

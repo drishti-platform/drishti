@@ -88,7 +88,7 @@ def test_the_health_page_shows_connectors_packs_and_live(client, backend, monkey
             "identityPool": {"type": "identity", "exempt": False, "max": 20, "open": 3, "inUse": 1, "idle": 2, "waiting": 0, "longestBorrowMillis": -1,
                              "leaksDetected": 0, "timeouts": 0},
             "poolsAttention": ["trading-store: every connection is in use and callers are waiting (raise pool-size, or find what holds connections)"],
-            "packs": [{"name": "trading", "title": "Trading", "version": "1.0.0", "requires": ["market-data"], "kinds": 1, "sutras": 125,
+            "packs": [{"name": "trading", "title": "Trading", "version": "1.0.0", "requires": ["market_data"], "kinds": 1, "sutras": 125,
                        "sutraProblems": [{"file": "rates/x.v1.sutra.md", "problems": ["DRS-2021 unknown panel kind"]}], "connectors": ["trading-store"],
                        "connectorsDown": ["trading-store"], "connectorsOff": [], "status": "DEGRADED"}],
             "live": {"streams": 2, "topics": 3, "frames": 120, "droppedFrames": 0, "p50Ms": 3.1, "p99Ms": 11.0},
@@ -116,7 +116,7 @@ def test_the_health_page_shows_connectors_packs_and_live(client, backend, monkey
     assert "data-tmpdir-warning" not in page                                            # no warning field: none shown
     assert 'data-health-modules' in page
     data.update({"bindings": {"bound": 4, "unboundRequired": ["scenario-set: no source"]}, "placement": {"version": 3, "problems": ["x"]},
-                 "distribution": {"id": "drishti.risk", "title": "Drishti Risk", "modules": {"banking": "loaded", "market-data": "off"}}})
+                 "distribution": {"id": "drishti.risk", "title": "Drishti Risk", "modules": {"banking": "loaded", "market_data": "off"}}})
     page = client.get("/admin/health").text
     flat = " ".join(__import__("re").sub(r"<[^>]+>", "", page).split())
     assert "1 of 2 modules loaded" in flat and "bindings: 4 bound, 1 required unbound" in flat and "placement v3, 1 problem" in flat

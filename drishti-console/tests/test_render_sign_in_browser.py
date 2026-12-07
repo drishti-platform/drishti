@@ -61,7 +61,7 @@ HOST = f"http://127.0.0.1:{HOST_PORT}"            # registered at the server as 
 STRANGER = f"http://localhost:{HOST_PORT}"        # the same files on an origin nobody registered
 SECRET = "sign-in-window-scratch-secret-0123456789abcdef"
 USER = "pat"
-ENTITY = "CP-ALDERSHOT"                               # a counterparty of the shared lake (the reference-data module)
+ENTITY = "CP-ALDERSHOT"                               # a counterparty of the shared lake (the reference_data module)
 APP = "intranet"
 LIB = CONSOLE / "web" / "static"            # a host that copied the renderer's version folder and the Elements release tree beside it (vendor/)
 

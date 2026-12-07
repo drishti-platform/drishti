@@ -14,7 +14,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """`drishti.py pack new --source-for KIND --system SYS`: a new booking system's JSON Lines as a source of an existing kind (the Pack
-designer's second mode): a source PACK, the shape of the six shipped ones (modules/trading-systems/packs/<system>/), not a new kind and not a module.
+designer's second mode): a source PACK, the shape of the six shipped ones (modules/trading_systems/packs/<system>/), not a new kind and not a module.
 
     python3 tools/drishti.py pack new data/incoming/swapone_trades.2026-11-13.jsonl --source-for trade --system SWAPONE \\
         --map-edits swapone-edits.json --load --deploy             # its own table, trading.trade_swapone (one table a trading system)
@@ -22,7 +22,7 @@ designer's second mode): a source PACK, the shape of the six shipped ones (modul
 1. Reads every record (tools/packgen/sourcemap.py) and proposes the field map native -> canonical, each with a confidence; the
    required canonical fields left without a native field and the native fields left without a canonical one are printed.
    --map-edits (JSON: {CANONICAL: null | {from} | {value} | {values}}) is the person's fixes; --dry-run stops here.
-2. Writes the pack folder (--out; default <the kind's module>/packs/<system>, i.e. modules/trading-systems/packs/<system>, and the
+2. Writes the pack folder (--out; default <the kind's module>/packs/<system>, i.e. modules/trading_systems/packs/<system>, and the
    pack is added to that module's packs list, on like every pack): pack.yaml (extends the kind's pack, owns no kind; connectors: the read connector,
    the lake table its own or a shared one with where:, set: SOURCE_SYSTEM, map: ${pack.dir}/...; --live: a Kafka listener, off until the site
    turns it on; --write-back: its writes: block; dataload:, mappings:, an example role by SOURCE_SYSTEM), mappings/<sys>-<kind>.yaml,
@@ -164,7 +164,7 @@ def section_file(n: dict, m: dict) -> str:
 
 
 def write_pack(a, n: dict, m: dict, pack: pathlib.Path, say=print) -> dict:
-    """The source pack, the shape of the six shipped ones (modules/trading-systems/packs/<system>/)."""
+    """The source pack, the shape of the six shipped ones (modules/trading_systems/packs/<system>/)."""
     if pack.exists():
         shutil.rmtree(pack)
     conns = connector_files(a, n, m)

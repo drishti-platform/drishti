@@ -41,8 +41,8 @@ class SourceSystemReadyRuleTest {
 
     private static SourceSystems installed(boolean endurOn) {
         SourceSystems s = new SourceSystems();
-        s.installed(List.of(new SourceSystems.System("ENDUR", "source-endur", Set.of("trade"), endurOn),
-                new SourceSystems.System("MUREX", "source-murex", Set.of("trade"), true)));
+        s.installed(List.of(new SourceSystems.System("ENDUR", "source_endur", Set.of("trade"), endurOn),
+                new SourceSystems.System("MUREX", "source_murex", Set.of("trade"), true)));
         return s;
     }
 

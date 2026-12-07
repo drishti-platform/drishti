@@ -25,8 +25,8 @@ import java.util.Map;
  * its own jar ({@code META-INF/drishti/module.yaml}), so it is installed exactly when its jar is on the class path; a content-only module
  * (packs, lenses, reports and no code) may be declared by a site file alone ({@code config/modules/<id>.yaml} with {@code code: false}).
  *
- * @param id         the module's id ({@code market-data}); {@value #CORE} is the core, always on
- * @param domain     the domain it serves ({@code market-data}, {@code external-data}); a pack names its domain with the same word
+ * @param id         the module's id ({@code market_data}); {@value #CORE} is the core, always on
+ * @param domain     the domain it serves ({@code market_data}, {@code external_data}); a pack names its domain with the same word
  * @param title      the name people read ({@code Market data})
  * @param about      one line of what it brings
  * @param version    its version (the product's for a shipped module)

@@ -40,7 +40,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 @Tag("kernel")
 class FundsPackTest extends PublicPacksOnLakes {
 
-    static final Path PACK = Path.of(TestRoots.repo(), "modules", "external-data", "packs", "funds");
+    static final Path PACK = Path.of(TestRoots.repo(), "modules", "external_data", "packs", "funds");
 
     @Autowired ViewPipeline pipeline;
     @Autowired com.ash.drishti.engine.command.CommandParser commands;

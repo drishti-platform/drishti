@@ -234,7 +234,7 @@ public final class TablesCli {
     }
 
     /**
-     * An FX source over spot documents ({@code PAIR_NAME: "EUR/USD", MID: 1.17}, the market-data pack's {@code fx-spot}): a pair as quoted, its
+     * An FX source over spot documents ({@code PAIR_NAME: "EUR/USD", MID: 1.17}, the market_data pack's {@code fx-spot}): a pair as quoted, its
      * inverse, or through USD; the same currency is 1; anything else has no rate (the value is empty, as with no source).
      */
     static LateBound.Fx spot(List<Preview.Doc> docs) {

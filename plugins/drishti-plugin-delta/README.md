@@ -248,7 +248,7 @@ connectors:
           row-group-rows: 1000
 ```
 
-Data that changes rarely is `effective` (`modules/external-data/packs/world-economy/pack.yaml` sets one `mode.<kind>` line per kind).
+Data that changes rarely is `effective` (`modules/external_data/packs/world-economy/pack.yaml` sets one `mode.<kind>` line per kind).
 
 A connector without `kinds` serves every table it finds in its domain. On S3 or an S3-compatible store, a site file of the same name
 replaces the pack's template wholesale, so it repeats `plugin`, `kinds` and `domain`:

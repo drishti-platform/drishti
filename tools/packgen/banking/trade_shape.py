@@ -19,7 +19,7 @@ make_data.py (which produces it). Every product shares the common fields; produc
     tradeId, productType, productName, assetClass, family, status, direction, tradeDate, effectiveDate,
     maturityDate, currency, notional, mtm, mtmCurrency, pnl1d,
     counterparty {id, name}, nettingSet, book, trader, clearingAccount?, issuer?,
-    <market-data reference fields, e.g. discountCurve>,
+    <market_data reference fields, e.g. discountCurve>,
     terms {<product terms>}, risk {<measure>: value}, sensitivities [{bucket, <measure>...}],
     legs [{leg, label, payReceive, rateType, index, rate, spread, frequency, dayCount, currency, notional}],
     schedule [...], nextIndex, pnlHistory [{date, pnl}], pnlExplain [{step, pnl, total?}],

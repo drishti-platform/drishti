@@ -40,7 +40,7 @@ theme:
 
 modules:
   - { id: domain,        version: ">=3.0 <4", required: true,  enabled: true }
-  - { id: market-data, version: ">=1.2 <2", required: false, enabled: true }
+  - { id: market_data, version: ">=1.2 <2", required: false, enabled: true }
   - { id: economy,        version: ">=1.4 <2", required: false, enabled: true }
 
 lenses:

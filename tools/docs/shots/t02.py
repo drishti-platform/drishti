@@ -20,7 +20,7 @@ from shotlib import Ctx, register
 
 shot = register("t02", OUT / "t02")
 PAST, LAST = lake_days(2)                   # the demo lakes' last two business days (the tutorial's "day before the latest date" and the latest)
-FX = "FX-EURUSD"                            # the euro against the dollar, from the market-data pack
+FX = "FX-EURUSD"                            # the euro against the dollar, from the market_data pack
 
 
 def type_only(c: Ctx, text: str):

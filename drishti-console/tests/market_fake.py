@@ -13,9 +13,9 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The stand-in server of Drishti Market's landings (test_edition.py, test_edition_market_browser.py). The landings' figures (the Market desk's
-tiles and curves, the biggest moves, the Quality landing's checks) are the market-data module's, worked out on the server
-(/api/v1/market-data/landing, THIN_CONSOLE_DESIGN.md step S8a): this stand-in replays the module's own recorded answers
-(answers/landings/market-data.json, written by MarketLandingRecordTest over the module's stand-in market data with known problems; see
+tiles and curves, the biggest moves, the Quality landing's checks) are the market_data module's, worked out on the server
+(/api/v1/market_data/landing, THIN_CONSOLE_DESIGN.md step S8a): this stand-in replays the module's own recorded answers
+(answers/landings/market_data.json, written by MarketLandingRecordTest over the module's stand-in market data with known problems; see
 landing_answers.py) and holds no figure of its own. What the console still asks the server itself is answered here: the Explorer's counts
 (the server's search of ``<CMD> limit 1``) and the person's recent commands. The business date is 2026-09-30 (FakeBackend's)."""
 from __future__ import annotations
@@ -24,10 +24,10 @@ from conftest import FakeBackend
 from core.backend import BackendError
 from landing_answers import Recorded
 
-#: the market-data pack's kinds, by command, with the records each holds (the Explorer's counts)
+#: the market_data pack's kinds, by command, with the records each holds (the Explorer's counts)
 COUNTS = {"CRV": 28, "REPO": 7, "IRV": 7, "CPV": 7, "FIX": 7, "INF": 4, "INFC": 4, "FX": 12, "FXF": 12, "FXV": 12, "CDS": 16, "BND": 32,
           "EQ": 10, "EQX": 5, "DIV": 15, "EQV": 15, "CMD": 8, "CMDC": 8, "CMDV": 8, "CORR": 3}
-LANDINGS = Recorded("market-data", "/market-data/landing")
+LANDINGS = Recorded("market_data", "/market_data/landing")
 
 
 class MarketBackend(FakeBackend):

@@ -136,7 +136,7 @@ public final class RouteTable {
     }
 
     /**
-     * Matches a path pattern ({@code /m/market-data/quotes/{cohort}}, {@code /var/{scope...}}) against a path; the parameters, or null when it
+     * Matches a path pattern ({@code /m/market_data/quotes/{cohort}}, {@code /var/{scope...}}) against a path; the parameters, or null when it
      * does not match. {@code {name}} takes one segment, {@code {name...}} the rest (possibly empty).
      */
     static Map<String, String> match(String pattern, String path) {

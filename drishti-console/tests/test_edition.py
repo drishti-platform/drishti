@@ -212,7 +212,7 @@ def test_two_lenses_each_person_opens_either_and_switches_between_them(backend, 
     assert 'data-product="Drishti"' in page and "/datamap" in _menu_links(page)                 # a lens never renames the product
     assert "Leave Drishti Market" in page and "Switch to Drishti World" in page and "Open Drishti Market" not in page
     assert _menu_links(page).index("/lens/leave") < _menu_links(page).index("/lens/world")
-    assert _opens_home(alice)                                                           # the Market lens opens the market-data Home
+    assert _opens_home(alice)                                                           # the Market lens opens the market_data Home
     alice.post("/lens/world")                                                            # ... switching: no need to leave first
     assert app.state.store["alice"]["lens"] == "world"
     page = alice.get("/t").text

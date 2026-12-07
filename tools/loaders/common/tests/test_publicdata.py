@@ -82,7 +82,7 @@ class Opener:
 # ---------------------------------------------------------------- the shared library
 
 def test_committed_folders():
-    assert B.is_committed(B.ROOT / "modules" / "external-data" / "packs" / "world-economy")
+    assert B.is_committed(B.ROOT / "modules" / "external_data" / "packs" / "world-economy")
     assert B.is_committed(B.ROOT / "data" / "testdata")
     assert not B.is_committed(B.ROOT / "data" / "datafeeds" / "sources")
     assert not B.is_committed(Path("/tmp/elsewhere"))
@@ -129,10 +129,10 @@ def test_manifest_records_sources_and_files(tmp_path, data_dir):
     out.mkdir()
     f = out / "fx-spot.jsonl"
     f.write_text('{"PAIR":"FX-EURUSD"}\n')
-    m = B.Manifest("market-data")
+    m = B.Manifest("market_data")
     m.record(MD.SOURCES[0], ["http://x"], {"rows": 5, "documents": 1}, out)
     m.finish(out, [f], ["refresh"], True)
-    saved = json.loads((data_dir / "datafeeds" / "sources" / "market-data" / "manifest.json").read_text())
+    saved = json.loads((data_dir / "datafeeds" / "sources" / "market_data" / "manifest.json").read_text())
     assert saved["sources"]["ecb-fx"]["rows"] == 5 and saved["sources"]["ecb-fx"]["licence"].startswith("ECB")
     assert saved["files"][0]["sha256"] == B.sha256(f) and saved["runs"][-1]["ok"] is True
     assert (out / "manifest.json").is_file()                       # a copy beside a build outside the repository
@@ -141,11 +141,11 @@ def test_manifest_records_sources_and_files(tmp_path, data_dir):
 def test_internal_only_sources_are_refused_in_committed_folders(data_dir):
     imf = WE.SOURCES[1]
     with pytest.raises(B.Refusal) as e:
-        B.guard_out([imf], B.ROOT / "modules" / "external-data" / "packs" / "world-economy", internal_ok=False)
+        B.guard_out([imf], B.ROOT / "modules" / "external_data" / "packs" / "world-economy", internal_ok=False)
     assert "may not be redistributed" in str(e.value) and "--internal-ok" in str(e.value) and "commercial reuse" in str(e.value)
-    B.guard_out([imf], B.ROOT / "modules" / "external-data" / "packs" / "world-economy", internal_ok=True)
+    B.guard_out([imf], B.ROOT / "modules" / "external_data" / "packs" / "world-economy", internal_ok=True)
     B.guard_out([imf], data_dir / "datafeeds" / "sources", internal_ok=False)
-    B.guard_out([WE.SOURCES[0]], B.ROOT / "modules" / "external-data" / "packs" / "world-economy", internal_ok=False)   # World Bank: committable
+    B.guard_out([WE.SOURCES[0]], B.ROOT / "modules" / "external_data" / "packs" / "world-economy", internal_ok=False)   # World Bank: committable
 
 
 # ---------------------------------------------------------------- world-economy
@@ -186,7 +186,7 @@ def test_world_economy_out_and_guard():
 
 
 def test_world_economy_refuses_the_committed_pack_without_internal_ok(capsys):
-    rc = WE.main(["refresh", "--dry-run", "--out", str(B.ROOT / "modules" / "external-data" / "packs" / "world-economy")])
+    rc = WE.main(["refresh", "--dry-run", "--out", str(B.ROOT / "modules" / "external_data" / "packs" / "world-economy")])
     assert rc == 3 and "IMF" in capsys.readouterr().err
 
 
@@ -259,7 +259,7 @@ def test_news_snapshot_check(tmp_path):
     assert n == 2 and "ids not unique and sorted" in problems and any("stamped" in p for p in problems)
 
 
-# ---------------------------------------------------------------- market-data
+# ---------------------------------------------------------------- market_data
 
 def test_ecb_fx_documents_and_crosses():
     table = MD.ecb_table((FX / "ecb_hist.csv").read_text())
@@ -306,7 +306,7 @@ def test_market_data_write_is_idempotent_and_checked(tmp_path):
 
 
 def test_market_data_refuses_the_repository_and_dry_runs(capsys, data_dir):
-    assert MD.main(["refresh", "--out", str(B.ROOT / "modules" / "market-data" / "packs" / "market-data" / "samples")]) == 3
+    assert MD.main(["refresh", "--out", str(B.ROOT / "modules" / "market_data" / "packs" / "market_data" / "samples")]) == 3
     assert "synthetic" in capsys.readouterr().err
     assert MD.main(["refresh", "--dry-run", "--since", "2024"]) == 0
     text = capsys.readouterr().out
@@ -331,7 +331,7 @@ def test_market_data_refresh_from_the_cache(tmp_path, data_dir, capsys):
     data = sorted(p.name for p in out.iterdir() if p.name != "manifest.json")       # <kind>.<AS_OF>.jsonl: the load rules' names
     assert all(re.fullmatch(r"(fx-spot|ir-curve|rate-fixing)\.\d{4}-\d{2}-\d{2}\.jsonl", n) for n in data), data
     assert {n.split(".")[0] for n in data} == {"fx-spot", "ir-curve", "rate-fixing"} and (out / "manifest.json").is_file()
-    man = json.loads((data_dir / "datafeeds" / "sources" / "market-data" / "manifest.json").read_text())
+    man = json.loads((data_dir / "datafeeds" / "sources" / "market_data" / "manifest.json").read_text())
     assert man["sources"]["sofr"]["rows"] == 3 and len(man["files"]) == len(data)
 
 

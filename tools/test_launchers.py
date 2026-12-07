@@ -240,7 +240,7 @@ def test_lg5_every_pack_named_is_a_pack_and_no_tool_or_launcher_holds_a_pack_lis
     for n in stack.get("nodes") or []:
         named += [p.strip() for p in str(n.get("packs") or "").split(",") if p.strip()]
     assert not [p for p in named if p not in known], [p for p in named if p not in known]   # the stock stack names none: the modules' manifests are the home
-    lists = __import__("re").compile(r"core,market-data,trading")
+    lists = __import__("re").compile(r"core,market_data,trading")
     launch_tools = [*sorted((ROOT / "tools" / "launch").glob("*.py")), *sorted((ROOT / "tools" / "lake").glob("*.py")),
                     ROOT / "tools" / "drishti.py", ROOT / "tools" / "drishti_parser.py", ROOT / "tools" / "javacmd.py", ROOT / "tools" / "settingsfile.py"]
     for f in [*LAUNCHERS, *launch_tools]:

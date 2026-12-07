@@ -71,7 +71,7 @@ artifact id (`./mvnw -pl :drishti-server -am ...`), which works wherever its fol
 | `lake/` | `drishti-lake-host` | Drishti's side of Drishti Lake: the shipped lake files, the catalog, the one runtime of the process, the loader and checker started with it, the connectors' read helper. Drishti Lake itself (the lake files, the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox, the read API) is a product with its own repository, used as jars |
 | `net/` | `drishti-net`, `drishti-flight` | between machines: Drishti\*net membership and routing, and Arrow Flight |
 | `plugins/` | `drishti-connectors` and the thirteen `drishti-plugin-*` | the connectors: the light ones built in, one module; each with a driver or a native library a plugin of its own ([§1.2](#12-source-plugins)) |
-| `modules/` | `external-data`, `market-data`, `news-and-events`, `reference-data` | the stock modules, each packed into a `.dmod` (`market-data` has Java of its own, `market-data-service`) |
+| `modules/` | `external_data`, `market_data`, `news_and_events`, `reference_data` | the stock modules, each packed into a `.dmod` (`market_data` has Java of its own, `market-data-service`) |
 | `drishti-sdk/` | `drishti-module-parent`, `drishti-module-archetype` | the Module SDK ([§1.6](#16-the-module-sdk)) |
 | `packaging/` | `drishti-app`, `dist` (`drishti-modules`) | what the build ships: the server jar (the kernel; no module in it), the first-party `.dmod` packages (`packaging/dist/target/dmod`, installed into `modules/` by the same Maven build) and the engine JARs of Drishti Engines (installed into `lib/engines`). Drishti Elements is its own repository, vendored as bundles |
 | `testing/` | `drishti-it`, `drishti-modules-it`, `drishti-testkit`, `drishti-testroots`, `drishti-benchmarks` | repository-wide rules, the packaged-server tests, the connector contract kit, the JMH benchmarks |
@@ -1981,7 +1981,7 @@ server's `GET /api/v1/bi/mq/stream` sends `answer` and `status` events (section 
 11. **SQLite hides schema mismatches.** Hibernate validates only on PostgreSQL. Run the identity contract on PostgreSQL (Docker) after
     changing an entity or a schema file.
 12. **Packs that clash.** Two unrelated packs defining the same mnemonic, role, route or connector stop the server. The `finance` example
-    pack and the `market-data` pack both define `CRV`; never enable them together.
+    pack and the `market_data` pack both define `CRV`; never enable them together.
 13. **Layouts that do not change.** The layout cache is keyed by the Sutra object, kind and data shape; a hot reload clears it. If you
     changed inference code or semantic hints instead, restart, or purge the engine cache from *Admin → Caches*.
 14. **A test that reads the repository** (`DocumentedSutrasTest`, `ImperfectDataTest`, the `drishti-it` rules) resolves paths relative
@@ -2072,7 +2072,7 @@ and this chapter links there instead of repeating them. Named connectors are **f
 #### Entities, kinds and documents
 
 Everything Drishti shows is an **entity**: an economy, a jurisdiction, a curve, a headline. Each entity has a
-**kind** (`economy`, `jurisdiction`, [`ir-curve`](../contracts/packs/market-data.md#example-market-data-ir-curve) ([contract](../contracts/packs/market-data.md#crv-interest-rate-curve-ir-curve))) and an **id** (`ECON-ABW`, `JUR-ABW`). The data behind an
+**kind** (`economy`, `jurisdiction`, [`ir-curve`](../contracts/packs/market_data.md#example-market_data-ir-curve) ([contract](../contracts/packs/market_data.md#crv-interest-rate-curve-ir-curve))) and an **id** (`ECON-ABW`, `JUR-ABW`). The data behind an
 entity is one **document**: a JSON object, as your system holds it. Drishti lays the document out on screen by
 itself (and with a Sutra, if a pack ships one for the kind), so you do not reshape your data for Drishti; you only
 tell Drishti where to find it.
@@ -2353,7 +2353,7 @@ Python you run Drishti with, its libraries from `setup`):
 packs:
 
 ```bash
-export DRISHTI_PACKS=world-economy,market-data
+export DRISHTI_PACKS=world-economy,market_data
 ```
 
 **3. Put each connector in a file in `config/connectors/`**, in the folder you start the server from (the repository root when developing). The file name is
@@ -3213,7 +3213,7 @@ docs: {readme: docs/README.md, help: docs/help.yaml, guides: [docs/guide.md], tu
 resources: {memory-mb: 256}                 # its memory budget (V8)
 ```
 
-Optional fields used later in this part: `requires:` (`{market-data: ">=1.0 <2"}`, the modules it needs, V4), `parts:` (section 12.5),
+Optional fields used later in this part: `requires:` (`{market_data: ">=1.0 <2"}`, the modules it needs, V4), `parts:` (section 12.5),
 `compute: {engines: [{id: …, required: …, version: …}]}` (section 12.5) and `java.lib` (third-party jars, [section 1.6](#16-the-module-sdk)). `origin` and
 `kernel-internals` are for the product's own modules only ([section 1.7](#17-what-a-module-can-contribute)).
 
@@ -3415,7 +3415,7 @@ theme: { tokens: terminal-blue, mode: dark, density: compact }
                                        # density: compact or comfortable. A person's own choice still wins
 modules:                               # module ids; or the word all (Drishti All: every module, no filter)
   - { id: freight, required: true }    # required (default true): start refuses without its manifest; enabled: false leaves it out
-  - { id: market-data, required: false }
+  - { id: market_data, required: false }
                                        # a listed module brings the modules it requires
 kernel-packs: [core]                   # the kernel's packs it takes (default: kernel.yaml's list); [] for none
 lenses:

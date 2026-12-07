@@ -211,7 +211,7 @@ mistakes while you type; the parser remains the authority (it also compiles ever
 
 ## A complete example, annotated
 
-The Sutra below is the `economy` Sutra of the `world-economy` pack (`ECON ECON-USA`), from `modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml`, with every line commented. It uses
+The Sutra below is the `economy` Sutra of the `world-economy` pack (`ECON ECON-USA`), from `modules/external_data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml`, with every line commented. It uses
 the core of the grammar: matching, the title, the strip, panels written as uses of shared fragments, expressions, templates, links and function keys.
 
 How to read the notation:
@@ -1514,7 +1514,7 @@ Every option of `surface` and what it means is in [Rachana, Panel kinds, `surfac
       - { label: "120%", bind: "@.M_120", fmt: price2 }
 ```
 
-You should see (market-data pack, `EQV EQV-CSCA`) a heatmap with six expiries `1M … 5Y` down the side and five moneyness points across.
+You should see (market_data pack, `EQV EQV-CSCA`) a heatmap with six expiries `1M … 5Y` down the side and five moneyness points across.
 The data is `{"x": ["80%", …], "y": ["1M", …], "z": [[43.17, 40.35, 37.54, 36.64, 35.74], …], "min": 33.42, "max": 43.17, "view": "heatmap"}`.
 
 #### waterfall
@@ -1670,7 +1670,7 @@ Every option of `candlestick` and what it means is in [Rachana, Panel kinds, `ca
   - { id: ohlc, kind: candlestick, title: Daily bars (last 60 days), code: OHLC, key: F3, rows: $.OHLC, x: DATE, fmt: price2, volume: VOLUME }
 ```
 
-You should see (market-data pack, `EQ EQ-CSCA`) 60 bars and *Last 21.84* with *+0.81 (+3.85%)* under the chart.
+You should see (market_data pack, `EQ EQ-CSCA`) 60 bars and *Last 21.84* with *+0.81 (+3.85%)* under the chart.
 
 #### graph
 
@@ -2208,12 +2208,12 @@ The Core format names, their definitions and what each prints: [formats.yaml](ht
 
 | Name | Definition | Example | Packs |
 |---|---|---|---|
-| `pct4` | × 100, 4 decimals, `%` | `0.040829` → `4.0829%` | core, market-data |
-| `price4` | 4 decimals | `0.040829` → `0.0408` (a price per unit, not scaled) | core, market-data |
-| `rate5` | 5 decimals, no grouping | `1.08345` → `1.08345` | core, market-data |
-| `pips1` | 1 decimal, `+` on positives | `12.34` → `+12.3` | core, market-data |
-| `df4` | 4 decimals | `0.991063` → `0.9911` | core, market-data |
-| `bp1` | 1 decimal, `+` on positives, ` bp` | `2.5` → `+2.5 bp`, `0` → `0.0 bp` (no scaling: give it basis points, not a fraction) | core, market-data |
+| `pct4` | × 100, 4 decimals, `%` | `0.040829` → `4.0829%` | core, market_data |
+| `price4` | 4 decimals | `0.040829` → `0.0408` (a price per unit, not scaled) | core, market_data |
+| `rate5` | 5 decimals, no grouping | `1.08345` → `1.08345` | core, market_data |
+| `pips1` | 1 decimal, `+` on positives | `12.34` → `+12.3` | core, market_data |
+| `df4` | 4 decimals | `0.991063` → `0.9911` | core, market_data |
+| `bp1` | 1 decimal, `+` on positives, ` bp` | `2.5` → `+2.5 bp`, `0` → `0.0 bp` (no scaling: give it basis points, not a fraction) | core, market_data |
 | `pc1` | 1 decimal, `%` (the value is already a percentage, no scaling) | `3.84` → `3.8%` | world-economy |
 | `pc2` | 2 decimals, `%` | `3.841` → `3.84%` | world-economy; **news-and-markets** defines its own `pc2` with a `+` on positives and a space (`1.2345` → `+1.23 %`), and with both packs enabled that one wins |
 
@@ -2223,7 +2223,7 @@ A format file has one `formats:` mapping. Keys of a format:
 
 The keys of a format (`type`, `decimals`, `grouping`, `sign`, `scale`, `suffix`, `pattern`): [Rachana, SPEC 2.10, format files](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables).
 
-A pack adds formats in `modules/<module>/packs/<pack>/config/formats.yaml`, as the market-data pack does:
+A pack adds formats in `modules/<module>/packs/<pack>/config/formats.yaml`, as the market_data pack does:
 
 ```yaml
 formats:
@@ -2965,9 +2965,9 @@ wrote, comments included; then it reloads. A `name@version` already defined by a
 
 | File | Open it with | Shows |
 |---|---|---|
-| `modules/reference-data/packs/core/sutras/counterparty-and-legal/counterparty.v1.sutra.yaml` | `CPTY CP-ALDERSHOT` | table with totals, kv, graph |
-| `modules/market-data/packs/market-data/sutras/market-data/equity-vol-surface.v1.sutra.yaml` | `EQV EQV-CSCA` | surface, table, line |
-| `modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml` | `ECON ECON-AUS` | map with a shade and a link, fragments of the kit |
+| `modules/reference_data/packs/core/sutras/counterparty-and-legal/counterparty.v1.sutra.yaml` | `CPTY CP-ALDERSHOT` | table with totals, kv, graph |
+| `modules/market_data/packs/market_data/sutras/market_data/equity-vol-surface.v1.sutra.yaml` | `EQV EQV-CSCA` | surface, table, line |
+| `modules/external_data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml` | `ECON ECON-AUS` | map with a shade and a link, fragments of the kit |
 | `docs/guides/examples/*.sutra.yaml` | Help → Examples | self-contained examples with their own small documents, every kind |
 
 For a guided, step-by-step introduction, see [BUILD_GUIDE.md](BUILD_GUIDE.md#11-what-a-sutra-is-and-when-one-applies). For how inference fills what a Sutra
@@ -4071,7 +4071,7 @@ any kind of any enabled pack, looked up by an expression over the screen's recor
 panels:
   - use: series-line@1
     with: { id: usd-ois, title: USD OIS, rows: $src.POINTS, x: TENOR, y: ZERO_RATE }
-    source: { kind: ir-curve, id: "'CRV-USD-OIS'" }                       # market-data pack
+    source: { kind: ir-curve, id: "'CRV-USD-OIS'" }                       # market_data pack
   - use: ranked-bars@1
     with: { id: sectors, title: Output by sector, rows: $src.SECTORS, label: SECTOR, value: SHARE }
     source: { kind: economy, id: "$.ECONOMY_ID", as-of: ctl.asof }        # world-economy pack
@@ -6132,7 +6132,7 @@ The Sutra always wins. Inference only fills in:
 - the `kv` body of a `tabs` panel whose body states no columns (the fields of the first element);
 - labels nobody wrote: `bind: "@.payDate"` with no `label` reads **Pay date**.
 
-**Example (real).** The counterparty Sutra in `modules/reference-data/packs/core/sutras/counterparty-and-legal/counterparty.v1.sutra.yaml`
+**Example (real).** The counterparty Sutra in `modules/reference_data/packs/core/sutras/counterparty-and-legal/counterparty.v1.sutra.yaml`
 declares its KYC panel without columns:
 
 ```yaml
@@ -7304,7 +7304,7 @@ about: config/about.yaml
 `PackLoader.properties()` adds it to an indexed list `drishti.about.pack-files` in **specific-first** order (as
 `semantics` at `PackLoader.java:249`), so a child pack's entry wins over its parents'.
 
-#### `modules/external-data/packs/world-economy/config/about.yaml` (shortened)
+#### `modules/external_data/packs/world-economy/config/about.yaml` (shortened)
 
 ```yaml
 about: 1                                  # schema version (required)
@@ -7361,7 +7361,7 @@ the rows of the group") → nothing (the field shows no underline).
 parents right to left), the same order as `semantics`. A child may override any entry by key; it cannot delete one
 (write `{ term: …, means: … }` to replace). There is no kind inheritance because there is none in packs today.
 
-**Where shared vocabulary lives.** In the lowest pack that owns the concept (a base pack for a shared term, `market-data` for
+**Where shared vocabulary lives.** In the lowest pack that owns the concept (a base pack for a shared term, `market_data` for
 `fixing`). **Decision 2:** a cross-domain vocabulary file in the server (like `inference/semantics.yaml`) for generic
 words (`currency`, `asOf`, `status`). Recommendation: yes, `compute/drishti-rachana/src/main/resources/about/vocabulary.yaml`,
 lowest priority, small (≤ 40 entries), so inferred views of unknown kinds still explain common fields.
@@ -7593,7 +7593,7 @@ broken entry is left out and listed with the Sutra problems (`GET /api/v1/sutras
 never fails the view. **Redaction comes first.** The template is rendered over the document your redactor produced, so
 for a viewer whose role may not see `GROWTH` (if it were named in `drishti.security.redact`) the sentence above would read
 "…real GDP grew •••, inflation was …", and the glossary never sees a value at all. That is the one rule of the whole feature: *the explanation is derived from your view, never from
-the stored document.* The text that ships today is the economy page (`modules/external-data/packs/world-economy/config/about.yaml`, kind `economy`):
+the stored document.* The text that ships today is the economy page (`modules/external_data/packs/world-economy/config/about.yaml`, kind `economy`):
 
 ```
 Afghanistan (Middle East, North Africa, Afghanistan & Pakistan) had a GDP of 18 billion USD in 2024; real GDP grew 1.87%, inflation was -6.60% and unemployment 13.35%. Figures are published World Bank, IMF and CIA data.

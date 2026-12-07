@@ -37,14 +37,14 @@ import org.junit.jupiter.api.io.TempDir;
  * Declarations are checked at load (docs/guides/USER_GUIDE.md, Live results and blotters: The declaration; the liveset engine's {@code LiveSetValidationTest},
  * ported): named formats exist in formats.yaml, columns exist in the kind's data contract; a bad one is set aside and listed for Admin,
  * never half-served. The contract and formats are a stock pack's (us-equities, kind us-company). The shipped trade blotter's own check
- * ({@code trade.live.yaml} against the trading pack) went to the banking application with the trading-systems module.
+ * ({@code trade.live.yaml} against the trading pack) went to the banking application with the trading_systems module.
  */
 @Tag("kernel")
 class LiveTableValidationTest {
 
     static final Path ROOT = Path.of(TestRoots.repo()).toAbsolutePath().normalize();
-    static final Path CONTRACT = ROOT.resolve("modules/external-data/packs/us-equities/contracts/us-company.contract.yaml");
-    static final Formats FORMATS = Formats.load(null, List.of(ROOT.resolve("modules/external-data/packs/us-equities/config/formats.yaml").toString()));
+    static final Path CONTRACT = ROOT.resolve("modules/external_data/packs/us-equities/contracts/us-company.contract.yaml");
+    static final Formats FORMATS = Formats.load(null, List.of(ROOT.resolve("modules/external_data/packs/us-equities/config/formats.yaml").toString()));
 
     @Test
     void aBadDeclarationIsSetAsideWithItsProblemsAndNeverServed(@TempDir Path dir) throws Exception {

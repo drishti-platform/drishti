@@ -1,0 +1,258 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The market_data module's manifest (docs/architecture/KERNEL_AND_MODULES.md section 4; KERNEL_AND_MODULES.md): its content, and a server part (java/market-data-service: the Market landings' figures).
+# The distribution files list it by id, and their visibility filter reads this file: its packs, functions, menus and Help.
+format: 1
+id: market_data
+version: 1.0.0
+title: Market data
+about: 'Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds: the market data any domain application
+  shows'
+domain: market_data
+origin: first-party
+publisher:
+  id: drishti
+  name: Ashutosh Sinha
+licence:
+  feature: market_data
+kernel: '>=0.7 <1.0'
+rachana: '>=1.0'
+contracts: '>=1.0'
+plugin-api: '>=2.0'
+elements: '>=3.6 <4'
+requires:
+  reference_data: '>=1.0 <2'
+provides:
+  kinds:
+    market_data:
+    - ir-curve
+    - repo-curve
+    - fx-spot
+    - fx-forward-curve
+    - fx-vol-surface
+    - ir-vol-cube
+    - cap-vol-surface
+    - equity
+    - equity-index
+    - dividend-curve
+    - equity-vol-surface
+    - credit-curve
+    - inflation-index
+    - inflation-curve
+    - commodity
+    - commodity-curve
+    - commodity-vol-surface
+    - rate-fixing
+    - bond
+    - correlation-matrix
+    - correlation-result
+    - equity-beta
+packs:
+  folder: packs
+  list:
+  - market_data
+data:
+  needs: data/needs.yaml
+java:                                  # the server part (java/market-data-service): the landings' figures, read as the person (THIN_CONSOLE_DESIGN.md S8a)
+  jars:
+  - drishti-market-data.jar
+  lib: []
+  spring:
+  - com.ash.drishti.marketdata.MarketDataAutoConfiguration
+api:
+  prefix: market_data
+console:
+  plugin: console/plugin.yaml
+  # the module's own top menus, in the console sitemap's form (drishti-console/config/sitemap.yaml); a menu of another module's
+  # id adds its columns to that menu (the one Markets menu). The one home of these menus.
+  menus:
+  - id: curves
+    domain: market_data
+    label: Curves
+    icon: graph-up-arrow
+    subject: true
+    columns:
+    - title: Rates
+      items:
+      - id: crv
+        cmd: CRV
+        icon: graph-up-arrow
+        label: Curves
+        desc: Yield and discount curves, point by point
+        requires: ['cmd:CRV']
+      - id: repo
+        cmd: REPO
+        icon: arrow-left-right
+        label: Repo
+        desc: Repo rates by collateral and term
+        requires: ['cmd:REPO']
+      - id: fix
+        cmd: FIX
+        icon: pin-angle
+        label: Fixings
+        desc: The published fixings of each index
+        requires: ['cmd:FIX']
+      - id: inf
+        cmd: INF
+        icon: thermometer-half
+        label: Inflation
+        desc: Inflation indexes and their curves
+        requires: ['cmd:INF']
+  - id: volatility
+    domain: market_data
+    label: Volatility
+    icon: activity
+    subject: true
+    columns:
+    - title: Volatility surfaces
+      items:
+      - id: irv
+        cmd: IRV
+        icon: activity
+        label: Swaption volatility
+        desc: Swaption volatility cubes
+        requires: ['cmd:IRV']
+      - id: cpv
+        cmd: CPV
+        icon: activity
+        label: Cap volatility
+        desc: Cap and floor volatilities
+        requires: ['cmd:CPV']
+      - id: fxv
+        cmd: FXV
+        icon: activity
+        label: FX volatility
+        desc: FX volatility surfaces by pair
+        requires: ['cmd:FXV']
+      - id: eqv
+        cmd: EQV
+        icon: activity
+        label: Equity volatility
+        desc: Equity volatility surfaces
+        requires: ['cmd:EQV']
+      - id: cmdv
+        cmd: CMDV
+        icon: activity
+        label: Commodity volatility
+        desc: Commodity volatility surfaces
+        requires: ['cmd:CMDV']
+  - id: fx
+    domain: market_data
+    label: FX
+    icon: currency-exchange
+    subject: true
+    columns:
+    - title: Foreign exchange
+      items:
+      - id: fx-spot
+        cmd: FX
+        icon: currency-exchange
+        label: Spot
+        desc: FX spot rates by pair
+        requires: ['cmd:FX']
+      - id: fxf
+        cmd: FXF
+        icon: calendar-event
+        label: Forwards
+        desc: FX forward points by pair and tenor
+        requires: ['cmd:FXF']
+  - id: credit
+    domain: market_data
+    label: Credit
+    icon: bank
+    subject: true
+    columns:
+    - title: Credit
+      items:
+      - id: cds
+        cmd: CDS
+        icon: graph-down
+        label: CDS curves
+        desc: Credit default swap spreads by issuer and tenor
+        requires: ['cmd:CDS']
+      - id: bnd
+        cmd: BND
+        icon: bank
+        label: Bonds
+        desc: Bonds, their prices and yields
+        requires: ['cmd:BND']
+  - id: markets
+    domain: market_data
+    label: Markets
+    icon: graph-up-arrow
+    subject: true
+    gather: [curves, volatility, fx, credit]
+    columns:
+    - title: Equities and commodities
+      items:
+      - id: eq
+        cmd: EQ
+        icon: building
+        label: Equities
+        desc: Listed equities, their prices and dividends
+        requires: ['cmd:EQ']
+      - id: eqx
+        cmd: EQX
+        icon: list-ol
+        label: Equity indices
+        desc: Equity indices and their levels
+        requires: ['cmd:EQX']
+      - id: cmd
+        cmd: CMD
+        icon: droplet
+        label: Commodities
+        desc: Commodities and their spot prices
+        requires: ['cmd:CMD']
+      - id: cmdc
+        cmd: CMDC
+        icon: graph-up
+        label: Commodity curves
+        desc: Commodity forward curves
+        requires: ['cmd:CMDC']
+functions:
+- MKT
+- CRV
+- REPO
+- FX
+- FXF
+- FXV
+- IRV
+- CPV
+- EQ
+- EQX
+- DIV
+- EQV
+- CDS
+- INF
+- INFC
+- CMD
+- CMDC
+- CMDV
+- FIX
+- BND
+- CORR
+- CORRC
+- EQB
+lenses: lenses/market.yaml
+docs:
+  readme: docs/README.md
+  help: docs/help.yaml
+  domains: []
+  guides:
+  - guides/GROUPINGS_AND_ANALYTICS.md
+  tutorials:
+  - guides/GROUPINGS_AND_ANALYTICS.md
+resources:
+  memory-mb: 64

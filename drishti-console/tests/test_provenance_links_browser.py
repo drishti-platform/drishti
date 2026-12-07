@@ -26,7 +26,7 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared browser fixture
 from wb_live import BROWSER_WAIT_MS, live_console  # noqa: E402,F401
 
-KIND, RECORD = "index-membership", "SP500"          # a stock master/detail page of the market-data pack
+KIND, RECORD = "index-membership", "SP500"          # a stock master/detail page of the market_data pack
 
 
 def designer_state(page):

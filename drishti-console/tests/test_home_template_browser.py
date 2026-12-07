@@ -34,13 +34,13 @@ from wb_live import live_console  # noqa: F401 - the lane's shared server
 FOLD = {
     "operations": ((6, 80), (7, 110)),
     # the platform's own Homes have the whole picture on any lake; the modules' what they serve
-    "market-data": ((5, 40), (6, 50)),
+    "market_data": ((5, 40), (6, 50)),
     "economist": ((5, 40), (6, 50)),        # the economy tables are not served yet: the platform's panels carry it
     "administrator": ((6, 50), (7, 70)),
 }
 #: the panels whose first row opens a command on the shared lake, per Home (tried in order: the first with a row is clicked for real)
 ROWS = {
-    "operations": ("table-days", "load-log"), "market-data": ("market-moves", "table-days"), "economist": ("table-days", "health"),
+    "operations": ("table-days", "load-log"), "market_data": ("market-moves", "table-days"), "economist": ("table-days", "health"),
     "administrator": ("components", "checks"),
 }
 SIZES = ({"width": 1366, "height": 768}, {"width": 1920, "height": 1080})
@@ -240,7 +240,7 @@ def test_every_home_opens_a_row_for_real_and_a_phone_does_not_scroll_sideways(br
             assert "/home" not in pg.url, f"{home}: a row of {panel} opens its command: {pg.url}"
             clicked = True
             break
-    assert clicked or home in ("desk-head", "market-data", "economist", "trader"), f"{home}: none of {ROWS[home]} had a row to click on the shared lake"
+    assert clicked or home in ("desk-head", "market_data", "economist", "trader"), f"{home}: none of {ROWS[home]} had a row to click on the shared lake"
     pg.close()
     phone = open_home(browser, base, home, {"width": 390, "height": 800}, "light")
     assert phone.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), f"{home} scrolls sideways on a phone"

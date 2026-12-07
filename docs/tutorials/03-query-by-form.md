@@ -23,7 +23,7 @@ About 20 minutes.
 
 ## Before you start
 
-[Tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around) done (demo lakes built, server and console running, signed in). The form belongs to the `world-economy` pack (`modules/external-data/packs/world-economy`), and searches the economies of the demo lakes.
+[Tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around) done (demo lakes built, server and console running, signed in). The form belongs to the `world-economy` pack (`modules/external_data/packs/world-economy`), and searches the economies of the demo lakes.
 
 ## What you will learn
 
@@ -53,7 +53,7 @@ field has its input:
 
 Leave a field empty and it takes no part in the search. Below the fields choose how to sort and how many to show. The form of a kind with text fields (here the name and the ISO3 code) offers the text operators.
 
-**From the command line.** The form is the pack's `form:` (in `modules/external-data/packs/world-economy/pack.yaml`), and the server serves it with the values the data holds:
+**From the command line.** The form is the pack's `form:` (in `modules/external_data/packs/world-economy/pack.yaml`), and the server serves it with the values the data holds:
 
 ```yaml
 form:

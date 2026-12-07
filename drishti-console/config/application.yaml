@@ -69,7 +69,7 @@ ui:
     enabled: ${DRISHTI_UI_PHONE:true}   # true: a phone or tablet gets the tiered page; false: every screen gets every panel, as before
     kinds: {}                 # a panel kind's tier over the built-in one, such as { table: more, map: desk }
     rules: []                 # the site's tiers and caps: [{ kind: provenance, tier: desk }, { panel: "*contrib*", max: more }]; keys panel, kind, title, sutra, entity (globs), tier or max
-    packs: {}                 # a pack's rules, for the entity kinds it owns: { market-data: [{ panel: "*history*", tier: more }] }
+    packs: {}                 # a pack's rules, for the entity kinds it owns: { market_data: [{ panel: "*history*", tier: more }] }
     pages: {}                 # the VaR and exposure pages: { var: { contrib: glance, tiles: { max: glance } } }
   # What an error page advises, by the DRS code the server answered with ({kind} and {id} fill in); "default" for any other
   error_advice:
@@ -131,7 +131,7 @@ ui:
   # the quick cards under Home's headline, {title, cmd, pack, icon} each; one naming a pack shows only while that pack is on (an edition's
   # home.cards replace them)
   home_cards:
-    - { title: Market data, cmd: CRV CRV-USD-OIS, pack: market-data, icon: graph-up-arrow }
+    - { title: Market data, cmd: CRV CRV-USD-OIS, pack: market_data, icon: graph-up-arrow }
     - { title: Companies, cmd: USEQ AAPL, pack: us-equities, icon: building }
     - { title: Funds and ETFs, cmd: FUND SPY, pack: funds, icon: pie-chart }
     - { title: Data map, cmd: DATAMAP, icon: diagram-3 }

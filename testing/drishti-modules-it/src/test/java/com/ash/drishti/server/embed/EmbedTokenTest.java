@@ -58,7 +58,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
-        "drishti.packs.enabled=core,market-data",
+        "drishti.packs.enabled=core,market_data",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.security.redact=ISSUER_NAME,SENIORITY", "drishti.security.registered-users-only=false",
@@ -73,7 +73,7 @@ class EmbedTokenTest {
 
     static final String MASK = "•••";
     static final String CRM = "https://crm.bank.example";
-    /** A stock document (market-data's bond): its issuer's name in the strip and its seniority in the Terms panel are masked fields. */
+    /** A stock document (market_data's bond): its issuer's name in the strip and its seniority in the Terms panel are masked fields. */
     static final String VIEW = "/api/v1/views/bond/BND-BRVERD054608";
     static final FakeProvider IDP = idp();
     static KeyPair host;

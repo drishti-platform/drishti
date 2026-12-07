@@ -36,7 +36,7 @@ PACKS = {
                        "legal entities, books and portfolios, desks, traders and holiday calendars.",
         "kinds": {"reference": ["counterparty", "counterparty-group", "issuer", "ccp", "legal-entity", "book", "desk",
                                 "trader", "calendar", "clearing-account"]}},
-    "market-data": {
+    "market_data": {
         "title": "Market data", "requires": ["core"],
         "description": "Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds.",
         "kinds": {"market": ["ir-curve", "repo-curve", "fx-spot", "fx-forward-curve", "fx-vol-surface", "ir-vol-cube", "cap-vol-surface",
@@ -44,12 +44,12 @@ PACKS = {
                              "inflation-curve", "commodity", "commodity-curve", "commodity-vol-surface", "rate-fixing", "bond",
                              "correlation-matrix"]}},
     "trading": {
-        "title": "Trading", "requires": ["core", "market-data"],
+        "title": "Trading", "requires": ["core", "market_data"],
         "description": "Trades in 125 products across rates, FX, credit, equity, commodities, inflation, fixed income, "
                        "securities financing, money markets and structured products.",
         "kinds": {"trading": ["trade"]}},
     "market-risk": {
-        "title": "Market risk", "requires": ["market-data", "trading"],
+        "title": "Market risk", "requires": ["market_data", "trading"],
         "description": "Value at risk, stress testing, FRTB sensitivities and P&L explain.",
         "kinds": {"risk": ["stress-scenario", "stress-result", "frtb-sensitivity", "pnl-explain", "trade-valuation"]}},
     "counterparty-risk": {

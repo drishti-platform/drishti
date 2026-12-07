@@ -1,14 +1,14 @@
 {
  "modules": [
-  "external-data",
-  "market-data",
-  "news-and-events",
-  "reference-data"
+  "external_data",
+  "market_data",
+  "news_and_events",
+  "reference_data"
  ],
  "manifests": [
-  "external-data",
-  "market-data",
-  "news-and-events",
-  "reference-data"
+  "external_data",
+  "market_data",
+  "news_and_events",
+  "reference_data"
  ]
 }

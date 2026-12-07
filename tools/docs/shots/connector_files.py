@@ -50,7 +50,7 @@ def start_servers(work: Path) -> list:
         sys.exit("build the server first: python tools/drishti.py build jar")
     packs = work / "packs"
     packs.mkdir()
-    for name in ("core", "market-data", "trading"):
+    for name in ("core", "market_data", "trading"):
         (packs / name).symlink_to(pack_dir(name))
     (packs / "desk-demo").mkdir()
     (packs / "desk-demo" / "pack.yaml").write_text(

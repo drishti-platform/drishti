@@ -15,7 +15,7 @@
 home: desk-member
 title: Desk member
 description: "My desk against its limit, exceptions, what changed, the history, data health"
-modules: [ market-data ]
+modules: [ market_data ]
 template: home@1
 arrange: allow
 measures: desk-member.measures.yaml

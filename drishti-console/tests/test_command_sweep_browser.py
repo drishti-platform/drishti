@@ -73,11 +73,11 @@ def signed_in_stack(tmp_path_factory):
 
 
 def _make_role_user(base: str) -> None:
-    """The administrator makes the role user the sweep signs in as: a trader of the market-data and core packs."""
+    """The administrator makes the role user the sweep signs in as: a trader of the market_data and core packs."""
     import http.cookiejar
     op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     op.open(urllib.request.Request(base + "/login", data=urllib.parse.urlencode({"user": ADMIN, "password": ADMIN_PASSWORD}).encode()), timeout=60).read()
-    body = {"username": ROLE, "displayName": "Sweep Trader", "roles": ["trader"], "packs": ["market-data", "core"], "enabled": True,
+    body = {"username": ROLE, "displayName": "Sweep Trader", "roles": ["trader"], "packs": ["market_data", "core"], "enabled": True,
             "password": ROLE_PASSWORD, "mustChangePassword": False}
     req = urllib.request.Request(base + "/admin/api/users", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     assert op.open(req, timeout=60).status == 201

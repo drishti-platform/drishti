@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Wave C (2.4.0) acceptance in Chromium over the real server and console (tests/bi_report_stack.py on ports 18961 and 17961, security on, a small file lake:
-and prep-store, a file lake of two business days of 60 synthetic trades in the stock market-data pack's names). docs/architecture/ARCHITECTURE.md §28 section 12.2, Wave C, accepted when:
+and prep-store, a file lake of two business days of 60 synthetic trades in the stock market_data pack's names). docs/architecture/ARCHITECTURE.md §28 section 12.2, Wave C, accepted when:
 
 (a) **a Transform reading a connector is built step by step with a preview at each step and no YAML typing**: in /bi/transform an author adds the pack kind
     equity read straight through prep-store, then steps from the snippets (filter, group and total) by filling forms; after every step the preview shows
@@ -77,7 +77,7 @@ measures:
 
 
 def prep_equity(day: str, i: int) -> dict:
-    """A synthetic equity in the stock market-data pack's names (TICKER, SECTOR, ...), read through the connector prep-store."""
+    """A synthetic equity in the stock market_data pack's names (TICKER, SECTOR, ...), read through the connector prep-store."""
     return {"id": f"PRP-{day[5:7]}{day[8:]}-{i:03d}", "TICKER": f"PRP-{day[5:7]}{day[8:]}-{i:03d}", "SECTOR": SECTORS[i % 3], "CURRENCY": ["USD", "EUR"][i % 2],
             "PRICE": 1000.0 * (1 + i % 5), "CHANGE_1D": 1.0 + (i % 4) * 0.25}
 
@@ -155,8 +155,8 @@ def add_snippet(page, sid, fill):
 
 def open_kind_input(page, fields, connector="prep-store", name="trades"):
     page.wait_for_selector("#tx[data-loaded=true]")
-    page.select_option("[data-ikind]", "dataset:pack.market-data.equity")
-    page.wait_for_selector("#tx[data-fields-for='dataset:pack.market-data.equity']")
+    page.select_option("[data-ikind]", "dataset:pack.market_data.equity")
+    page.wait_for_selector("#tx[data-fields-for='dataset:pack.market_data.equity']")
     page.fill("[data-iconnector]", connector)
     for box in page.locator("[data-ifields] input[name=f]").all():               # the fields this Transform reads
         if (box.get_attribute("value") in fields) != box.is_checked():
@@ -176,7 +176,7 @@ def test_a_transform_reading_a_connector_is_built_step_by_step_without_yaml(stac
     n = ran(page, 0)
     s = state(page)
     got = s["spec"]["inputs"][0]["input"]
-    assert {k: v for k, v in got.items() if k != "fields"} == {"kind": "equity", "pack": "market-data", "connector": "prep-store"} and sorted(got["fields"]) == sorted(fields)
+    assert {k: v for k, v in got.items() if k != "fields"} == {"kind": "equity", "pack": "market_data", "connector": "prep-store"} and sorted(got["fields"]) == sorted(fields)
     assert s["run"]["complete"] and s["run"]["inputs"][0]["rows"] == 60 and s["run"]["inputs"][0]["asOf"] == DAY, s["run"]["inputs"][0]   # the connector's newest day
     expect(page.locator("[data-step='0'] [data-step-state]")).to_contain_text("60 rows")
     expect(page.locator("[data-prows] .dg-live-chip")).to_have_attribute("data-rows", "20")        # the first 20 rows of the step's frame (the records grid, static)

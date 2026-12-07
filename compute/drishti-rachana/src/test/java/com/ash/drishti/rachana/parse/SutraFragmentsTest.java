@@ -41,7 +41,7 @@ import org.junit.jupiter.api.io.TempDir;
 class SutraFragmentsTest {
 
     static final Path LIBRARY = Path.of(TestRoots.repo(), "config", "ui-kit", "fragments");
-    static final Path MARKET = Path.of(TestRoots.repo(), "modules", "market-data", "packs", "market-data", "sutras");
+    static final Path MARKET = Path.of(TestRoots.repo(), "modules", "market_data", "packs", "market_data", "sutras");
 
     @TempDir Path dir;
 
@@ -106,8 +106,8 @@ class SutraFragmentsTest {
     @Test
     void theMigratedIrCurveSutraIsBuiltFromTheLibraryInItsOrder() throws Exception {
         com.ash.drishti.rachana.DrishtiRachana.blocks().load(List.of(LIBRARY));
-        String text = Files.readString(MARKET.resolve("market-data/ir-curve.v1.sutra.yaml"));
-        Sutra s = com.ash.drishti.rachana.DrishtiRachana.parser().parse(text, "ir-curve.v1.sutra.yaml", "market-data");
+        String text = Files.readString(MARKET.resolve("market_data/ir-curve.v1.sutra.yaml"));
+        Sutra s = com.ash.drishti.rachana.DrishtiRachana.parser().parse(text, "ir-curve.v1.sutra.yaml", "market_data");
         assertThat(s.panels()).extracting(Panel::id).containsExactly("curve", "points", "forwards", "built", "refs");
         assertThat(s.panels()).extracting(Panel::title)
                 .containsExactly("Zero rates (%)", "Pillars", "1Y forward rates (%)", "How this view was built", "Linked entities");

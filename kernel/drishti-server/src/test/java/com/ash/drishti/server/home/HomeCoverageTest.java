@@ -52,7 +52,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class HomeCoverageTest {
 
     /** The stock Homes (the banking application's Homes and their engines left the framework with it). */
-    static final String ALL = "operations, market-data, economist, administrator";
+    static final String ALL = "operations, market_data, economist, administrator";
 
     /** The measures each engine word answers (the sources' own codes: PlatformHome, MarketHome). */
     static final Map<String, Set<String>> MEASURES = Map.of(
@@ -66,7 +66,7 @@ class HomeCoverageTest {
 
     static {
         SERVED.addAll(List.of("home_status", "home_health", "home_table_days", "home_load_log", "home_components", "home_checks", "home_nodes",       // the platform's
-                "market_tiles", "market_curve", "market_moves", "market_freshness", "market_groups"));                                                  // market-data's
+                "market_tiles", "market_curve", "market_moves", "market_freshness", "market_groups"));                                                  // market_data's
     }
 
     @TempDir Path data;
@@ -84,7 +84,7 @@ class HomeCoverageTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"operations", "market-data", "economist", "administrator"})
+    @CsvSource({"operations", "market_data", "economist", "administrator"})
     void everyKpiNamesAMeasureItsEngineAnswersAndEveryPanelTableIsServed(String home) {
         HomeCatalogue c = catalogue();
         HomeDefinition d = c.find(home).orElseThrow();

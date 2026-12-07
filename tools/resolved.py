@@ -84,7 +84,7 @@ class Module:
 @dataclass(frozen=True)
 class Template:
     name: str
-    owner: str                                   # pack trading, module source-endur
+    owner: str                                   # pack trading, module source_endur
     definition: dict
 
 

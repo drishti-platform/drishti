@@ -28,7 +28,7 @@
   <packaging>pom</packaging>
   <name>drishti-modules</name>
   <description>The product's first-party modules as packages (docs/architecture/KERNEL_AND_MODULES.md section 3.3, KERNEL_AND_MODULES.md): all the first-party
-    modules (market-data with its jar; reference-data, external-data, news-and-events from their folders; each stamped with the kernel build of this build), each packed by the one packer
+    modules (market_data with its jar; reference_data, external_data, news_and_events from their folders; each stamped with the kernel build of this build), each packed by the one packer
     (ModuleCli module pack, Java) into target/dmod/ID-VERSION.dmod, and first-party.yaml (their ids and hash-list hashes).
     Market-data (the module with a server part) goes through the fifteen conformance checks (ModuleCli verify) as part of the build.
     Nothing here goes into the server jar: at package the packages are installed into the modules folder (drishti.home.modules, default
@@ -82,7 +82,7 @@
             <goals><goal>java</goal></goals>
             <configuration>
               <arguments>
-                <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/market-data</argument><argument>--jar</argument><argument>${drishti.jars}/drishti-market-data.jar</argument>
+                <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/market_data</argument><argument>--jar</argument><argument>${drishti.jars}/drishti-market-data.jar</argument>
                 <argument>--out</argument><argument>${drishti.dmods}</argument><argument>--kernel-jar</argument><argument>${drishti.kernel.jar}</argument>
               </arguments>
             </configuration>
@@ -93,7 +93,7 @@
             <goals><goal>java</goal></goals>
             <configuration>
               <arguments>
-                <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/external-data</argument>
+                <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/external_data</argument>
                 <argument>--out</argument><argument>${drishti.dmods}</argument><argument>--kernel-jar</argument><argument>${drishti.kernel.jar}</argument>
               </arguments>
             </configuration>
@@ -104,7 +104,7 @@
             <goals><goal>java</goal></goals>
             <configuration>
               <arguments>
-                <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/news-and-events</argument>
+                <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/news_and_events</argument>
                 <argument>--out</argument><argument>${drishti.dmods}</argument><argument>--kernel-jar</argument><argument>${drishti.kernel.jar}</argument>
               </arguments>
             </configuration>
@@ -115,7 +115,7 @@
             <goals><goal>java</goal></goals>
             <configuration>
               <arguments>
-                <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/reference-data</argument>
+                <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/reference_data</argument>
                 <argument>--out</argument><argument>${drishti.dmods}</argument><argument>--kernel-jar</argument><argument>${drishti.kernel.jar}</argument>
               </arguments>
             </configuration>
@@ -140,7 +140,7 @@
             <configuration>
               <skip>${skipTests}</skip>
               <arguments>
-                <argument>module</argument><argument>verify</argument><argument>${drishti.dmods}/market-data-1.0.0.dmod</argument><argument>--conformance</argument>
+                <argument>module</argument><argument>verify</argument><argument>${drishti.dmods}/market_data-1.0.0.dmod</argument><argument>--conformance</argument>
                 <argument>--first-party</argument><argument>${drishti.dmods}/first-party.yaml</argument>
               </arguments>
             </configuration>

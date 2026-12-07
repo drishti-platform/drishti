@@ -113,7 +113,7 @@ def test_a_dataset_can_be_created_from_pasted_yaml(stack, browser):
 
 def test_a_steward_outside_the_audience_approves_and_is_told_instead_of_seeing_an_error(stack, browser):
     assert admin("PUT", "/admin/role-definitions/bi-stew", {"kinds": ["*"], "bi": ["bi", "bi-steward"]})[0] == 200
-    status, said = admin("POST", "/admin/users", {"username": "stew", "displayName": "Stew", "email": "stew@desk.test", "roles": ["bi-stew"], "packs": ["core", "market-data"],
+    status, said = admin("POST", "/admin/users", {"username": "stew", "displayName": "Stew", "email": "stew@desk.test", "roles": ["bi-stew"], "packs": ["core", "market_data"],
                                                   "password": PASSWORD, "mustChangePassword": False})
     assert status in (200, 201, 409), said
     wes = sign_in(browser, "wes", "/bi/catalogue")

@@ -25,6 +25,6 @@
 #   partition  fields kept as columns too (an Iceberg table here is partitioned by business_date alone), or - for none
 #
 # table                  kind         pack                       connector    landing                     date            partition
-market/ir-curve          ir-curve     modules/market-data/packs/market-data   market-store   {date}/market/ir-curve/    BUSINESS_DATE   -
-market/fx-spot           fx-spot      modules/market-data/packs/market-data   market-store   {date}/market/fx-spot/     BUSINESS_DATE   -
-market/equity            equity       modules/market-data/packs/market-data   market-store   {date}/market/equity/      -               CURRENCY
+market/ir-curve          ir-curve     modules/market_data/packs/market_data   market-store   {date}/market/ir-curve/    BUSINESS_DATE   -
+market/fx-spot           fx-spot      modules/market_data/packs/market_data   market-store   {date}/market/fx-spot/     BUSINESS_DATE   -
+market/equity            equity       modules/market_data/packs/market_data   market-store   {date}/market/equity/      -               CURRENCY

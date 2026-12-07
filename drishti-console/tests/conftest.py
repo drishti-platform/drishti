@@ -960,7 +960,7 @@ class FakeBackend:
         import yaml
         f = CONSOLE.parent / "kernel/drishti-server/src/main/resources/META-INF/drishti/lenses.yaml"
         lenses = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("lenses") or []
-        return {"modules": [{"id": m, "title": m, "domain": m} for m in ("core", "reference-data", "market-data", "external-data", "news-and-events")],
+        return {"modules": [{"id": m, "title": m, "domain": m} for m in ("core", "reference_data", "market_data", "external_data", "news_and_events")],
                 "off": [],
                 "lenses": lenses, "functions": {"off": []}}
 
@@ -1358,7 +1358,7 @@ class FakeBackend:
     async def pack_overview(self, name, ident=None):
         if name.upper() not in ("MKT", "MARKET-DATA"):
             raise BackendError(400, "DRS-5001", f"no pack '{name}' is switched on")
-        return {"name": "market-data", "code": "MKT", "title": "Market data", "description": "Curves and surfaces.", "version": "1.0.0",
+        return {"name": "market_data", "code": "MKT", "title": "Market data", "description": "Curves and surfaces.", "version": "1.0.0",
                 "extends": ["core"], "kinds": [
                     {"kind": "fx-vol-surface", "mnemonic": "FXV", "label": "FX volatility surface", "count": 12, "more": False,
                      "example": "FXV-EURUSD", "columns": []},
@@ -1367,7 +1367,7 @@ class FakeBackend:
 
     async def command(self, text, ident=None):
         if text.strip().upper() == "MKT":
-            return {"ref": None, "pack": "market-data"}
+            return {"ref": None, "pack": "market_data"}
         if "IRS-48213" in text.upper():
             return {"ref": {"kind": "trade", "id": "IRS-48213"}, "mnemonic": "TRD"}
         raise BackendError(400, "DRS-4001", f"cannot read command '{text}'")

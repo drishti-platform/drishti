@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The file connector's sample feed: <data>/feeds/fixing.jsonl, one rate fixing series a line (id SOFR-HISTORY and its daily rows), what
-``FIX SOFR-HISTORY`` opens (the market-data pack's rate-fixing kind). Written by ``lake demo`` beside the lake; not in git, like everything
+``FIX SOFR-HISTORY`` opens (the market_data pack's rate-fixing kind). Written by ``lake demo`` beside the lake; not in git, like everything
 under data/."""
 from __future__ import annotations
 

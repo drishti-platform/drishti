@@ -253,7 +253,7 @@ for the equity's beta against its index (`EQUITY_INDEX`: EQX-NDX), the regressio
 have: over the 29 returns to 2026-09-30, **−0.07** with a correlation of −0.03. The demo's prices are independent synthetic walks, so
 their measured betas are near zero; the stored ones were set by hand. An equity whose record names no index (EQ-CSCA, EQ-LUMN) gets a
 refusal in words instead of a number. `EQB EQ-NVTK~window=20` takes the last 20 returns. `EQB` has its own page
-(`modules/market-data/packs/market-data/sutras/market-data/equity-beta.v1.sutra.yaml`): the beta, correlation and R² in the strip to 2 decimals, and
+(`modules/market_data/packs/market_data/sutras/market_data/equity-beta.v1.sutra.yaml`): the beta, correlation and R² in the strip to 2 decimals, and
 the regression to 4 (beta −0.0725, alpha −0.0881% a day, correlation −0.0333, R² 0.0011, volatility 26.72% against the index's 12.27%),
 where the inferred layout had rounded them to whole numbers ("0").
 
@@ -267,7 +267,7 @@ where the inferred layout had rounded them to whole numbers ("0").
 | `ECG ECG-<code>`, `/v/country-group/ECG-<code>` | the same ids, computed from the economies |
 | `CORR CORR-<set>`, `/v/correlation-matrix/CORR-<set>` | the same ids: the set's definition, its correlations computed (`CORRC CORR-<set>`) |
 | [`us-company`](../../contracts/packs/us-equities.md#example-us-equities-us-company) ([contract](../../contracts/packs/us-equities.md#useq-us-company-us-company)) fields `NET_MARGIN`, `REVENUE_GROWTH`, `FINANCIALS[].NET_MARGIN`; `index-membership` `ROWS[].NET_MARGIN` | removed from the records; the pages compute them (a saved search on `NET_MARGIN` finds nothing) |
-| [`correlation-matrix`](../../contracts/packs/market-data.md#example-market-data-correlation-matrix) ([contract](../../contracts/packs/market-data.md#corr-correlation-matrix-correlation-matrix)) fields `AVERAGE`, `PAIRS`, `WINDOW`, `ESTIMATOR` | removed; `correlation-result` answers them |
+| [`correlation-matrix`](../../contracts/packs/market_data.md#example-market-data-correlation-matrix) ([contract](../../contracts/packs/market_data.md#corr-correlation-matrix-correlation-matrix)) fields `AVERAGE`, `PAIRS`, `WINDOW`, `ESTIMATOR` | removed; `correlation-result` answers them |
 | [`financial-fact`](../../contracts/packs/us-equities.md#example-us-equities-financial-fact) ([contract](../../contracts/packs/us-equities.md#fact-financial-fact-financial-fact)) `CHANGE_PCT`, `HISTORY[].CHANGE_PCT` | removed; the page computes the change |
 | [`index-membership`](../../contracts/packs/us-equities.md#example-us-equities-index-membership) ([contract](../../contracts/packs/us-equities.md#idx-index-members-index-membership)) `SECTORS`, `REVENUE`, `NET_INCOME`, `BY_SECTOR` | removed; the page sums the members' rows (the membership and `MEMBERS` stay) |
 | `equity` `BETA` | removed; `EQB <ticker>` and the equity page's Beta panel compute it |
@@ -504,7 +504,7 @@ On the committed data (gleif 2026-10-25, us-equities 2026-10-24, world-economy's
 | `lei-country` | 133 countries + ALL | every count on every country | the stored page listed the first 400 entities of the six largest countries; the computed one lists all |
 | `sic-sector` | 342 codes + ALL | companies, revenue and net income on every code (USD reporters); ALL 2,508 companies, 20,864,367,917,471 revenue, 2,369,560,849,586 net income | none |
 | `country-group` | 12 groups | members on every group | the stored figures were the **World Bank's own aggregates** for 2025, which estimate members that have not reported; the computed ones add up the members, each at its latest year. GDP within 3% (ECG-EAS 32,711 against 33,657: three members' latest GDP is from 2022), population within 2.1%, growth within 0.32 points (ECG-MEA 3.06 against 2.75), inflation as the median within 0.5 points (ECG-LCN 2.58 against 2.08). The four income groups had no stored figures; they have computed ones now |
-| [`correlation-matrix`](../../contracts/packs/market-data.md#example-market-data-correlation-matrix) ([contract](../../contracts/packs/market-data.md#corr-correlation-matrix-correlation-matrix)) | 3 sets | the factors | the stored pairs were **synthetic**: drawn at random between 0.15 and 0.78 and labelled *2 years, Ledoit-Wolf*, with no price history behind them. Computed from the lake's 29 daily returns to 2026-09-30, Pearson: CORR-EU-EQ average 0.096 (stored 0.385), CORR-G10FX −0.012 (0.512), CORR-US-EQ 0.092 (0.406) |
+| [`correlation-matrix`](../../contracts/packs/market_data.md#example-market-data-correlation-matrix) ([contract](../../contracts/packs/market_data.md#corr-correlation-matrix-correlation-matrix)) | 3 sets | the factors | the stored pairs were **synthetic**: drawn at random between 0.15 and 0.78 and labelled *2 years, Ledoit-Wolf*, with no price history behind them. Computed from the lake's 29 daily returns to 2026-09-30, Pearson: CORR-EU-EQ average 0.096 (stored 0.385), CORR-G10FX −0.012 (0.512), CORR-US-EQ 0.092 (0.406) |
 | USEQ ratios | 2,508 companies | net margin on the 2,129 that report revenue and net income, and every year of the financials; revenue growth on 2,152 | **44 companies** whose previous fiscal year is missing from the financials (for example SNA, SWK and TXT: 2024, 2026): the stored growth compared with the last year reported (two years earlier); the computed growth is against the previous fiscal year only, and empty when it is missing |
 | PXH analytics | live only | nothing was stored | new |
 | FACT changes | 4,026 facts, 38,632 yearly rows | every change, on every row and every strip | none |
@@ -523,7 +523,7 @@ On the committed data (gleif 2026-10-25, us-equities 2026-10-24, world-economy's
 Six of its settings, all generic:
 
 ```yaml
-# modules/external-data/packs/world-economy/pack.yaml (written by tools/packgen/economics/make.py)
+# modules/external_data/packs/world-economy/pack.yaml (written by tools/packgen/economics/make.py)
 macro-groupings:
   plugin: derived
   kinds: [country-group]
@@ -574,7 +574,7 @@ The code: `kernel/drishti-engine/.../source/derived/DerivedKind.java` (grouping,
 with a Java engine in the server's own process:
 
 ```yaml
-# modules/market-data/packs/market-data/pack.yaml
+# modules/market_data/packs/market_data/pack.yaml
 correlation-engine:
   plugin: reactive
   kinds:
@@ -656,10 +656,10 @@ Each dataset: what it is for, whether it is required and where its sample lives,
 | [`lei-entity`](#252-lei-entity-the-legal-entities) | each entity's group, parent, country and status | for LEIG and LEIC | `gleif/lei-entity/lei-entity.*.jsonl.gz` | [22](#22-where-the-inputs-come-from) |
 | [`us-company`](#253-us-company-the-us-companies) | each company's sector and financials | for SIC and the USEQ ratios | `us-equities/us-company/us-company.*.jsonl.gz` | [16](#16-the-useq-ratios) |
 | [`economy`](#254-economy-the-economies) | each economy's region, income group, GDP and population | for ECG | no sample in the demo data | [14](#14-country-group) |
-| [`correlation-matrix`](#255-correlation-matrix-the-correlation-sets) | the factors of each correlation set | for CORR | `market-data/correlation-matrix/correlation-matrix.*.jsonl.gz` | [15](#15-correlation-result) |
-| [`equity`](#256-equity-the-equities-price-history) | each equity's quote and `HISTORY[]` | for CORR and EQB | `market-data/equity/equity.*.jsonl.gz` | — |
-| [`equity-index`](#257-equity-index-the-indices-price-history) | each index's level and `HISTORY[]` | for EQB | `market-data/equity-index/equity-index.*.jsonl.gz` | — |
-| [`fx-spot`](#258-fx-spot-fx-history) | each currency pair's quote and `HISTORY[]` | for CORR | `market-data/fx-spot/fx-spot.*.jsonl.gz` | — |
+| [`correlation-matrix`](#255-correlation-matrix-the-correlation-sets) | the factors of each correlation set | for CORR | `market_data/correlation-matrix/correlation-matrix.*.jsonl.gz` | [15](#15-correlation-result) |
+| [`equity`](#256-equity-the-equities-price-history) | each equity's quote and `HISTORY[]` | for CORR and EQB | `market_data/equity/equity.*.jsonl.gz` | — |
+| [`equity-index`](#257-equity-index-the-indices-price-history) | each index's level and `HISTORY[]` | for EQB | `market_data/equity-index/equity-index.*.jsonl.gz` | — |
+| [`fx-spot`](#258-fx-spot-fx-history) | each currency pair's quote and `HISTORY[]` | for CORR | `market_data/fx-spot/fx-spot.*.jsonl.gz` | — |
 | [`financial-fact`](#259-financial-fact-the-reported-facts) | a reported figure's `HISTORY[]` | for FACT changes | `us-equities/financial-fact/financial-fact.*.jsonl.gz` | — |
 | [`index-membership`](#2510-index-membership-the-index-members) | an index's members, `ROWS[]` | for IDX totals | `us-equities/index-membership/index-membership.*.jsonl.gz` | — |
 | [`price-history`](#2511-price-history-live-price-history) | a ticker's prices, read live | for PXH (off as shipped) | no sample in the demo data | [17](#17-the-pxh-analytics) |
@@ -671,71 +671,71 @@ These are the inputs; every grouping and analytic is computed from them when ask
 GLEIF's legal entities: `LEI_GROUP`, `DIRECT_PARENT`, `LEI_COUNTRY`, `RENEWAL_LATE`, `REGISTRATION_STATUS` and `GLEIF_GROUP_SIZE` make
 the ownership groups (LEIG) and the country pages (LEIC).
 
-- **Data contract:** [`lei-entity`](../../contracts/packs/gleif.md#lei-lei-legal-entity-lei-entity) (LEI), key `LEI`; 43 fields, 16 required; the file [`lei-entity.contract.yaml`](../../../modules/reference-data/packs/gleif/contracts/lei-entity.contract.yaml).
+- **Data contract:** [`lei-entity`](../../contracts/packs/gleif.md#lei-lei-legal-entity-lei-entity) (LEI), key `LEI`; 43 fields, 16 required; the file [`lei-entity.contract.yaml`](../../../modules/reference_data/packs/gleif/contracts/lei-entity.contract.yaml).
 - **Example:** [a real record of the test data](../../contracts/packs/gleif.md#example-gleif-lei-entity) (files `data/testdata/gleif/lei-entity/lei-entity.*.jsonl.gz`).
 
 ### 25.3 `us-company`: the US companies
 
 SEC EDGAR's companies: `SIC` makes the sectors (SIC); the financials (`REVENUE`, `NET_INCOME`, `FINANCIALS[]`) make the USEQ ratios.
 
-- **Data contract:** [`us-company`](../../contracts/packs/us-equities.md#useq-us-company-us-company) (USEQ), key `TICKER`; 46 fields, 16 required; the file [`us-company.contract.yaml`](../../../modules/external-data/packs/us-equities/contracts/us-company.contract.yaml).
+- **Data contract:** [`us-company`](../../contracts/packs/us-equities.md#useq-us-company-us-company) (USEQ), key `TICKER`; 46 fields, 16 required; the file [`us-company.contract.yaml`](../../../modules/external_data/packs/us-equities/contracts/us-company.contract.yaml).
 - **Example:** [a real record of the test data](../../contracts/packs/us-equities.md#example-us-equities-us-company) (files `data/testdata/us-equities/us-company/us-company.*.jsonl.gz`).
 
 ### 25.4 `economy`: the economies
 
 `REGION_GROUP`, `INCOME_GROUP`, `GDP_USD_BN`, `POPULATION_M`, `GROWTH`, `INFLATION`, `YEAR` and `GDP_PATH`: the country groups (ECG).
 
-- **Data contract:** [`economy`](../../contracts/packs/world-economy.md#econ-economy-economy) (ECON), key `ECONOMY_ID`; 28 fields, 16 required; the file [`economy.contract.yaml`](../../../modules/external-data/packs/world-economy/contracts/economy.contract.yaml).
+- **Data contract:** [`economy`](../../contracts/packs/world-economy.md#econ-economy-economy) (ECON), key `ECONOMY_ID`; 28 fields, 16 required; the file [`economy.contract.yaml`](../../../modules/external_data/packs/world-economy/contracts/economy.contract.yaml).
 - **Example:** no sample in the demo data (`data/testdata`); the world-economy pack ships its public data with the pack
-(`modules/external-data/packs/world-economy/samples/`).
+(`modules/external_data/packs/world-economy/samples/`).
 
 ### 25.5 `correlation-matrix`: the correlation sets
 
 A correlation set's factors; the correlations themselves are computed from the factors' price histories.
 
-- **Data contract:** [`correlation-matrix`](../../contracts/packs/market-data.md#corr-correlation-matrix-correlation-matrix) (CORR), key `MATRIX_ID`; 5 fields, 5 required; the file [`correlation-matrix.contract.yaml`](../../../modules/market-data/packs/market-data/contracts/correlation-matrix.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market-data.md#example-market-data-correlation-matrix) (files `data/testdata/market-data/correlation-matrix/correlation-matrix.*.jsonl.gz`).
+- **Data contract:** [`correlation-matrix`](../../contracts/packs/market_data.md#corr-correlation-matrix-correlation-matrix) (CORR), key `MATRIX_ID`; 5 fields, 5 required; the file [`correlation-matrix.contract.yaml`](../../../modules/market_data/packs/market_data/contracts/correlation-matrix.contract.yaml).
+- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market-data-correlation-matrix) (files `data/testdata/market_data/correlation-matrix/correlation-matrix.*.jsonl.gz`).
 
 ### 25.6 `equity`: the equities' price history
 
 An equity's quote and its history (`HISTORY[]`): the returns of CORR and the beta of EQB.
 
-- **Data contract:** [`equity`](../../contracts/packs/market-data.md#eq-equity-equity) (EQ), key `TICKER`; 15 fields, 14 required; the file [`equity.contract.yaml`](../../../modules/market-data/packs/market-data/contracts/equity.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market-data.md#example-market-data-equity) (files `data/testdata/market-data/equity/equity.*.jsonl.gz`).
+- **Data contract:** [`equity`](../../contracts/packs/market_data.md#eq-equity-equity) (EQ), key `TICKER`; 15 fields, 14 required; the file [`equity.contract.yaml`](../../../modules/market_data/packs/market_data/contracts/equity.contract.yaml).
+- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market-data-equity) (files `data/testdata/market_data/equity/equity.*.jsonl.gz`).
 
 ### 25.7 `equity-index`: the indices' price history
 
 An index's level and history: the market leg of an equity's beta (EQB).
 
-- **Data contract:** [`equity-index`](../../contracts/packs/market-data.md#eqx-equity-index-equity-index) (EQX), key `INDEX_ID`; 10 fields, 10 required; the file [`equity-index.contract.yaml`](../../../modules/market-data/packs/market-data/contracts/equity-index.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market-data.md#example-market-data-equity-index) (files `data/testdata/market-data/equity-index/equity-index.*.jsonl.gz`).
+- **Data contract:** [`equity-index`](../../contracts/packs/market_data.md#eqx-equity-index-equity-index) (EQX), key `INDEX_ID`; 10 fields, 10 required; the file [`equity-index.contract.yaml`](../../../modules/market_data/packs/market_data/contracts/equity-index.contract.yaml).
+- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market-data-equity-index) (files `data/testdata/market_data/equity-index/equity-index.*.jsonl.gz`).
 
 ### 25.8 `fx-spot`: FX history
 
 A currency pair's quote and history: FX factors in a correlation set.
 
-- **Data contract:** [`fx-spot`](../../contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot) (FX), key `PAIR`; 11 fields, 11 required; the file [`fx-spot.contract.yaml`](../../../modules/market-data/packs/market-data/contracts/fx-spot.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market-data.md#example-market-data-fx-spot) (files `data/testdata/market-data/fx-spot/fx-spot.*.jsonl.gz`).
+- **Data contract:** [`fx-spot`](../../contracts/packs/market_data.md#fx-fx-spot-rate-fx-spot) (FX), key `PAIR`; 11 fields, 11 required; the file [`fx-spot.contract.yaml`](../../../modules/market_data/packs/market_data/contracts/fx-spot.contract.yaml).
+- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market-data-fx-spot) (files `data/testdata/market_data/fx-spot/fx-spot.*.jsonl.gz`).
 
 ### 25.9 `financial-fact`: the reported facts
 
 One reported figure of one company with its `HISTORY[]`: the FACT page's changes.
 
-- **Data contract:** [`financial-fact`](../../contracts/packs/us-equities.md#fact-financial-fact-financial-fact) (FACT), key `FACT_ID`; 12 fields, 12 required; the file [`financial-fact.contract.yaml`](../../../modules/external-data/packs/us-equities/contracts/financial-fact.contract.yaml).
+- **Data contract:** [`financial-fact`](../../contracts/packs/us-equities.md#fact-financial-fact-financial-fact) (FACT), key `FACT_ID`; 12 fields, 12 required; the file [`financial-fact.contract.yaml`](../../../modules/external_data/packs/us-equities/contracts/financial-fact.contract.yaml).
 - **Example:** [a real record of the test data](../../contracts/packs/us-equities.md#example-us-equities-financial-fact) (files `data/testdata/us-equities/financial-fact/financial-fact.*.jsonl.gz`).
 
 ### 25.10 `index-membership`: the index members
 
 An index's members (`ROWS[]`): the IDX page's totals.
 
-- **Data contract:** [`index-membership`](../../contracts/packs/us-equities.md#idx-index-members-index-membership) (IDX), key `INDEX`; 5 fields, 5 required; the file [`index-membership.contract.yaml`](../../../modules/external-data/packs/us-equities/contracts/index-membership.contract.yaml).
+- **Data contract:** [`index-membership`](../../contracts/packs/us-equities.md#idx-index-members-index-membership) (IDX), key `INDEX`; 5 fields, 5 required; the file [`index-membership.contract.yaml`](../../../modules/external_data/packs/us-equities/contracts/index-membership.contract.yaml).
 - **Example:** [a real record of the test data](../../contracts/packs/us-equities.md#example-us-equities-index-membership) (files `data/testdata/us-equities/index-membership/index-membership.*.jsonl.gz`).
 
 ### 25.11 `price-history`: live price history
 
 A ticker's daily prices, read live when PXH opens: the returns, volatility and beta of the PXH analytics.
 
-- **Data contract:** [`price-history`](../../contracts/packs/us-equities.md#pxh-price-history-live-internal-use-only-price-history) (PXH), key none; 13 fields, 0 required; the file [`price-history.contract.yaml`](../../../modules/external-data/packs/us-equities/contracts/price-history.contract.yaml).
+- **Data contract:** [`price-history`](../../contracts/packs/us-equities.md#pxh-price-history-live-internal-use-only-price-history) (PXH), key none; 13 fields, 0 required; the file [`price-history.contract.yaml`](../../../modules/external_data/packs/us-equities/contracts/price-history.contract.yaml).
 - **Example:** none in the demo data; read live from Yahoo Finance's public chart endpoint (internal use only), off as shipped.
 <!-- guide-data:end -->
 
@@ -756,7 +756,7 @@ About 25 minutes.
 ### Before you start
 
 - The setup of [What you need once](../../tutorials/README.md#what-you-need-once) (a server and console running on the demo lake), with these packs loaded:
-  `DRISHTI_PACKS=core,market-data,trading,counterparties-pack,markets-pack,world-economy,news-and-markets,us-equities,gleif`.
+  `DRISHTI_PACKS=core,market_data,trading,counterparties-pack,markets-pack,world-economy,news-and-markets,us-equities,gleif`.
 - For the command-line steps: `DRISHTI_SERVER=http://localhost:18480` and `DRISHTI_TOKEN=...` (My account → API tokens), or `--user`
   with sign-in off.
 
@@ -809,7 +809,7 @@ Members (a click opens one beside)  (table, members, F3)
   ...
 ```
 
-**In YAML.** The page is a derived connector of the gleif pack, `modules/reference-data/packs/gleif/pack.yaml`:
+**In YAML.** The page is a derived connector of the gleif pack, `modules/reference_data/packs/gleif/pack.yaml`:
 
 ```yaml
 gleif-groupings:
@@ -951,7 +951,7 @@ Key figures
   Not in USD  1 not summed
 ```
 
-**In YAML.** `modules/external-data/packs/us-equities/pack.yaml`, the connector `us-equities-groupings`:
+**In YAML.** `modules/external_data/packs/us-equities/pack.yaml`, the connector `us-equities-groupings`:
 
 ```yaml
     sic-sector:
@@ -1002,7 +1002,7 @@ Key figures
 ```
 
 **In YAML.** No connector: the company page's strip computes the ratios from the record's facts,
-`modules/external-data/packs/us-equities/sutras/us-company.v1.sutra.yaml`:
+`modules/external_data/packs/us-equities/sutras/us-company.v1.sutra.yaml`:
 
 ```yaml
   - { label: Net margin, bind: "$.REVENUE ? $.NET_INCOME / $.REVENUE * 100 : null", fmt: margin1, tone: sign }
@@ -1045,7 +1045,7 @@ Key figures
   Inflation (median)    3.10%
 ```
 
-**In YAML.** `modules/external-data/packs/world-economy/pack.yaml`, the connector `macro-groupings` (written by `tools/packgen/economics/make.py`):
+**In YAML.** `modules/external_data/packs/world-economy/pack.yaml`, the connector `macro-groupings` (written by `tools/packgen/economics/make.py`):
 
 ```yaml
     country-group:
@@ -1113,7 +1113,7 @@ correlation-engine CORR-EU-EQ~estimator=kendall  REFUSED  (req-mvpm72cq-292c1a84
   estimator kendall is not allowed for correlation-result; allowed: pearson, ledoit-wolf
 ```
 
-**In YAML.** The page's panels read the computed kind with the page's controls (`modules/market-data/packs/market-data/sutras/market-data/correlation-matrix.v1.sutra.yaml`):
+**In YAML.** The page's panels read the computed kind with the page's controls (`modules/market_data/packs/market_data/sutras/market_data/correlation-matrix.v1.sutra.yaml`):
 
 ```yaml
 controls:
@@ -1170,7 +1170,7 @@ equity-analytics EQ-CSCA  FAILED  (req-mvpm72j5-a7a17e82f69a)
 ```
 
 **In YAML.** The market-data pack's `equity-analytics` connector reads the equity and the index it names
-(`modules/market-data/packs/market-data/pack.yaml`):
+(`modules/market_data/packs/market_data/pack.yaml`):
 
 ```yaml
     reads:
@@ -1202,7 +1202,7 @@ $ drishti.py view get price-history/PX-AAPL
 drishti: the server said 404 DRS-1001: DRS-1001 no source holds price-history/PX-AAPL (asked file; us-equities-prices, which kind 'price-history' is routed to, is disabled)
 ```
 
-**In YAML.** The prices and their analytics come from one live connector, off until a site turns it on (`modules/external-data/packs/us-equities/pack.yaml`):
+**In YAML.** The prices and their analytics come from one live connector, off until a site turns it on (`modules/external_data/packs/us-equities/pack.yaml`):
 
 ```yaml
   us-equities-prices:

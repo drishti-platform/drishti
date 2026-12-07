@@ -1,0 +1,47 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The commodity-curve Sutra as tools/packgen/banking/make_sutras.py generated it before Sutra Next (written inline, no fragments), as version 2 so it
+# wins while the market_data equivalence test draws the "before" view. Test data only.
+rachana: 1.2
+sutra: commodity-curve
+version: 2
+description: Futures settlement prices by delivery month.
+match: { kind: commodity-curve, priority: 10 }
+title: { pill: Market data · Commodity forward curve, id: $.CURVE_ID }
+strip:
+  - { label: Commodity, bind: $.COMMODITY }
+  - { label: Front, bind: $.FRONT, fmt: price2, emphasis: true }
+  - { label: Shape, bind: $.SHAPE }
+  - { label: "M1–M12", bind: $.ROLL, fmt: price2, tone: sign }
+panels:
+  - id: curve
+    kind: line
+    title: Forward curve
+    key: F2
+    rows: $.POINTS
+    x: MONTH
+    y: PRICE
+    fmt: price2
+  - id: points
+    kind: table
+    title: Settlements
+    rows: $.POINTS
+    columns:
+      - { label: Month, bind: "@.MONTH" }
+      - { label: Price, bind: "@.PRICE", fmt: price2 }
+      - { label: OI, bind: "@.OPEN_INTEREST", fmt: amount0 }
+  - { id: built, kind: provenance, title: How this view was built }
+  - { id: refs, kind: links, title: Linked entities, code: REFS, area: right }
+keys: { F7: "link($.COMMODITY_REF, 'commodity')", F8: impact, F9: raw }

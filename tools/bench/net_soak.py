@@ -21,7 +21,7 @@ restarted, and every answer checked against a single server holding all the data
 
 The data (tools/bench/trades.py, small: --trades a day per system, two days): a lake ``shared`` (ENDUR and CALYPSO) read by servers a and b
 (replicas: the same tables), a lake ``murex`` (MUREX) read by c alone (a shard), and a lake ``all`` with all three for the reference server.
-Packs overlap: a trading + counterparty-risk, b trading, c trading + counterparty-risk (trading brings core and market-data); only packs whose
+Packs overlap: a trading + counterparty-risk, b trading, c trading + counterparty-risk (trading brings core and market_data); only packs whose
 tables the lakes hold, and each node switches off, with a connector file, every Delta connector whose tables its lake lacks (SOAK-10).
 Security is on: one token secret, the console signs in once as the seeded administrator.
 

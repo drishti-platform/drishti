@@ -746,7 +746,7 @@ curve page; derived from two dated documents. Also the market-move input of the 
 #### 3.3.6 ML6: a market-data BI dataset
 
 Datasets `market-data-curves` (curve × pillar × date: zero rate, DF, forward), `market-data-surfaces` (surface × expiry × strike or delta ×
-date), `market-data-quality` (item × check × date, from ML7) and a model `market-data`; the lens already keeps BI to these names.
+date), `market-data-quality` (item × check × date, from ML7) and a model `market_data`; the lens already keeps BI to these names.
 
 #### 3.3.7 ML7: quality results kept, acknowledged and corrected
 
@@ -856,7 +856,7 @@ with `SOURCE: VENDOR-B`, small labelled differences, a few crafted beyond tolera
 control's policy); `quality.at-stake.scope` `BANK`.
 
 **Command, CLI and API** (proposed; no existing word reused): `MDQ [date]`; `<command> <id> USED` (for example `CRV CRV-CAD-GOVT USED`);
-`drishti.py quality run --pack market-data --date`, `drishti.py quality at-stake <kind> <id> [--incremental]`;
+`drishti.py quality run --pack market_data --date`, `drishti.py quality at-stake <kind> <id> [--incremental]`;
 `/api/home/market/quality` gains `jumps`, `twoSource`, `atStake`, `since`; `GET /api/home/market/usage/{kind}/{id}` (counts, desks, MtM,
 component risk measure; never trade lists); `POST /api/home/market/at-stake/{kind}/{id}/incremental`.
 
@@ -895,7 +895,7 @@ The mock-ups follow [the mock-up rules](#mock-ups); the lens menus mock-up (LX1)
 supports. **Code:** `market_landing.html`,
 `drishti_market-landing.js`,
 `drishti_market-landing.css`,
-[`MarketLanding.java`](../../modules/market-data/java/market-data-service/src/main/java/com/ash/drishti/marketdata/MarketLanding.java), [`market.yaml`](../../modules/market-data/lenses/market.yaml).
+[`MarketLanding.java`](../../modules/market_data/java/market-data-service/src/main/java/com/ash/drishti/marketdata/MarketLanding.java), [`market.yaml`](../../modules/market_data/lenses/market.yaml).
 Curve names and shapes are the demo's; other figures illustrative.
 
 **Interactions.** Every tile, item and exception opens its command; Data exceptions opens C; hovering a move shows its dates and the
@@ -933,7 +933,7 @@ the Impact card (M18, M20; ML1). (4) Since (M19; ML11 after ML7).
 #### 3.4.2 The lens menus in Market (LX1)
 
 The mock-up, its choice and the phone form: [section 1.4.4](#144-the-lens-menus-lx1). Market's rows, drawn from `menus.top` in
-[`market.yaml`](../../modules/market-data/lenses/market.yaml) by [`core/menus.py`](../../drishti-console/core/menus.py), each item shown only
+[`market.yaml`](../../modules/market_data/lenses/market.yaml) by [`core/menus.py`](../../drishti-console/core/menus.py), each item shown only
 when the lens keeps its command:
 
 | # | Panel | Contents | Status |
@@ -1029,7 +1029,7 @@ The design rules and sizes of [section 1.3](#13-gaps-and-proposals) apply. Each 
 
 #### 4.3.1 WL1: FX and index levels
 
-**FX.** `drishti.py feed run market-data` already captures the **ECB euro reference rates** (twelve pairs, `USDCAD` as a cross through
+**FX.** `drishti.py feed run market_data` already captures the **ECB euro reference rates** (twelve pairs, `USDCAD` as a cross through
 EUR, daily history; free reuse with the source acknowledged, [WORLD_DATA_GUIDE.md, market-data](../guides/WORLD_DATA_GUIDE.md#market-data)).
 **Decided:** a small World kind (proposed `reference-rate`, in news-and-markets or world-economy) filled by the same parser into World's
 own lake folder, so World stays independent of the bank's market data; the tile reads **USD/CAD 1.3712 (ECB reference, 2026-09-30)**.
@@ -1124,7 +1124,7 @@ The mock-ups follow [the mock-up rules](#mock-ups); the lens menus mock-up (LX1)
 `world_landing.html`,
 `drishti_world-landing.js`,
 `drishti_world-landing.css`,
-[`world.yaml`](../../config/lenses/external-data/world.yaml). Figures illustrative. The mock-up's warning (*IMF figures and Yahoo prices are for
+[`world.yaml`](../../config/lenses/external_data/world.yaml). Figures illustrative. The mock-up's warning (*IMF figures and Yahoo prices are for
 internal demonstrations only*) is a decision, not a panel: shown inside the bank; an external showing needs a decision and WL12.
 
 **Interactions.** Every tile opens its command (`ECG ECG-WLD`, `QUOTE` by change, `EDGAR 8-K`, `FUND` by net assets); every economy,
@@ -1160,7 +1160,7 @@ WL3). (3) G7, G20 and emerging markets as groups, and the `ECG G7` chip (W11, W1
 #### 4.4.2 The lens menus in World (LX1)
 
 The mock-up, its choice and the phone form: [section 1.4.4](#144-the-lens-menus-lx1). World's rows, drawn from `menus.top` in
-[`world.yaml`](../../config/lenses/external-data/world.yaml) by [`core/menus.py`](../../drishti-console/core/menus.py), each item shown only
+[`world.yaml`](../../config/lenses/external_data/world.yaml) by [`core/menus.py`](../../drishti-console/core/menus.py), each item shown only
 when the lens keeps its command:
 
 | # | Panel | Contents | Status |
@@ -1680,7 +1680,7 @@ has its own two reasons to exist (*why did it move* and *what are we doing about
 ```yaml
 edition: oversight
 title: Drishti Oversight
-packs: { enabled: [core, market-data, trading, markets-pack, counterparties-pack], allow-only: true }  # counterparty read for concentration
+packs: { enabled: [core, market_data, trading, markets-pack, counterparties-pack], allow-only: true }  # counterparty read for concentration
 commands:
   allow: [MEASURE, VOFF, MEASURE, PORT, POS, TVAL, PNLV, STR, SCN, SSPNL, PNL, regulatory capital, SENS, matrix,
           CPTY, GRP, LE, BOOK, DESK, TRDR, ISS, TRD, CTRD, PTRD, LTRD, EXP, XOFC, LIM,
@@ -1693,7 +1693,7 @@ menus:
   views: [terminal, search, functions, datamap, var, oversight-breaches, oversight-limits, oversight-rniv, reports, monitors, alerts]
   placeholder: "VAR BANK, VAR BANK EXPLAIN, STR BANK, VOFF … then <GO>"
 home: { landing: appetite, landings: [appetite, breaches, explorer], landing-by-role: {} }
-help: { knowledge: [markets-pack, counterparties-pack, core, trading, market-data] }
+help: { knowledge: [markets-pack, counterparties-pack, core, trading, market_data] }
 branding: { product: Drishti Oversight, tagline: "Appetite, limits and breaches: independent oversight of market risk" }
 oversight: { coverage: {} }            # person → businesses they cover; never widens access
 ```
@@ -3227,7 +3227,7 @@ description: Risk appetite, what changed overnight and the decisions for the Chi
 packs:
   enabled:
     core: [core, gleif]
-    domain: [market-data, trading, markets-pack, counterparties-pack, risk-appetite, liquidity, capital, climate]  # last four proposed
+    domain: [market_data, trading, markets-pack, counterparties-pack, risk-appetite, liquidity, capital, climate]  # last four proposed
     economy: [news-and-markets, world-economy]
   allow-only: true
 commands:

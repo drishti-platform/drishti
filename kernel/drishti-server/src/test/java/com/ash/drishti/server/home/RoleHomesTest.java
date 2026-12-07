@@ -56,7 +56,7 @@ class RoleHomesTest {
 
     /** The stock Homes' roles (config/homes and the stock modules), and the two fixture Homes' (src/test/resources/home-fixture). */
     static final Map<String, List<String>> ROLES = Map.ofEntries(Map.entry("operations", List.of("operations")), Map.entry("economist", List.of("economist")),
-            Map.entry("market-data-reader", List.of("market-data")), Map.entry("platform-admin", List.of("administrator")),
+            Map.entry("market-data-reader", List.of("market_data")), Map.entry("platform-admin", List.of("administrator")),
             Map.entry("desk-lead", List.of("desk-lead")), Map.entry("desk-member", List.of("desk-member")));
 
     @TempDir Path data;
@@ -111,7 +111,7 @@ class RoleHomesTest {
         HomeCatalogue c = catalogue();
         assertEquals(Map.of(), c.faults());
         // the stock Homes (the banking Homes left with the banking application)
-        assertEquals(Set.of("operations", "economist", "market-data", "administrator"),
+        assertEquals(Set.of("operations", "economist", "market_data", "administrator"),
                 c.all().stream().map(HomeDefinition::name).collect(java.util.stream.Collectors.toSet()));
     }
 
@@ -121,24 +121,24 @@ class RoleHomesTest {
         java.util.LinkedHashMap<String, List<String>> order = new java.util.LinkedHashMap<>();
         order.put("operations", List.of("operations"));
         order.put("economist", List.of("economist"));
-        order.put("market-data", List.of("market-data"));
+        order.put("market_data", List.of("market_data"));
         HomeCatalogue c = new HomeCatalogue(new HomeProperties(true, homes().toString(), data.toString(), order, "17:00", 30), shipped());
-        List<List<String>> arrivals = List.of(List.of("market-data", "economist", "operations"), List.of("economist", "operations", "market-data"),
-                List.of("operations", "market-data", "economist"));
+        List<List<String>> arrivals = List.of(List.of("market_data", "economist", "operations"), List.of("economist", "operations", "market_data"),
+                List.of("operations", "market_data", "economist"));
         List<String> admin = c.offered(new Principal("a", List.of("admin")), true, m -> true, m -> true).stream().map(HomeDefinition::name).toList();
         assertEquals(admin, c.all().stream().map(HomeDefinition::name).toList());   // an administrator: the Homes in the files' order
         for (int i = 0; i < 20; i++) {
             for (List<String> roles : arrivals) {
                 List<HomeDefinition> offered = c.offered(new Principal("u", roles), false, m -> true, m -> true);
-                assertEquals(List.of("operations", "economist", "market-data"), offered.stream().map(HomeDefinition::name).toList());
+                assertEquals(List.of("operations", "economist", "market_data"), offered.stream().map(HomeDefinition::name).toList());
                 assertEquals("operations", c.start(offered, "").orElseThrow().name());
-                assertEquals("market-data", c.start(offered, "market-data").orElseThrow().name());   // the person's own choice comes first
+                assertEquals("market_data", c.start(offered, "market_data").orElseThrow().name());   // the person's own choice comes first
             }
         }
     }
 
     @ParameterizedTest
-    @CsvSource({"operations,operations", "economist,economist", "market-data-reader,market-data", "platform-admin,administrator"})   // the stock Homes
+    @CsvSource({"operations,operations", "economist,economist", "market-data-reader,market_data", "platform-admin,administrator"})   // the stock Homes
     void aRoleOpensItsHomeAndOnlyItsHome(String role, String home) {
         HomeCatalogue c = catalogue();
         List<HomeDefinition> offered = c.offered(new Principal("u", List.of(role)), false, m -> true, m -> true);
@@ -157,8 +157,8 @@ class RoleHomesTest {
     @Test
     void aHomeNeedsItsModules() {
         HomeCatalogue c = catalogue();
-        assertTrue(c.offered(new Principal("r", List.of("market-data-reader")), false, m -> !m.equals("market-data"), m -> true).isEmpty());
-        assertEquals(1, c.offered(new Principal("e", List.of("economist")), false, m -> m.equals("external-data"), m -> true).size());
+        assertTrue(c.offered(new Principal("r", List.of("market-data-reader")), false, m -> !m.equals("market_data"), m -> true).isEmpty());
+        assertEquals(1, c.offered(new Principal("e", List.of("economist")), false, m -> m.equals("external_data"), m -> true).size());
     }
 
     @Test
@@ -318,7 +318,7 @@ class RoleHomesTest {
         Files.createSymbolicLink(link, homes());
         HomeCatalogue c = new HomeCatalogue(new HomeProperties(true, link.toString(), data.toString(), ROLES, "17:00", 30));
         assertEquals(Map.of(), c.faults());
-        assertEquals(4, c.all().size(), "config/homes: administrator, operations, economist, market-data (risk-controller left with the banking application)");
+        assertEquals(4, c.all().size(), "config/homes: administrator, operations, economist, market_data (risk-controller left with the banking application)");
     }
 
     @Test
@@ -331,8 +331,8 @@ class RoleHomesTest {
         store.addEvent(day, new HomeData.Event("feed", "p/k", "load", Instant.parse("2026-11-19T23:00:00Z"), "loaded"));
         assertEquals(1, store.events(day, Instant.parse("2026-11-19T22:00:00Z")).size());
         assertEquals(0, store.events(day, Instant.parse("2026-11-20T00:00:00Z")).size());
-        store.putDrivers(day, List.of(new HomeData.Driver("desk", "DESK-A", "FIG", "market-data", 0.5)));
-        assertEquals("market-data", store.drivers(day).get(0).driver());
+        store.putDrivers(day, List.of(new HomeData.Driver("desk", "DESK-A", "FIG", "market_data", 0.5)));
+        assertEquals("market_data", store.drivers(day).get(0).driver());
         store.putSnapshot(day.plusDays(40), Instant.parse("2026-12-29T22:00:00Z"), List.of());
         assertFalse(store.hasSnapshot(day), "days beyond keep-days are removed");
     }
@@ -450,11 +450,11 @@ class RoleHomesTest {
     @Test
     void loadStatesAndFeedEventsAreThePersonsPacksOnly() {
         HomeStore store = new HomeStore(data, 30);
-        store.addEvent(LocalDate.parse("2026-11-20"), new HomeData.Event("feed", "market-data/curve", "load", Instant.parse("2026-11-20T09:00:00Z"), "curve loaded"));
+        store.addEvent(LocalDate.parse("2026-11-20"), new HomeData.Event("feed", "market_data/curve", "load", Instant.parse("2026-11-20T09:00:00Z"), "curve loaded"));
         store.addEvent(LocalDate.parse("2026-11-20"), new HomeData.Event("feed", "sample/record", "load", Instant.parse("2026-11-20T09:01:00Z"), "record loaded"));
         BusinessDates dates = new BusinessDates(new BusinessDateProperties(null, "UTC", null, "2026-11-20"), Clock.fixed(Instant.parse("2026-11-20T18:00:00Z"), ZoneOffset.UTC));
         List<com.ash.drishti.server.loads.ExpectationService.State> states = List.of(
-                new com.ash.drishti.server.loads.ExpectationService.State("market-data", "curve", LocalDate.parse("2026-11-20"), "08:00", "UTC", null, "LATE", null, null),
+                new com.ash.drishti.server.loads.ExpectationService.State("market_data", "curve", LocalDate.parse("2026-11-20"), "08:00", "UTC", null, "LATE", null, null),
                 new com.ash.drishti.server.loads.ExpectationService.State("sample", "record", LocalDate.parse("2026-11-20"), "08:00", "UTC", null, "FAILED", null, null));
         HomeTables t = new HomeTables(new HomeProperties(true, null, data.toString(), null, null, null), store,
                 new HomeClock(dates, Clock.fixed(Instant.parse("2026-11-20T18:00:00Z"), ZoneOffset.UTC)), List.of(new FakeVar()), List.of(), ChangeEngineHost.NOT_HOSTED,
@@ -537,7 +537,7 @@ class RoleHomesTest {
         assertTrue(t.names().contains("module_table") && t.names().contains("home_digest"));
     }
 
-    /** The module a Home names exists: a typo or a module that was renamed (economy became external-data) fails here, not in a person's Home. */
+    /** The module a Home names exists: a typo or a module that was renamed (economy became external_data) fails here, not in a person's Home. */
     @Test
     void everyModuleAHomeNamesExists() throws IOException {
         Path modules = homes().getParent().getParent().resolve("modules");

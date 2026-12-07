@@ -72,10 +72,10 @@ jobs:
       # the tools read where everything is from the kernel jar: it is built into lib/ first (python tools/drishti.py build jar)
       - name: Build the server jar into lib/ (python tools/drishti.py build jar)
         run: python tools/drishti.py build jar --offline
-      - name: A small lake (the market-data pack's FX spots and the core pack's counterparties from the committed test data)
+      - name: A small lake (the market_data pack's FX spots and the core pack's counterparties from the committed test data)
         run: |
           python -m pip install --quiet deltalake pyarrow pyyaml
-          python tools/drishti.py lake demo --only market-data/fx-spot,core/counterparty --engine java --as-of data --no-signal -q
+          python tools/drishti.py lake demo --only market_data/fx-spot,core/counterparty --engine java --as-of data --no-signal -q
           if ($LASTEXITCODE -ne 0) { throw "lake demo failed ($LASTEXITCODE)" }
           if (-not (Test-Path data/delta/demo/market/fx-spot/_delta_log)) { throw 'no fx-spot table was written' }
       # the Python commands, as an administrator runs them on Windows (docs/DEPLOYMENT_AND_QA_GUIDE.md section 7): the jar into lib/ by

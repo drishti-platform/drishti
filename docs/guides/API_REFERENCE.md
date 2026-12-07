@@ -713,7 +713,7 @@ curl -s $B/me/packs | jq -c .
 ```
 
 ```json
-{"active":["world-economy","world-development","national-statistics","oecd","central-banks","funds","us-equities","core","gleif","market-data","news-and-markets","official-news","gdelt-events"],"assigned":["world-economy","world-development","national-statistics","oecd","central-banks","funds","us-equities","core","gleif","market-data","news-and-markets","official-news","gdelt-events"]}
+{"active":["world-economy","world-development","national-statistics","oecd","central-banks","funds","us-equities","core","gleif","market_data","news-and-markets","official-news","gdelt-events"],"assigned":["world-economy","world-development","national-statistics","oecd","central-banks","funds","us-equities","core","gleif","market_data","news-and-markets","official-news","gdelt-events"]}
 ```
 
 **Workspaces.** A layout (`2col`, `3col`, `2x2` or `1+2`) and 1 to 4 panes. Each pane has `ref` (an entity or
@@ -777,7 +777,7 @@ curl -s $B/calc/settings
 | `GET` | `/about` | `{product, version, built, java, uptimeSeconds, sutras, sources, securityEnabled, packs, copyright}` |
 | `GET` | `/version` | **Open (no sign-in).** The version of this API, which a client checks before it relies on a route: `{api, minSupported, product, version}`. `api` is `major.minor` (now `1.0`); `minSupported` the oldest API a client may have been written for and still be served; `product` and `version` the product's own (as `/about`). See *The API's version* in Conventions. No node, user, path or setting |
 | `GET` | `/packs` | every installed pack `{name, version, title, description, console, sample, origin, kinds, links, python, assigned, active}` (no folder: `origin` says where it came from in words, `site`, `module:<id>` or `kernel`) (assigned/active for the caller; `links` is the pack's `graph.fields`, `{FIELD: {kind, label}}`, what the Sutra designer offers as linked records) |
-| `GET` | `/market-data/landing/{part}` | Drishti Market's figures as the person, worked out by the market-data module: `desk` (the tiles and USD curves), `moves` (the biggest moves, `mode` sigma, absolute or none), `quality` (the checks, with the lens's `quality.stale-days`). `Cache-Control: no-store` |
+| `GET` | `/market_data/landing/{part}` | Drishti Market's figures as the person, worked out by the market-data module: `desk` (the tiles and USD curves), `moves` (the biggest moves, `mode` sigma, absolute or none), `quality` (the checks, with the lens's `quality.stale-days`). `Cache-Control: no-store` |
 | `GET` | `/console/bootstrap` | The installation's answer a console draws from ([THIN_CONSOLE_DESIGN.md](../architecture/THIN_CONSOLE_DESIGN.md#32-the-installations-answer-get-apiv1consolebootstrap-new)); the console's service identity only (`403` for a person): `{digest, schema, distribution: {id, name, title, all, modules, domains, packs, brand, theme, help-title, filter, lenses: {default, offered, specs}, settings: {layer, pinned, presets}, feature-keys, about, own}, modules: [{id, title, version, state, loaded, domain, packs, words, features, menus, docs, requires, console-menus, domain-label}], engines: [{id, title, here, cluster, words, menus, help, landings, tiles, lenses, playgrounds, console, opens, api}], under-construction: [{id, treatment, menus, help}], limits: {builder: {maxSamples, maxFileMb, maxTotalMb}, controls: {maxControls, maxKey, maxValue}, form: {maxRows}}, commands: {WORD: {pack, module, loaded}}}`, every command word of every pack the server finds (loaded or not) with whether a pack that has it is loaded. `ETag` is `digest` (also `stamps.installation` of `/public/about`); `If-None-Match` answers `304`. It holds no folder, no secret and nothing of any person. `?distribution=<name>`: the answer for a distribution the console names itself (`--distribution` on the console), compiled by the server from its own files, with `installation` the server's own digest (the stamp the console follows); `409` for a name that is not one of its distributions or a path |
 | `GET` | `/admin/distributions` | Administrators: every distribution file of the installation compiled as the console draws it (the `distribution` of `/console/bootstrap`, with `running` and `start`), and `problems` for a file that does not compile (Admin -> White label). No folder |
 | `GET` | `/me/console` | The person's answer: `{stamp, person: {user, roles, admin}, engines-opened: [engine ids], grants: [admin, edit, layout, calc, compliance, approve], admin-pages: [the Admin page ids the person's roles open, in the ADMIN command's order; none for a person who is not an administrator], modules: {modules, off, lenses, functions} (as `GET /modules`), packs: [{name, title, version, description, kinds, links, python, sample, assigned, active, examples, monitors, alerts, mnemonics: {CODE: kind}, forms: {kind: fields}, console: {digest}}], installation}`; `console.digest` says when to ask the pack's console answer again. `ETag` is `stamp`; `If-None-Match` answers `304`; `Cache-Control: private, no-store` | `engines-opened` is each catalogue engine's `opens:` evaluated for the caller (an administrator opens every engine); the console draws an engine's pages, words and suggestions by it and works out no access rule itself.
@@ -822,7 +822,7 @@ curl -s $B/sutras | jq -c 'length, .[0]'
 
 ```
 76
-{"name":"bond","latest":1,"versions":[1],"domain":"market-data","kind":"bond","where":null,"priority":10}
+{"name":"bond","latest":1,"versions":[1],"domain":"market_data","kind":"bond","where":null,"priority":10}
 ```
 
 ```bash
@@ -1072,7 +1072,7 @@ curl -s $B/admin/status | jq -c .
 ```
 
 ```json
-{"installedPacks":["world-economy","world-development","national-statistics","oecd","central-banks","funds","us-equities","core","gleif","market-data","news-and-markets","official-news","gdelt-events"],"defaultAdminPasswordInUse":true,"users":3,"connectorSupersededFiles":0,"forceChangeOnCreate":false,"defaultPasswordUsers":["drishti-dev-admin","drishti-dev-analyst","drishti-dev-market"]}
+{"installedPacks":["world-economy","world-development","national-statistics","oecd","central-banks","funds","us-equities","core","gleif","market_data","news-and-markets","official-news","gdelt-events"],"defaultAdminPasswordInUse":true,"users":3,"connectorSupersededFiles":0,"forceChangeOnCreate":false,"defaultPasswordUsers":["drishti-dev-admin","drishti-dev-analyst","drishti-dev-market"]}
 ```
 
 `defaultAdminPasswordInUse: true` is a warning: change the seeded admin's password before production.
@@ -1189,7 +1189,7 @@ The contract of Admin → Modules and of `module add / remove / status / list --
   }],
   "available": [{                            // + packages the module set does not name
     "id": "esg", "version": "2.9.11.i9", "title": "ESG", "file": "/opt/drishti/modules/esg-2.9.11.i9.dmod", "fileName": "esg-2.9.11.i9.dmod",
-    "bytes": 184320, "sha256": "…64 hex…", "short": "5d1c0b6a", "requires": ["market-data"], "addable": true, "problem": null
+    "bytes": 184320, "sha256": "…64 hex…", "short": "5d1c0b6a", "requires": ["market_data"], "addable": true, "problem": null
   }],
   "pending": [{                              // + four-eyes proposals still waiting
     "id": "mod-3f9a1c7e2b40", "action": "add", "module": "esg", "version": "2.9.11.i9", "file": null, "entitle": "admins",

@@ -100,7 +100,7 @@ them or off the glue between them. The names below are used throughout; *the ker
 
 1. **The kernel knows no domain.** No domain word, engine id, kind, path or package in kernel code, templates, scripts or styles. The
    rule-4 check of [section 21.3](#213-the-dependency-rules) becomes a gate with an empty allow list.
-2. **One way. Every domain ships as a module like any other.** No privileged module, no "built-in" path. The content modules (`reference-data`, `external-data`, `news-and-events`)
+2. **One way. Every domain ships as a module like any other.** No privileged module, no "built-in" path. The content modules (`reference_data`, `external_data`, `news_and_events`)
    are packaged the same way. The kernel's own reference data (the calendar) stays kernel content.
 3. **Modules reach the kernel only through the kernel API** (section 2.2): versioned SPIs and services, the Rachana grammar, the
    data-contract format, the Elements core API, the REST namespace given to the module, the event bus. Everything else of the kernel is
@@ -174,7 +174,7 @@ the whole surface, `kernelApi: MAJOR.MINOR`, separate from the product version (
 - **Semver on the kernel API**, not on the product: a MINOR adds (a new SPI, a new optional method with a default, a new event); a MAJOR
   removes or changes. The product version and the kernel API version are both printed on About, Health and `drishti.py module list`.
 - **Deprecation over one release** (the owner's rule): a deprecated element keeps working for one product release, logged once per start
-  and listed on Admin → Modules against each module that still uses it ("market-data 1.0.0 uses `HealthFigures.contribute(Map)`, deprecated,
+  and listed on Admin → Modules against each module that still uses it ("market_data 1.0.0 uses `HealthFigures.contribute(Map)`, deprecated,
   gone in the next release"); the next release removes it and bumps MAJOR.
 - **Compatibility range**: the kernel declares `kernelApi: MAJOR.MINOR` and `serves: [previous minor, current minor]` (the current minor and the one before it within
   the major). A module declares a range, for example `kernel: ">=1.3 <2.0"`. A module is loadable when its range contains the kernel's `kernelApi` and its
@@ -319,7 +319,7 @@ says so in its data needs (`formats: [xyz]`), and Admin → Data bindings shows 
 | Prefix | Owner |
 |---|---|
 | `/api/v1/{admin,bi,pivot,tables,packs,sutras,views,entities,search,explain,approvals,changes,export,flight,modules,functions,…}` | kernel (the about 100 prefixes of today) |
-| `/api/v1/<api>/…` | a module, `<api>` declared in its manifest (`api.prefix: market-data` for market-data); unique across installed modules, refused when it clashes with the kernel's list or another module's |
+| `/api/v1/<api>/…` | a module, `<api>` declared in its manifest (`api.prefix: market_data` for market-data); unique across installed modules, refused when it clashes with the kernel's list or another module's |
 | `/api/v1/admin/modules`, `/api/v1/admin/bindings` | kernel: module and binding administration (sections 5, 7) |
 | `/m/<module>/static/<version>/…` | console: a module's static files (section 4.7) |
 | `/m/<module>/…` pages | console: a module's pages (declared routes, section 9.8); a declared `alias:` keeps a current address (an old address kept for a moved page), checked against the reserved names, refused on clash |
@@ -354,7 +354,7 @@ may publish only events under its own id (`<module>.*`).
 
 ### 3.1 File format
 
-- A **zip** (ZIP64 allowed) named `<id>-<version>.dmod`, e.g. `market-data-1.0.0.dmod`.
+- A **zip** (ZIP64 allowed) named `<id>-<version>.dmod`, e.g. `market_data-1.0.0.dmod`.
 - `META-INF/DMOD.MF` lists every entry with its SHA-256. An entry not listed, or listed with another hash, refuses the whole module.
   `META-INF/DMOD.SIG` and `publisher.pem` are reserved for a publisher signature, which is not built (section 13.1).
 - Uncompressed `module.yaml` first in the archive, so `module inspect` reads it without unpacking.
@@ -417,15 +417,15 @@ the registry (other kernel parts ask the registry). Every field:
 | Field | Required | Meaning |
 |---|---|---|
 | `format` | yes | manifest format, `1` |
-| `id` | yes | the module id, unique (`market_data`); also the folder, the class-loader name, the events prefix. **The id rule** (one rule, `ModuleIds` in the module runtime, used by the manifest, the `api.prefix`, the console and the tools): lower-case letters `a-z`, digits and underscores, starting with a letter or digit, at most 64 characters, with at least one letter. Hyphens are accepted until i9f retires them, so existing modules (`market-data`) keep loading |
+| `id` | yes | the module id, unique (`market_data`); also the folder, the class-loader name, the events prefix. **The id rule** (one rule, `ModuleIds` in the module runtime, used by the manifest, the `api.prefix`, the console and the tools): lower-case letters `a-z`, digits and underscores, starting with a letter or digit, at most 64 characters, with at least one letter. Hyphens are accepted until i9f retires them, so existing modules (`market_data`) keep loading |
 | `version` | yes | semver of the module (`1.0.0`) |
 | `title`, `about` | yes | words for Admin, About, Help |
-| `domain` | yes | the domain it serves (`market-data`, `external-data`, `reference-data`) |
+| `domain` | yes | the domain it serves (`market_data`, `external_data`, `reference_data`) |
 | `publisher` | yes | `{name, id, contact}`; must match the signing certificate's subject |
-| `licence.feature` | yes | the licence feature that unlocks it (`market-data`); `licence.limits` it understands (`nodes`) |
+| `licence.feature` | yes | the licence feature that unlocks it (`market_data`); `licence.limits` it understands (`nodes`) |
 | `kernel` | yes | the kernel API range (`">=1.0 <2.0"`) |
 | `rachana`, `contracts`, `plugin-api`, `elements` | yes | grammar, contract-format, console API and **Elements API** ranges it was built for (`elements: ">=2.4 <3"`, checked by the console: section 11.3) |
-| `requires` | no | other modules with ranges, and `optional:` ones it uses when present (`market-data` optional for a module that reads it) |
+| `requires` | no | other modules with ranges, and `optional:` ones it uses when present (`market_data` optional for a module that reads it) |
 | `conflicts` | no | modules it cannot run beside |
 | `provides.kinds` | no | kinds it owns (defined in its packs), by pack |
 | `java` | no | `jars:` (in `java/`), `entry:` the `DrishtiModule` class, `spring:` its auto-configuration, `exports:` packages other modules may *not* see (default none), `native:` true when a jar bundles native code |
@@ -475,7 +475,7 @@ kernel for exactly the allowed packages (not their sub-packages). The allowance 
 the ones only its compiled classes reach (`# bytecode`) and the third-party libraries it shares with the kernel (`# library`: Caffeine,
 the Kafka client, SnakeYAML), which must be the kernel's own classes so that objects cross unchanged.
 
-**A full example:** `modules/market-data/module.yaml`. It lists the server part's jar and Spring configuration, the pack, the 23 functions, the console plugin and menus, the lens, the data needs, the docs and the kernel range.
+**A full example:** `modules/market_data/module.yaml`. It lists the server part's jar and Spring configuration, the pack, the 23 functions, the console plugin and menus, the lens, the data needs, the docs and the kernel range.
 
 ### 3.4 The first-party modules by data family, and the upgrade from the old ids
 
@@ -484,10 +484,10 @@ no lake folder or table is renamed or moved by any of this: tables are known by 
 
 | Module (id) | Packs | Requires |
 |---|---|---|
-| `market-data` | `market-data` | `reference-data` |
-| `reference-data` | `core`, `gleif` | kernel only |
-| `external-data` | `world-economy`, `world-development`, `national-statistics`, `oecd`, `central-banks`, `funds`, `us-equities` | `reference-data` (optional) |
-| `news-and-events` | `official-news`, `gdelt-events`, `news-and-markets` | `market-data` (optional) |
+| `market_data` | `market_data` | `reference_data` |
+| `reference_data` | `core`, `gleif` | kernel only |
+| `external_data` | `world-economy`, `world-development`, `national-statistics`, `oecd`, `central-banks`, `funds`, `us-equities` | `reference_data` (optional) |
+| `news_and_events` | `official-news`, `gdelt-events`, `news-and-markets` | `market_data` (optional) |
 
 A module that brings its own data families adds its own packs the same way: `pack new --source-for KIND --system SYS` writes a source pack of the kind's module (`modules/<module>/packs/<system>/`, listed in the module's `packs.list` and on by default), checks it and bundles it (`dist/<system>-<version>.tar.gz`, deployable in Admin → Packs); no module is made.
 
@@ -607,7 +607,7 @@ a marker younger than 15 minutes, saying so; an older marker is deleted.
 **Who runs it, and who reads it.** `LaunchRoots` runs the boot right after the launch roots (`bootModules`; the server sweeps, a command
 line such as `resolve --json` does not and keeps its overrides' views apart). The result is published for the process
 (`ModuleHomes.current()`) and as settings first in the environment: `drishti.module.homes` (the whole value) and `drishti.module.dir.<id>`
-(each folder, also for placeholders such as `${drishti.module.dir.market-data:}`); the loader process is given both and never boots. Every
+(each folder, also for placeholders such as `${drishti.module.dir.market_data:}`); the loader process is given both and never boots. Every
 reader asks `ModuleHomes.resolve(property)`: the published value, else no module; none lists a modules folder or the cache (guard G9,
 `NoModuleFolderReaderTest`, which has no exception). The readers: the resolver (`PackResolver`, `ConfigResolution`, `ResolveCli`), the
 overrides, the access registry (`YamlAccessStore`), the distributions and module manifests, the module settings, the live tables
@@ -645,8 +645,8 @@ cluster's health (`GET /api/v1/admin/health` → `net.modules`) says it in the s
 
 ```json
 {"agree": false, "nodes": ["drishti-b", "drishti-c", "drishti-main"],
- "disagree": [{"module": "market-data", "majority": "5b0d77e8", "differing": ["drishti-c"],
-   "text": "nodes disagree on module market-data: drishti-b, drishti-main booted 5b0d77e8 (example) (the majority); drishti-c booted 9c13aa40 (example)"}]}
+ "disagree": [{"module": "market_data", "majority": "5b0d77e8", "differing": ["drishti-c"],
+   "text": "nodes disagree on module market_data: drishti-b, drishti-main booted 5b0d77e8 (example) (the majority); drishti-c booted 9c13aa40 (example)"}]}
 ```
 
 **The Admin → Modules answer (contract `admin-modules/2`).** `GET /api/v1/admin/modules` (administrators only, never a token) answers
@@ -732,16 +732,16 @@ fields not listed may be added within `admin-modules/2`, a removed or renamed fi
 }
 ```
 
-An abridged answer (market-data booted with other content on `drishti-c`; the recorded file has all ten modules):
+An abridged answer (market_data booted with other content on `drishti-c`; the recorded file has all ten modules):
 
 ```json
 {"contract": "admin-modules/2", "self": "drishti-main", "kernel": "1.0.0",
  "counts": {"modules": 10, "on": 7, "off": 3, "nodes": 3, "nodesAgree": 2, "nodesDiffer": 1, "problems": 7, "warnings": 6, "stale": 1, "notLoaded": 1},
  "nodes": [{"id": "drishti-main", "self": true, "up": true, "reported": true, "fingerprint": "…", "short": "…", "agrees": true}, "…"],
- "modules": [{"id": "market-data", "title": "Market data", "on": true, "version": "1.0.0", "origin": "first-party", "file": "market-data-1.0.0.dmod",
+ "modules": [{"id": "market_data", "title": "Market data", "on": true, "version": "1.0.0", "origin": "first-party", "file": "market_data-1.0.0.dmod",
    "differs": true, "cells": [{"node": "drishti-main", "state": "loaded", "short": "…", "differs": false}, "…",
      {"node": "drishti-c", "state": "loaded", "short": "…", "differs": true}],
-   "problems": [{"module": "market-data", "node": "drishti-c", "kind": "differs", "severity": "problem", "text": "nodes disagree on module market-data: …"}]}, "…"],
+   "problems": [{"module": "market_data", "node": "drishti-c", "kind": "differs", "severity": "problem", "text": "nodes disagree on module market_data: …"}]}, "…"],
  "install": {"modulesFolder": "/opt/drishti/modules", "steps": [{"command": "python3 tools/drishti.py module verify <file>",
    "comment": "the same verifier the server runs at start"}, "…"]}}
 ```
@@ -774,7 +774,7 @@ every module that requires it (*refused: requires sample, which is refused*).
                     │
         site lib loader  (lib/ext, drishti.lib.path)
            ┌────────┴─────────┐
-   module "market-data" loader   module "sample" loader      (parent-first: kernel → lib/ext → the module's own java/ and lib/)
+   module "market_data" loader   module "sample" loader      (parent-first: kernel → lib/ext → the module's own java/ and lib/)
 ```
 
 **The rule: the kernel's libraries always win.** A module's class loader asks the kernel first for every class and every resource, then
@@ -1102,7 +1102,7 @@ binding-hint:                 # what a site usually binds; never a connector nam
   partition: [BUSINESS_DATE]            # the first partition is always the business date
   live: optional                        # a live source makes sense (intraday)
   test-data:
-  - data/testdata/market-data/equity-index  # the demo lake's sample for this kind
+  - data/testdata/market_data/equity-index  # the demo lake's sample for this kind
 ```
 
 The kernel reads `contract-format: 1`; a module declaring `contracts: ">=1 <2"` is checked at V3.
@@ -1111,7 +1111,7 @@ The kernel reads `contract-format: 1`; a module declaring `contracts: ">=1 <2"` 
 
 Each need: the kind, the contract version range, `use` (`read`, `write`, `live`), `required` (true / false), `any-of` groups, the
 functions and engines that depend on it, and its `demo` allowance. The market-data module's needs, abridged (the full file:
-`modules/market-data/data/needs.yaml`):
+`modules/market_data/data/needs.yaml`):
 
 | Kind | Contract | Use | Required | Notes |
 |---|---|---|---|---|
@@ -1223,7 +1223,7 @@ administrator (four eyes), audited, applied **hot**: the kernel validates the ne
   lakes, but every host, user and secret in them is a `${...}` placeholder the site fills; the site's override and secrets stay the site's.
 - At run time a module has no API to read connector settings or secrets; `Kinds` returns rows, never the connection.
 - Feeds a module ships (public sources such as the ECB rates) name a public URL and need no credentials; one that needs a key reads it
-  from the kernel's secret store by a **name the site provides** in the feed's binding (`feeds.market-data.api-key: ${secret:ecb}`), not from
+  from the kernel's secret store by a **name the site provides** in the feed's binding (`feeds.market_data.api-key: ${secret:ecb}`), not from
   the module.
 
 ## 6. The distribution file (white label)
@@ -1376,7 +1376,7 @@ whose parent is `drishti-module-parent`), aggregated by the `pom.xml` beside `ja
 | `console/`, `elements/` | `plugin.yaml` (format 2), the module's own templates, static files, i18n, context builders, its own Elements library | the same folders |
 | `docs/` | README, Help, the guide, the tutorial, glossary, the docs register rows, images | `docs/` |
 
-The complete example: `modules/market-data/` (a module with a server part).
+The complete example: `modules/market_data/` (a module with a server part).
 
 ### 8.3 Creating a module: the archetype
 
@@ -1459,7 +1459,7 @@ Signing a package with a publisher key and a module repository are not built (se
 
 ### 8.9 Worked example: the market-data module
 
-The files, all in `modules/market-data/` (laid out as inside the `.dmod`):
+The files, all in `modules/market_data/` (laid out as inside the `.dmod`):
 
 | File | Shows |
 |---|---|
@@ -1490,7 +1490,7 @@ modules/<module>/
 
 | Module | Its code |
 |---|---|
-| `market-data` | `java/market-data-service` (the landings' figures, read as the person: Spring wiring, Home tables, API) |
+| `market_data` | `java/market-data-service` (the landings' figures, read as the person: Spring wiring, Home tables, API) |
 | `sample` (what the archetype makes) | `java/sample`, the SDK's sample project (its parent is `drishti-module-parent`; its parent's `module pack` execution packs the module folder, two up) |
 | the content modules | none: no `java/`, no `pom.xml` |
 
@@ -1886,7 +1886,7 @@ removal and asserts neither sees the other's data or a broken page.
 - A module that is **switched off, refused or not installed**: **404**, with `Cache-Control: no-store`. Pages render the kernel's notice
   page (in the kernel shell, so menus and the command line still work): *Not available: the market-data module is switched off; ask your
   administrator* (off), or *There is no page at …* (unknown, so nothing reveals what other sites install), with *Go to Home* and *Search*.
-  APIs answer an RFC 7807 problem: `DRS-1025`, *module off*, `module: market-data`.
+  APIs answer an RFC 7807 problem: `DRS-1025`, *module off*, `module: market_data`.
 - There is no 410: a module is not removed while the server runs, so there is no "gone" to tell apart from "off".
 
 ### 12.11 The "absent everywhere" guarantee, and how it is tested
@@ -2017,7 +2017,7 @@ kept in a field (an initializer or a `this.x =` assignment); an answer kept in a
 | `drishti.packs.site-dir` (`DRISHTI_PACKS_DIR`) | `./config/packs` | the site's own packs: `<dir>/<pack>/pack.yaml`, or one folder down (`<dir>/<group>/<pack>/`) |
 | `drishti.packs.installed-dir` | `<data>/packs/installed` | packs an administrator deployed (Admin → Packs, a registry); part of the site |
 | `drishti.modules.home` (`DRISHTI_MODULES_HOME`) | `<home>/modules` | the modules folder: the packages (`*.dmod`) the module boot reads (section 4.2.1); read by the boot alone, every other reader asks the boot's result. Under `drishti.modules.dev` or `drishti.modules.sources` its source folders are the modules |
-| `drishti.module.dir.<id>`, `drishti.module.homes` | the live snapshot | **not set by hand**: the module snapshot as the live property source serves it (a module's folder; the whole value), for placeholders (`${drishti.module.dir.market-data:}`) and child processes |
+| `drishti.module.dir.<id>`, `drishti.module.homes` | the live snapshot | **not set by hand**: the module snapshot as the live property source serves it (a module's folder; the whole value), for placeholders (`${drishti.module.dir.market_data:}`) and child processes |
 | `drishti.modules.dir` (`DRISHTI_MODULES_DIR`) | `./config/modules` | the administrator's module switches (unchanged: an existing setting keeps its meaning) |
 | `drishti.kernel.packs-dir` | `./config/packs/core` | the kernel's own packs. It is inside the site's packs folder today and is **never read as site packs**; when the folder moves, only this default changes |
 | `drishti.sources.connectors-dir` (`DRISHTI_CONNECTORS_DIR`) | `./config/connectors` | the site's connector files |
@@ -2203,7 +2203,7 @@ its own files; the digest is shown per node in Health and a difference is a prob
 
 ### 18.8 What Admin shows
 
-- **Admin → Packs**: for each pack *Origin* (Site, Module `market-data 1.0.0`, Kernel), its folder, *State* (loaded; available; module
+- **Admin → Packs**: for each pack *Origin* (Site, Module `market_data 1.0.0`, Kernel), its folder, *State* (loaded; available; module
   off, with the reason; not read, with the reason and both folders), *Replaces*. A *Why* link shows the places looked in, in order.
 - **Admin → Connectors**: the layer of the connector (template, override, site) and of each setting, the template's owner, and the
   list *not used* (superseded, template not here), each *safe to delete* or with the module to switch on.
@@ -2220,12 +2220,12 @@ Each names the thing, both places, and what to do.
 
 | Code | When | The message, by example |
 |---|---|---|
-| DRS-1041 | a pack is not found | *No pack 'world-econmy'. Looked in the site's packs (config/packs, data/packs/installed), the modules that are on (market-data, external-data) and the kernel's packs (config/packs/core). Did you mean 'world-economy' (module external-data)?* |
-| DRS-1042 | one name in two places | *Pack 'world-economy' is in config/packs/world-economy and in module external-data (modules/external-data/packs/world-economy). The module's is read. To use yours instead, add `replaces: world-economy` to its pack.yaml; otherwise the folder is safe to delete.* |
+| DRS-1041 | a pack is not found | *No pack 'world-econmy'. Looked in the site's packs (config/packs, data/packs/installed), the modules that are on (market_data, external-data) and the kernel's packs (config/packs/core). Did you mean 'world-economy' (module external-data)?* |
+| DRS-1042 | one name in two places | *Pack 'world-economy' is in config/packs/world-economy and in module external-data (modules/external_data/packs/world-economy). The module's is read. To use yours instead, add `replaces: world-economy` to its pack.yaml; otherwise the folder is safe to delete.* |
 | DRS-1043 | a pack's module is off | *Pack 'world-economy' belongs to module external-data, which is off (switched off). Switch it on in Admin → Modules.* |
 | DRS-1045 | two templates of one name | *Connector 'my-source' is declared by pack a and by pack b. Neither is used. Remove one declaration.* |
 | DRS-1046 | a site connector file is not used | *config/connectors/my-source.yaml overrides the template of pack b, which is off (not in distribution drishti.finance). It is not used.* |
-| DRS-1048 | rules or bindings cannot be read | *The inbox rules of module external-data (modules/external-data/dataload.yaml) cannot be read: line 12, … Its files will not be matched.* |
+| DRS-1048 | rules or bindings cannot be read | *The inbox rules of module external-data (modules/external_data/dataload.yaml) cannot be read: line 12, … Its files will not be matched.* |
 | DRS-9308 | no write path | *Kind 'ir-curve' (source SRC) has no write path: no connector that serves it offers writes. Bind one in Admin → Data bindings (write).* |
 | DRS-9309 | more than one write path | *Kind 'ir-curve' has two write paths, my-source-a and my-source-b, and the record names no source. Name one in Admin → Data bindings (write).* |
 
@@ -2233,7 +2233,7 @@ Each names the thing, both places, and what to do.
 
 A site changes any file a module ships, without touching the module, by putting its own copy at **the same relative path** in an
 **override folder**: `<override folder>/<module id>/<path inside the module>`. The first folder is the module's **id** (`id:` of its
-`module.yaml`), the one key for a module of the modules folder and one installed from its `.dmod` alike: `market-data/packs/…`, never
+`module.yaml`), the one key for a module of the modules folder and one installed from its `.dmod` alike: `market_data/packs/…`, never
 a folder name that differs from the id (refused, naming the id to use). One rule, applied once by the server at start
 (`ModuleOverrides`, called by `LaunchRoots` before any reader):
 
@@ -2247,11 +2247,11 @@ a folder name that differs from the id (refused, naming the id to use). One rule
 | **When** | at start: change an override, restart the server (and the console). Removing the file and restarting restores the module's |
 
 **Example: change one Sutra and try it from outside.** A market-data Sutra ships at
-`modules/market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml`. To try a change without touching the module:
+`modules/market_data/packs/market_data/sutras/market_data/bond.v1.sutra.yaml`. To try a change without touching the module:
 
 ```bash
-mkdir -p <overrides folder>/market-data/packs/market-data/sutras/market-data
-cp modules/market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml <overrides folder>/market-data/packs/market-data/sutras/market-data/
+mkdir -p <overrides folder>/market_data/packs/market_data/sutras/market_data
+cp modules/market_data/packs/market_data/sutras/market_data/bond.v1.sutra.yaml <overrides folder>/market_data/packs/market_data/sutras/market_data/
 # edit the copy (a title, a section, a field), then name the folder in your settings file:
 #   drishti.overrides.dir=<overrides folder>
 python tools/drishti.py --settings <settings folder>/dev.ini stop server
@@ -2259,7 +2259,7 @@ python tools/drishti.py --settings <settings folder>/dev.ini start server
 ```
 
 The start's log says `module overrides: 1 file(s) over /…/modules, read from the view /…/data/overrides/modules` with the line
-`market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml <- <overrides folder>/…`; the page of that Sutra now shows
+`market_data/packs/market_data/sutras/market_data/bond.v1.sutra.yaml <- <overrides folder>/…`; the page of that Sutra now shows
 the edited Sutra, and Admin → Health lists the file. Delete the copy (or the setting) and restart: the module's Sutra is back and the
 view is gone.
 
@@ -2371,11 +2371,11 @@ What the server and the console do with the model (the console's part: [section 
 | Part | As built |
 |---|---|
 | **drishti-registry** | A Maven module of its own, plain Java (Jackson only). `AccessRegistry` (the questions) with `EmbeddedAccessRegistry` (one immutable snapshot of decisions, recomputed when the model changes, listeners told); `AccessStore` (read, change, stamp, watch) with `YamlAccessStore`; `AccessRegistries.embedded(settings)` makes it from the server's settings. Nothing else reads the model: an architecture test fails a class outside the registry that names `YamlAccessStore` or `AccessModel`. |
-| **Module manifests** | Each module has a `module.yaml`: id, domain, title, feature, requires, and what it contributes (Java packages, engines, packs, connectors, API prefixes, functions, lenses). A module is installed exactly when its `.dmod` is in the modules folder. The four first-party modules are `external-data`, `market-data`, `news-and-events` and `reference-data`; the three content modules (`reference-data`, `external-data`, `news-and-events`) carry packs, lenses and functions and no code (section 21.6). The core is always on and is not a module file. |
+| **Module manifests** | Each module has a `module.yaml`: id, domain, title, feature, requires, and what it contributes (Java packages, engines, packs, connectors, API prefixes, functions, lenses). A module is installed exactly when its `.dmod` is in the modules folder. The four first-party modules are `external_data`, `market_data`, `news_and_events` and `reference_data`; the three content modules (`reference_data`, `external_data`, `news_and_events`) carry packs, lenses and functions and no code (section 21.6). The core is always on and is not a module file. |
 | **The switch** | An entry of the switch ledger for the whole cluster (`POST /api/v1/admin/modules`, with a reason, audited; the core is always on). Switched off, a module's lenses, functions and packs go at once and its code unloads at the next start (Admin shows *restart needed*); switched on, the same in reverse. `drishti.modules.<module>.enabled` (`DRISHTI_MODULES_<MODULE>_ENABLED`) given at launch wins over the ledger. The site's file `config/modules/<module>.yaml` (`enabled:`) is read only: the server never writes it, and a hand edit under a ledger entry that says otherwise is not applied (audited as `module-file-edited`). A module is on when installed ∧ licensed ∧ enabled ∧ every module it requires is on. |
 | **Licence** | `config/access/licence.yaml` (customer, modules or `*`, limits, valid-from, valid-to) is read and decided, **unsigned**; without the file the installation runs the **development licence** (every module, no limits, no end), so nothing changes for an existing installation. Signature, grace and limits' enforcement are not built (section 19.7). |
-| **Loading** | A module is loaded into its own child Spring context (the kernel's is its parent; the one design, KERNEL_AND_MODULES.md section 4.4) only when it is on: off, none of its beans, engines, scheduled jobs or controllers exist. Its engines show *not installed: the module 'market-data' is off* on Admin → Engines; its API answers `404 DRS-1025` in words; its packs (by the manifest's list, else by the pack's `domain:`) and its connectors do not load. |
-| **Lenses** | A module's lens files are `config/lenses/<module>/<lens>.yaml` (market-data: market; external-data: world, markets), each with the modules it needs and the functions it bundles; `config/access/lenses.yaml` adds or replaces lenses. A lens whose modules are off is not offered. |
+| **Loading** | A module is loaded into its own child Spring context (the kernel's is its parent; the one design, KERNEL_AND_MODULES.md section 4.4) only when it is on: off, none of its beans, engines, scheduled jobs or controllers exist. Its engines show *not installed: the module 'market_data' is off* on Admin → Engines; its API answers `404 DRS-1025` in words; its packs (by the manifest's list, else by the pack's `domain:`) and its connectors do not load. |
+| **Lenses** | A module's lens files are `config/lenses/<module>/<lens>.yaml` (market_data: market; external-data: world, markets), each with the modules it needs and the functions it bundles; `config/access/lenses.yaml` adds or replaces lenses. A lens whose modules are off is not offered. |
 | **Functions** | Each manifest lists its functions (the engines' words with the APIs behind them, and every command of its packs); a word no module declares is the core's. The mnemonic switches (Admin → Functions, kept in the switches ledger and gossiped) fold in: the ledger is the store of the installation-level switch, the registry decides (`functionOn` = its module on ∧ not switched off), and `CommandSwitches` asks the registry. A function that is off answers `404 DRS-1026` on its APIs. |
 | **Per person** | `lensesFor(subject)`, `allowed(subject, lens, action)` and `functionAllowed(subject, word)` take the person already; with no `roles.yaml` every offered lens and every function that is on is open to everyone (`403 DRS-1027` is the refusal for a grant that is denied). |
 | **Module permissions** | A module's action permissions: a role carries `permissions`, a list of the names `RoleDefinition.PERMISSIONS` knows (a module names its own, for example `<module>:<action>`). Configured roles and packs' roles list it (`permissions: [<module>:<action>]`); a role defined in Admin → Roles ticks it in its *Permissions* group (`PUT /api/v1/admin/role-definitions/{name}` `permissions`, kept as a row of `drishti_role_power` by its own name in both schema files: no schema change); every administrator holds every permission. `Entitlements.holds(person, permission)` asks; `requirePermission` answers `403` naming the permission. |
@@ -2442,8 +2442,8 @@ and the Elements gallery asks only for the libraries of modules that are on. The
 | Id | Modules | Lenses offered (default) | Theme |
 |---|---|---|---|
 | `drishti.all` | every module the kernel has | world, market (none: the full product's Home) | terminal tokens, dark, comfortable |
-| `drishti.finance` | `external-data`, `news-and-events`, `market-data`, `reference-data` | markets, world (markets) | light, comfortable |
-| `drishti.public-sector` | `external-data`, `news-and-events` | world, publicsector (world) | light, comfortable |
+| `drishti.finance` | `external_data`, `news_and_events`, `market_data`, `reference_data` | markets, world (markets) | light, comfortable |
+| `drishti.public-sector` | `external_data`, `news_and_events` | world, publicsector (world) | light, comfortable |
 | `drishti.kernel` | none | none | light, comfortable |
 
 The kernel in every one: lakes and connectors, bindings, Rachana, Pivot and BI, Sutras, forms, data loads and the Inbox, Health,
@@ -2467,7 +2467,7 @@ For investment and research analysts, economists, portfolio and fund analysts: "
 **Screens:** Home "Markets and economy" (indices, movers, central-bank decisions, news); company and fund pages; the world map and
 country pages; series charts; Pivot and BI over fundamentals and series; Admin → External data (the refresh scripts).
 
-**Backend:** the `external-data` and `news-and-events` modules (content modules: packs, kinds, Sutras, pages; [21.6](#216-the-content-modules-reference-data-external-data-and-news-and-events)), the public-data refresh scripts, the memory lake for news, Flight for data out.
+**Backend:** the `external_data` and `news_and_events` modules (content modules: packs, kinds, Sutras, pages; [21.6](#216-the-content-modules-reference-data-external-data-and-news-and-events)), the public-data refresh scripts, the memory lake for news, Flight for data out.
 
 **Cautions:** IMF data and US equity prices stay internal-only (`features: { internal-only-data: off }`).
 
@@ -2508,7 +2508,7 @@ name maps to `config/distributions/drishti.<name>.yaml`; a site may add its own 
 ### 20.6 Rules of the distributions
 
 1. **Commands of a module the distribution leaves out do not exist there.**
-2. **Shared modules are listed by every distribution that wants them** (`market-data` is in `drishti.finance` and `drishti.all`).
+2. **Shared modules are listed by every distribution that wants them** (`market_data` is in `drishti.finance` and `drishti.all`).
 3. **One console per distribution over one cluster**, from one stack file.
 4. **Drishti All is the default** when no distribution is named.
 
@@ -2519,8 +2519,8 @@ name maps to `config/distributions/drishti.<name>.yaml`; a site may add its own 
 path). What each module holds is read from **its own manifest**, never from a hand list: every module's `modules/<id>/module.yaml`
 (one layout for all, [KERNEL_AND_MODULES.md section 8.10](#810-the-one-module-layout)), the `.dmod` manifest (`packs.list`, `functions`,
 `compute.engines`, `console.menus`, `docs.domains`, `requires`). The modules are the ones the server booted from its modules folder
-(`drishti.modules.home`, `DRISHTI_MODULES_HOME`; default `./modules`). A listed module brings the modules it requires (market-data brings
-reference-data); a listed module with no manifest stops the start unless the file says `required: false`. A module with code (market-data)
+(`drishti.modules.home`, `DRISHTI_MODULES_HOME`; default `./modules`). A listed module brings the modules it requires (market_data brings
+reference-data); a listed module with no manifest stops the start unless the file says `required: false`. A module with code (market_data)
 keeps its manifest at the same place, its Maven projects under `modules/<id>/java/`. The console reads
 none of these files: it draws the server's installation answer (`GET /api/v1/console/bootstrap`, the compiled distribution and every
 module with its menus), asked again when `/public/about`'s `stamps.installation` changes. A file may name the kernel's packs it takes
@@ -2533,11 +2533,11 @@ every file keeps one home. `python3 tools/drishti.py module pack modules/<id>` w
 
 | Module | Packs | Lens | In |
 |---|---|---|---|
-| `market-data` | market-data (MKT, CRV, REPO, IRV, CPV, FIX, INF, INFC, FX, FXF, FXV, CDS, BND, EQ, EQX, DIV, EQV, CMD, CMDC, CMDV, CORR, CORRC, EQB) | Market | Finance, All |
-| `external-data` | world-economy, world-development, central-banks, national-statistics, oecd, funds, us-equities | World, Markets | Finance, Public sector, All |
-| `news-and-events` | news-and-markets, official-news, gdelt-events | World | Finance, Public sector, All |
+| `market_data` | market-data (MKT, CRV, REPO, IRV, CPV, FIX, INF, INFC, FX, FXF, FXV, CDS, BND, EQ, EQX, DIV, EQV, CMD, CMDC, CMDV, CORR, CORRC, EQB) | Market | Finance, All |
+| `external_data` | world-economy, world-development, central-banks, national-statistics, oecd, funds, us-equities | World, Markets | Finance, Public sector, All |
+| `news_and_events` | news-and-markets, official-news, gdelt-events | World | Finance, Public sector, All |
 
-The IMF figures stay out of the `external-data` package (world-economy's samples are left out); US equity prices stay internal-only and off.
+The IMF figures stay out of the `external_data` package (world-economy's samples are left out); US equity prices stay internal-only and off.
 
 **Choosing one.** `--distribution <name|path>` (the server's `--distribution=` argument, the console's `--distribution=` setting, every
 `bin/` start script), else `DRISHTI_DISTRIBUTION`, else `drishti.distribution` in the server's configuration (`distribution:` in the
@@ -2565,7 +2565,7 @@ console keys); it presets an engine off when its module is not in it, never on (
 workspace: it arranges Home and the menus for a role and never hides anything.
 
 **The visibility filter.** A distribution other than All is a filter: the commands of the kernel's packs (each pack's mnemonics and
-code) and of its modules (each manifest's `functions:`, the one list), the command words of the modules it leaves out switched off (for example, a distribution without `news-and-events` has no NEWS or QUOTE), its menus, and Help kept to the kernel's guides plus its modules' (by the guide's domain or engine; a pack's guide by its
+code) and of its modules (each manifest's `functions:`, the one list), the command words of the modules it leaves out switched off (for example, a distribution without `news_and_events` has no NEWS or QUOTE), its menus, and Help kept to the kernel's guides plus its modules' (by the guide's domain or engine; a pack's guide by its
 pack). What it leaves out does not exist there: not on the command line, the type-ahead, FUNC, menus, Home, Help or the catalogue the AI
 reads. A command of another module typed anyway answers `DRS-4023 NEWS is not in <distribution>`; its pages answer 404.
 
@@ -2602,11 +2602,11 @@ Packs load from `config/packs` and from the modules that are on (section 18.4); 
 ### 20.8 Drishti Public Sector
 
 `drishti.public-sector` (`--distribution public-sector`, `config/distributions/drishti.public-sector.yaml`) is the distribution for economies, governments
-and their statistics: product name *Drishti Public Sector*, the modules `external-data` and `news-and-events` both required, the lenses World and Public
+and their statistics: product name *Drishti Public Sector*, the modules `external_data` and `news_and_events` both required, the lenses World and Public
 sector (World the default), and Home cards for `ECON CAN`, `WDI WDI-CAN`, `CBANK CBANK-BOC` and `NEWS rates`. Like every distribution it starts with `start all --distribution public-sector`, or `distribution: public-sector`
 for a console of a stack file ([20.5](#205-starting-a-particular-distribution)). The IMF-derived data stays internal-only in it as in the others
 (`features: { internal-only-data: off }`), so it is for internal demonstrations until the licence is settled. `drishti.finance` requires
-`external-data`, `news-and-events`, `market-data` and `reference-data` (lenses Markets and World, Markets the default).
+`external_data`, `news_and_events`, `market_data` and `reference_data` (lenses Markets and World, Markets the default).
 
 ## 21. Modules: the boundary between the core and a module
 
@@ -2622,7 +2622,7 @@ engines and screens documents them in that application's own guides.
 |---|---|---|
 | **Core** | everything generic: entities, packs and the pack loader, Sutras and Rachana, Pivot, BI, tables and models, lakes, loaders and the data inbox, connectors, search, Explain, approvals and changes, collaboration, security, the cluster, Flight, AI, the console shell, the generic compute (Python workers, the vector store) | no module's name appears in it |
 | **Modules with code** | a module's compute, services and API, its console screens and assets | `modules/<id>/java/`; the market-data module's server part is `com.ash.drishti.marketdata` |
-| **Content modules** (no code of their own: `reference-data`, `external-data`, `news-and-events`) | the packs of public and reference data and the lenses | see [21.6](#216-the-content-modules-reference-data-external-data-and-news-and-events) |
+| **Content modules** (no code of their own: `reference_data`, `external_data`, `news_and_events`) | the packs of public and reference data and the lenses | see [21.6](#216-the-content-modules-reference-data-external-data-and-news-and-events) |
 
 ### 21.2 The layout
 
@@ -2637,7 +2637,7 @@ engines and screens documents them in that application's own guides.
 
 Every module has the one folder layout of [section 8.10](#810-the-one-module-layout): `modules/<module>/` holds its `.dmod` content at the
 top (`module.yaml`, `packs/`, `console/`, `data/`, `docs/` ...) and, only with code, its Maven projects under `java/` with the aggregating
-`pom.xml`. The core pack keeps the calendar and generic entities; the organisation entities (book, desk, trader, counterparty, legal entity) are `reference-data`'s.
+`pom.xml`. The core pack keeps the calendar and generic entities; the organisation entities (book, desk, trader, counterparty, legal entity) are `reference_data`'s.
 
 ### 21.3 The dependency rules
 
@@ -2701,17 +2701,17 @@ module's file).
 
 ### 21.6 The content modules: reference-data, external-data and news-and-events
 
-Three content modules (no code of their own) carry the data every domain reads; `market-data` is the fourth module (it has a small server part). A **pack is the switch** (Admin → Packs); the **module is the
+Three content modules (no code of their own) carry the data every domain reads; `market_data` is the fourth module (it has a small server part). A **pack is the switch** (Admin → Packs); the **module is the
 delivery and licensing unit**, with a licence feature of its own name. Lake folders and table names do not follow a module or a pack
 ([DATA_LAKE_GUIDE.md section 2.2.1](../guides/DATA_LAKE_GUIDE.md#221-tables-by-symbolic-name-where-a-name-is)).
 
 | Module | Packs (every pack on by default) | What it brings | Needs |
 |---|---|---|---|
-| `reference-data` | `core`, `gleif` | the parties and organisation every domain builds on (counterparty, counterparty-group, issuer, ccp, book, desk, trader, calendar, clearing-account) and the GLEIF legal entities (LEI): commands `CORE`, `CPTY`, `GRP`, `ISS`, `CCP`, `LE`, `BOOK`, `DESK`, `TRDR`, `CAL`, `CLR`, `GLEIF`, `LEI*` | |
-| `external-data` | `world-economy`, `world-development`, `national-statistics`, `oecd`, `central-banks`, `funds`, `us-equities` | public data of the world: economies and forecasts, governments and elections, development indicators, central banks, national statistics, the OECD, US listed companies (SEC EDGAR) and the largest US funds and ETFs; the World and Markets lenses; the Economies and Companies menus | `reference-data` (optional) |
-| `news-and-events` | `news-and-markets`, `official-news`, `gdelt-events` | news and quotes by topic, official press releases, GDELT world events; the News and Quotes menu entries | `market-data` (optional) |
+| `reference_data` | `core`, `gleif` | the parties and organisation every domain builds on (counterparty, counterparty-group, issuer, ccp, book, desk, trader, calendar, clearing-account) and the GLEIF legal entities (LEI): commands `CORE`, `CPTY`, `GRP`, `ISS`, `CCP`, `LE`, `BOOK`, `DESK`, `TRDR`, `CAL`, `CLR`, `GLEIF`, `LEI*` | |
+| `external_data` | `world-economy`, `world-development`, `national-statistics`, `oecd`, `central-banks`, `funds`, `us-equities` | public data of the world: economies and forecasts, governments and elections, development indicators, central banks, national statistics, the OECD, US listed companies (SEC EDGAR) and the largest US funds and ETFs; the World and Markets lenses; the Economies and Companies menus | `reference_data` (optional) |
+| `news_and_events` | `news-and-markets`, `official-news`, `gdelt-events` | news and quotes by topic, official press releases, GDELT world events; the News and Quotes menu entries | `market_data` (optional) |
 
-`market-data` requires `reference-data`: the counterparties, books and desks it reads are its packs, so a distribution that
+`market_data` requires `reference_data`: the counterparties, books and desks it reads are its packs, so a distribution that
 offers it lists it. Each pack is filled by its own refresh script (Help → External data); the IMF-derived figures of `world-economy` stay internal-only
 (the module's `content.yaml` lists the restricted sample files; the package carries none of them). Switching a module off removes its
 lenses, menus, functions, Help pages and Sutras; switching one pack off removes that pack's only

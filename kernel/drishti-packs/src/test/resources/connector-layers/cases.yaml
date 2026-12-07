@@ -120,7 +120,7 @@ cases:
   why: a key set to null removes the inherited one (and every setting under it)
   template: endur
   file: |
-    template: module source-endur
+    template: module source_endur
     settings:
       union: null
       set: null
@@ -223,7 +223,7 @@ cases:
   why: an override that names its template (template:) whose template is not here (its module is off) is not used (DRS-1046)
   template: null
   file: |
-    template: module source-murex
+    template: module source_murex
     plugin: delta
     settings:
       lake-tables: trading.trade_murex_site

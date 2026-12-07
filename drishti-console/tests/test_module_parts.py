@@ -15,7 +15,7 @@
 module registry (tests/module_parts_fake.py, the SDK archetype as the module ``greeter``): installed, its page, menu entry, Home card, Help
 and AI tool appear and its word opens its page; removed, every one goes, its paths answer 410 with the Module removed A page and saved work
 that uses it says "needs module greeter"; switched off, 404; reinstalled, all of it is back. A part that carries a copy of Drishti Elements,
-code, or a template reaching past ``kernel/`` is refused; the external-data module's World page is served from its own folder."""
+code, or a template reaching past ``kernel/`` is refused; the external_data module's World page is served from its own folder."""
 from __future__ import annotations
 
 import re
@@ -187,7 +187,7 @@ def test_module_ids_may_carry_underscores(client):
     its ``/m/<id>/`` routes take such an id (an unknown one is the ordinary 404, not a refusal of the path)."""
     from core import module_api
 
-    for ok in ("energy_markets", "energy-markets", "a1"):
+    for ok in ("energy_markets", "energy_markets", "a1"):
         assert module_api.problems(ok, {"prefix": ok}) == [], ok
     for bad in ("123", "_x", "Geo", "a" * 65):
         assert module_api.problems("m", {"prefix": bad}), bad

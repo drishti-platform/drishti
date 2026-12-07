@@ -28,12 +28,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * A kind far larger than the scan limit (here the market-data pack's 28 sample curves against a limit of 3, as 500,000 against 20,000): a
+ * A kind far larger than the scan limit (here the market_data pack's 28 sample curves against a limit of 3, as 500,000 against 20,000): a
  * pick list still finds what it names, because the sources' indexes narrow by it before the limit applies. The USD curves come last in the
  * samples, so a scan of the first 3 would never reach them. (The trading pack's 750 trades the test read before left with the banking module.)
  */
 @Tag("kernel")
-@SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/pick-list-scale", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market-data",
+@SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/pick-list-scale", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market_data",
         "drishti.search.max-scan=3"})
 @AutoConfigureMockMvc
 class PickListScaleTest {

@@ -113,7 +113,7 @@ Everything on it is a panel over a home table (`GET /api/v1/homes/<home>/tables/
 | View as | an administrator's only (`FORBIDDEN` for anyone else), and only a Home that is offered; a stored choice of a person who is no longer an administrator is ignored; the rows are always read as the viewer, so a Home never shows data the viewer may not see |
 | Since you were here | `home_digest` with `?since=` the visit before this one (`prevVisit`) while this visit is the one just recorded (one visit counts per half hour), else `lastVisit`; none: the Home's cut-off |
 
-The module Homes are built the same way: market data (`config/homes/market-data/`, role `market-data-reader`) and the economist (`config/homes/external-data/`).
+The module Homes are built the same way: market data (`config/homes/market_data/`, role `market-data-reader`) and the economist (`config/homes/external_data/`).
 
 ## 7. The Home template: one machinery, dense, any domain
 
@@ -129,9 +129,9 @@ The role Homes are the ONE Home machinery. Signed in, `/` opens `/home`; the pro
 | Launch bar | the Home's mnemonics as chips, one click each | panel `launch` over `home_mnemonics` |
 
 ```yaml
-home: market-data
+home: market_data
 template: home@1
-measures: market-data.measures.yaml
+measures: market_data.measures.yaml
 layout: wall                       # the variant shown first; the person may pick another (POST /api/v1/homes/state {action: layout})
 layouts:
   wall:
@@ -188,8 +188,8 @@ Every Home is a `.home.yaml` + `.measures.yaml` of the template; the first layou
 |---|---|---|---|
 | operations (core) | wall, cockpit | sources, stale, late, failed, loads, tables behind, engines, modules, alerts | table-days, load-log, exceptions, needs, health, components, activity |
 | administrator (core) | cockpit, wall | nodes, engines, modules, sources, failed loads, late loads, alerts, approvals waiting | nodes, components, exceptions, needs, watchlist, health, load-log, table-days, checks, activity |
-| market-data (market-data) | wall, quality | USD OIS 10Y, 2s10s, EUR/USD vol, CDS median (each with its day change), checks clean, critical, warnings, moves past 3 sigma, sources | market-moves, market-groups, market-curve, market-freshness, exceptions, needs, health, table-days, watchlist, activity |
-| economist (external-data) | cockpit, wall | sources, stale, tables tracked and behind, loads, failed, late, alerts | calendar, indicators, news, exceptions, needs, table-days, health, watchlist, load-log, activity |
+| market-data (market_data) | wall, quality | USD OIS 10Y, 2s10s, EUR/USD vol, CDS median (each with its day change), checks clean, critical, warnings, moves past 3 sigma, sources | market-moves, market-groups, market-curve, market-freshness, exceptions, needs, health, table-days, watchlist, activity |
+| economist (external_data) | cockpit, wall | sources, stale, tables tracked and behind, loads, failed, late, alerts | calendar, indicators, news, exceptions, needs, table-days, health, watchlist, load-log, activity |
 
 Market data (`marketdata`) counts the four tiles with their day change (`TILE1`..`TILE4`), the data checks (`CHECKED`, `CLEAN`, `CRITICAL`, `WARNINGS`) and the moves (`MOVES`, `MOVES_3S`); tables `market_groups` (moves by asset class), `market_curve`
 with its slope, `market_moves` with the move and its sigma as drawn cells.
@@ -200,8 +200,8 @@ with its slope, `market_moves` with the move and its sigma as drawn cells.
 |---|---|
 | `core/operations` | operations |
 | `core/administrator` | platform-admin |
-| `market-data/market-data` | market-data-reader |
-| `external-data/economist` | economist |
+| `market_data/market_data` | market-data-reader |
+| `external_data/economist` | economist |
 
 **What is counted and what is left out.** A panel whose table nobody serves is left out; a KPI counted against nothing is left out (`HomeTables`); `requires` is answered by the function switches (`HomeController`).
 The fold budget a test holds each Home to is 6 to 10 KPIs, 6 to 16 panels a layout and at most four panels an area (`HomeTemplateTest`). A row's command is `place.open` (`HomeComposer`). On a phone

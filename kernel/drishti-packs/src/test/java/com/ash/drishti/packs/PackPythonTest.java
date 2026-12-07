@@ -94,13 +94,13 @@ class PackPythonTest {
     @Test
     void theShippedStockPacksOfferTheirStarterSnippets() {
         List<Pack> packs = new PackLoader().load(com.ash.drishti.api.resolution.ConfigResolution.repository(PackLoaderTest.PACKS.getParent().getParent()),
-                List.of("core", "market-data"));                                             // where the resolution finds them (their module)
+                List.of("core", "market_data"));                                             // where the resolution finds them (their module)
         Map<String, List<String>> titles = new java.util.TreeMap<>();
         packs.forEach(p -> titles.put(p.name(), PackPython.of(p).snippets().stream().map(PackPython.Snippet::title).toList()));
         assertThat(packs).allMatch(p -> PackPython.of(p).enabled());
         // core keeps nine since 2.8.0: desk_performance.py read the desk's stored figure, which an engine now computes
         assertThat(titles.get("core")).contains("P&L by book: a pandas pivot").hasSizeGreaterThanOrEqualTo(9);
-        assertThat(titles.get("market-data")).contains("Interpolate the curve at any tenor", "Key-rate DV01 by bump and reprice")
+        assertThat(titles.get("market_data")).contains("Interpolate the curve at any tenor", "Key-rate DV01 by bump and reprice")
                 .hasSizeGreaterThanOrEqualTo(20);
         assertThat(titles.values()).allSatisfy(t -> assertThat(t).doesNotHaveDuplicates());
     }

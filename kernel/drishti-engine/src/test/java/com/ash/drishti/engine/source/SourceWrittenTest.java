@@ -127,7 +127,7 @@ class SourceWrittenTest {
     @Test
     void aSwitchedOffSystemsConnectorIsNeverRestartedByAWrite() throws Exception {
         try (SourceRegistry r = emptyRegistry(Map.of("where", "SOURCE_SYSTEM = 'ENDUR'"))) {
-            r.systems().installed(List.of(new SourceSystems.System("ENDUR", "source-endur", Set.of("official"), false)));
+            r.systems().installed(List.of(new SourceSystems.System("ENDUR", "source_endur", Set.of("official"), false)));
             int started = Empty.STARTS.get();
             r.written("official");
             r.written("official");

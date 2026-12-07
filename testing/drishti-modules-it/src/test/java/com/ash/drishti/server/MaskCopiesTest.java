@@ -42,7 +42,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * same document (a counterparty's name repeated as the label of its node in the group hierarchy), reads as the mask for a role
  * without {@code raw}; a role with {@code raw}
  * sees everything. A {@code redact} entry with dots masks a field by the end of its path. Case variants are not matched
- * (the match is exact), short values and over-large documents are left alone. The counterparty is the stock reference-data pack's (core:
+ * (the match is exact), short values and over-large documents are left alone. The counterparty is the stock reference_data pack's (core:
  * CP-HALCYON, its name repeated as its node's label in the group hierarchy).
  */
 @Tag("kernel")

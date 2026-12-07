@@ -21,7 +21,7 @@ picks one from the links on Home and the choice is kept in their settings (``hom
 ``home.landing-by-role`` ({role: landing}) is read and, when configured, wins over the person's choice: the hook for role-based access
 later; Drishti Trading's ``trading.landing-by-role`` (the same shape, for the person's trading role) picks the first landing below their
 choice. ``/api/home/search`` is the landings' one read: the server's search grammar, for a command the edition shows; Drishti Market's
-figures and Drishti Trading's are the market-data and trading modules' (worked out on the server, /api/v1/market-data/landing and
+figures and Drishti Trading's are the market_data and trading modules' (worked out on the server, /api/v1/market_data/landing and
 /api/v1/trading/landing; passed on by the application's plugin that serves them, with its landing rule registered in core/plugins.py).
 
 The lens: ``/lens/<name>`` opens an edition the server offers as a lens (``drishti.lenses``, one or more) for this person; opening another
@@ -100,7 +100,7 @@ async def render_landing(request, ed: Edition, landing: str, cards: list):
         except BackendError:
             recents = []
     template, extra = ed.landing_template, {}
-    if ":" in template:                                  # a hosted module's page (external-data:world_landing.html), in the module's own environment
+    if ":" in template:                                  # a hosted module's page (external_data:world_landing.html), in the module's own environment
         from starlette.templating import Jinja2Templates
 
         from core import modules as _modules

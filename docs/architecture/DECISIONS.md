@@ -370,7 +370,7 @@ from PostgreSQL). Real domains layer: counterparty risk *is* trading and market 
   still take precedence over every pack.
 
 ### Consequences
-- The domain risk packs declare `extends: [market-data, trading]`.
+- The domain risk packs declare `extends: [market_data, trading]`.
 - A pack author can specialise a parent without forking it; a reader finds what won, and why, in one place.
 
 ## ADR-016: One console, many servers; the user picks one and signs in to it

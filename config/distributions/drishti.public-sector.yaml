@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Drishti Public Sector (docs/architecture/KERNEL_AND_MODULES.md section 20; docs/plans/MODULE_RATIONALISATION.md): analysts of governments, statistical
-# offices, central banks and the OECD. "What are economies and governments doing, and what do they say?" The external-data and news-and-events
+# offices, central banks and the OECD. "What are economies and governments doing, and what do they say?" The external_data and news_and_events
 # modules, nothing else: no risk number, no market data, no reference data.
 format: 1
 distribution: drishti.public-sector
@@ -35,8 +35,8 @@ brand:
 theme: { tokens: light, mode: light, density: comfortable }   # slate and teal, light, comfortable
 
 modules:
-  - { id: external-data,   required: true }
-  - { id: news-and-events, required: true }
+  - { id: external_data,   required: true }
+  - { id: news_and_events, required: true }
 
 lenses:
   offered: [world, publicsector]

@@ -67,7 +67,7 @@ How the pieces fit, one picture per idea: [HOW_IT_FITS.md](HOW_IT_FITS.md) ([PDF
 WDI WDI-CAN <GO>                               →  a country's development indicators, with the world map by GDP per head
 ECON CAN <GO>                                  →  an economy: indicators, forecasts, the central bank
 USEQ AAPL <GO>                                 →  a listed company: filings, facts, prices
-CRV USD-SOFR <GO>                              →  a curve from the market-data pack
+CRV USD-SOFR <GO>                              →  a curve from the market_data pack
 NEWS rates <GO>                                →  the news and events about a topic
 PIVOT <GO>                                     →  any table or measure as a pivot, every total computed from its own members
 ```
@@ -91,7 +91,7 @@ This is **Drishti <version>**, the domain-free framework, built after **v2.9.11.
 |---|---|
 | `kernel/` | the server, its API, identity, registry, packs runtime and the module runtime (11 Maven modules) |
 | `compute/` | the compute libraries: Rachana, tables, BI compute, inference |
-| `modules/` | the 4 `.dmod` modules (external-data, market-data, news-and-events, reference-data) with their 13 packs |
+| `modules/` | the 4 `.dmod` modules (external_data, market-data, news-and-events, reference-data) with their 13 packs |
 | `plugins/` | the 13 connector plugins, `plugins/drishti-plugin-*/` (activemq, aerospike, cassandra, delta, duckdb, iceberg, iceberg-external, jdbc, kafka, mongodb, rabbitmq, redis, s3), each with its README; their jars are packed into the server jar |
 | `drishti-console/` | the web console (Python), its launchers and its tests ([README](drishti-console/README.md)) |
 | `tools/` | the one command line, `tools/drishti.py`, the launcher table and the checks |

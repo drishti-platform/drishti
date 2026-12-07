@@ -104,7 +104,7 @@ its own (`lake:`); without that key the file loads into the demo lake and replac
 dataload:
   rules:
     - match: "fx-rates.*.jsonl.gz"         # a glob on the file's name
-      pack: market-data
+      pack: market_data
       kind: fx-spot
       connector: market-store              # the connector whose table the kind is loaded into
       date-from: name                      # the YYYY-MM-DD in the name is every row's business date
@@ -125,7 +125,7 @@ The rules are read again at every cycle: no restart. With `date-from: name` the 
 **The command line.** Copy one day of exchange rates from the demo data into the inbox under a name the rule matches:
 
 ```bash
-cp data/testdata/market-data/fx-spot/fx-spot.2026-09-30.jsonl.gz data/dataload/inbox/fx-rates.2026-09-30.jsonl.gz
+cp data/testdata/market_data/fx-spot/fx-spot.2026-09-30.jsonl.gz data/dataload/inbox/fx-rates.2026-09-30.jsonl.gz
 python3 tools/drishti.py dataload status
 ```
 
@@ -145,7 +145,7 @@ refused before anything is written:
 
 ```yaml
 # data/dataload/inbox/fx-rates.2026-09-30.jsonl.gz.ready (optional content)
-pack: market-data
+pack: market_data
 kind: fx-spot
 connector: market-store
 business-date: 2026-09-30
@@ -208,8 +208,8 @@ Admin → Data loads made by `dataload` (*inbox:* and its file).
 **The command line.** Drop two days without markers, then one `ready.all`:
 
 ```bash
-cp data/testdata/market-data/fx-spot/fx-spot.2026-09-28.jsonl.gz data/dataload/inbox/fx-rates.2026-09-28.jsonl.gz
-cp data/testdata/market-data/fx-spot/fx-spot.2026-09-29.jsonl.gz data/dataload/inbox/fx-rates.2026-09-29.jsonl.gz
+cp data/testdata/market_data/fx-spot/fx-spot.2026-09-28.jsonl.gz data/dataload/inbox/fx-rates.2026-09-28.jsonl.gz
+cp data/testdata/market_data/fx-spot/fx-spot.2026-09-29.jsonl.gz data/dataload/inbox/fx-rates.2026-09-29.jsonl.gz
 touch data/dataload/inbox/ready.all
 python3 tools/drishti.py dataload status
 ```
@@ -226,7 +226,7 @@ to one loader run (one table), each business date one commit. `ready.all` moves 
 **The command line.** Drop a file whose name no rule matches:
 
 ```bash
-cp data/testdata/market-data/fx-spot/fx-spot.2026-09-25.jsonl.gz data/dataload/inbox/rates.2026-09-25.jsonl.gz
+cp data/testdata/market_data/fx-spot/fx-spot.2026-09-25.jsonl.gz data/dataload/inbox/rates.2026-09-25.jsonl.gz
 touch data/dataload/inbox/rates.2026-09-25.jsonl.gz.ready
 python3 tools/drishti.py dataload run
 python3 tools/drishti.py dataload status
@@ -243,7 +243,7 @@ run, time, the reason in words, a link to its `.failed.json`, and **Retry**; the
 
 ```yaml
     - match: "rates.*.jsonl.gz"
-      pack: market-data
+      pack: market_data
       kind: fx-spot
       connector: market-store
       date-from: name

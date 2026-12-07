@@ -26,7 +26,7 @@ for BI and other readers only: no engine reads it (tools/test_contracts.py).
 
 Since 2.9.4 a bank may send a trade's scenario P&L as **scenario PVs** instead of a P&L vector: the trade's PV under each scenario and its
 base PV, in the trade's own currency (``scenario-pv``, the vector column SCENARIO_PV), with each currency's scenario FX when the batch
-supplies it (``fx-scenario``; else the server derives it from the FX history of the market-data pack's fx-spot). The server converts them to
+supplies it (``fx-scenario``; else the server derives it from the FX history of the market_data pack's fx-spot). The server converts them to
 USD P&L when the date loads, and every VaR answer takes a reporting currency (the parameter ccy of var-result).
 
 The hierarchies are configured (the manifest's ``hierarchies:`` block, kept/market-risk.yaml), any number of them, every one built by the

@@ -421,7 +421,7 @@ Nothing deploys, upgrades or removes a module while a server runs, and nothing p
 
 - **Every node needs the same files.** The nodes of a cluster each boot the packages of their own modules folder. When the nodes share
   one checkout (the ready-made local cluster), they share the folder; on separate machines copy the same `.dmod` to each. Two packages of
-  one module in a folder are refused (`market-data: two packages in <folder> (1.0.0, 1.1.0); remove one and restart`).
+  one module in a folder are refused (`market_data: two packages in <folder> (1.0.0, 1.1.0); remove one and restart`).
 - **Placement stays the cluster's.** Place the module's parts first (section 1.9): a placed node runs them, a node where no part is
   placed forwards the module's requests to a placed node that is up. A module placed on no node runs nowhere (`503 DRS-1032`).
 - **A restart is node by node.** Install or replace the file on one node, restart it, check Health, go on to the next; the other nodes
@@ -1357,7 +1357,7 @@ deploy/aws/env`. The tables file has one line per table: folder, kind, pack, the
 business date), the business-date field (`-` for the day being loaded) and the partition column:
 
 ```text
-market/ir-curve           ir-curve   modules/market-data/packs/market-data   market-store    {date}/curves/          -      <PARTITION_COLUMN>
+market/ir-curve           ir-curve   modules/market_data/packs/market_data   market-store    {date}/curves/          -      <PARTITION_COLUMN>
 ```
 
 **Step 2 · the buckets.** `deploy/aws/delta-lake/setup-buckets.sh --dry-run`, then without. **You should see** each call, ending
@@ -1467,7 +1467,7 @@ mixture.
    for each table of LAKE_TABLES_FILE:
      flock  /opt/drishti/data/lake-locks/<domain>--<table>.lock     (another load, backfill or maintenance: exit 3)
      aws s3 sync   s3://landing/<date>/<source>/  →  scratch/in/<table>/
-     drishti.py lake build   --from scratch/in/<table> -r --kind ir-curve --pack modules/market-data/packs/market-data --connector market-store
+     drishti.py lake build   --from scratch/in/<table> -r --kind ir-curve --pack modules/market_data/packs/market_data --connector market-store
                              --lake scratch/lake --domain market --table ir-curve --mode overwrite-dates
                              --batch-rows 250000 --as-of <date> --partition-by <PARTITION_COLUMN> --no-stamp --summary …
      aws s3 sync   scratch/lake/market/ir-curve/  →  s3://lake/lake/market/ir-curve/   --exclude "_delta_log/*"
@@ -2138,7 +2138,7 @@ Add one entry under `nodes:` in `stack.yaml`, for example:
     port: 18793
     heap: 1536m
     lake: shared            # a lake of stack.yaml's lakes (built when missing), or a new one you add there
-    packs: market-data
+    packs: market_data
     off: []                 # connectors this node switches off (a file with enabled: false in its connectors folder; at run time: Admin, a ledger entry for the cluster) besides those whose tables its lake does not hold
     args: [--drishti.security.registered-users-only=false]
 ```
@@ -2277,7 +2277,7 @@ with: `drishti.python` of the settings file, else `DRISHTI_PYTHON`, else `python
 
 | Command | What it does |
 |---|---|
-| `create --bucket B --namespace NS [--role R] [--read-only] [--policy-name P]` | creates the table bucket, the namespace (the domain as an S3 Tables name: `market-data` is `market_data`) and the managed policy `drishti-s3tables-<bucket>`, and attaches it to the role; what exists is kept (a policy gets a new default version). Prints the ARN and the connector settings to paste |
+| `create --bucket B --namespace NS [--role R] [--read-only] [--policy-name P]` | creates the table bucket, the namespace (the domain as an S3 Tables name: `market_data` is `market_data`) and the managed policy `drishti-s3tables-<bucket>`, and attaches it to the role; what exists is kept (a policy gets a new default version). Prints the ARN and the connector settings to paste |
 | `check --bucket B --namespace NS [--table T] [--arn A] [--skip-policy]` | the bucket, the namespace, its tables and the policy; then one table read end to end the way Drishti reads it: `GetTableMetadataLocation`, the Iceberg REST endpoint (`/v1/config`, then `loadTable`, both signed with SigV4 for `s3tables` exactly as Drishti's Java client signs them), the metadata file, the manifest list, a manifest, and the first live data file's Parquet footer and first row group (ranged GETs); its row count must equal the manifest's |
 | `remove --bucket B --namespace NS --yes [--delete-tables] [--delete-bucket]` | detaches and deletes the policy and deletes the namespace; a namespace that holds tables is refused unless `--delete-tables`; the bucket only with `--delete-bucket`, and only when no other namespace is in it |
 | `policy --bucket B [--read-only]` | prints the policy document, with no AWS call (for a security review) |

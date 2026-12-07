@@ -40,7 +40,7 @@ import packlake  # noqa: E402  (tools/packlake.py: the templates' tables as the 
 PARTITIONS = {"trading.trade_endur": ["PRODUCT_TYPE"], "trading.trade_calypso": ["PRODUCT_GROUP"], "trading.trade_murex": ["PRODUCT_GROUP"]}   # calypso, murex: 50+ product types each
 import taxonomy as T
 import var_kinds as VK  # the VaR engine's kinds in the market-risk pack (positions, portfolios, P&L vectors, hierarchies)
-import corr_kinds as CK  # CORR computed from price history in the market-data pack (since 2.9.2)
+import corr_kinds as CK  # CORR computed from price history in the market_data pack (since 2.9.2)
 import ccr_kinds as XK  # the exposure engine's kinds in the counterparty-risk pack (the simulation run, the paths, exposure-result)
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -84,7 +84,7 @@ IMPACT = {"trading": {"measures": {"trade": "first($.LEGS).NOTIONAL"}, "formats"
 EXAMPLES = {  # command, what it shows (ids from make_data.py's deterministic data)
     "core": [("CPTY CP-NORTHBRIDGE", "Counterparty · netting sets, KYC, rating, country of risk"), ("LE LE-NY", "Bank legal entity · New York"),
              ("BOOK BOOK-RATES-1", "Book · top trades, MTM, DV01"), ("DESK DESK-RATES", "Desk · books, VaR")],
-    "market-data": [("CRV CRV-USD-OIS", "SOFR discount curve · zero rates, pillars, forwards"), ("FXV FXV-EURUSD", "EUR/USD vol surface · smile by expiry"),
+    "market_data": [("CRV CRV-USD-OIS", "SOFR discount curve · zero rates, pillars, forwards"), ("FXV FXV-EURUSD", "EUR/USD vol surface · smile by expiry"),
                     ("EQ EQ-NVTK", "Equity · price history, identifiers"), ("CDS CDS-SOLARIS", "Credit curve · spreads, hazard rates"),
                     ("CMDC CMDC-WTI", "WTI futures curve · backwardation")],
     "trading": [("TRD MX-20000001", "Interest rate swap (Murex) · legs side by side, flows and fixings"), ("TRD 1000001", "Commodity swap (Endur) · legs, resets, events"),
@@ -95,10 +95,10 @@ EXAMPLES = {  # command, what it shows (ids from make_data.py's deterministic da
     "counterparty-risk": [("AGR AGR-NORTHBRIDGE-ISDA", "ISDA master agreement · elections"), ("NSET NS-ALDERSHOT-NY", "Netting set · its trades, the exposure computed from the paths, CVA"), ("LIM LIM-SUMMIT", "Credit limit · utilisation by tenor"),
                           ("CVA CVA-SUMMIT-NY", "CVA / XVA"), ("SACCR SACCR-SUMMIT-NY", "SA-CCR exposure at default")],
 }
-TRADER_KINDS = ["trade", *layout.PACKS["market-data"]["kinds"]["market"], "counterparty", "counterparty-group", "issuer", "book", "desk",
+TRADER_KINDS = ["trade", *layout.PACKS["market_data"]["kinds"]["market"], "counterparty", "counterparty-group", "issuer", "book", "desk",
                 "trader", "legal-entity", "calendar", "agreement", "csa", "ccp", "clearing-account", "desk-pnl"]
 # the pack's own code: typed alone it opens the pack's overview (its kinds, mnemonics and counts)
-CODES = {"core": "CORE", "market-data": "MKT", "trading": "TRDS", "market-risk": "MRSK", "counterparty-risk": "CCR"}
+CODES = {"core": "CORE", "market_data": "MKT", "trading": "TRDS", "market-risk": "MRSK", "counterparty-risk": "CCR"}
 
 # key fields shown beside each entity in pick lists (TRD MX-200000, CPTY north) and searches
 COLUMNS = {"trading": {"trade": ["SOURCE_SYSTEM", "PRODUCT_TYPE", "TRADE_STATUS", "TRADE_DATE", "BUY_SELL_CODE", "CURRENCY", "QUANTITY", "MATURITY_DATE", "PORTFOLIO", "COUNTERPARTY"]},
@@ -242,7 +242,7 @@ def manifest(name: str) -> dict:
             m["mnemonics"][mnem] = {"kind": k, "label": label + " (derived from trades)"}
             m["routes"][k] = "trade-pages"
         m["connectors"]["trade-pages"] = {"plugin": "derived", "kinds": list(TS.DERIVED), "settings": TS.derived_connector()}
-    if name == "market-data":
+    if name == "market_data":
         for feed, (switch, kinds_, extra, _) in FEEDS.items():
             m["connectors"][f"{feed}-feed"] = {"plugin": "feed", "enabled": "${" + switch + ":false}", "kinds": kinds_,
                                                "settings": {"feed": feed,
@@ -259,7 +259,7 @@ def manifest(name: str) -> dict:
     if name in PIVOTS:
         m["pivot"] = PIVOTS[name]
     m["form"] = forms(name, m["kinds"], specs)
-    extra = VK.EXAMPLES if name == "market-risk" else XK.EXAMPLES if name == "counterparty-risk" else CK.EXAMPLES if name == "market-data" else []
+    extra = VK.EXAMPLES if name == "market-risk" else XK.EXAMPLES if name == "counterparty-risk" else CK.EXAMPLES if name == "market_data" else []
     m["console"] = {"examples": [list(e) for e in EXAMPLES[name] + extra]}
     if calc_snippets.SNIPPETS.get(name):    # Calc on the pack's kinds, with its snippets under python/ (calc_snippets.py)
         m["python"] = {"enabled": True}
@@ -318,9 +318,9 @@ def add_var_kinds(m: dict) -> None:
 
 
 def add_corr_kinds(m: dict) -> None:
-    """CORR computed from price history (corr_kinds.py) in the market-data manifest: the computed kind correlation-result, its mnemonic,
+    """CORR computed from price history (corr_kinds.py) in the market_data manifest: the computed kind correlation-result, its mnemonic,
     route and the reactive correlation-engine. The connectors and their routes belong to the banking application's market-risk pack
-    (the Java engines are the application's); the framework's market-data pack carries the kinds only."""
+    (the Java engines are the application's); the framework's market_data pack carries the kinds only."""
     for k, (mnem, label, _pattern, _id) in CK.KINDS.items():
         m["kinds"].append(k)
         m["mnemonics"][mnem] = {"kind": k, "label": label}
@@ -382,7 +382,7 @@ def files() -> dict[Path, str]:
             for cname in TRADE_SYSTEMS:
                 form["connectors"].pop(cname, None)
             form["routes"].pop("trade", None)
-        if name == "trading":     # one table a trading system: each source pack (modules/trading-systems/packs/<system>) keeps its own lake entry
+        if name == "trading":     # one table a trading system: each source pack (modules/trading_systems/packs/<system>) keeps its own lake entry
             form.pop("lake", None)
         body = yaml.dump(form, Dumper=_Plain, sort_keys=False, allow_unicode=True,
                          width=140)

@@ -39,7 +39,7 @@ modules:
       console:  { roles: [console] }                              # light: every console node (console-1, console-2, console-research)
     # nothing on drishti-c: its .dmod is never copied there; requests reaching drishti-c are forwarded
 
-  market-data:
+  market_data:
     version: 1.3.0
     parts:
       api:      { roles: [data-serving] }                         # by role: every node tagged role:data-serving (today: main and c)

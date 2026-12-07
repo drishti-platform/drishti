@@ -27,7 +27,7 @@ About 25 minutes after the one-time build and the demo lakes.
 
 You need a Linux, macOS or Windows machine with Java 21 or newer, Python 3.13 ([the minimum](../guides/OPERATIONS_GUIDE.md#21-prerequisites)) and git ([uv](https://docs.astral.sh/uv/) only when you build Drishti Lake's wheel from a git clone; the source zip and the wheel pack carry it). Nothing else: no database, no Docker. On Windows follow [OPERATIONS_GUIDE.md (Windows)](../guides/OPERATIONS_GUIDE.md#4-drishti-on-windows) for the same steps in PowerShell, and write every `python3 tools/drishti.py ...` below as `py -3.13 tools\drishti.py ...`.
 
-These tutorials run on the **quick-start environment** of [data/testdata/README.md](../../data/testdata/README.md): the packs of the stock modules (`external-data`, `market-data`, `news-and-events`, `reference-data`) reading the **demo lakes**, built from the test data. The market data holds sixty business days; the public-data packs (world economy, central banks and the others) hold a snapshot, loaded as of its own date. The world data and its licences are in [WORLD_DATA_GUIDE.md](../guides/WORLD_DATA_GUIDE.md).
+These tutorials run on the **quick-start environment** of [data/testdata/README.md](../../data/testdata/README.md): the packs of the stock modules (`external_data`, `market_data`, `news_and_events`, `reference_data`) reading the **demo lakes**, built from the test data. The market data holds sixty business days; the public-data packs (world economy, central banks and the others) hold a snapshot, loaded as of its own date. The world data and its licences are in [WORLD_DATA_GUIDE.md](../guides/WORLD_DATA_GUIDE.md).
 
 In these tutorials `<GO>` means "press Enter", commands are run from the repository root, and the server and the console are the two programs of [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine): the **server** reads the data (port 18480), the **console** is the web pages you open (port 17480).
 
@@ -179,7 +179,7 @@ If you would rather click than write, open **Views** (the first icon in the top 
 You should see **Forms** open **All forms**: one card for each pack that offers a form. Pick **World economy**, kind **Economy**.
 
 You should see a form with a box, a list or a set of tick boxes for each field people search by: the economy id, name, ISO3 code, region, income group, GDP, GDP per capita, growth, inflation, unemployment and debt to GDP. [Tutorial 3](03-query-by-form.md)
-uses it. The form is written in the pack (`form:` in `modules/external-data/packs/world-economy/pack.yaml`):
+uses it. The form is written in the pack (`form:` in `modules/external_data/packs/world-economy/pack.yaml`):
 
 ```yaml
 form:

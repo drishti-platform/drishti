@@ -25,11 +25,11 @@ import server_answers
 from core import menus
 from test_edition import _app, _client
 
-ECONOMIES = '<div class="mega-title">Economies</div>'                       # the external-data module's column of Domains
+ECONOMIES = '<div class="mega-title">Economies</div>'                       # the external_data module's column of Domains
 FULL = {"product": "Drishti", "tagline": "Any data. Any domain. One grammar.", "edition": None, "lenses": []}
-STOCK = ("core", "reference-data", "external-data", "news-and-events", "market-data")
+STOCK = ("core", "reference_data", "external_data", "news_and_events", "market_data")
 ALL_ON = {**FULL, "modules": list(STOCK)}
-EXTERNAL_OFF = {**FULL, "modules": [m for m in STOCK if m != "external-data"]}
+EXTERNAL_OFF = {**FULL, "modules": [m for m in STOCK if m != "external_data"]}
 KERNEL = {"product": "Drishti", "edition": {"name": "drishti.kernel", "title": "Drishti"}, "lenses": []}
 CONSOLE = Path(__file__).resolve().parent.parent
 
@@ -38,7 +38,7 @@ def _answer(off_modules=()):
     """The person's answer as the server writes it (ModuleAdminController.mine)."""
     return {"modules": [{"id": m, "title": m, "domain": m} for m in STOCK if m not in off_modules],
             "off": [{"id": m, "title": m, "domain": m, "reason": "switched off (setting drishti.modules.%s.enabled)" % m} for m in off_modules],
-            "lenses": [{"id": "world", "title": "World", "modules": ["external-data"], "functions": []}], "functions": {"off": []}}
+            "lenses": [{"id": "world", "title": "World", "modules": ["external_data"], "functions": []}], "functions": {"off": []}}
 
 
 def _console(backend, monkeypatch, about, answer):
@@ -58,21 +58,21 @@ def test_the_sitemap_keeps_the_kernels_pages_and_the_modules_bring_their_menus()
     answer = server_answers.bootstrap("all")                                  # the modules' menus come with the server's answer
     eds = SimpleNamespace(server_modules={m["id"]: m for m in answer["modules"]}, _digest=answer["digest"])
     merged = {m["id"]: m for m in menus._spec(CONSOLE, eds)["menus"]}
-    assert merged["companies"]["_module"] == "external-data" and merged["economies"]["_module"] == "external-data"
-    assert merged["markets"]["_module"] == "market-data"                       # the one Markets menu, with the columns others add
-    assert {c.get("_module") for c in merged["markets"]["columns"]} >= {"market-data", "external-data"}
+    assert merged["companies"]["_module"] == "external_data" and merged["economies"]["_module"] == "external_data"
+    assert merged["markets"]["_module"] == "market_data"                       # the one Markets menu, with the columns others add
+    assert {c.get("_module") for c in merged["markets"]["columns"]} >= {"market_data", "external_data"}
 
 
 def test_a_modules_menu_is_in_the_bar_only_while_the_module_is_active(backend, monkeypatch):
     app = _console(backend, monkeypatch, ALL_ON, _answer())
     c = _client(app)
-    assert ECONOMIES in c.get("/t").text                                        # external-data on
-    off = _client(_console(backend, monkeypatch, EXTERNAL_OFF, _answer(off_modules=("external-data",))))
+    assert ECONOMIES in c.get("/t").text                                        # external_data on
+    off = _client(_console(backend, monkeypatch, EXTERNAL_OFF, _answer(off_modules=("external_data",))))
     assert ECONOMIES not in off.get("/t").text                                  # switched off at this site: absent, not greyed
     # removed (the server's module list no longer has it), then installed again: live, at the next page
     eds = app.state.editions
     whole = eds.answer
-    eds.follow(server_answers.with_modules(whole, lambda m: m != "external-data"))
+    eds.follow(server_answers.with_modules(whole, lambda m: m != "external_data"))
     assert ECONOMIES not in c.get("/t").text
     eds.follow(whole)
     assert ECONOMIES in c.get("/t").text

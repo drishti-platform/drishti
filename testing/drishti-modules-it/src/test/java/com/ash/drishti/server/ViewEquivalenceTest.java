@@ -69,7 +69,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * <p><b>The views</b> (every one through the REST routes, so the controllers' entitlements and row rules apply): the default page of each kind
  * with an entity in the demo data; every Sutra of the packs that are on, drawn by name ({@code ?sutra=}) on the demo entity of the kind it matches;
  * each default page as of an earlier business day ({@code ?asOf=}); the history answer of each entity; every Home (its page, its description and each
- * of its tables); and two GenUI boards over a table with a row rule and a masked column (the reference-data counterparties; the packs are the
+ * of its tables); and two GenUI boards over a table with a row rule and a masked column (the reference_data counterparties; the packs are the
  * stock modules' since the banking packs left, so the baseline was recorded again then). <b>The readers</b>: an unmasked administrator, a masked
  * reader (a role without the raw power, with masked columns) and a restricted reader (the raw power, but only four kinds and a row rule on the board's table).
  * <b>The demo entity of a kind</b>: the first of the pack's committed sample catalogue, the pack's advertised examples, and the sources' own listing, whose
@@ -92,7 +92,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.graph.link-budget=60s", "drishti.retry.connectors.enabled=false", "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.sources.plugins.file.enabled=false", "drishti.genui.enabled=true",
-        "drishti.packs.enabled=core,world-economy,news-and-markets,us-equities,gleif,funds,central-banks,national-statistics,oecd,world-development,official-news,gdelt-events,market-data",
+        "drishti.packs.enabled=core,world-economy,news-and-markets,us-equities,gleif,funds,central-banks,national-statistics,oecd,world-development,official-news,gdelt-events,market_data",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.identity.iterations=1000",
         "drishti.security.redact=NET_MTM,CREDIT_LIMIT,KYC,REVENUE,NET_INCOME,BOOK,TEN_Y",
         "drishti.security.roles.masked.kinds[0]=*", "drishti.security.roles.masked.raw=false",

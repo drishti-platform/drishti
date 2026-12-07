@@ -156,13 +156,13 @@ Back as the admin, open **Admin → Audit log**. You should see, newest first, `
 ### 2.7 The demo users
 
 The demo profile creates these two users for you; on any other installation make them by hand with the steps below. `drishti-dev-market` sees one slice of the
-product, market data; `drishti-dev-analyst` (role `data-analyst`: reference data, market data and news; packs `core`, `gleif`, `market-data`, `news-and-markets`, and BI) sees those three domains. Access has two parts and a user needs both: a **role** says which kinds of data they may open, and **packs** say
+product, market data; `drishti-dev-analyst` (role `data-analyst`: reference data, market data and news; packs `core`, `gleif`, `market_data`, `news-and-markets`, and BI) sees those three domains. Access has two parts and a user needs both: a **role** says which kinds of data they may open, and **packs** say
 which domains appear for them at all. Opening a kind needs a role that allows it **and** the pack that holds it.
 
 | User | Sees | Role | Packs |
 |---|---|---|---|
-| `drishti-dev-analyst` | reference data, market data and news | `data-analyst` | `core`, `gleif`, `market-data`, `news-and-markets` |
-| `drishti-dev-market` | market data only | `market-data-reader` | `market-data` |
+| `drishti-dev-analyst` | reference data, market data and news | `data-analyst` | `core`, `gleif`, `market_data`, `news-and-markets` |
+| `drishti-dev-market` | market data only | `market-data-reader` | `market_data` |
 
 **By hand.** Sign in as an administrator. **Admin → Roles → New role**: fill in the name and description, click the pack button of the
 table under **Add every kind of a pack** (this fills *Kinds it opens*), leave the powers unticked and click **Save**; you should see
@@ -172,7 +172,7 @@ at least 10 characters with letters and digits, and **Save**. The demo profile d
 password in the table of [section 2.1](#21-sign-in-as-the-development-admin); until a password is changed, Admin shows the red
 default-password warning, so never run the demo profile in production.
 
-**Home of the demo users.** `drishti-dev-market` holds a role that is tied to a Home of its own (`market-data`; [section 15.1](#151-configuring-role-homes) shows how to change it in **Admin → Roles**). The development administrator is offered every Home.
+**Home of the demo users.** `drishti-dev-market` holds a role that is tied to a Home of its own (`market_data`; [section 15.1](#151-configuring-role-homes) shows how to change it in **Admin → Roles**). The development administrator is offered every Home.
 
 **Check it.** Sign out and sign in as the user (a private window is quickest):
 
@@ -236,7 +236,7 @@ Packs add their own. The shipped packs add `economist` and `analyst` (world-econ
 shipped pack role holds `calc`. Every pack role has `layout`, and so has every role you define in Admin → Roles unless you untick *Customise layouts*. A pack declares one like this:
 
 ```yaml
-# modules/external-data/packs/world-economy/pack.yaml
+# modules/external_data/packs/world-economy/pack.yaml
 roles:
   economist:
     kinds: [economy, macro-indicator, economic-forecast, labour-market, fiscal-position, country-group, ...]
@@ -776,9 +776,9 @@ The shipped lenses:
 
 | Lens | Id | Module | File | Modules it needs | Packs, by module |
 |---|---|---|---|---|---|
-| **Drishti Market** | `market` | market-data | [`modules/market-data/lenses/market.yaml`](../../modules/market-data/lenses/market.yaml) | market-data | market-data: market-data · reference-data: core |
-| **Drishti Markets** | `markets` | external-data | [`config/lenses/external-data/markets.yaml`](../../config/lenses/external-data/markets.yaml) | external-data | external-data: us-equities, funds · reference-data: gleif · market-data: market-data |
-| **Drishti World** | `world` | external-data | [`config/lenses/external-data/world.yaml`](../../config/lenses/external-data/world.yaml) | external-data | external-data: world-economy, us-equities, funds, official-news, gdelt-events · news-and-events: news-and-markets · core: gleif |
+| **Drishti Market** | `market` | market-data | [`modules/market_data/lenses/market.yaml`](../../modules/market_data/lenses/market.yaml) | market-data | market-data: market-data · reference-data: core |
+| **Drishti Markets** | `markets` | external-data | [`config/lenses/external_data/markets.yaml`](../../config/lenses/external_data/markets.yaml) | external-data | external-data: us-equities, funds · reference-data: gleif · market-data: market-data |
+| **Drishti World** | `world` | external-data | [`config/lenses/external_data/world.yaml`](../../config/lenses/external_data/world.yaml) | external-data | external-data: world-economy, us-equities, funds, official-news, gdelt-events · news-and-events: news-and-markets · core: gleif |
 | **Public sector** | `publicsector` | external-data | none: the registry entry | external-data | the public sector's six packs ([section 16.4](#164-public-sector)) |
 
 The registry also lists lenses that have no lens file or Home yet (CIO, Oversight); they are not offered to people.
@@ -848,7 +848,7 @@ To turn lenses off, set `DRISHTI_LENSES=` (empty) and restart: people inside one
 ## 15. Home: the lens's Home, cards and chips
 
 **The lens's Home.** A lens opens a Home: the lens file names it with `home.home`, and `/home` shows it to a person who has no start Home of their own.
-The shipped lenses open Drishti Market the `market-data` Home and Drishti World the `economist`
+The shipped lenses open Drishti Market the `market_data` Home and Drishti World the `economist`
 Home. A Home is on when `drishti.homes.enabled` is true (the default). It stays reachable from the person menu (**Your Home (by role)**) and at `/home`; a signed-in
 person reaches it from there, or chooses `/home` as their landing page. The lens file sets the Home and the sections of the product's own Home page:
 
@@ -871,7 +871,7 @@ the person ([ROLE_HOME_SUTRAS.md](../architecture/ROLE_HOME_SUTRAS.md) holds the
 
 | What | Where | Says |
 |---|---|---|
-| Which Home a role has | `drishti.homes.roles` (or the role's `home` field in Admin, Roles), preset by the distribution | the Home name (`operations`, `administrator`, `economist`, `market-data`); the Home files are `config/homes/<module>/` |
+| Which Home a role has | `drishti.homes.roles` (or the role's `home` field in Admin, Roles), preset by the distribution | the Home name (`operations`, `administrator`, `economist`, `market_data`); the Home files are `config/homes/<module>/` |
 | A Home | `<home>.home.yaml` | `home`, `title`, `modules:` (every module it needs must exist and be on: a test fails on a name no module has), `template: home@1`, `arrange: allow` or `locked`, `measures:`, and its `layout` variants (`columns`, `areas`, `panels`) |
 | Its panels | `<module>.panels.yaml` panel libraries beside the Homes | the panels a Home's layout names |
 | What it follows | `<home>.measures.yaml` | the figures (`kpis:`), the measures compared with the cut-off (`follow:`), the event kinds of "Since you were here" (`events:`), the exceptions' rules and the quick mnemonics |
@@ -912,12 +912,12 @@ library parts, like every other panel.
 
 | Module | Home | Tables it serves to that Home |
 |---|---|---|
-| market-data | `market-data` (role `market-data-reader`) | `market_tiles` (the desk tiles), `market_curve` (the USD OIS curve), `market_moves` (the biggest moves), `market_freshness` (the data checks: stale, gaps, broken) |
+| market-data | `market_data` (role `market-data-reader`) | `market_tiles` (the desk tiles), `market_curve` (the USD OIS curve), `market_moves` (the biggest moves), `market_freshness` (the data checks: stale, gaps, broken) |
 | external-data | `economist` | `home_indicators` and the calendar and headline tables (the module that replaced `economy`) |
 
 The lake tables are read by their symbolic names, never by a path (the site's bindings say where they live); a table that is not loaded shows as
 *not loaded* and its panel says so. A role opens a Home through `drishti.homes.roles`
-(`market-data-reader` opens `market-data`; add your own roles there, or in Admin, Roles).
+(`market-data-reader` opens `market_data`; add your own roles there, or in Admin, Roles).
 
 ## 16. The shipped lenses
 
@@ -932,7 +932,7 @@ with the core pack it extends). The market-data lake must be built (`lake demo` 
 | **Commands** | the pack's: `CRV`, `REPO`, `IRV`, `CPV`, `FIX`, `INF`, `INFC`; `FX`, `FXF`, `FXV`; `CDS`, `BND`; `EQ`, `EQX`, `DIV`, `EQV`, `CMD`, `CMDC`, `CMDV`; `CORR`, `CORRC`, `EQB`; the words `BI`, `FORM`, `FUNC`, `WHAT`, `DATAMAP`, `DATA` | core's own (`CAL`, `ISS` …); `RUPAKA` |
 | **Menus** | Views (Terminal, Search, Forms, Functions, Data map, Export data, Reports, Workspaces, Monitors, Alerts), Markets, BI, Admin, Help | Build |
 
-**Its Home** is the market-data Home (`market-data`, `config/homes/market-data/`, role `market-data-reader`): the lens file names it with `home: { home: market-data }`.
+**Its Home** is the market-data Home (`market_data`, `config/homes/market_data/`, role `market-data-reader`): the lens file names it with `home: { home: market_data }`.
 Its panels (the desk tiles, the USD OIS curve, the biggest moves, the data checks) read the tables `market_tiles`, `market_curve`, `market_moves` and `market_freshness`, which
 the market-data module serves for the person ([section 15.1](#151-configuring-role-homes)). A day-over-day change appears only when the history holds both days. The
 module's checks are **stale** (a document older than the business date by more than 2 business days, weekends and holidays skipped), **gaps** (a curve missing a tenor that
@@ -951,14 +951,14 @@ off, World is not offered.
 | **Commands** | the packs' own: `ECON`, `MACRO`, `FCST`, `LABR`, `FISC`, `ECG`, `REGE`, `JUR`, `PARTY`, `OFFC`, `ELEC`, `REGN`, `SOCI`; `TOPIC`, `NEWS`, `CO`, `QUOTE`; `USEQ`, `IDX`, `SIC`, `EDGAR`, `FILING`, `FACT`, `PXH`; `LEI`, `LEIG`, `LEIR`, `LEIC`, `LEIM`; `FUND`, `HELD`, `TRACK`; `PRESS`, `PREL`, `GDELT`; the words `BI`, `FORM`, `FUNC`, `WHAT`, `DATAMAP`, `DATA` | `RUPAKA` |
 | **Menus** | Views (Terminal, Search, Forms, Functions, Data map, Export data, Reports, Workspaces, Monitors, Alerts), Economies, Markets (news and quotes), Companies, BI, Admin, Help | Build |
 
-**Its Home** is the economist's Home (`economist`, `config/homes/external-data/`): the lens file names it with `home: { home: economist }`. The indicators, the release
+**Its Home** is the economist's Home (`economist`, `config/homes/external_data/`): the lens file names it with `home: { home: economist }`. The indicators, the release
 calendar and the headlines are panels of that Home over `home_indicators`, `home_calendar` and `home_news`. The chips and cards are the lens's registry entry.
 
 ### 16.3 Drishti Markets
 
 **Drishti Markets** (`markets`, external-data module) is Drishti Finance's markets desk: companies, funds and ETFs, indices and the market
 data around them, in one place. It is offered by a distribution that names it (`drishti.finance` does) and not by default
-(`offered-by-default: false` in its file, [`config/lenses/external-data/markets.yaml`](../../config/lenses/external-data/markets.yaml)); the full product offers the Market lens of the same data. Its
+(`offered-by-default: false` in its file, [`config/lenses/external_data/markets.yaml`](../../config/lenses/external_data/markets.yaml)); the full product offers the Market lens of the same data. Its
 registry entry bundles `USEQ`, `USEQS`, `IDX`, `SIC`, `EDGAR`, `FILING`, `FACT`, `PXH`, `LEI`, `LEIG`, `LEIR`, `LEIC`, `LEIM`, `FUND`, `FUNDS`, `HELD`, `TRACK` and the market-data
 commands.
 
@@ -979,7 +979,7 @@ and world events: the packs world-development, central-banks, national-statistic
 
 With the external-data module off, all its packs and functions are gone and neither World nor Public sector is offered. It ships no lens file and
 no Home of its own, so it is not run as a whole instance's lens; to do that, or to give it a Home, write a lens file for it
-in `config/lenses/external-data/` ([section 18](#18-make-your-own-lens)).
+in `config/lenses/external_data/` ([section 18](#18-make-your-own-lens)).
 
 ## 17. Customise a lens without forking it, and white-label it
 
@@ -1032,7 +1032,7 @@ console with another product name and fails on any visible "Drishti" left.
 Copy a shipped file into the folder of the module it belongs to (or into `config/lenses/` itself for a lens of no module) and edit it:
 
 ```bash
-cp modules/market-data/lenses/market.yaml config/lenses/market-data/my-team.yaml
+cp modules/market_data/lenses/market.yaml config/lenses/market_data/my-team.yaml
 ```
 
 | Key | What it does |
@@ -1424,7 +1424,7 @@ by the administrator) and the other workers drop that person's cached answer.
 
 ## 23. Data bindings
 
-A module says which **kinds** it needs (external-data: `economy`, `macro-indicator`, … in its `data/needs.yaml`); the site decides
+A module says which **kinds** it needs (external_data: `economy`, `macro-indicator`, … in its `data/needs.yaml`); the site decides
 which connector or lake table serves each one. That decision is the **binding**, one per kind, shared by every module that needs the kind,
 kept in `config/bindings.yaml` (`drishti.bindings.file` names another place). A binding names connectors and lakes only; hosts, URLs and
 credentials stay in the connector files and the secret store, and no module ever sees them. The file's format and examples:
@@ -1507,7 +1507,7 @@ effect at once on every member, with no restart. A module still built into the s
 A **distribution** makes the product: its name, tagline, copyright, logo and theme, its modules, lenses, menus, Home cards and Help.
 It is one file, `config/distributions/drishti.<name>.yaml`, and the one way to brand Drishti
 ([DISTRIBUTIONS.md](../architecture/KERNEL_AND_MODULES.md), [KERNEL_AND_MODULES.md section 6](../architecture/KERNEL_AND_MODULES.md#6-the-distribution-file-white-label)).
-Shipped: **Drishti All** (every module, the default), **Drishti Finance** (external-data, news-and-events, market-data and reference-data; the Markets and World lenses; light), **Drishti Public Sector** (external data and news and events; the World and Public sector lenses) and **Drishti Kernel** (no module). What a distribution leaves out does not exist in it: its commands, words, menus, Home cards, Help pages and the catalogue the
+Shipped: **Drishti All** (every module, the default), **Drishti Finance** (external_data, news-and-events, market-data and reference-data; the Markets and World lenses; light), **Drishti Public Sector** (external data and news and events; the World and Public sector lenses) and **Drishti Kernel** (no module). What a distribution leaves out does not exist in it: its commands, words, menus, Home cards, Help pages and the catalogue the
 AI reads; a command typed anyway answers *DRS-4023 ECON is not in Drishti Kernel*.
 
 **Choose one** at start: `python tools/drishti.py start all --distribution finance` (Windows `py -3.13 tools\drishti.py start all --distribution finance`), or
@@ -2560,7 +2560,7 @@ if asked anyway. Roles only matter when sign-in is on. More in [ADMIN_GUIDE.md](
 
 | Column | Example |
 |---|---|
-| Pack | *Market data* `market-data 1.0.0` |
+| Pack | *Market data* `market_data 1.0.0` |
 | What it brings | its description |
 | Builds on | `core`, and under it *needed by …* the packs that build on it |
 | Kinds | `12 (CRV, REPO, …)`: the number of kinds and the first four mnemonics |
@@ -2599,8 +2599,8 @@ Two safeguards keep packs consistent:
 
 - **A pack another switched-on pack builds on cannot be switched off.** Its **Switch off** button is greyed
   with the reason (*Needed by market-data: switch that one off first*).
-- **Switching a pack on switches on what it builds on.** If you switched off `market-data` and then
-  `core`, switching `market-data` on again switches `core` (and anything it needs) on as well.
+- **Switching a pack on switches on what it builds on.** If you switched off `market_data` and then
+  `core`, switching `market_data` on again switches `core` (and anything it needs) on as well.
 
 Worked example: take the news away for everyone.
 

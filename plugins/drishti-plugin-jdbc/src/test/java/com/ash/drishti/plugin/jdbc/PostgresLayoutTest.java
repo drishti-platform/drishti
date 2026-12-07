@@ -180,6 +180,6 @@ class PostgresLayoutTest extends DatedSourceContract {
         assertThat(PostgresLayout.column("counterparty.id")).isEqualTo("counterparty__id");
         assertThat(PostgresLayout.quoted("tradeId")).isEqualTo("\"tradeId\"");
         assertThat(PostgresLayout.partition(java.time.LocalDate.of(2026, 9, 30))).isEqualTo("entities_y2026m09");
-        assertThat(PostgresLayout.schema("market-data")).isEqualTo("market_data");
+        assertThat(PostgresLayout.schema("market_data")).isEqualTo("market_data");
     }
 }

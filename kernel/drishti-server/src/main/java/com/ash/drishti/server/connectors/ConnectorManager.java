@@ -572,7 +572,7 @@ public final class ConnectorManager {
 
     /** A pack's suggested definition of a connector. */
     public record Template(String pack, Map<String, Object> definition) {
-        /** Where the template comes from: {@code pack trading}, or {@code module source-endur} for a source module's connector. */
+        /** Where the template comes from: {@code pack trading}, or {@code module source_endur} for a source module's connector. */
         public String owner() {
             Object m = definition.get(com.ash.lake.config.ModuleConnectors.FROM_MODULE);
             return m == null ? "pack " + pack : "module " + m;

@@ -282,7 +282,7 @@ drishti:
     # web services, never start, whatever their files say; Admin -> Connectors shows them "off (offline mode)", and their kinds are served
     # by the other connectors that hold them (news-and-markets: news-store, built from the captured snapshot by `drishti.py lake demo`).
     enabled: ${DRISHTI_OFFLINE:false}
-    plugins: news,yfinance,feed      # the public-data feed plugin too (US Treasury, ECB, NY Fed, FRED: market-data pack)
+    plugins: news,yfinance,feed      # the public-data feed plugin too (US Treasury, ECB, NY Fed, FRED: market_data pack)
   net:
     # Drishti*net (docs/guides/OPERATIONS_GUIDE.md): several servers as one. OFF unless <dir>/node.yaml says enabled: true; without the folder
     # this server is a single server exactly as before. Everything else (this node, its seed peers, gossip timings, routing,
@@ -1049,9 +1049,9 @@ drishti:
       platform-admin: [administrator]   # the platform administrator's Home
       quant: [quant]   # the quant's Home
       analyst: [quant]   # an analyst opens the quant's Home
-      data-analyst: [market-data, economist]   # the demo user drishti-dev-analyst (demo profile): the market-data Home first, the economist's second
+      data-analyst: [market_data, economist]   # the demo user drishti-dev-analyst (demo profile): the market_data Home first, the economist's second
       economist: [economist]   # the economist's Home
-      market-data-reader: [market-data]   # the demo user drishti-dev-market (demo profile): the market-data Home (Calm layout, the market cards)
+      market-data-reader: [market_data]   # the demo user drishti-dev-market (demo profile): the market_data Home (Calm layout, the market cards)
   trading:                           # the Trading landings' figures (the trading module's server part, /api/v1/trading/landing; LENSES.md › The design)
     people: {}                       # user: {trader: TRDR-…} or {desk: DESK-…, role: desk-head}: "my" scope, over the lens's trading.people (a name in both: this)
   explain:                           # About this page (docs/guides/RACHANA_REFERENCE.md): GET /api/v1/views/{kind}/{id}/explain

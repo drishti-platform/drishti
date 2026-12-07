@@ -18,7 +18,7 @@ names: the profile's fixtures are what a test computes its figures from (the con
 each of two business days; the model ``test-trades-basic`` and the report ``test-trades-overview``: the shipped trades-basic and
 trades-overview over those valuations). ``OwnReportStack`` is the stack of its own a file keeps only for a setting fixed at start (an SMTP or
 webhook host: dist_stack, alerts_stack; the opt-in Arrow benchmark; the documentation pictures), listed in own-browser-servers.txt: the stock core and
-market-data packs plus the lane fixture's own pack (``test-trades``: the kinds of the fixture connectors), the same fixture lake and content.
+market_data packs plus the lane fixture's own pack (``test-trades``: the kinds of the fixture connectors), the same fixture lake and content.
 
 Users (password ``long-enough-pass-1``, the lane's cast): wes writes (bi, bi-author), rita is risk (bi, raw), hana is a desk head (bi, raw,
 desk DESK-FX), ann is an analyst (bi, no raw: masked columns read the mask), nobi has no BI power; the built-in admin ``drishti-dev-admin``
@@ -58,7 +58,7 @@ REPORT = "file:report:" + lane_profile.FIXTURE_REPORT
 MODEL = lane_profile.FIXTURE_MODEL
 TABLE = lane_profile.FIXTURE_TABLE
 #: the packs an own stack enables (and its people see): the stock ones and the fixture's own (lane_profile.FIXTURE_PACK)
-PACKS = ["core", "market-data", lane_profile.FIXTURE_PACK]
+PACKS = ["core", "market_data", lane_profile.FIXTURE_PACK]
 PACKS_ENV = ",".join(PACKS)
 
 
@@ -163,7 +163,7 @@ class OwnReportStack:
     """A report stack of its own (its own server and console on this worker's scratch ports): only for a setting fixed at start (an SMTP
     or webhook host, the Arrow benchmark's row limit, the documentation pictures); every such file is listed in own-browser-servers.txt.
     The data: the fixture lake of JSON lines behind the connectors ``test-valuations`` and ``test-trades`` (tools/lane_profile.py), served as
-    the kinds of the lane fixture's own pack ``test-trades``, beside the stock ``core`` and ``market-data`` packs."""
+    the kinds of the lane fixture's own pack ``test-trades``, beside the stock ``core`` and ``market_data`` packs."""
 
     def __init__(self, tmp: Path):
         self.tmp, self.procs = tmp, {}

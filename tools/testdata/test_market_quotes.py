@@ -34,11 +34,11 @@ import marketdays as MK  # noqa: E402
 
 
 def days_of(kind: str, key: str, dates: list[str]):
-    """Each day's documents of market-data/<kind> as {id: doc}: the snapshot, then each day's changes."""
+    """Each day's documents of market_data/<kind> as {id: doc}: the snapshot, then each day's changes."""
     sys.path.insert(0, str(ROOT / "tools" / "lake"))
     import feedfiles                                         # <table>.<YYYY-MM-DD>.jsonl.gz: the first day's snapshot, then the changes
     state: dict[str, dict] = {}
-    parts = feedfiles.read_table(TD / "market-data" / kind)
+    parts = feedfiles.read_table(TD / "market_data" / kind)
     for day in dates:
         for p in parts.get(day, []):
             for line in p.lines():
@@ -93,7 +93,7 @@ class CommittedData(unittest.TestCase):
         m = yaml.safe_load((TD / "testdata.yaml").read_text(encoding="utf-8"))
         cls.dates = m["business-dates"]
         cls.days = {ds["kind"]: list(days_of(ds["kind"], ds["key"], cls.dates)) for ds in m["datasets"]
-                    if str(ds.get("folder", "")).startswith("market-data/")}
+                    if str(ds.get("folder", "")).startswith("market_data/")}
 
     def test_no_market_document_contradicts_itself_or_the_day_before(self):
         found = []

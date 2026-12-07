@@ -90,7 +90,7 @@ ROLES = {
     "bi-stew": {"kinds": ["*"], "bi": ["bi", "bi-steward"]},
     "operations": {"kinds": ["*"], "raw": False, "bi": []},          # the Home's restricted person: opens the operations Home, sees masked columns masked
 }
-PACKS = ["core", "market-data"]
+PACKS = ["core", "market_data"]
 #: user -> (roles, desk); the desk users are added by :func:`users`
 CAST = {
     "wes": (["bi-writer"], ""), "rita": (["risk"], ""), "hana": (["desk-head"], "DESK-FX"), "ann": (["bi-analyst"], ""), "nobi": (["bi-none"], ""),

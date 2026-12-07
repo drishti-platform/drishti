@@ -28,7 +28,7 @@ Scheduling these tools, lake maintenance, the console pages that run them and si
 `CRV CRV-USD-OIS`) is a different thing: every one of its commands is in [COMMAND_CATALOG.md](COMMAND_CATALOG.md).
 
 All the data in this guide is invented or public, and every example runs on a fresh clone as it is: the files are the committed test data
-under `data/testdata/` (for example the interest-rate curves `data/testdata/market-data/ir-curve/`, one gzipped JSON Lines file a
+under `data/testdata/` (for example the interest-rate curves `data/testdata/market_data/ir-curve/`, one gzipped JSON Lines file a
 business day, 28 curves each, and the world economies `data/testdata/world-economy/economy/`), the interpreter is the one you run Drishti with
 (`python3`; `py` on Windows), its libraries installed by you from the offline wheel pack with the two pip commands (`python tools/drishti.py setup` only checks them), and the commands run from the repository root. Scratch output (`lake`, `lake2`, `data/build/...`) goes into the clone; delete it
 afterwards.
@@ -141,7 +141,7 @@ Sutras, the data in a Delta lake partitioned by business date, a checksummed bun
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-python3 tools/drishti.py pack make data/testdata/market-data/ir-curve/ir-curve.2026-07-08.jsonl.gz \
+python3 tools/drishti.py pack make data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz \
     --kind ir-curve --match CURVE_TYPE --name curves
 ```
 
@@ -630,7 +630,7 @@ $ echo $?
 
 ```
 
-`sutra test modules/market-data/packs/market-data` renders each Sutra against the samples in its pack's `tests/` folder and prints the help coverage of the fields each shows, then one `ok`, `skip` or `PROBLEM` line per Sutra with its sample count.
+`sutra test modules/market_data/packs/market_data` renders each Sutra against the samples in its pack's `tests/` folder and prints the help coverage of the fields each shows, then one `ok`, `skip` or `PROBLEM` line per Sutra with its sample count.
 
 #### The tests convention
 
@@ -668,7 +668,7 @@ splits JSON Lines files into groups by the values of the `--match` fields, write
 `tests/<sutra>/cases.jsonl` (cases `sample-1` ...), and runs `sutra lint`. On the 28 curves of one day of the committed test data, split by currency and curve type:
 
 ```bash
-mkdir -p /tmp/gen && zcat data/testdata/market-data/ir-curve/ir-curve.2026-07-08.jsonl.gz > /tmp/gen/ir-curve.jsonl
+mkdir -p /tmp/gen && zcat data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz > /tmp/gen/ir-curve.jsonl
 python3 tools/drishti.py sutra gen /tmp/gen --kind ir-curve --key CURVE_ID \
     --match CURRENCY,CURVE_TYPE --date AS_OF --fallback --out /tmp/genout
 ```
@@ -687,7 +687,7 @@ python3 tools/drishti.py sutra preview config/packs/my-pack --out target/snapsho
 ```
 
 Publish `sutra-tests.xml` with your CI's JUnit report step. A Sutra whose panels read other entities with `source:` needs those entities' packs enabled for the run: set
-`DRISHTI_PACKS=core,market-data` (the same setting as the server) in the job. The command keeps nothing: its identity, governance and design data live in a temporary folder that is removed
+`DRISHTI_PACKS=core,market_data` (the same setting as the server) in the job. The command keeps nothing: its identity, governance and design data live in a temporary folder that is removed
 when it ends, and no port is opened.
 
 `sutra test docs/guides/examples` passes with the packs its examples read enabled; an example whose panels read another entity fails with a line saying that entity was `not found`, which means the pack holding that entity is not enabled. `sutra test modules/<module>/packs/<pack>` reports `skip (no samples)` for a Sutra with no `tests/<sutra>/` folder; that is not a failure.
@@ -748,7 +748,7 @@ those tools (`tools/packmake.py` only chooses the key and the date, lays the fol
 `config/drishti-site.yaml`, `run-server.sh`, `run-server.ps1` and `MANIFEST.json`).
 
 ```text
-$ python3 tools/drishti.py pack make data/testdata/market-data/ir-curve/ir-curve.2026-07-08.jsonl.gz --kind ir-curve --match CURVE_TYPE --name curves
+$ python3 tools/drishti.py pack make data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz --kind ir-curve --match CURVE_TYPE --name curves
 read 28 ir-curve document(s)
 key:   CURVE_ID  (an id-like name, present and unique in all 28 documents)
 date:  AS_OF  (date-valued, named like a business date, 1 distinct date(s))
@@ -838,7 +838,7 @@ The interest-rate curves of the test data carry their business date in `AS_OF` (
 fill a dated store:
 
 ```bash
-python3 tools/drishti.py pack new data/testdata/market-data/ir-curve --name curves-demo --title "Curves demo" \
+python3 tools/drishti.py pack new data/testdata/market_data/ir-curve --name curves-demo --title "Curves demo" \
     --kind ir-curve --key CURVE_ID --date AS_OF --match CURVE_TYPE --store files --files-root data/build/files --out data/build/curves-demo
 ```
 
@@ -868,7 +868,7 @@ sutra test: exit 0
 The same, into a **Delta lake** (`deltalake` and `pyarrow` are in the console's requirements):
 
 ```bash
-python3 tools/drishti.py pack new data/testdata/market-data/ir-curve --name curves-lake --kind ir-curve \
+python3 tools/drishti.py pack new data/testdata/market_data/ir-curve --name curves-lake --kind ir-curve \
     --key CURVE_ID --date AS_OF --match CURVE_TYPE --lake data/build/delta --out data/build/curves-lake
 ```
 
@@ -891,7 +891,7 @@ to be where the server reads packs from: its `drishti.packs.dir` (default `./con
 else the command says so.
 
 ```bash
-python3 tools/drishti.py pack new data/testdata/market-data/ir-curve --name curves-demo --kind ir-curve \
+python3 tools/drishti.py pack new data/testdata/market_data/ir-curve --name curves-demo --kind ir-curve \
     --key CURVE_ID --date AS_OF --match CURVE_TYPE --store files --files-root data/files --load --server http://localhost:18480
 ```
 
@@ -1029,10 +1029,10 @@ A worked run on the test data: a pack made from the first day's curves, two hand
 priority set to 15, the About sentence of the kind written), then the data grows: the second day's file joins it.
 
 ```bash
-python3 tools/drishti.py pack new data/testdata/market-data/ir-curve/ir-curve.2026-07-08.jsonl.gz --name mb \
+python3 tools/drishti.py pack new data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz --name mb \
     --kind ir-curve --match CURVE_TYPE --key CURVE_ID --out data/build/mb
-python3 tools/drishti.py pack regenerate data/build/mb data/testdata/market-data/ir-curve/ir-curve.2026-07-08.jsonl.gz \
-    data/testdata/market-data/ir-curve/ir-curve.2026-07-09.jsonl.gz --dry-run
+python3 tools/drishti.py pack regenerate data/build/mb data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz \
+    data/testdata/market_data/ir-curve/ir-curve.2026-07-09.jsonl.gz --dry-run
 ```
 
 `--dry-run` prints the plan, a line per file with what would happen to it (`refresh`, `keep`, `merge`, `add`, `conflict`), and a
@@ -1156,10 +1156,10 @@ The offline path: no server API and no token. Full guide with real output, promo
 [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying).
 
 ```bash
-drishti.py pack bundle modules/market-data/packs/market-data --out dist   # market-data-1.0.0.tar.gz + .sha256 + .manifest.json (runs pack check first)
-drishti.py pack verify dist/market-data-1.0.0.tar.gz                      # sha256, manifest checksums, schema, server version, sutra lint + test
-drishti.py pack deploy dist/market-data-1.0.0.tar.gz --to /opt/drishti/packs --backup /opt/drishti/backups [--dry-run]
-drishti.py pack rollback market-data --to /opt/drishti/packs --backup /opt/drishti/backups [--version 1.0.0]
+drishti.py pack bundle modules/market_data/packs/market_data --out dist   # market_data-1.0.0.tar.gz + .sha256 + .manifest.json (runs pack check first)
+drishti.py pack verify dist/market_data-1.0.0.tar.gz                      # sha256, manifest checksums, schema, server version, sutra lint + test
+drishti.py pack deploy dist/market_data-1.0.0.tar.gz --to /opt/drishti/packs --backup /opt/drishti/backups [--dry-run]
+drishti.py pack rollback market_data --to /opt/drishti/packs --backup /opt/drishti/backups [--version 1.0.0]
 # real output of each: OPERATIONS_GUIDE.md sections 3 to 5 and 10
 ```
 
@@ -1297,7 +1297,7 @@ needs. Memory is bounded: `--max-distinct` (default 10,000) values are tracked p
 `>=10000` and the field cannot be a key or a match column.
 
 ```text
-$ python3 tools/drishti.py data profile data/testdata/market-data/ir-curve/ir-curve.2026-07-08.jsonl.gz --kind ir-curve
+$ python3 tools/drishti.py data profile data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz --kind ir-curve
 data profile: 1 file(s), 28 document(s), 1 kind(s)
 
 == ir-curve: 28 document(s), 24 field(s)
@@ -1341,7 +1341,7 @@ data profile: 1 file(s), 28 document(s), 1 kind(s)
     CALENDAR                     0.423  coverage 100%, 4 values over 28 documents (average 7.0 per value, evenness 0.98; largest group CAL-GBLO = 8)
     CURVE_ID                     0.000  coverage 100%, 28 values over 28 documents (average 1.0 per value, evenness 1.00; largest group CRV-AUD-BASIS = 1)
   suggested:
-    python3 tools/drishti.py pack make data/testdata/market-data/ir-curve/ir-curve.2026-07-08.jsonl.gz --kind ir-curve --match CURRENCY --key CURVE_ID --date AS_OF --name ir-curve-pack
+    python3 tools/drishti.py pack make data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz --kind ir-curve --match CURRENCY --key CURVE_ID --date AS_OF --name ir-curve-pack
 ```
 
 Here `AS_OF` (one date in the file, the snapshot's business day) is the right business date and `CURVE_TYPE` a good match column;
@@ -1385,7 +1385,7 @@ The curves of the test data into the files store of the `curves-demo` pack made 
 
 ```bash
 # look first
-python3 tools/drishti.py data ingest --from data/testdata/market-data/ir-curve --kind ir-curve \
+python3 tools/drishti.py data ingest --from data/testdata/market_data/ir-curve --kind ir-curve \
     --pack data/build/curves-demo --store files --root data/build/files2 --dry-run
 ```
 
@@ -1399,7 +1399,7 @@ total rows: 1680
 ```
 
 ```bash
-python3 tools/drishti.py data ingest --from data/testdata/market-data/ir-curve --kind ir-curve \
+python3 tools/drishti.py data ingest --from data/testdata/market_data/ir-curve --kind ir-curve \
     --pack data/build/curves-demo --store files --root data/build/files2
 ```
 
@@ -1468,7 +1468,7 @@ drishti.py data loads  --pack P [--kind K] [--date D] [--status ready|failed] [-
 administrator, or a personal token with the `loads:write` scope (`403 DRS-5002 this token lacks the scope loads:write` otherwise).
 
 ```
-$ python tools/drishti.py data landed --pack market-data --kind fx-spot --date 2026-10-05 --rows 840 --rejected 0 --batch eod-20261005-1
+$ python tools/drishti.py data landed --pack market_data --kind fx-spot --date 2026-10-05 --rows 840 --rejected 0 --batch eod-20261005-1
 fx-spot for 2026-10-05 loaded: 840 rows, 0 rejected; 0 alerts fired
   load muwrjavp-5  status ready  verified verified  attempt 1
   record  ok      recorded
@@ -1477,7 +1477,7 @@ fx-spot for 2026-10-05 loaded: 840 rows, 0 rejected; 0 alerts fired
   alerts  ok      0 alerts fired
   smoke   ok      opened 2 of 2 sample entities
   notices ok      1 person told
-$ python tools/drishti.py data loads --pack market-data --limit 2 --expectations
+$ python tools/drishti.py data loads --pack market_data --limit 2 --expectations
 received             kind              date        status        rows    rej  verified  alerts told  batch / source
 2026-10-06 14:17:28  fx-spot           2026-10-05  ready          840      0  verified       0    1  eod-20261005-1
 ...
@@ -1641,7 +1641,7 @@ alone (a folder, no lake file): the options and the pack decide. A table whose l
 loader only (`--engine java --batch-id ID`: the batch recorded in each date's commit, never appended twice); the Python path refuses it.
 
 ```bash
-python3 tools/drishti.py lake build --from drop/ir-curve.2026-10-28.jsonl.gz --as-of 2026-10-28 --pack modules/market-data/packs/market-data \
+python3 tools/drishti.py lake build --from drop/ir-curve.2026-10-28.jsonl.gz --as-of 2026-10-28 --pack modules/market_data/packs/market_data \
     --kind ir-curve --lake demo                          # the table's place, partitions and promoted columns, as config/lakes/demo.yaml says
 python3 tools/drishti.py lake show                       # every lake and table as the server reads them
 python3 tools/drishti.py lake check                      # connectors name known lakes; lake files match the tables on disk
@@ -1664,7 +1664,7 @@ refused and named; an archive that breaks Lake's archive rule is refused whole b
 often it is present, its types and most frequent values, then suggests an id, a business date and classifiers:
 
 ```
-$ python3 tools/drishti.py lake scan data/testdata/market-data/ir-curve/ir-curve.2026-07-08.jsonl.gz
+$ python3 tools/drishti.py lake scan data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz
 documents: 28
 field                              present  distinct  types / most frequent values
 CURVE_ID                                28        28  text  CRV-AUD-BASIS(1), CRV-AUD-GOVT(1), CRV-AUD-OIS(1), CRV-AUD-PROJ(1)
@@ -1694,7 +1694,7 @@ The walk-through below uses `--as-of` for another day, 2026-09-22.
 ### 7.2 The first load
 
 ```
-$ python3 tools/drishti.py lake build --from data/testdata/market-data/ir-curve/ir-curve.2026-07-08.jsonl.gz \
+$ python3 tools/drishti.py lake build --from data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz \
     --kind ir-curve --key CURVE_ID --as-of 2026-09-22 --partition-by CURRENCY --promote INDEX,CURVE_TYPE,TEN_Y \
     --lake lake --domain market
 engine: java-loader (the parallel lake loader (the default engine))
@@ -1724,7 +1724,7 @@ rollups it had read from a lake, so it never answers from the data before this b
 The next day's file holds that day's 28 curves. Two bad lines added at its end show what a reject looks like:
 
 ```
-$ (zcat data/testdata/market-data/ir-curve/ir-curve.2026-07-09.jsonl.gz; echo '{"CURRENCY": "USD"}'; echo 'not json') | gzip > day2.jsonl.gz
+$ (zcat data/testdata/market_data/ir-curve/ir-curve.2026-07-09.jsonl.gz; echo '{"CURRENCY": "USD"}'; echo 'not json') | gzip > day2.jsonl.gz
 $ python3 tools/drishti.py lake build --from day2.jsonl.gz --kind ir-curve --key CURVE_ID --as-of 2026-09-23 --partition-by CURRENCY \
     --promote INDEX,CURVE_TYPE,TEN_Y --lake lake --domain market
 engine: java-loader (the parallel lake loader (the default engine))
@@ -1764,7 +1764,7 @@ counts as none.
 ### 7.4 Re-running a day replaces that day only
 
 ```
-$ python3 tools/drishti.py lake build --from data/testdata/market-data/ir-curve/ir-curve.2026-07-08.jsonl.gz ... --lake lake --domain market -q
+$ python3 tools/drishti.py lake build --from data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz ... --lake lake --domain market -q
 <time> lake-build ok exit=0 run=<run> domain=market kind=ir-curve engine=java-loader mode=overwrite-dates rows=28 rejected=0 dates=1 partitions=7 seconds=<s>
 $ find lake -maxdepth 4 -type d | sort
 lake
@@ -1792,7 +1792,7 @@ lake/market/ir-curve/_delta_log
 A table keeps the partitioning it was created with; a run that asks for another fails before reading anything:
 
 ```
-$ ... lake build --from data/testdata/market-data/ir-curve/ir-curve.2026-07-08.jsonl.gz --kind ir-curve --key CURVE_ID --as-of 2026-09-22 --partition-by CALENDAR --lake lake --domain market
+$ ... lake build --from data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz --kind ir-curve --key CURVE_ID --as-of 2026-09-22 --partition-by CALENDAR --lake lake --domain market
 lake build: lake/market/ir-curve is partitioned by business_date, CURRENCY; this run asks for business_date, CALENDAR (give --partition-by CURRENCY or write a new table)
 summary: lake/_drishti-lake/runs/<run>.json
 <time> lake-build failed exit=1 run=<run> domain=market kind=ir-curve mode=overwrite-dates seconds=<s> error="lake/market/ir-curve is partitioned by business_date, CURRENCY; this run asks for business_date, CALENDAR (give --partition-by CURRENCY or write a new table)"
@@ -1810,7 +1810,7 @@ such as AWS Glue: `catalog=rest`, `uri=…`, `warehouse=…`, `catalog.rest.sign
 to maintain ([OPERATIONS_GUIDE.md › Lake maintenance: Admin → Lakes → Maintain and `lake maintain`, section 8](OPERATIONS_GUIDE.md#163-iceberg-lakes)).
 
 ```bash
-python3 tools/drishti.py lake build --from data/testdata/market-data/ir-curve/ --pack modules/market-data/packs/market-data \
+python3 tools/drishti.py lake build --from data/testdata/market_data/ir-curve/ --pack modules/market_data/packs/market_data \
     --kind ir-curve --lake data/iceberg --format iceberg
 ```
 
@@ -1918,7 +1918,7 @@ With `--pack DIR` the builder takes from the pack's `pack.yaml` what it declares
 fields of its `ingest:` block (written by `pack make` and `pack new`, so `--key` may be left out). Options on the command line win.
 
 ```yaml
-# modules/market-data/packs/market-data/pack.yaml (the parts lake build reads; one Delta connector for the pack's kinds)
+# modules/market_data/packs/market_data/pack.yaml (the parts lake build reads; one Delta connector for the pack's kinds)
 connectors:
   market-store:
     plugin: delta
@@ -1933,14 +1933,14 @@ so a run for the kind `ir-curve` takes its table, its id and its promoted column
 writes nothing (the summary says `"status": "dry-run"` and the 28 documents):
 
 ```bash
-python3 tools/drishti.py lake build --from data/testdata/market-data/ir-curve/ir-curve.2026-07-08.jsonl.gz \
-    --pack modules/market-data/packs/market-data --kind ir-curve --as-of 2026-09-22 --lake demo --dry-run --json
+python3 tools/drishti.py lake build --from data/testdata/market_data/ir-curve/ir-curve.2026-07-08.jsonl.gz \
+    --pack modules/market_data/packs/market_data --kind ir-curve --as-of 2026-09-22 --lake demo --dry-run --json
 ```
 
 In production the same run names the real lake and tells the server (the ETL's last step):
 
 ```bash
-python3 tools/drishti.py lake build --from /srv/drop/ir-curve.2026-10-16.json.gz --pack modules/market-data/packs/market-data --kind ir-curve \
+python3 tools/drishti.py lake build --from /srv/drop/ir-curve.2026-10-16.json.gz --pack modules/market_data/packs/market_data --kind ir-curve \
     --key CURVE_ID --as-of 2026-10-16 --partition-by CURRENCY --lake /srv/drishti/delta \
     --signal http://drishti.internal:18480 --token-file /etc/drishti/loads.token
 ```
@@ -2063,7 +2063,7 @@ The Python tools read a Delta table's rows through Drishti Lake's read API ([REA
 **Through lake build** (the lock, the run log, the summary, the signal as always):
 
 ```bash
-python3 tools/drishti.py lake build --engine java --from /data/curves/2026-10-28/ --as-of 2026-10-28 --pack modules/market-data/packs/market-data --kind ir-curve \
+python3 tools/drishti.py lake build --engine java --from /data/curves/2026-10-28/ --as-of 2026-10-28 --pack modules/market_data/packs/market_data --kind ir-curve \
     --key CURVE_ID --mode overwrite-dates --lake /var/lib/drishti/delta \
     --loader-set memory.budget-mb=16384 --loader-set memory.spill-dir=/mnt/nvme/spill
 ```
@@ -2155,7 +2155,7 @@ Options: `--config FILE`, `--set key.path=value` (repeatable; overrides the file
 ```yaml
 source:
   files: /data/curves/2026-10-28/*.jsonl.gz
-  pack: modules/market-data/packs/market-data
+  pack: modules/market_data/packs/market_data
   id: CURVE_ID
   as-of: 2026-10-28                       # the day's folder: its business date, given (a row's own date is only counted)
 target:
@@ -2220,7 +2220,7 @@ datasets: 2
 ```yaml
 source:
   files: 'C:\drishti-private\curves\ir-curve.2026-10-28.jsonl.gz'      # dated by its name
-  pack: 'C:\drishti\modules\market-data\packs\market-data'
+  pack: 'C:\drishti\modules\market_data\packs\market_data'
   id: CURVE_ID
 target:
   format: delta
@@ -2390,7 +2390,7 @@ python3 tools/drishti.py server packs list
 pack                 version  loaded  on   added  kinds
 core                 1.0.0    yes     yes         10
 gleif                1.0.0    yes     yes         5
-market-data          1.0.0    yes     yes         22
+market_data          1.0.0    yes     yes         22
 world-economy        1.0.0    yes     yes         13
 news-and-markets     1.0.0    yes     yes         4
 ...
@@ -2740,16 +2740,16 @@ $ python3 tools/drishti.py connector list
   name               origin  plugin    kinds                                                        state           used by            problems
   -----------------  ------  --------  -----------------------------------------------------------  --------------  -----------------  --------
   civic-store        file    delta     jurisdiction,party,office-holder +3                          running         world-economy
-  ecb-estr-feed      file    feed      rate-fixing                                                  disabled        market-data
-  ecb-fx-feed        file    feed      fx-spot                                                      disabled        market-data
-  fred-feed          file    feed      rate-fixing                                                  disabled        market-data
+  ecb-estr-feed      file    feed      rate-fixing                                                  disabled        market_data
+  ecb-fx-feed        file    feed      fx-spot                                                      disabled        market_data
+  fred-feed          file    feed      rate-fixing                                                  disabled        market_data
   macro-store        file    delta     economy,macro-indicator,economic-forecast +4                 running         world-economy
-  market-store       file    delta     ir-curve,repo-curve,fx-spot +17                              running         market-data
+  market-store       file    delta     ir-curve,repo-curve,fx-spot +17                              running         market_data
   news               file    news      news                                                         disabled        news-and-markets
   news-store         file    delta     news-topic,listed-company                                    running         news-and-markets
-  nyfed-sofr-feed    file    feed      rate-fixing                                                  disabled        market-data
+  nyfed-sofr-feed    file    feed      rate-fixing                                                  disabled        market_data
   reference-store    file    delta     counterparty,counterparty-group,issuer +7                    running         core
-  us-treasury-feed   file    feed      ir-curve                                                     disabled        market-data
+  us-treasury-feed   file    feed      ir-curve                                                     disabled        market_data
   yfinance           file    yfinance  quote                                                        disabled        news-and-markets
   ...
 ```
@@ -2861,14 +2861,14 @@ Switching off or deleting a connector packs use asks first (`DRS-5032`, exit 1) 
 
 ```text
 $ python3 tools/drishti.py connector disable market-store
-drishti: the server said 409 DRS-5032: DRS-5032 disabling connector 'market-store' would stop serving pack market-data (ir-curve, repo-curve, fx-spot, ...); repeat with confirm=true to go ahead
+drishti: the server said 409 DRS-5032: DRS-5032 disabling connector 'market-store' would stop serving pack market_data (ir-curve, repo-curve, fx-spot, ...); repeat with confirm=true to go ahead
 [exit 1]
 $ python3 tools/drishti.py connector disable market-store --confirm
 market-store is off (disabled)
 $ python3 tools/drishti.py connector enable market-store
 market-store is on (running)
 $ python3 tools/drishti.py connector delete market-store
-drishti: the server said 409 DRS-5032: DRS-5032 connector 'market-store' is named by pack market-data's template, so it is not deleted: reset it to the pack's default, or disable it
+drishti: the server said 409 DRS-5032: DRS-5032 connector 'market-store' is named by pack market_data's template, so it is not deleted: reset it to the pack's default, or disable it
 [exit 1]
 $ python3 tools/drishti.py connector delete orders-lake
 orders-lake is switched off and hidden; /srv/drishti/config/connectors/orders-lake.yaml still defines it: remove that file to remove the connector for good
@@ -3723,11 +3723,11 @@ Run and debug the tools from PyCharm, and the Java `sutra` from IntelliJ IDEA: [
 You have JSON Lines: one file per kind (`ir-curve.jsonl`, `fx-spot.jsonl`), or a file mixing kinds with an envelope
 `{"kind": "...", "doc": {...}}`, or (as here) files named by day with `--kind`; every document has an id and a business date. Run on the
 quick-start server (the demo lakes, sign-in on, an administrator's token in `DRISHTI_TOKEN`) with the test data's interest-rate curves
-as a pack of its own. Its kind is `demo-curve`: a kind name is unique across the loaded packs, and [`ir-curve`](../contracts/packs/market-data.md#example-market-data-ir-curve) ([contract](../contracts/packs/market-data.md#crv-interest-rate-curve-ir-curve)) is market-data's.
+as a pack of its own. Its kind is `demo-curve`: a kind name is unique across the loaded packs, and [`ir-curve`](../contracts/packs/market_data.md#example-market-data-ir-curve) ([contract](../contracts/packs/market_data.md#crv-interest-rate-curve-ir-curve)) is market-data's.
 
 ```bash
 # 1. build the pack in the server's packs folder and put the documents in the files store the server reads (<data>/files)
-python3 tools/drishti.py pack new data/testdata/market-data/ir-curve --name curves-demo --title "Curves demo" \
+python3 tools/drishti.py pack new data/testdata/market_data/ir-curve --name curves-demo --title "Curves demo" \
     --kind demo-curve --key CURVE_ID --date AS_OF --match CURVE_TYPE --store files --files-root data/files
 
 # 2. check it, and list the help text still to write
@@ -4031,10 +4031,10 @@ their name. They work in any case, and each has type-ahead.
 | Type | You get | More |
 |---|---|---|
 | `WHAT <GO>` | Knowledge, the home of the [Knowledge pages](#203-knowledge-what-the-words-mean): what the words of your data mean and how the data connects | `WHAT interest rate curve <GO>`, `WHAT issuer <GO>`, `WHAT LEI <GO>` open the term's glossary entry (its long name or a synonym works too, any case); other words (`WHAT who owns a company <GO>`) search the Knowledge pages. The type-ahead lists the terms as you type |
-| `FUNC <GO>` | Functions, `/func`: every command you can use, by pack, with what it does and an example ([ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)) | `FUNC curve <GO>` opens it filtered (every word must appear in a command's code, title, description or its pack); `FUNC market-data` lists one pack's commands. Click a command to open it with its example, a pack to open its search form |
-| `DATAMAP <GO>` | the [data map](#205-the-data-map), `/datamap`: every kind of data your packs hold, how much of it there is, and how the kinds join | `DATAMAP ir-curve <GO>` opens it on one kind (its name, mnemonic or label: `DATAMAP CPTY`), `DATAMAP organisation` or `DATAMAP market-data` on one domain; other words fill its Find box |
+| `FUNC <GO>` | Functions, `/func`: every command you can use, by pack, with what it does and an example ([ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)) | `FUNC curve <GO>` opens it filtered (every word must appear in a command's code, title, description or its pack); `FUNC market_data` lists one pack's commands. Click a command to open it with its example, a pack to open its search form |
+| `DATAMAP <GO>` | the [data map](#205-the-data-map), `/datamap`: every kind of data your packs hold, how much of it there is, and how the kinds join | `DATAMAP ir-curve <GO>` opens it on one kind (its name, mnemonic or label: `DATAMAP CPTY`), `DATAMAP organisation` or `DATAMAP market_data` on one domain; other words fill its Find box |
 | `EXPORT <GO>` | the [Export data](#206-export-data), `/data`: every dataset you may open, its format and the dates it holds; download a day as `.jsonl.gz` | `EXPORT ir-curve 2026-09-30 <GO>` opens it on a dataset (its kind or its command: `EXPORT CRV`) and a date; other words fill its Filter box |
-| `FORM <GO>` | the forms home, `/forms` | `FORM market-data <GO>` opens the market-data pack's search form, `FORM market-data ir-curve <GO>` its form for interest rate curves ([Search with a form](USER_GUIDE.md#search-with-a-form-form-pack)) |
+| `FORM <GO>` | the forms home, `/forms` | `FORM market_data <GO>` opens the market-data pack's search form, `FORM market_data ir-curve <GO>` its form for interest rate curves ([Search with a form](USER_GUIDE.md#search-with-a-form-form-pack)) |
 | `BI <GO>` | the Build home, `/build` (`/bi` opens it too; only with the `bi` power; otherwise the terminal says what is missing) | `BI WORKSPACE`, `BI CATALOGUE`, `BI SETTINGS`, `BI <report-or-board>` ([README.md](bi/README.md)) |
 | `RUPAKA <GO>` | the same as `BI` | everything that works after `BI` works after `RUPAKA` |
 
@@ -4141,7 +4141,7 @@ The command line suggests as you type, in a dropdown, like the Bloomberg termina
 | `CRV govt` | curves whose id or title contains it: `CRV-AUD-GOVT`, `CRV-CAD-GOVT`, … |
 | `XYZ Q` | `No matches for "XYZ Q"` |
 | `B`, `BI` (with the `bi` power) | the `BI` keyword, then `BI ` lists *Catalogue*, *My workspace* and the published reports whose id or title match |
-| `FORM `, then `FORM mar` | the packs you may open that have a form, then (after a space) their kinds: `FORM market-data ir-curve` |
+| `FORM `, then `FORM mar` | the packs you may open that have a form, then (after a space) their kinds: `FORM market_data ir-curve` |
 
 Each suggestion shows the mnemonic, the id (the letters you typed are highlighted) and a subtitle, the entity's view title. If your role sees some
 fields masked ([Masked fields](USER_GUIDE.md#masked-fields)), the subtitle is the title as you see it (a masked part reads `•••`), and typing a masked value
@@ -4207,7 +4207,7 @@ Type a pack's code alone, for example `MKT <GO>`, to see what the market-data pa
 mnemonic to list that kind. Below the kinds, **What the pack holds** gives the pack README's summary, its data sources (with
 any internal-only flag) and, folded, its *Data structures*: each kind's id rule, fields with an example and a description, and
 nested structures by path, for the kinds you may open only. Every pack has a code (`CORE`, `MKT`, `WRLD`,
-`NWMK`, … see [BUILD_GUIDE.md](BUILD_GUIDE.md#316-pack-codes)); the pack's name (`market-data`) works too.
+`NWMK`, … see [BUILD_GUIDE.md](BUILD_GUIDE.md#316-pack-codes)); the pack's name (`market_data`) works too.
 
 ## 21. Running the tools from PyCharm (and the Java `sutra` from IntelliJ)
 

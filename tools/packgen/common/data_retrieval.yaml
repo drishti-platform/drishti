@@ -41,15 +41,15 @@ external:
                  licence: "the headlines belong to their publishers", internal: true, feed: news-and-markets,
                  source: news }
   ecb-fx: { title: "ECB euro reference FX rates", url: "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip",
-            licence: "ECB: free reuse with the source acknowledged", internal: false, feed: market-data,
+            licence: "ECB: free reuse with the source acknowledged", internal: false, feed: market_data,
             source: ecb-fx }
   us-treasury: { title: "US Treasury daily par yield curve", url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates",
-                 licence: "public domain (US Government work)", internal: false, feed: market-data,
+                 licence: "public domain (US Government work)", internal: false, feed: market_data,
                  source: us-treasury }
   sofr: { title: "SOFR, Federal Reserve Bank of New York", url: "https://markets.newyorkfed.org/api/rates/secured/sofr",
-          licence: "NY Fed terms of use: reuse with attribution", internal: false, feed: market-data, source: sofr }
+          licence: "NY Fed terms of use: reuse with attribution", internal: false, feed: market_data, source: sofr }
   estr: { title: "Euro short-term rate (ECB)", url: "https://data-api.ecb.europa.eu/service/data/EST",
-          licence: "ECB: free reuse with the source acknowledged", internal: false, feed: market-data,
+          licence: "ECB: free reuse with the source acknowledged", internal: false, feed: market_data,
           source: estr }
   wikidata: { title: "Wikidata: index membership and company facts", url: "https://query.wikidata.org/sparql", licence: "CC0 1.0",
               internal: false, feed: us-equities, source: wikidata }
@@ -115,7 +115,7 @@ feeds:
     examples:
       - ["--set server=http://localhost:18480", "through a running server's live connectors instead of a scratch server"]
       - ["--snapshot --internal-ok", "replace the committed snapshot in data/testdata instead (internal demos only), then lake demo"]
-  market-data:
+  market_data:
     examples:
       - ["-- ecb-fx --years 5 --scope USDMXN,EURSEK", "more history and more pairs"]
   us-equities:
@@ -161,7 +161,7 @@ generators:
               what: "sixty business days of every dataset of the seven packs into data/testdata/<pack>/<kind>/ (the universe: tools/testdata/universe.py; deterministic, fictitious names)" }
   banking-samples: { run: "make_data.py (tools/packgen)", check: "make_data.py (tools/packgen) --check",
                      what: "the pack's few reference documents in samples/ (from the taxonomy, taxonomy.py (tools/packgen))" }
-  news-reference: { run: "python3 modules/news-and-events/packs/news-and-markets/tools/make_samples.py", label: "hand-written reference data",
+  news-reference: { run: "python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py", label: "hand-written reference data",
                     what: "hand-written reference data (topics and listed companies) into the pack's samples/" }
   compute-demo: { run: "python3 examples/packs/compute-demo/tools/make_samples.py",
                   what: "synthetic P&L strips (a seeded random walk) into the pack's samples/" }
@@ -181,7 +181,7 @@ engines:
 packs:
   core:
     default: { generator: testdata, also: banking-samples }
-  market-data:
+  market_data:
     default: { generator: testdata, also: banking-samples }
     kinds:
       fx-spot: { generator: testdata, also: banking-samples, official: [ecb-fx] }

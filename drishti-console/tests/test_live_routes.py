@@ -147,7 +147,7 @@ def test_an_unknown_table_is_the_plain_not_found_page_naming_no_module(client, b
     calls = []
     serve(backend, monkeypatch, calls)
     page = client.get("/live/trade-gone")
-    assert page.status_code == 404 and "trading-systems" not in page.text
+    assert page.status_code == 404 and "trading_systems" not in page.text
     import routes.live_routes as lr
     assert not hasattr(lr, "LIVE_MODULE")
 

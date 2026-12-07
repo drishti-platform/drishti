@@ -21,7 +21,7 @@ the feature is for, then walks through an example: the exact text to type and wh
 If Drishti is not running yet, start with [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) (ten minutes) or
 [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) (every step explained).
 
-The examples use the packs of the stock modules (`core`, `market-data`, `world-economy`, `news-and-markets` and the others in `modules/*/packs`)
+The examples use the packs of the stock modules (`core`, `market_data`, `world-economy`, `news-and-markets` and the others in `modules/*/packs`)
 on the demo lakes of the quick start (`drishti.py lake demo`; [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine)), so the ids they show exist. If your administrator loaded other packs, the
 **Examples** list on the terminal page shows ids that work for you, and every pack's guide (*Help → Help
 centre → Domain packs*) has a *Finding things* section with the same commands for its own kinds.

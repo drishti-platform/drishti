@@ -78,7 +78,7 @@ def test_companies_leave_domains_when_their_packs_are_off(backend, monkeypatch):
 def test_one_domain_shows_its_name_and_not_domains(backend, monkeypatch):
     from test_edition import _client as _person
     from test_module_menus import ALL_ON, STOCK, _answer, _console
-    only = _answer(off_modules=tuple(m for m in STOCK if m not in ("core", "external-data")))   # the person's lens (World) uses one module's domain
+    only = _answer(off_modules=tuple(m for m in STOCK if m not in ("core", "external_data")))   # the person's lens (World) uses one module's domain
     page = _person(_console(backend, monkeypatch, ALL_ON, only)).get("/t").text
     assert _menus(page) == ["Views", "External Data", "Create", "Admin", "Help"]
     assert "Economies" in _titles(page, "External Data")

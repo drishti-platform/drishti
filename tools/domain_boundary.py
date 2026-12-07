@@ -103,7 +103,7 @@ def module_manifests() -> dict[str, dict]:
     return out
 
 
-def vocabulary(domain_modules: tuple[str, ...] = ("banking", "trading-systems")) -> dict[str, set[str]]:
+def vocabulary(domain_modules: tuple[str, ...] = ("banking", "trading_systems")) -> dict[str, set[str]]:
     """Each domain module's words, read from its manifest: engine ids, connectors, packs, hyphenated kinds, function words (4+ letters)."""
     out: dict[str, set[str]] = {}
     for mid, m in module_manifests().items():
@@ -122,13 +122,13 @@ def vocabulary(domain_modules: tuple[str, ...] = ("banking", "trading-systems"))
             w = str(fn.get("word") if isinstance(fn, dict) else fn)
             if len(w) >= 4 and w.isupper():
                 words.add(w)
-        out[mid] = {w for w in words if w and w not in GENERIC and not (mid == "trading-systems" and w in ("trading", "trade"))}
+        out[mid] = {w for w in words if w and w not in GENERIC and not (mid == "trading_systems" and w in ("trading", "trade"))}
     return out
 
 
 #: manifest words that are also plain English, the statistics function, or the name of a stock module: never counted by themselves (the
 #: command-word forms of var, exposure and simm are rule 4's: tools/domain_strings.py)
-GENERIC = {"market-data", "var", "exposure", "simm", "market-risk", "counterparty-risk", "PORT", "PLAY", "COLL"}
+GENERIC = {"market_data", "var", "exposure", "simm", "market-risk", "counterparty-risk", "PORT", "PLAY", "COLL"}
 
 
 def _word_regex(words: set[str]) -> re.Pattern | None:

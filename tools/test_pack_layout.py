@@ -33,7 +33,7 @@ from resolved import duplicates, manifests, pack_dir, pack_dirs  # noqa: E402
 
 pytestmark = pytest.mark.static   # a quick file check: the drill's gate runs it (TEST_HARNESS.md, "Quick file checks")
 
-#: the kernel keeps no domain pack: core and gleif are the reference-data module's, compute-demo is an example
+#: the kernel keeps no domain pack: core and gleif are the reference_data module's, compute-demo is an example
 KERNEL_PACKS: set[str] = set()
 REPO = R.repository()
 OWNED = [(m.id, m.folder / name, name) for m in REPO.modules.values() if m.folder is not None for name in m.packs]

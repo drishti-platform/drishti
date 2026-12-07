@@ -37,7 +37,7 @@ _cache: dict[str, tuple[tuple, dict]] = {}
 
 def _merged(kernel: list, extra: list) -> list:
     """The kernel's menus with the modules' (their manifests' ``console.menus``) after Views: a module's menu of a new id joins; one of
-    an id already there adds its columns to it (the one Markets menu: market-data's, with capital-markets' and economy's columns)."""
+    an id already there adds its columns to it (the one Markets menu: market_data's, with capital-markets' and economy's columns)."""
     out = [dict(m) for m in kernel]
     at = next((i + 1 for i, m in enumerate(out) if m.get("id") == "views"), 0)
     for m in [m for m in extra if m.get("label")] + [m for m in extra if not m.get("label")]:   # each menu itself, then the columns others add

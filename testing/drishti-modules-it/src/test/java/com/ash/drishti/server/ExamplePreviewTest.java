@@ -44,7 +44,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * Every documented example previews without a panel error, and a pasted document previews its {@code source:} panels with the
- * linked entities' data, with the stock pack that holds those entities enabled (reference-data's core: counterparties and desks). The
+ * linked entities' data, with the stock pack that holds those entities enabled (reference_data's core: counterparties and desks). The
  * pasted document is the documented linked-sources example's counterparty and desk panels; its grouping panel read a kind of the banking
  * packs (the netting set), which left the framework with the banking module.
  */

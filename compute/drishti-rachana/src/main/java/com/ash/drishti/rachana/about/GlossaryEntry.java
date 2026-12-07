@@ -29,7 +29,7 @@ import java.util.Map;
  * @param formula how it is computed, shown as written, or null
  * @param values the meaning of each value of an enumerated field (empty otherwise)
  * @param use the vocabulary entry this one stands for (in a kind's glossary only), or null
- * @param origin where it came from, such as {@code market-data:vocabulary.fx-mid}
+ * @param origin where it came from, such as {@code market_data:vocabulary.fx-mid}
  * @param at where it was written
  */
 public record GlossaryEntry(String term, String means, String unit, String sign, String note, String formula, Map<String, String> values,

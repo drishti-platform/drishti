@@ -25,7 +25,7 @@ intro:
     counterparty:
       ECONOMY: The country of risk's economy (world-economy pack, when it is on)
       NEWS_ID: Its headlines (news-and-markets pack, when it is on)
-      CREDIT_CURVE: Its credit curve (market-data pack)
+      CREDIT_CURVE: Its credit curve (market_data pack)
       COUNTRY: Country of incorporation (ISO 3166 alpha-2)
       KYC: |-
         Know-your-customer record (status, risk rating, last review, EMIR classification, one-year PD)
@@ -36,9 +36,9 @@ intro:
     counterparty-group:
       MEMBERS: The counterparties in the group
     issuer:
-      CREDIT_CURVE: Its credit curve (market-data pack)
+      CREDIT_CURVE: Its credit curve (market_data pack)
       LEI: Legal Entity Identifier
-      EQUITY: Its listed equity (market-data pack)
+      EQUITY: Its listed equity (market_data pack)
       BONDS: Bonds it has issued
     ccp:
       ACCOUNTS: The bank's clearing accounts at this CCP

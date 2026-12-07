@@ -23,7 +23,7 @@
 #           sees it greyed instead); Help is documentation, open to anyone who can open Help, whatever an engine's opens: (its catalogue entry) says;
 #   pair:   the tutorial drawn beside a guide on its row (the tutorial is a page of the same group);
 #   roles:  only people with one of these roles (or an administrator) see the page: hidden from the sections and search, 404 at its address.
-#   domain: the domain module the page belongs to (core, external-data, news-and-events, reference-data, an application's module; config/docs-features.yaml agrees): while that
+#   domain: the domain module the page belongs to (core, external_data, news_and_events, reference_data, an application's module; config/docs-features.yaml agrees): while that
 #           module is off for the person the page is not listed, searched or served (a module's own Help file: its pages are its own);
 # A group's words: the command words shown beside its title.
 # Every other document under docs/ (and the top-level *.md) is reachable unlisted at a slug made from its path
@@ -43,7 +43,7 @@ moved:
   funds: world-data-guide
   gdelt-events: world-data-guide
   gleif: world-data-guide
-  market-data: data-guide
+  market_data: data-guide
   national-statistics: world-data-guide
   news-and-markets: world-data-guide
   oecd: world-data-guide
@@ -107,7 +107,7 @@ sections:
       - title: "World and public data"
         words: [FUND, WDI]
         guides:
-          - { slug: world-data-guide, domain: external-data, doc: guides/WORLD_DATA_GUIDE.md, title: "World and public data", icon: globe2, summary: "The public data of the world packs, each part a guide with its tutorial: funds and ETFs from SEC data (FUND, HELD, TRACK), every external feed with its licence and refresh script (drishti.py feed), and the public sector (WDI, CBANK, NSTAT, OECD, PRESS, GDELT): the screens, the packs, the daily feeds and what is internal only." }
+          - { slug: world-data-guide, domain: external_data, doc: guides/WORLD_DATA_GUIDE.md, title: "World and public data", icon: globe2, summary: "The public data of the world packs, each part a guide with its tutorial: funds and ETFs from SEC data (FUND, HELD, TRACK), every external feed with its licence and refresh script (drishti.py feed), and the public sector (WDI, CBANK, NSTAT, OECD, PRESS, GDELT): the screens, the packs, the daily feeds and what is internal only." }
   - id: data
     groups:
       - title: "Loads and lakes"
@@ -254,7 +254,7 @@ sections:
           - { slug: knowledge, domain: core, doc: knowledge/README.md, title: "Knowledge home and glossary", icon: lightbulb, kind: knowledge, summary: "The Knowledge pages (Data, World) and every term of the glossary A to Z, each with its meaning and the page that explains it; WHAT <term> opens any of them from the command line." }
       - title: "The domains"
         guides:
-          - { slug: knowledge-data, domain: core, packs: [market-data, core, gleif], doc: knowledge/data.md, title: "Data", icon: file-earmark-ruled, kind: knowledge, summary: "Market data: curves, fixings, FX spot and forwards, volatility surfaces and cubes, credit curves, equities, indices and commodities, correlations and beta. Entities and ownership: the LEI and GLEIF, direct and ultimate parents, ownership groups and countries, the bank's legal entities, counterparties and their groups, issuers. Data and contracts: packs, kinds and commands; fundamental, engine input, {product}'s own and computed data; data contracts, business dates, links and ids; where the data comes from; DATAMAP draws it all. Each on the demo data." }
+          - { slug: knowledge-data, domain: core, packs: [market_data, core, gleif], doc: knowledge/data.md, title: "Data", icon: file-earmark-ruled, kind: knowledge, summary: "Market data: curves, fixings, FX spot and forwards, volatility surfaces and cubes, credit curves, equities, indices and commodities, correlations and beta. Entities and ownership: the LEI and GLEIF, direct and ultimate parents, ownership groups and countries, the bank's legal entities, counterparties and their groups, issuers. Data and contracts: packs, kinds and commands; fundamental, engine input, {product}'s own and computed data; data contracts, business dates, links and ids; where the data comes from; DATAMAP draws it all. Each on the demo data." }
           - { slug: knowledge-world, domain: core, packs: [us-equities, funds, gleif, world-economy], doc: knowledge/world.md, title: "World", icon: globe, kind: knowledge, summary: "Companies, funds and ETFs: tickers, CIK, SIC codes and divisions, share classes (GOOG and GOOGL), EDGAR filings and XBRL facts; mutual funds, ETFs and unit investment trusts, NAV and net assets, look-through holdings, expense ratios, index funds, computed index weights and active share, fund overlap. Economies: GDP, growth, inflation, unemployment, debt and the current account; IMF forecasts, country groups and governments; how a counterparty links to its economy. Each on the demo data." }
   - id: internal
     groups:

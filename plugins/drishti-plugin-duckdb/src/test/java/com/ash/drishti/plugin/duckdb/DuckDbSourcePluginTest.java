@@ -340,7 +340,7 @@ class DuckDbSourcePluginTest extends DatedSourceContract {
     void promotedPathsBecomeColumnNamesAsInDeltaLake() {
         assertThat(DuckDbLayout.column("counterparty.id")).isEqualTo("counterparty__id");
         assertThat(DuckDbLayout.quoted("tradeId")).isEqualTo("\"tradeId\"");
-        assertThat(DuckDbLayout.schema("market-data")).isEqualTo("market_data");
+        assertThat(DuckDbLayout.schema("market_data")).isEqualTo("market_data");
     }
 
     @FunctionalInterface

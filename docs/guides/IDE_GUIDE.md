@@ -684,7 +684,7 @@ The one place to start from scratch on Windows (Linux and macOS: the same steps,
 wrong. Each step says what you should see; if you do not, the row of section 6 it names says why and what to do.
 
 1. **Get the code.** `git pull` in the clone (for example `%DRISHTI_HOME%`). For a clean start also delete `lib\` and
-   `modules\*.dmod` (and `modules\first-party.yaml`): the next build makes them again. Keep the module folders (`modules\market-data\` …).
+   `modules\*.dmod` (and `modules\first-party.yaml`): the next build makes them again. Keep the module folders (`modules\market_data\` …).
 2. **IntelliJ: Drishti: build all** (section 1.3). *You should see* `BUILD SUCCESS`; `lib\` holds `drishti-server-<version>-exec.jar`
    and `drishti-server-exec.jar` (the same jar); `modules\` holds four `.dmod` packages and `first-party.yaml`. *If not:*
    `PKIX path building failed`: recipe C; *invalid target release*: the JDK (section 6); *module pack … refused*: the line names the file.

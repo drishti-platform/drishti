@@ -144,8 +144,8 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"external_lib/python/README\.md", "merge", "C", "external_lib/README.md", ""),
     (r"modules/[^/]+/docs/README\.md", "generate", "C", "", "tools/packgen (module manifest)"),
     (r"modules/[^/]+/packs/[^/]+/README\.md", "generate", "C", "", PACKGEN),
-    (r"modules/market-data/packs/market-data/guides/market-data\.md", "merge", "A", DATA, ""),   # the pack's story
-    (r"modules/(external-data|news-and-events|capital-markets|economy)/packs/[^/]+/guides/[^/]+\.md", "merge", "A", WORLD, ""),
+    (r"modules/market_data/packs/market_data/guides/market_data\.md", "merge", "A", DATA, ""),   # the pack's story
+    (r"modules/(external_data|news_and_events|capital-markets|economy)/packs/[^/]+/guides/[^/]+\.md", "merge", "A", WORLD, ""),
     (r"plugins/drishti-connectors/src/test/resources/RECORDED\.md", "notdoc", "C", "", ""),
     (r"plugins/drishti-plugin-[^/]+/README\.md", "connector", "C", "", ""),
     (r"testing/connectors/README\.md", "merge", "B", "docs/architecture/TEST_HARNESS.md", ""),

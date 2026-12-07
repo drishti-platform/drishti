@@ -30,10 +30,10 @@ class RetiredModulesTest {
     @Test
     void aSwitchFileOfARetiredModuleIsRefusedNamingTheNewModules(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("economy.yaml"), "enabled: true\n");
-        Files.writeString(dir.resolve("external-data.yaml"), "enabled: true\n");
+        Files.writeString(dir.resolve("external_data.yaml"), "enabled: true\n");
         var lines = RetiredModules.lines(dir, k -> null);
         assertThat(lines).hasSize(1);
-        assertThat(lines.get(0)).contains("economy.yaml").contains("is retired").contains("external-data").contains("news-and-events");
+        assertThat(lines.get(0)).contains("economy.yaml").contains("is retired").contains("external_data").contains("news_and_events");
         assertThat(RetiredNames.message(lines)).startsWith("the server cannot start");
     }
 
@@ -41,7 +41,7 @@ class RetiredModulesTest {
     void aSettingOfARetiredModuleIsRefusedAndAnUnrelatedOneIsNot(@TempDir Path dir) {
         var lines = RetiredModules.lines(dir, k -> "drishti.modules.capitalmarkets.enabled".equals(k) ? "environment DRISHTI_MODULES_CAPITALMARKETS_ENABLED" : null);
         assertThat(lines).hasSize(1);
-        assertThat(lines.get(0)).contains("drishti.modules.capitalmarkets.enabled").contains("external-data");
+        assertThat(lines.get(0)).contains("drishti.modules.capitalmarkets.enabled").contains("external_data");
         assertThat(RetiredModules.lines(dir, k -> null)).isEmpty();
         assertThat(RetiredModules.lines(null, k -> null)).isEmpty();
     }

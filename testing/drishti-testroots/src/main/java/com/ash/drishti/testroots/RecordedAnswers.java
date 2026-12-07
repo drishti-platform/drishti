@@ -34,7 +34,7 @@ import java.util.List;
  *
  * <pre>
  * RecordedAnswers rec = RecordedAnswers.under(Path.of(TestRoots.repo()), "landings");
- * rec.keep("market-data.json", json);           // written, or compared
+ * rec.keep("market_data.json", json);           // written, or compared
  * rec.assertCurrent();                           // fails naming every stale file
  * </pre>
  */

@@ -20,10 +20,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-/** The market-data pack's generated fragment Sutras (ir-curve aside: {@link SutraNextEquivalenceTest}) draw what the inline ones drew. */
+/** The market_data pack's generated fragment Sutras (ir-curve aside: {@link SutraNextEquivalenceTest}) draw what the inline ones drew. */
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
-        "drishti.packs.enabled=market-data",
+        "drishti.packs.enabled=market_data",
         "drishti.security.redact=AMOUNT,ATM,BREAKEVEN,CLOSE,COMMODITY,CURRENCY,INDEX,ISSUER_NAME,MID,M_100,NAME,PAIR,PIPS,PRICE,RATE,RATE_PCT,SPREAD,T_10Y,UNDERLIER,ZERO_RATE",
         "drishti.security.roles.masked.kinds[0]=*", "drishti.security.roles.masked.raw=false",
         "drishti.security.roles.full.kinds[0]=*", "drishti.security.roles.full.raw=true"})
@@ -32,11 +32,11 @@ class MarketDataSutraNextEquivalenceTest extends PackSutraNextEquivalence {
 
     @DynamicPropertySource
     static void site(DynamicPropertyRegistry r) throws Exception {
-        site(r, "market-data");
+        site(r, "market_data");
     }
 
     @Override
     String pack() {
-        return "market-data";
+        return "market_data";
     }
 }

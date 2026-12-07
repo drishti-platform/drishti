@@ -23,7 +23,7 @@ About 30 minutes.
 
 ## Before you start
 
-- [Tutorial 2](02-look-up-anything.md) done: a running server and console with the `market-data` pack and its demo lake (`drishti.py lake demo`), signed in. It also shows how a view, the business date and Compare work.
+- [Tutorial 2](02-look-up-anything.md) done: a running server and console with the `market_data` pack and its demo lake (`drishti.py lake demo`), signed in. It also shows how a view, the business date and Compare work.
 - The token of [Step 9 of tutorial 1](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line) in `DRISHTI_TOKEN`, and `DRISHTI_SERVER=http://localhost:18480`.
 - Your dates and values are your data's: the market data holds sixty business days ending on the date `lake demo` printed. The equity answer of Step 5 is the history contract's reference answer for `EQ-CSCA` over 3 months (`testing/drishti-testkit/src/main/resources/history/equity-EQ-CSCA-3M.json`, [DATA_ARCHITECTURE.md › History queries, section 8](../architecture/DATA_ARCHITECTURE.md#8-the-json-contract)).
 
@@ -202,7 +202,7 @@ The full schema is in [DATA_ARCHITECTURE.md › History queries: an entity over 
 you check any pack (an unknown key is a warning, a bad value the error `DRS-2061`):
 
 ```bash
-python3 tools/drishti.py sutra lint modules/market-data/packs/market-data --strict
+python3 tools/drishti.py sutra lint modules/market_data/packs/market_data --strict
 ```
 
 In the UI, a pack with a bad block shows its problem on Admin → Packs (and Health marks the pack DEGRADED) as soon as it is loaded: at the

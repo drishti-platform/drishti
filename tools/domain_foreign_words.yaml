@@ -39,8 +39,8 @@ tier1_identity:
     - com.ash.drishti.banking
     - com.ash.drishti.trading
     - modules/banking
-    - modules/trading-systems
-    - trading-systems
+    - modules/trading_systems
+    - trading_systems
     - plugins/banking
     - plugins.banking
     - drishti-compute-banking
@@ -102,7 +102,7 @@ tier2_measures:
     - engines.mr-cube
     - var.route
 
-# Data files: the bare word "banking" is not checked there (external-data has "banking sector" series; pack samples are data).
+# Data files: the bare word "banking" is not checked there (external_data has "banking sector" series; pack samples are data).
 data_files:
   - "**/*.jsonl"
   - "**/*.jsonl.gz"

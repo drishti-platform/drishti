@@ -19,7 +19,7 @@ packs:
 - funds
 - gdelt-events
 - gleif
-- market-data
+- market_data
 - national-statistics
 - news-and-markets
 - oecd

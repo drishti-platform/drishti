@@ -99,7 +99,7 @@ def phone_urls(phone_console):
     urls = [u for u in _pages([f"ir-curve/{curve}"]) if u != "/history"]
     for demo, lake in DAYS.items():
         urls = [u.replace(demo, lake) for u in urls]
-    urls = [u.replace("/admin/packs/trading", "/admin/packs/market-data").replace("/admin/connectors/trade-endur", "/admin/connectors/test-trades") for u in urls]
+    urls = [u.replace("/admin/packs/trading", "/admin/packs/market_data").replace("/admin/connectors/trade-endur", "/admin/connectors/test-trades") for u in urls]
     return urls
 
 

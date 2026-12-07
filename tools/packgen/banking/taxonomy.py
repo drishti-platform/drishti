@@ -33,7 +33,7 @@ RAW_KINDS: list[Kind] = market_data.KINDS + risk_data.KINDS          # the gener
 KINDS: list[Kind] = [U.kind(k) for k in RAW_KINDS]
 KIND = {k.kind: k for k in KINDS}
 
-# Trade-level reference fields (besides each product's market-data fields).
+# Trade-level reference fields (besides each product's market_data fields).
 TRADE_LINKS = {"nettingSet": ("netting-set", "Netting set"), "book": ("book", "Book"), "trader": ("trader", "Trader"),
                "clearingAccount": ("clearing-account", "Clearing account"), "issuer": ("issuer", "Reference entity"),
                "counterparty": ("counterparty", "Counterparty"),

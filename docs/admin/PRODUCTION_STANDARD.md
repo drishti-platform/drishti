@@ -91,8 +91,8 @@ first administrator (an empty user store), also creates two demo users, each wit
 | User | Password | Role (kinds of) | Packs | Home |
 |---|---|---|---|---|
 | `drishti-dev-admin` | `drishti-dev-admin123` | `admin` | all | every Home |
-| `drishti-dev-analyst` | `drishti-dev-analyst123` | `data-analyst` (reference data, market data and news) | `core`, `gleif`, `market-data`, `news-and-markets`; and the BI pack `bi` | no Home of its own |
-| `drishti-dev-market` | `drishti-dev-market123` | `market-data-reader` (market-data) | `market-data` | `market-data` (`config/homes/market-data/market-data.home.yaml`) |
+| `drishti-dev-analyst` | `drishti-dev-analyst123` | `data-analyst` (reference data, market data and news) | `core`, `gleif`, `market_data`, `news-and-markets`; and the BI pack `bi` | no Home of its own |
+| `drishti-dev-market` | `drishti-dev-market123` | `market-data-reader` (market_data) | `market_data` | `market_data` (`config/homes/market_data/market_data.home.yaml`) |
 
 Admin shows the same red *default password* warning, naming every account that still signs in with a published password, until each is
 changed. A pack that is not installed is left out of its role and user; a user none of whose packs is installed is not created.

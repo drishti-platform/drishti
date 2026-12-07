@@ -22,7 +22,7 @@
 domains:
   - { id: trades, title: Trades, packs: [trading] }
   - { id: organisation, title: Organisation, packs: [core] }
-  - { id: market-data, title: Market data, packs: [market-data] }
+  - { id: market_data, title: Market data, packs: [market_data] }
   - { id: legal-entities, title: Legal entities, packs: [gleif] }
   - { id: companies, title: Companies, packs: [us-equities] }
   - { id: funds, title: Funds and ETFs, packs: [funds] }

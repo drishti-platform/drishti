@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""A real scratch stack for the BI browser tests and the documentation pictures: the built server jar (security on, the stock core and market-data packs) on :18983, the
+"""A real scratch stack for the BI browser tests and the documentation pictures: the built server jar (security on, the stock core and market_data packs) on :18983, the
 console on :17983 with sign-in, and the people and content Rupaka phase 1 needs (roles with BI powers, five users, a shared workspace with published
 items, a shipped file). Everything lives in a scratch directory; ports that are already in use are never touched (the stack refuses to start).
 
@@ -44,7 +44,7 @@ SERVER = f"http://127.0.0.1:{SERVER_PORT}"
 CONSOLE_URL = f"http://127.0.0.1:{CONSOLE_PORT}"
 SECRET = "bi-scratch-secret-0123456789abcdef0123"
 PASSWORD = "long-enough-pass-1"
-PACKS = ["core", "market-data"]                                  # the stock packs the stack enables (and its users see)
+PACKS = ["core", "market_data"]                                  # the stock packs the stack enables (and its users see)
 FORBIDDEN = {5432, 9092, 5672, 61616, 6379, 2181, 18480, 17480}
 
 SHIPPED = {"reports/liquidity-daily.report.yaml": "title: Liquidity daily\ndescription: Shipped with the site, read-only\nowner: treasury\ntags: [liquidity, daily]\nendorsement: promoted\npages: []\n",

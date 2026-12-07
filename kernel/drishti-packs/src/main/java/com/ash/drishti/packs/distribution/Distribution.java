@@ -33,7 +33,7 @@ import java.util.Set;
  * @param file     the file it was read from
  * @param all      true for a distribution of every module ({@code modules: all}): no visibility filter at all
  * @param modules  the module ids it names, in order
- * @param domains  each module's domain module today ({@code market-data -> market-data}, {@code oecd -> external-data} ...)
+ * @param domains  each module's domain module today ({@code market_data -> market_data}, {@code oecd -> external_data} ...)
  * @param packs    the kernel's packs and its modules', in order
  * @param commands every command of those packs (their mnemonics and pack codes)
  * @param wordsOff the command words of the modules it leaves out

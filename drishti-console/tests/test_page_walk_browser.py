@@ -45,8 +45,8 @@ THEMES = {"dark": "terminal", "light": "light"}
 SNAPSHOT_DATE = "2026-11-06"
 #: the walk's lake: the stock modules' data (reference data, market data, the funds and the US equities), so the CPTY, CRV, FUND and
 #: USEQ pages and the World and Markets lenses show their data
-WALK_DATA = ("core/counterparty", "core/counterparty-group", "market-data", "us-equities", "funds")
-WALK_PACKS = "core,market-data,world-economy,news-and-markets,us-equities,funds"
+WALK_DATA = ("core/counterparty", "core/counterparty-group", "market_data", "us-equities", "funds")
+WALK_PACKS = "core,market_data,world-economy,news-and-markets,us-equities,funds"
 #: in-context pages opened from a link on the page that lists them (they need its parameters)
 FROM = {"/admin/lakes/table": "/admin/lakes"}
 #: the sitemap walk's shards (one test each, spread over the lane's workers: 714 s on one worker was the lane's floor)

@@ -39,7 +39,7 @@ doc: docs/connectors/types/feed/README.md
 # The feed connector
 
 Built-in connector `feed` (`plugins/drishti-connectors`, package `plugin.feeds`): real overnight rates, reference FX and a government curve beside a pack's own data.
-The `market-data` pack names five connectors on it, each **off** until its variable is `true`.
+The `market_data` pack names five connectors on it, each **off** until its variable is `true`.
 
 ## What it reads
 
@@ -49,7 +49,7 @@ data and says so in health. It is **dated**: a read on a date takes the newest o
 `businessDate` is that observation's date. History is the publisher's window of the last fetch (60 fixings, 90 days of FX, one to two
 months of curve), not an accumulation.
 
-| `feed` | Connector (market-data pack) | Switch | Kind | Ids |
+| `feed` | Connector (market_data pack) | Switch | Kind | Ids |
 |---|---|---|---|---|
 | `nyfed-sofr` | `nyfed-sofr-feed` | `DRISHTI_FEED_NYFED_SOFR` | `rate-fixing` | `FIX-SOFR-NYFED` |
 | `ecb-estr` | `ecb-estr-feed` | `DRISHTI_FEED_ECB_ESTR` | `rate-fixing` | `FIX-ESTR-ECB` |
@@ -97,7 +97,7 @@ document, searches by its own field names and type-ahead work. The feeds are off
 ## Examples
 
 ```yaml
-# config/connectors/nyfed-sofr-feed.yaml (written from the market-data pack's template at first start)
+# config/connectors/nyfed-sofr-feed.yaml (written from the market_data pack's template at first start)
 plugin: feed
 enabled: "${DRISHTI_FEED_NYFED_SOFR:false}"
 kinds: [rate-fixing]

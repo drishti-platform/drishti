@@ -54,5 +54,5 @@ owners:
     - drishti-console/tests/test_exposure*.py
     - drishti-console/tests/test_stress_window*.py
     - drishti-console/tests/test_predeal*.py
-  trading-systems:
+  trading_systems:
     - config/homes/trading/**

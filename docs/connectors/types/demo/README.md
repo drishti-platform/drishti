@@ -171,10 +171,10 @@ A pack does not declare a `demo` connector. Its `pack.yaml` may name its samples
 folder exists, the pack loader adds it to one setting:
 
 ```
-drishti.sources.plugins.demo.settings.dirs = <packs>/core/samples,<packs>/market-data/samples,<packs>/trading/samples,…
+drishti.sources.plugins.demo.settings.dirs = <packs>/core/samples,<packs>/market_data/samples,<packs>/trading/samples,…
 ```
 
-The folders are listed **most general pack first** (with `DRISHTI_PACKS=counterparties-pack`, its parents `core`, `market-data` and
+The folders are listed **most general pack first** (with `DRISHTI_PACKS=counterparties-pack`, its parents `core`, `market_data` and
 `trading` come before it). A sample with the same kind and id in a later folder **replaces** the earlier one, so a child pack overrides
 a parent's sample by shipping the same kind and id; type-ahead keeps one entry per entity the same way. Only enabled packs
 (`DRISHTI_PACKS`) contribute; a pack switched off for users in Admin → Packs still has its samples loaded (that switch hides kinds, it
@@ -253,7 +253,7 @@ value's. `{"set": "LEGS.0.CASH_FLOWS.*.PV", "scaleTo": "$.LEGS.0.PV"}` rescales 
 label in `key` is updated, else a row is added and the oldest fall off at `keep`. Each `row` field is an expression, `last.NAME` being
 the previous version of that row.
 
-The cross-currency basis curve `CRV-USD-BASIS` (`modules/market-data/packs/market-data/samples/ir-curve.jsonl`), whose `TEN_Y` is a decimal
+The cross-currency basis curve `CRV-USD-BASIS` (`modules/market_data/packs/market_data/samples/ir-curve.jsonl`), whose `TEN_Y` is a decimal
 while its zero rates and forwards are in percent:
 
 ```json

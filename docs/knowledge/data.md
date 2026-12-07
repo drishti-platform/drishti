@@ -79,7 +79,7 @@ correlation-matrix  CORR CORR-<set>   EQUITY_IDS ─► equity, FX_IDS ─► fx
 correlation-result  CORR CORR-<set>[~window=N~estimator=pearson | ledoit-wolf]   computed from the factors' daily closes
 ```
 
-The links are the market-data pack's contract link columns (`modules/market-data/packs/market-data/contracts/*.contract.yaml`). Every curve and
+The links are the market-data pack's contract link columns (`modules/market_data/packs/market_data/contracts/*.contract.yaml`). Every curve and
 surface is kept per business date, so `CRV CRV-USD-OIS <GO>` on yesterday's date shows yesterday's curve.
 
 **Id conventions.** A kind's prefix and the instrument: `CRV-USD-OIS`, `FX-EURUSD`, `FXV-EURUSD`, `FIX-SOFR`, `CDS-BUND`, `EQ-CSCA`,
@@ -189,7 +189,7 @@ lei-relationship  LEIR LEIREL-<child LEI>-DIRECT | -ULTIMATE   CHILD_ENTITY, PAR
 lei-mapping    LEIM <ISIN | BIC | MIC>   ENTITY_LEI ─► lei-entity, LEI_GROUP ─► lei-group
 ```
 
-The links are the contract link columns of `modules/reference-data/packs/core/contracts/` and `modules/reference-data/packs/gleif/contracts/`. A counterparty's `LEI`
+The links are the contract link columns of `modules/reference_data/packs/core/contracts/` and `modules/reference_data/packs/gleif/contracts/`. A counterparty's `LEI`
 and a legal entity's `LEI` are plain fields, not links: the demo's counterparties are fictitious, so their LEIs are not in the GLEIF
 snapshot. With real counterparties the same code finds the GLEIF record (`LEI <code> <GO>`) and its group.
 
@@ -301,7 +301,7 @@ one (`modules/<module>/packs/<pack>/contracts/<kind>.contract.yaml`), and the do
 ```text
 where data comes from                  how Drishti reads it                       what you open
 ─────────────────────                  ────────────────────                       ─────────────
-master and market-data systems  ──►  lake: Delta tables per kind and     ──►  fundamental kinds   CPTY, LE, GRP, CRV, FX ...
+master and market_data systems  ──►  lake: Delta tables per kind and     ──►  fundamental kinds   CPTY, LE, GRP, CRV, FX ...
                                      business date, read by the pack's
                                      connector (data/testdata in the demo)
                                                                                  │
@@ -330,7 +330,7 @@ has an id (an LEI, an ISIN, a ticker). A computed kind's id is what you asked fo
 **The classes, counted.** The shipped packs hold 74 data contracts: **68** fundamental kinds and **6** computed (`LEIG`, `LEIC`, `SIC`, `ECG`,
 `CORRC`, `EQB`). `drishti.py contract list` names every command's contract.
 
-**One contract, read.** `drishti.py contract show legal-entity` (`modules/reference-data/packs/core/contracts/legal-entity.contract.yaml`):
+**One contract, read.** `drishti.py contract show legal-entity` (`modules/reference_data/packs/core/contracts/legal-entity.contract.yaml`):
 
 ```text
 kind: legal-entity   mnemonic: LE   pack: core   class: fundamental   source: entity-master
@@ -363,7 +363,7 @@ ids that the contracts declare as links.
 | Where did this number come from? | the page's **?** (About this page) | the inputs, batch, data version and rules behind it |
 | How did a record look last week? | `CPTY CP-ALDERSHOT 5 <GO>` | the record on each of the last five business dates, what changed |
 | Where does this public data come from, and may I share it? | [External data](../guides/WORLD_DATA_GUIDE.md) | each source, its licence, whether it is internal only, its refresh script |
-| Is today's data in? | `drishti.py data loads --pack market-data --expectations` | the pack's loads for the date, what is due and what is late |
+| Is today's data in? | `drishti.py data loads --pack market_data --expectations` | the pack's loads for the date, what is due and what is late |
 
 ### Data and contracts: common confusions
 

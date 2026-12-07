@@ -377,7 +377,7 @@ class AccessRegistryTest {
                 title: Capital markets
                 domain: capitalmarkets
                 licence: {feature: capitalmarkets}
-                requires: {optional: {market-data: ">=1.0 <2"}}
+                requires: {optional: {market_data: ">=1.0 <2"}}
                 packs: {folder: packs, list: [us-equities, funds]}
                 functions: [USEQ, FUND]
                 """);

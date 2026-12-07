@@ -48,7 +48,7 @@ class HomeTemplateTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"operations", "market-data", "economist", "administrator"})   // the stock Homes
+    @CsvSource({"operations", "market_data", "economist", "administrator"})   // the stock Homes
     void everyLayoutCompilesWithEveryTableAndWithNone(String home) throws IOException {
         HomeCatalogue c = catalogue();
         assertEquals(Map.of(), c.faults());
@@ -77,7 +77,7 @@ class HomeTemplateTest {
 
     /** One way: every templated Home, in every layout, shows the person's own (needs you) and the visit (since you were here). */
     @ParameterizedTest
-    @CsvSource({"operations", "market-data", "economist", "administrator"})   // the stock Homes
+    @CsvSource({"operations", "market_data", "economist", "administrator"})   // the stock Homes
     void everyLayoutCarriesNeedsYouAndTheVisit(String home) {
         HomeCatalogue c = catalogue();
         HomeDefinition d = c.find(home).orElseThrow();
@@ -92,7 +92,7 @@ class HomeTemplateTest {
      * its data (not sparse, not cluttered), the large picture wider than the main one, and no area holding more than four panels.
      */
     @ParameterizedTest
-    @CsvSource({"operations", "market-data", "economist", "administrator"})   // the stock Homes
+    @CsvSource({"operations", "market_data", "economist", "administrator"})   // the stock Homes
     void theFoldBudgetHoldsInBothDirections(String home) {
         HomeCatalogue c = catalogue();
         HomeDefinition d = c.find(home).orElseThrow();

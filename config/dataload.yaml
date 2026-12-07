@@ -22,8 +22,8 @@ dataload:
 
 # Examples for the demo packs (uncomment under rules:, or copy into your own file):
 #
-#   - match: "fx-spot-*.jsonl.gz"            # the market-data pack's FX spot rates, one file a business date
-#     pack: market-data
+#   - match: "fx-spot-*.jsonl.gz"            # the market_data pack's FX spot rates, one file a business date
+#     pack: market_data
 #     kind: fx-spot
 #     connector: market-store                # the connector whose table is loaded
 #     date-from: name                        # the name must carry the business date (fx-spot.2026-11-03.jsonl.gz)
@@ -31,12 +31,12 @@ dataload:
 #     pack: core
 #     kind: counterparty
 #     date-from: name
-#   - match: "rate-fixing-*.jsonl.gz"        # the market-data pack's rate fixings
-#     pack: market-data
+#   - match: "rate-fixing-*.jsonl.gz"        # the market_data pack's rate fixings
+#     pack: market_data
 #     kind: rate-fixing
 #     date-field: BUSINESS_DATE              # the rows' own date field: only counted when it differs from the file's date
 #   - match: "*.zip"                         # an archive: one dataset named after it, or a folder per table (DATA_GUIDE.md section 2.7)
-#     pack: market-data
+#     pack: market_data
 #     kind: trade
 #     connector: trade-endur
 #     date-from: name

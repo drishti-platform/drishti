@@ -30,11 +30,11 @@ import org.springframework.test.context.DynamicPropertySource;
 /**
  * The connector files of config/connectors.examples/postgres turn each data domain's store (of the enabled packs) into a JDBC table connector. With no database at
  * the configured URL the connectors still start (they reconnect once it is up), report themselves down, and the
- * server runs. The packs are the stock ones that declare a store: core (reference-store) and market-data (market-store); the banking packs'
+ * server runs. The packs are the stock ones that declare a store: core (reference-store) and market_data (market-store); the banking packs'
  * stores (risk, credit, collateral) left the framework with the banking module.
  */
 @Tag("kernel")
-@SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=core,market-data",
+@SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=core,market_data",
         "DRISHTI_PG_URL=jdbc:postgresql://127.0.0.1:1/nowhere", "DRISHTI_PG_PASSWORD=none"})
 class StoreProfilesTest {
 

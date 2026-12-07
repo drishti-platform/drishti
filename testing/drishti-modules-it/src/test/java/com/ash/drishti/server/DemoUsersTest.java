@@ -35,8 +35,8 @@ import org.springframework.test.web.servlet.MvcResult;
 /**
  * The demo profile (docs/guides/ADMIN_GUIDE.md, "Two demo users"): the development administrator and two demo users are made on the
  * first start with their roles and packs, each user opens only its packs' kinds, and the default-password warning names them all.
- * The analyst's packs are the stock modules' (core, gleif, market-data, news-and-markets); the kind that tells the two users apart is
- * core's counterparty (the analyst's, not the market-data reader's).
+ * The analyst's packs are the stock modules' (core, gleif, market_data, news-and-markets); the kind that tells the two users apart is
+ * core's counterparty (the analyst's, not the market_data reader's).
  */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.profile=demo", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
@@ -60,7 +60,7 @@ class DemoUsersTest {
                 .andExpect(jsonPath("$[*].username").value(hasItems("drishti-dev-admin", "drishti-dev-analyst", "drishti-dev-market")));
         mvc.perform(get("/api/v1/admin/users/drishti-dev-analyst").header("Authorization", admin))
                 .andExpect(jsonPath("$.roles").value(hasItem("data-analyst")))
-                .andExpect(jsonPath("$.packs").value(hasItems("core", "market-data")));
+                .andExpect(jsonPath("$.packs").value(hasItems("core", "market_data")));
         mvc.perform(get("/api/v1/admin/users/drishti-dev-market").header("Authorization", admin))
                 .andExpect(jsonPath("$.roles").value(hasItem("market-data-reader")))
                 .andExpect(jsonPath("$.packs.length()").value(1));

@@ -29,7 +29,7 @@ def test_fresh_build_folder_passes_its_own_check(tmp_path):
     assert subprocess.run([sys.executable, str(MAKE)], cwd=ROOT, env=env, capture_output=True, text=True).returncode == 0
     r = subprocess.run([sys.executable, str(MAKE), "--check"], cwd=ROOT, env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
-    sutra = (tmp_path / "packs" / "external-data" / "world-economy" / "sutras" / "politics-and-society" / "party.v1.sutra.yaml").read_text(encoding="utf-8")
+    sutra = (tmp_path / "packs" / "external_data" / "world-economy" / "sutras" / "politics-and-society" / "party.v1.sutra.yaml").read_text(encoding="utf-8")
     assert "sample-row:" in sutra
 
 

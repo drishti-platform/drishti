@@ -75,14 +75,14 @@ The kernel knows no industry: it has no idea what a country, a curve or a gene i
 
 | Module | Brings |
 |---|---|
-| `reference-data` | parties, legal entities (GLEIF), books, desks, calendars: the shared base the other modules refer to |
-| `market-data` | prices, curves, volatilities and FX; correlations and betas computed from them |
-| `external-data` | economies, central banks, national statistics, the OECD, development indicators, US listed companies (SEC EDGAR), funds and ETFs |
-| `news-and-events` | news, official press releases and the GDELT event stream |
+| `reference_data` | parties, legal entities (GLEIF), books, desks, calendars: the shared base the other modules refer to |
+| `market_data` | prices, curves, volatilities and FX; correlations and betas computed from them |
+| `external_data` | economies, central banks, national statistics, the OECD, development indicators, US listed companies (SEC EDGAR), funds and ETFs |
+| `news_and_events` | news, official press releases and the GDELT event stream |
 
 A field of your own, or a whole application of one field, is another module (or several) built the same way; it is documented in its own repository.
 
-**Example.** `WDI WDI-CAN <GO>` is typed into a console and answered by the `external-data` module running inside a kernel, from the
+**Example.** `WDI WDI-CAN <GO>` is typed into a console and answered by the `external_data` module running inside a kernel, from the
 development indicators loaded into a lake.
 
 ## 2. A request's journey
@@ -153,7 +153,7 @@ A module (a room) brings its **screens** (books): pages, dashboards, forms and S
 the Markets shelf and the World shelf at once. A screen gets its data through the room's **bindings** (pipes) from the kernel, and the
 person sees it only with the **keys**: the access rights checked on every call.
 
-**Example.** `external-data-1.0.0.dmod` says `origin: first-party`, `requires: optional reference-data`, the functions `WRLD`, `ECON`, `WDI`, `CBNK`, `USEQ`, `FUND` and
+**Example.** `external_data-1.0.0.dmod` says `origin: first-party`, `requires: optional reference_data`, the functions `WRLD`, `ECON`, `WDI`, `CBNK`, `USEQ`, `FUND` and
 others, and the packs `world-economy`, `world-development`, `central-banks`, `national-statistics`, `oecd`, `us-equities` and `funds`. A third-party
 module says `origin: third-party` and brings its own readers, kinds and visuals.
 
@@ -281,10 +281,10 @@ brand:
   tagline: Companies, funds, markets and economies. One grammar.
 theme: { tokens: light, mode: light, density: comfortable }
 modules:
-  - { id: external-data,   required: true }
-  - { id: news-and-events, required: true }
-  - { id: market-data,     required: true }
-  - { id: reference-data,  required: true }
+  - { id: external_data,   required: true }
+  - { id: news_and_events, required: true }
+  - { id: market_data,     required: true }
+  - { id: reference_data,  required: true }
 lenses:
   offered: [markets, world]
   default: markets
@@ -358,10 +358,10 @@ Every file the request touches, from start to answer:
 | # | File | What it contributes |
 |---|---|---|
 | 1 | `deploy/stack/stack.yaml` or `tools/drishti.py start all --distribution public-sector` | starts the server and a console with the distribution `public-sector` |
-| 2 | `config/distributions/drishti.public-sector.yaml` (+ `kernel.yaml`) | brand *Drishti Public Sector*, modules `external-data` and `news-and-events`, the World lens |
-| 3 | `<home>/modules/external-data-1.0.0.dmod` | the package the modules folder holds; the server makes its module host from the packages at every start |
+| 2 | `config/distributions/drishti.public-sector.yaml` (+ `kernel.yaml`) | brand *Drishti Public Sector*, modules `external_data` and `news_and_events`, the World lens |
+| 3 | `<home>/modules/external_data-1.0.0.dmod` | the package the modules folder holds; the server makes its module host from the packages at every start |
 | 4 | `META-INF/DMOD.MF` + `first-party.yaml` | the package is intact and is the product's own |
-| 5 | `config/modules/external-data.yaml` | `enabled: true` |
+| 5 | `config/modules/external_data.yaml` | `enabled: true` |
 | 6 | external-data's `module.yaml` | function `WDI`; the pack `world-development` |
 | 7 | external-data's `console/plugin.yaml` | the console's `wdi` page (path `/world-development/development-profile/{id}`, function `WDI`) |
 | 8 | external-data's `data/needs.yaml` | the kinds it reads, among them `development-profile` |

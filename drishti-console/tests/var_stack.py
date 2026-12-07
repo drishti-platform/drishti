@@ -168,7 +168,7 @@ def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = 
 
 
 def lake_ready(server: str, mnemonic: str = "CRV", seconds: float = 180) -> None:
-    """Waits until the server reads the lake: a kind of the market-data pack (curves, CRV) answers rows. The Delta connector comes up a
+    """Waits until the server reads the lake: a kind of the market_data pack (curves, CRV) answers rows. The Delta connector comes up a
     moment after the server, and until then a page draws "no data" instead of the rows the tests look for. With sign-in on (401/403 to
     an anonymous ask) the server is answering, which is all an anonymous caller can see."""
     import time

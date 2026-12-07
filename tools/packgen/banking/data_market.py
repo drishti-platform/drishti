@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Market-data documents for the market-data pack: curves, surfaces, prices, fixings and bonds, with realistic
+"""Market-data documents for the market_data pack: curves, surfaces, prices, fixings and bonds, with realistic
 shapes (upward or inverted curves, volatility smiles, backwardation) and 30 business days of history."""
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def ohlc(key: str, last: float, vol: float, volume: float, n: int = 60) -> list[
     return out
 
 
-# ---- ids a trade's market-data selectors resolve to ------------------------------------------------------------
+# ---- ids a trade's market_data selectors resolve to ------------------------------------------------------------
 RFR_FIX = {c: f"FIX-{v[3]}" for c, v in N.CCY.items()}
 
 
@@ -342,7 +342,7 @@ def bonds() -> dict[str, dict]:
 
 
 def correlation_matrix(cid: str) -> dict:
-    """A correlation set: its definition only, a name and its factors (equities and FX pairs, by their market-data ids). The
+    """A correlation set: its definition only, a name and its factors (equities and FX pairs, by their market_data ids). The
     correlations are computed when asked from the factors' price history (CORRC, corr_kinds.py; since 2.9.2): nothing here is a figure."""
     name, factors = N.CORRELATIONS[cid]
     return {"matrixId": cid, "name": name, "factors": factors,
@@ -350,7 +350,7 @@ def correlation_matrix(cid: str) -> dict:
 
 
 def build() -> dict[str, dict[str, dict]]:
-    """Every market-data document, by kind and id."""
+    """Every market_data document, by kind and id."""
     docs: dict[str, dict[str, dict]] = {}
 
     def put(kind, doc, idf):

@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Writes the banking packs' Sutras from the taxonomy: one Markdown Sutra per product (trade layouts matched on
-productType, into the trading pack) and one per market-data, risk and reference kind (into the pack that owns
+productType, into the trading pack) and one per market_data, risk and reference kind (into the pack that owns
 the kind, see layout.py). Each file explains itself: what the product or
 kind is, the fields it reads, the market data it depends on and the risk it carries, so the Sutras double as
 the pack's data dictionary.
@@ -54,7 +54,7 @@ HAND_WRITTEN: set[str] = {"correlation-matrix", "equity"}   # CORR and the equit
 # The packs whose kind Sutras are written in the Sutra Next form (docs/guides/RACHANA_REFERENCE.md, open question 4): each panel a
 # use of a Drishti UI kit fragment (config/ui-kit/fragments) where one draws it exactly, and a generated doc: docstring. Each pack
 # moved once its equivalence test proved every screen unchanged (drishti-server PackSutraNextEquivalenceTest and its subclasses).
-FRAGMENT_PACKS = {"market-data", "counterparty-risk", "market-risk", "core"}
+FRAGMENT_PACKS = {"market_data", "counterparty-risk", "market-risk", "core"}
 # Docstrings written by hand for a generated Sutra: their keys replace the generated ones.
 DOCS = {
     "ir-curve": {
@@ -240,7 +240,7 @@ def product_name(p: Product) -> str:
 
 
 def chart_from_market_data(p: Product) -> Panel | None:
-    """A line chart read from the first linked market-data entity that has one (curve, surface term structure)."""
+    """A line chart read from the first linked market_data entity that has one (curve, surface term structure)."""
     for fld, kind, _ in p.md:
         k = T.KIND.get(kind)
         line = next((x for x in k.panels if x.kind == "line"), None) if k else None
@@ -513,7 +513,7 @@ def sample_trades() -> dict[tuple[str, str], str]:
 
 
 def source_sutras(system: str) -> Path:
-    """The Sutras folder of a trading system's source pack (modules/trading-systems/packs/<system>/sutras), beside the trading pack."""
+    """The Sutras folder of a trading system's source pack (modules/trading_systems/packs/<system>/sutras), beside the trading pack."""
     return pack_dir("trading").parent / system.lower() / "sutras"
 
 

@@ -62,7 +62,7 @@ class ModuleArchitectureRulesTest {
     }
 
     /**
-     * The domain packages of the stock modules' jars: market-data's server part is the one module with code. The banking rules (banking and
+     * The domain packages of the stock modules' jars: market_data's server part is the one module with code. The banking rules (banking and
      * economy never import each other, banking's compute is plain Java) went to the banking application with its module.
      */
     static final String[] DOMAINS = {"com.ash.drishti.marketdata.."};

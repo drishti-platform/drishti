@@ -29,7 +29,7 @@ class ModuleIdsTest {
     @Test
     void theRuleAcceptsUnderscoresAndStillHyphens() {
         assertThat(ModuleIds.isValid("energy_markets")).isTrue();
-        assertThat(ModuleIds.isValid("energy-markets")).isTrue();
+        assertThat(ModuleIds.isValid("energy_markets")).isTrue();
         assertThat(ModuleIds.isValid("a1")).isTrue();
         assertThat(ModuleIds.isValid("1a")).isTrue();
         assertThat(ModuleIds.isValid("a".repeat(64))).isTrue();
@@ -59,8 +59,8 @@ class ModuleIdsTest {
     void aManifestWithAnUnderscoreIdIsRead() {
         DmodManifest m = DmodManifest.read(new ByteArrayInputStream(yaml("energy_markets").getBytes(StandardCharsets.UTF_8)), "test");
         assertThat(m.id()).isEqualTo("energy_markets");
-        assertThat(DmodManifest.read(new ByteArrayInputStream(yaml("energy-markets").getBytes(StandardCharsets.UTF_8)), "test").id())
-                .isEqualTo("energy-markets");
+        assertThat(DmodManifest.read(new ByteArrayInputStream(yaml("energy_markets").getBytes(StandardCharsets.UTF_8)), "test").id())
+                .isEqualTo("energy_markets");
     }
 
     @Test

@@ -660,7 +660,7 @@ You should see the table form of the same page, asked with the ticker **on**: th
 samples, which answers before the lake) and `gen 29`, the number of times this curve has ticked; `As of` is the sample's own date. Ask again a minute later
 with the page still open in the browser and the figures and the generation have moved; ask with no page open and they have not: the demo moves only the
 entities someone is watching (a live view, a live BI visual or a board tile subscribes to them; [DEMO_CONNECTOR.md](../../../docs/connectors/types/demo/README.md) section 7.1). With the
-ticker **off** the same command reads the lake: the source line names `market-store` (the `market-data` pack's Delta connector), the figures are the
+ticker **off** the same command reads the lake: the source line names `market-store` (the `market_data` pack's Delta connector), the figures are the
 lake's close of the last business day, and nothing moves. That is **live data**: a connector that **pushes**
 changes instead of waiting to be asked. BI uses it through a live table. **The YAML** of a source that pushes is a connector's file; the demo's ticking needs
 none (it is built in), and a real one looks like the Kafka connector the `trading` pack suggests, `trading-stream` (written to

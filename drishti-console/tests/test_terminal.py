@@ -411,8 +411,8 @@ def test_readiness_says_whether_the_server_answers(client, backend, monkeypatch)
 
 def test_a_packs_code_opens_its_overview(client):
     r = client.get("/go", params={"q": "MKT"}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/p/market-data"
-    page = client.get("/p/market-data").text
+    assert r.status_code == 303 and r.headers["location"] == "/p/market_data"
+    page = client.get("/p/market_data").text
     assert "Market data" in page and "FX volatility surface" in page and "1,234" in page
     assert 'href="/s?q=FXV"' in page and 'href="/v/fx-vol-surface/FXV-EURUSD"' in page and "currency, index" in page
     assert client.get("/p/astrology").status_code == 400
@@ -425,16 +425,16 @@ def test_the_pack_overview_shows_the_readme_summary_and_data_structures_the_user
 
     async def readme(name, ident=None):
         asked.append(name)
-        return {"pack": "market-data", "meta": {"pack": "market-data", "summary": "Curves and surfaces of the market.",
+        return {"pack": "market_data", "meta": {"pack": "market_data", "summary": "Curves and surfaces of the market.",
                                                 "sources": [{"name": "A vendor", "licence": "Restricted", "internal-only": True}]},
-                "markdown": "# The market-data pack\n\n## What it is\n\nCurves.\n\n## Data structures\n\n### `ir-curve`\n\n"
+                "markdown": "# The market_data pack\n\n## What it is\n\nCurves.\n\n## Data structures\n\n### `ir-curve`\n\n"
                             "| Field | Type | Example | Description |\n|---|---|---|---|\n| `CURVE_ID` | string | `CRV-USD-SOFR` | The curve |\n\n"
                             "<script>alert(1)</script> [bad](javascript:alert(1))\n\n## Screens and commands\n\nNot shown here.\n"}
 
     monkeypatch.setattr(backend, "pack_readme", readme)
-    page = client.get("/p/market-data").text
-    assert asked == ["market-data"]
-    assert 'data-pack-readme="market-data"' in page and "Curves and surfaces of the market." in page
+    page = client.get("/p/market_data").text
+    assert asked == ["market_data"]
+    assert 'data-pack-readme="market_data"' in page and "Curves and surfaces of the market." in page
     assert "A vendor (Restricted)" in page and "internal only" in page and "/static/css/drishti_readme.css" in page
     assert "data-readme-structures" in page and "CURVE_ID" in page and "CRV-USD-SOFR" in page
     assert "<script>alert(1)</script>" not in page and 'href="javascript:' not in page
@@ -444,7 +444,7 @@ def test_the_pack_overview_shows_the_readme_summary_and_data_structures_the_user
         raise BackendError(404, "DRS-1001", "no README")
 
     monkeypatch.setattr(backend, "pack_readme", none)
-    page = client.get("/p/market-data").text
+    page = client.get("/p/market_data").text
     assert "Market data" in page and "data-pack-readme" not in page
 
 

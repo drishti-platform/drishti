@@ -33,6 +33,6 @@ import org.springframework.context.annotation.Conditional;
 @Conditional(OnModuleCondition.class)
 public @interface ConditionalOnModule {
 
-    /** The module's id ({@code market-data}). */
+    /** The module's id ({@code market_data}). */
     String value();
 }

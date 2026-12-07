@@ -136,7 +136,7 @@ class Demo:
         self.desks = desks
         self.rules = rules or P.Rules.of_pack(PACK_YAML)
         market = F.Market(back=back)
-        self.fx = SFX.Fx(market, SFX.today_rates(P.replay(testdata / "market-data" / "fx-spot", "PAIR", dates)))
+        self.fx = SFX.Fx(market, SFX.today_rates(P.replay(testdata / "market_data" / "fx-spot", "PAIR", dates)))
         self.batch = P.Batch(trades, desks, vals, self.cob, self.rules, budget, market=market, fx=self.fx, pv_systems=pv_systems,
                              position_systems=position_systems, usd_pv_systems=usd_pv_systems)
         self.scenario_dates = business_days(previous_day(self.cob), F.N_SCENARIOS)

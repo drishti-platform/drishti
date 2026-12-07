@@ -159,7 +159,7 @@
           "description" : "Curves, surfaces, fixings and prices, the market data that feeds risk and valuations, in one place",
           "edition" : "market",
           "home" : {
-            "home" : "market-data",
+            "home" : "market_data",
             "sections" : {
               "capabilities" : false,
               "grammar" : false,

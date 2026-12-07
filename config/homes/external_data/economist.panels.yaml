@@ -1,0 +1,33 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The external_data module's panels for the Home template (docs/architecture/ROLE_HOME_SUTRAS.md 7): the indicators the economist follows, with their change and
+# history. The table is the economy module's to serve (home_indicators); until it is served the panel is left out and the Home's other panels take the room.
+panels:
+
+  indicators:                              # the indicators followed: last, change, 30-day line, as-of (home_indicators)
+    tables: [ home_indicators ]
+    place: { draw: { Change: toned, 30d: spark }, rows: 14, open: "{OPEN}" }
+    sutra:
+      kind: table
+      title: "Indicators · ${size($.home_indicators)}"
+      search: false
+      rows: "$.home_indicators"
+      empty: "No indicator is followed"
+      columns:
+        - { label: Indicator, bind: "@.LABEL" }
+        - { label: Last, bind: "@.VALUE_TEXT" }
+        - { label: Change, bind: "if(is_blank(@.DELTA_TEXT), '', @.DELTA_TEXT + ' ' + @.DELTA_TONE)" }
+        - { label: 30d, bind: "@.HIST" }
+        - { label: As of, bind: "@.CAPTION" }

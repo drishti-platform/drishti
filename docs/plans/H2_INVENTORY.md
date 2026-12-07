@@ -40,7 +40,7 @@ Status: proposed, a write-only pass (nothing built or run on a server). Branch `
 | `core/gleif` | 7 | 47 | 29 | 18 | table 9, kv 7, status 2 |
 | `trading` deal screens (generated) | 130 | 1047 | 1040 | 7 | kv 7 |
 | `trading` derived pages | 5 | 37 | 15 | 22 | hbar 16, ladder 4, kv 2 |
-| `market-data` (generated) | 21 | 86 | 59 | 27 | table 13, surface 5, kv 3, candlestick 2, metric 2, ladder 2 |
+| `market_data` (generated) | 21 | 86 | 59 | 27 | table 13, surface 5, kv 3, candlestick 2, metric 2, ladder 2 |
 | `capital-markets/us-equities` | 8 | 42 | 31 | 11 | table 6, kv 5 |
 | `capital-markets/funds` | 3 | 23 | 9 | 14 | metric 6, table 3, kv 2, hbar 2, tabs 1 |
 | `economy/world-economy` | 13 | 46 | 39 | 7 | table 6, map 1 |

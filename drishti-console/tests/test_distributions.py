@@ -14,7 +14,7 @@
 
 """Distributions on the console (docs/architecture/KERNEL_AND_MODULES.md): the server compiles each distribution and the console draws its
 installation answer (THIN_CONSOLE_DESIGN.md 3.2, step S2; the answers recorded by the server's own code in tests/answers): the Public
-Sector has no market-data command, menu or Help page; Finance has market data; the economy is in both; All matches today; the old keys
+Sector has no market_data command, menu or Help page; Finance has market data; the economy is in both; All matches today; the old keys
 still work; two consoles over one server show two distributions. The compile itself is the server's (DistributionsTest, ConsoleAnswersServerTest)."""
 from __future__ import annotations
 
@@ -104,8 +104,8 @@ def test_finance_has_the_markets_lens_and_market_data(backend, monkeypatch):
     for c in ("USEQ", "FUND", "IDX", "CRV", "FX", "FXV", "CDS"):
         assert markets.command_shown(c), c
     d = eds.distribution
-    assert {"external-data", "news-and-events", "market-data"} <= set(d.modules) and "banking" not in d.modules
-    assert "market-data" in d.packs
+    assert {"external_data", "news_and_events", "market_data"} <= set(d.modules) and "banking" not in d.modules
+    assert "market_data" in d.packs
 
 
 def test_the_public_sector_has_no_market_data_and_the_economy_is_in_both(backend, monkeypatch):
@@ -200,10 +200,10 @@ def test_a_module_the_server_installs_after_the_start_joins_and_its_removal_hide
     app = _app(backend, monkeypatch)
     eds = app.state.editions
     whole = server_answers.bootstrap("all")
-    assert eds.follow(server_answers.with_modules(whole, lambda m: m != "external-data"))
-    assert "external-data" not in eds.server_modules and "ECON" not in eds.known_commands()
+    assert eds.follow(server_answers.with_modules(whole, lambda m: m != "external_data"))
+    assert "external_data" not in eds.server_modules and "ECON" not in eds.known_commands()
     assert eds.follow(whole)
-    assert "external-data" in eds.server_modules and "ECON" in eds.known_commands()
+    assert "external_data" in eds.server_modules and "ECON" in eds.known_commands()
     assert not eds.follow(whole)                                         # the same answer: nothing changes
 
 

@@ -287,7 +287,7 @@ def retrieval_section(pack: str, items: list[dict]) -> list[str]:
             if o.get("official"):
                 used_ext += [i for i in o["official"] if i not in used_ext]
                 origin += "; official public data optional: " + "; ".join(_ext(s, o["official"])) + \
-                          " (`drishti.py feed run market-data`, to the data folder; read live by the feed connectors, off as shipped)"
+                          " (`drishti.py feed run market_data`, to the data folder; read live by the feed connectors, off as shipped)"
             lake = None
         if lake is None:
             d = (td.get(c["kind"]) or [None])[0]

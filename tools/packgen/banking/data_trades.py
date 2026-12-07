@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Trades for the trading pack: every product of the taxonomy, several trades each, in the shape trade_shape.py
-fixes. Rate swaps carry real calculation periods (samplegen legs over the market-data curves), so their MTM is
+fixes. Rate swaps carry real calculation periods (samplegen legs over the market_data curves), so their MTM is
 the sum of their cashflow PVs; every trade carries execution, lifecycle, confirmation, clearing, regulatory,
 settlement and valuation blocks, and links to the market data, book, trader, counterparty and netting set."""
 from __future__ import annotations

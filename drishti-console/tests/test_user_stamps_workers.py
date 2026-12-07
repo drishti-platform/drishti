@@ -52,7 +52,7 @@ class Server:
 
     async def packs(self, ident=None):
         self.calls += 1
-        return [{"name": n, "active": n in self.active, "assigned": True} for n in ("core", "trading", "market-data")]
+        return [{"name": n, "active": n in self.active, "assigned": True} for n in ("core", "trading", "market_data")]
 
     async def me_console(self, ident, etag=None):
         """The person's answer (THIN_CONSOLE_DESIGN.md 3.3): their packs; its stamp changes with them."""
@@ -121,10 +121,10 @@ def test_the_pack_switcher_follows_a_choice_made_through_another_worker(tmp_path
     assert [names(c) for c in caches] == [["core"]] * 4
     # an administrator switching a pack for everyone: every user's copy on every worker
     assert names(caches[0], OTHER) == ["core"]
-    server.active = ["core", "market-data"]
+    server.active = ["core", "market_data"]
     time.sleep(0.01)
     caches[3].forget_all()
-    assert [names(c, OTHER) for c in caches] == [["core", "market-data"]] * 4
+    assert [names(c, OTHER) for c in caches] == [["core", "market_data"]] * 4
 
 
 def test_a_saved_or_reset_layout_shows_on_every_worker(tmp_path):

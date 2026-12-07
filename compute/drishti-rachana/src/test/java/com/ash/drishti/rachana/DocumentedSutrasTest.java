@@ -50,7 +50,7 @@ class DocumentedSutrasTest {
         }
         // the framework's fragment block files and the news-and-markets pack's, so the examples written with use: fragments compile
         assertThat(com.ash.drishti.rachana.DrishtiRachana.blocks().load(List.of(Path.of(TestRoots.repo(), "config", "ui-kit", "fragments"),
-                Path.of(TestRoots.repo(), "modules", "news-and-events", "packs", "news-and-markets", "sutras")))).isEmpty();
+                Path.of(TestRoots.repo(), "modules", "news_and_events", "packs", "news-and-markets", "sutras")))).isEmpty();
         try {
         SutraParser parser = com.ash.drishti.rachana.DrishtiRachana.parser();
         SutraExpressions check = new SutraExpressions(com.ash.drishti.rachana.DrishtiRachana.compiler());

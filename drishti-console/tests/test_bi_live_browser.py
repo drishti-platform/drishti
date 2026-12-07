@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Rupaka phase 5 (streaming BI) in Chromium, over the real server and console (tests/bi_live_stack.py: ports 18995 and 17995, security on, the stock core and
-market-data packs, the demo source ticking every 200 ms: the market-data pack's 32 bonds and 12 FX spot pairs; never more): the report "Live bond desk" opens and
+market_data packs, the demo source ticking every 200 ms: the market_data pack's 32 bonds and 12 FX spot pairs; never more): the report "Live bond desk" opens and
 redraws in place as the bonds tick (the same chart, new numbers), says when the last update arrived, pauses and resumes, says when the connection drops and recovers;
 the 2.1 Perspective grid and pivot visuals are Drishti's own grid of the server's answer under the strict policy (wave B: no WebAssembly on a BI page); the mask reads the same in every visual for a reader without raw; the board "Market wall" colours tiles by threshold, fills the screen in kiosk
 mode and turns its pages by itself; and a phone (390 px) shows reports and boards with finger-sized controls.

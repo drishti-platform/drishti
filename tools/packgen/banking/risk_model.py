@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The risk pack's taxonomy model: product, market-data and risk/reference specifications, and the tiny field
+"""The risk pack's taxonomy model: product, market_data and risk/reference specifications, and the tiny field
 language they are written in. This file is the single source of truth: make_sutras.py, make_data.py and
 make_docs.py all read these specifications, so Sutras, sample data and documentation cannot drift apart.
 
@@ -79,7 +79,7 @@ class Product:
         return self.code.replace("_", "")
 
 
-# ---- market-data selectors shared by Sutras and data: (field, kind, selector) -----------------------------------
+# ---- market_data selectors shared by Sutras and data: (field, kind, selector) -----------------------------------
 def MD(*items: str) -> list[tuple[str, str, str]]:
     table = {
         "ois": ("discountCurve", "ir-curve", "ois:{ccy}"), "proj": ("forwardCurve", "ir-curve", "proj:{ccy}"),
@@ -98,7 +98,7 @@ def MD(*items: str) -> list[tuple[str, str, str]]:
     return [table[i] for i in items]
 
 
-# ---- market-data, risk and reference kinds ----------------------------------------------------------------------
+# ---- market_data, risk and reference kinds ----------------------------------------------------------------------
 @dataclass
 class Panel:
     kind: str                         # kv | table | line | area | hbar | ladder | surface | waterfall | histogram | scatter | candlestick | graph | timeline | pivot

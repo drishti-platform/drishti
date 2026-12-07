@@ -15,7 +15,7 @@
 home: desk-lead
 title: Desk lead
 description: "Exceptions first, what changed and why, the figure by desk and by partner against limits, the history, data health"
-modules: [ market-data ]
+modules: [ market_data ]
 template: home@1
 arrange: allow
 measures: desk-lead.measures.yaml

@@ -58,6 +58,11 @@ public final class DirectoryWatcher implements AutoCloseable {
         this.task = task;
     }
 
+    /** The folder watched. */
+    public Path dir() {
+        return dir;
+    }
+
     public String state() {
         return state;
     }

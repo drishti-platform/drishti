@@ -190,6 +190,7 @@ class ModuleReadersGuardTest {
         Set<String> writers = new TreeSet<>();
         found().keySet().stream().filter(k -> k.contains(" : write x")).forEach(k -> writers.add(k.substring(0, k.indexOf(" : "))));
         assertThat(writers).as("the writers of the module snapshot").allMatch(w -> w.endsWith("/module/runtime/ModuleSnapshots.java")
-                || w.endsWith("/module/runtime/ModuleBoot.java") || w.endsWith("/packs/LaunchRoots.java") || w.endsWith("/packs/LiveModuleProperties.java"));
+                || w.endsWith("/module/runtime/ModuleBoot.java") || w.endsWith("/packs/LaunchRoots.java") || w.endsWith("/packs/LiveModuleProperties.java")
+                || w.endsWith("/server/modules/ModuleSets.java"));                // the one caller of swap (i9f MM06: add, remove, the start's reconcile)
     }
 }

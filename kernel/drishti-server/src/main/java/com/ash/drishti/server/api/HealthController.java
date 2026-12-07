@@ -139,8 +139,8 @@ public class HealthController {
     private final ObjectProvider<com.zaxxer.hikari.HikariDataSource> identityDataSource;
     private final com.ash.drishti.identity.IdentityProperties identity;
     private final com.ash.drishti.server.security.MaskCoverage masks;
-    /** What the module overrides rule did at this server's start (LaunchRoots), read once. */
-    private final com.ash.drishti.api.resolution.ModuleOverrides.Result moduleOverrides;
+    /** What the module overrides rule did for the module snapshot now (LaunchRoots: the start's, then each add or remove's), asked per call. */
+    private final org.springframework.core.env.ConfigurableEnvironment launchEnv;
     /** The module resources of this server's resolution, asked when the page is (a rebuild replaces it). */
     private final java.util.function.Supplier<com.ash.drishti.api.resolution.ModuleResources.Result> moduleResources;
     /** The AI layer's one switch ({@code drishti.ai.enabled}, off as shipped): Health says "AI: off" or "AI: on". */
@@ -171,7 +171,7 @@ public class HealthController {
         this.history = history;
         this.aiOn = Boolean.TRUE.equals(env.getProperty("drishti.ai.enabled", Boolean.class, false));
         this.masks = masks;
-        this.moduleOverrides = env instanceof org.springframework.core.env.ConfigurableEnvironment c ? com.ash.drishti.packs.LaunchRoots.overrides(c) : null;
+        this.launchEnv = env instanceof org.springframework.core.env.ConfigurableEnvironment c ? c : null;
         this.moduleResources = env == null ? com.ash.drishti.api.resolution.ModuleResources.Result::empty
                 : () -> com.ash.drishti.packs.PackPaths.resolution(env).resources();
         this.identityDataSource = identityDataSource;
@@ -512,7 +512,7 @@ public class HealthController {
     }
 
     private Map<String, Object> moduleOverrides() {
-        var r = moduleOverrides;
+        var r = launchEnv == null ? null : com.ash.drishti.packs.LaunchRoots.overrides(launchEnv);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("dirs", r == null ? List.of() : r.dirs().stream().map(Object::toString).toList());
         out.put("view", r == null || r.view() == null ? null : r.view().toString());

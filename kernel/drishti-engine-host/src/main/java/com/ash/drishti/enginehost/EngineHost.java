@@ -102,6 +102,8 @@ public final class EngineHost implements AutoCloseable {
     private final Map<String, String> fileProblems = new TreeMap<>();
     private final List<String> packNotes = new ArrayList<>();
     private final List<ScheduledFuture<?>> timers = new ArrayList<>();
+    /** The schedule triggers of each engine (i9f MM06 fix U1): cancelled when its engine is shut down or replaced, never left firing. */
+    private final Map<String, List<ScheduledFuture<?>>> engineTimers = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile EngineLibs lib;
     private volatile FileLicence licence;
     private ScheduledExecutorService scheduler;
@@ -394,20 +396,7 @@ public final class EngineHost implements AutoCloseable {
             }
             Map<String, EngineFile> files = new TreeMap<>();
             Map<String, Boolean> switches = new TreeMap<>();
-            for (Map.Entry<String, String> f : engineFileTexts().entrySet()) {
-                String id = f.getKey();
-                if (ports.inTreeEngine().test(id)) {
-                    continue;                                            // a switch file of an engine built into this server
-                }
-                try {
-                    EngineFile ef = EngineFile.read(id, ports.placeholders().apply(f.getValue()));
-                    files.put(id, ef);
-                    switches.put(id, ports.switchedOn().test(id, ef.enabled()));   // the effective switch: the ledger above the file
-                } catch (EngineException e) {
-                    fileProblems.put(id, e.getMessage());
-                    switches.put(id, false);
-                }
-            }
+            readFiles(files, switches);
             if (ports.supervisor() != null) {
                 int swept = ports.supervisor().sweep();                 // a worker or job a dead run left: killed by its PID record, once, before any start
                 if (swept > 0) {
@@ -417,28 +406,7 @@ public final class EngineHost implements AutoCloseable {
             lib = EngineLibs.scan(settings.libPaths(), platform, settings.provided(), switches, licence);
             Map<String, HostedEngine> all = new LinkedHashMap<>();
             for (EngineLib.Entry e : lib.entries()) {
-                AnswerCache answers = answersMaximum > 0 ? new AnswerCache(answersMaximum) : null;
-                AnswerSpill spill = null;
-                if (answers != null) {
-                    answerCaches.put(e.id(), answers);
-                    spill = answerSpill(e.id());
-                    if (spill != null) {
-                        answers.onEvict(k -> answerSpills.get(e.id()).drop(k.answer()));      // its file goes with its entry
-                        answerSpills.put(e.id(), spill);
-                        spill.clear();                                  // a file is never read by a later run: empty before any engine starts
-                    }
-                }
-                HostedEngine h = new HostedEngine(e.id(), e, files.get(e.id()), fileProblems.get(e.id()), settings, ports.data(), ports.contracts(),
-                        ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers, spill);
-                h.onInstance(i -> board.register(h.id(), i));
-                h.watchdog(watchdog);
-                h.supervisor(ports.supervisor());
-                h.workerCap(workerCap);
-                h.tableFiles(tableFiles);
-                h.onCulprit(culpritHook);
-                h.onRefused(this::answerRefused);
-                h.hostNotes(hostNotes);            // every new instance on the board from its creation ("starting")
-                all.put(e.id(), h);
+                all.put(e.id(), hosted(e, files.get(e.id())));
             }
             engines = java.util.Collections.unmodifiableMap(all);
             slices(all, switches);
@@ -475,6 +443,114 @@ public final class EngineHost implements AutoCloseable {
         if (!boot.isEmpty() && !awaitStarts(longest.multipliedBy(3).plusSeconds(5))) {
             LOG.warn("engines: {} still starting past their bounds", starting());
         }
+    }
+
+    /** Reads every engine file (the one resolution's, or the folder's) with its effective switch; a file that does not read is a problem. */
+    private void readFiles(Map<String, EngineFile> files, Map<String, Boolean> switches) throws IOException {
+        for (Map.Entry<String, String> f : engineFileTexts().entrySet()) {
+            String id = f.getKey();
+            if (ports.inTreeEngine().test(id)) {
+                continue;                                                // a switch file of an engine built into this server
+            }
+            try {
+                EngineFile ef = EngineFile.read(id, ports.placeholders().apply(f.getValue()));
+                files.put(id, ef);
+                fileProblems.remove(id);
+                switches.put(id, ports.switchedOn().test(id, ef.enabled()));   // the effective switch: the ledger above the file
+            } catch (EngineException e) {
+                fileProblems.put(id, e.getMessage());
+                switches.put(id, false);
+            }
+        }
+    }
+
+    /** One hosted engine of a JAR's entry and its file (null: none), with its answer cache and spill, wired to the host. */
+    private HostedEngine hosted(EngineLib.Entry e, EngineFile file) {
+        AnswerCache answers = answersMaximum > 0 ? new AnswerCache(answersMaximum) : null;
+        AnswerSpill spill = null;
+        if (answers != null) {
+            answerCaches.put(e.id(), answers);
+            spill = answerSpill(e.id());
+            if (spill != null) {
+                answers.onEvict(k -> answerSpills.get(e.id()).drop(k.answer()));      // its file goes with its entry
+                answerSpills.put(e.id(), spill);
+                spill.clear();                                          // a file is never read by a later run: empty before any engine starts
+            }
+        }
+        HostedEngine h = new HostedEngine(e.id(), e, file, fileProblems.get(e.id()), settings, ports.data(), ports.contracts(),
+                ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers, spill);
+        h.onInstance(i -> board.register(h.id(), i));
+        h.watchdog(watchdog);
+        h.supervisor(ports.supervisor());
+        h.workerCap(workerCap);
+        h.tableFiles(tableFiles);
+        h.onCulprit(culpritHook);
+        h.onRefused(this::answerRefused);
+        h.hostNotes(hostNotes);                // every new instance on the board from its creation ("starting")
+        return h;
+    }
+
+    /**
+     * The engine files changed with the module set (i9f MM06, a listener of the module snapshot): an engine whose file an added module
+     * brings is hosted and, switched on, started; an engine whose file left with a removed module is shut down (its JAR stays installed:
+     * "not configured", as at a start without the file). Engines whose file did not come or go are not touched. Bounded: a host busy with a
+     * transition longer than {@code bound} refuses in words. Returns what changed, in words.
+     */
+    public List<String> filesChanged(Duration bound) throws IOException {
+        if (lib == null) {
+            return List.of();                                          // not started
+        }
+        List<HostedEngine> boot = new ArrayList<>();
+        List<String> out = new ArrayList<>();
+        try {
+            if (!lock.tryLock(bound.toMillis(), TimeUnit.MILLISECONDS)) {
+                throw new IllegalStateException("the engine host was busy for " + bound.toSeconds() + " s: the engines follow the module set at the next start");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted while the engine host was busy", e);
+        }
+        try {
+            Map<String, EngineFile> files = new TreeMap<>();
+            Map<String, Boolean> switches = new TreeMap<>();
+            readFiles(files, switches);
+            Map<String, HostedEngine> all = new LinkedHashMap<>(engines);
+            for (EngineLib.Entry e : lib.entries()) {
+                HostedEngine h = all.get(e.id());
+                EngineFile f = files.get(e.id());
+                boolean had = h != null && h.file() != null;
+                if (f != null && !had) {
+                    if (h != null) {
+                        unschedule(e.id());
+                        h.shutdown("");
+                        board.unregister(e.id());
+                    }
+                    HostedEngine n = hosted(e, f);
+                    all.put(e.id(), n);
+                    if (n.startable() && switches.getOrDefault(e.id(), false)) {
+                        boot.add(n);
+                    }
+                    out.add(e.id() + ": hosted (its file came with a module)");
+                } else if (f == null && had) {
+                    unschedule(e.id());                                  // its schedule triggers go with it (fix U1)
+                    h.shutdown("");
+                    board.unregister(e.id());
+                    all.put(e.id(), hosted(e, null));
+                    out.add(e.id() + ": shut down (its file left with a module)");
+                }
+            }
+            if (!out.isEmpty()) {
+                engines = java.util.Collections.unmodifiableMap(all);
+                slices(all, switches);
+                answersMaximum(answersMaximum);
+                boot.forEach(this::schedule);
+                LOG.info("engines: the module set changed: {}", out);
+            }
+        } finally {
+            lock.unlock();
+        }
+        boot.forEach(HostedEngine::boot);
+        return out;
     }
 
     /** Waits at most {@code bound} until no engine of this node is starting: true when none is. */
@@ -566,7 +642,7 @@ public final class EngineHost implements AutoCloseable {
             }
             if (t.every() != null) {
                 long ms = duration(t.every()).toMillis();
-                timers.add(scheduler.scheduleWithFixedDelay(() -> h.fireSoon(t, t.asks()), ms, ms, TimeUnit.MILLISECONDS));
+                timer(h.id(), scheduler.scheduleWithFixedDelay(() -> h.fireSoon(t, t.asks()), ms, ms, TimeUnit.MILLISECONDS));
             } else if (t.cron() != null && ports.cron() != null) {
                 cron(h, t);
             }
@@ -575,14 +651,35 @@ public final class EngineHost implements AutoCloseable {
 
     private void cron(HostedEngine h, EngineFile.Trigger t) {
         Instant next = ports.cron().next(t.cron(), t.zone() == null ? "UTC" : t.zone(), Instant.now());
-        if (next == null || scheduler.isShutdown()) {
-            return;
+        if (next == null || scheduler.isShutdown() || engines.get(h.id()) != h) {
+            return;                                                      // an engine replaced or shut down is never fired again (fix U1)
         }
         long delay = Math.max(0, Duration.between(Instant.now(), next).toMillis());
-        timers.add(scheduler.schedule(() -> {
+        timer(h.id(), scheduler.schedule(() -> {
             h.fireSoon(t, t.asks());
             cron(h, t);
         }, delay, TimeUnit.MILLISECONDS));
+    }
+
+    /** Keeps a schedule trigger of an engine (finished one-shot cron timers are dropped as the next is added). */
+    private void timer(String engine, ScheduledFuture<?> f) {
+        List<ScheduledFuture<?>> mine = engineTimers.computeIfAbsent(engine, k -> new java.util.concurrent.CopyOnWriteArrayList<>());
+        mine.removeIf(java.util.concurrent.Future::isDone);
+        mine.add(f);
+    }
+
+    /** Cancels every schedule trigger of an engine (its engine is shut down or replaced). */
+    private void unschedule(String engine) {
+        List<ScheduledFuture<?>> mine = engineTimers.remove(engine);
+        if (mine != null) {
+            mine.forEach(f -> f.cancel(false));
+        }
+    }
+
+    /** The schedule triggers of an engine that are still to fire (a test's view; 0 for an engine with none). */
+    int scheduled(String engine) {
+        List<ScheduledFuture<?>> mine = engineTimers.get(engine);
+        return mine == null ? 0 : (int) mine.stream().filter(f -> !f.isDone()).count();
     }
 
     /** Data of {@code kind} was written by this server: the engines that read it open fresh sessions (HostedEngine#inputsChanged). */
@@ -932,6 +1029,7 @@ public final class EngineHost implements AutoCloseable {
         lock.lock();
         try {
             timers.forEach(t -> t.cancel(false));
+            engineTimers.keySet().forEach(this::unschedule);
             if (scheduler != null) {
                 scheduler.shutdownNow();
             }

@@ -692,8 +692,9 @@ final class PackagedServer implements AutoCloseable {
 
     /**
      * A lean start (the small-heap fault cases): the distribution {@link #LEAN} (config/distributions: the kernel and no module, every optional
-     * feature off), none of the install's {@code .dmod} packages, no Risk engine JARs; what the test put in {@code modules} and {@code lib/engines}
-     * itself is all there is.
+     * feature off), none of the install's {@code .dmod} packages, no Risk engine JARs; what the test put in {@code lib/engines} itself is all there
+     * is. A package the test puts in {@code modules} is only offered (the module set decides: the lean base set is empty, the Shell's rule,
+     * i9f MM06): it is available, not loaded, until the test adds it through the real door ({@code POST /api/v1/admin/modules/add}).
      */
     static PackagedServer startLean(Path work, Path lake, String today, Map<String, String> overrides) throws IOException, InterruptedException {
         return start(work, lake, today, overrides, null, false, true);
@@ -709,7 +710,9 @@ final class PackagedServer implements AutoCloseable {
         Path dir = Files.createDirectories(config.resolve("distributions"));
         try (Stream<Path> s = Files.list(REPO.resolve("config/distributions"))) {
             for (Path c : s.toList()) {
-                Files.createSymbolicLink(dir.resolve(c.getFileName()), c);
+                if (!Files.exists(dir.resolve(c.getFileName()), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {   // a restart of the same work folder
+                    Files.createSymbolicLink(dir.resolve(c.getFileName()), c);
+                }
             }
         }
         StringBuilder y = new StringBuilder("format: 1\ndistribution: drishti.lean\nversion: 1.0.0\nkernel: \">=2.9.11 <2.10\"\n"

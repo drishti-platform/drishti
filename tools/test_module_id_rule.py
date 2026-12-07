@@ -62,3 +62,10 @@ def test_the_rename_map_new_ids_pass_and_old_ids_fail():
     for old, new in pairs:
         assert "-" in old and not java.fullmatch(old), old
         assert java.fullmatch(new) and re.search("[a-z]", new), new
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

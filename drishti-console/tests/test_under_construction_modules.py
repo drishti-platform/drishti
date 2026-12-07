@@ -48,3 +48,10 @@ def test_an_item_without_a_treatment_refuses_the_part(backend, monkeypatch, tmp_
     parts = app.state._state["module_parts"]
     folder = module_folder(tmp_path, "demo", PLUGIN.replace("treatment: hidden", "treatment: later"))
     assert any("under-construction" in p for p in parts.check("demo", folder, {"format": 2, "under-construction": [{"id": "x", "treatment": "later"}]}))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

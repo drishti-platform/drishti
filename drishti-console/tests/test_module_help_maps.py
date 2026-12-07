@@ -76,3 +76,9 @@ def test_what_does_this_mean_holds_only_the_modules_of_the_persons_request(backe
     assert "demo-screen" not in know(object())
     monkeypatch.setattr(menus, "shown_parts", lambda request: everyone)             # a person who has it
     assert know(object())["demo-screen"] == "knowledge-demo-page#term-x"
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

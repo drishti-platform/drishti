@@ -1392,7 +1392,7 @@ first start that finds them, listed in `moved-<date-time>.bak` there, and Health
 itself, that is the site's choice and nothing moves.
 
 
-### 22.1 Who may use a module: grant, deny, the default
+### 22.2 Who may use a module: grant, deny, the default
 
 A module that is on is open to everyone unless you say otherwise. To limit it, grant roles with `POST /api/v1/admin/modules` and a `grantee`: `{"module": "geography",
 "enabled": true, "grantee": "role:analyst", "reason": "the desk needs it"}` grants the role `analyst` (and the modules it requires); `"enabled": false` **denies** the role, and a
@@ -1401,7 +1401,7 @@ set": grant it again to flip the row. The role must exist (Admin → Roles). A m
 while the server runs starts as administrators only. Each change is audited (`module-grant`, `module-deny`) with its reason and reaches the other nodes at the next gossip. A person who is not entitled is
 refused with `403 DRS-1027` and is shown nothing of the module. See [KERNEL_AND_MODULES.md section 19.3.1](../architecture/KERNEL_AND_MODULES.md#1931-who-is-entitled-to-a-module).
 
-### 22.2 What people see: the activation policy
+### 22.3 What people see: the activation policy
 
 Entitlement (section 22.1) decides what a person **may** open; activation decides what is **listed** for them. A person's modules are those they are
 entitled to that are also *active* for them: in the menus, the type-ahead, search, the switcher, Home, Help's index and the GenUI tool lists. Nothing
@@ -1588,7 +1588,7 @@ that use it with a *needs module X* chip (not openable until it is back). A part
 vendored library, code, or a template that reaches past the kernel's layouts is refused (not shown anywhere); `GET /api/modules/hosted`
 lists what the console hosts, what is gone and what it refused, with the reasons.
 
-### 22.2 Adding and removing a module
+### 25.1 Adding and removing a module
 
 A module is a package (`<id>-<version>.dmod`) in a module folder. The **module set** names the packages that are part of this installation;
 a package in a folder that the set does not name is *available*. Admin → Modules lists what is available and offers *Add*; every row

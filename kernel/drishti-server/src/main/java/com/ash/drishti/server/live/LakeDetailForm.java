@@ -13,9 +13,10 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server.data;
+package com.ash.drishti.server.live;
 
 import com.ash.drishti.kernel.api.security.Principal;
+import com.ash.drishti.server.data.DataViewController;
 import com.ash.drishti.server.live.api.Detail;
 import com.ash.drishti.server.live.api.DetailForm;
 import java.io.IOException;
@@ -23,7 +24,7 @@ import java.io.UncheckedIOException;
 import java.util.Map;
 
 /**
- * A chart's level of detail over a lake table: the rows are the Data view's own read of the stored kind (the same checks and masks as a
+ * A chart's level of detail over a lake table (it lives in live-tables, which reads lake-access: the port is live-tables', so the lake cannot name it): the rows are the Data view's own read of the stored kind (the same checks and masks as a
  * download, a masked column refused in words), streamed once or twice and reduced by {@link Detail}, so the server holds one bucket per
  * pixel column and never the table. Answers for the tables of the loaded packs; storage parity (Delta, Iceberg, files) is the
  * connector's, as for a download.

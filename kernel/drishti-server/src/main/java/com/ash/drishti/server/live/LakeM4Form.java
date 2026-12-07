@@ -13,18 +13,19 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server.data;
+package com.ash.drishti.server.live;
 
+import com.ash.drishti.server.data.DataViewController;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /** The {@code m4} level of detail over a lake table ({@link LakeDetailForm}). */
-@Component("dataM4Form")
+@Component("lakeM4Form")
 @Order(10)
-public class M4Form extends LakeDetailForm {
+public class LakeM4Form extends LakeDetailForm {
 
-    public M4Form(DataViewController data, @Value("${drishti.live.detail.max-rows:5000000}") long maxRows) {
+    public LakeM4Form(DataViewController data, @Value("${drishti.live.detail.max-rows:5000000}") long maxRows) {
         super(data, "m4", maxRows);
     }
 }

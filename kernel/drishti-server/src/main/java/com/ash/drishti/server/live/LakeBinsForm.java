@@ -13,18 +13,19 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server.data;
+package com.ash.drishti.server.live;
 
+import com.ash.drishti.server.data.DataViewController;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /** The {@code bins} level of detail over a lake table ({@link LakeDetailForm}). */
-@Component("dataBinsForm")
+@Component("lakeBinsForm")
 @Order(10)
-public class BinsForm extends LakeDetailForm {
+public class LakeBinsForm extends LakeDetailForm {
 
-    public BinsForm(DataViewController data, @Value("${drishti.live.detail.max-rows:5000000}") long maxRows) {
+    public LakeBinsForm(DataViewController data, @Value("${drishti.live.detail.max-rows:5000000}") long maxRows) {
         super(data, "bins", maxRows);
     }
 }

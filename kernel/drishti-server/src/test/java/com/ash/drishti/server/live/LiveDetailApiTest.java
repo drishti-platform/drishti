@@ -61,9 +61,9 @@ class LiveDetailApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;
-    @Autowired @Qualifier("dataM4Form") DetailForm lakeM4;
+    @Autowired @Qualifier("lakeM4Form") DetailForm lakeM4;
     @Autowired @Qualifier("pivotM4Form") DetailForm pivotM4;
-    @Autowired @Qualifier("dataBinsForm") DetailForm lakeBins;
+    @Autowired @Qualifier("lakeBinsForm") DetailForm lakeBins;
     @Autowired @Qualifier("pivotBinsForm") DetailForm pivotBins;
     final ObjectMapper json = new ObjectMapper();
 

@@ -185,19 +185,38 @@ class PivotBlocksApiTest {
         assertThat(set.path("totals").path("childCount").asDouble()).isEqualTo(top);
     }
 
+    /** A text column of the table whose values are plain text (a structured column groups by its document, not by a word). */
+    private String textField(String not) throws Exception {
+        JsonNode cat = ok(get("/api/v1/pivot/catalogue").param("source", "trade"), null);
+        for (JsonNode f : cat.path("fields")) {
+            String n = f.path("name").asText();
+            if ("string".equals(f.path("type").asText()) && !n.equals(not) && !"dv01".equals(n) && !n.startsWith("_") && !n.contains(".")
+                    && !f.path("note").asText().startsWith("path ")) {
+                List<JsonNode> rows = download(n);
+                if (!rows.isEmpty() && rows.stream().allMatch(r -> r.path(n).isTextual() || r.path(n).isNull() || r.path(n).isMissingNode())
+                        && rows.stream().anyMatch(r -> r.path(n).isTextual())) {
+                    return n;
+                }
+            }
+        }
+        throw new AssertionError("no plain text field in " + cat);
+    }
+
     @Test
     void aSecondLevelIsOneMembersChildren() throws Exception {
-        List<JsonNode> rows = download("productType,counterparty");
+        String second = textField("productType");
+        List<JsonNode> rows = download("productType," + second);
         Map<String, Map<String, Integer>> naive = new TreeMap<>();
         for (JsonNode r : rows) {
-            naive.computeIfAbsent(r.path("productType").asText("(blank)"), k -> new TreeMap<>()).merge(r.path("counterparty").asText("(blank)"), 1, Integer::sum);
+            naive.computeIfAbsent(r.path("productType").asText("(blank)"), k -> new TreeMap<>()).merge(r.path(second).isNull() || r.path(second).isMissingNode()
+                    ? "(blank)" : r.path(second).asText(), 1, Integer::sum);
         }
         String pt = naive.keySet().iterator().next();
-        JsonNode a = blocks(req("rowGroupCols", List.of("productType", "counterparty"), "groupKeys", List.of(pt), "startRow", 0, "endRow", 1000));
+        JsonNode a = blocks(req("rowGroupCols", List.of("productType", second), "groupKeys", List.of(pt), "startRow", 0, "endRow", 1000));
         assertThat(a.path("level").asInt()).isEqualTo(1);
         assertThat(a.path("rowCount").asInt()).isEqualTo(naive.get(pt).size());
         for (JsonNode row : a.path("rows")) {
-            assertThat(row.path("childCount").asInt()).isEqualTo(naive.get(pt).get(row.path("counterparty").asText()));
+            assertThat(row.path("childCount").asInt()).as(row + " in " + naive.get(pt)).isEqualTo(naive.get(pt).get(row.path(second).asText()));
         }
     }
 

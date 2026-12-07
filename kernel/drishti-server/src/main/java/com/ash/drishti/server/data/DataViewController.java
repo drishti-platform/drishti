@@ -248,12 +248,12 @@ public class DataViewController {
      */
     public void detailRead(Principal p, String kind, String date, List<String> columns, java.util.function.Consumer<Object[]> sink)
             throws IOException {
-        FlightSelection s = flightSelection(p, kind, date, columns, List.of());
         for (String c : columns) {
-            if (!s.columns().contains(c)) {
-                throw new DrishtiException(ErrorCode.FORBIDDEN, c + " is masked for you: a chart cannot draw it");
+            if (entitlements.masked(p, c)) {                    // refused in words before anything is read, never silently left out
+                throw new DrishtiException(ErrorCode.FORBIDDEN, c + " is masked for you: a chart cannot draw it or filter by it");
             }
         }
+        FlightSelection s = flightSelection(p, kind, date, columns, List.of());
         long[] rows = {0};
         try {
             data.walk(s.dataset(), s.day(), s.selection(), s.columns(), entitlements.masks(p) ? entitlements.redactor(p) : null, true, 0, row -> {

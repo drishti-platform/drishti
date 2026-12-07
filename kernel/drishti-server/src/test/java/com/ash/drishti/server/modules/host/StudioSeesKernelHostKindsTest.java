@@ -24,6 +24,8 @@ import com.ash.drishti.rachana.SutraRegistry;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -47,6 +49,21 @@ class StudioSeesKernelHostKindsTest {
               - { id: d, kind: bi.designer }
               - { id: w, kind: pivot.workbench, table: trades, rows: [ DESK ] }
             """;
+
+    private boolean heldBefore;
+
+    /** {@code DrishtiRachana.reset()} wipes the JVM's host kinds: a server of an earlier test (a cached Spring context) holds them, so they go back after. */
+    @BeforeEach
+    void noteTheKinds() {
+        heldBefore = DrishtiRachana.hostKinds().stream().anyMatch(k -> k.kind().equals("bi.report"));
+    }
+
+    @AfterEach
+    void putTheKindsBack() {
+        if (heldBefore && DrishtiRachana.hostKinds().stream().noneMatch(k -> k.kind().equals("bi.report"))) {
+            new KernelHostKinds().join();                     // absent: joins afresh as one holder, the cached server's own; its leave takes them out as before
+        }
+    }
 
     @Test
     void aRegistryMadeBeforeTheKindsJoinPreviewsThem(@TempDir Path dir) {

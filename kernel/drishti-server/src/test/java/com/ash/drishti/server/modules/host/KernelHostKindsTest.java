@@ -27,6 +27,8 @@ class KernelHostKindsTest {
 
     @Test
     void theBiReportTheDesignerAndThePivotWorkbenchJoinAndLeave() {
+        // the kinds are the process's: a server of an earlier test in this JVM (a cached Spring context) may already hold them, and they then stay
+        boolean heldBefore = DrishtiRachana.hostKinds().stream().anyMatch(k -> k.kind().equals("bi.report"));
         KernelHostKinds kinds = new KernelHostKinds();
         kinds.join();
         try {
@@ -50,6 +52,11 @@ class KernelHostKindsTest {
         } finally {
             kinds.leave();
         }
-        assertThat(DrishtiRachana.hostKinds()).extracting(com.ash.rachana.model.HostKind::kind).doesNotContain("bi.report", "bi.designer", "pivot.workbench");
+        var after = DrishtiRachana.hostKinds().stream().map(com.ash.rachana.model.HostKind::kind).toList();
+        if (heldBefore) {
+            assertThat(after).as("another server in this JVM still holds the kinds").contains("bi.report", "bi.designer", "pivot.workbench");
+        } else {
+            assertThat(after).doesNotContain("bi.report", "bi.designer", "pivot.workbench");
+        }
     }
 }

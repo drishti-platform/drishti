@@ -92,6 +92,13 @@ class ModuleSetPlanTest {
     }
 
     @Test
+    void aDistributionFileThatNamesAnOldHyphenIdIsReadAsTheCurrentId() throws Exception {
+        ModuleSetPlan.Base b = ModuleSetPlan.base(distribution("[{id: market-data, required: true}, reference-data]"));
+        assertThat(b.modules()).containsExactly("market_data", "reference_data");
+        assertThat(b.required()).containsExactly("market_data");
+    }
+
+    @Test
     void aNamedDistributionInstallsItsListAndOffersTheRestWithTheAddCommand() throws Exception {
         Path fw = Files.createDirectories(tmp.resolve("fw/modules"));
         pack(fw, "alpha", null);

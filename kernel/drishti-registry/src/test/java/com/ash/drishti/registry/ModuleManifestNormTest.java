@@ -25,4 +25,11 @@ class ModuleManifestNormTest {
         Lens l = new Lens("market-data", "t", List.of(), List.of(), "", List.of(), List.of(), List.of(), List.of(), "x");
         assertThat(l.id()).isEqualTo("market-data");
     }
+
+    @Test
+    void aLicenceFileThatNamesAnOldHyphenIdLicencesTheCurrentModule() {
+        Licence l = new Licence("c", java.util.Set.of("market-data", "risk"), java.util.Map.of(), null, null, false, false, "licence.yaml");
+        assertThat(l.refusal("market_data", java.time.LocalDate.of(2026, 12, 7))).isNull();
+        assertThat(l.refusal("reference_data", java.time.LocalDate.of(2026, 12, 7))).contains("reference_data");
+    }
 }

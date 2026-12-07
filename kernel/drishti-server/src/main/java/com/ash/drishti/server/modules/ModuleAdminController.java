@@ -148,7 +148,7 @@ public class ModuleAdminController {
             self = me.id();
             for (var n : table.nodes()) {
                 nodes.add(new ModuleClusterView.NodeModules(n.id(), n.self(), n.routable(), n.digest().modulesFingerprint(),
-                        n.digest().modules()));
+                        n.digest().modules(), n.digest().services() == null ? null : n.digest().services().get(ModuleRollout.SERVICE)));
             }
         } else if (node != null) {
             nodes.add(new ModuleClusterView.NodeModules(self, true, true, node.modulesFingerprint(), node.identity()));

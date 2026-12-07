@@ -289,7 +289,8 @@ class ModuleHotAddRemoveTest {
         AtomicBoolean watching = new AtomicBoolean(true);
         l.onChange(entries -> {
             if (watching.get() && entries.stream().anyMatch(e -> id.equals(e.name()) && e.grantee() != null)) {
-                seen.add("loaded=" + node.runtime().loaded(id).isPresent() + " document=" + store.row(id).isPresent());
+                seen.add("document=" + store.row(id).map(r -> r.removed() ? "removed" : com.ash.drishti.module.runtime.ModuleSetDocument.read(r.document())
+                        .state().word()).orElse("none"));
             }
         });
         try {
@@ -298,7 +299,9 @@ class ModuleHotAddRemoveTest {
         } finally {
             watching.set(false);
         }
-        assertThat(seen).as("the rows were written while the module could not serve").containsExactly("loaded=false document=false");
+        // i9f MM07: written once, at Go, while the document is still staged (before it is active); a node that loads the module before the
+        // rows reach it serves administrators only (the registry's rule for a module a set document installs, AccessRegistryTest)
+        assertThat(seen).as("the rows were written at Go, before the document is active").containsExactly("document=staged");
         assertThat(l.find(com.ash.drishti.identity.SwitchLedger.MODULE, id, "role:*")).as("administrators only: role:* off")
                 .hasValueSatisfying(e -> assertThat(e.on()).isFalse());
     }
@@ -350,8 +353,8 @@ class ModuleHotAddRemoveTest {
         assertThat(ModuleHomes.snapshot().flatMap(ModuleSnapshots::set).map(x -> x.state(id) == ModuleSet.Status.INSTALLED).orElse(false))
                 .as("not installed").isFalse();
         assertThat(addedFolder.resolve(boom.getFileName())).doesNotExist();
-        assertThat(l.find(com.ash.drishti.identity.SwitchLedger.MODULE, id, "role:*")).as("the grant the add opened is written off")
-                .hasValueSatisfying(e -> assertThat(e.on()).isFalse());
+        assertThat(l.find(com.ash.drishti.identity.SwitchLedger.MODULE, id, "role:*")).as("refused while staged: no access row was written (Go writes them)")
+                .isEmpty();
         add(pkg(id, null), 200);                                          // a good build of the id is added: nothing of the failure kept it out
         added.add(id);
         assertThat(node.runtime().loaded(id)).isPresent();
@@ -364,7 +367,16 @@ class ModuleHotAddRemoveTest {
         Path file = pkg(id, null);
         Path placed = ModuleSetPlan.plan(env).added().resolve(file.getFileName());
         java.util.concurrent.atomic.AtomicReference<CompletableFuture<Integer>> inside = new java.util.concurrent.atomic.AtomicReference<>();
+        AtomicBoolean fired = new AtomicBoolean();
         ModuleSets faulty = new ModuleSets(env, () -> node, () -> store, traffic, () -> null, () -> accessRows, () -> {
+            // the rollout is asked after Go's load (for the other members' words): the fault comes there, once the document is active
+            boolean active = store.row(id).map(r -> !r.removed() && r.document().contains("\"active\"")).orElse(false);
+            if (!active || node.runtime().loaded(id).isEmpty()) {
+                return null;
+            }
+            if (fired.getAndSet(true)) {
+                throw new IllegalStateException("the ledger is down");
+            }
             inside.set(CompletableFuture.supplyAsync(() -> call(() -> slow(id, true))));     // a request into the module, then the fault
             try {
                 await(() -> traffic.inside(id) == 1);
@@ -480,16 +492,7 @@ class ModuleHotAddRemoveTest {
         assertThat(l.find(com.ash.drishti.identity.SwitchLedger.MODULE, base, "role:*")).hasValueSatisfying(e -> assertThat(e.on()).isFalse());
 
         String id = "hotneedy";
-        Path boom = new TestModule(id).functions("[{word: HOTNEEDY}]").requires(base + ": \">=1.0\"").spring("test." + id + ".Boom")
-                .javaClass("test/" + id + "/Boom.java", """
-                        package test.%s;
-                        @org.springframework.context.annotation.Configuration
-                        public class Boom {
-                            public Boom() {
-                                throw new IllegalStateException("the hot add test's requiring module does not start");
-                            }
-                        }
-                        """.formatted(id)).pack(TestRun.dir("hot-" + id + "-" + System.nanoTime()));
+        Path needy = pkg(id, base);
         List<String> written = new java.util.concurrent.CopyOnWriteArrayList<>();
         AtomicBoolean watching = new AtomicBoolean(true);
         l.onChange(entries -> {
@@ -497,8 +500,17 @@ class ModuleHotAddRemoveTest {
                 entries.stream().filter(e -> base.equals(e.name()) && "role:*".equals(e.grantee())).forEach(e -> written.add(e.on() ? "on" : "off"));
             }
         });
+        // the add fails after Go (its rows written, its document active, loaded): the rollout's question for the other members' words fails
+        ModuleSets faulty = new ModuleSets(env, () -> node, () -> store, traffic, () -> null, () -> accessRows, () -> {
+            boolean active = store.row(id).map(r -> !r.removed() && r.document().contains("\"active\"")).orElse(false);
+            if (active && node.runtime().loaded(id).isPresent()) {
+                throw new IllegalStateException("the hot add test fails the add after its load");
+            }
+            return null;
+        });
         try {
-            assertThat(add(boom, 409, "everyone").toString()).contains("was not added");
+            assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> faulty.add(new ModuleSetService.Add(id, needy.toString(), "everyone",
+                    "the hot add test", List.of()), "root"))).hasMessageContaining("fails the add after its load");
         } finally {
             watching.set(false);
         }
@@ -510,7 +522,7 @@ class ModuleHotAddRemoveTest {
         assertThat(node.runtime().loaded(id)).isEmpty();
 
         // a good build of the id: its rows of the failed add are there, so they are kept and the answer says so
-        JsonNode ok = add(pkg(id, base), 200, "everyone");
+        JsonNode ok = add(pkg(id, base), 200, "everyone");   // a fresh package of the id
         added.add(id);
         assertThat(ok.toString()).contains("were kept").contains("Admin -> Modules -> Access");
         assertThat(l.find(com.ash.drishti.identity.SwitchLedger.MODULE, id, "role:*")).as("nothing was opened by the kept rows' add")

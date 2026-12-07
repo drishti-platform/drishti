@@ -45,6 +45,24 @@ public final class ModuleSetStore {
         return store.entries().stream().filter(d -> StampedDocument.MODULE_SCOPE.equals(d.scope())).map(d -> (StampedDocument) d).toList();
     }
 
+    /**
+     * The hash of the module rows held (i9f MM07): each row's name, stamp, node and whether it is withdrawn, in name order. Two nodes hold the
+     * same rows exactly when their hashes are equal; a follower's digest says which rows it last built from ({@code applied}) beside it.
+     * No row has a hash too (never empty: empty is a follower that has built from nothing yet).
+     */
+    public String rowsHash() {
+        java.util.TreeSet<String> lines = new java.util.TreeSet<>();
+        for (StampedDocument d : rows()) {
+            lines.add(d.name() + " " + d.stamp() + " " + d.node() + " " + (d.removed() ? 1 : 0));
+        }
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(String.join("\n", lines).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(h, 0, 8);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is part of every JVM", e);
+        }
+    }
+
     /** Writes or replaces a module's document; the row written. Refused (IllegalArgumentException) when the document is not valid. */
     public StampedDocument put(ModuleSetDocument doc, String reason, String actor) {
         List<String> p = doc.problems();

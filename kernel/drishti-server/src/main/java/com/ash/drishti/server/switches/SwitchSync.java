@@ -111,16 +111,17 @@ public final class SwitchSync implements AutoCloseable {
             pulledAt.put(m.nodeId(), now);
             Wire theirs = pull(m);
             if (theirs != null) {
-                if (ledger.companion() != null && !theirs.documents().isEmpty()) {
-                    List<com.ash.drishti.identity.OverrideStore.Doc> docs = ledger.companion().merge(theirs.documents());
-                    applied += docs.size();
-                }
+                // the ledger first (i9f MM07): a module's access rows are held before the document that installs it, when both come in one pull
                 List<SwitchLedger.Entry> got = ledger.merge(theirs.entries());
                 if (!got.isEmpty()) {
                     LOG.info("net: {} switch change(s) learned from {}: {}", got.size(), m.nodeId(),
                             got.stream().map(e -> e.scope() + " " + e.name() + (e.on() ? " on" : " off")).toList());
                 }
                 applied += got.size();
+                if (ledger.companion() != null && !theirs.documents().isEmpty()) {
+                    List<com.ash.drishti.identity.OverrideStore.Doc> docs = ledger.companion().merge(theirs.documents());
+                    applied += docs.size();
+                }
             }
         }
         pulledAt.keySet().removeIf(id -> n.table().known(id).isEmpty());

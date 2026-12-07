@@ -280,6 +280,17 @@ public final class ModuleSetCoordinator {
         if (byFile == byId) {
             throw bad("an add names the module (an id from module list --available) or a file (the .dmod on this machine), one of the two");
         }
+        if (byId && pending(r.module()) != null) {                  // i9f MM07: a staged add resumed, or a leaving id refused, by the service
+            String id = r.module().strip().toLowerCase(Locale.ROOT);
+            ModuleSetService.Add req = new ModuleSetService.Add(id, null, entitle(r.entitle()), reason, r.goWithout());
+            if (fourEyes()) {
+                requireRuntime("adding a module");
+                Proposal p = propose(new Proposal(newId(), "add", id, null, null, req.entitle(), r.goWithout(), reason, actor,
+                        clock.instant().toString(), "pending", null, null, null));
+                return new Result("add", id, null, "proposed", "pending", "waits for a second administrator (Approvals, kind module)", p);
+            }
+            return applied(service.get().add(req, actor), actor, reason);
+        }
         Available pkg = byFile ? fromFile(r.file()) : fromId(r.module());
         if (pkg.problem() != null) {
             throw bad(pkg.file() + ": " + pkg.problem());
@@ -317,7 +328,7 @@ public final class ModuleSetCoordinator {
             throw bad("the core is always on: it cannot be removed");
         }
         ModuleState s = installed.get().get(id);
-        if (s == null) {
+        if (s == null && pending(id) == null) {                       // i9f MM07: a staged add is withdrawn, a leaving id finished, by the service
             throw new DrishtiException(ErrorCode.MODULE_OFF, "no module '" + id + "' is installed here");
         }
         List<String> by = requiredBy(id);
@@ -402,6 +413,15 @@ public final class ModuleSetCoordinator {
         if (!service.get().available()) {
             throw new DrishtiException(ErrorCode.MODULE_PART_UNAVAILABLE, what + " while the server runs is " + ModuleSetService.NOT_YET);
         }
+    }
+
+    /** The state word of the module set document of {@code id} when it is staged or leaving (a change under way in a cluster), else null. */
+    static String pending(String id) {
+        String want = id == null ? "" : id.strip().toLowerCase(Locale.ROOT);
+        return com.ash.drishti.api.resolution.ModuleHomes.snapshot().flatMap(com.ash.drishti.module.runtime.ModuleSnapshots::set)
+                .flatMap(set -> set.document(want)).map(com.ash.drishti.module.runtime.ModuleSetDocument::state)
+                .filter(st -> st != com.ash.drishti.module.runtime.ModuleSetDocument.State.ACTIVE)
+                .map(com.ash.drishti.module.runtime.ModuleSetDocument.State::word).orElse(null);
     }
 
     // -- the request's parts -----------------------------------------------------------------------------------------

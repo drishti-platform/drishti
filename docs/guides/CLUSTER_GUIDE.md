@@ -432,6 +432,39 @@ Nothing deploys, upgrades or removes a module while a server runs, and nothing p
 - **Nothing copies a module to a node.** `GET /api/v1/net/modules/status` gives each node's modules with the content hash of each, so two
   nodes' files can be compared.
 
+### 1.11 Adding and removing a module on a cluster
+
+`module add` and `module remove` (Admin → Modules, the CLI) on a running cluster are asked of one node and reach every node through the
+replicated module set documents ([KERNEL_AND_MODULES.md section 4.11.10](../architecture/KERNEL_AND_MODULES.md#41110-the-module-set-across-the-nodes)).
+Each node loads the package its **own** module folders offer with the content hash the set names: put the file in every node's folder (or in
+a folder they share) before the add; nothing copies it between nodes. An add waits for every node that is up to stage the package, at most
+`drishti.modules.stage-seconds` (120), then goes everywhere; a remove unloads on every node, then the module is gone from the set.
+
+What an administrator sees, case by case (the add's or remove's answer, `module status`, Admin → Modules: each node's column says
+*catching up* until it is level, then as the others):
+
+| Case | What happens | The words |
+|---|---|---|
+| A node is down during an add | a suspect node is waited for; one declared dead or gone is not; it pulls the rows when it comes back and loads the module | while suspect: *waiting for n2: not heard for 4 s*; a dead one: *n2 is down: it loads billing when it comes back* |
+| A node has no file | it reports *waiting for the file*; the add answers `staged` when the wait runs out; the node looks at its folders every `stage-poll-seconds` and follows by itself once the file is there | *billing 1.2.0 is staged, not loaded anywhere. n2 is waiting for the file (content hash 3fa9c1d2): copy the package into one of its module folders, then run module add billing again* |
+| A node holds another build of the id | never picked: the document names the hash | the same words, with *this node offers billing 1.3.0 (7be04411); the module set names 1.2.0 (3fa9c1d2)* |
+| A node refuses while staged | the node asked takes the document back; nothing was loaded | *billing was not added: n2 refused it: <its words>. Nothing was loaded on any node* |
+| A node fails to load after Go | drift: the others serve; routing sends work where the module is loaded | *billing 1.2.0 is installed. n2 could not load it: <words>. The other nodes serve it; fix n2, or remove the module* (on n2) |
+| A node is down during a remove | the others unload at once; it unloads when it is back | *billing 1.2.0 is removed (…); n2 is down and will unload billing when it returns* |
+| Requests still inside on a node | its gate stays closed (`404 DRS-1025` for new requests), the unload is tried again | *n2: billing takes no new requests; it is unloading*, and n2's reason (*2 requests are still running in it*) |
+| A partition, one side changes | the other side keeps its set and serves; on healing it pulls and follows | on the changing side the wait names the nodes it cannot reach |
+| A partition, both sides change one module | on healing the newer change wins everywhere; the losing side follows back | the losing node's audit log: `module-superseded`, *your removal of billing (14:01, n2) was replaced by the add by priya on n1 (14:03)* |
+| A node joins with a stale set | it starts on its own stored rows, joins, pulls, follows; for the one or two gossip rounds between it may still serve a module the cluster removed (a node does not ask its peers before it loads) | its column: *catching up* until level |
+| A reader was late on a node | that node's `late` list in Admin → Modules | the readers that did not follow, run again at the next change or with `ModuleSets.retryReaders` |
+
+- **Mixed versions.** A node of a build before this one does not follow the module set: it loads every package its own folders offer and
+  ignores removals. An add is refused while such a node is up (*n2 runs <version>, which does not follow the module set: upgrade it, or
+  stop it*); a remove goes on and warns that n2 keeps the module loaded until it is upgraded. **Do not add or remove modules during a
+  rolling upgrade from a build before this one** (section 8.2).
+- **A person's activation** (My modules) travels with the other user documents when the cluster copies user state (`user-state: replicate`):
+  a console on another node redraws at once. On a cluster that shares one identity database (`user-state: off`) another node's console
+  follows when `ui.user_cache_seconds` ends.
+
 ---
 
 ## 2. A cluster of three

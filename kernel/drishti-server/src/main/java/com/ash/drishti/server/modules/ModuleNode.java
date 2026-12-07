@@ -713,6 +713,7 @@ public final class ModuleNode implements AutoCloseable {
             out.put(e.id(), new Digest.ModuleEntry(e.id(), e.version(), home == null ? null : home.contentHash(), origin, state,
                     parts.getOrDefault(e.id(), List.of()), problems, wiring == null ? Map.of() : wiring.hostLibraries(e.id())));
         }
+        ModuleRollout.documentRows(snapshot).forEach(out::putIfAbsent);  // i9f MM07: staged, waiting for the file, refused while staged
         for (ModuleHomes.Home h : homes.homes().values()) {               // swapped in, not applied here yet (the add loads it next): off
             if (!known.contains(h.id()) && !out.containsKey(h.id())) {
                 out.put(h.id(), new Digest.ModuleEntry(h.id(), h.version(), h.contentHash(), h.origin() == ModuleHomes.Origin.DEVELOPMENT

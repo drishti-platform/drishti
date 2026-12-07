@@ -85,6 +85,7 @@ public class ModuleConfiguration {
     public AccessRegistry accessRegistry(Environment env) {
         EmbeddedAccessRegistry r = Modules.of(env);
         r.entitlementDefault(() -> env.getProperty("drishti.modules.entitlement.default"));       // a module with no role row: open or closed
+        r.documentedModules(ModuleConfiguration::documented);           // i9f MM07: one a set document installs, with no role row: administrators only
         r.refresh();                                                  // the context's settings are all there now
         r.watch(Duration.ofSeconds(env.getProperty("drishti.modules.watch-seconds", Integer.class, 5)));
         r.warnings().forEach(w -> LOG.warn("access model: {}", w));
@@ -212,9 +213,54 @@ public class ModuleConfiguration {
     public ModuleSets moduleSets(org.springframework.core.env.ConfigurableEnvironment env, ObjectProvider<ModuleNode> node,
             ObjectProvider<com.ash.drishti.module.runtime.ModuleSetStore> store, ModuleTraffic traffic,
             ObjectProvider<com.ash.drishti.enginehost.EngineHost> engines, ObjectProvider<ModuleAccessRows> access,
-            ObjectProvider<ModuleEvents> events) {
+            ObjectProvider<ModuleRollout> rollout) {
         return new ModuleSets(env, node::getIfAvailable, store::getIfAvailable, traffic, engines::getIfAvailable, access::getIfAvailable,
-                events::getIfAvailable);
+                rollout::getIfAvailable);
+    }
+
+    /** The modules a set document names (staged or active) in the snapshot now: the registry's fail-closed rule reads them. */
+    static java.util.Set<String> documented() {
+        return com.ash.drishti.api.resolution.ModuleHomes.snapshot().flatMap(com.ash.drishti.module.runtime.ModuleSnapshots::set).map(set -> {
+            java.util.Set<String> ids = new java.util.TreeSet<>();
+            java.util.List<String> all = new java.util.ArrayList<>(set.installed());
+            set.available().forEach(o -> all.add(o.id()));
+            for (String id : all) {
+                set.document(id).filter(d -> d.state() != com.ash.drishti.module.runtime.ModuleSetDocument.State.LEAVING).ifPresent(d -> ids.add(id));
+            }
+            return (java.util.Set<String>) ids;
+        }).orElse(java.util.Set.of());
+    }
+
+    /**
+     * The cluster side of the module set (i9f MM07): follows the set documents the override store replicates. The store tells it of every
+     * change of scope {@code module} (its own writes included, harmlessly); its pass never runs on the telling thread.
+     */
+    @Bean(destroyMethod = "close")
+    public ModuleRollout moduleRollout(org.springframework.core.env.ConfigurableEnvironment env, ObjectProvider<ModuleSets> sets,
+            ObjectProvider<com.ash.drishti.module.runtime.ModuleSetStore> store, ObjectProvider<com.ash.drishti.server.net.NetService> net,
+            ObjectProvider<com.ash.drishti.server.net.DigestService> digests, ObjectProvider<ModuleEvents> events,
+            ObjectProvider<com.ash.drishti.identity.AuditLog> audit, ObjectProvider<com.ash.drishti.identity.OverrideStore> overrides) {
+        ModuleRollout r = new ModuleRollout(env, new ModuleRollout.Wiring(sets::getIfAvailable, store::getIfAvailable, net::getIfAvailable,
+                digests::getIfAvailable, events::getIfAvailable, audit::getIfAvailable, () -> {
+                    com.ash.drishti.packs.ModuleSetPlan.Plan plan = com.ash.drishti.packs.ModuleSetPlan.plan(env);
+                    if (plan == null) {
+                        return java.util.List.of();
+                    }
+                    java.util.List<java.nio.file.Path> f = new java.util.ArrayList<>(plan.homes());
+                    if (plan.added() != null) {
+                        f.add(plan.added());
+                    }
+                    return f;
+                }));
+        com.ash.drishti.identity.OverrideStore o = overrides.getIfAvailable();
+        if (o != null) {
+            o.onChange(docs -> {
+                if (docs.stream().anyMatch(d -> com.ash.drishti.identity.OverrideStore.MODULE.equals(d.scope()))) {
+                    r.changed();
+                }
+            });
+        }
+        return r;
     }
 
     /** The one writer of module access rows (MK-G10): Admin's Access tab and a hot add's entitlement, with one role check, closure and audit. */
@@ -228,7 +274,7 @@ public class ModuleConfiguration {
 
     /** Health's module set row: the last add or remove, readers that were late, refusals, leaks and the packages available to add. */
     @Bean
-    public com.ash.drishti.kernel.api.health.HealthFigures moduleSetHealth(ModuleSets sets) {
+    public com.ash.drishti.kernel.api.health.HealthFigures moduleSetHealth(ModuleSets sets, ObjectProvider<ModuleRollout> rollout) {
         return new com.ash.drishti.kernel.api.health.HealthFigures() {
             @Override
             public String key() {
@@ -237,7 +283,12 @@ public class ModuleConfiguration {
 
             @Override
             public Object value() {
-                return sets.figures();
+                java.util.Map<String, Object> m = new java.util.LinkedHashMap<>(sets.figures());
+                ModuleRollout r = rollout.getIfAvailable();
+                if (r != null) {
+                    m.put("follow", r.figures());                         // i9f MM07: level, the rows, what the last pass applied, why behind
+                }
+                return m;
             }
         };
     }

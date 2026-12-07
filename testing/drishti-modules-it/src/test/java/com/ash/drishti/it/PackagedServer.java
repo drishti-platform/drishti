@@ -700,6 +700,39 @@ final class PackagedServer implements AutoCloseable {
         return start(work, lake, today, overrides, null, false, true);
     }
 
+    /** An override with this key sets the node's heap ({@code -Xmx}, e.g. {@code 512m}) instead of {@code sbs.xmx}: a lean cluster node (i9f MM07). */
+    static final String XMX = "sbs.node.xmx";
+
+    /**
+     * One lean node of a test cluster (i9f MM07): the work's {@code config/net} files as an install has them ({@code node.yaml} with the node id
+     * and this machine's real address, never the loopback; {@code peers/<seed>.yaml} when {@code seed} is given; {@code gossip.yaml} as
+     * deploy/stack: 1 s, 3 s, 10 s), the cluster key from {@code DRISHTI_NET_SECRET} in {@code overrides}, then {@link #startLean} on
+     * {@code port}. Each node has its own work, data and identity database: what one node writes reaches another only by gossip.
+     */
+    static PackagedServer startNode(Path work, Path lake, String node, int port, String seed, int seedPort, Map<String, String> overrides)
+            throws IOException, InterruptedException {
+        String host = com.ash.drishti.net.config.HostAddress.primary().orElseThrow(() -> new IllegalStateException(
+                "this machine has no address other than the loopback: a cluster test needs one"));
+        Path net = Files.createDirectories(work.resolve("config").resolve("net"));
+        Files.writeString(net.resolve("node.yaml"), "enabled: true\nnode-id: " + node + "\nadvertise-url: http://" + host + ":" + port
+                + "\nsecret: ${DRISHTI_NET_SECRET}\n");
+        Files.writeString(net.resolve("gossip.yaml"), "interval: 1s\nsuspect-after: 3s\ndead-after: 10s\n");
+        if (seed != null) {
+            Files.createDirectories(net.resolve("peers"));
+            Files.writeString(net.resolve("peers").resolve(seed + ".yaml"), "url: http://" + host + ":" + seedPort + "\n");
+        }
+        Map<String, String> o = new java.util.LinkedHashMap<>(overrides);
+        o.put("DRISHTI_PORT", Integer.toString(port));
+        return startLean(work, lake, "2026-09-30", o);
+    }
+
+    /** A free port of this machine, for a node whose address its peers must know before it starts. */
+    static int freePort() throws IOException {
+        try (ServerSocket socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
+        }
+    }
+
     /** An override with this key replaces the {@code -Ddrishti.modules.home} of the start (a list of absolute folders; the first is the work's own). */
     static final String MODULES_HOME = "drishti.modules.home";
 
@@ -767,11 +800,15 @@ final class PackagedServer implements AutoCloseable {
             }
         }
         int port;
-        try (ServerSocket socket = new ServerSocket(0)) {
-            port = socket.getLocalPort();
+        if (overrides.containsKey("DRISHTI_PORT")) {
+            port = Integer.parseInt(overrides.get("DRISHTI_PORT"));   // a cluster node: its peers know its port before it starts
+        } else {
+            try (ServerSocket socket = new ServerSocket(0)) {
+                port = socket.getLocalPort();
+            }
         }
         Path jvmTmp = Files.createDirectories(work.resolve("jvm-tmp"));
-        List<String> cmd = List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx" + System.getProperty("sbs.xmx", "1536m"), "-Djava.io.tmpdir=" + jvmTmp,
+        List<String> cmd = List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx" + overrides.getOrDefault(XMX, System.getProperty("sbs.xmx", "1536m")), "-Djava.io.tmpdir=" + jvmTmp,
                 "-Ddrishti.home=" + work, "-Ddrishti.data.dir=" + work.resolve("data"), "-Ddrishti.modules.home=" + overrides.getOrDefault(MODULES_HOME, modules.toString()), "-jar", execJar().toString());
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(work.toFile()).redirectErrorStream(true).redirectOutput(work.resolve("server.log").toFile());
         isolate(pb.environment(), work.resolve("home"), Set.of());
@@ -788,7 +825,7 @@ final class PackagedServer implements AutoCloseable {
             env.put("DRISHTI_NATIVE_BLAS_MODE", System.getProperty("sbs.blas"));
         }
         overrides.forEach((k, v) -> {
-            if (k.equals(MODULES_HOME)) {
+            if (k.equals(MODULES_HOME) || k.equals(XMX)) {
                 return;                                                 // a setting, not a variable: it went to -Ddrishti.modules.home above
             }
             if (v == null || v.isEmpty()) {

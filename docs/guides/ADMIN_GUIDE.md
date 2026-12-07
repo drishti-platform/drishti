@@ -1621,6 +1621,13 @@ python3 tools/drishti.py module status acme
   proposal is queued, the audit log records nothing as done. Then a module is installed as a file in the module folder of every node and a
   restart, as in section 22.1; `module list --available`, `module status` and the page's lists work on every server.
 
+- **In a cluster.** An add asked of one node is staged on every node first (each checks and unpacks the package; in a named distribution
+  nothing loads), then goes when every node that is up has staged it ([CLUSTER_GUIDE.md section 1.11](CLUSTER_GUIDE.md#111-adding-and-removing-a-module-on-a-cluster)).
+  When a node has not staged it within `drishti.modules.stage-seconds` (120) the answer is *staged, not loaded anywhere* and names the
+  node and why (most often *waiting for the file*: copy the package into one of its module folders). Run `module add <id>` again, on any
+  node, to resume: it goes once every node that is up has it. `module remove <id>` of a staged module withdraws the add; of a module that
+  is leaving, it finishes the removal.
+
 The data behind the page and the commands is `admin-modules/2` ([API_REFERENCE.md](API_REFERENCE.md#admin--modules-admin-modules2)).
 
 ## 26. Troubleshooting

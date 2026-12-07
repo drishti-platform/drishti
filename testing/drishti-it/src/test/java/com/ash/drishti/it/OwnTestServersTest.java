@@ -46,7 +46,9 @@ class OwnTestServersTest {
     static final Set<String> REASONS = Set.of("start-time setting", "boot", "run-time change", "restart", "timing");
 
     /** The most classes own-test-servers.txt may list: lowered with every class that moves to a lane server, never raised. */
-    static final int CEILING = 3;
+    // raised 3 -> 4 once, by the owner's decision of 2026-12-07 02:26 (i9f MM07), for ModuleClusterRolloutTest only: the cluster rollout's
+    // process test stops and starts its two lean nodes, so it cannot be a lane server
+    static final int CEILING = 4;
 
     /** This guard itself: its source names what it looks for. */
     static final String SELF = "testing/drishti-it/src/test/java/com/ash/drishti/it/OwnTestServersTest.java";
@@ -63,7 +65,7 @@ class OwnTestServersTest {
                 continue;
             }
             String code = Files.readString(p, StandardCharsets.UTF_8);
-            if (lakes ? buildsLake(code) : code.contains("PackagedServer.start(")) {
+            if (lakes ? buildsLake(code) : (code.contains("PackagedServer.start(") || code.contains("PackagedServer.startNode("))) {
                 out.add(rel);
             }
         }

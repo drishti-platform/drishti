@@ -25,6 +25,7 @@ import com.ash.drishti.module.runtime.ModuleSet;
 import com.ash.drishti.module.runtime.ModuleSetDocument;
 import com.ash.drishti.module.runtime.ModuleSetStore;
 import com.ash.drishti.module.runtime.ModuleSnapshots;
+import com.ash.drishti.net.digest.Digest;
 import com.ash.drishti.packs.EngineFileSources;
 import com.ash.drishti.packs.LaunchRoots;
 import com.ash.drishti.packs.ModuleSetPlan;
@@ -72,7 +73,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
  * takes the change back: the row that was there before is written back (never a withdrawn row in its place), the snapshot rebuilt, the
  * entitlement rows the add opened written off, and a copied file deleted only when its module is not installed.
  */
-public final class ModuleSets implements ModuleSetService, AutoCloseable {
+public final class ModuleSets implements ModuleSetService, AutoCloseable, ModuleRollout.Pass {
 
     private static final Logger LOG = LoggerFactory.getLogger(ModuleSets.class);
 
@@ -120,7 +121,9 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
     private final ModuleTraffic traffic;
     private final Supplier<com.ash.drishti.enginehost.EngineHost> engines;
     private final Supplier<ModuleAccessRows> access;
-    private final Supplier<ModuleEvents> events;
+    private final Supplier<ModuleRollout> rollout;
+    /** Packages of the added folder of modules a change unloaded, until their removed row is held (then deleted) or they are added again. */
+    private final Map<String, Path> leftFiles = new java.util.concurrent.ConcurrentHashMap<>();
     private final ReentrantLock lock = new ReentrantLock();
     private volatile Last last;
     /** The listeners that failed at the last change (named): told again before the next one (fix D4). */
@@ -130,14 +133,14 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
     private volatile Thread startRetry;
 
     public ModuleSets(ConfigurableEnvironment env, Supplier<ModuleNode> node, Supplier<ModuleSetStore> store, ModuleTraffic traffic,
-            Supplier<com.ash.drishti.enginehost.EngineHost> engines, Supplier<ModuleAccessRows> access, Supplier<ModuleEvents> events) {
+            Supplier<com.ash.drishti.enginehost.EngineHost> engines, Supplier<ModuleAccessRows> access, Supplier<ModuleRollout> rollout) {
         this.env = env;
         this.node = node;
         this.store = store;
         this.traffic = traffic;
         this.engines = engines == null ? () -> null : engines;
         this.access = access == null ? () -> null : access;
-        this.events = events == null ? () -> null : events;
+        this.rollout = rollout == null ? () -> null : rollout;
     }
 
     @Override
@@ -159,9 +162,11 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
      * {@value #START_TRIES} times at most, {@link #START_RETRY} apart, until it succeeds.
      */
     public void start() {
+        String rows = rowsHash();
         try {
             reconcile("the start", true);
             startFailure = null;
+            started(rows, true);
         } catch (RuntimeException | LinkageError e) {
             startFailure = "the module set documents were not applied at the start (" + e + "): only the distribution's required modules are"
                     + " loaded until they are; tried again every " + START_RETRY.toSeconds() + " s";
@@ -170,6 +175,7 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
             Thread t = Thread.ofPlatform().daemon(true).name("drishti-module-set-start").unstarted(this::retryStart);
             startRetry = t;
             t.start();
+            started(rows, false);
         }
     }
 
@@ -186,6 +192,7 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
     }
 
     /** Why the start could not apply the module set documents, or null. */
+    @Override
     public String startFailure() {
         return startFailure;
     }
@@ -194,8 +201,10 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
         for (int i = 0; i < START_TRIES && startFailure != null; i++) {
             try {
                 Thread.sleep(START_RETRY.toMillis());
+                String rows = rowsHash();
                 reconcile("the start, again", false);
                 startFailure = null;
+                started(rows, true);
                 LOG.info("module set: the documents were applied after the start failed to");
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -237,6 +246,15 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
     }
 
     private Reconciled reconcileLocked(String why, boolean start, String changing, Pending p) {
+        return reconcileLocked(why, start, changing, p, false);
+    }
+
+    /**
+     * {@code follower} (i9f MM07: the pass of a node that did not make the change): a module the set dropped whose work does not drain within the
+     * grace, or whose readers had not all followed, keeps its gate closed (the pass counts as not done and runs again); the gate opens again only
+     * when the set holds the module again. On the node asked, a refusal reopens every gate (the change is taken back).
+     */
+    private Reconciled reconcileLocked(String why, boolean start, String changing, Pending p, boolean follower) {
         ModuleNode n = requireNode();
         ModuleSetPlan.Plan plan = ModuleSetPlan.plan(env);
         List<StampedDocument> rows = rows();
@@ -253,18 +271,22 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
             if (same(s, next)) {
                 // review F2: the snapshot already left a module still loaded (its readers were late at a change): the unload is gated too
                 java.util.Set<String> held = ModuleSnapshots.boot(s).map(b -> b.modules().keySet()).orElse(java.util.Set.of());
+                held.stream().filter(traffic::closed).forEach(traffic::open);   // a gate a follower kept closed, of a module the set holds again
                 List<String> leaving = n.loadedIds().stream().filter(id -> !held.contains(id)).sorted().toList();
-                gate(why, leaving);
+                gate(why, leaving, follower);
+                remember(s, leaving);
                 try {
                     cancelWork(n, leaving, true);
                     return record(why, new Reconciled(s.version(), false, List.of(), applied(p, n.apply(s))));
                 } finally {
-                    leaving.forEach(traffic::open);
+                    reopen(n, leaving, follower);
                 }
             }
             java.util.Set<String> want = next.boot() == null ? java.util.Set.of() : next.boot().modules().keySet();
+            want.stream().filter(traffic::closed).forEach(traffic::open);
             List<String> leaving = n.loadedIds().stream().filter(id -> !want.contains(id)).sorted().toList();
-            gate(why, leaving);                                      // fix D2: every unload of every path is gated and drained here
+            gate(why, leaving, follower);                            // fix D2: every unload of every path is gated and drained here
+            remember(s, leaving);
             try {
                 ModuleHomes.Swapped swapped;
                 try {
@@ -284,7 +306,25 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
                 return record(why, new Reconciled(swapped.after().version(), true, a.late(),
                         applied(p, n.apply(swapped.after(), id -> true, a.followed()))));
             } finally {
-                leaving.forEach(traffic::open);
+                reopen(n, leaving, follower);
+            }
+        }
+    }
+
+    /** The packages of the added folder of the modules this change unloads, deleted once their removed row is held. */
+    private void remember(ModuleHomes.Snapshot s, List<String> leaving) {
+        ModuleSetPlan.Plan plan = ModuleSetPlan.plan(env);
+        for (String id : leaving) {
+            ModuleSnapshots.boot(s).flatMap(b -> b.module(id)).map(ModuleBoot.Module::file).filter(f -> plan != null && inAdded(plan, f))
+                    .ifPresent(f -> leftFiles.put(id, f));
+        }
+    }
+
+    /** The gates of the leaving modules after a change: all open again, except a follower's of a module still loaded (the set dropped it). */
+    private void reopen(ModuleNode n, List<String> leaving, boolean follower) {
+        for (String id : leaving) {
+            if (!follower || !n.loadedIds().contains(id)) {
+                traffic.open(id);
             }
         }
     }
@@ -314,7 +354,7 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
      * a <em>module removed</em> event, the work already inside finishes within the grace, and none of its engines is preparing a snapshot.
      * Refused in words with every gate open again and nothing changed when one of these does not hold.
      */
-    private void gate(String why, List<String> leaving) {
+    private void gate(String why, List<String> leaving, boolean follower) {
         if (leaving.isEmpty()) {
             return;
         }
@@ -339,10 +379,14 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            leaving.forEach(traffic::open);
+            if (!follower) {
+                leaving.forEach(traffic::open);
+            }
             throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, why + " was refused: interrupted while the work inside finished");
         } catch (RuntimeException e) {
-            leaving.forEach(traffic::open);
+            if (!follower) {
+                leaving.forEach(traffic::open);
+            }
             throw e;
         }
     }
@@ -482,38 +526,85 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
         return new Reconciled(r.version(), r.swapped(), r.late(), new ModuleNode.Applied(a.loaded(), a.unloaded(), a.refused(), leaked));
     }
 
-    // ---- add ---------------------------------------------------------------------------------------------------------------------
+    // ---- add: staged, the wait, Go (i9f MM07: one path for one node and many) ------------------------------------------------------------
 
+    /**
+     * What the first step of an add did, under the change lock: the staged document it wrote (or found: a resume), the row before it, the file
+     * it copied; {@code done} when the add ended there (a package that names no content hash goes straight to Go).
+     */
+    private record Staged(ModuleSetDocument doc, StampedDocument row, StampedDocument before, Path placed, boolean resumed, Outcome done) {
+    }
+
+    /**
+     * Adds a module (KERNEL_AND_MODULES.md section 4.11.10): under the change lock the checks, the file placed, the document {@code staged}
+     * (content hash and file SHA-256) and a reconcile here; then, holding no lock, the wait until every member that is up and follows the set
+     * has staged the package ({@code drishti.modules.stage-seconds}); then Go under the lock again: the staged row must be unchanged, the access
+     * rows are written (only here, once), the document becomes {@code active}, reconcile. A member that refuses the staged package takes the add
+     * back; a wait that runs out answers {@code staged} in words (nothing loaded anywhere); {@code module add <id>} again resumes at the wait.
+     * With no other member the wait answers at once.
+     */
     @Override
     public Outcome add(Add r, String actor) {
         String id = r.module() == null ? null : r.module().strip().toLowerCase(Locale.ROOT);
-        Pending p = new Pending();
-        locked("add " + id);
-        Outcome o;
-        try {
-            o = addLocked(r, id, actor, p);
-        } finally {
-            lock.unlock();
-            finish(p);
+        Staged s = change("add " + id, new Pending(), p -> stageLocked(r, id, actor, p));
+        if (s.done() != null) {
+            return s.done();
         }
-        return o;
+        ModuleRollout ro = rollout();
+        if (ro != null && !ro.alone()) {
+            ModuleRollout.Standing standing;
+            try {
+                standing = ro.await(ModuleRollout.Kind.ADD, s.doc());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return new Outcome("add", id, s.doc().version(), "staged", id + " " + s.doc().version() + " is staged, not loaded anywhere: the wait"
+                        + " was interrupted; run module add " + id + " again to go on");
+            }
+            if (standing.refused() || standing.blocked()) {
+                String words = ModuleRollout.words(standing, s.doc().version());
+                change("take back the staged add of " + id, new Pending(), p -> {
+                    takeBackStaged(id, s, words, actor, p);
+                    return null;
+                });
+                throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, words);
+            }
+            if (!standing.go()) {
+                LOG.info("module set: {}", ModuleRollout.words(standing, s.doc().version()));
+                return new Outcome("add", id, s.doc().version(), "staged", ModuleRollout.words(standing, s.doc().version()));
+            }
+        }
+        return change("add " + id, new Pending(), p -> goLocked(r, id, actor, s, p));
     }
 
-    private Outcome addLocked(Add r, String id, String actor, Pending p) {
+    private Staged stageLocked(Add r, String id, String actor, Pending p) {
         Path placed = null;
         boolean wrote = false;
         StampedDocument before = null;
-        List<ModuleAccessRows.Written> opened = List.of();
         ModuleSetStore st = null;
         try {
             st = requireStore();
             ModuleSetPlan.Plan plan = requirePlan();
+            StampedDocument held = st.row(id).orElse(null);
+            ModuleSetDocument heldDoc = document(held);
+            if (heldDoc != null && heldDoc.state() == ModuleSetDocument.State.LEAVING) {
+                throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " is leaving the module set: finish the removal first (module remove "
+                        + id + "), then add it");
+            }
+            if (heldDoc != null && heldDoc.state() == ModuleSetDocument.State.STAGED) {
+                if (r.file() != null && !r.file().isBlank()) {
+                    throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " " + heldDoc.version() + " is staged already (content hash "
+                            + ModuleRollout.shortHash(heldDoc.contentHash()) + "): run module add " + id + " by its id to go on, or module remove "
+                            + id + " to withdraw it");
+                }
+                LOG.info("module set: the staged add of {} is resumed by {}", id, actor);
+                return new Staged(heldDoc, held, null, null, true, null);       // a resume: nothing written, the wait again
+            }
             if (r.file() != null && !r.file().isBlank()) {
                 placed = place(plan, Path.of(r.file().strip()));            // A2: a file outside the folders is copied into the added folder
             }
             ModuleHomes.Snapshot s = ModuleHomes.snapshot().orElse(null);
             ModuleSet now = s == null ? null : ModuleSnapshots.set(s).orElse(null);
-            if (now != null && now.state(id) == ModuleSet.Status.INSTALLED) {
+            if (now != null && now.state(id) == ModuleSet.Status.INSTALLED && (heldDoc == null || heldDoc.state() == ModuleSetDocument.State.ACTIVE)) {
                 throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " is already installed; remove it first to add another build");
             }
             // the package: available to the set, or (no distribution named: every offered package is installed) the one the folders now offer
@@ -525,36 +616,118 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
                 throw new DrishtiException(ErrorCode.MODULE_OFF, "no module folder of this server offers a package of '" + id + "'"
                         + (preview.boot() != null && preview.boot().refused().containsKey(id) ? ": " + preview.boot().refused().get(id) : ""));
             }
-            ModuleSetDocument doc = new ModuleSetDocument(id, pkg.version(), pkg.contentHash(), "", ModuleSetDocument.State.ACTIVE, r.entitle(), r.reason(), actor);
-            // E2: what the start would refuse is refused before anything is written, by the start's own build of the set with this document
-            List<StampedDocument> withDoc = new ArrayList<>(rows);
-            withDoc.add(new Draft(StampedDocument.MODULE_SCOPE, id, doc.toJson(), false, Long.MAX_VALUE, "~"));
-            ModuleSetPlan.Next dry = ModuleSetPlan.build(plan, withDoc, false, pins(s, id));
-            List<String> requires = precheck(id, dry);
-            // S1: who may use it is written before it can serve (owner decision 1: administrators only unless the add says otherwise)
+            ModuleSetDocument active = new ModuleSetDocument(id, pkg.version(), pkg.contentHash(), "", ModuleSetDocument.State.ACTIVE, r.entitle(), r.reason(), actor);
+            ModuleSetPlan.Next dry = dry(plan, rows, active, s);
+            precheck(id, dry);                                               // E2: what the start would refuse is refused before anything is written
+            String sha = dry.boot().module(id).map(ModuleBoot.Module::sha256).filter(x -> x != null && x.matches("[0-9a-f]{64}")).orElse("");
+            ModuleRollout ro = rollout();
+            if (ro != null) {                                                // a member that does not follow the set holds an add: before any write
+                ModuleRollout.Standing standing = ro.now(ModuleRollout.Kind.ADD, active);
+                if (standing.blocked()) {
+                    throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, ModuleRollout.words(standing, pkg.version()));
+                }
+            }
+            if (pkg.contentHash().isEmpty()) {                               // a source folder names no package: no staging, Go at once
+                return new Staged(active, held, held, placed, false, goLocked(r, id, actor, new Staged(active, held, held, placed, false, null), p));
+            }
+            ModuleSetDocument staged = new ModuleSetDocument(id, pkg.version(), pkg.contentHash(), sha, ModuleSetDocument.State.STAGED, r.entitle(),
+                    r.reason(), actor);
+            before = held;
+            StampedDocument written = st.put(staged, r.reason(), actor);
+            wrote = true;
+            Reconciled done = reconcileLocked("stage " + id, false, id, p);   // verified and unpacked here; in a named distribution nothing loads
+            String refused = done.applied().refused().get(id);
+            Digest.ModuleEntry mine = ModuleRollout.documentRows(ModuleHomes.snapshot().orElse(null)).get(id);
+            if (refused == null && mine != null && "refused".equals(mine.state())) {
+                refused = mine.problems().isEmpty() ? "refused" : mine.problems().get(0).text();
+            }
+            if (refused != null) {
+                throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not added: " + refused);
+            }
+            return new Staged(staged, written, before, placed, false, null);
+        } catch (RuntimeException | Error e) {
+            takeBackAdd(id, st, wrote, before, List.of(), placed, actor, p, e);
+            throw e;
+        }
+    }
+
+    /** The build of the set with {@code doc} as the newest row of its module (a draft, not stored): what the start would make of it. */
+    private static ModuleSetPlan.Next dry(ModuleSetPlan.Plan plan, List<StampedDocument> rows, ModuleSetDocument doc, ModuleHomes.Snapshot s) {
+        List<StampedDocument> withDoc = new ArrayList<>(rows);
+        withDoc.add(new Draft(StampedDocument.MODULE_SCOPE, doc.id(), doc.toJson(), false, Long.MAX_VALUE, "~"));
+        return ModuleSetPlan.build(plan, withDoc, false, pins(s, doc.id()));
+    }
+
+    /** Go: the staged row unchanged, the access rows (the one writer, only here), the document active, the reconcile here. */
+    private Outcome goLocked(Add r, String id, String actor, Staged s, Pending p) {
+        ModuleSetStore st = requireStore();
+        StampedDocument row = st.row(id).orElse(null);
+        if (!sameRow(row, s.row())) {
+            throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not added: its module set document was changed meanwhile by "
+                    + actorOf(row) + " on " + (row == null || row.node().isBlank() ? "this node" : row.node()) + "; nothing more was done by this add");
+        }
+        ModuleSetDocument staged = s.doc();
+        List<ModuleAccessRows.Written> opened = List.of();
+        boolean wrote = false;
+        try {
+            ModuleSetPlan.Plan plan = requirePlan();
+            ModuleSetDocument active = new ModuleSetDocument(id, staged.version(), staged.contentHash(), staged.sha256(), ModuleSetDocument.State.ACTIVE,
+                    staged.entitle(), staged.reason(), staged.actor());
+            List<String> requires = precheck(id, dry(plan, rows(), active, ModuleHomes.snapshot().orElse(null)));
+            // S1: who may use it is written before the document is active, by this node only (owner decision 1: administrators only unless the add
+            // says otherwise); a node that loads it before the rows reach it serves it to administrators only (the registry's rule)
             ModuleAccessRows rowsWriter = access.get();
             boolean kept = false;
             if (rowsWriter != null && rowsWriter.available()) {
                 kept = rowsWriter.hasRoleRows(id);
-                opened = rowsWriter.entitleAdded(id, r.entitle(), r.reason(), actor, requires);
+                opened = rowsWriter.entitleAdded(id, staged.entitle(), staged.reason().isBlank() ? r.reason() : staged.reason(), actor, requires);
             }
-            before = st.row(id).orElse(null);
-            st.put(doc, r.reason(), actor);
+            st.put(active, r.reason(), actor);
             wrote = true;
             Reconciled done = reconcileLocked("add " + id, false, id, p);
             String refused = done.applied().refused().get(id);
-            if (refused != null) {
-                throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not added: " + refused);
-            }
-            tell(id);
             ModuleNode n = node.get();
+            if (refused != null) {
+                if (alone()) {
+                    throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not added: " + refused);
+                }
+                // after Go nobody withdraws: this node reports the drift, the others serve
+                return new Outcome("add", id, staged.version(), "active", id + " " + staged.version() + " is installed. " + n.nodeId() + " could not load"
+                        + " it: " + refused + ". The other nodes serve it; fix " + n.nodeId() + ", or remove the module");
+            }
             String state = n.runtime().loaded(id).isPresent() ? "loaded" : n.serving(id).orElse(false) ? "placed elsewhere" : "off here";
-            return new Outcome("add", id, pkg.version(), "active", id + " " + pkg.version() + " is installed (" + state + " on " + n.nodeId()
-                    + ", snapshot v" + done.version() + ")" + late(done) + (kept ? keptWords(id, r.entitle()) : ""));
+            ModuleRollout ro = rollout();
+            String others = ro == null ? "" : drift(ro.now(ModuleRollout.Kind.ADD, active));
+            return new Outcome("add", id, staged.version(), "active", id + " " + staged.version() + " is installed (" + state + " on " + n.nodeId()
+                    + ", snapshot v" + done.version() + ")" + late(done) + (kept ? keptWords(id, staged.entitle()) : "") + others);
         } catch (RuntimeException | Error e) {
-            takeBackAdd(id, st, wrote, before, opened, placed, actor, p, e);
+            if (alone()) {
+                takeBackAdd(id, st, true, s.resumed() ? null : s.before(), opened, s.placed(), actor, p, e);
+            } else if (!wrote && !opened.isEmpty()) {
+                try {
+                    access.get().takeBack(id, opened, "the add was refused: " + e.getMessage(), actor);
+                } catch (RuntimeException x) {
+                    LOG.error("module set: the grants the add of {} wrote could not be written off: {}", id, x.toString());
+                }
+            }
             throw e;
         }
+    }
+
+    /** The other members that do not agree yet after Go (they load it when they follow; a down one when it returns), in words, or nothing. */
+    private static String drift(ModuleRollout.Standing s) {
+        List<String> words = s.nodes().stream().filter(x -> !x.agrees()).map(ModuleRollout.NodeStanding::words).toList();
+        return words.isEmpty() ? "" : "; " + String.join("; ", words);
+    }
+
+    /** A member refused the staged package, or holds the add: the staged row this add wrote goes back to the row before it (nothing loaded). */
+    private void takeBackStaged(String id, Staged s, String words, String actor, Pending p) {
+        ModuleSetStore st = requireStore();
+        if (!sameRow(st.row(id).orElse(null), s.row())) {
+            LOG.info("module set: the staged add of {} was changed meanwhile; not taken back by this add", id);
+            return;
+        }
+        takeBackAdd(id, st, true, s.resumed() ? null : s.before(), List.of(), s.placed(), actor, p, new IllegalStateException(words));
     }
 
     /**
@@ -677,29 +850,60 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
         }
     }
 
-    // ---- remove ------------------------------------------------------------------------------------------------------------------
+    // ---- remove: leaving, the wait, the removed row ---------------------------------------------------------------------------------
 
+    /** What the first step of a remove did, under the change lock: the leaving document it wrote (or found: a resume) and the row before it. */
+    private record Leaving(ModuleSetDocument doc, StampedDocument row, StampedDocument before, Outcome done) {
+    }
+
+    /**
+     * Removes a module (KERNEL_AND_MODULES.md section 4.11.10): under the change lock R1's checks, the document {@code leaving} and this node's
+     * own gate, drain and unload (refused in words with the row written back, as on one server); then, holding no lock, the wait until no member
+     * that is up and follows the set has it loaded ({@code drishti.modules.stage-seconds}); then the removed row, and a package of the added
+     * folder deleted. A member that is down unloads it when it returns (the answer names it). {@code module remove} of a staged id withdraws the
+     * staged add; of a leaving id resumes its wait.
+     */
     @Override
     public Outcome remove(Remove r, String actor) {
         String id = r.module() == null ? "" : r.module().strip().toLowerCase(Locale.ROOT);
-        Pending p = new Pending();
-        locked("remove " + id);
-        Outcome o;
-        Map<String, String> leaked;
-        try {
-            o = removeLocked(r, id, actor, p);
-        } finally {
-            lock.unlock();
-            leaked = finish(p);
+        Pending first = new Pending();
+        Leaving l = change("remove " + id, first, p -> leaveLocked(r, id, actor, p));
+        Map<String, String> leaked = new TreeMap<>(leaks(first));
+        Outcome o = l.done();
+        if (o == null) {
+            ModuleRollout ro = rollout();
+            ModuleRollout.Standing standing = null;
+            if (ro != null && !ro.alone()) {
+                try {
+                    standing = ro.await(ModuleRollout.Kind.REMOVE, l.doc());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return new Outcome("remove", id, l.doc().version(), "leaving", id + " is leaving: the wait was interrupted; run module remove " + id
+                            + " again to finish it");
+                }
+            }
+            ModuleRollout.Standing waited = standing;
+            Pending second = new Pending();
+            o = change("remove " + id, second, p -> finishRemoveLocked(r, id, actor, l, waited, p));
+            leaked.putAll(leaks(second));
         }
         String leak = leaked.get(id);
         return leak == null ? o : new Outcome(o.action(), o.module(), o.version(), o.state(), o.message() + "; its classes stay in memory until "
                 + node.get().nodeId() + " restarts: " + leak);
     }
 
-    private Outcome removeLocked(Remove r, String id, String actor, Pending p) {
+    private Leaving leaveLocked(Remove r, String id, String actor, Pending p) {
         ModuleSetStore st = requireStore();
         ModuleSetPlan.Plan plan = requirePlan();
+        StampedDocument held = st.row(id).orElse(null);
+        ModuleSetDocument heldDoc = document(held);
+        if (heldDoc != null && heldDoc.state() == ModuleSetDocument.State.STAGED) {
+            return new Leaving(heldDoc, held, held, withdrawStaged(r, id, actor, heldDoc, held, plan, p));
+        }
+        if (heldDoc != null && heldDoc.state() == ModuleSetDocument.State.LEAVING) {
+            LOG.info("module set: the removal of {} is resumed by {}", id, actor);
+            return new Leaving(heldDoc, held, null, null);
+        }
         ModuleHomes.Snapshot s = ModuleHomes.snapshot().orElse(null);
         ModuleSet set = s == null ? null : ModuleSnapshots.set(s).orElse(null);
         ModuleBoot.Result boot = s == null ? null : ModuleSnapshots.boot(s).orElse(null);
@@ -708,30 +912,124 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
         }
         refuseRemoval(id, plan, boot);
         ModuleBoot.Module m = boot.module(id).orElseThrow();
-        StampedDocument before = st.row(id).orElse(null);
-        st.remove(id, r.reason(), actor);
+        ModuleSetDocument leaving = new ModuleSetDocument(id, m.version(), m.contentHash() == null ? "" : m.contentHash(),
+                m.sha256() == null || !m.sha256().matches("[0-9a-f]{64}") ? "" : m.sha256(), ModuleSetDocument.State.LEAVING,
+                heldDoc == null ? "" : heldDoc.entitle(), r.reason(), actor);
+        StampedDocument written = st.put(leaving, r.reason(), actor);
         try {
             Reconciled done = reconcileLocked("remove " + id, false, id, p);   // R3 to R5: gated, drained, swapped out, unloaded hot
             if (node.get().runtime().loaded(id).isPresent()) {
                 throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not removed: it stays loaded here ("
                         + done.applied().refused().getOrDefault(id, "see Health") + "); its row was written back");
             }
-            if (m.file() != null && plan.added() != null && m.file().toAbsolutePath().normalize().getParent()
-                    .equals(plan.added().toAbsolutePath().normalize())) {
-                deleteQuietly(m.file());                             // R6: a package in the added folder goes; one in an operator's folder stays (available)
-            }
-            tell(id);
-            return new Outcome("remove", id, m.version(), "removed", id + " " + m.version() + " is removed (snapshot v" + done.version() + ")" + late(done));
+            return new Leaving(leaving, written, held, null);
         } catch (RuntimeException | Error e) {
             // fix R4, the way back: the row as it was, and the node brought to it again (a module unloaded half way is loaded again)
             try {
-                st.restore(id, before, "the remove was refused: " + e.getMessage(), actor);
+                st.restore(id, held, "the remove was refused: " + e.getMessage(), actor);
                 reconcileLocked("take back the remove of " + id, false, id, p);
             } catch (RuntimeException | LinkageError x) {
                 LOG.error("module set: the remove of {} could not be taken back cleanly: {}", id, x.toString());
             }
             throw e;
         }
+    }
+
+    /** {@code module remove} of a staged id: the staged add is withdrawn (a removed row), nothing was loaded; a package it copied goes. */
+    private Outcome withdrawStaged(Remove r, String id, String actor, ModuleSetDocument staged, StampedDocument held, ModuleSetPlan.Plan plan, Pending p) {
+        Path file = dry(plan, rows(), new ModuleSetDocument(id, staged.version(), staged.contentHash(), staged.sha256(), ModuleSetDocument.State.ACTIVE,
+                staged.entitle(), staged.reason(), staged.actor()), ModuleHomes.snapshot().orElse(null)).boot().module(id).map(ModuleBoot.Module::file).orElse(null);
+        st().remove(id, r.reason(), actor);
+        Reconciled done = reconcileLocked("withdraw the staged add of " + id, false, id, p);
+        if (file != null && inAdded(plan, file) && node.get().runtime().loaded(id).isEmpty()) {
+            deleteQuietly(file);
+        }
+        dropRemovedPackages(plan);
+        return new Outcome("remove", id, staged.version(), "removed", id + " " + staged.version() + " was staged and is withdrawn: nothing was loaded"
+                + " on any node (snapshot v" + done.version() + ")");
+    }
+
+    /** The removed row, once the members followed the leaving one or the wait ran out; the package of the added folder deleted here. */
+    private Outcome finishRemoveLocked(Remove r, String id, String actor, Leaving l, ModuleRollout.Standing waited, Pending p) {
+        ModuleSetStore st = requireStore();
+        StampedDocument row = st.row(id).orElse(null);
+        if (!sameRow(row, l.row())) {
+            throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not removed: its module set document was changed meanwhile by "
+                    + actorOf(row) + " on " + (row == null || row.node().isBlank() ? "this node" : row.node()) + "; nothing more was done by this remove");
+        }
+        st.remove(id, r.reason(), actor);
+        Reconciled done = reconcileLocked("remove " + id, false, id, p);
+        dropRemovedPackages(requirePlan());
+        String others = waited == null ? "" : waited.nodes().stream().filter(x -> !x.agrees()).map(ModuleRollout.NodeStanding::words)
+                .reduce("", (a, b) -> a + "; " + b);
+        return new Outcome("remove", id, l.doc().version(), "removed", id + " " + l.doc().version() + " is removed (snapshot v" + done.version() + ")"
+                + late(done) + others);
+    }
+
+    // ---- the follower (i9f MM07) ----------------------------------------------------------------------------------------------------
+
+    /**
+     * A follower's pass ({@link ModuleRollout}): the one path over the rows held now, gate and drain kept closed for a module the set dropped
+     * whose work is still inside (the pass counts as not done and is run again); then the packages of the added folder of modules whose removed
+     * row this node now holds are deleted. Writes no document, no access row and no audit line.
+     */
+    @Override
+    public void pass(String why) {
+        follow(why);
+    }
+
+    public Reconciled follow(String why) {
+        Pending p = new Pending();
+        locked(why);
+        Reconciled r;
+        try {
+            r = reconcileLocked(why, false, null, p, true);
+            ModuleSetPlan.Plan plan = ModuleSetPlan.plan(env);
+            if (plan != null) {
+                dropRemovedPackages(plan);
+            }
+            if (!r.applied().refused().isEmpty()) {
+                List<String> stay = r.applied().refused().keySet().stream().filter(id -> node.get().runtime().loaded(id).isPresent()
+                        && !ModuleSnapshots.boot(ModuleHomes.snapshot().orElse(null)).map(b -> b.modules().containsKey(id)).orElse(false)).toList();
+                if (!stay.isEmpty()) {
+                    throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, String.join(", ", stay) + " stays loaded here: the readers of the change"
+                            + " had not all followed it; its gate stays closed and the unload is tried again");
+                }
+            }
+        } finally {
+            lock.unlock();
+            finish(p);
+        }
+        return withLeaks(r, p);
+    }
+
+    /**
+     * Packages in the added folder of modules a change unloaded (remembered at the unload): deleted once this node holds the module's removed row
+     * and the module is not loaded; forgotten when the module is in the set again. Never on {@code leaving}.
+     */
+    private void dropRemovedPackages(ModuleSetPlan.Plan plan) {
+        ModuleSetStore st = store.get();
+        if (st == null) {
+            return;
+        }
+        for (Map.Entry<String, Path> e : List.copyOf(leftFiles.entrySet())) {
+            String id = e.getKey();
+            StampedDocument row = st.row(id).orElse(null);
+            ModuleSetDocument d = document(row);
+            if (d != null && d.state() != ModuleSetDocument.State.LEAVING) {
+                leftFiles.remove(id);                                    // in the set again: the file stays
+            } else if (row != null && row.removed() && !ModuleSetStore.unset(row) && node.get().runtime().loaded(id).isEmpty()) {
+                if (inAdded(plan, e.getValue())) {
+                    deleteQuietly(e.getValue());                         // R6: a package in the added folder goes; one in an operator's folder stays
+                }
+                leftFiles.remove(id);
+            }
+        }
+    }
+
+    private static boolean inAdded(ModuleSetPlan.Plan plan, Path file) {
+        return file != null && plan.added() != null && file.toAbsolutePath().normalize().getParent() != null
+                && file.toAbsolutePath().normalize().getParent().equals(plan.added().toAbsolutePath().normalize());
     }
 
     /** R1: what keeps the module in, in words: the distribution fixes it, or an installed module requires it. */
@@ -795,11 +1093,82 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
         return n;
     }
 
-    private void tell(String id) {
-        ModuleEvents ev = events.get();
-        if (ev != null) {
-            ev.publish(new ModuleEvents.Changed(null, List.of(id)));    // every open console draws its module lists again
+    /** Runs {@code body} under the change lock; the leak checks of what it applied run once the lock is released. */
+    private <T> T change(String what, Pending p, java.util.function.Function<Pending, T> body) {
+        locked(what);
+        try {
+            return body.apply(p);
+        } finally {
+            lock.unlock();
+            finish(p);
         }
+    }
+
+    private ModuleRollout rollout() {
+        return rollout.get();
+    }
+
+    /** True when no other member is up (a single server, or every other member dead or gone); a rollout that cannot tell is alone. */
+    private boolean alone() {
+        try {
+            ModuleRollout ro = rollout.get();
+            return ro == null || ro.alone();
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    private ModuleSetStore st() {
+        return requireStore();
+    }
+
+    /** The document of a row, or null (no row, a withdrawn or unset row, a document that does not read). */
+    static ModuleSetDocument document(StampedDocument row) {
+        if (row == null || row.removed()) {
+            return null;
+        }
+        try {
+            return ModuleSetDocument.read(row.document());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** The same stored row: both none, or the same stamp and node. */
+    static boolean sameRow(StampedDocument a, StampedDocument b) {
+        return a == null ? b == null : b != null && a.stamp() == b.stamp() && a.node().equals(b.node());
+    }
+
+    /** Who wrote a row, for the words. */
+    static String actorOf(StampedDocument row) {
+        if (row instanceof com.ash.drishti.identity.OverrideStore.Doc d && !d.actor().isBlank()) {
+            return d.actor();
+        }
+        ModuleSetDocument d = document(row);
+        return d == null || d.actor().isBlank() ? "another administrator" : d.actor();
+    }
+
+    /** The readers that did not follow the last change (named), for the digest. */
+    @Override
+    public List<String> lateReaders() {
+        return lateNames;
+    }
+
+    /** The start's reconcile ended (or failed closed): the follower starts from the rows it read before. */
+    private void started(String rows, boolean ok) {
+        try {
+            ModuleRollout ro = rollout.get();
+            if (ro != null) {
+                ro.started(rows, ok);
+            }
+        } catch (RuntimeException e) {
+            LOG.warn("module set: the follower was not told the start ended: {}", e.toString());
+        }
+    }
+
+    private String rowsHash() {
+        ModuleSetStore st = store.get();
+        return st == null ? "" : st.rowsHash();
     }
 
     /** The add's words when the module had access rows already (review 4.2): they were kept, and the add's entitlement was not written. */

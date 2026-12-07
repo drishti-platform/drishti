@@ -1189,6 +1189,74 @@ class `light` (a request to a path no other part declares belongs to it); a modu
 | **Rolling upgrade** | 3.0.0 → 3.0.1 across the placed nodes under load: sessions stay pinned until reload, no request reaches a mismatched API, no failed request |
 | **Console without install** | a separate console shows a newly placed module's pages from the kernel-served bundle; two consoles serve identical bytes; its API calls land only on placed nodes |
 
+#### 4.11.10 The module set across the nodes
+
+One administrator's `module add` or `module remove` on one node becomes the same set on every node, through the stores that replicate
+already: the set documents are rows of the override store (scope `module`) and travel with the switch ledger (`SwitchSync`, every 250 ms
+when the hashes differ); the access rows are ledger rows; nothing else is sent. No new endpoint, no new table, `Member.PROTOCOL` stays 1.
+
+**How a node follows.** The override store tells `ModuleRollout` of every change of scope `module` (its own writes too, harmlessly). It sets a
+flag and hands one task to the executor `module-set-follow` (0 to 1 daemon thread, gone when idle): the gossip thread and a request thread
+never wait on a reconcile. The task runs passes while the flag is set; each pass is the one path (`ModuleSets.follow`, which is
+`reconcile`) over the rows held **now** (a queue of one: rows that arrive during a pass are taken by the next, intermediate ones skipped),
+and records the hash of the rows it read as `applied`. A pass that is refused (the change lock busy) or fails runs again after 1, 2, 4 … 30 s
+while `applied` differs from the rows held. While a document names a package no folder of the node offers (*waiting for the file*), the
+folders' listing (names, sizes, times; no hashing) is looked at every `drishti.modules.stage-poll-seconds` (5) and a pass runs only when it
+moved. When the node is level nothing is scheduled. On a follower, a module the set dropped whose work does not drain within the grace keeps
+its gate closed (it never reopens the gate of a module the set has dropped) and the pass is run again.
+
+**Who writes what.** Only the node an administrator asked writes: the documents, under its change lock, and the access rows, once, at Go. A
+follower writes nothing: no document, no ledger row, no audit line of the change (one exception below); in its own folders only the cache,
+and the package of its added folder of a module whose **removed** row it now holds (never on `leaving`).
+
+| Step | Who writes | What |
+|---|---|---|
+| none → `staged` | the node asked | under the change lock: the checks of the start (requirements, retired names, production-off), the file placed, the document `staged` with `contentHash` and `sha256` (the file's SHA-256), a reconcile here (verified and unpacked; in a named distribution nothing loads); the lock released |
+| the wait | the node asked, holding no lock | until every member that is up (alive or suspect) and follows the set agrees, at most `drishti.modules.stage-seconds` (120); a member declared dead or gone is not waited for |
+| `staged` → `active` (Go) | the node asked | the lock again; the document must still be the staged row it wrote (same stamp and node), else *changed meanwhile by <actor> on <node>*; the access rows (only when the module has no role row: else kept, and the answer says so); the document `active`; a reconcile here |
+| `staged` → taken back | the node asked | a member reports the staged package `refused`, or the administrator runs `module remove` of the staged id: the row that was there before (nothing was loaded anywhere) |
+| `active` → `leaving` | the node asked | R1's checks; the document `leaving`; this node's own gate, drain and unload (refused in words with the row written back, as on one server) |
+| `leaving` → removed row | the node asked | when no member that is up and follows the set has it loaded, or after `stage-seconds` (the answer names the nodes not yet done) |
+
+The wait runs out: the answer is `staged` (not an error) and names each node and why; nothing is loaded anywhere. `module add <id>` again, on
+**any** node, resumes at the wait when the staged document names the same package, so Go needs no memory on the node first asked. `module
+remove <id>` of a `leaving` id resumes its wait; `module add` of a `leaving` id is refused (*finish the removal first*). With no other member
+up the waits answer at once: one path for one node and many.
+
+**After Go nobody withdraws.** A node that cannot load reports `refused` or `failed` (drift); the others serve; the way back is `module
+remove`. The node asked takes an `active` document back only when it is alone (the single-server behaviour of section 4.10).
+
+**Access before anyone can use it.** The rows are written by the node that performs Go, once, before `active`; a late or restarted node never
+writes them (it would stamp over a later grant). Rows and document may reach a follower in either order (a pull merges the ledger first), so
+the guarantee is the registry's: **a module a set document installs that has no role row is for administrators only**, whatever
+`drishti.modules.entitlement.default` says.
+
+**Level and agreement.** Each node publishes `services["module-set"]` in its digest: `v=1;rows=<hash of the module rows it holds>;applied=<hash of
+the rows its last pass built from, empty until the start's reconcile ends>;behind=<why, or empty>;late=<readers that did not follow>`. A node
+is **level** when `applied` equals `rows`. It **agrees** on an add when it is level on the same rows as the node asked and its digest row of
+the module has the document's content hash in state `staged`, `loaded`, `not-placed` or `off`; on a remove when it is level and has no loaded
+row of it. One pure function (`ModuleRollout.standing`) decides it and writes every sentence below; the add's and the remove's answers and
+Admin → Modules (each node's `followsSet`, `level`, `catchingUp`, `behind`, `late`) read it. The digest's module rows add `staged`, `waiting
+for the file` (with what the node offers of the id instead) and `refused` for a staged id.
+
+**Mixed versions.** The capability is `services["module-set"]` with `v=1`: a member without it does not follow the set (it drops rows of
+scope `module`, loads every package its own folders offer and ignores removals). An add is refused while such a member is up (*<node> runs
+<version>, which does not follow the module set: upgrade it, or stop it*); a remove is not held, and its answer says that node keeps the module
+loaded until it is upgraded. Do not add or remove modules during a rolling upgrade from a build before this one.
+
+**Events.** Each node tells its own consoles from the state it learns, no message of its own: role rows from the ledger's change
+(`ModuleEvents.rows`), the module set at the end of each pass that leaves the snapshot on another set than last told (the node asked hears its
+own change this way too), a person's activation from the replicated preference document (`modules/activation` is one of `StateSync`'s
+namespaces; `StateSync.onApplied` makes the same `ActivationChanged(user)` on the receiving node; only that person's stream carries it).
+
+**Two administrators at once.** Both rows exist; the newer by (stamp, node) wins on every node (the ledger's rule); the losing node has acted
+and reconciles back by the follower path with gate and drain, and writes one audit line `module-superseded` (*your removal of billing
+(14:01, n2) was replaced by the add by priya on n1 (14:03)*).
+
+**A note on no distribution named.** With no distribution named, every package a folder offers is in the set by itself, so a staged package
+a folder already offers loads at the staged step on every node that has it. Name a distribution (the Shell's lean one, or a product's) for the
+staged state to load nothing.
+
 ## 5. Data needs and connector binding
 
 The heart of requirement 4: **a module says what data it needs; the kernel decides where that data comes from.**

@@ -45,11 +45,17 @@ public final class ModuleClusterView {
      * @param up          reachable now (a peer that is gone keeps its last digest)
      * @param fingerprint the fingerprint of the modules it booted; empty when it has not reported them (an older node, still starting)
      * @param modules     what it reported
+     * @param moduleSet   its {@code services["module-set"]} text (i9f MM07), or null: it does not follow the module set (an older node)
      */
-    public record NodeModules(String id, boolean self, boolean up, String fingerprint, List<Digest.ModuleEntry> modules) {
+    public record NodeModules(String id, boolean self, boolean up, String fingerprint, List<Digest.ModuleEntry> modules, String moduleSet) {
         public NodeModules {
             fingerprint = fingerprint == null ? "" : fingerprint;
             modules = modules == null ? List.of() : List.copyOf(modules);
+        }
+
+        /** A node whose module set state is not known (a single server read directly, a test). */
+        public NodeModules(String id, boolean self, boolean up, String fingerprint, List<Digest.ModuleEntry> modules) {
+            this(id, self, up, fingerprint, modules, null);
         }
 
         boolean reported() {
@@ -126,6 +132,12 @@ public final class ModuleClusterView {
                 }
             }
             r.put("hostLibraries", hostLibraries(n));
+            ModuleRollout.SetState set = ModuleRollout.SetState.parse(n.moduleSet());   // i9f MM07: additive fields, admin-modules/2 holds
+            r.put("followsSet", set != null);
+            r.put("level", set != null && set.level());
+            r.put("catchingUp", set != null && !set.level());
+            r.put("behind", set == null ? null : set.behind());
+            r.put("late", set == null ? List.of() : set.late());
             nodeRows.add(r);
         }
 

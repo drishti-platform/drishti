@@ -165,4 +165,31 @@ class MicrokernelBoundaryGuardsTest {
         }
         GuardBaseline.check("mk-g13", "each containment code has a sentence in the codes file (" + CODES_FILE + ")", found);
     }
+
+    /**
+     * i9f MM07, one transport: the module set travels through the stores that replicate already; nothing under {@code server/modules} calls a
+     * peer ({@code PeerHttp}, {@code net.http()}) or maps a new {@code /api/v1/net/} path (the one there is the status the nodes serve).
+     */
+    @Test
+    void theModuleSetCallsNoPeer() {
+        Set<String> found = new TreeSet<>();
+        for (GuardSources.Source s : GuardSources.main(r -> r.contains("/com/ash/drishti/server/modules/"))) {
+            if (s.code().contains("PeerHttp") || s.code().contains("net.http()") || s.code().contains(".http().")) {
+                found.add(s.rel() + " : calls a peer");
+            }
+            if (s.code().contains("/api/v1/net/") && !s.rel().endsWith("/ModulePublicController.java")) {
+                found.add(s.rel() + " : names a /api/v1/net/ path");
+            }
+        }
+        org.assertj.core.api.Assertions.assertThat(found).as("the module set reads digests and stores; it calls no peer").isEmpty();
+    }
+
+    /** i9f MM07, one writer: the module set documents are written only by ModuleSets (the node asked), never by the follower or another class. */
+    @Test
+    void theModuleSetDocumentsHaveOneWriter() {
+        Set<String> found = calls(classes(), call -> call.getTargetOwner().getName().equals("com.ash.drishti.module.runtime.ModuleSetStore")
+                && Set.of("put", "remove", "restore").contains(call.getName())
+                && !topLevel(call.getOriginOwner().getName()).equals("com.ash.drishti.server.modules.ModuleSets"));
+        org.assertj.core.api.Assertions.assertThat(found).as("ModuleSetStore.put, remove and restore are called only by ModuleSets").isEmpty();
+    }
 }

@@ -131,6 +131,12 @@ public class ModuleHostConfiguration {
             // apply); with no set document it changes nothing and loads the start's snapshot
             ModuleNode node = e.getApplicationContext().getBean(ModuleNode.class).open(e.getApplicationContext());
             ModuleSets sets = e.getApplicationContext().getBeanProvider(ModuleSets.class).getIfAvailable();
+            // i9f MM07: the digest says this node follows the module set, and where it stands (empty applied until the start's reconcile ends)
+            ModuleRollout rollout = e.getApplicationContext().getBeanProvider(ModuleRollout.class).getIfAvailable();
+            if (sets != null && rollout != null) {
+                e.getApplicationContext().getBeanProvider(com.ash.drishti.server.net.DigestService.class)
+                        .ifAvailable(d -> d.service(ModuleRollout.SERVICE, () -> rollout.state().text()));
+            }
             if (sets != null) {
                 sets.start();                                            // a failed reconcile fails closed (required modules only) and retries
             } else {

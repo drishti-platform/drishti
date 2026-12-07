@@ -50,6 +50,7 @@ import urllib.request
 import drishti_parser
 import javacmd
 import settingsfile
+import settings_layers
 from javacmd import cli_tmp, java_cmd
 
 TOOLS = pathlib.Path(__file__).resolve().parent
@@ -1151,15 +1152,34 @@ def is_setup(argv: list[str]) -> bool:
     """True when the command is ``setup``: it must run on the standard library alone (the full parser needs PyYAML)."""
     i = 0
     while i < len(argv) and argv[i].startswith("-"):
-        i += 2 if argv[i] in ("--settings", "--profile") else 1
+        i += 2 if argv[i] in ("--settings", "--profile", "--app") else 1
     return i < len(argv) and argv[i] == "setup"
+
+
+def pop_app(argv: list[str]) -> tuple[list[str], str | None]:
+    """``argv`` without a leading ``--app NAME`` / ``--app=NAME`` (only before the command: a command's own options are its own) and the name."""
+    out, app, i = [], None, 0
+    while i < len(argv) and argv[i].startswith("-"):
+        if argv[i] == "--app" or argv[i].startswith("--app="):
+            if argv[i] == "--app":
+                if i + 1 >= len(argv):
+                    raise settingsfile.SettingsError("--app needs the application's name (banking, genomics)")
+                value, i = argv[i + 1], i + 2
+            else:
+                value, i = argv[i].split("=", 1)[1], i + 1
+            app = settings_layers.check_app(value.strip())
+        else:
+            step = 2 if argv[i] in ("--settings", "--profile") else 1
+            out += argv[i:i + step]
+            i += step
+    return out + argv[i:], app
 
 
 def is_upgrade(argv: list[str]) -> bool:
     """True when the command is ``upgrade``: the new release's tools read the site's settings, which name the running release."""
     i = 0
     while i < len(argv) and argv[i].startswith("-"):
-        i += 2 if argv[i] in ("--settings", "--profile") else 1
+        i += 2 if argv[i] in ("--settings", "--profile", "--app") else 1
     return i < len(argv) and argv[i] == "upgrade"
 
 
@@ -1262,6 +1282,15 @@ def _main(argv: list[str] | None = None) -> int:
             return 2
         # --settings /absolute/drishti.ini: the optional settings file (tools/settingsfile.py), handed on to every java this command starts
         argv, settings = settingsfile.pop_option(list(sys.argv[1:] if argv is None else argv))
+        # --app NAME: the layered files of this install and application, base.ini + NAME.ini + secrets.ini of the folder DRISHTI_ENVS names
+        # (tools/settings_layers.py); one way to name the files, so it is refused beside --settings
+        argv, app = pop_app(argv)
+        if app:
+            if settings:
+                raise settingsfile.SettingsError("--app and --settings both name the settings files: use one (--app reads base.ini, "
+                                                 f"{app}.ini and secrets.ini of DRISHTI_ENVS)")
+            if not is_setup(argv):
+                settings = settings_layers.named(app)
         if not settings and not is_setup(argv):
             # the trust rule (FIRST_RUN_ROBUSTNESS.md R5): with no --settings, a DRISHTI_* folder variable naming a folder outside this
             # checkout (an old setx) is ignored by every command, said once; only a settings file named on purpose points elsewhere

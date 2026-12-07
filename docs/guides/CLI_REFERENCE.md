@@ -2560,6 +2560,20 @@ failure is one `[FAIL] <what>: <why>. Fix: <command>` line (an unexpected one na
 printed command is pasteable: the running interpreter (`py -3.13` on Windows), quoted paths. Setup ends with `Drishti is ready.` or
 `Drishti is NOT ready: N to fix (above).`. The tools' `--server` default follows the files too (`console.backend.url`, else a profile's `server.port`).
 
+**Settings layering and an application (`--app`).** `--app NAME` goes before the command and names the layered settings of one application
+on this install: `python tools/drishti.py --app banking start server` reads, from the folder the environment variable `DRISHTI_ENVS` names
+(an absolute folder; there is no default), `base.ini` (the install's own settings: framework folder, data folder, ports, Python, database),
+then `banking.ini` (the application's: its distribution, its module and engine folders, its own settings), then `secrets.ini` (secrets only,
+optional); a later file wins, and a `--profile` file comes after them. With no `--app` and no `--settings` nothing changes (the `dev.ini` rule
+above). `--app` and `--settings` both name files, so they are refused together. Refusals say what is wrong: `DRISHTI_ENVS is not set`, `base.ini
+is missing` (copy `config/settings.examples/base.ini` there), `banking.ini is missing ... Fix: run python tools/app.py install in the banking
+folder`, and a name that is reserved (`base`, `console`, `secrets`, `dev`, `prod`, `test`) or not a module id. **An application writes only its own
+file**: its installer (`tools/app.py install` in its folder) writes `<settings folder>/<app>.ini`, with the whole `drishti.modules.home` list
+(the framework's folder, then its own), `drishti.engines.home` and `drishti.distribution`, as absolute paths. It never writes `base.ini`,
+`secrets.ini`, another application's file or any folder of the framework; a key that belongs to the install (`drishti.home`, `drishti.data.dir`,
+`server.*`, `console.*`, ...) or is a secret is refused with the file it belongs in. Removing an application is deleting its folder and its
+`<app>.ini`. The code is `tools/settings_layers.py` (names as in the Python SDK's `drishti_sdk.settings`).
+
 **The roots.** One order for every root, as on the Java side: an explicit option, else the settings file, else the environment, else this
 checkout. The install folder (`DRISHTI_HOME`) is `--home`, else `drishti.home` of the settings file, else `DRISHTI_HOME`, else the
 folder `tools/drishti.py` lives in; a named one must be an absolute path (a relative one is refused as relative); `--home` naming another

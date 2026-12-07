@@ -392,11 +392,12 @@ class ModuleHotAddRemoveTest {
         add(pkg(id, null), 200);
         added.add(id);
         CountDownLatch slowDone = new CountDownLatch(1);
+        CountDownLatch letGo = new CountDownLatch(1);
         AtomicBoolean slowOn = new AtomicBoolean(true);
         AutoCloseable slowReader = ModuleHomes.listen("test-slow-reader", (before, after) -> {
             if (slowOn.getAndSet(false)) {
                 try {
-                    Thread.sleep(20_000);
+                    letGo.await(180, TimeUnit.SECONDS);                 // still following until the test lets it go: past every bound
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 } finally {
@@ -412,6 +413,7 @@ class ModuleHotAddRemoveTest {
             assertThat(store.row(id)).as("the row as it was: active").hasValueSatisfying(row -> assertThat(row.removed()).isFalse());
         } finally {
             System.clearProperty(ModuleSets.NOTIFY_SETTING);
+            letGo.countDown();
             assertThat(slowDone.await(60, TimeUnit.SECONDS)).isTrue();
             slowReader.close();
         }

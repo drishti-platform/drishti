@@ -56,9 +56,11 @@ class ModuleAddRemovePackagedTest {
         String id = ModuleFaultDmod.NEIGHBOUR;
         Path added = work.resolve("data").resolve("modules").resolve("added").resolve(file.getFileName());
         List<String> starts = new ArrayList<>();
+        List<Object> heaps = new ArrayList<>();
 
         try (PackagedServer server = PackagedServer.startLean(work, lake, "2026-09-30", Map.of())) {
             starts.add(started(work));
+            heaps.add(server.heapAfterGcMb());
             assertThat(ids(server)).as("the lean distribution installs nothing").doesNotContain(id);
             JsonNode a = server.post("/api/v1/admin/modules/add", JSON.writeValueAsString(Map.of("file", file.toString(), "reason",
                     "the packaged add test", "entitle", "everyone")));
@@ -69,6 +71,7 @@ class ModuleAddRemovePackagedTest {
         }
         try (PackagedServer server = PackagedServer.startLean(work, lake, "2026-09-30", Map.of())) {
             starts.add(started(work));
+            heaps.add(server.heapAfterGcMb());
             assertThat(ids(server)).as("a restart installs what the hot add installed").contains(id);
             JsonNode r = server.post("/api/v1/admin/modules/remove", JSON.writeValueAsString(Map.of("module", id, "reason", "the packaged remove test")));
             assertThat(r.path("state").asText()).as(r.toString()).isEqualTo("removed");
@@ -77,9 +80,11 @@ class ModuleAddRemovePackagedTest {
         }
         try (PackagedServer server = PackagedServer.startLean(work, lake, "2026-09-30", Map.of())) {
             starts.add(started(work));
+            heaps.add(server.heapAfterGcMb());
             assertThat(ids(server)).as("a restart after the remove does not bring it back").doesNotContain(id);
         }
-        System.out.println("[module-add-remove] packaged starts (seconds): " + starts);
+        System.out.println("[module-add-remove] packaged starts (seconds): " + starts + "; idle heap after a full collection (MB): " + heaps
+                + "; load " + (Files.isReadable(Path.of("/proc/loadavg")) ? Files.readString(Path.of("/proc/loadavg")).strip() : "?"));
         PackagedServer.deleteTree(work);
     }
 

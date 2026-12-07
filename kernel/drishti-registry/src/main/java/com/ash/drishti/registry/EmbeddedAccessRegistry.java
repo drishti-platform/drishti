@@ -63,6 +63,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
     private volatile boolean ledgerJoined;
     private volatile Supplier<List<SwitchSnapshot.Entry>> grantRows = List::of;
     private volatile Supplier<String> entitlementDefault = () -> "open";
+    private volatile Supplier<Set<String>> documented = Set::of;
     private volatile Predicate<String> loadedHere = id -> true;
     private final List<Consumer<FileEdit>> fileEdits = new CopyOnWriteArrayList<>();
 
@@ -131,6 +132,16 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
      */
     public void entitlementDefault(Supplier<String> setting) {
         this.entitlementDefault = setting == null ? () -> "open" : setting;
+        refresh();
+    }
+
+    /**
+     * The modules a module set document installs (i9f MM07, staged or active), read at each {@link #refresh()}: such a module with no role row
+     * is for administrators only, whatever {@code drishti.modules.entitlement.default} says. A cluster node may load an added module before the
+     * access rows written with it reach it; it never serves it to anyone else in between (the rows and the document travel in either order).
+     */
+    public void documentedModules(Supplier<Set<String>> ids) {
+        this.documented = ids == null ? Set::of : ids;
         refresh();
     }
 
@@ -431,6 +442,9 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
             return true;                                                        // an administrator has every module that is on and loaded
         }
         Boolean g = s.grants.decide(module, roles);
+        if (g == null && s.documented.contains(module)) {
+            return false;                                                       // installed by a set document, no role row yet: administrators only
+        }
         return g != null ? g : !s.closed;
     }
 
@@ -580,8 +594,10 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         version = 31 * version + grants.hashCode();
         version = 31 * version + (closed ? 1 : 0);
         version = 31 * version + new java.util.TreeSet<>(loadedIds).hashCode();
+        Set<String> docs = Set.copyOf(documented.get());
+        version = 31 * version + new java.util.TreeSet<>(docs).hashCode();
         return new Snapshot(model, List.copyOf(states.values()), Map.copyOf(states), Set.copyOf(words), List.copyOf(lenses), List.copyOf(warnings), version,
-                grants, closed, Set.copyOf(loadedIds));
+                grants, closed, Set.copyOf(loadedIds), docs);
     }
 
     /** A module's state, its requirements decided first (a cycle is refused: both off). */
@@ -632,7 +648,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
     }
 
     private record Snapshot(AccessModel model, List<ModuleState> states, Map<String, ModuleState> byId, Set<String> words, List<Lens> lenses,
-            List<String> warnings, long version, ModuleGrants grants, boolean closed, Set<String> loaded) {
+            List<String> warnings, long version, ModuleGrants grants, boolean closed, Set<String> loaded, Set<String> documented) {
 
         boolean sameAs(Snapshot other) {
             return other != null && version == other.version && warnings.equals(other.warnings);

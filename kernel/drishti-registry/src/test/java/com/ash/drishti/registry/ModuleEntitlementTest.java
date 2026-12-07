@@ -330,4 +330,28 @@ class ModuleEntitlementTest {
             pool.shutdownNow();
         }
     }
+
+    /**
+     * L5 of i9f MM07: a module a set document installs, with no role row, is for administrators only whatever the default says (a cluster node
+     * may load it before the access rows written with it arrive); once a row is there, the row decides.
+     */
+    @Test
+    void aModuleASetDocumentInstallsWithNoRoleRowIsAdministratorsOnlyUntilARowDecides() throws IOException {
+        EmbeddedAccessRegistry r = registry();
+        r.documentedModules(() -> Set.of("sample"));
+        assertThat(r.moduleAllowed(ANALYST, "sample")).as("no row yet: administrators only, though the default is open").isFalse();
+        assertThat(r.moduleAllowed(ADMIN, "sample")).isTrue();
+        assertThat(r.moduleAllowed(ANALYST, "economy")).as("a module no document installs: the default decides").isTrue();
+        synchronized (rows) {
+            rows.add(row("sample", "role:analyst", true));
+        }
+        r.refresh();
+        assertThat(r.moduleAllowed(ANALYST, "sample")).as("the row decides").isTrue();
+        assertThat(r.moduleAllowed(CONTRACTOR, "sample")).isFalse();
+        synchronized (rows) {
+            rows.add(row("sample", "role:*", true));
+        }
+        r.refresh();
+        assertThat(r.moduleAllowed(STRANGER, "sample")).as("everyone, by its row").isTrue();
+    }
 }

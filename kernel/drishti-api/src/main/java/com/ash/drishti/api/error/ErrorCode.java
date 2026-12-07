@@ -86,6 +86,11 @@ public enum ErrorCode {
     /** A module part with no placed node up (or not placed at all): unavailable, never run on an unplaced node. */
     MODULE_PART_UNAVAILABLE("DRS-1032", 503),
     /**
+     * A module added or removed while the server runs, asked of a cluster (more than one member): refused, nothing changed. Every node of a
+     * cluster keeps the module set it started with; adding or removing a module on all nodes at once comes in a later release.
+     */
+    MODULE_SET_CLUSTER("DRS-1033", 409),
+    /**
      * A lifecycle transition that the component's state does not allow (docs/architecture/LIFECYCLE.md): resume of a component that is not
      * suspended, suspend of one that is not running, anything but shutdown after a failure. Nothing was changed.
      */

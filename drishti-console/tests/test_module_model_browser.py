@@ -21,7 +21,7 @@ import time
 
 import pytest
 
-from conftest import CONSOLE, FakeBackend
+from conftest import CONSOLE, BackendError, FakeBackend
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
@@ -36,9 +36,29 @@ MINE = {"modules": [{"id": "geography", "title": "Geography", "domain": "geograp
         "selfService": True}
 
 
+AVAILABLE = {"folders": ["/srv/modules"], "available": [
+    {"id": "retail", "title": "Retail sales", "version": "0.1.0", "fileName": "retail.dmod", "short": "abcd1234", "requires": ["geography"], "addable": True, "problem": None},
+    {"id": "cluster", "title": "Cluster only", "version": "1.0.0", "fileName": "cluster.dmod", "short": "ffff0000", "requires": [], "addable": True, "problem": None},
+    {"id": "stale", "title": "Stale", "version": "0.0.1", "fileName": "stale.dmod", "short": "00001111", "requires": [], "addable": False, "problem": "built for another kernel"}]}
+ACCESS = {"roles": ["analyst", "trader"], "modules": [{"id": "geography", "policy": "always", "entitled": [], "denied": [], "everyone": True, "rows": True, "dependents": []},
+                                                    {"id": "energy", "policy": "on", "entitled": ["analyst"], "denied": ["trader"], "everyone": False, "rows": True, "dependents": []}]}
+
+
 class Stand(FakeBackend):
+    """A server that has the module set and the access view (MM08, MM10); module ``cluster`` is refused as a cluster refuses."""
     async def modules_mine(self, ident=None):
         return MINE
+
+    async def admin(self, method, path, ident, body=None, **params):
+        if path == "/modules/available":
+            return AVAILABLE
+        if path == "/modules/access":
+            return ACCESS
+        if path in ("/modules/add", "/modules/remove"):
+            if body["module"] == "cluster":
+                raise BackendError(409, "DRS-1033", "a cluster takes modules from a restart of every node: nothing was changed")
+            return {"module": body["module"], "mode": "applied", "message": body["module"] + (" added to the set" if path.endswith("add") else " removed from the set")}
+        return await super().admin(method, path, ident, body, **params)
 
 
 @pytest.fixture(scope="module")
@@ -120,14 +140,15 @@ def test_my_modules_shows_cards_with_working_switches(url, browser):
         ctx.close()
 
 
-def test_admin_modules_tabs_say_what_is_not_built_and_a_click_opens_the_drawer(url, browser):
+def test_admin_modules_tabs_are_wired_to_the_server_and_a_click_opens_the_drawer(url, browser):
     ctx, pg, errors = _open(browser, url, "/admin/modules", wait="[role=tab]")
     try:
+        assert pg.eval_on_selector_all("[data-unavailable]", "e => e.length") == 0                 # no tab says "not available": the server answers every part
         pg.click("[role=tab][data-tab=available]")
-        assert "Not available on this server yet" in pg.inner_text("[data-tab-panel=available]")
-        assert "GET /api/v1/admin/modules/available" in pg.inner_text("[data-tab-panel=available]")
+        assert pg.is_visible('[data-available="retail"]') and "built for another kernel" in pg.inner_text("[data-tab-panel=available]")
+        assert pg.eval_on_selector_all('[data-set-add="stale"]', "e => e.length") == 0           # a package with a problem has no Add
         pg.click("[role=tab][data-tab=access]")
-        assert "MM10" in pg.inner_text("[data-tab-panel=access]")
+        assert pg.is_visible('[data-access="energy"] [data-role="analyst"][data-state="granted"]')
         pg.click("[role=tab][data-tab=activity]")
         assert pg.is_visible("[data-activity-table]")
         pg.click("[role=tab][data-tab=installed]")
@@ -142,12 +163,42 @@ def test_admin_modules_tabs_say_what_is_not_built_and_a_click_opens_the_drawer(u
         ctx.close()
 
 
-def test_the_setup_page_marks_place_done_and_the_rest_not_available(url, browser):
+def test_add_needs_a_reason_says_the_servers_answer_and_a_clusters_refusal_in_words(url, browser):
+    ctx, pg, errors = _open(browser, url, "/admin/modules?tab=available", wait="[data-available-table]")
+    try:
+        pg.click('[data-set-add="retail"]')
+        pg.wait_for_selector("[data-set-form]:not([hidden])")
+        pg.click("[data-set-apply=add]")
+        assert "A reason is needed" in pg.inner_text("[data-set-form]")
+        pg.fill("[data-set-form] .drishti-moddrawer-reason >> nth=0", "new desk")
+        pg.click("[data-set-apply=add]")
+        pg.wait_for_function("() => document.querySelector('[data-set-form]').innerText.includes('retail added to the set')")
+        pg.click('[data-set-add="cluster"]')
+        pg.fill("[data-set-form] .drishti-moddrawer-reason >> nth=0", "try")
+        pg.click("[data-set-apply=add]")
+        pg.wait_for_function("() => document.querySelector('[data-set-form]').innerText.includes('nothing was changed')")
+        assert pg.get_attribute("[data-set-form] .drishti-moddrawer-said", "data-bad") == "1"
+        assert not errors, errors
+    finally:
+        ctx.close()
+
+
+def test_the_setup_page_marks_each_step_from_the_servers_answers(url, browser):
     ctx, pg, errors = _open(browser, url, "/admin/modules/setup", wait=".drishti-setup")
     try:
         steps = pg.eval_on_selector_all(".drishti-setup-step", "e => e.map(x => x.getAttribute('data-state'))")
-        assert steps == ["done", "unavailable", "unavailable", "unavailable"]
-        assert pg.eval_on_selector_all("[data-unavailable]", "e => e.length") == 3
+        assert steps == ["done", "current", "done", "current"]
+        assert pg.eval_on_selector_all("[data-unavailable]", "e => e.length") == 0
+        assert pg.is_visible('[data-setup-section=add] [data-set-add="retail"]') and pg.is_visible("[data-setup-access]")
+        assert not errors, errors
+    finally:
+        ctx.close()
+
+
+def test_the_setup_page_fits_a_phone(url, browser):
+    ctx, pg, errors = _open(browser, url, "/admin/modules/setup", 390, 844, wait=".drishti-setup")
+    try:
+        assert pg.evaluate("document.documentElement.scrollWidth - window.innerWidth") <= 1
         assert not errors, errors
     finally:
         ctx.close()

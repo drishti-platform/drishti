@@ -85,11 +85,11 @@ async def first_run(request: Request, me) -> dict | None:
     if not isinstance(data, dict) or "mine" not in data or data.get("modules") or data.get("off") or data.get("mine"):
         return None
     admin = bool(getattr(me, "is_admin", False))
-    from core import module_pending
     items = [{"id": "place", "text": "Place modules in the module folder", "done": False, "href": "/admin/modules/setup"}] if admin else []
     if admin:
-        items += [{"id": k.replace("setup-", ""), "text": module_pending.PENDING[k].title, "done": False, "unavailable": True}
-                  for k in ("setup-add", "setup-grant", "setup-check")]
+        items += [{"id": "add", "text": "Add what to install on this cluster", "done": False, "href": "/admin/modules/setup#add-h"},
+                  {"id": "grant", "text": "Grant modules to roles", "done": False, "href": "/admin/modules/setup#grant-h"},
+                  {"id": "check", "text": "Check what each role is given", "done": False, "href": "/admin/modules/setup#check-h"}]
     return {"admin": admin, "items": items, "title": "Shell", "adminHref": "/admin/modules/setup" if admin else "", "mineHref": "/modules"}
 
 

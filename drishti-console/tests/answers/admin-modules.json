@@ -813,8 +813,9 @@
     "mayInstall" : true,
     "fourEyes" : true,
     "runtime" : {
-      "available" : true,
-      "says" : "a module is added and removed while the server runs"
+      "available" : false,
+      "cluster" : true,
+      "says" : "adding or removing a module while the server runs is refused on a cluster: this server is one of 3 in a cluster, and a module is not added or removed on a cluster while it runs: every node must load the same set, and adding or removing a module on all nodes at once comes in a later release. Nothing was changed. Copy the module's file into the modules folder of every node (or remove it from every node) and restart the nodes one at a time"
     },
     "folders" : [ "/opt/drishti/modules" ],
     "commands" : [ "python tools/drishti.py module list --available", "python tools/drishti.py module add <id|file.dmod> --reason \"...\"", "python tools/drishti.py module remove <id> --reason \"...\"", "python tools/drishti.py module status [<id>]" ]

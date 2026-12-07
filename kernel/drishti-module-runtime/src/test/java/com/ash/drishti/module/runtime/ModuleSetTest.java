@@ -100,6 +100,15 @@ class ModuleSetTest {
     }
 
     @Test
+    void withNoDistributionAStagedPackageDoesNotLoadUntilGo() {
+        ModuleSet s = ModuleSet.of(null, null, List.of(row("risk", doc("risk", State.STAGED, H1), 5, "n1")), OFFER);
+        assertEquals(List.of("geo", "news"), s.installed());
+        assertEquals(Status.STAGED, s.state("risk"));
+        ModuleSet go = ModuleSet.of(null, null, List.of(row("risk", doc("risk", State.ACTIVE, H1), 6, "n1")), OFFER);
+        assertEquals(List.of("geo", "news", "risk"), go.installed());
+    }
+
+    @Test
     void aStagedDocumentOfAMemberChangesNothing() {
         ModuleSet s = ModuleSet.of(List.of("geo"), null, List.of(row("geo", doc("geo", State.STAGED, H2), 5, "n1")),
                 List.of(pkg("geo", "1.0.0", H1), pkg("geo", "2.0.0", H2)));

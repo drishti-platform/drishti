@@ -22,7 +22,6 @@ from urllib.parse import quote
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from core import module_pending
 from core.backend import BackendError
 from core.csrf import BodyError, json_body
 from core.module_api import forward as module_api_forward
@@ -37,6 +36,25 @@ def _admin(request: Request):
 
 
 TABS = ("installed", "available", "access", "activity")
+
+#: statuses that mean "this server does not know the endpoint" (a server from before the module set and the access view)
+OLDER_SERVER = (404, 405, 501)
+#: the two parts read as the administrator and the words said when the server is older than the part
+PARTS = {"available": ("Available modules", "/modules/available"), "access": ("Access: modules by roles", "/modules/access")}
+
+
+async def read_part(backend, key: str, me) -> dict:
+    """One Admin -> Modules part read from the server: ``{state: "ready", data}``; ``{state: "unavailable", pending}`` for a server that does not
+    know the endpoint (an older one: the part says so in the one sentence of drishti-modules); ``{state: "error", pending, detail}`` for any other
+    failure. Nothing here has a default answer: a part is drawn as the server answers, or not at all."""
+    title, path = PARTS[key]
+    pending = {"key": key, "title": title}
+    try:
+        return {"state": "ready", "data": await backend.admin("GET", path, me)}
+    except BackendError as e:
+        if e.status in OLDER_SERVER:
+            return {"state": "unavailable", "pending": pending}
+        return {"state": "error", "pending": pending, "detail": e.detail}
 
 
 @router.get("/admin/modules")
@@ -53,8 +71,8 @@ async def modules_page(request: Request, module: str = "", tab: str = ""):
     chosen = next((m for m in mods if m.get("id") == module), mods[0] if mods else None)
     saved = await saved_needing_modules(request) if mods and any(m.get("state") != "loaded" or not m.get("on") for m in mods) else []
     backend = request.app.state.backend
-    available = await module_pending.read(backend, "available", me)           # MM05/MM06: said as not available until the server has it
-    access = await module_pending.read(backend, "access", me)                 # MM10/MM11
+    available = await read_part(backend, "available", me)                    # MM05/MM06: the packages the module folders hold beyond the set
+    access = await read_part(backend, "access", me)                           # MM10/MM11
     strip = [{"id": n.get("id"), "self": bool(n.get("self")), "routable": bool(n.get("up", True)), "fingerprint": n.get("fingerprint") or "",
               "agrees": bool(n.get("agrees", True))} for n in data.get("nodes") or []]
     return render(request, "admin/modules.html", data=data, error=error, chosen=chosen, saved=saved, me=me, available=available, access=access,
@@ -63,20 +81,29 @@ async def modules_page(request: Request, module: str = "", tab: str = ""):
 
 @router.get("/admin/modules/setup")
 async def modules_setup(request: Request):
-    """The Shell's guided setup: Place (real: the folder and commands), then Add, Grant and Check (said as not available until MM05/MM06 and MM10)."""
+    """The Shell's guided setup: Place (the folder and commands), Add (the packages the folders hold beyond the set, added with a reason), Grant (the
+    Access tab) and Check (the same grid read as a person of a role). Each step is drawn from the server's answers; a server that does not know a part
+    says so in the one sentence."""
     me = _admin(request)
     if me is None:
         return render(request, "admin/forbidden.html", status_code=403)
+    backend = request.app.state.backend
     try:
-        data, error = await request.app.state.backend.admin("GET", "/modules", me), None
+        data, error = await backend.admin("GET", "/modules", me), None
     except BackendError as e:
         data, error = {}, e.detail
+    available, access = await read_part(backend, "available", me), await read_part(backend, "access", me)
     placed = bool(data.get("modules"))
-    steps = [{"id": "place", "title": "Place", "about": "Copy .dmod files into the module folder, or unzip a catalogue release there.", "state": "done" if placed else "current"},
-             {"id": "add", "title": "Add", "about": "Pick what to install on this cluster.", "state": "unavailable"},
-             {"id": "grant", "title": "Grant", "about": "Say which roles may use each one.", "state": "unavailable"},
-             {"id": "check", "title": "Check", "about": "See what a person of that role sees.", "state": "unavailable"}]
-    return render(request, "admin/modules_setup.html", data=data, error=error, steps=steps, pending={k: v.as_dict() for k, v in module_pending.PENDING.items()}, me=me)
+    addable = [a for a in (available.get("data") or {}).get("available") or [] if a.get("addable", True)] if available["state"] == "ready" else []
+    granted = access["state"] == "ready" and any(m.get("rows") for m in (access["data"].get("modules") or []))
+    def step(sid, title, about, done, part=None):
+        state = "unavailable" if part is not None and part["state"] != "ready" else "done" if done else "current"
+        return {"id": sid, "title": title, "about": about, "state": state}
+    steps = [step("place", "Place", "Copy .dmod files into the module folder, or unzip a catalogue release there.", placed or bool(addable)),
+             step("add", "Add", "Pick what to install on this cluster.", placed and not addable, available),
+             step("grant", "Grant", "Say which roles may use each one.", granted, access),
+             step("check", "Check", "See what each role is given.", False, access)]
+    return render(request, "admin/modules_setup.html", data=data, error=error, steps=steps, available=available, access=access, addable=addable, me=me)
 
 
 async def module_activity(request: Request, me) -> list[dict]:
@@ -130,6 +157,39 @@ async def module_access(request: Request):
         return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status if 400 <= (e.status or 0) < 600 else 502)
     request.app.state.packs.forget_all()                      # what every person may list may differ now (on every worker, at once)
     return JSONResponse(got, headers={"Cache-Control": "no-store"})
+
+
+async def _set_change(request: Request, action: str, fields: tuple) -> JSONResponse:
+    """One add or remove of a module of the set (``POST /api/v1/admin/modules/add|remove``): the form's ``{module, reason, ...}``. The server checks the
+    administrator, the permission and the reason, refuses a cluster in words (409 DRS-1033), makes a proposal on a production installation (the answer's
+    ``mode``) and audits it; this passes its answer, or its refusal in its own words, back."""
+    me = _admin(request)
+    if me is None:
+        return JSONResponse({"code": "DRS-1001", "detail": "administrators only"}, status_code=403)
+    try:
+        body = await json_body(request, limit=4096)
+    except BodyError as e:
+        return JSONResponse({"code": "DRS-5001", "detail": str(e)}, status_code=400)
+    send = {k: body.get(k) for k in fields if body.get(k)}
+    send["module"] = str(body.get("module") or "")
+    try:
+        got = await request.app.state.backend.admin("POST", f"/modules/{action}", me, send)
+    except BackendError as e:
+        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status if 400 <= (e.status or 0) < 600 else 502)
+    request.app.state.packs.forget_all()                      # what every person may list may differ now
+    return JSONResponse(got, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/admin/api/modules/add")
+async def module_add(request: Request):
+    """The Available tab's Add: ``{module, reason, entitle?, goWithout?}``."""
+    return await _set_change(request, "add", ("reason", "entitle", "goWithout"))
+
+
+@router.post("/admin/api/modules/remove")
+async def module_remove(request: Request):
+    """The detail's Remove: ``{module, reason}``."""
+    return await _set_change(request, "remove", ("reason",))
 
 
 @router.post("/api/modules/refresh")
@@ -237,12 +297,12 @@ async def module_page(request: Request, module: str, rest: str):
                 return out
     try:
         r = await request.app.state.backend._send("GET", "/modules/route", me, params={"path": path})
-    except BackendError:
-        r = {"status": 404}
+    except BackendError as e:
+        r = {"status": 403 if e.status == 403 else 404, "module": module}      # 403: the person is not entitled (DRS-1027); 404: off or unknown
     status = int(r.get("status") or 404)
     if status == 200:
         status = 404                                                 # no such page of the module here
-    resp = render(request, "module_unavailable.html", route=r, path=path, me=me, status_code=404)
+    resp = render(request, "module_unavailable.html", route=r, path=path, me=me, status_code=403 if status == 403 else 404)
     resp.headers["Cache-Control"] = "no-store"
     return resp
 

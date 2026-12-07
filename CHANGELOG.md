@@ -26,6 +26,12 @@
   permission `modules:install` (Admin → Roles); on a production installation (`drishti.modules.four-eyes: auto|on|off`) an add or remove is a proposal in
   the Approvals inbox (kind `module`) that a second administrator decides. Both go through one `ModuleSetService`; until the node runtime (MM06) stands
   behind it every add and remove answers `503 DRS-1032` *not available on this server yet (MM06)*, changes nothing and queues nothing.
+- **Admin → Modules on the real service (MM14 finish, MM12)**: the Available tab lists the packages the module folders hold beyond the set, each with Add (a reason,
+  an optional role to entitle); the detail has Remove; both go through `POST /admin/api/modules/add|remove` to the server's module set and say its answer
+  in its words (a cluster's refusal `DRS-1033`, a proposal on a production installation). The Shell's setup page reads Add, Grant and Check from the server;
+  `core/module_pending.py` is gone (a server older than a part says so in the one sentence). A Home or module page that is not the person's says
+  "<id> is not available to you: ask your administrator" (the gate's `DRS-1027` words, nothing about whether it exists); one that is theirs but not active
+  opens My modules with its Activate bar. The BI catalogue has no per-module filter: its items carry no module yet.
 
 ## 2.9.11.i9e (2026-12-06)
 

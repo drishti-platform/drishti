@@ -85,6 +85,7 @@ public class ModuleConfiguration {
     public AccessRegistry accessRegistry(Environment env) {
         EmbeddedAccessRegistry r = Modules.of(env);
         r.entitlementDefault(() -> env.getProperty("drishti.modules.entitlement.default"));       // a module with no role row: open or closed
+        r.documentedModules(ModuleConfiguration::documented);           // a module a set document installs, with no role row: administrators only
         r.refresh();                                                  // the context's settings are all there now
         r.watch(Duration.ofSeconds(env.getProperty("drishti.modules.watch-seconds", Integer.class, 5)));
         r.warnings().forEach(w -> LOG.warn("access model: {}", w));
@@ -215,6 +216,19 @@ public class ModuleConfiguration {
             ObjectProvider<ModuleEvents> events) {
         return new ModuleSets(env, node::getIfAvailable, store::getIfAvailable, traffic, engines::getIfAvailable, access::getIfAvailable,
                 events::getIfAvailable);
+    }
+
+    /** The modules a set document names (and a snapshot installs) now: the registry's fail-closed rule reads them. */
+    static java.util.Set<String> documented() {
+        return com.ash.drishti.api.resolution.ModuleHomes.snapshot().flatMap(com.ash.drishti.module.runtime.ModuleSnapshots::set).map(set -> {
+            java.util.Set<String> ids = new java.util.TreeSet<>();
+            java.util.List<String> all = new java.util.ArrayList<>(set.installed());
+            set.available().forEach(o -> all.add(o.id()));
+            for (String id : all) {
+                set.document(id).filter(d -> d.state() != com.ash.drishti.module.runtime.ModuleSetDocument.State.LEAVING).ifPresent(d -> ids.add(id));
+            }
+            return (java.util.Set<String>) ids;
+        }).orElse(java.util.Set.of());
     }
 
     /** The one writer of module access rows (MK-G10): Admin's Access tab and a hot add's entitlement, with one role check, closure and audit. */

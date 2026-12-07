@@ -321,6 +321,7 @@ copied, each change audited on the receiving node as `net:<node>` (`user-created
 was down deletes too and a stale copy never brings the user back. Two users of one name made apart (each node's seeded administrator) are
 settled by the older. **The cluster never ends with no enabled administrator:** a peer's change that would leave a node with none is
 repaired where it is applied (the same administrator re-enabled on every node), audited `last-admin-kept` and shown on Admin → Health.
+A person's module activation (the modules they have switched on or off for themselves) is one of the copied user documents: it follows the person to every node, and the person's open consoles on the other nodes hear the change. With `user-state: off` another node's console follows when `ui.user_cache_seconds` ends.
 Alerts, monitors and scheduled reports are not copied (they act, and would act once per node). Everything travels over signed calls; on an
 untrusted network add mutual TLS so password hashes are not readable on the wire. With one shared identity database set `user-state: off`
 in routing.yaml.
@@ -417,7 +418,10 @@ modules:
 ### 1.10 Installing a module on a cluster
 
 A module (`.dmod`) is a file beside the server's jar: the same file in every node's modules folder, then a restart, one node at a time.
-Nothing deploys, upgrades or removes a module while a server runs, and nothing pushes a module from one node to another.
+On a cluster (more than one member) nothing adds or removes a module while the servers run: `module add` and `module remove`, the approval of a
+proposed change and the Admin → Modules page are refused with `409 DRS-1033` and words that say adding or removing a module on all nodes at once
+comes in a later release; nothing is changed, queued or audited as done. A single server adds and removes while it runs. `start cluster --app <name>` is
+refused in words too: an application's settings files layer one server's start. Nothing pushes a module from one node to another.
 
 - **Every node needs the same files.** The nodes of a cluster each boot the packages of their own modules folder. When the nodes share
   one checkout (the ready-made local cluster), they share the folder; on separate machines copy the same `.dmod` to each. Two packages of

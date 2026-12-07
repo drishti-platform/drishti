@@ -1,0 +1,21 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* chrome: false, the view alone (a screen with its own toolbar and panels), no frame; a tree grid with fitRows as tall as its rows */
+.dt-bare > .dt-shell { border: 0; border-radius: 0; background: transparent; }
+.dt-bare .dt-tb, .dt-bare .dt-editbar, .dt-bare .dt-crumbs, .dt-bare .dt-side, .dt-bare .dt-status { display: none; }
+.dt.dt-bare .dt-body { grid-template-columns: minmax(0, 1fr); }   /* over the terminal density's two columns too */
+.dt-view.dt-fitted, .dt-fitted > .dt-gridbox { height: auto; }
+

@@ -27,7 +27,7 @@ on one machine or a cluster. Drishti never invents a number: it shows what its s
 plain JavaScript libraries for a grid with a pivot, charts, maps, forms and live tables. Together they give BI-style dashboards and
 reports, and they make GenUI safe: an AI assistant writes a Sutra through MCP tools, Rachana checks and compiles it, Elements draws it,
 with no generated code to trust. The same parts work outside Drishti: Rachana and Elements in your own Flask or FastAPI application
-([IN_YOUR_APP](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application); the GenUI kit ships with Rachana),
+([IN_YOUR_APP](https://github.com/drishti-platform/drishti-rachana/blob/v1.6.1/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application); the GenUI kit ships with Rachana),
 Lake as a Delta and Iceberg library in Java or Python, Tools as shared Java utilities.
 
 **Ask.** Type a question on the command line (`ask <question>`) and the answer opens as a generated board that you can keep and save as a Sutra
@@ -78,8 +78,8 @@ This is **Drishti <version>**, the domain-free framework, built after **v2.9.11.
 
 | Product | Version |
 |---|---|
-| Rachana (the Sutra language, language level 1.4) | 1.5.0 |
-| Drishti Elements (JavaScript libraries) | 3.6.0 |
+| Rachana (the Sutra language, language level 1.5; Drishti compiles at 1.4) | 1.6.1 |
+| Drishti Elements (JavaScript libraries) | 3.7.0 |
 | Drishti Lake | 0.9.4 |
 | Drishti Tools | 1.1.0 |
 | Drishti Engine (engine API and kit) | 0.1.3 |

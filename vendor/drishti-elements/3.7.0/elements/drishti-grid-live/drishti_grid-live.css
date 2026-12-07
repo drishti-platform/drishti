@@ -1,0 +1,78 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* the live mode (drishti_live-set.js): the bar, the grid beside its record panel, the tray. data-state of the chip: connecting, live,
+   reconnecting, paused, ended, failed. Below 900 px the panel goes under the grid. */
+.dg-liveset { display: flex; flex-direction: column; min-height: 320px; height: 100%; color: var(--d-ink); font-family: var(--d-font-sans); }
+.dg-live-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--d-border); background: var(--d-surface-2); }
+.dg-live-title { font-weight: 650; }
+.dg-live-lbl { display: inline-flex; align-items: center; gap: 6px; color: var(--d-muted); font-size: 0.92em; }
+.dg-live-chip { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--d-border); font-family: var(--d-font-mono); font-size: 0.85em; color: var(--d-muted); }
+.dg-live-chip[data-state="live"] { color: var(--d-ok); border-color: var(--d-ok); }
+.dg-live-chip[data-state="paused"], .dg-live-chip[data-state="reconnecting"], .dg-live-chip[data-state="connecting"] { color: var(--d-warn); border-color: var(--d-warn); }
+.dg-live-chip[data-state="ended"], .dg-live-chip[data-state="failed"] { color: var(--d-bad); border-color: var(--d-bad); }
+.dg-live-btn { background: transparent; border: 1px solid var(--d-border); border-radius: 7px; padding: 3px 10px; cursor: pointer; color: var(--d-ink); white-space: nowrap; font: inherit; }
+.dg-live-btn:hover, .dg-live-btn:focus-visible { border-color: var(--d-accent); }
+.dg-live-btn[aria-pressed="true"], .dg-live-btn[aria-expanded="true"] { background: var(--d-accent-tint); border-color: var(--d-accent); color: var(--d-accent); }
+.dg-live-split { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-height: 0; }
+.dg-liveset[data-panel="open"] .dg-live-split { grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); }
+.dg-live-grid { min-width: 0; min-height: 280px; }
+.dg-live-panel { min-width: 0; overflow: auto; padding: 10px 14px; background: var(--d-surface); border-left: 1px solid var(--d-border); }
+.dg-live-panel[hidden], .dg-live-tray[hidden], .dg-live-changed[hidden] { display: none; }
+.dg-live-phead { display: flex; align-items: center; gap: 8px; }
+.dg-live-ptitle { margin: 0; flex: 1; font-size: 1.05em; }
+.dg-live-pver { font-family: var(--d-font-mono); color: var(--d-muted); font-weight: 500; }
+.dg-live-close { background: transparent; border: 0; font-size: 1.4em; line-height: 1; cursor: pointer; color: var(--d-muted); }
+.dg-live-links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; }
+.dg-live-link { color: var(--d-link); font-size: 0.92em; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; font-family: inherit; }
+.dg-live-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--d-border); margin: 8px 0; }
+.dg-live-tab { background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 4px 10px; cursor: pointer; color: var(--d-muted); font: inherit; }
+.dg-live-tab.on { color: var(--d-ink); border-bottom-color: var(--d-accent); }
+.dg-live-changed { margin: 6px 0; padding: 6px 10px; border: 1px solid var(--d-accent); border-radius: 8px; background: var(--d-accent-tint); font-size: 0.92em; }
+.dg-live-note { color: var(--d-muted); font-size: 0.92em; margin: 6px 0; }
+.dg-live-status[data-kind="ok"] { color: var(--d-ok); }
+.dg-live-status[data-kind="bad"] { color: var(--d-bad); }
+.dg-live-kv { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 10px; margin: 8px 0; }
+.dg-live-kv dt { color: var(--d-muted); }
+.dg-live-kv dd { margin: 0; font-family: var(--d-font-mono); overflow-wrap: anywhere; }
+.dg-live-tl { border-left: 2px solid var(--d-border); padding-left: 10px; margin-left: 4px; }
+.dg-live-hrow { margin: 0 0 8px; font-size: 0.92em; }
+.dg-live-state, .dg-live-reason { color: var(--d-muted); }
+.dg-live-tray { padding: 8px 14px; border-top: 1px solid var(--d-border); background: var(--d-surface); max-height: 30vh; overflow: auto; }
+.dg-live-rawbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.dg-live-rawmeta { flex: 1; color: var(--d-muted); font-family: var(--d-font-mono); font-size: 0.85em; }
+.dg-live-json { font-family: var(--d-font-mono); font-size: 0.88em; line-height: 1.5; }
+.dg-live-jn > .dg-live-jn, .dg-live-jn > .dg-live-jl { margin-left: 16px; }
+.dg-live-jn summary { cursor: pointer; }
+.dg-live-jk { color: var(--d-muted); }
+.dg-live-jc { color: var(--d-faint); }
+.dg-live-jstring { color: var(--d-ok); }
+.dg-live-jnumber { color: var(--d-link); }
+.dg-live-jboolean, .dg-live-jnull { color: var(--d-accent); }
+.dg-live-jmask { color: var(--d-warn); border: 1px dashed var(--d-warn); border-radius: 4px; padding: 0 4px; }
+.dg-live-st-new { color: var(--d-ok); }
+.dg-live-st-amended { color: var(--d-accent); }
+.dg-live-st-validated { color: var(--d-link); }
+.dg-live-st-cancelled { color: var(--d-bad); }
+@media (max-width: 900px) {
+  .dg-liveset { height: auto; }
+  .dg-live-split, .dg-liveset[data-panel="open"] .dg-live-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
+  .dg-live-grid { height: 60vh; min-height: 280px; }
+  .dg-live-panel { border-left: 0; border-top: 1px solid var(--d-border); }
+}
+
+/* a source system switched off: the live set's banner */
+.dg-live-banner { padding: 4px 8px; margin: 2px 0; border-left: 3px solid var(--dg-warn, #b7791f); background: var(--dg-warn-bg, rgba(183, 121, 31, .08)); font-size: 12px; }
+

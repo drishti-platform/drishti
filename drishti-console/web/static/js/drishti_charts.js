@@ -30,9 +30,14 @@
   /** A container's kind and data, from the attribute the server wrote. */
   function specOf(el) {
     var attr = el.hasAttribute('data-xchart') ? 'data-xchart' : el.hasAttribute('data-surface') ? 'data-surface' : 'data-chart';
-    var data = JSON.parse(el.getAttribute(attr)) || {};
+    var text = el.getAttribute(attr);
+    // the same attribute is the same object: a graph panel is drawn again only for new data (drishti-chart-panels), and a graph that lays itself out
+    // changes its box, which draws every panel again; a data object made anew on each read would draw it again for ever
+    if (el.__specText === text && el.__spec) { return el.__spec; }
+    var data = JSON.parse(text) || {};
     var kind = attr === 'data-surface' ? 'surface' : attr === 'data-chart' ? (el.getAttribute('data-kind') === 'area' ? 'area' : 'line') : el.getAttribute('data-kind');
-    return { kind: kind, data: data };
+    el.__specText = text; el.__spec = { kind: kind, data: data };
+    return el.__spec;
   }
   function open(el, link, options) {
     if (!link || !link.kind || !link.id) { return; }

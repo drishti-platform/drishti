@@ -1,0 +1,24 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* a page's own fields upgraded in place (drishti_native.js): the picker where the field was */
+.di-upgraded { display: inline-block; vertical-align: middle; min-width: 11rem; }
+.di-upgraded[hidden] { display: none; }
+.di-upgraded-checks { display: block; max-width: 24rem; width: 100%; }
+/* a note that does not stop a submit (a warning), where a problem would be */
+.di-msg.di-note { color: var(--d-ink); }
+.di-msg.di-note::before { content: "⚠ "; color: var(--d-warn); }
+.di-warned .di-field, .di-warned .di-control { border-color: var(--d-warn); }
+

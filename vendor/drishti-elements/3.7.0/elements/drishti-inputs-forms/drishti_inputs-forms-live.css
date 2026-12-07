@@ -1,0 +1,37 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+.di-checks { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.di-mono { font-family: var(--d-font-mono); }
+.di-range { flex: 1; min-width: 6rem; accent-color: var(--d-accent); }
+.di-range-out { min-width: 3.5rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--d-muted); align-self: center; }
+.di-file { padding: 3px 6px; }
+.di-inline .di-form-body { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 12px; }
+.di-inline .di-form-field { margin: 0; }
+.di-live { max-width: none; }
+.di-names[hidden] { display: none; }
+.di-steps-box { display: flex; flex-direction: column; gap: 4px; }
+.di-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+.di-step { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--d-border); color: var(--d-muted); }
+.di-step.di-current { border-color: var(--d-accent); color: var(--d-ink); font-weight: 600; }
+.di-step.di-done { color: var(--d-ok, var(--d-ink)); }
+
+/* a finger's size on a touch screen: every field, button and option at least 44 px high */
+@media (pointer: coarse) { .di-control, .di-field, .di-inline-field, .di-btn, .di-chip-btn, .di-option, .di-preset, .di-icon-btn, .di-chip-x { min-height: 44px; } }
+/* a page's code area or one-line formula field made a code editor: the element holds the value, out of sight */
+input[data-di-code-upgraded][hidden], textarea[data-di-code-upgraded][hidden] { display: none; }
+.di-code-line .di-code-box { border-radius: 6px; }
+.di-code-line .CodeMirror-lines { padding: 5px 0; }
+

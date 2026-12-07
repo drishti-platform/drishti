@@ -1,0 +1,48 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* cell drawings (drishti_cells.js): sparkline, bar, bullet */
+.dg-cell-draw { display: inline-flex; align-items: center; gap: var(--d-sp-4); width: 100%; min-width: 0; }
+.dg-cell-draw > svg { flex: 1 1 auto; min-width: 40px; }
+.dg-cell-fig { flex: none; font-variant-numeric: tabular-nums; }
+.dg-cell-spark { height: 1.6em; }
+.dg-cell-spark-line { fill: none; stroke: var(--d-accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.dg-cell-spark-limit { stroke: var(--d-bad); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+@media (forced-colors: active) { .dg-cell-spark-line { stroke: CanvasText; } }
+
+
+
+/* print and PDF: the rows as they are, no tools; a row is not split over two pages; the header repeats */
+@media print {
+  .dg-menu, .dg-wells, .dg-status, .dg-tools, .dg-sidebar { display: none; }
+  .dg-row { break-inside: avoid; }
+  .dg-head { break-after: avoid; }
+}
+/* forced colours: selection and focus in the system colours */
+@media (forced-colors: active) { .dg-in-range { outline: 1px solid Highlight; } .dg-cell:focus-visible, .dg-scroll:focus-visible { outline: 2px solid Highlight; } }
+
+/* master-detail rows (GridOptions.detail): the twisty and the panel under the row */
+.dg-has-detail { position: relative; }
+.dg-dt { border: 0; background: transparent; color: var(--d-link); font: inherit; cursor: pointer; padding: 0 var(--d-sp-4); min-width: 22px; }
+.dg-dt:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dg-detail { position: absolute; left: 0; right: 0; overflow: auto; box-sizing: border-box; padding: var(--d-sp-8) var(--d-sp-12); background: var(--d-surface-2); border-top: 1px solid var(--d-border); border-bottom: 1px solid var(--d-border); color: var(--d-ink); }
+@media print { .dg-dt { display: none; } }
+
+/* link and chip cells (a column's link, chips) */
+.dg-link { color: var(--d-link); text-decoration: underline; overflow: hidden; text-overflow: ellipsis; }
+.dg-link:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dg-chip[data-tone="good"] { border-color: var(--d-ok); }
+.dg-chip[data-tone="warn"] { border-color: var(--d-warn); }
+.dg-chip[data-tone="bad"] { border-color: var(--d-bad); }

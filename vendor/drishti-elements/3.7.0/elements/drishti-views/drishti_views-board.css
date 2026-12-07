@@ -1,0 +1,47 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* drishti-views's board part: columns of fixed-height cards (and lanes as bands), each cell a scroll window. Colours are theme tokens; a move
+   target and a card in motion are marked by an outline and a word in the announcement, never by colour alone. */
+.dv-bd { display: block; color: var(--d-ink); font-family: var(--d-font-sans); font-size: var(--d-fs-12_5); line-height: 1.4; }
+.dv-bd[data-density="comfortable"] { font-size: var(--d-fs-13_5); }
+.dv-bd[data-density="terminal"] { font-family: var(--d-font-mono); font-size: var(--d-fs-11_5); }
+.dv-bd-scroll { overflow-x: auto; border: 1px solid var(--d-border); border-radius: var(--d-radius-4); background: var(--d-surface); }
+.dv-bd-heads, .dv-bd-cells { display: grid; grid-template-columns: repeat(var(--dv-bd-cols, 1), minmax(180px, 1fr)); gap: var(--d-sp-6); padding: 0 var(--d-sp-6); }
+.dv-bd-heads { position: sticky; top: 0; z-index: 2; background: var(--d-surface); border-bottom: 1px solid var(--d-border); padding-top: var(--d-sp-4); padding-bottom: var(--d-sp-4); }
+.dv-bd-head { display: flex; justify-content: space-between; gap: var(--d-sp-6); font-weight: 600; }
+.dv-bd-count { color: var(--d-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.dv-bd-lane { padding-bottom: var(--d-sp-6); border-bottom: 1px solid var(--d-border); }
+.dv-bd-lanehead { position: sticky; left: 0; z-index: 1; padding: var(--d-sp-4) var(--d-sp-8); font-weight: 600; color: var(--d-muted); background: var(--d-surface); }
+.dv-bd-cell { min-width: 0; border-radius: var(--d-radius-4); background: var(--d-surface-2, var(--d-surface)); }
+.dv-bd-list { max-height: var(--dv-bd-h, 360px); overflow-y: auto; }
+.dv-bd-ul { list-style: none; margin: 0; box-sizing: border-box; }
+.dv-bd-card { box-sizing: border-box; height: var(--dv-bd-card, 64px); overflow: hidden; margin: 0; padding: var(--d-sp-4) var(--d-sp-8); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); background: var(--d-surface); cursor: default; }
+.dv-bd-card:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dv-bd-card.is-selected { background: var(--d-accent-tint); }
+.dv-bd-card.is-moving { outline: 2px dashed var(--d-accent); }
+.dv-bd-card-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-bd-chips { display: flex; gap: var(--d-sp-4); overflow: hidden; white-space: nowrap; }
+.dv-bd-measure { font-variant-numeric: tabular-nums; color: var(--d-muted); }
+.dv-bd-target { outline: 2px solid var(--d-accent); outline-offset: -2px; }
+.dv-bd-moved { animation: dv-bd-in 150ms ease-out; }
+@keyframes dv-bd-in { from { transform: translateY(-6px); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dv-bd-moved { animation: none; } }
+.dv-bd-status, .dv-bd-empty { margin: var(--d-sp-4) 0 0; color: var(--d-muted); font-size: var(--d-fs-11_5); }
+.dv-bd-empty { padding: var(--d-sp-10); }
+.dv-bd-alt summary { cursor: pointer; color: var(--d-muted); font-size: var(--d-fs-11_5); }
+.dv-bd-table { border-collapse: collapse; width: 100%; font-size: var(--d-fs-11_5); }
+.dv-bd-table th, .dv-bd-table td { border: 1px solid var(--d-border); padding: var(--d-sp-2) var(--d-sp-6); text-align: left; vertical-align: top; }
+@media (forced-colors: active) { .dv-bd-target, .dv-bd-card.is-selected { outline: 2px solid Highlight; } .dv-bd-card { border-color: CanvasText; } }

@@ -221,7 +221,8 @@ public final class ModuleRuntime implements AutoCloseable {
             }
             closeQuietly(ctx, loader);
             String why = e instanceof ClassNotFoundException ? "class " + e.getMessage() + " is not in its jars or the kernel API" : e.toString();
-            refuse(c.id(), c.manifest().version(), new ModuleRefusedException("START", c.manifest().label() + ": did not start: " + why, e));
+            refuse(c.id(), c.manifest().version(), e instanceof ModuleRefusedException r ? r
+                    : new ModuleRefusedException("START", c.manifest().label() + ": did not start: " + why, e));
             if (half != null) {
                 LOG.debug("module {} withdrawn after a failed start", half.id());
             }

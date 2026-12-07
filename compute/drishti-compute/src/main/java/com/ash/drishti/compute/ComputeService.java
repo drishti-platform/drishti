@@ -277,6 +277,13 @@ public final class ComputeService implements AutoCloseable {
             args.add("--path");
             args.add(Path.of(x).toAbsolutePath().toString());
         });
+        if (p.threads() > 0) {
+            args.add("--threads");
+            args.add(String.valueOf(p.threads()));
+        }
+        if (p.hostSite()) {
+            args.add("--host-site");
+        }
         PoolSettings.Mode mode = p.mode().resolved();
         String name = "pool-" + p.name();
         if (name.length() > 40) {

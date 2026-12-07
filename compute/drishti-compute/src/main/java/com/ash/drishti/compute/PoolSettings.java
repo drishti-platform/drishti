@@ -45,10 +45,15 @@ import java.util.Locale;
  * @param isolation {@code standard} (the audit-hook sandbox: no network, no processes, writes in the scratch folder) or {@code strict}
  *        (also a network namespace with no interface for the worker and a Landlock rule per request, held by the kernel: Linux and fork mode
  *        only; a worker that cannot have it does not start). Code people write runs only in a strict pool.
+ * @param threads the cap of threads of native libraries (OMP, OpenBLAS, MKL, NumExpr, Polars) in each worker (0: no cap); a module's pool
+ *        takes {@code python.pool.threads}, default 1
+ * @param hostSite true when the workers also see the node Python's own site-packages, after the module's own folders (a module that
+ *        declares {@code python.host-requires})
  */
 public record PoolSettings(String name, String type, List<String> engines, String environment, int workersMin, int workersMax, long memory,
         int cpuSeconds, int recycleAfter, double batchShare, Duration idleStop, Mode mode, List<String> pythonPath, Duration timeout,
-        Duration timeoutBatch, Duration startTimeout, com.ash.drishti.compute.env.Requires.Python locked, String isolation) {
+        Duration timeoutBatch, Duration startTimeout, com.ash.drishti.compute.env.Requires.Python locked, String isolation, int threads,
+        boolean hostSite) {
 
     /** How a worker isolates one request from the next. */
     public enum Mode {
@@ -89,6 +94,9 @@ public record PoolSettings(String name, String type, List<String> engines, Strin
         mode = mode == null ? Mode.AUTO : mode;
         recycleAfter = recycleAfter <= 0 ? (mode.resolved() == Mode.WARM ? 50 : 200) : recycleAfter;
         isolation = isolation == null || isolation.isBlank() ? "standard" : isolation;
+        if (threads < 0 || threads > 1024) {
+            throw new IllegalArgumentException("compute.pools." + name + ".threads is a whole number from 0 (no cap) to 1024, not " + threads);
+        }
         if (!"standard".equals(isolation) && !"strict".equals(isolation)) {
             throw new IllegalArgumentException("compute.pools." + name + ".isolation is standard or strict, not '" + isolation + "'");
         }
@@ -102,7 +110,7 @@ public record PoolSettings(String name, String type, List<String> engines, Strin
     /** The same pool with another worker range (a node's own count). */
     public PoolSettings withWorkers(int min, int max) {
         return new PoolSettings(name, type, engines, environment, min, max, memory, cpuSeconds, recycleAfter, batchShare, idleStop, mode,
-                pythonPath, timeout, timeoutBatch, startTimeout, locked, isolation);
+                pythonPath, timeout, timeoutBatch, startTimeout, locked, isolation, threads, hostSite);
     }
 
     /** The most batch requests that may run at once: the batch share of the workers, at least one. */
@@ -121,8 +129,16 @@ public record PoolSettings(String name, String type, List<String> engines, Strin
      * the site's interpreter: a module installs nothing from a network.
      */
     public static PoolSettings forModule(String name, java.util.Map<String, Object> settings, List<String> engines, List<String> pythonPath) {
+        return forModule(name, settings, engines, pythonPath, 1, false);
+    }
+
+    /** As above, with the cap of native-library threads ({@code python.pool.threads}) and whether the workers also see the node Python's site-packages. */
+    public static PoolSettings forModule(String name, java.util.Map<String, Object> settings, List<String> engines, List<String> pythonPath,
+            int threads, boolean hostSite) {
         java.util.Map<String, Object> m = new java.util.LinkedHashMap<>(settings == null ? java.util.Map.of() : settings);
         m.remove("environment");
+        m.put("threads", threads);
+        m.put("host-site", hostSite);
         m.put("engines", engines);
         m.put("python-path", pythonPath);
         ConfigValues c = new ConfigValues(m, "module " + name + " python.pool", java.util.function.UnaryOperator.identity());
@@ -160,6 +176,7 @@ public record PoolSettings(String name, String type, List<String> engines, Strin
                 c.bytes("memory", 0), c.integer("cpu-seconds", 0, 0, 86_400 * 7), c.integer("recycle-after", 0, 0, 1_000_000),
                 c.decimal("batch-share", 0.25, 0.0, 1.0), c.duration("idle-stop", Duration.ofMinutes(5)), m, c.list("python-path"),
                 c.duration("timeout", Duration.ofSeconds(30)), c.duration("timeout-batch", Duration.ofMinutes(10)),
-                c.duration("start-timeout", Duration.ofSeconds(60)), locked, c.text("isolation", "standard"));
+                c.duration("start-timeout", Duration.ofSeconds(60)), locked, c.text("isolation", "standard"), c.integer("threads", 0, 0, 1024),
+                c.flag("host-site", false));
     }
 }

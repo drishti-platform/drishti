@@ -2317,7 +2317,7 @@ The Admin pages of a running server from the terminal (an administrator; a perso
 | `server engines list\|show\|on\|off\|history` (also `admin engines`) | the compute engines on or off | Admin → Engines |
 | `server blas status\|java\|native` (also `admin blas`) | The linear algebra of the engines on the bundled OpenBLAS or the pure-Java path, live | Admin → Engines → Linear algebra |
 | `server smoke` | opens sample views of every kind on two dates; exit `1` on any failure | |
-| `doctor` | is this machine ready (no server needed) | Admin → Health |
+| `doctor` | is this machine ready (no server needed); one row per installed module that declares `python.host-requires`: the node's Python has the libraries, or the exact pip command to run yourself (never run for you) | Admin → Health |
 
 `server smoke --json` every few minutes is a cheap synthetic monitor (exit `1` pages someone), and `server health` fits a load
 balancer's check script.

@@ -1116,7 +1116,10 @@ def cmd_doctor(a, extra) -> int:
     own = ROOT / "data"                          # a data folder named elsewhere (settings file or DRISHTI_DATA_DIR) is a scratch run
     named = (os.environ.get("DRISHTI_DATA_DIR") or javacmd.settings()[1].get("drishti.data.dir") or "").strip()
     scratch = bool(named) and pathlib.Path(named).expanduser().resolve() != own.resolve() and api is None
-    results = doctor.run(os.environ, ROOT, javacmd.server_jar, javacmd.find_java, api, a.java, scratch)
+    keys = javacmd.settings()[1]
+    mods = (keys.get("drishti.modules.home") or "").strip() or str(ROOT / "modules")
+    results = doctor.run(os.environ, ROOT, javacmd.server_jar, javacmd.find_java, api, a.java, scratch,
+                         modules=pathlib.Path(mods).expanduser(), python=(keys.get("drishti.python") or "").strip() or None)
     say_json({"ok": doctor.exit_code(results) == 0, "checks": results}) if a.json else doctor.render(results)
     return doctor.exit_code(results)
 

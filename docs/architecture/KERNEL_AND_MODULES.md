@@ -809,6 +809,18 @@ prefix.
   compiled file in the Python folders or a wheel, and an entry point without its module and class.
 - Every run goes through the kernel's one door (`PythonRuns`): same strict sandbox, limits, audit line, the person's row rules on every
   frame. The audit line gains `module`.
+- **Built: host libraries (`python.host-requires`).** The kernel makes one short run of the node's one Python (`drishti.python`) on every node where the module's
+  `compute` part is placed, at every start: its version against `python.version`, and the installed version of every name (`importlib.metadata`). A miss refuses the
+  module **on that node** (check `PY`, health `refused`, digest problem `python`) in one sentence with the exact command, for example *energy_analytics_py 0.2.0:
+  this node's Python (/usr/bin/python3.12) lacks scipy >=1.13 and has pandas 2.1.4 (needs >=2.2). Run: /usr/bin/python3.12 -m pip install "scipy>=1.13" "pandas>=2.2" then
+  drishti.py module add energy_analytics_py*; **the command is printed and never run** (no auto-install, no `.venv`, no registry). Two modules whose conditions on one
+  library cannot both hold refuse the later one naming both. Each node's digest carries, per module, the versions found (`ModuleEntry.hostLibraries`: name to version,
+  empty when missing), and `GET /api/v1/admin/modules` shows them per node (`hostLibraries`: versions, `ready`, `refusal`). `drishti.py doctor` and `setup` print one row per
+  installed module that declares host libraries (the same sentence), from `tools/hostlibs.py`.
+- **Built: the pool of a module that declares host libraries** gets the node Python's own site-packages **after** the SDK, the module's vendored site and its packages
+  (`--host-site` of the worker); a module that declares none keeps the closed path. **Native-library threads are capped by the kernel** from `python.pool.threads`
+  (default 1): the worker sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `NUMEXPR_NUM_THREADS` and `POLARS_MAX_THREADS` before any engine imports a
+  library (`--threads`). `resources.memory-mb` is the worker's memory limit unless the pool names `memory`. A pool a site writes in `compute.yaml` is not capped unless it sets `threads`.
 - A module's Python items are its `python.engines` entry points; BI python visuals and Python measures registered through `PythonRuns`
   stay design (shown in Build with the module's name).
 

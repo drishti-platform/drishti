@@ -16,8 +16,8 @@
 package com.ash.drishti.module.runtime;
 
 import com.ash.drishti.identity.OverrideStore;
+import com.ash.tools.codec.Hashes;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -272,11 +272,7 @@ public final class ModuleSet {
         }
         staged.forEach(id -> sb.append("staged ").append(id).append(' ').append(docs.get(id) == null ? "" : docs.get(id).contentHash()).append('\n'));
         leaving.forEach(id -> sb.append("leaving ").append(id).append('\n'));
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(sb.toString().getBytes(StandardCharsets.UTF_8)));
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return HexFormat.of().formatHex(Hashes.digest("SHA-256").digest(sb.toString().getBytes(StandardCharsets.UTF_8)));
     }
 
     /** True when a distribution was named; false means every offered package is installed. */

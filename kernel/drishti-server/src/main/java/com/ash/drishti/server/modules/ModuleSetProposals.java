@@ -32,7 +32,7 @@ import java.util.concurrent.locks.ReentrantLock;
  */
 public final class ModuleSetProposals {
 
-    private static final ObjectMapper JSON = new ObjectMapper().findAndRegisterModules();
+    private static final ObjectMapper JSON = com.ash.drishti.common.KernelJson.plainMapper();
 
     /**
      * One proposal.

@@ -72,6 +72,13 @@ public class ModuleConfiguration {
         return r;
     }
 
+    /** The module set's store over the cluster's override store (scope module); none on a server with no override store (a test that makes its own). */
+    @Bean
+    public com.ash.drishti.module.runtime.ModuleSetStore moduleSetStore(ObjectProvider<com.ash.drishti.identity.OverrideStore> overrides) {
+        com.ash.drishti.identity.OverrideStore o = overrides.getIfAvailable();
+        return o == null ? null : new com.ash.drishti.module.runtime.ModuleSetStore(new OverrideModuleLedger(o));
+    }
+
     /** Per-person module activation (MM11): the effective set, the person's document, the audit and the event. */
     @Bean
     public ModuleActivation moduleActivation(AccessRegistry registry, com.ash.drishti.identity.PreferenceStore store, Environment env,

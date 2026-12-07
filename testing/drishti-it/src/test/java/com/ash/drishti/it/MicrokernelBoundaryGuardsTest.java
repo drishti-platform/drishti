@@ -89,7 +89,7 @@ class MicrokernelBoundaryGuardsTest {
                     && Set.of("set", "merge").contains(call.getName())
                     && !origin.equals("com.ash.drishti.identity.SwitchLedger") && !origin.equals("com.ash.drishti.identity.OverrideStore")
                     && !origin.endsWith("AdminController")
-                    && !origin.equals("com.ash.drishti.module.runtime.ModuleSetStore")           // the one writer of the module set documents (scope module); its callers are Admin
+                    && !origin.equals("com.ash.drishti.server.modules.OverrideModuleLedger")      // the one writer of the module set documents (scope module), behind ModuleSetStore; its callers are Admin
                     && !origin.equals("com.ash.drishti.server.settings.SettingProposals")      // the four-eyes service behind Admin -> Configuration's controller
                     && !(origin.equals("com.ash.drishti.server.switches.SwitchSync") && call.getName().equals("merge"));   // gossip: correct for ever
         });

@@ -120,6 +120,8 @@ gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/loads/PackDataC
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/memlake/MemoryLakeController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/modules/ModuleAdminController.java	
 none	kernel/drishti-server/src/main/java/com/ash/drishti/server/modules/ModulePublicController.java	public module facts
+none	kernel/drishti-server/src/main/java/com/ash/drishti/server/modules/ModuleSetController.java	the module set: ids, versions and states, no row data
+none	kernel/drishti-server/src/main/java/com/ash/drishti/server/modules/ModuleWordController.java	the person's module word and activation: module ids and states, no row data
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/modules/ModuleSettingsController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/net/NetAdminController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/net/NetController.java	

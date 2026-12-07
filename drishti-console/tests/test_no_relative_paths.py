@@ -219,6 +219,8 @@ MACHINE_SKIP = _re.compile(r"(^|/)(CHANGELOG|RELEASE_NOTES)\.md$|/vendor/|^data/
                            r"(^|/)(test_[^/]*|conftest)\.py$|\.d\.ts$")
 #: file -> why the machine path there is genuine (a documented default anchored to a named root, or another tool's own text); a file not listed fails
 MACHINE_ALLOWED: dict[str, str] = {
+    'tools/drillkit/drill_preflight.py': "the drill tooling's documented lock folder of heavy.sh (the lane scheduler's own folder, read-only here), named in the docstring and the constant",
+    'docs/architecture/TEST_HARNESS.md': "names heavy.sh's lock folder, the lane scheduler's own (the drill tooling reads it)",
     'tools/launch/serverstart.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
     'tools/launch/launchrun.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
     'drishti-console/run_drishti_web.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",

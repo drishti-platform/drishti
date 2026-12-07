@@ -14,6 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
 /* The Shell's guided setup (templates/admin/modules_setup.html): drishti-modules' four steps with the current one marked, and the "not available on this
    server yet" state under every step whose server side is not built. */
+(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 (function () {
   'use strict';
   var root = document.querySelector('[data-modules-setup]');

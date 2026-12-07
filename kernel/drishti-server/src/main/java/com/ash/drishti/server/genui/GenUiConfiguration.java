@@ -111,7 +111,7 @@ public class GenUiConfiguration {
 
     @Bean
     GenUiVisibility genUiVisibility(AccessRegistry registry, PackAccess packs, Entitlements entitlements,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishti.server.modules.ModuleActivation> activation) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishti.kernel.api.module.ActiveModules> activation) {
         return new GenUiVisibility(new GenUiVisibility.Access() {
             @Override
             public boolean moduleOn(String module) {
@@ -125,7 +125,7 @@ public class GenUiConfiguration {
 
             @Override
             public boolean moduleActive(Principal who, String module) {
-                com.ash.drishti.server.modules.ModuleActivation act = activation == null ? null : activation.getIfAvailable();
+                com.ash.drishti.kernel.api.module.ActiveModules act = activation == null ? null : activation.getIfAvailable();
                 return act == null || act.active(who).contains(module);
             }
 

@@ -14,6 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
 /* The Shell's first run on the empty Home (templates/landing.html): drishti-modules' emptyShell, and for an administrator the checklist (Place, Add, Grant,
    Check; the steps whose server side is not built say so). For a person with nothing granted: one sentence and a link to My modules. */
+(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 (function () {
   'use strict';
   var host = document.querySelector('[data-first-run]');

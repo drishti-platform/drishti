@@ -34,6 +34,7 @@ CHANGES = {"append", "add", "update", "pop", "popitem", "clear", "setdefault", "
 
 #: module-level mutable state, each with why it holds nothing one person could read of another
 ALLOWED = {
+    "core/plugins.py:_declared": "the hooks the hosted module parts declare, swapped whole when the parts change (code, not data; no person)",
     "core/plugins.py:_commands": "the modules' command hooks, registered at import (code, not data: KERNEL_AND_MODULES.md C2)",
     "core/plugins.py:_retired": "the modules' retired-link hooks, registered at import (code, not data)",
     "core/plugins.py:_type_ahead": "the modules' type-ahead hooks, registered at import (code, not data: C3)",

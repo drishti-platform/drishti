@@ -15,6 +15,7 @@
 /* The module switcher in the top bar (templates/terminal/_topbar.html): mounts drishti-modules' ModuleSwitcher over the lenses and the current lens the
    bar carries, and fetches the person's active modules the first time the list is opened (/api/modules/mine), so no page pays for them. A server that does
    not publish `mine` leaves the list to the lenses, with one sentence saying so. Ctrl+K opens it. */
+(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 (function () {
   'use strict';
   var host = document.querySelector('[data-module-switcher]');

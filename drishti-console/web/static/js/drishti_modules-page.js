@@ -14,6 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
 /* My modules (templates/modules/mine.html): mounts drishti-modules' ModuleCards over the server's `mine` the page carries. A switch is the person's own
    activation (MM11): PUT /api/modules/mine/<id> {active}, which the server stores; it changes only what is listed, never what the person may open. */
+(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 (function () {
   'use strict';
   var root = document.querySelector('[data-my-modules]');

@@ -48,7 +48,7 @@ import org.springframework.core.env.Environment;
  * policy and the person's document (the preference store, replicated across a cluster's nodes), so two people at once cannot see each other's
  * set. The person's document {@code modules/activation} is {@code {on: [], off: [], version}} and keeps only what differs from the policy.
  */
-public final class ModuleActivation {
+public final class ModuleActivation implements com.ash.drishti.kernel.api.module.ActiveModules {
 
     /** The preference namespace and name of the person's document. */
     public static final String NS = "modules";
@@ -119,6 +119,7 @@ public final class ModuleActivation {
     }
 
     /** The ids of the person's effective set: entitled and activated, closed under requires. */
+    @Override
     public Set<String> active(Principal p) {
         return effective(entitled(p), document(p.user()));
     }

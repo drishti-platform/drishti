@@ -26,11 +26,11 @@
   if (!table || !box || !K) { return; }
   var h = K.h, buttonEl = K.buttonEl;
   function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
-  function url(p) { var f = globalThis.drishti_url; return typeof f === 'function' ? f(p) : p; }
+  function drishti_url(p) { var f = globalThis.drishti_url; return typeof f === 'function' && f !== drishti_url ? f(p) : p; }
   function words(grantee) { return grantee === 'role:*' ? 'Everyone' : 'the role ' + grantee.slice(5); }
 
   function post(module, grantee, enabled, reason) {
-    return fetch(url('/admin/api/modules/access'), {
+    return fetch(drishti_url('/admin/api/modules/access'), {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
       body: JSON.stringify({ module: module, grantee: grantee, enabled: enabled, reason: reason })
     }).then(function (r) { return r.json().then(function (b) { if (!r.ok) { throw new Error(b.detail || ('The server refused (' + r.status + ')')); } return b; }); });

@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.modules;
 
+import com.ash.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -148,6 +149,7 @@ class ModuleDoorsInventoryTest {
             Map.entry("modules/ModuleAdminController.java", "door: MODULES_LIST (and the admin API, which the administrator only holds)"),
             Map.entry("modules/ModuleWordController.java", "door: WORD_ENDPOINT, COMMANDS_ENDPOINT"),
             Map.entry("modules/ModuleActivation.java", "not a door: the effective set (entitled and active) the listing doors read; it never decides access"),
+            Map.entry("modules/ModuleSetCoordinator.java", "not a door: the module set's add and remove, reached only through ModuleSetController (administrators, permission modules:install)"),
             Map.entry("genui/GenUiVisibility.java", "door: GENUI"),
             Map.entry("genui/GenUiConfiguration.java", "door: GENUI (the Access of the visibility)"),
             Map.entry("genui/GenUiAskCard.java", "door: GENUI (the card of the Ask loop reads the same visibility)"),
@@ -455,7 +457,7 @@ class ModuleDoorsInventoryTest {
 
     @Test
     void everyServerClassThatAsksTheRegistryAboutModulesIsClassified() throws IOException {
-        Path root = Path.of("src/main/java/com/ash/drishti/server");
+        Path root = serverMain();
         List<String> unknown = new ArrayList<>();
         try (Stream<Path> files = Files.walk(root)) {
             for (Path p : files.filter(x -> x.toString().endsWith(".java")).toList()) {
@@ -513,7 +515,7 @@ class ModuleDoorsInventoryTest {
 
     @Test
     void aSubjectIsMadeInOnePlaceOnly() throws IOException {
-        Path root = Path.of("src/main/java/com/ash/drishti/server");
+        Path root = serverMain();
         List<String> others = new ArrayList<>();
         try (Stream<Path> files = Files.walk(root)) {
             for (Path p : files.filter(x -> x.toString().endsWith(".java")).toList()) {
@@ -525,8 +527,13 @@ class ModuleDoorsInventoryTest {
         assertThat(others).as("the person as the registry asks is Entitlements.subject(Principal): an administrator by role, never through an embed token").containsExactly("security/Entitlements.java");
     }
 
+    /** The server's main sources, anchored on the repository root. */
+    private static Path serverMain() {
+        return Path.of(TestRoots.repo(), "kernel", "drishti-server", "src", "main", "java", "com", "ash", "drishti", "server");
+    }
+
     private static String source(String rel) throws IOException {
-        return Files.readString(Path.of("src/main/java/com/ash/drishti/server").resolve(rel), StandardCharsets.UTF_8);
+        return Files.readString(serverMain().resolve(rel), StandardCharsets.UTF_8);
     }
 
     private static void write(Path f, String text) throws IOException {

@@ -402,6 +402,7 @@ drishti:
       - /api/v1/admin/settings/secret-keys   # which of the console's own setting keys are secrets (keys only, no values): reads, writes nothing
       - /api/v1/genui/check              # GenUI: a posted Sutra compiled as the caller (problems and names only, no row): reads, writes nothing
       - /api/v1/genui/fragments/search   # GenUI: the fragment catalogue's search by words and table shape (names only, as the caller sees them): reads, writes nothing
+      - /api/v1/modules/word             # the MODULE word of the command line: a person's modules, their commands and landings as they see them: reads, writes nothing
       - /api/v1/modules/needs            # which saved items need a switched-off or removed module ("needs module X"): reads, writes nothing
       - /api/v1/pivot/query              # the pivot engine (bi/PIVOT.md): a view's answer, its estimate, a node opened, two dates compared,
       - /api/v1/pivot/estimate           # a cell's rows and an export: each reads as the caller and writes nothing
@@ -694,6 +695,8 @@ drishti:
       - "* /api/v1/admin/commands/**"
       - "* /api/v1/admin/engines"             # Admin -> Engines: compute engines on or off on a node, written to its file, audited with a reason; never a token
       - "* /api/v1/admin/engines/**"
+      - PUT /api/v1/modules/mine/*             # a person's own module activation: personal state, set in the console
+      - DELETE /api/v1/admin/modules/activation/*   # an administrator resets a person's module activation: in the console, audited; never a token
       - "* /api/v1/admin/modules"             # the module switch: a module switched on or off, written to config/modules/<id>.yaml, audited with a reason; never a token
       - "* /api/v1/admin/modules/add"          # add a module to the installation (permission modules:install; four eyes on production): an administrator, never a token
       - "* /api/v1/admin/modules/remove"       # remove one (same rules)

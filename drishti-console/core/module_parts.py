@@ -142,6 +142,7 @@ class Part:
     presets: dict = field(default_factory=dict, hash=False, compare=False)       # its Pivot presets (``console/pivot-presets.yaml``, ``presets:``), by name, as the file has them
     in_context: dict = field(default_factory=dict, hash=False, compare=False)   # pages that open from another page (``in-context:`` of plugin.yaml): address -> where from
     chash: str = ""             # the first 16 hex of the SHA-256 of its DMOD.MF the server lists (empty: a development folder or an older server)
+    under_construction: tuple = ()   # what it registers as unbuilt (``under-construction:`` of plugin.yaml): ``{id, treatment, menus, help, ...}``, drawn by core/under_construction.py
     admin_pages: tuple = ()      # its Admin pages (``admin-pages:`` of plugin.yaml): ``{id, label, href, icon, desc}``, an administrator's tabs beside the kernel's
 
     @property
@@ -436,7 +437,8 @@ class ModuleParts:
                       for x in plugin.get("admin-pages") or [] if isinstance(x, dict) and x.get("id"))
         parts[mid] = Part(mid, str(manifest.get("version") or ""), title, folder, _routes(mid, plugin.get("routes")), menus, cards, lenses,
                           _help(mid, title, folder, manifest), source, api=module_api.parse(mid, plugin.get("api")), hooks=module_hooks.parse(mid, plugin), visuals=visuals,
-                          presets=dict(presets) if isinstance(presets, dict) else {}, in_context=in_context, admin_pages=admin)
+                          presets=dict(presets) if isinstance(presets, dict) else {}, in_context=in_context, admin_pages=admin,
+                          under_construction=tuple(dict(x) for x in plugin.get("under-construction") or [] if isinstance(x, dict) and x.get("id")))
 
     @staticmethod
     def _alias_clashes(mid: str, plugin: dict, parts: dict) -> list[str]:
@@ -488,6 +490,9 @@ class ModuleParts:
             if r.get("query") is not None and not _query_ok(r["query"]):
                 out.append(f"route {r.get('id')}: query is a list of parameter names ({{name: default}} for one with a default)")
         out += module_hooks.problems(mid, plugin, {str(r.get("id")) for r in routes})
+        for x in plugin.get("under-construction") or []:
+            if not isinstance(x, dict) or not x.get("id") or x.get("treatment") not in ("hidden", "under-construction"):
+                out.append(f"under-construction: each item has an id and a treatment (hidden or under-construction), got {x!r}")
         hashes = self.kernel_hashes()
         for sub in ("console", "elements"):
             root = folder / sub

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The module id rule has ONE definition (kernel/drishti-api ModuleIdRule.java); the Python copies must be the same rule, and no hyphen is in it (i9f)."""
+"""The module id rule has ONE definition (kernel/drishti-api ModuleIds.java); the Python copies must be the same rule, and no hyphen is in it (i9f)."""
 import re
 import sys
 from pathlib import Path
@@ -21,14 +21,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import settings_layers as sl  # noqa: E402
 
-RULE = ROOT / "kernel/drishti-api/src/main/java/com/ash/drishti/api/ModuleIdRule.java"
+RULE = ROOT / "kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/ModuleIds.java"
 SAMPLES_OK = ["a", "a1", "1a", "energy_markets", "x" * 64, "trading_systems", "a_b_c1"]
 SAMPLES_BAD = ["", "123", "_x", "-x", "Geo", "x" * 65, "a b", "energy-markets", "a-b", "external-data", "a.b"]
 
 
 def java_pattern() -> str:
     m = re.search(r'PATTERN\s*=\s*Pattern\.compile\("([^"]+)"\)', RULE.read_text(encoding="utf-8"))
-    assert m, "ModuleIdRule.PATTERN not found"
+    assert m, "ModuleIds.PATTERN not found"
     return m.group(1)
 
 

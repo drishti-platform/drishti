@@ -327,7 +327,7 @@ def run(a, cli, say=print) -> int:
         return SMOD.run(a, cli, say)
     if not a.name:
         raise cli.CliError("--name is required (or --source-for KIND --system SYS for a source of an existing kind)", 2)
-    if not re.fullmatch(r"(?=.*[a-z])[a-z0-9][a-z0-9_]{0,63}", a.name):                    # the module id rule (ModuleIdRule)
+    if not re.fullmatch(r"(?=.*[a-z])[a-z0-9][a-z0-9_]{0,63}", a.name):                    # the module id rule (ModuleIds)
         raise cli.CliError("--name is the module's id: lower-case letters, digits and '_' (no hyphen), at least one letter", 2)
     mod = (a.out or ROOT / "modules" / a.name).resolve()
     if not a.dry_run and mod.exists() and any(mod.iterdir()) and not a.force:

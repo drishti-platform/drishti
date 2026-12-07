@@ -71,10 +71,17 @@ class ModuleIdsTest {
     }
 
     @Test
-    void theOneRuleIsTheApiClassAndTheCharacterClassHasNoHyphen() {
-        assertThat(ModuleIds.PATTERN).isSameAs(com.ash.drishti.api.ModuleIdRule.PATTERN);
+    void theCharacterClassesHaveNoHyphen() {
         assertThat(ModuleIds.PATTERN.pattern()).doesNotContain("-");
         assertThat(ModuleIds.SEGMENT.pattern()).doesNotContain("-");
+    }
+
+    @Test
+    void theRenameMapOldIdsAreRefusedAndItsNewIdsAreValid() {
+        com.ash.drishti.api.ModuleIdMap.all().forEach((old, now) -> {
+            assertThat(ModuleIds.isValid(old)).as(old).isFalse();
+            assertThat(ModuleIds.isValid(now)).as(now).isTrue();
+        });
     }
 
     @Test

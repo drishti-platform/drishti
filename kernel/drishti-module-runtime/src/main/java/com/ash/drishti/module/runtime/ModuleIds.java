@@ -15,29 +15,39 @@
  */
 package com.ash.drishti.module.runtime;
 
-import com.ash.drishti.api.ModuleIdRule;
 import java.util.regex.Pattern;
 
 /**
- * The module id as the module runtime applies it: the rule itself is {@link ModuleIdRule} (lower case {@code a-z}, digits and {@code _}, starting
- * with a letter or digit, at most 64 characters, at least one letter); this class adds the first segment of an {@code api.prefix}. Every place
- * that validates or parses a module id uses it. A hyphen is refused (retired in i9f).
+ * The one rule for a module's id (and the first segment of its {@code api.prefix}): lower case {@code a-z}, digits and {@code _}, starting with a
+ * letter or digit, at most 64 characters, with at least one letter {@code [a-z]}. Every place that validates or parses a module id uses this class
+ * (the console and the tools mirror the character class; {@code tools/test_module_id_rule.py} compares them). A hyphen is refused (retired in
+ * i9f); a store of an earlier release that still holds a hyphen id is read through {@code com.ash.drishti.api.ModuleIdMap}.
  */
 public final class ModuleIds {
 
     /** The characters and length of an id; the letter rule is added by {@link #isValid}. */
-    public static final Pattern PATTERN = ModuleIdRule.PATTERN;
+    public static final Pattern PATTERN = Pattern.compile("[a-z0-9][a-z0-9_]{0,63}");
     /** A later segment of an {@code api.prefix}: the same characters. */
     public static final Pattern SEGMENT = Pattern.compile("[a-z0-9_]+");
     /** The words a refusal carries, one text for every place. */
-    public static final String MESSAGE = ModuleIdRule.MESSAGE;
+    public static final String MESSAGE = "lower-case letters, digits and underscores (no hyphens), starting with a letter or digit, "
+            + "at most 64 characters, with at least one letter";
 
     private ModuleIds() {
     }
 
     /** True when {@code id} is a valid module id. */
     public static boolean isValid(String id) {
-        return ModuleIdRule.isValid(id);
+        if (id == null || !PATTERN.matcher(id).matches()) {
+            return false;
+        }
+        for (int i = 0; i < id.length(); i++) {
+            char c = id.charAt(i);
+            if (c >= 'a' && c <= 'z') {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** True when {@code prefix} is a plain path whose first segment is a module id-shaped name and whose later segments use the same characters. */

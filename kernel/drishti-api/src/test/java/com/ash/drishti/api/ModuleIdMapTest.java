@@ -30,8 +30,7 @@ class ModuleIdMapTest {
         assertThat(ModuleIdMap.all()).isNotEmpty();
         ModuleIdMap.all().forEach((old, now) -> {
             assertThat(old).as("old id " + old).contains("-");
-            assertThat(ModuleIdRule.isValid(old)).as(old + " is refused by the rule").isFalse();
-            assertThat(ModuleIdRule.isValid(now)).as(now + " is accepted by the rule").isTrue();
+            assertThat(now).as("new id " + now).matches("[a-z0-9_]+");
             assertThat(now).isEqualTo(old.replace('-', '_').replace("energy_analytics", "energy_analytics_py").replace("_py_py", "_py"));
         });
     }

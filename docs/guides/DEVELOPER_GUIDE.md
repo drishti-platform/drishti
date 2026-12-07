@@ -349,7 +349,7 @@ The procedures:
 | Who | Manifest | Install | Result |
 |---|---|---|---|
 | A third party (a customer, a partner) | `origin: third-party` (or no `origin:`) | copy the `.dmod` into the modules folder (`cp`), restart | third-party: no `kernel-internals:` allowance (C1 refuses internals); everything the public API allows works |
-| The product or an application's own modules | `origin: first-party` | `drishti.py module install DMODS --into <modules folder>` (or `java -jar lib/drishti-server-*-exec.jar module install ...`), restart | the command copies the packages and **rewrites `first-party.yaml` from every package in that folder**, so each one with a first-party claim now verifies |
+| The product or an application's own modules | `origin: first-party` | `java -jar lib/drishti-server-*-exec.jar module install DMODS --into <modules folder>` (`drishti.py module add` is the set-based way on a running install), restart | the command copies the packages and **rewrites `first-party.yaml` from every package in that folder**, so each one with a first-party claim now verifies |
 
 Rules that follow: do not run `module install` for a package you do not trust to claim first-party (it would list it); a third-party package copied
 beside is not harmed by a rewrite (it claims nothing). `module list --loaded` and Health show each module's origin and why. Package signing is not

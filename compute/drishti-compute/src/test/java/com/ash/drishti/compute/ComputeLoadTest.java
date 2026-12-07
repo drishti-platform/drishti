@@ -32,8 +32,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The load test the product owner asked for ("I can run as many Python workers as I want"): N trivial workers (configurable), a burst of
- * small requests from several users through the fair queue, and one fan-out over all N workers; prints throughput and latency. Not part of
- * the normal build (tag {@code load}); run it with
+ * small requests from several users through the fair queue, and one fan-out over all N workers; prints throughput and latency. Its defaults are
+ * small (4 workers, 300 requests, 2,000 trades: seconds, a smoke of the path); the real load is asked for with the properties:
  *
  * <pre>
  * ./mvnw test -pl :drishti-compute -Dcompute.excluded.groups=none -Dgroups=load -Dtest=ComputeLoadTest \
@@ -49,8 +49,8 @@ class ComputeLoadTest {
     @Test
     void manyWorkersServeABurstAndAFanOut() {
         assumeTrue(TestCompute.python() != null, "no Python 3.10+ interpreter to run workers");
-        int workers = Integer.getInteger("drishti.compute.load.workers", 16);
-        int requests = Integer.getInteger("drishti.compute.load.requests", 2000);
+        int workers = Integer.getInteger("drishti.compute.load.workers", 4);
+        int requests = Integer.getInteger("drishti.compute.load.requests", 300);
         int users = Integer.getInteger("drishti.compute.load.users", 8);
         String mode = System.getProperty("drishti.compute.load.mode", TestCompute.WINDOWS ? "warm" : "fork");
         ComputeSettings s = TestCompute.settings(dir, TestCompute.onePool("load", workers, workers, mode,
@@ -101,7 +101,7 @@ class ComputeLoadTest {
             }
             double closedSeconds = (System.nanoTime() - c0) / 1e9;
 
-            int trades = Integer.getInteger("drishti.compute.load.trades", 20_000);
+            int trades = Integer.getInteger("drishti.compute.load.trades", 2_000);
             double[] pnl = new double[trades * 509];
             long[] ids = new long[trades];
             for (int i = 0; i < trades; i++) {

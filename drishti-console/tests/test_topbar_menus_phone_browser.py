@@ -37,42 +37,55 @@ STATE = r"""(i) => {
 }"""
 
 
+SHOWN = "(i) => document.querySelector('.tbar [data-tbi=\"' + i + '\"]').parentElement.querySelector('.dropdown-menu').classList.contains('show')"
+
+
+def _settled(page, i, shown, ms=2000):
+    """Waits for the menu to be shown (or hidden), up to ``ms``: the state it reached is read next, so a menu that never gets there is named by the check."""
+    try:
+        page.wait_for_function(f"(i) => ({SHOWN})(i) === {'true' if shown else 'false'}", arg=i, timeout=ms)
+        page.wait_for_timeout(60)   # wait-ok: one frame so the panel's transition has laid the panel out
+    except Exception:  # noqa: BLE001 - a timeout: the check below reports what state the menu is in
+        pass
+
+
+@pytest.mark.spread
+@pytest.mark.parametrize("url", PAGES)
 @pytest.mark.parametrize("width", WIDTHS)
-def test_every_top_bar_menu_fits_a_phone(browser, console_url, width):
+def test_every_top_bar_menu_fits_a_phone(browser, console_url, width, url):
     ctx = browser.new_context(viewport={"width": width, "height": 780}, is_mobile=True, has_touch=True, device_scale_factor=2)
     page = ctx.new_page()
     problems = []
     try:
-        for url in PAGES:
-            page.goto(console_url + url, wait_until="load")
-            page.wait_for_timeout(300)
-            for i in page.evaluate(BUTTONS):
-                where = f"{url} @ {width} px, menu #{i}"
-                page.tap(f'.tbar [data-tbi="{i}"]')
-                page.wait_for_timeout(350)
-                s = page.evaluate(STATE, i)
-                where += f" ({s['title'][:24]})"
-                if not s["shown"]:
-                    problems.append(f"{where}: did not open")
-                    continue
-                if s["left"] < GUTTER - 1 or s["right"] > s["vw"] - GUTTER + 1:
-                    problems.append(f"{where}: panel {s['left']:.0f}..{s['right']:.0f} outside the {GUTTER} px gutters of {s['vw']}")
-                if s["bottom"] > s["vh"] + 1:
-                    problems.append(f"{where}: panel runs {s['bottom'] - s['vh']:.0f} px below the screen")
-                if s["sw"] > s["vw"] + 1 or s["sx"] > 0:
-                    problems.append(f"{where}: page scrolls sideways ({s['sw']} in {s['vw']}, x {s['sx']})")
-                if s["small"]:
-                    problems.append(f"{where}: items under 44 px: {s['small'][:3]}")
-                page.keyboard.press("Escape")
-                page.wait_for_timeout(200)
-                if page.evaluate(STATE, i)["shown"]:
-                    problems.append(f"{where}: Escape did not close it")
-                page.tap(f'.tbar [data-tbi="{i}"]')
-                page.wait_for_timeout(250)
-                page.touchscreen.tap(width - 4, 760)           # outside: the page below the bar
-                page.wait_for_timeout(250)
-                if page.evaluate(STATE, i)["shown"]:
-                    problems.append(f"{where}: a tap outside did not close it")
+        page.goto(console_url + url, wait_until="load")
+        page.wait_for_selector(".tbar [data-bs-toggle=dropdown]", state="attached", timeout=15000)
+        for i in page.evaluate(BUTTONS):
+            where = f"{url} @ {width} px, menu #{i}"
+            page.tap(f'.tbar [data-tbi="{i}"]')
+            _settled(page, i, True)
+            s = page.evaluate(STATE, i)
+            where += f" ({s['title'][:24]})"
+            if not s["shown"]:
+                problems.append(f"{where}: did not open")
+                continue
+            if s["left"] < GUTTER - 1 or s["right"] > s["vw"] - GUTTER + 1:
+                problems.append(f"{where}: panel {s['left']:.0f}..{s['right']:.0f} outside the {GUTTER} px gutters of {s['vw']}")
+            if s["bottom"] > s["vh"] + 1:
+                problems.append(f"{where}: panel runs {s['bottom'] - s['vh']:.0f} px below the screen")
+            if s["sw"] > s["vw"] + 1 or s["sx"] > 0:
+                problems.append(f"{where}: page scrolls sideways ({s['sw']} in {s['vw']}, x {s['sx']})")
+            if s["small"]:
+                problems.append(f"{where}: items under 44 px: {s['small'][:3]}")
+            page.keyboard.press("Escape")
+            _settled(page, i, False, 1000)
+            if page.evaluate(STATE, i)["shown"]:
+                problems.append(f"{where}: Escape did not close it")
+            page.tap(f'.tbar [data-tbi="{i}"]')
+            _settled(page, i, True)
+            page.touchscreen.tap(width - 4, 760)           # outside: the page below the bar
+            _settled(page, i, False, 1000)
+            if page.evaluate(STATE, i)["shown"]:
+                problems.append(f"{where}: a tap outside did not close it")
     finally:
         ctx.close()
     assert not problems, "\n".join(problems)

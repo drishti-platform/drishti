@@ -15,7 +15,6 @@
  */
 package com.ash.drishti.server.net;
 
-import com.ash.lake.tck.TestRoots;
 import com.ash.drishti.net.transport.PeerHttp;
 import com.ash.drishti.server.DrishtiApplication;
 import java.io.IOException;
@@ -36,37 +35,39 @@ import org.springframework.context.ConfigurableApplicationContext;
 
 /**
  * Several Drishti servers in one test JVM (CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, section 17): each a full Spring Boot context on its own port with its
- * own data folder, identity database and {@code config/net/} folder, talking to the others over real HTTP. Ports are the scratch
- * ports 18783 to 18785, or the three named by the system property {@code drishti.net.it.ports} or the environment variable
- * {@code DRISHTI_NET_IT_PORTS} (comma-separated: the drill gives its Java 25 stage 19783 to 19785, beside the console stage; for a builder whose
- * scratch ports are others); one cluster at a time.
+ * own data folder, identity database and {@code config/net/} folder, talking to the others over real HTTP. Ports are three free ones asked of the operating system (bind port 0) once per JVM, never a fixed number, so two lanes, two forks
+ * or a stack that is up never collide; no lock between forks, their clusters run side by side.
  */
 public final class NetNodes implements AutoCloseable {
 
     public static final String KEY = "a-test-cluster-key-of-at-least-32-bytes";
-    public static final int[] PORTS = perFork(ports(System.getProperty("drishti.net.it.ports", System.getenv().getOrDefault("DRISHTI_NET_IT_PORTS", "18783,18784,18785"))));
+    public static final int[] PORTS = freePorts(3);
     /** This machine's real address: members never advertise a loopback one, so nodes on one machine call each other by it too. */
     public static final String HOST = com.ash.drishti.net.config.HostAddress.primary().orElse(null);
 
-    /**
-     * With {@code -Ddrishti.net.it.per-fork=true} (the drill) each test fork has its own three ports, the named ones moved up by three per fork
-     * ({@code drishti.test.fork}, surefire's fork number), and its own lock: the forks' clusters run side by side instead of one at a time.
-     */
-    static int[] perFork(int[] base) {
-        if (!Boolean.getBoolean("drishti.net.it.per-fork")) {
-            return base;
+    /** {@code n} distinct free ports: all are bound at once (so they differ), then released for the nodes. */
+    static int[] freePorts(int n) {
+        java.net.ServerSocket[] held = new java.net.ServerSocket[n];
+        int[] ports = new int[n];
+        try {
+            for (int i = 0; i < n; i++) {
+                held[i] = new java.net.ServerSocket(0);
+                ports[i] = held[i].getLocalPort();
+            }
+            return ports;
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        } finally {
+            for (java.net.ServerSocket s : held) {
+                if (s != null) {
+                    try {
+                        s.close();
+                    } catch (IOException e) {
+                        // released with the JVM
+                    }
+                }
+            }
         }
-        String n = System.getProperty("drishti.test.fork", "1").replaceAll("\\D", "");
-        int fork = n.isEmpty() ? 1 : Math.max(1, Integer.parseInt(n));
-        return java.util.Arrays.stream(base).map(p -> p + 3 * (fork - 1)).toArray();
-    }
-
-    private static int[] ports(String list) {
-        int[] p = java.util.Arrays.stream(list.split(",")).map(String::trim).filter(x -> !x.isEmpty()).mapToInt(Integer::parseInt).toArray();
-        if (p.length < 3) {
-            throw new IllegalArgumentException("drishti.net.it.ports names " + p.length + " ports; a cluster needs three");
-        }
-        return p;
     }
 
     /** One node: its context, port and folders. */
@@ -88,17 +89,8 @@ public final class NetNodes implements AutoCloseable {
     private final Map<String, Node> nodes = new LinkedHashMap<>();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
 
-    /** Held while a cluster runs: test forks share the scratch ports, so only one cluster at a time across every fork. */
-    private final java.nio.channels.FileChannel lockFile;
-    private final java.nio.channels.FileLock lock;
-
-    public NetNodes(Path root) throws IOException {
-        this.root = root;
-        Path lockPath = Path.of(TestRoots.module(), "target", (Boolean.getBoolean("drishti.net.it.per-fork") ? "net-it-" + PORTS[0] : "net-it") + ".lock")
-                .toAbsolutePath();   // one cluster at a time on these ports (net-it.lock: the console's net_stack.py takes it too)
-        Files.createDirectories(lockPath.getParent());
-        this.lockFile = java.nio.channels.FileChannel.open(lockPath, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE);
-        this.lock = lockFile.lock();
+    public NetNodes(Path root) {
+        this.root = root;   // no cross-fork lock: every JVM has ports of its own (freePorts), so the forks' clusters run side by side
     }
 
     /** Writes a node's config/net/ folder: node.yaml (enabled, its address, tags, the key) and one peer file per seed. */
@@ -239,17 +231,8 @@ public final class NetNodes implements AutoCloseable {
 
     @Override
     public void close() {
-        try {
-            for (String n : new ArrayList<>(nodes.keySet())) {
-                stop(n);
-            }
-        } finally {
-            try {
-                lock.release();
-                lockFile.close();
-            } catch (IOException e) {
-                // the lock goes with the JVM
-            }
+        for (String n : new ArrayList<>(nodes.keySet())) {
+            stop(n);
         }
     }
 }

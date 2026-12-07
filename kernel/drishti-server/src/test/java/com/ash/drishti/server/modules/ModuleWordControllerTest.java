@@ -95,7 +95,7 @@ class ModuleWordControllerTest {
         Map<String, Object> r = word("MODULE");
         assertThat(r.get("kind")).isEqualTo("mine");
         assertThat(r.get("address")).isEqualTo("/modules");
-        assertThat((List<?>) r.get("data")).containsExactly("geography", "energy");     // 'gone' is switched off: not entitled
+        assertThat(((List<?>) r.get("data")).stream().map(String::valueOf).toList()).containsExactly("geography", "energy");     // 'gone' is switched off: not entitled
     }
 
     @Test

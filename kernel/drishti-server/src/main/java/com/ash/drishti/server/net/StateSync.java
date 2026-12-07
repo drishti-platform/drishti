@@ -50,8 +50,8 @@ import org.slf4j.LoggerFactory;
 public final class StateSync implements AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(StateSync.class);
-    /** The namespaces copied: what follows a user, not what acts. */
-    public static final Set<String> NAMESPACES = Set.of("settings", "layouts", "workspaces", com.ash.drishti.server.modules.ModuleActivation.NS);
+    /** The namespaces copied: what follows a user, not what acts ({@code modules}: a person's module activation, the name {@code ModuleActivation.NS} holds; StateSyncModulesTest pins it). */
+    public static final Set<String> NAMESPACES = Set.of("settings", "layouts", "workspaces", "modules");
     private static final int MAX_PENDING = 10_000;
     private static final int BATCH = 200;
 

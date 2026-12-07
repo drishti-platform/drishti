@@ -58,12 +58,8 @@ import org.springframework.test.web.servlet.MockMvc;
 class ModuleSnapshotSwapGuardTest {
 
     /** The readers the inventory marks boot-only: read once at a start on purpose, never asked here. */
-    static final List<String> BOOT_ONLY = List.of("ResolveCli (a command line boots once)", "ModuleHostConfiguration (the kernel facts)",
-            "HealthController module overrides (the start's report)", "LaunchRoots (the start itself)",
-            // the second tier (MM06 makes these live; guards/module-readers.txt says why each keeps the start's answer)
-            "PackEnvironmentPostProcessor and ModuleSettingsEnvironmentPostProcessor (settings put into the environment at the start)",
-            "PackRegistry's pack state", "DrishtiLiveTables declarations", "EngineHostConfiguration hosted engine files",
-            "BiConfiguration module folder watchers", "LifecycleConfiguration module packs");
+    static final List<String> BOOT_ONLY = List.of("ResolveCli (a command line boots once)", "LaunchRoots (the start itself)",
+            "tools/settings_layers.py and tools/settings_sources.py (key names, no value)");
 
     static final String ID = "swapfixture";
 
@@ -126,9 +122,9 @@ class ModuleSnapshotSwapGuardTest {
     }
 
     /**
-     * A module of the start swapped out and back: {@code ModuleConfiguration.Started} (the gate's "loaded") forgets it while the snapshot no
-     * longer holds it and knows it again after. The lane's server starts with no module (modules home none), so the start's view is built
-     * over the snapshot that holds the fixture, as the bean builds it at a start.
+     * A module swapped out and back: {@code ModuleConfiguration.Started} (the gate's "loaded", the bean's own rule: the node answers for what it
+     * manages, the start's switch for the rest while the registry still knows it) forgets it while the snapshot no longer holds it and knows it
+     * again after; no version of the start is kept anywhere.
      */
     @Test
     void aModuleOfTheStartSwappedOutIsNotLoadedAndSwappedBackIsAgain() throws Exception {
@@ -137,17 +133,20 @@ class ModuleSnapshotSwapGuardTest {
         List<ModuleHomes.Home> more = new ArrayList<>(before.homes().values());
         more.add(ModuleHomes.development(dir));
         ModuleHomes withFixture = ModuleHomes.of(more);
-        ModuleHomes.Swapped in = swap(withFixture);
-        ModuleConfiguration.Started started = new ModuleConfiguration.Started(java.util.Map.of(ID, true), null, in.after().version(),
-                withFixture.homes().keySet());
-        assertThat(started.loaded(ID)).as("loaded at the start").isTrue();
-        swap(before);
-        assertThat(started.loaded(ID)).as("a module of the start a swap took out is not loaded").isFalse();
-        assertThat(started.loaded()).containsEntry(ID, false);
-        readersSee(false, dir, before);
         swap(withFixture);
-        assertThat(started.loaded(ID)).as("swapped back in: loaded again").isTrue();
-        readersSee(true, dir, withFixture);
+        ModuleConfiguration.Started started = new ModuleConfiguration.Started(java.util.Map.of(ID, true), id -> registry.module(id).isPresent(), null);
+        try {
+            assertThat(started.loaded(ID)).as("loaded at the start").isTrue();
+            swap(before);
+            assertThat(started.loaded(ID)).as("a module of the start a swap took out is not loaded").isFalse();
+            assertThat(started.loaded()).doesNotContainKey(ID);
+            readersSee(false, dir, before);
+            swap(withFixture);
+            assertThat(started.loaded(ID)).as("swapped back in: loaded again").isTrue();
+            readersSee(true, dir, withFixture);
+        } finally {
+            swap(before);
+        }
     }
 
     private void readersSee(boolean present, Path dir, ModuleHomes homes) throws Exception {

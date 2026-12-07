@@ -47,7 +47,7 @@ public final class ModuleRuntime implements AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(ModuleRuntime.class);
 
-    private final KernelFacts facts;
+    private volatile KernelFacts facts;
     private final ApplicationContext parent;
     private final ClassLoader kernelLoader;
     private final ModuleHost host;
@@ -83,6 +83,30 @@ public final class ModuleRuntime implements AutoCloseable {
         return this;
     }
 
+    /**
+     * The kernel facts of the module snapshot a load runs from (i9f MM06): an add or a remove builds the next snapshot, whose boot result
+     * carries the first-party lists of the folders as they are now; the next {@link #start} verifies with them.
+     */
+    public ModuleRuntime facts(KernelFacts f) {
+        if (f != null) {
+            this.facts = f;
+        }
+        return this;
+    }
+
+    /**
+     * Forgets a module that is not loaded (i9f MM06: removed from the module set): its Health row, its verified origin and its candidate go,
+     * so nothing on this node names it any more. A loaded module is refused (unload it first).
+     */
+    public synchronized void forget(String id) {
+        if (loaded.containsKey(id)) {
+            throw new IllegalStateException(id + " is loaded; unload it first");
+        }
+        health.remove(id);
+        known.remove(id);
+        origins.remove(id);
+    }
+
     /** The site's shared lib loader ({@code drishti.lib.path}, default {@code <home>/lib/ext}): every module sees its jars after the kernel's, before its own (null: none). */
     public ModuleRuntime libraries(ClassLoader lib) {
         this.libraries = lib;
@@ -115,6 +139,11 @@ public final class ModuleRuntime implements AutoCloseable {
         Map<String, ModuleRefusedException> refused = new LinkedHashMap<>(found.refused());
         List<ModuleCandidate> ok = new ArrayList<>();
         for (ModuleCandidate c : found.candidates()) {
+            LoadedModule running = loaded.get(c.id());
+            if (running != null && running.candidate().dir().equals(c.dir())) {
+                ok.add(running.candidate());                          // loaded from this very folder (verified then): an add verifies only what is new
+                continue;
+            }
             known.put(c.id(), c);
             try {
                 List<String> n = verifier.verify(c);

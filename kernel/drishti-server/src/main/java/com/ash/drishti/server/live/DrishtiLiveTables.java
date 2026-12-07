@@ -134,18 +134,31 @@ public class DrishtiLiveTables {
         Predicate<String> on = com.ash.drishti.server.modules.DomainFolders.on(env);
         Path site = Path.of(env.getProperty("drishti.live-sets.dir", Path.of(env.getRequiredProperty("drishti.config.dir"), "blotters").toString()));
         Map<Path, String> folders = folders(com.ash.drishti.packs.distribution.Distributions.homes(env), site, on);
-        for (Path dir : folders.keySet()) {
-            if (!Files.isDirectory(dir)) {
-                continue;
-            }
-            try (var files = Files.list(dir)) {
-                for (Path f : files.filter(p -> p.getFileName().toString().endsWith(LiveTableSpec.SUFFIX)).sorted().toList()) {
-                    declare(lt, specs, f, formats::has, kind -> contractFields(packs, kind));
-                }
-            } catch (IOException e) {
-                LOG.warn("live tables: {} could not be listed: {}", dir, e.getMessage());
+        Map<String, List<String>> byModule = new java.util.concurrent.ConcurrentHashMap<>();     // the names each module's folder declared
+        java.util.Set<String> siteNames = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        for (Map.Entry<Path, String> dir : folders.entrySet()) {
+            List<String> names = declareFolder(lt, specs, dir.getKey(), formats::has, kind -> contractFields(packs, kind));
+            if (dir.getValue() != null) {
+                byModule.put(dir.getValue(), names);
+            } else {
+                siteNames.addAll(names);
             }
         }
+        // the module set changed (i9f MM06): an added module's blotters are declared, a removed module's leave (their streams end)
+        FOLLOWERS.put(lt, () -> {
+            Map<Path, String> now = folders(com.ash.drishti.packs.distribution.Distributions.homes(env), null, on);
+            java.util.Set<String> ids = new java.util.HashSet<>(now.values());
+            for (String gone : List.copyOf(byModule.keySet())) {
+                if (!ids.contains(gone)) {
+                    byModule.remove(gone).stream().filter(n -> !siteNames.contains(n)).forEach(n -> release(lt, specs, n));
+                }
+            }
+            now.forEach((dir, id) -> {
+                if (!byModule.containsKey(id)) {
+                    byModule.put(id, declareFolder(lt, specs, dir, n -> !siteNames.contains(n), formats::has, kind -> contractFields(packs, kind)));
+                }
+            });
+        });
         fields.addSource(() -> rules(specs.values()));
         DefaultTables defaults = new DefaultTables(lt, specs, kind -> {
             List<String> narrow = catalog.getIfAvailable() == null ? List.of()
@@ -156,6 +169,7 @@ public class DrishtiLiveTables {
         DEFAULTS.put(lt, defaults);
         SPECS.put(lt, specs);
         scope.hold(() -> {                                             // their values reach the context, and so their key: they leave with it
+            FOLLOWERS.remove(lt);
             AUTHORISERS.remove(lt);
             DEFAULTS.remove(lt);
             SPECS.remove(lt);
@@ -194,6 +208,47 @@ public class DrishtiLiveTables {
     @Bean
     public KindBindings kindBindings(SourceRouter router, com.ash.drishti.engine.search.StructuredSearch search, Environment env) {
         return routerBindings(router, search, Duration.ofSeconds(env.getProperty("drishti.live-sets.store-timeout-seconds", Long.class, 120L)));
+    }
+
+    /** Each engine's follower of the module set (its module blotters declared and released). */
+    static final Map<LiveTables, Runnable> FOLLOWERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** The module set changed (i9f MM06, a listener of the module snapshot): every engine's module declarations follow it. */
+    public static void modulesChanged() {
+        List<Runnable> all;
+        synchronized (FOLLOWERS) {
+            all = List.copyOf(FOLLOWERS.values());
+        }
+        all.forEach(Runnable::run);
+    }
+
+    /** Declares every declaration file of a folder; the names declared. */
+    static List<String> declareFolder(LiveTables lt, Map<String, LiveTableSpec> specs, Path dir, Predicate<String> formats,
+            Function<String, Optional<Set<String>>> contract) {
+        return declareFolder(lt, specs, dir, n -> true, formats, contract);
+    }
+
+    /** As above, declaring only the names {@code allowed} lets through (a site file of the same name keeps its own). */
+    static List<String> declareFolder(LiveTables lt, Map<String, LiveTableSpec> specs, Path dir, Predicate<String> allowed, Predicate<String> formats,
+            Function<String, Optional<Set<String>>> contract) {
+        List<String> names = new java.util.ArrayList<>();
+        if (!Files.isDirectory(dir)) {
+            return names;
+        }
+        try (var files = Files.list(dir)) {
+            for (Path f : files.filter(p -> p.getFileName().toString().endsWith(LiveTableSpec.SUFFIX)).sorted().toList()) {
+                Map<String, LiveTableSpec> before = Map.copyOf(specs);
+                declare(lt, specs, f, formats, contract, allowed);
+                specs.forEach((k, v) -> {
+                    if (before.get(k) != v) {
+                        names.add(k);
+                    }
+                });
+            }
+        } catch (IOException e) {
+            LOG.warn("live tables: {} could not be listed: {}", dir, e.getMessage());
+        }
+        return names;
     }
 
     /** The declarations one engine's authoriser and write-back know, by name. */
@@ -271,8 +326,16 @@ public class DrishtiLiveTables {
 
     static void declare(LiveTables lt, Map<String, LiveTableSpec> specs, Path f, Predicate<String> formats,
             Function<String, Optional<Set<String>>> contract) {
+        declare(lt, specs, f, formats, contract, n -> true);
+    }
+
+    private static void declare(LiveTables lt, Map<String, LiveTableSpec> specs, Path f, Predicate<String> formats,
+            Function<String, Optional<Set<String>>> contract, Predicate<String> allowed) {
         try {
             LiveTableSpec s = LiveTableSpec.read(Files.readString(f), f.getFileName().toString(), PROFILE_KEYS, formats);
+            if (!allowed.test(s.name())) {
+                return;                                                  // a site file of the same name keeps its declaration
+            }
             List<String> more = problems(s, formats, contract);
             if (!more.isEmpty()) {
                 LOG.warn("live tables: {} is set aside: {}", f, String.join("; ", more));

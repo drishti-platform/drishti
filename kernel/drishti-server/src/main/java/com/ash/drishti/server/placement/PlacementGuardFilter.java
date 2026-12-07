@@ -94,7 +94,11 @@ public final class PlacementGuardFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
-        Placed m = module(req).orElseThrow();
+        Placed m = module(req).orElse(null);
+        if (m == null) {                                              // the module left between the two looks (a remove while the server runs)
+            chain.doFilter(req, res);
+            return;
+        }
         String part = m.part();
         PlacementService.Route r = placement.route(m.module(), part);
         if (r.here()) {

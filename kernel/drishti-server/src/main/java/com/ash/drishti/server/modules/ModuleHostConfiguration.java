@@ -97,6 +97,7 @@ public class ModuleHostConfiguration {
                                         () -> ctx.getBeanProvider(com.ash.engine.host.process.Supervisor.class).getIfAvailable(),
                                         java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data()), "modules", "probe"),
                                         java.time.Duration.ofSeconds(30))));
+        // the kernel facts of the start's snapshot; each later apply verifies with the facts of its own snapshot (ModuleNode.apply)
         KernelFacts facts = com.ash.drishti.module.runtime.ModuleBoot.current().map(com.ash.drishti.module.runtime.ModuleBoot.Result::facts)
                 .orElseGet(KernelFacts::ofKernel);
         return new ModuleNode(facts, placement, mounts, wiring)
@@ -123,7 +124,22 @@ public class ModuleHostConfiguration {
     @org.springframework.core.annotation.Order(org.springframework.core.Ordered.LOWEST_PRECEDENCE - 1)   // before ModuleEnginesCheck, which reads the loaded modules
     public void startModules(org.springframework.boot.context.event.ApplicationReadyEvent e) {
         try {
-            ModuleNode node = e.getApplicationContext().getBean(ModuleNode.class).start(e.getApplicationContext());
+            // the module set decides once the override store is up (i9f MM06): the start's one reconcile is the add's own code (build, swap,
+            // apply); with no set document it changes nothing and loads the start's snapshot
+            ModuleNode node = e.getApplicationContext().getBean(ModuleNode.class).open(e.getApplicationContext());
+            ModuleSets sets = e.getApplicationContext().getBeanProvider(ModuleSets.class).getIfAvailable();
+            boolean applied = false;
+            if (sets != null) {
+                try {
+                    sets.reconcile("the start", true);
+                    applied = true;
+                } catch (RuntimeException ex) {                          // the documents could not be applied: the start's set loads, Health says why
+                    LoggerFactory.getLogger(ModuleHostConfiguration.class).error("the module set documents were not applied at the start: {}", ex.toString());
+                }
+            }
+            if (!applied) {
+                node.apply(com.ash.drishti.api.resolution.ModuleHomes.snapshot().orElse(null));
+            }
             // the cluster's digest carries what this node booted (content hash per module, the fingerprint): Admin -> Modules compares
             e.getApplicationContext().getBeanProvider(com.ash.drishti.server.net.DigestService.class)
                     .ifAvailable(d -> d.modules(node::identity, node::modulesFingerprint));

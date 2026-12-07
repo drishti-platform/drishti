@@ -181,6 +181,34 @@ public final class PackReloader implements AutoCloseable {
         start();
     }
 
+    /**
+     * The module set changed (i9f MM06, a listener of the module snapshot): the packs of an added module load and those of a removed one
+     * unload, their settings join or leave the packs' property source, exactly as a change of the folders does; nothing is written to the
+     * administrator's overlay (a module's packs come and go with the module). The folders watched follow. Bounded: a reload that is running
+     * is waited for at most {@code bound}, else the change is refused in words (Health names this reader late).
+     */
+    public Result modulesChanged(String actor, Duration bound) {
+        try {
+            if (!lock.tryLock(bound.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                throw new IllegalStateException("a pack reload ran longer than " + bound.toSeconds() + " s: the packs follow the module set at the next look");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted while a pack reload ran", e);
+        }
+        try {
+            Result r = reconcile(actor, "the module set changed", Set.of(), false);
+            seen = fingerprints();
+            if (!watchers.isEmpty()) {                                   // a new module's pack folders are watched, a removed one's are not
+                close();
+                start();
+            }
+            return r;
+        } finally {
+            lock.unlock();
+        }
+    }
+
     /** Starts watching the packs folders according to {@code drishti.packs.watch} (the server: {@link #modulesLoaded}). */
     public void start() {
         if (!watchers.isEmpty()) {

@@ -41,7 +41,7 @@ public final class PackRegistry {
         this.env = env;
         String loaded = env.getProperty("drishti.packs.loaded", "");
         List<String> names = Arrays.stream(loaded.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
-        this.state = state(new PackLoader().load(PackPaths.resolve(env), names));      // its own settings: never another context's resolution
+        this.state = startState(env, names);
         // the packs the start left out (PackEnvironmentPostProcessor): not active, each with its reason (Health: packsNotLoaded; Admin -> Packs)
         for (String f : env.getProperty(PackEnvironmentPostProcessor.FAILED, "").split(",")) {
             if (!f.isBlank()) {
@@ -54,6 +54,14 @@ public final class PackRegistry {
                 problems.put(f.strip(), "did not load at start: " + why);
             }
         }
+    }
+
+    /**
+     * The packs of the start (its own settings: never another context's resolution); after each swap of the module snapshot the pack reloader
+     * replaces the state whole ({@link #replace}), so a module added or removed brings or takes its packs.
+     */
+    private static State startState(Environment env, List<String> names) {
+        return state(new PackLoader().load(PackPaths.resolve(env), names));
     }
 
     private PackRegistry(List<Pack> packs) {

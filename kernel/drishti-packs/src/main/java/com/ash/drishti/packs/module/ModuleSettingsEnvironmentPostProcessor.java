@@ -58,6 +58,22 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
     }
 
     /**
+     * The module set changed (i9f MM06, a listener of the module snapshot): the list of modules with settings follows the snapshot (Health,
+     * Admin); the settings of an added module are read through its manifest's schema at each read, a removed module's stored values stay for
+     * a later add (module model 2.7). An added module's retired names are checked before it joins ({@link #retired}).
+     */
+    public static void follow(ConfigurableEnvironment env) {
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put(INFO + ".modules", String.join(",", schemas(env).keySet()));
+        MapPropertySource next = new MapPropertySource(SOURCE + "-info", info);
+        if (env.getPropertySources().contains(next.getName())) {
+            env.getPropertySources().replace(next.getName(), next);
+        } else {
+            env.getPropertySources().addLast(next);
+        }
+    }
+
+    /**
      * Stops the start when a site sets a retired name of a module (its manifest's) or a retired module's switch. Run here, over the settings
      * known at this point, and again once the engine files are in the environment (PackEnvironmentPostProcessor, after EngineFileSources):
      * a site's {@code config/engines/<engine>.yaml} holding a retired key (an upgraded site with its edited engine file) is refused too.

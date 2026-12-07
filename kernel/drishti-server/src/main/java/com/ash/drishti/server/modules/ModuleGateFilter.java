@@ -54,6 +54,7 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
     private final Supplier<ModuleCallGuard> guard;
     private final Function<Principal, Subject> subjectOf;
     private final Supplier<AuditLog> audit;
+    private final ModuleTraffic traffic;
 
     /**
      * @param registry  the access registry (which module answers a path, and why it is off)
@@ -70,6 +71,16 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
      */
     public ModuleGateFilter(AccessRegistry registry, Predicate<String> loaded, Supplier<ModuleCallGuard> guard, Function<Principal, Subject> subjectOf,
             Supplier<AuditLog> audit) {
+        this(registry, loaded, guard, subjectOf, audit, new ModuleTraffic());
+    }
+
+    /**
+     * As above, counting each request into the API of the module that answers it ({@link ModuleTraffic}, i9f MM06): a module whose gate a
+     * remove closed answers {@code 404 DRS-1025} ("being removed"), and a remove waits for the requests already inside.
+     */
+    public ModuleGateFilter(AccessRegistry registry, Predicate<String> loaded, Supplier<ModuleCallGuard> guard, Function<Principal, Subject> subjectOf,
+            Supplier<AuditLog> audit, ModuleTraffic traffic) {
+        this.traffic = traffic;
         this.registry = registry;
         this.loaded = loaded;
         this.guard = guard;
@@ -95,6 +106,25 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
             return;
         }
         String path = RequestPaths.routed(req);
+        ModuleCallGuard owner = guard.get();                            // the registry forgets a module at its swap, its mounted routes go at its unload
+        Optional<String> module = registry.moduleOfApi(path).or(() -> owner == null ? Optional.empty() : owner.moduleOfPath(path));
+        if (module.isEmpty()) {
+            pass(req, res, chain, path);
+            return;
+        }
+        if (!traffic.enter(module.get())) {
+            problem(res, new Refusal(404, "DRS-1025", "module off", "the module '" + module.get() + "' is being removed from this server: "
+                    + "new requests are refused while the requests already inside finish", "module", module.get()));
+            return;
+        }
+        try {
+            pass(req, res, chain, path);
+        } finally {
+            traffic.exit(module.get());
+        }
+    }
+
+    private void pass(HttpServletRequest req, HttpServletResponse res, FilterChain chain, String path) throws ServletException, IOException {
         ModuleCallGuard g = guard.get();
         Optional<String> owner = g == null ? Optional.empty() : g.moduleOfPath(path);
         if (owner.isEmpty()) {

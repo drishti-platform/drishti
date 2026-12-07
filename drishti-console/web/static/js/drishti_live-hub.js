@@ -308,7 +308,7 @@
     if (o.live) { return o.live; }
     if (E && E.events) { return E.events; }
     if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {   // the vendored Drishti Elements beside static/js (one folder: the pin)
-      var vendor = require('path').join(__dirname, '..', 'vendor', 'drishti-elements');
+      var vendor = require('path').join(__dirname, '..', '..', '..', '..', 'vendor', 'drishti-elements');
       return require(require('path').join(vendor, require('fs').readdirSync(vendor)[0], 'elements', 'drishti-events', 'drishti_events.js'));
     }
     if (typeof root.importScripts === 'function' && root.location) {

@@ -303,6 +303,9 @@ class Library:
         self.listed = sum(1 for g in self.guides.values() if g.listed and not g.roles and not g.parent)      # a guide folder's subpages are part of its one page
         self._documents(cats)
         self._split_auto()
+        for screen, target in modules.help_map("contextual").items():       # a module's F1 targets (help file contextual:), the ones whose page this library holds
+            if target.partition("#")[0] in self.guides:
+                self.contextual.setdefault(screen, target)
 
     def section(self, sid: str) -> dict | None:
         """The section of that id, or None."""

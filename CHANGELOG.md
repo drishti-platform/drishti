@@ -18,6 +18,11 @@
 ## 2.9.11.i9f (unreleased)
 
 - **Two manifest keys**: a module's `feeds.refresh` (`schedule {at, days}`, `kinds`, `enabled`; V1 at the read, conformance C18 *Feed refresh resolves*) arms one timer per active module; each run leaves a ledger row, the scheduled run fires only on the node that owns the singleton `<module>.feed`, Run now runs on the local node, and a switched-off module is refused. `required: true` in the application manifest (`config/distributions/<app>.yaml`) makes a module entitled for everyone and always active: deny rows and switch-off are refused, `entitlement.default=closed` does not close it; a module's own `module.yaml` may not set `required` (V1); `required: true` with `enabled: false` is refused (R2). Carry-in: real per-kind Python recompute for a module feed refresh; Health saying once that an `activation` setting for a required module is ignored (R4).
+
+- **BI catalogue: module filter**: each `/bi/catalogue` item carries `module` (the module whose BI or tables folder holds its file; `kernel` for the core, the site,
+  an upload and items made in BI), the answer's `facets` count it, `?module=` filters by it, and an item of a module the person may not open is not listed (additive).
+  The console's catalogue draws a Module filter from it, hidden while one module contributes.
+
 - **Module seams for docs**: a module contributes its guide-data spec (`docs/guide_data.yaml`, read by `tools/docs/guide_data.py` through the resolver's module list, generated and checked beside the framework's) and its contract pages feed the data map's contract links (`core/datamap.py`, through the hosted parts' `docs/`); the module seam list is DEVELOPER_GUIDE 1.6e and KERNEL_AND_MODULES 4.7.
 - **Lane profile**: `prepare(work, lake)` no longer overwrites its `lake` parameter, so the shared lake's connectors and its own lakes (worldlake, newslake) are applied to the lane's server.
 - **Docs**: the conformance suite is C1-C15 everywhere (C15 row added); the module folder tree of KERNEL_AND_MODULES 3.2 is generated from `module-layout.yaml` (`describe:` map, `tools/docs/module_layout_tree.py`, checked by `docs generate --check`); DEVELOPER_GUIDE 1.6 gains the SDK without the source, an application's settings file and modules folder, the third-party and first-party procedures and Python modules today.

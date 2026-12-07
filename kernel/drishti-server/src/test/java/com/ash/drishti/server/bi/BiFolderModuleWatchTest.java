@@ -66,6 +66,8 @@ class BiFolderModuleWatchTest {
                 Thread.sleep(100);
             }
             assertThat(folder.item("file:report:desk")).as("the module's report, seen by the watcher").isPresent();
+            assertThat(folder.moduleOf("file:report:desk")).as("the module that holds the file").isEqualTo("banking");
+            assertThat(folder.moduleOf("file:report:nobody")).isEmpty();
         }
     }
 }

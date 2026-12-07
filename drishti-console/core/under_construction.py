@@ -59,7 +59,7 @@ class Registry:
 
 def of(request_or_app) -> Registry:
     """The registry this app draws with: the server's (its editions' answer), or one a test put on ``app.state.under_construction``, and the
-    items the hosted modules register in their console part (``under-construction:`` of ``console/plugin.yaml``: each item's ``id``, ``treatment``,
+    items the hosted modules register in their console part (``under-construction:`` of the part's plugin declaration: each item's ``id``, ``treatment``,
     ``menus``, ``help``; a request draws those of the modules that are on for it, an app those of every hosted module)."""
     app = getattr(request_or_app, "app", request_or_app)
     reg = getattr(app.state, "under_construction", None)

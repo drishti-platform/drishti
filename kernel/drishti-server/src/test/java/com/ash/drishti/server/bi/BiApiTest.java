@@ -69,6 +69,9 @@ class BiApiTest {
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;
     @Autowired AuditLog audit;
+    @Autowired com.ash.drishti.server.bi.BiFolder biFolder;
+    @Autowired com.ash.drishti.server.security.Entitlements entitlements;
+    @Autowired org.springframework.core.env.Environment env;
     final ObjectMapper json = new ObjectMapper();
 
     String as(String user, String... roles) {
@@ -481,6 +484,49 @@ class BiApiTest {
         String id = i.path("id").asText();
         ok(call("POST", "/api/v1/bi/items/" + id + "/propose", ann(), Map.of()));
         r1(call("POST", "/api/v1/approvals/bi/" + id + "/approve", bob(), Map.of()));
+    }
+
+    /** Each catalogue item says which module contributes it ("kernel" for the core, the site and BI's own items); a module the person may not open brings them nothing (MM10). */
+    @Test @Order(100)
+    void catalogueItemsCarryTheirModuleAndHideAModuleThePersonMayNotOpen() throws Exception {
+        for (JsonNode it : ok(call("GET", "/api/v1/bi/catalogue", cat(), null)).path("items")) {
+            assertThat(it.path("module").asText()).as(it.path("title").asText()).isEqualTo("kernel");
+        }
+        Path moduleFile = com.ash.drishti.server.TestRun.root().resolve("bi-api-module/reports/mod-only.report.yaml");
+        Files.createDirectories(moduleFile.getParent());
+        Files.writeString(moduleFile, "title: From gonemod\npages: []\n");
+        biFolder.withResolution(kind -> {
+            List<com.ash.drishti.api.resolution.ModuleResources.Located> all = new java.util.ArrayList<>(com.ash.drishti.packs.PackPaths.scan(env, kind));
+            if ("bi".equals(kind)) {
+                all.add(new com.ash.drishti.api.resolution.ModuleResources.Located("bi", "mod-only.report.yaml", com.ash.drishti.api.resolution.PackResolver.Layer.MODULE,
+                        "gonemod", moduleFile, "reports/mod-only.report.yaml"));
+            }
+            return all;
+        }, com.ash.drishti.packs.PackPaths.resourceDirs(env));
+        long end = System.nanoTime() + java.time.Duration.ofSeconds(10).toNanos();
+        while (biFolder.moduleOf("file:report:mod-only").isEmpty() && System.nanoTime() < end) {      // a pass already running makes reload() a no-op: ask until the file is read
+            biFolder.reload();
+            Thread.sleep(50);
+        }
+        assertThat(biFolder.moduleOf("file:report:mod-only")).isEqualTo("gonemod");
+        com.ash.drishti.registry.AccessRegistry registry = org.mockito.Mockito.mock(com.ash.drishti.registry.AccessRegistry.class);
+        entitlements.modules(registry);                                // the module is unknown to the real registry (nobody but an administrator may open it): a stand-in that opens every module
+        org.mockito.Mockito.when(registry.moduleAllowed(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+        try {
+            JsonNode seen = ok(call("GET", "/api/v1/bi/catalogue?q=gonemod", cat(), null));
+            assertThat(seen.path("total").asInt()).as(seen.toString()).isEqualTo(1);
+            assertThat(seen.path("items").get(0).path("module").asText()).isEqualTo("gonemod");
+            assertThat(seen.path("facets").path("module").toString()).contains("gonemod");
+            assertThat(ok(call("GET", "/api/v1/bi/catalogue?module=gonemod", cat(), null)).path("total").asInt()).isEqualTo(1);
+            assertThat(ok(call("GET", "/api/v1/bi/catalogue?module=kernel", cat(), null)).path("items").toString()).doesNotContain("From gonemod");
+            org.mockito.Mockito.when(registry.moduleAllowed(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString()))
+                    .thenAnswer(i -> !"gonemod".equals(i.getArgument(1)));
+            assertThat(ok(call("GET", "/api/v1/bi/catalogue?q=gonemod", sue(), null)).path("total").asInt()).as("hidden from a person without the module").isEqualTo(0);
+            assertThat(ok(call("GET", "/api/v1/bi/catalogue", sue(), null)).path("items").toString()).doesNotContain("From gonemod").contains("Desk P&L");
+            refused(call("GET", "/api/v1/bi/items/file:report:mod-only", sue(), null), 404, "DRS-9001");
+        } finally {
+            entitlements.modules(null);
+        }
     }
 
     private void r1(ResultActions r) throws Exception {

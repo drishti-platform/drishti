@@ -87,7 +87,7 @@ public final class ArrowFrameEncoder implements FrameEncoder {
     public static final byte SCHEMA = 1;
     public static final byte UPSERT = 2;
     public static final byte DELETE = 3;
-    /** Reserved for a keep-alive (the JSON form's {@code : hb}); this host sends none on either form. */
+    /** A keep-alive with no body (the JSON form's {@code : hb}), sent after the stream has been quiet a while. */
     public static final byte HEARTBEAT = 4;
     public static final byte RESET = 5;
     public static final byte EVENT = 6;
@@ -177,6 +177,15 @@ public final class ArrowFrameEncoder implements FrameEncoder {
         out.write(buf.array(), 0, buf.size());
         out.flush();
     }
+
+    /** A heartbeat frame: length 0, type {@link #HEARTBEAT}. */
+    @Override
+    public void heartbeat(OutputStream out) throws IOException {
+        out.write(HB);
+        out.flush();
+    }
+
+    private static final byte[] HB = {0, 0, 0, 0, HEARTBEAT};
 
     @Override
     public synchronized void close() {

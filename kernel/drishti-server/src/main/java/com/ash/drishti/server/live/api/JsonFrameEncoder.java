@@ -50,4 +50,13 @@ public final class JsonFrameEncoder implements FrameEncoder {
         out.write(b.toString().getBytes(StandardCharsets.UTF_8));
         out.flush();
     }
+
+    /** The SSE comment {@code : hb} (PROTOCOL 8.2): a reader's event parser skips it. */
+    @Override
+    public void heartbeat(OutputStream out) throws IOException {
+        out.write(HB);
+        out.flush();
+    }
+
+    private static final byte[] HB = ": hb\n\n".getBytes(StandardCharsets.UTF_8);
 }

@@ -286,6 +286,41 @@ class LiveArrowChannelTest {
     }
 
     @Test
+    void aQuietStreamIsSentAHeartbeatOnEitherFormAndAReaderSkipsIt() throws Exception {
+        LiveTablesAdapterTest.Bindings b = new LiveTablesAdapterTest.Bindings();
+        b.docs.add(LiveTablesAdapterTest.trade("T0", 1, "B0", null));
+        LiveTables lt = engine(b);
+        LiveTablesController c = new LiveTablesController(lt, null, null, null, b, JSON);
+        c.heartbeatMs(30);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(c).build();
+        Map<String, Object> at = lt.version("trade", MASKED);
+        String after = at.get("epoch") + ":" + at.get("seq");
+        MvcResult sse = mvc.perform(get("/api/v1/rdp/changes").param("table", "trade").param("after", after)
+                .header("Accept", "text/event-stream").requestAttr(Principal.ATTRIBUTE, MASKED)).andReturn();
+        MvcResult arrow = mvc.perform(get("/api/v1/rdp/changes").param("table", "trade").param("after", after)
+                .header("Accept", ArrowFrameEncoder.MEDIA_TYPE).requestAttr(Principal.ATTRIBUTE, MASKED)).andReturn();
+        byte[] hb = {0, 0, 0, 0, ArrowFrameEncoder.HEARTBEAT};
+        await(() -> new String(sse.getResponse().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8).contains(": hb\n\n")
+                && java.util.Arrays.equals(java.util.Arrays.copyOf(arrow.getResponse().getContentAsByteArray(), 5), hb));
+        assertThat(new String(sse.getResponse().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8)).startsWith(": hb\n\n");
+        assertThat(java.util.Arrays.copyOf(arrow.getResponse().getContentAsByteArray(), 5)).isEqualTo(hb);
+        // a change after the beats reads back the same on both forms: the beats carry nothing
+        drive(b, new Random(7), 20);
+        long last = ((Number) lt.version("trade", MASKED).get("seq")).longValue();
+        await(() -> {
+            try {
+                List<Map<String, Object>> j = LiveFrames.sse(sse.getResponse().getContentAsByteArray());
+                List<Map<String, Object>> a = LiveFrames.arrow(arrow.getResponse().getContentAsByteArray()).changes();
+                return !j.isEmpty() && seq(j.get(j.size() - 1)) >= last && !a.isEmpty() && seq(a.get(a.size() - 1)) >= last;
+            } catch (Exception e) {
+                return false;
+            }
+        });
+        assertSameChanges(LiveFrames.sse(sse.getResponse().getContentAsByteArray()), LiveFrames.arrow(arrow.getResponse().getContentAsByteArray()).changes());
+        lt.close();
+    }
+
+    @Test
     void jsonStaysTheDefaultAndArrowIsChosenOnlyWhenNamedAndRankedFirst() {
         assertThat(LiveTablesController.arrowFirst(null)).isFalse();
         assertThat(LiveTablesController.arrowFirst("")).isFalse();

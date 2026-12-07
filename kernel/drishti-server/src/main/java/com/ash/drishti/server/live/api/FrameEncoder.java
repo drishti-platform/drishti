@@ -34,6 +34,12 @@ public interface FrameEncoder extends AutoCloseable {
     /** One change, written whole (a reader never sees half a frame). */
     void write(Map<String, Object> delta, OutputStream out) throws IOException;
 
+    /**
+     * A keep-alive: nothing for the reader's table, only that the stream is alive (PROTOCOL 8.2: the minimal SSE form's {@code : hb}
+     * comment; the Arrow form's heartbeat frame). The host sends one after a stream has been quiet for {@code HEARTBEAT_MS}.
+     */
+    void heartbeat(OutputStream out) throws IOException;
+
     /** Lets go of what the stream held (the Arrow form's buffers). */
     @Override
     default void close() {

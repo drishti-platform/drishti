@@ -73,6 +73,22 @@ public class LiveTablesController {
 
     private record Open(Subscription sub, String user) {}
 
+    /** A stream quiet this long is sent a heartbeat (PROTOCOL 8.2; the Rachana reference host's interval), on either form. */
+    static final long HEARTBEAT_MS = 15_000;
+    /** One daemon thread for every stream's heartbeat check (a check is a clock read; a beat is one tiny write). */
+    private static final java.util.concurrent.ScheduledExecutorService HEARTBEATS =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "rdp-heartbeat");
+                t.setDaemon(true);
+                return t;
+            });
+    private long heartbeatMs = HEARTBEAT_MS;
+
+    /** A shorter quiet time (tests). */
+    void heartbeatMs(long ms) {
+        this.heartbeatMs = ms;
+    }
+
     private final FormResults forms;
 
     private final com.ash.drishti.engine.command.Mnemonics mnemonics;
@@ -233,7 +249,12 @@ public class LiveTablesController {
             stream.close();
             return ResponseEntity.status(e.status()).contentType(MediaType.APPLICATION_JSON).body(explained(e.status(), e.body()));
         }
+        java.util.concurrent.atomic.AtomicReference<java.util.concurrent.ScheduledFuture<?>> beat = new java.util.concurrent.atomic.AtomicReference<>();
         Runnable done = () -> {
+            java.util.concurrent.ScheduledFuture<?> beating = beat.getAndSet(null);
+            if (beating != null) {
+                beating.cancel(false);
+            }
             sub.close();
             stream.close();
             if (id != null) {
@@ -250,6 +271,14 @@ public class LiveTablesController {
             emitter.complete();
             return answer;
         }
+        long quiet = heartbeatMs;
+        beat.set(HEARTBEATS.scheduleWithFixedDelay(() -> {
+            try {
+                stream.beatIfQuiet(quiet);
+            } catch (RuntimeException e) {
+                done.run();                                           // the reader has gone
+            }
+        }, Math.max(1, quiet / 3), Math.max(1, quiet / 3), java.util.concurrent.TimeUnit.MILLISECONDS));
         if (id != null) {
             streams.put(id, new Open(sub, principal.user()));
             Map<String, Object> subd = new LinkedHashMap<>();
@@ -305,6 +334,7 @@ public class LiveTablesController {
         private final FrameEncoder encoder;
         private final ReentrantLock lock = new ReentrantLock();
         private boolean closed;
+        private volatile long wrote = System.nanoTime();
 
         Stream(ResponseBodyEmitter emitter, FrameEncoder encoder) {
             this.emitter = emitter;
@@ -318,6 +348,26 @@ public class LiveTablesController {
                     throw new IllegalStateException("the stream has ended");
                 }
                 encoder.write(f, this);
+                wrote = System.nanoTime();
+            } catch (IOException | IllegalStateException e) {
+                throw new IllegalStateException("the reader has gone", e);
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        /** A heartbeat when nothing has been written for {@code quietMs}; nothing after {@link #close}. */
+        void beatIfQuiet(long quietMs) {
+            if (System.nanoTime() - wrote < quietMs * 1_000_000L) {
+                return;
+            }
+            lock.lock();
+            try {
+                if (closed) {
+                    return;
+                }
+                encoder.heartbeat(this);
+                wrote = System.nanoTime();
             } catch (IOException | IllegalStateException e) {
                 throw new IllegalStateException("the reader has gone", e);
             } finally {

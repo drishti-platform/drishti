@@ -17,7 +17,7 @@
 <!-- The parent every module project inherits (docs/architecture/KERNEL_AND_MODULES.md section 8.1). It stands alone (it does not
      inherit the kernel's build): Java 21, the kernel API and Spring as `provided` (the kernel supplies them at run time; never inside a
      .dmod), JUnit for the module's tests, and exec-maven-plugin bound to the lifecycle: validate (manifest), package (the one packer packs the .dmod),
-     verify (the conformance checks C1-C15): each is the install's server jar (java -jar <home>/lib/drishti-server-VERSION-exec.jar module ...), no Python. Its version is the kernel's: a module built against this kernel version runs on kernel API 0.2. -->
+     verify (the conformance checks C1-C17): each is the install's server jar (java -jar <home>/lib/drishti-server-VERSION-exec.jar module ...), no Python. Its version is the kernel's: a module built against this kernel version runs on kernel API 0.2. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.ash.drishti</groupId>
@@ -43,6 +43,11 @@
     <drishti.sdk.repo.url>file://${drishti.sdk.repo}</drishti.sdk.repo.url>
     <drishti.dmod.source>${project.basedir}/../..</drishti.dmod.source>
     <drishti.conformance.skip>false</drishti.conformance.skip>
+    <!-- where conformance looks for the modules this one requires (C11, C13, C14 load them beside it): the repository's own target/dmod (a module
+         project is <repository>/modules/<id>) and the install's modules folder; a required module found in neither fails the check, naming it.
+         A module project may set the property to its own list (folders joined by a comma) -->
+    <drishti.modules.repo.dmod>${project.basedir}/../../target/dmod</drishti.modules.repo.dmod>
+    <drishti.modules.path>${drishti.modules.repo.dmod},${drishti.home}/modules</drishti.modules.path>
     <spring-framework.version>6.2.19</spring-framework.version>
     <junit-jupiter.version>5.12.2</junit-jupiter.version>
     <assertj.version>3.27.7</assertj.version>
@@ -158,6 +163,7 @@
                   <argument>-jar</argument><argument>${drishti.server.jar}</argument><argument>module</argument><argument>verify</argument>
                   <argument>${project.build.directory}/dmod/${project.artifactId}-${project.version}.dmod</argument><argument>--conformance</argument>
                   <argument>--project</argument><argument>${project.basedir}</argument>
+                  <argument>--modules-path</argument><argument>${drishti.modules.path}</argument>
                 </arguments>
               </configuration>
             </execution>

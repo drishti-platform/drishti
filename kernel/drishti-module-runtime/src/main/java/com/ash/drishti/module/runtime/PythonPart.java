@@ -19,6 +19,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
@@ -51,11 +55,23 @@ import java.util.zip.ZipFile;
  * @param requires the declared requirements ({@code name} or {@code name==version})
  * @param engines  the engine entry points ({@code module:Class})
  * @param pool     the pool's settings as compute.yaml writes them (empty: the defaults)
+ * @param hostRequires libraries the node's own Python must already have: distribution name to version condition ({@code >=2.0,<3}); never installed
+ * @param threads  {@code python.pool.threads}: the cap of threads of native libraries (OMP, OpenBLAS, MKL, NumExpr, Polars) in a worker, default 1
  */
-public record PythonPart(String version, List<String> path, String wheels, List<String> requires, List<String> engines, Map<String, Object> pool) {
+public record PythonPart(String version, List<String> path, String wheels, List<String> requires, List<String> engines, Map<String, Object> pool,
+        Map<String, String> hostRequires, int threads) {
+
+    /** A part without host libraries and with the default one thread of native libraries. */
+    public PythonPart(String version, List<String> path, String wheels, List<String> requires, List<String> engines, Map<String, Object> pool) {
+        this(version, path, wheels, requires, engines, pool, Map.of(), 1);
+    }
+
+    /** The conditions of {@code python.host-requires}: clauses of {@code >= > == < <=} and a version, joined by commas. */
+    private static final Pattern CONDITION = Pattern.compile("(?:(?:>=|<=|==|>|<)\\s*[0-9][A-Za-z0-9.+!-]*)(?:\\s*,\\s*(?:>=|<=|==|>|<)\\s*[0-9][A-Za-z0-9.+!-]*)*");
 
     private static final Pattern ENGINE = Pattern.compile("([A-Za-z_][A-Za-z0-9_.]*):([A-Za-z_][A-Za-z0-9_]*)");
     private static final Pattern REQUIRE = Pattern.compile("([A-Za-z0-9][A-Za-z0-9._-]*)\\s*(?:==\\s*([A-Za-z0-9._+!-]+))?");
+    private static final Pattern NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]*");
     private static final List<String> NATIVE = List.of(".so", ".pyd", ".dll", ".dylib", ".exe", ".bat", ".cmd", ".msi", ".com", ".jnilib");
 
     /** The Python part of a manifest, or empty when it declares none. Refuses a section that does not read. */
@@ -74,8 +90,60 @@ public record PythonPart(String version, List<String> path, String wheels, List<
             throw new ModuleRefusedException("V1", m.label() + ": `python.engines` names at least one entry point (module:Class)");
         }
         String wheels = DmodManifest.str(p.get("wheels"));
+        List<String> requires = DmodManifest.strings(p.get("requires"));
+        Map<String, Object> pool = DmodManifest.map(p.get("pool"));
         return Optional.of(new PythonPart(version, path.isEmpty() ? List.of("python") : path, wheels == null ? "python/wheels" : wheels,
-                DmodManifest.strings(p.get("requires")), engines, DmodManifest.map(p.get("pool"))));
+                requires, engines, pool, hostRequires(m, p.get("host-requires"), requires), threads(m, pool)));
+    }
+
+    private static Map<String, String> hostRequires(DmodManifest m, Object o, List<String> requires) {
+        if (o == null) {
+            return Map.of();
+        }
+        if (!(o instanceof Map<?, ?>)) {
+            throw new ModuleRefusedException("V1", m.label() + ": `python.host-requires` is a map of library name to version condition, such as numpy: \">=2.0\"");
+        }
+        Set<String> vendored = new HashSet<>();
+        for (String r : requires) {
+            Matcher mm = REQUIRE.matcher(r.strip());
+            if (mm.matches()) {
+                vendored.add(normalise(mm.group(1)));
+            }
+        }
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> e : DmodManifest.map(o).entrySet()) {
+            String name = e.getKey().strip();
+            String cond = DmodManifest.str(e.getValue());
+            if (!NAME.matcher(name).matches()) {
+                throw new ModuleRefusedException("V1", m.label() + ": `python.host-requires` names '" + name + "', which is not a library name");
+            }
+            if (cond == null || !CONDITION.matcher(cond).matches()) {
+                throw new ModuleRefusedException("V1", m.label() + ": `python.host-requires." + name + "` is a condition such as \">=2.0\" or \">=2.0,<3\" (found " + e.getValue() + ")");
+            }
+            if (vendored.contains(normalise(name))) {
+                throw new ModuleRefusedException("V1", m.label() + ": " + name + " is in both `python.requires` (vendored) and `python.host-requires` (the node's): name it in one");
+            }
+            if (out.put(name, cond.replaceAll("\\s+", "")) != null) {
+                throw new ModuleRefusedException("V1", m.label() + ": `python.host-requires` names " + name + " twice");
+            }
+        }
+        return Collections.unmodifiableMap(out);
+    }
+
+    private static int threads(DmodManifest m, Map<String, Object> pool) {
+        Object t = pool.get("threads");
+        if (t == null) {
+            return 1;
+        }
+        try {
+            int n = Integer.parseInt(String.valueOf(t).strip());
+            if (n >= 1 && n <= 1024) {
+                return n;
+            }
+        } catch (NumberFormatException e) {
+            // reported below
+        }
+        throw new ModuleRefusedException("V1", m.label() + ": `python.pool.threads` is a whole number from 1 to 1024 (found " + t + ")");
     }
 
     /** The worker pool's name for a module: {@code m-<id>}, lower case (an underscore stays, so {@code a_b} and {@code a-b} are two pools). */

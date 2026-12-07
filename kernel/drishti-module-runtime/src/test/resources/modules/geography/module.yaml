@@ -1,0 +1,59 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+format: 1
+id: geography
+version: "0.1.0"
+title: Geography
+about: "Countries, admin-1 regions, cities, postal areas and time zones: the join keys of every map"
+domain: geography
+origin: first-party
+publisher:
+  id: drishti
+  name: Ashutosh Sinha
+licence:
+  feature: geography
+kernel: ">=0.2 <1.0"
+rachana: ">=1.0"
+contracts: ">=1.0"
+plugin-api: ">=2.0"
+elements: ">=3.6 <4"
+landing: "home:geography"
+provides:
+  kinds:
+    geography: [country, admin1, city, postal-area, time-zone, boundary]
+packs:
+  folder: packs
+  list: [geography]
+data:
+  needs: data/needs.yaml
+console:
+  plugin: console/plugin.yaml
+  pivot-presets: console/pivot-presets.yaml
+functions:
+  - {word: GEOC}
+  - {word: GEOA}
+  - {word: GEOT}
+  - {word: GEOP}
+  - {word: GEOZ}
+  - {word: GEOB}
+cli: [cli/geography_cli.py]
+lenses: lenses/geography.yaml
+home:
+  home: geography
+  file: homes/geography.home.yaml
+docs:
+  readme: README.md
+  help: docs/help.yaml
+  guides: [docs/GUIDE.md, docs/DATA_GUIDE.md]
+  tutorials: [docs/TUTORIAL.md]
+  knowledge: docs/knowledge/geography.md
+  glossary: docs/knowledge/glossary.yaml
+resources:
+  memory-mb: 64

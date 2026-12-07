@@ -185,11 +185,23 @@ public class ModuleAdminController {
         Subject who = new Subject(p.user(), Set.of(), Set.copyOf(p.roles()), entitlements.isAdmin(p));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("modules", registry.modules().stream().filter(s -> started.loaded(s.id()))
-                .map(s -> Map.of("id", s.id(), "title", s.title(), "domain", s.domain())).toList());
+                .map(this::loadedEntry).toList());
         out.put("off", registry.modules().stream().filter(s -> !started.loaded(s.id())).map(this::offEntry).toList());
         out.put("lenses", registry.lensesFor(who).stream().map(ModuleAdminController::lens).toList());
         out.put("functions", Map.of("off", functionsOff(who)));
         return out;
+    }
+
+    /** A loaded module: id, title, domain and its landing address (resolved once from {@code landing:} and its routes), null when it declares none. */
+    private Map<String, Object> loadedEntry(ModuleState s) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", s.id());
+        m.put("title", s.title());
+        m.put("domain", s.domain());
+        ModuleNode node = cluster == null ? null : cluster.node().getIfAvailable();
+        m.put("landing", node == null ? null : node.runtime().loaded(s.id())
+                .map(l -> com.ash.drishti.module.runtime.ModuleLanding.address(l.manifest(), l.routes()).orElse(null)).orElse(null));
+        return m;
     }
 
     private Map<String, Object> offEntry(ModuleState s) {

@@ -49,7 +49,7 @@ final class ModuleSetView {
         boolean up = c.runtimeAvailable();
         runtime.put("available", up);
         runtime.put("cluster", members > 1);
-        runtime.put("says", members > 1 ? "adding or removing a module while the server runs is refused on a cluster: " + ModuleSetCoordinator.clusterWords(members)
+        runtime.put("says", members > 1 ? "adding or removing a module while the server runs is refused on a cluster: " + c.clusterWords()
                 : up ? "a module is added and removed while the server runs" : "adding and removing while the server runs is " + ModuleSetService.NOT_YET);
         install.put("runtime", runtime);
         List<String> folders = new ArrayList<>();

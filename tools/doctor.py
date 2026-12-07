@@ -300,7 +300,7 @@ def demo_profile(settings: str) -> bool:
 def server_says_demo(op, server: str) -> bool:
     """The server at ``server`` tells in /public/about that it runs the demo profile (``"profile": "demo"``): a demo stack started in
     another window, with no --profile demo on this command."""
-    code, body = _get(op, server.rstrip("/") + "/public/about")
+    code, body = _get(op, server.rstrip("/") + "/public/about", headers=_cred())
     if code != 200:
         return False
     try:
@@ -316,15 +316,28 @@ def own_settings(settings: str) -> str | None:
     return ",".join(mine) or None
 
 
-def _get(op, url: str, timeout: float = 5) -> tuple[int, bytes]:
+def _get(op, url: str, timeout: float = 5, headers: dict | None = None) -> tuple[int, bytes]:
     """(status, body) of a GET; status 0 when nothing answers."""
     try:
-        with op.open(url, timeout=timeout) as r:
+        with op.open(urllib.request.Request(url, headers=headers or {}) if headers else url, timeout=timeout) as r:
             return r.status, r.read(20000)
     except urllib.error.HTTPError as e:
         return e.code, e.read(2000) if e.fp else b""
     except (OSError, ValueError):
         return 0, b""
+
+
+def _sc():
+    """tools/servicecred.py: the console's service credential for the public module reads."""
+    p = str(pathlib.Path(__file__).resolve().parent)
+    if p not in sys.path:
+        sys.path.insert(0, p)
+    import servicecred
+    return servicecred
+
+
+def _cred() -> dict:
+    return _sc().headers()
 
 
 def _a(level: str, name: str, detail: str, fix: str = "") -> dict:
@@ -420,6 +433,8 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
     if checks is None:
         try:
             checks = declared_checks(loaded_modules(op, srv))
+        except _sc().Refused as e:                                   # the service credential: said in words, no traceback
+            return out + [_a("fail", "service credential", str(e))]
         except Exception as e:                                       # noqa: BLE001 - said in words, with the fix
             return out + [_a("fail", "acceptance checks", f"the declared checks could not be read: {str(e)[:300]}", cmd("build", "jar"))]
     restart = "   then restart:   " + cmd("stop", "all") + "   then   " + start_line
@@ -429,8 +444,10 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
 
 
 def loaded_modules(op, server: str) -> list[str]:
-    """The modules the running server loaded (``modules`` of its /public/about); [] when it names none."""
-    code, body = _get(op, server.rstrip("/") + "/public/about")
+    """The modules the running server loaded (``modules`` of its /public/about, asked as the console's service identity); [] when it names
+    none. Raises servicecred.Refused, in words, when the server refuses the credential or none is configured."""
+    code, body = _get(op, server.rstrip("/") + "/public/about", headers=_cred())
+    _sc().check(code, "/public/about")
     try:
         doc = json.loads(body.decode("utf-8", "replace")) if code == 200 else {}
     except ValueError:

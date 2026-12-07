@@ -141,7 +141,17 @@ DESKS = ["DESK-FX", "DESK-FI", "DESK-EQD"]
 BOOKS = ["BOOK-FX-1", "BOOK-FI-1", "BOOK-EQ-1"]
 DAYS = ("2026-10-07", "2026-10-08")
 #: the two business days of the shared lake the fixture trades also hold (a test pins a view to a past date of the lake)
-PIN_DAYS = ("2026-11-05", "2026-11-06")
+def _pin_days(as_of: str) -> tuple[str, str]:
+    """The lake's last business day and the one before it (a weekend is skipped)."""
+    import datetime
+    d = datetime.date.fromisoformat(as_of)
+    p = d - datetime.timedelta(days=1)
+    while p.weekday() > 4:
+        p -= datetime.timedelta(days=1)
+    return p.isoformat(), as_of
+
+
+PIN_DAYS = _pin_days(AS_OF)
 ROWS = 60
 #: the trader names of the fixture trades (TRADER_ID is masked for a reader without the raw power)
 TRADERS = ["FROSSI", "KUMAR", "NG"]
@@ -294,8 +304,9 @@ def prepare(work: Path, lake: Path | None = None) -> None:
     (connectors / "test-valuations.yaml").write_text(VALUATION_CONNECTOR.format(root=fixture / "risk"), encoding="utf-8")
     (connectors / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=fixture / "trade"), encoding="utf-8")
     (connectors / "test-trades-pin.yaml").write_text(TRADE_CONNECTOR.format(root=fixture / "pin"), encoding="utf-8")
-    fixture_pack(config)                                       # the pack of the fixture kinds, and the route of ``trade``
-    fixture_route(config)
+    if not os.environ.get("APP_TEST_LANE_OWN_TRADES"):          # an application whose modules own the ``trade`` kind (Banking) names it: its trades are the lake's, never the fixture's
+        fixture_pack(config)                                   # the pack of the fixture kinds, and the route of ``trade``
+        fixture_route(config)
     if _tls_possible():
         flight_tls(work)
     if lake is not None:

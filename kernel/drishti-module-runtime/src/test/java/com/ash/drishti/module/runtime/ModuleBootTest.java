@@ -39,6 +39,7 @@ import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -47,6 +48,7 @@ import org.junit.jupiter.api.io.TempDir;
  * boots racing on one cache. Guards G3, G4, G6 and G8 of the i7a build plan; I2's cases (in use, race, content hash, source mode).
  */
 @Tag("kernel")
+@ExtendWith(ModuleSnapshotRestore.class)
 class ModuleBootTest {
 
     @TempDir

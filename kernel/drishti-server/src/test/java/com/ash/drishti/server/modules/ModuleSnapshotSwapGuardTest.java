@@ -23,6 +23,7 @@ import com.ash.drishti.api.resolution.ModuleHomes;
 import com.ash.drishti.module.runtime.Dmod;
 import com.ash.drishti.module.runtime.ModuleBoot;
 import com.ash.drishti.module.runtime.ModuleSet;
+import com.ash.drishti.module.runtime.ModuleSnapshotRestore;
 import com.ash.drishti.module.runtime.ModuleSnapshots;
 import com.ash.drishti.packs.PackPaths;
 import com.ash.drishti.registry.AccessRegistry;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -50,13 +52,18 @@ import org.springframework.test.web.servlet.MockMvc;
  * system property of child processes. The boot-only readers (a command line, the start's own report and kernel facts) are exempt by name.
  */
 @Tag("kernel")
+@ExtendWith(ModuleSnapshotRestore.class)
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false"})
 @AutoConfigureMockMvc
 class ModuleSnapshotSwapGuardTest {
 
     /** The readers the inventory marks boot-only: read once at a start on purpose, never asked here. */
     static final List<String> BOOT_ONLY = List.of("ResolveCli (a command line boots once)", "ModuleHostConfiguration (the kernel facts)",
-            "HealthController module overrides (the start's report)", "LaunchRoots (the start itself)");
+            "HealthController module overrides (the start's report)", "LaunchRoots (the start itself)",
+            // the second tier (MM06 makes these live; guards/module-readers.txt says why each keeps the start's answer)
+            "PackEnvironmentPostProcessor and ModuleSettingsEnvironmentPostProcessor (settings put into the environment at the start)",
+            "PackRegistry's pack state", "DrishtiLiveTables declarations", "EngineHostConfiguration hosted engine files",
+            "BiConfiguration module folder watchers", "LifecycleConfiguration module packs");
 
     static final String ID = "swapfixture";
 
@@ -64,6 +71,7 @@ class ModuleSnapshotSwapGuardTest {
     @Autowired Environment env;
     @Autowired AccessRegistry registry;
     @Autowired ObjectProvider<ModuleNode> node;
+    @Autowired ObjectProvider<com.ash.drishti.lakehost.DrishtiLakeCatalog> lake;
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -117,6 +125,31 @@ class ModuleSnapshotSwapGuardTest {
         readersSee(false, dir, before);
     }
 
+    /**
+     * A module of the start swapped out and back: {@code ModuleConfiguration.Started} (the gate's "loaded") forgets it while the snapshot no
+     * longer holds it and knows it again after. The lane's server starts with no module (modules home none), so the start's view is built
+     * over the snapshot that holds the fixture, as the bean builds it at a start.
+     */
+    @Test
+    void aModuleOfTheStartSwappedOutIsNotLoadedAndSwappedBackIsAgain() throws Exception {
+        ModuleHomes before = ModuleHomes.current().orElseThrow();
+        Path dir = fixture();
+        List<ModuleHomes.Home> more = new ArrayList<>(before.homes().values());
+        more.add(ModuleHomes.development(dir));
+        ModuleHomes withFixture = ModuleHomes.of(more);
+        ModuleHomes.Swapped in = swap(withFixture);
+        ModuleConfiguration.Started started = new ModuleConfiguration.Started(java.util.Map.of(ID, true), null, in.after().version(),
+                withFixture.homes().keySet());
+        assertThat(started.loaded(ID)).as("loaded at the start").isTrue();
+        swap(before);
+        assertThat(started.loaded(ID)).as("a module of the start a swap took out is not loaded").isFalse();
+        assertThat(started.loaded()).containsEntry(ID, false);
+        readersSee(false, dir, before);
+        swap(withFixture);
+        assertThat(started.loaded(ID)).as("swapped back in: loaded again").isTrue();
+        readersSee(true, dir, withFixture);
+    }
+
     private void readersSee(boolean present, Path dir, ModuleHomes homes) throws Exception {
         String dirKey = ModuleHomes.DIR_PROPERTY + ID;
         String folder = dir.toAbsolutePath().normalize().toString();
@@ -130,6 +163,12 @@ class ModuleSnapshotSwapGuardTest {
         assertThat(PackPaths.resolution(env).packs().modules().keySet().contains(ID)).as("the pack resolution").isEqualTo(present);
         assertThat(String.valueOf(env.getProperty("lake.lakes.files"))).as("the lake files of the modules")
                 .matches(v -> v.contains(ID + ".yaml") == present);
+        // the distributions' homes and the settings a lake child process starts with
+        assertThat(com.ash.drishti.packs.distribution.Distributions.homes(env).home(ID).isPresent()).as("Distributions.homes").isEqualTo(present);
+        com.ash.drishti.lakehost.DrishtiLakeCatalog catalog = lake.getIfAvailable();
+        if (catalog != null) {
+            assertThat(catalog.childProcessSettings().get(dirKey)).as("a lake child process's settings").isEqualTo(present ? folder : null);
+        }
         // the access registry (refreshed by its listener) and the API over it
         assertThat(registry.module(ID).isPresent()).as("the access registry").isEqualTo(present);
         JsonNode admin = JSON.readTree(mvc.perform(get("/api/v1/admin/modules")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
@@ -139,6 +178,8 @@ class ModuleSnapshotSwapGuardTest {
         // the digest a peer sees: the fingerprint and the identity move with the swap
         ModuleNode n = node.getIfAvailable();
         if (n != null) {
+            assertThat(n.contentHash(ID)).as("the content hash of a development folder").isNull();
+            assertThat(n.fingerprint()).as("the console fingerprint follows the snapshot").isNotNull();
             assertThat(n.modulesFingerprint()).as("the digest's fingerprint").isEqualTo(homes.fingerprint());
             assertThat(n.identity().stream().anyMatch(e -> e.id().equals(ID))).as("the digest's identity").isEqualTo(present);
         }

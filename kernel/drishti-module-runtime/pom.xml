@@ -44,4 +44,15 @@
     <dependency><groupId>org.springframework</groupId><artifactId>spring-web</artifactId><scope>runtime</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <!-- the tests' helper ModuleSnapshotRestore (the process's module snapshot restored after a test that boots modules in the JVM),
+             for the tests of drishti-packs and drishti-server -->
+        <executions><execution><goals><goal>test-jar</goal></goals></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

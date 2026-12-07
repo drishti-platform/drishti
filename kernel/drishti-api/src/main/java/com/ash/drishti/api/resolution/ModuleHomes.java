@@ -41,11 +41,11 @@ import java.util.TreeMap;
  *
  * <p><b>The live snapshot</b> (i9f MM05b, KERNEL_AND_MODULES.md sections 4.2 and 18.1). The value is immutable. The process holds ONE
  * {@link Snapshot}: these homes, the module runtime's parts of the same moment (the boot result, the module set) and a version that starts at
- * 1 and only grows, in one reference of the one {@link Holder} ({@link #HOLDER}). The start publishes the first snapshot ({@link #publish});
- * after it, only the module runtime's writer ({@code ModuleSnapshots}) replaces it, whole, through {@link Holder#swap} under the holder's one
- * lock. A reader takes {@link #snapshot()} (or {@link #current()}) once per call or request and uses that one value to its end; a reader that
- * keeps derived state keys it by {@link Snapshot#version()}. Listeners ({@link #listen}) hear each swap after it, on the one thread
- * {@code module-snapshot}, in order, never during the start.
+ * 1 and only grows, in one reference of the one {@link Holder} ({@link #HOLDER}). The start publishes the first snapshot through the holder's one
+ * {@link Holder.Writer} (handed out once, to the module runtime's {@code ModuleSnapshots}); after it, only that writer replaces it, whole,
+ * through {@link Holder.Writer#swap} under the holder's one lock. A reader takes {@link #snapshot()} (or {@link #current()}) once per call or request and uses that one value to its end; a reader that
+ * keeps derived state keys it by {@link Snapshot#version()}. Listeners ({@link #listen}, kernel code only) hear each change after it, on the one
+ * thread {@code module-snapshot}, in version order, never during the start.
  */
 public final class ModuleHomes {
 
@@ -163,14 +163,9 @@ public final class ModuleHomes {
     }
 
     /**
-     * Publishes the start's value for this process (the module boot calls it, after it ran): a snapshot of these homes and no runtime part,
-     * the next version; no listener hears it. Returns the homes.
+     * Registers a listener of the changes after the start ({@link Holder#listen}); close the answer to stop listening. Kernel code only: a
+     * caller whose class a module's class loader defined is refused.
      */
-    public static ModuleHomes publish(ModuleHomes homes) {
-        return HOLDER.publish(homes).homes();
-    }
-
-    /** Registers a listener of the swaps after the start ({@link Holder#listen}); close the answer to stop listening. */
     public static AutoCloseable listen(String name, Listener listener) {
         return HOLDER.listen(name, listener);
     }
@@ -392,11 +387,14 @@ public final class ModuleHomes {
         }
     }
 
-    /** Hears a swap of the module snapshot, after it (never during the start). */
+    /** Hears a change of the module snapshot, after it (never during the start). */
     @FunctionalInterface
     public interface Listener {
 
-        /** The snapshot was replaced: {@code before} by {@code after}. Called on the thread {@code module-snapshot}; may read, never swap. */
+        /**
+         * The snapshot was replaced: {@code before} by {@code after}. Called on the thread {@code module-snapshot}, in version order; may read,
+         * never publish or swap. {@code after} is null only when a test's restore emptied the holder.
+         */
         void onModulesChanged(Snapshot before, Snapshot after);
     }
 
@@ -424,30 +422,37 @@ public final class ModuleHomes {
     }
 
     /**
-     * A swap that was made.
+     * A change that was made (a swap, a publish, a test's restore).
      *
-     * @param before   the snapshot replaced
-     * @param after    the snapshot now held
-     * @param notified completes when every listener has heard this swap
+     * @param before   the snapshot replaced (null: the holder was empty)
+     * @param after    the snapshot now held (null: a test's restore emptied the holder)
+     * @param notified completes when every listener has heard this change, with the names of the listeners that failed on it (empty: all
+     *                 heard it); complete at once when nobody is told (the first publish)
      */
-    public record Swapped(Snapshot before, Snapshot after, java.util.concurrent.CompletableFuture<Void> notified) {
+    public record Swapped(Snapshot before, Snapshot after, java.util.concurrent.CompletableFuture<List<String>> notified) {
     }
 
     /**
      * The one holder (one per process: {@link #HOLDER}; a test makes its own). One reference holds the snapshot; one lock serialises the
-     * writers: a swap is built outside it, then, under it, the version is compared and the reference set; the listeners are told after the
-     * lock is released, on the one thread {@code module-snapshot} (made when a swap needs it, gone after a minute idle: nothing runs while
-     * nothing changes), in registration order, each guarded.
+     * writers; the version only grows, whatever is published or restored. Reading is open to every caller; writing goes through the one
+     * {@link Writer}, handed out once ({@link #writer()}: the module runtime takes the process's at its first use, before any module is
+     * loaded); listening is the kernel's only. A change is built outside the lock; under it the version is compared, the reference set and
+     * the notification queued, so the listeners hear the changes in version order; they run after the lock, on the one thread
+     * {@code module-snapshot} (made when a change needs it, gone after a minute idle: nothing runs while nothing changes), in registration
+     * order, each guarded: a listener that fails (any {@link Throwable}) is logged and named in {@link Swapped#notified}, the others still hear.
      */
     public static final class Holder {
 
         private static final System.Logger LOG = System.getLogger(Holder.class.getName());
+        private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
 
         /** The name of the listeners' thread. */
         public static final String THREAD = "module-snapshot";
 
         private final java.util.concurrent.atomic.AtomicReference<Snapshot> current = new java.util.concurrent.atomic.AtomicReference<>();
-        private final Object writer = new Object();
+        private final Object writerLock = new Object();
+        private long highest;                                           // the highest version ever held; under writerLock
+        private final java.util.concurrent.atomic.AtomicBoolean handedOut = new java.util.concurrent.atomic.AtomicBoolean();
         private final java.util.concurrent.CopyOnWriteArrayList<Named> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
         private final ThreadLocal<Boolean> notifying = ThreadLocal.withInitial(() -> false);
         private final java.util.concurrent.ThreadPoolExecutor notifier;
@@ -470,7 +475,7 @@ public final class ModuleHomes {
             return Optional.ofNullable(current.get());
         }
 
-        /** The version now; 0 before the first publish. */
+        /** The version now; 0 before the first publish (and after a test's restore emptied the holder). */
         public long version() {
             Snapshot s = current.get();
             return s == null ? 0 : s.version();
@@ -478,44 +483,102 @@ public final class ModuleHomes {
 
         /** True while the calling thread holds the writer's lock (a test's check that no listener runs under it). */
         public boolean writing() {
-            return Thread.holdsLock(writer);
-        }
-
-        /** The start's publish: a snapshot of these homes and parts at the next version; no listener hears it. */
-        public Snapshot publish(ModuleHomes homes, Object... parts) {
-            refuseFromListener();
-            synchronized (writer) {
-                Snapshot next = new Snapshot(homes, version() + 1, parts);
-                current.set(next);
-                return next;
-            }
+            return Thread.holdsLock(writerLock);
         }
 
         /**
-         * Replaces the snapshot whole when the holder is still at {@code expectedVersion}: the next one (these homes and parts, version
-         * {@code expectedVersion + 1}) is built before the lock is taken; under it the version is compared and the reference set; after it the
-         * listeners are told. Throws {@link SwapRefused} with the version it lost to when another writer was first (nothing is merged), and
-         * when called from a listener.
+         * The holder's one writer, handed out once: the second call is refused. The process's ({@link #HOLDER}) goes to the module runtime's
+         * {@code ModuleSnapshots} at its first use, before any module class loader exists.
          */
-        public Swapped swap(long expectedVersion, ModuleHomes homes, Object... parts) {
-            refuseFromListener();
-            Snapshot next = new Snapshot(homes, expectedVersion + 1, parts);
-            Snapshot before;
-            synchronized (writer) {
-                before = current.get();
-                long now = before == null ? 0 : before.version();
-                if (now != expectedVersion || before == null) {
-                    throw new SwapRefused(expectedVersion, now, "the module snapshot moved: this swap was built over version " + expectedVersion
-                            + " and the holder is at " + now + "; read the snapshot again and rebuild the change");
-                }
-                if (!current.compareAndSet(before, next)) {
-                    throw new IllegalStateException("the module snapshot was replaced outside the writer's lock");
-                }
+        public Writer writer() {
+            if (!handedOut.compareAndSet(false, true)) {
+                throw new IllegalStateException("the writer of this module snapshot holder was handed out already (to the module runtime): "
+                        + "change the module set through the kernel's module set service");
             }
-            Snapshot was = before;
-            java.util.concurrent.CompletableFuture<Void> told = new java.util.concurrent.CompletableFuture<>();
-            notifier.execute(() -> tell(was, next, told));
-            return new Swapped(before, next, told);
+            return new Writer();
+        }
+
+        /** The one writer of a holder ({@link Holder#writer()}). */
+        public final class Writer {
+
+            private Writer() {
+            }
+
+            /** The holder written. */
+            public Holder holder() {
+                return Holder.this;
+            }
+
+            /**
+             * A publish: a snapshot of these homes and parts at the next version. The first one (the start) tells nobody; one over a snapshot
+             * already held (a second start in one JVM, a test) tells the listeners like a swap.
+             */
+            public Swapped publish(ModuleHomes homes, Object... parts) {
+                refuseFromListener();
+                Snapshot next;
+                Snapshot before;
+                java.util.concurrent.CompletableFuture<List<String>> told;
+                synchronized (writerLock) {
+                    before = current.get();
+                    next = new Snapshot(homes, highest + 1, parts);
+                    set(next);
+                    told = before == null ? java.util.concurrent.CompletableFuture.completedFuture(List.of()) : queue(before, next);
+                }
+                return new Swapped(before, next, told);
+            }
+
+            /**
+             * Replaces the snapshot whole when the holder is still at {@code expectedVersion}: the next one (these homes and parts, version
+             * {@code expectedVersion + 1}) is built before the lock is taken; under it the version is compared, the reference set and the
+             * listeners' notification queued (so they hear the swaps in version order); they run after it. Throws {@link SwapRefused} with
+             * the version it lost to when another writer was first (nothing is merged), and when called from a listener.
+             */
+            public Swapped swap(long expectedVersion, ModuleHomes homes, Object... parts) {
+                refuseFromListener();
+                Snapshot next = new Snapshot(homes, expectedVersion + 1, parts);
+                Snapshot before;
+                java.util.concurrent.CompletableFuture<List<String>> told;
+                synchronized (writerLock) {
+                    before = current.get();
+                    long now = before == null ? 0 : before.version();
+                    if (now != expectedVersion || before == null) {
+                        throw new SwapRefused(expectedVersion, now, "the module snapshot moved: this swap was built over version " + expectedVersion
+                                + " and the holder is at " + now + "; read the snapshot again and rebuild the change");
+                    }
+                    set(next);
+                    told = queue(before, next);
+                }
+                return new Swapped(before, next, told);
+            }
+
+            /**
+             * A test's restore: the holder holds {@code saved}'s homes and parts again (at a new version: versions never go back), or, for
+             * null, nothing; the listeners hear it, so every cached reader follows. Never a production path.
+             */
+            public Swapped restore(Snapshot saved) {
+                if (saved != null) {
+                    return publish(saved.homes(), saved.parts().toArray());
+                }
+                refuseFromListener();
+                Snapshot before;
+                java.util.concurrent.CompletableFuture<List<String>> told;
+                synchronized (writerLock) {
+                    before = current.getAndSet(null);
+                    told = before == null ? java.util.concurrent.CompletableFuture.completedFuture(List.of()) : queue(before, null);
+                }
+                return new Swapped(before, null, told);
+            }
+        }
+
+        private void set(Snapshot next) {                                // under writerLock
+            current.set(next);
+            highest = next.version();
+        }
+
+        private java.util.concurrent.CompletableFuture<List<String>> queue(Snapshot before, Snapshot after) {   // under writerLock
+            java.util.concurrent.CompletableFuture<List<String>> told = new java.util.concurrent.CompletableFuture<>();
+            notifier.execute(() -> tell(before, after, told));               // the queue is unbounded: never blocks; one thread, FIFO
+            return told;
         }
 
         private void refuseFromListener() {
@@ -525,24 +588,31 @@ public final class ModuleHomes {
             }
         }
 
-        private void tell(Snapshot before, Snapshot after, java.util.concurrent.CompletableFuture<Void> told) {
+        private void tell(Snapshot before, Snapshot after, java.util.concurrent.CompletableFuture<List<String>> told) {
+            List<String> failed = new ArrayList<>();
             notifying.set(true);
             try {
                 for (Named n : listeners) {
                     try {
                         n.listener().onModulesChanged(before, after);
-                    } catch (RuntimeException e) {                         // a listener's fault is its own: logged, the others still hear it
-                        LOG.log(System.Logger.Level.WARNING, "module snapshot listener " + n.name() + " failed on v" + after.version() + ": " + e, e);
+                    } catch (Throwable e) {                                  // a listener's fault is its own: logged, named, the others still hear
+                        failed.add(n.name());
+                        LOG.log(System.Logger.Level.WARNING, "module snapshot listener " + n.name() + " failed on v"
+                                + (after == null ? "(emptied)" : after.version()) + ": " + e, e);
                     }
                 }
             } finally {
                 notifying.set(false);
-                told.complete(null);
+                told.complete(List.copyOf(failed));
             }
         }
 
-        /** Registers a listener, heard after each later swap in registration order; close the answer to remove it. */
+        /**
+         * Registers a listener, heard after each later change in version order, then registration order; close the answer to remove it.
+         * Kernel code only: a caller whose class a module's class loader defined is refused (module code never runs on {@code module-snapshot}).
+         */
         public AutoCloseable listen(String name, Listener listener) {
+            refuseModuleCaller();
             Named n = new Named(Objects.requireNonNull(name, "name"), Objects.requireNonNull(listener, "listener"));
             listeners.add(n);
             return () -> listeners.remove(n);
@@ -551,6 +621,28 @@ public final class ModuleHomes {
         /** The names of the listeners, in order (Health, a test). */
         public List<String> listeners() {
             return listeners.stream().map(Named::name).toList();
+        }
+
+        private static void refuseModuleCaller() {
+            Class<?> caller = WALKER.walk(s -> s.map(StackWalker.StackFrame::getDeclaringClass)
+                    .filter(c -> c.getNestHost() != ModuleHomes.class).findFirst()).orElse(null);
+            if (caller != null && !kernelSide(caller.getClassLoader())) {
+                throw new IllegalStateException("only the kernel listens to the module snapshot, not " + caller.getName() + " (class loader "
+                        + caller.getClassLoader() + "): a module hears module changes through the kernel API's events");
+            }
+        }
+
+        /** True for the kernel's class loader and its ancestors (a module's loader is never one of them). */
+        static boolean kernelSide(ClassLoader loader) {
+            if (loader == null) {
+                return true;
+            }
+            for (ClassLoader k = ModuleHomes.class.getClassLoader(); k != null; k = k.getParent()) {
+                if (k == loader) {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

@@ -131,13 +131,23 @@ public final class PackPaths {
     }
 
     /**
-     * This environment's (one Spring context's) current resolution, resolved now when it has none yet. Never another context's: a test JVM
-     * holds many servers of different settings at once.
+     * This environment's (one Spring context's) current resolution, resolved now when it has none yet or the module snapshot moved. Never
+     * another context's: a test JVM holds many servers of different settings at once. One flight: the requests that find it stale at once
+     * wait for one resolution and take it (a swap is followed by one resolution here, and the registry's listener resolves once more).
      */
     public static com.ash.drishti.api.resolution.ConfigResolution resolution(Environment env) {
         java.util.concurrent.atomic.AtomicReference<com.ash.drishti.api.resolution.ConfigResolution> held = holder(env);
         com.ash.drishti.api.resolution.ConfigResolution r = held == null ? null : held.get();
-        return r != null && (!live(env) || current(r)) ? r : resolve(env);
+        if (r != null && (!live(env) || current(r))) {
+            return r;
+        }
+        if (held == null) {
+            return resolve(env);
+        }
+        synchronized (held) {                                    // one flight per context
+            r = held.get();
+            return r != null && (!live(env) || current(r)) ? r : resolve(env);
+        }
     }
 
     /** Whether the environment reads the module snapshot live (a server's: the launch roots put the source there). */

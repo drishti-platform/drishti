@@ -305,10 +305,9 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
     public static Booted bootModules(List<Path> modulesHomes, Path added, Path data, boolean sources, List<Path> dirs, Path viewRoot, boolean sweep) {
         com.ash.drishti.api.resolution.ModuleOverrides.activate(dirs, data);   // the same rule for every module of this process
         LiveModuleProperties.listenOnce();                              // after each later swap: the child processes' settings follow
-        var before = com.ash.drishti.api.resolution.ModuleHomes.snapshot().orElse(null);
         if (modulesHomes.isEmpty() || data == null) {
             var none = com.ash.drishti.api.resolution.ModuleHomes.none();
-            LiveModuleProperties.mirror(before, com.ash.drishti.module.runtime.ModuleSnapshots.process().publishBoot(null, none, null));
+            mirrored(com.ash.drishti.module.runtime.ModuleSnapshots.process().publishBoot(null, none, null));
             return new Booted(none, null, "Modules: none (" + MODULES + "=" + NONE + ")");
         }
         List<Path> sourceFolders = new ArrayList<>();
@@ -323,11 +322,36 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
         var r = com.ash.drishti.module.runtime.ModuleSnapshots.decide(booted, set);
         List<com.ash.drishti.api.resolution.ModuleHomes.Home> viewed = new ArrayList<>();
         r.homes().homes().values().forEach(h -> viewed.add(com.ash.drishti.api.resolution.ModuleOverrides.view(h, viewRoot)));
-        var snapshot = com.ash.drishti.module.runtime.ModuleSnapshots.process().publishBoot(r, com.ash.drishti.api.resolution.ModuleHomes.of(viewed), set);
-        LiveModuleProperties.mirror(before, snapshot);                 // the child processes' settings: set, and a key of an earlier start cleared
+        var snapshot = mirrored(com.ash.drishti.module.runtime.ModuleSnapshots.process().publishBoot(r,
+                com.ash.drishti.api.resolution.ModuleHomes.of(viewed), set));
         var homes = snapshot.homes();
         var o = com.ash.drishti.api.resolution.ModuleOverrides.viewsReport(modulesHomes, viewRoot, homes.homes().keySet());
         return new Booted(homes, o, r.report() + (dirs.isEmpty() ? "" : "\n" + o.report()));
+    }
+
+    /**
+     * The system properties of child processes after a publish, before the boot returns: the first publish of the process (nobody is told)
+     * mirrors here; a later one (a second start in one JVM) is mirrored by the listener ({@link LiveModuleProperties#listenOnce}), in version
+     * order with every other change, and waited for, bounded. Returns the snapshot published.
+     */
+    private static com.ash.drishti.api.resolution.ModuleHomes.Snapshot mirrored(com.ash.drishti.api.resolution.ModuleHomes.Swapped p) {
+        if (p.before() == null) {
+            LiveModuleProperties.mirror(null, p.after());
+            return p.after();
+        }
+        try {
+            List<String> failed = p.notified().get(60, java.util.concurrent.TimeUnit.SECONDS);
+            if (!failed.isEmpty()) {
+                System.getLogger(LaunchRoots.class.getName()).log(System.Logger.Level.WARNING,
+                        "module snapshot v" + p.after().version() + ": these listeners failed: " + failed);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            System.getLogger(LaunchRoots.class.getName()).log(System.Logger.Level.WARNING,
+                    "module snapshot v" + p.after().version() + ": the listeners did not finish within 60 s: " + e);
+        }
+        return p.after();
     }
 
     /**

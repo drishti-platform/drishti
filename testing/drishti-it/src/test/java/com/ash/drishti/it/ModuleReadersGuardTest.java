@@ -36,12 +36,15 @@ import org.junit.jupiter.api.Test;
 /**
  * The reader inventory of the live module snapshot (i9f MM05b, KERNEL_AND_MODULES.md sections 4.2 and 18.1): every place of the shipped Java
  * and Python that reads the module set or the module homes (the holder, the boot result, the property {@code drishti.module.homes}, the
- * properties {@code drishti.module.dir.<id>}, and their environment forms) is declared in {@code guards/module-readers.txt} with one word:
+ * properties {@code drishti.module.dir.<id>}, and their environment forms) and every caller of the per-call functions over them whose caller may
+ * keep a start's answer (the second tier: {@code Distributions.homes}, {@code PackPaths.resolve / resolution / scan / moduleDirs},
+ * {@code ModuleManifests.read}, {@code LaunchRoots.overrides}) is declared in {@code guards/module-readers.txt} with one word:
  *
  * <ul>
  *   <li>{@code per-call}: takes the snapshot once per call or request and keeps nothing past it;</li>
  *   <li>{@code versioned}: keeps derived state keyed by the snapshot's version and rebuilds when it moved;</li>
- *   <li>{@code boot-only}: reads once at a start, on purpose, with the reason (a command line, a child process, the start's own report);</li>
+ *   <li>{@code boot-only}: reads once at a start, on purpose, with the reason (a command line, a child process, the start's own report), or
+ *   keeps a start's answer until MM06 makes it live (the reason says so: that list is MM06's work list);</li>
  *   <li>{@code writer}: publishes or swaps the snapshot (the boot and {@code ModuleSnapshots}, nothing else).</li>
  * </ul>
  *
@@ -69,14 +72,26 @@ class ModuleReadersGuardTest {
         JAVA.put("ModuleBoot.current", Pattern.compile("\\bModuleBoot\\s*\\.\\s*current\\s*\\("));
         JAVA.put("ModuleSnapshots.read", Pattern.compile("\\bModuleSnapshots\\s*\\.\\s*(?:current|set|boot)\\s*\\("));
         JAVA.put("write", Pattern.compile("\\bModuleHomes\\s*\\.\\s*(?:publish|HOLDER)\\b|\\bModuleSnapshots\\s*\\.\\s*(?:process|publishBoot)\\s*\\(|\\bModuleBoot\\s*\\.\\s*remember\\s*\\("));
+        // the second tier (i9f MM05b review, fix 3): declared per-call or versioned functions whose CALLER may keep the answer of the start
+        JAVA.put("Distributions.homes", Pattern.compile("\\bDistributions\\s*\\.\\s*homes\\s*\\("));
+        JAVA.put("PackPaths.resolve", Pattern.compile("\\bPackPaths\\s*\\.\\s*resolve\\s*\\("));
+        JAVA.put("PackPaths.resolution", Pattern.compile("\\bPackPaths\\s*\\.\\s*resolution\\s*\\("));
+        JAVA.put("PackPaths.scan", Pattern.compile("\\bPackPaths\\s*\\.\\s*scan\\s*\\("));
+        JAVA.put("PackPaths.moduleDirs", Pattern.compile("\\bPackPaths\\s*\\.\\s*moduleDirs\\s*\\("));
+        JAVA.put("ModuleManifests.read", Pattern.compile("\\bModuleManifests\\s*\\.\\s*read\\s*\\("));
+        JAVA.put("LaunchRoots.overrides", Pattern.compile("\\bLaunchRoots\\s*\\.\\s*overrides\\s*\\("));
         JAVA.put("property", Pattern.compile("\\bModuleHomes\\s*\\.\\s*(?:PROPERTY|DIR_PROPERTY)\\b|\"drishti\\.module\\.(?:homes|dir\\.)"));
         JAVA.put("environment", Pattern.compile("DRISHTI_MODULE_(?:HOMES|DIR)"));
         PYTHON.put("property", Pattern.compile("drishti\\.module\\.(?:homes|dir\\.)"));
         PYTHON.put("environment", Pattern.compile("DRISHTI_MODULE_(?:HOMES|DIR)"));
     }
 
-    /** A field initialised from the holder: {@code [modifiers] Type name = ...ModuleHomes.current()...} at a class's level. */
-    static final Pattern FIELD = Pattern.compile("^\\s*(?:(?:private|protected|public|static|final)\\s+)+[\\w.<>\\[\\], ?]+\\s+\\w+\\s*=");
+    /**
+     * A value kept from the start in a field: a field's initializer ({@code [modifiers] Type name = ...ModuleHomes.current()...} at a
+     * class's level), or an assignment to a field ({@code this.name = ...PackPaths.resolve(env)...}, a constructor's or a bean's). A start's
+     * answer kept in a local a lambda captures, or passed into another object, is not seen: those are found in review and listed boot-only.
+     */
+    static final Pattern FIELD = Pattern.compile("^\\s*(?:(?:private|protected|public|static|final)\\s+)+[\\w.<>\\[\\], ?]+\\s+\\w+\\s*=|^\\s*this\\s*\\.\\s*\\w+\\s*=");
 
     record Hit(String line, int firstLine, List<String> code) {}
 

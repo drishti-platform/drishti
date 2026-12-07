@@ -69,9 +69,56 @@ class ModuleHomesTest {
     void publishedIsCurrent() {
         ModuleHomes h = ModuleHomes.of(List.of(home("banking", A)));
 
-        assertThat(ModuleHomes.publish(h)).isSameAs(h);
-        assertThat(ModuleHomes.current()).containsSame(h);
+        ModuleHomes.Holder holder = new ModuleHomes.Holder();
+        assertThat(holder.writer().publish(h).after().homes()).isSameAs(h);
+        assertThat(holder.snapshot().map(ModuleHomes.Snapshot::homes)).containsSame(h);
         assertThat(h.dirProperties()).containsOnlyKeys("drishti.module.dir.banking");
+    }
+
+    /** A module's class (defined by a loader that is not the kernel's nor an ancestor) may read the snapshot but never listen to it. */
+    @Test
+    void onlyTheKernelListens() throws Exception {
+        ClassLoader kernel = ModuleHomesTest.class.getClassLoader();
+        String name = ModuleCaller.class.getName();
+        ClassLoader module = new ClassLoader("module:test", kernel) {
+            @Override
+            protected Class<?> loadClass(String n, boolean resolve) throws ClassNotFoundException {
+                if (!n.startsWith(name)) {
+                    return super.loadClass(n, resolve);                      // the kernel API comes from the kernel, as for a real module
+                }
+                synchronized (getClassLoadingLock(n)) {
+                    Class<?> c = findLoadedClass(n);
+                    if (c == null) {
+                        try (var in = kernel.getResourceAsStream(n.replace('.', '/') + ".class")) {
+                            byte[] b = in.readAllBytes();
+                            c = defineClass(n, b, 0, b.length);
+                        } catch (java.io.IOException e) {
+                            throw new ClassNotFoundException(n, e);
+                        }
+                    }
+                    return c;
+                }
+            }
+        };
+        Runnable fromModule = (Runnable) module.loadClass(name).getDeclaredConstructor().newInstance();
+        assertThat(fromModule.getClass().getClassLoader()).isSameAs(module);
+        assertThatThrownBy(fromModule::run).isInstanceOf(IllegalStateException.class).hasMessageContaining("only the kernel listens");
+        try (AutoCloseable mine = new ModuleCaller().listenOn(new ModuleHomes.Holder())) {
+            assertThat(mine).as("the kernel's own class listens").isNotNull();
+        }
+    }
+
+    /** Stands for a module's class: listens to the process's module snapshot. */
+    public static final class ModuleCaller implements Runnable {
+
+        @Override
+        public void run() {
+            ModuleHomes.listen("from-a-module", (before, after) -> { });
+        }
+
+        AutoCloseable listenOn(ModuleHomes.Holder holder) {
+            return holder.listen("kernel", (before, after) -> { });
+        }
     }
 
     /** The vector {@code tools/test_resolved.py} checks its own fingerprint of a modules folder against: one formula, two languages. */

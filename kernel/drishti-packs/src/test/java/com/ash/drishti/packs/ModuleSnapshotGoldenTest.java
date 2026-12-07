@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.api.resolution.ModuleHomes;
 import com.ash.drishti.module.runtime.Dmod;
 import com.ash.drishti.module.runtime.ModuleBoot;
+import com.ash.drishti.module.runtime.ModuleSnapshotRestore;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -27,6 +28,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -35,6 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code <tmp>} so the values are stable.
  */
 @Tag("kernel")
+@ExtendWith(ModuleSnapshotRestore.class)
 class ModuleSnapshotGoldenTest {
 
     static final String REPORT = """

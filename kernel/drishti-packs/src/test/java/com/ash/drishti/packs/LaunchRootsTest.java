@@ -17,16 +17,19 @@ package com.ash.drishti.packs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ash.drishti.module.runtime.ModuleSnapshotRestore;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The launch roots: every one absolute, from a setting or the anchor, never the process's folder; a missing required one stops the start. */
 @Tag("kernel")
+@ExtendWith(ModuleSnapshotRestore.class)
 class LaunchRootsTest {
 
     private static LaunchRoots.Result resolve(Map<String, String> settings) {

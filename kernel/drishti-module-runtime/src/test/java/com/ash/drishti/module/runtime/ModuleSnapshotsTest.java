@@ -29,6 +29,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -72,8 +73,8 @@ class ModuleSnapshotsTest {
     @Test
     void readersSeeOnlyWholeSnapshotsAndVersionsNeverGoBack() throws Exception {
         ModuleHomes.Holder holder = new ModuleHomes.Holder();
-        ModuleSnapshots writer = new ModuleSnapshots(holder);
-        holder.publish(homes(1, 2), "v1");
+        ModuleHomes.Holder.Writer writer = holder.writer();
+        writer.publish(homes(1, 2), "v1");
         AtomicBoolean stop = new AtomicBoolean();
         List<String> faults = new CopyOnWriteArrayList<>();
         AtomicInteger reads = new AtomicInteger();
@@ -102,7 +103,7 @@ class ModuleSnapshotsTest {
             t.start();
         }
         for (long v = 1; v < SWAPS + 1; v++) {
-            ModuleHomes.Swapped s = writer.holder().swap(v, homes(v + 1, (int) ((v + 1) % 3) + 1), "v" + (v + 1));
+            ModuleHomes.Swapped s = writer.swap(v, homes(v + 1, (int) ((v + 1) % 3) + 1), "v" + (v + 1));
             assertThat(s.after().version()).isEqualTo(v + 1);
             assertThat(s.before().version()).isEqualTo(v);
         }
@@ -118,7 +119,8 @@ class ModuleSnapshotsTest {
     @Test
     void twoWritersAtOnceOneWinsEachVersionTheOtherIsRefusedWithTheVersionItLostTo() throws Exception {
         ModuleHomes.Holder holder = new ModuleHomes.Holder();
-        holder.publish(homes(1, 2), "v1");
+        ModuleHomes.Holder.Writer w = holder.writer();
+        w.publish(homes(1, 2), "v1");
         int rounds = 2_000;
         AtomicInteger wins = new AtomicInteger();
         List<Long> lostTo = Collections.synchronizedList(new ArrayList<>());
@@ -131,7 +133,7 @@ class ModuleSnapshotsTest {
                     long expected = holder.version();
                     barrier.await(10, TimeUnit.SECONDS);            // both read the same version, then both try
                     try {
-                        holder.swap(expected, homes(expected + 1, (int) ((expected + 1) % 3) + 1), "v" + (expected + 1));
+                        w.swap(expected, homes(expected + 1, (int) ((expected + 1) % 3) + 1), "v" + (expected + 1));
                         wins.incrementAndGet();
                     } catch (ModuleHomes.SwapRefused e) {
                         lostTo.add(e.lostTo());
@@ -159,7 +161,8 @@ class ModuleSnapshotsTest {
     @Test
     void listenersHearEverySwapInOrderAfterTheLockAndAThrowingOneStopsNobody() throws Exception {
         ModuleHomes.Holder holder = new ModuleHomes.Holder();
-        holder.publish(homes(1, 1), "v1");
+        ModuleHomes.Holder.Writer w = holder.writer();
+        w.publish(homes(1, 1), "v1");
         List<Long> heard = new CopyOnWriteArrayList<>();
         List<String> order = new CopyOnWriteArrayList<>();
         List<String> faults = new CopyOnWriteArrayList<>();
@@ -185,7 +188,7 @@ class ModuleSnapshotsTest {
         });
         ModuleHomes.Swapped s = null;
         for (long v = 1; v <= 200; v++) {
-            s = holder.swap(v, homes(v + 1, 1), "v" + (v + 1));
+            s = w.swap(v, homes(v + 1, 1), "v" + (v + 1));
         }
         s.notified().get(30, TimeUnit.SECONDS);
         assertThat(faults).isEmpty();
@@ -199,40 +202,125 @@ class ModuleSnapshotsTest {
     }
 
     @Test
-    void aSwapFromAListenerIsRefusedNotDeadlockedAndTheStartTellsNobody() throws Exception {
+    void manyWritersAtOnceListenersHearTheSwapsInVersionOrder() throws Exception {
         ModuleHomes.Holder holder = new ModuleHomes.Holder();
+        ModuleHomes.Holder.Writer w = holder.writer();
+        w.publish(homes(1, 1), "v1");
+        List<String> faults = new CopyOnWriteArrayList<>();
+        AtomicLong last = new AtomicLong(1);
+        holder.listen("order", (before, after) -> {
+            long was = last.getAndSet(after.version());
+            if (before.version() != was || after.version() != was + 1) {
+                faults.add("heard " + before.version() + " -> " + after.version() + " after " + was);
+            }
+        });
+        int writers = 4;
+        int each = 5_000;
+        List<ModuleHomes.Swapped> made = Collections.synchronizedList(new ArrayList<>());
+        List<Thread> threads = new ArrayList<>();
+        for (int n = 0; n < writers; n++) {
+            Thread t = new Thread(() -> {
+                int won = 0;
+                while (won < each) {
+                    long v = holder.version();
+                    try {
+                        made.add(w.swap(v, homes(v + 1, 1), "v" + (v + 1)));
+                        won++;
+                    } catch (ModuleHomes.SwapRefused e) {
+                        Thread.onSpinWait();                          // lost the race: read again and retry
+                    }
+                }
+            }, "writer-" + n);
+            threads.add(t);
+            t.start();
+        }
+        for (Thread t : threads) {
+            t.join(TimeUnit.SECONDS.toMillis(120));
+        }
+        long top = writers * (long) each + 1;
+        made.stream().filter(s -> s.after().version() == top).findFirst().orElseThrow().notified().get(60, TimeUnit.SECONDS);
+        for (ModuleHomes.Swapped s : made) {
+            s.notified().get(60, TimeUnit.SECONDS);
+        }
+        assertThat(faults).as("listeners hear the swaps in version order, whatever the writers' threads do").isEmpty();
+        assertThat(last.get()).isEqualTo(top);
+    }
+
+    @Test
+    void aListenerThatThrowsAnErrorStopsNobodyAndTheSwapSaysWhichFailed() throws Exception {
+        ModuleHomes.Holder holder = new ModuleHomes.Holder();
+        ModuleHomes.Holder.Writer w = holder.writer();
+        w.publish(homes(1, 1), "v1");
+        List<Long> heard = new CopyOnWriteArrayList<>();
+        holder.listen("linkage", (before, after) -> {
+            throw new NoClassDefFoundError("a class of an unloaded module");
+        });
+        holder.listen("last", (before, after) -> heard.add(after.version()));
+        ModuleHomes.Swapped first = w.swap(1, homes(2, 1), "v2");
+        ModuleHomes.Swapped second = w.swap(2, homes(3, 1), "v3");
+        assertThat((Object) first.notified().get(30, TimeUnit.SECONDS)).as("the swap names the listener that failed").isEqualTo(List.of("linkage"));
+        assertThat((Object) second.notified().get(30, TimeUnit.SECONDS)).isEqualTo(List.of("linkage"));
+        assertThat(heard).as("the listener after the failing one heard both swaps").containsExactly(2L, 3L);
+    }
+
+    @Test
+    void aSwapFromAListenerIsRefusedNotDeadlockedTheStartTellsNobodyALaterPublishTellsAll() throws Exception {
+        ModuleHomes.Holder holder = new ModuleHomes.Holder();
+        ModuleHomes.Holder.Writer w = holder.writer();
         AtomicReference<Throwable> fromListener = new AtomicReference<>();
         CountDownLatch done = new CountDownLatch(1);
-        AtomicInteger calls = new AtomicInteger();
+        List<String> heard = new CopyOnWriteArrayList<>();
         AutoCloseable l = holder.listen("swapper", (before, after) -> {
-            calls.incrementAndGet();
+            heard.add(before.version() + "->" + after.version());
             try {
-                holder.swap(after.version(), homes(after.version() + 1, 1), "nested");
+                w.swap(after.version(), homes(after.version() + 1, 1), "nested");
             } catch (RuntimeException e) {
                 fromListener.set(e);
             } finally {
                 done.countDown();
             }
         });
-        holder.publish(homes(1, 1), "v1");
-        holder.publish(homes(2, 1), "v2");
-        assertThat(calls.get()).as("no listener runs during the start").isZero();
-        holder.swap(2, homes(3, 1), "v3");
+        ModuleHomes.Swapped start = w.publish(homes(1, 1), "v1");
+        assertThat(start.before()).isNull();
+        assertThat(start.notified()).as("the start tells nobody").isCompletedWithValue(List.of());
+        ModuleHomes.Swapped again = w.publish(homes(2, 1), "v2");        // a second start in one JVM: told like a swap
+        assertThat(again.notified().get(30, TimeUnit.SECONDS)).isEmpty();
         assertThat(done.await(30, TimeUnit.SECONDS)).as("the nested swap returned: no deadlock").isTrue();
         assertThat(fromListener.get()).isInstanceOf(ModuleHomes.SwapRefused.class).hasMessageContaining("never publish or swap");
-        assertThat(holder.version()).isEqualTo(3);
+        assertThat(heard).containsExactly("1->2");
+        assertThat(holder.version()).isEqualTo(2);
         l.close();
-        holder.swap(3, homes(4, 1), "v4").notified().get(30, TimeUnit.SECONDS);
-        assertThat(calls.get()).as("a closed listener hears nothing").isEqualTo(1);
+        w.swap(2, homes(3, 1), "v3").notified().get(30, TimeUnit.SECONDS);
+        assertThat(heard).as("a closed listener hears nothing").hasSize(1);
+    }
+
+    @Test
+    void aRestoreBringsTheValueBackAtANewVersionOrEmptiesTheHolderAndTellsTheListeners() throws Exception {
+        ModuleHomes.Holder holder = new ModuleHomes.Holder();
+        ModuleHomes.Holder.Writer w = holder.writer();
+        List<String> heard = new CopyOnWriteArrayList<>();
+        holder.listen("l", (before, after) -> heard.add(before.version() + "->" + (after == null ? "empty" : after.version())));
+        ModuleHomes.Snapshot saved = w.publish(homes(1, 2), "v1").after();
+        w.swap(1, homes(2, 1), "v2");
+        ModuleHomes.Snapshot back = w.restore(saved).after();
+        assertThat(back.version()).as("versions never go back").isEqualTo(3);
+        assertThat(back.homes().toProperty()).isEqualTo(saved.homes().toProperty());
+        assertThat(back.part(String.class)).contains("v1");
+        assertThat(w.restore(null).notified().get(30, TimeUnit.SECONDS)).isEmpty();
+        assertThat(holder.snapshot()).isEmpty();
+        assertThat(w.publish(homes(1, 1), "again").after().version()).as("after an emptying restore the version still grows").isEqualTo(4);
+        assertThat(heard).containsExactly("1->2", "2->3", "3->empty");
+        assertThatThrownBy(holder::writer).as("one writer per holder").hasMessageContaining("handed out already");
     }
 
     @Test
     void aSwapOverAnOldVersionOrBeforeTheStartIsRefused() {
         ModuleHomes.Holder holder = new ModuleHomes.Holder();
-        assertThatThrownBy(() -> holder.swap(0, homes(1, 1))).isInstanceOf(ModuleHomes.SwapRefused.class);
-        holder.publish(homes(1, 1));
-        holder.swap(1, homes(2, 1));
-        assertThatThrownBy(() -> holder.swap(1, homes(3, 1))).isInstanceOf(ModuleHomes.SwapRefused.class)
+        ModuleHomes.Holder.Writer w = holder.writer();
+        assertThatThrownBy(() -> w.swap(0, homes(1, 1))).isInstanceOf(ModuleHomes.SwapRefused.class);
+        w.publish(homes(1, 1));
+        w.swap(1, homes(2, 1));
+        assertThatThrownBy(() -> w.swap(1, homes(3, 1))).isInstanceOf(ModuleHomes.SwapRefused.class)
                 .satisfies(e -> assertThat(((ModuleHomes.SwapRefused) e).lostTo()).isEqualTo(2));
         assertThat(holder.snapshot().orElseThrow().version()).isEqualTo(2);
     }
@@ -244,7 +332,7 @@ class ModuleSnapshotsTest {
         ModuleBoot.Result r = new ModuleBoot.Result(java.util.Map.of(), java.util.Map.of(), java.util.Map.of(), List.of(), FirstParty.none(),
                 null);
         ModuleSet set = ModuleSnapshots.setOf(r, null, null, null);
-        ModuleHomes.Snapshot s = writer.publishBoot(r, homes(1, 2), set);
+        ModuleHomes.Snapshot s = writer.publishBoot(r, homes(1, 2), set).after();
         assertThat(ModuleSnapshots.boot(s)).containsSame(r);
         assertThat(ModuleSnapshots.set(s)).containsSame(set);
         ModuleHomes.Swapped w = writer.swap(s.version(), homes(2, 3), r, set);

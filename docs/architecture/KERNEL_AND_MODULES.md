@@ -538,13 +538,19 @@ snapshot below.
 
 **The live module snapshot.** The installed modules of a running node are ONE immutable value: the homes every reader takes
 (`ModuleHomes`), the boot result and the module set of the same moment, and a version that starts at 1 and only grows. It sits in one
-reference of the one holder (`ModuleHomes.HOLDER`); `ModuleHomes.current()`, `ModuleHomes.snapshot()` and `ModuleBoot.current()` all read
-it, so a reader never sees the homes of one moment with the boot result of another. The start publishes the first snapshot (no listener
-hears it). After the start only `ModuleSnapshots` (`drishti-module-runtime`) replaces it: the next value is built whole outside any lock,
-then `swap(expectedVersion, …)` takes the holder's one lock, compares the version, sets the reference and releases the lock; two writers at
-once, the second is refused with the version it lost to and builds again on purpose (nothing is merged). After the lock, the listeners
-(`ModuleHomes.listen`) hear `onModulesChanged(before, after)` on the one thread `module-snapshot`, in registration order, each guarded: a
-listener that throws is logged with its name and stops nobody; a listener may read the snapshot, never swap it (refused). The thread exists
+reference of the one holder (`ModuleHomes.HOLDER`, readable by every caller); `ModuleHomes.current()`, `ModuleHomes.snapshot()` and `ModuleBoot.current()` all read
+it, so a reader never sees the homes of one moment with the boot result of another. Writing goes through the holder's one
+writer (`Holder.writer()`), handed out once, to `ModuleSnapshots` (`drishti-module-runtime`), before any module class loader exists: a module
+can read the holder but never obtain the writer. The start publishes the first snapshot (no listener hears it; a later publish, a second
+start in one JVM, is heard like a swap). After the start only `ModuleSnapshots` replaces it: the next value is built whole outside any
+lock, then `swap(expectedVersion, …)` takes the holder's one lock, compares the version, sets the reference and queues the notification
+under it (so the listeners hear the swaps in version order, whatever the writers' threads do) and releases the lock; two writers at once,
+the second is refused with the version it lost to and builds again on purpose (nothing is merged). After the lock, the listeners
+(`ModuleHomes.listen`, **kernel code only**: a caller whose class a module's class loader defined is refused, so module code never runs on
+`module-snapshot`) hear `onModulesChanged(before, after)` on the one thread `module-snapshot`, in registration order, each guarded: a
+listener that fails with any `Throwable` (a `LinkageError` of an unloaded module included) is logged with its name and stops nobody, and
+`Swapped.notified()` completes with the names of the listeners that failed, so the caller can answer "swapped, but the registry did not
+refresh" instead of "done"; a listener may read the snapshot, never swap it (refused). The thread exists
 only while there is something to tell; a read is one volatile read. What a reader may assume: the value it took is whole and does not change
 under it; a later read may be newer, never older. At the start no distribution's list and no set document is read yet (the override store
 is a bean), so every offered package is installed and the start gives exactly what it always gave; the set the documents give is swapped in
@@ -554,6 +560,18 @@ The settings `drishti.module.homes`, `drishti.module.dir.<id>` and the modules' 
 property source over the holder, placed right after the launch roots: a placeholder or a property lookup sees a swap at its next read. The
 system properties a child process inherits are written by the start and by a listener after each swap, set and cleared (a removed module's
 `drishti.module.dir.<id>` goes).
+
+A property **lookup** is live: `env.getProperty("drishti.module.dir.<id>")` and a placeholder resolved at the moment of use see the swap. A
+value **bound at the start** (`@Value`, `@ConfigurationProperties`, a placeholder resolved into a bean's field) is not: it keeps the start's
+modules. Today nothing binds these keys; the rule is that nothing does. The pack resolution follows a swap at the first read after it, one
+flight per context (the requests that find it stale wait for one resolution); the registry's listener then resolves once more, as a module
+switch does: at most two resolutions per swap.
+
+**Tests.** The holder is one per JVM, and every Spring context of a test fork reads it. A test that boots modules in the JVM on the
+process's holder (`LaunchRoots.bootModules`, `ModuleBoot.remember`, `ModuleSnapshots.process()`) carries
+`@ExtendWith(ModuleSnapshotRestore.class)` (the `drishti-module-runtime` test-jar), which restores the holder after each test at a new
+version and waits for the listeners; `ModuleSnapshotRestoreGuardTest` holds it. A test of the holder itself makes its own
+`new ModuleHomes.Holder()`. Nodes with different module sets cannot share one JVM: a cluster test of differing sets uses separate processes.
 
 #### 4.2.1 The module boot and its result
 
@@ -1984,7 +2002,13 @@ index) keys it by the snapshot's version and rebuilds when the version moved (th
 resolution is resolved again when its homes are no longer the snapshot's). A value kept from the start is a bug: an added module would be
 half there. The place a reader is declared is the inventory `testing/drishti-it/src/test/resources/guards/module-readers.txt`: one line per
 file and kind of use with its word (`per-call`, `versioned`, `boot-only` with the reason, or `writer`); a use not in the list fails the
-build, and the swap guard asks every per-call and versioned reader after a swap.
+build, and the swap guard asks every per-call and versioned reader after a swap. The list has a second tier too: every caller of a
+per-call function over the modules (`Distributions.homes`, `PackPaths.resolve` / `resolution` / `scan` / `moduleDirs`,
+`ModuleManifests.read`, `LaunchRoots.overrides`), because a per-call function's caller can still keep the answer of the start. Those that
+do (module and pack settings put into the environment, the pack registry's state, live table declarations, hosted engine files, the BI
+module folder watchers, the lifecycle's module packs, the overrides report) are listed `boot-only` with the words "MM06 makes it live": a swap
+does not reach them yet, and that list is the add and remove work. The guard also fails a `per-call` or `versioned` use whose answer is
+kept in a field (an initializer or a `this.x =` assignment); an answer kept in a local a lambda captures is found in review.
 
 ### 18.2 Settings: one per concept
 

@@ -38,6 +38,8 @@
     <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-module-runtime</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.dataformat</groupId><artifactId>jackson-dataformat-yaml</artifactId></dependency>
+    <!-- ModuleSnapshotRestore: the process's module snapshot restored after a test that boots modules in the JVM -->
+    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-module-runtime</artifactId><type>test-jar</type><scope>test</scope></dependency>
   </dependencies>
   <build>
     <resources>

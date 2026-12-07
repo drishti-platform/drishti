@@ -22,6 +22,7 @@ import com.ash.drishti.module.runtime.Dmod;
 import com.ash.drishti.module.runtime.KernelFacts;
 import com.ash.drishti.module.runtime.KernelLibraries;
 import com.ash.drishti.module.runtime.ModuleBoot;
+import com.ash.drishti.module.runtime.ModuleSnapshotRestore;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -31,10 +32,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.ZipInputStream;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code .dmod} hands the new {@code plugin.yaml} over.
  */
 @Tag("kernel")
+@ExtendWith(ModuleSnapshotRestore.class)
 class ModuleConsoleHashTest {
 
     @TempDir
@@ -52,18 +54,11 @@ class ModuleConsoleHashTest {
     private Path cache;
     private final KernelFacts facts = new KernelFacts(Map.of("kernel", "0.5"), Set.of(), Set.of(), null, f -> true, 0, false, true,
             KernelLibraries.none(), null, null);
-    private ModuleHomes before;
 
     @BeforeEach
     void folders() throws Exception {
         home = Files.createDirectories(tmp.resolve("home").resolve("modules"));
         cache = tmp.resolve("data").resolve("cache").resolve("modules");
-        before = ModuleHomes.current().orElse(null);
-    }
-
-    @AfterEach
-    void restore() {
-        ModuleHomes.publish(before == null ? ModuleHomes.none() : before);
     }
 
     @Test

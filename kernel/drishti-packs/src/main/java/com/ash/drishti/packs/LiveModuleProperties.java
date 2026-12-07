@@ -98,7 +98,7 @@ public final class LiveModuleProperties extends EnumerablePropertySource<ModuleH
 
     @Override
     public Object getProperty(String name) {
-        if (!name.startsWith("drishti.module") && !name.equals(LaunchRoots.LAKE_FILES)) {
+        if (!name.startsWith("drishti.module.") && !name.equals(LaunchRoots.LAKE_FILES)) {
             return null;                                         // most lookups: no work at all
         }
         return values().get(name);

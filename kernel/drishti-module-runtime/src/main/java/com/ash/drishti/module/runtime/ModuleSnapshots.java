@@ -41,10 +41,15 @@ public final class ModuleSnapshots {
     private static final ModuleSnapshots PROCESS = new ModuleSnapshots(ModuleHomes.HOLDER);
 
     private final ModuleHomes.Holder holder;
+    private final ModuleHomes.Holder.Writer writer;
 
-    /** The writer over a holder (a test's own; the process's is {@link #process()}). */
+    /**
+     * The writer over a holder (a test's own; the process's is {@link #process()}): takes the holder's one {@link ModuleHomes.Holder.Writer},
+     * so a holder has one {@code ModuleSnapshots} at most.
+     */
     public ModuleSnapshots(ModuleHomes.Holder holder) {
         this.holder = Objects.requireNonNull(holder, "holder");
+        this.writer = holder.writer();
     }
 
     /** The writer of this process's holder ({@link ModuleHomes#HOLDER}). */
@@ -72,9 +77,12 @@ public final class ModuleSnapshots {
         return s == null ? Optional.empty() : s.part(ModuleSet.class);
     }
 
-    /** The start's snapshot: these homes (the boot's, with the site's overrides laid over), the boot result and the module set; no listener. */
-    public ModuleHomes.Snapshot publishBoot(ModuleBoot.Result boot, ModuleHomes homes, ModuleSet set) {
-        return holder.publish(homes, boot, set);
+    /**
+     * The start's snapshot: these homes (the boot's, with the site's overrides laid over), the boot result and the module set. The first
+     * publish of a process tells no listener; a later one (a second start in one JVM) tells them like a swap.
+     */
+    public ModuleHomes.Swapped publishBoot(ModuleBoot.Result boot, ModuleHomes homes, ModuleSet set) {
+        return writer.publish(homes, boot, set);
     }
 
     /**
@@ -82,7 +90,15 @@ public final class ModuleSnapshots {
      * when the holder is no longer at {@code expectedVersion}, and when called from a listener.
      */
     public ModuleHomes.Swapped swap(long expectedVersion, ModuleHomes homes, ModuleBoot.Result boot, ModuleSet set) {
-        return holder.swap(expectedVersion, homes, boot, set);
+        return writer.swap(expectedVersion, homes, boot, set);
+    }
+
+    /**
+     * A test's restore ({@code ModuleSnapshotRestore}, after a test that booted modules in the JVM): the holder holds {@code saved}'s value
+     * again at a new version, or nothing for null; the listeners hear it. Never a production path.
+     */
+    public ModuleHomes.Swapped restore(ModuleHomes.Snapshot saved) {
+        return writer.restore(saved);
     }
 
     // ---- the start's decision -------------------------------------------------------------------------------------------------------------

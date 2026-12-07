@@ -110,6 +110,8 @@ public final class ReactiveConnector implements AutoCloseable {
     private final Coalescer<String> coalescer;
     private final Triggers triggers;
     private final Clock clock;
+    private static final int MAX_ASKED = 10_000;
+    private final Map<String, Ask> asked = new ConcurrentHashMap<>();
     private final Map<String, Flight> flights = new ConcurrentHashMap<>();
     private final Map<String, Flight> byRequest = new ConcurrentHashMap<>();
     private final Map<String, Map<String, Watch>> watchers = new ConcurrentHashMap<>();
@@ -165,6 +167,9 @@ public final class ReactiveConnector implements AutoCloseable {
         }
         hub.events().open(requestId, ask.viewer().user(), () -> idle(requestId));
         watch(p.base(), new Watch(requestId, ask, p));
+        if (asked.size() < MAX_ASKED || asked.containsKey(p.base())) {
+            asked.put(p.base(), ask);                                  // who asked it last: a scheduled refresh recomputes it for them
+        }
         Optional<ResultCache.Entry> hit = cache.get(p.key());          // a sandbox's key holds its owner and its version: private
         if (hit.isEmpty()) {                                            // a trigger's recompute on the same inputs, with the events since
             hit = cache.newest(p.base()).filter(e -> !e.stale() && e.key().startsWith(p.key() + "|wm:"));
@@ -530,14 +535,69 @@ public final class ReactiveConnector implements AutoCloseable {
 
     /** One coalesced recompute of a base key for the events of a burst: for the first watcher's signature (all share it), then pushed. */
     private void recompute(String base, List<ComputeEvent> events) {
-        List<Watch> ws = watching(base);
-        if (ws.isEmpty()) {
+        if (watching(base).isEmpty()) {
             return;                                                   // nobody watches any more: it recomputes on its next read
         }
-        Watch w = ws.get(0);
-        Prepared p;
         try {
-            Ask a = new Ask(w.ask().kind(), w.ask().ref(), w.ask().asOf(), w.ask().viewer(), RequestClass.EVENT, spec.limits().timeoutBatch());
+            recomputeNow(base, events);
+        } catch (Exception ex) {
+            String why = ex instanceof ExecutionException ee ? words(ee.getCause()) : words(ex);
+            for (Watch x : watching(base)) {
+                hub.events().publish(x.requestId(), "state", Map.of("state", Answer.STALE, "message", "the recompute after " + events.get(events.size() - 1).id()
+                        + " failed: " + why));
+            }
+        }
+    }
+
+    /** What {@link #refresh} did: the results recomputed now, the held ones nobody asked since the start marked stale (their next read recomputes). */
+    public record Refreshed(int recomputed, int stale) {}
+
+    /**
+     * A scheduled refresh of one computed kind for a business date (a module's {@code feeds.refresh}): every result of the kind held for the
+     * date is marked stale and recomputed now, on the inputs as they are, for the person who last asked it (whose view it is); this returns when each is
+     * done. A result nobody asked since the connector started is only marked stale: its next read computes it. A
+     * result that failed throws, with the words of every failure; nothing held for the kind is {@code 0, 0}.
+     */
+    public Refreshed refresh(String kind, LocalDate date) {
+        ComputeEvent e = new ComputeEvent("feeds.refresh/" + name + "/" + kind + "/" + date + "/" + clock.millis(), ComputeEvent.SCHEDULE, kind, "", date,
+                Map.of(), clock.instant(), "feeds.refresh", List.of(), Map.of());
+        int recomputed = 0;
+        int stale = 0;
+        List<String> failed = new ArrayList<>();
+        for (String base : bases()) {
+            String[] f = base.split("\\|", -1);
+            if (f.length < 4 || !f[1].equals(kind) || !f[3].equals(date.toString())) {
+                continue;
+            }
+            cache.markStale(b -> b.equals(base));
+            if (watching(base).isEmpty() && !asked.containsKey(base)) {
+                stale++;                                              // nobody to compute it for: its next read does
+                continue;
+            }
+            try {
+                recomputeNow(base, List.of(e));
+                recomputed++;
+            } catch (Exception ex) {
+                Throwable c = ex instanceof ExecutionException ee && ee.getCause() != null ? ee.getCause() : ex;
+                Throwable root = c;
+                while (root.getCause() != null && root.getCause() != root) {
+                    root = root.getCause();
+                }
+                failed.add(f[2] + ": " + words(c) + (root != c && root.getMessage() != null ? " [" + root.getMessage() + "]" : ""));
+            }
+        }
+        if (!failed.isEmpty()) {
+            throw new IllegalStateException(name + " could not recompute " + kind + " for " + failed.size() + " result(s): " + String.join("; ", failed));
+        }
+        return new Refreshed(recomputed, stale);
+    }
+
+    private void recomputeNow(String base, List<ComputeEvent> events) throws Exception {
+        List<Watch> watching = watching(base);
+        Ask last = watching.isEmpty() ? asked.get(base) : watching.get(0).ask();
+        Prepared p;
+        {
+            Ask a = new Ask(last.kind(), last.ref(), last.asOf(), last.viewer(), RequestClass.EVENT, spec.limits().timeoutBatch());
             Prepared fresh = prepare(a);
             Watermark lanes = Watermark.NONE;
             for (ComputeEvent e : events) {
@@ -552,12 +612,6 @@ public final class ReactiveConnector implements AutoCloseable {
             ResultCache.Entry e = f.done.get(spec.limits().timeoutBatch().toMillis() + 1000, TimeUnit.MILLISECONDS);
             for (Watch x : watching(base)) {
                 hub.events().publish(x.requestId(), "updated", Map.of("stamp", e.document().get("STAMP"), "events", events.size()));
-            }
-        } catch (Exception ex) {
-            String why = ex instanceof ExecutionException ee ? words(ee.getCause()) : words(ex);
-            for (Watch x : watching(base)) {
-                hub.events().publish(x.requestId(), "state", Map.of("state", Answer.STALE, "message", "the recompute after " + events.get(events.size() - 1).id()
-                        + " failed: " + why));
             }
         }
     }
@@ -576,6 +630,7 @@ public final class ReactiveConnector implements AutoCloseable {
 
     public void purgeCaches() {
         cache.clear();
+        asked.clear();
     }
 
     /** Admin's view: the computation, the cache, coalescing, flights and latency. */

@@ -69,3 +69,10 @@ def test_the_elements_pin_is_read_through_one_module_from_one_home():
     assert not [rel for rel in cb.rule4() if rel == "pom.xml"], "no pom names a path inside drishti-console/"
     assert 'TYPINGS_ELEMENTS = "vendor/drishti-elements"' in (cb.ROOT / "tools" / "launch" / "sdkbuild.py").read_text(encoding="utf-8")
     assert re.search(r"<drishti\.elements\.version>", (cb.ROOT / "pom.xml").read_text(encoding="utf-8"))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

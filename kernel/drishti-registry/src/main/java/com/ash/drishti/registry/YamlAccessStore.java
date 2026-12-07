@@ -133,7 +133,7 @@ public final class YamlAccessStore implements AccessStore {
             }
             try {
                 Map<String, Object> raw = readMap(f);
-                if (raw.get("java") != null && modules.containsKey(ModuleManifest.norm(String.valueOf(raw.get("id"))))) {
+                if (raw.get("java") != null && modules.containsKey(ModuleManifest.id(String.valueOf(raw.get("id"))))) {
                     return;                                                // a module with code whose jar is here: its jar's manifest is the one read
                 }
                 ModuleManifest m = ModuleManifest.ofDmod(raw, where);
@@ -151,7 +151,7 @@ public final class YamlAccessStore implements AccessStore {
         }
         switchFiles.addAll(yamlFiles(modulesDir));                            // the site's files after the release's: they win
         for (Path f : switchFiles) {
-            String id = ModuleManifest.norm(f.getFileName().toString().replaceFirst("\\.ya?ml$", ""));
+            String id = ModuleManifest.id(f.getFileName().toString().replaceFirst("\\.ya?ml$", ""));
             try {
                 Map<String, Object> m = readMap(f);
                 Boolean on = ModuleManifest.bool(m.get("enabled"));

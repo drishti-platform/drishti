@@ -116,7 +116,7 @@ public class ModuleAdminController {
         if (module == null || module.isBlank()) {
             return answer;
         }
-        String id = ModuleManifest.norm(module);
+        String id = ModuleManifest.id(module);
         List<Map<String, Object>> rows = ((List<Map<String, Object>>) answer.get("modules")).stream().filter(r -> id.equals(r.get("id"))).toList();
         if (rows.isEmpty()) {
             throw new DrishtiException(ErrorCode.MODULE_OFF, "no module '" + module + "' is known to any node");
@@ -209,7 +209,7 @@ public class ModuleAdminController {
         if (reason.isEmpty() || reason.length() > MAX_REASON) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "a module switch needs a reason (at most " + MAX_REASON + " characters)");
         }
-        String id = ModuleManifest.norm(c.module());
+        String id = ModuleManifest.id(c.module());
         if (ModuleManifest.CORE.equals(id)) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the core is always on");
         }
@@ -254,7 +254,7 @@ public class ModuleAdminController {
         String role = w.role();
         List<String> ids = w.ids();
         List<String> dependents = c.enabled() ? List.of() : registry.modules().stream().map(ModuleState::id)
-                .filter(m -> registry.manifest(m).map(x -> x.requires().stream().anyMatch(r -> ModuleManifest.norm(r).equals(id))).orElse(false)).toList();
+                .filter(m -> registry.manifest(m).map(x -> x.requires().stream().anyMatch(r -> ModuleManifest.id(r).equals(id))).orElse(false)).toList();
         Map<String, Object> out = new LinkedHashMap<>(state(registry.module(id).orElseThrow()));
         out.put("grantee", "role:" + role);
         out.put("access", c.enabled() ? "granted" : "denied");
@@ -276,10 +276,27 @@ public class ModuleAdminController {
         RoleCatalog known = roleCatalog;
         ModuleActivation act = this.activation == null ? null : this.activation.getIfAvailable();
         List<String> ids = registry.modules().stream().map(ModuleState::id).filter(i -> !ModuleManifest.CORE.equals(i)).sorted().toList();
-        return ModuleAccessView.build(l == null ? List.of() : l.entries(), ids, known == null ? List.of() : new ArrayList<>(new TreeSet<>(known.get())),
+        Map<String, Object> view = ModuleAccessView.build(l == null ? List.of() : l.entries(), ids, known == null ? List.of() : new ArrayList<>(new TreeSet<>(known.get())),
                 id -> act == null ? "on" : act.policy(id).name().toLowerCase(Locale.ROOT),
                 id -> registry.modules().stream().map(ModuleState::id).filter(m -> registry.manifest(m)
-                        .map(x -> x.requires().stream().anyMatch(r -> ModuleManifest.norm(r).equals(id))).orElse(false)).sorted().toList());
+                        .map(x -> x.requires().stream().anyMatch(r -> ModuleManifest.id(r).equals(id))).orElse(false)).sorted().toList());
+        RequiredModules req = requiredModules();
+        if (req != null) {
+            // a required module is always active and entitled for everyone: say which rows of the ledger that overrides (G-BC M5)
+            java.util.Set<String> requiredIds = req.ids();
+            List<Map<String, Object>> ignored = RequiredOverrides.of(l == null ? List.of() : l.entries(), requiredIds, req.application());
+            for (Object o : (List<?>) view.get("modules")) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> m = (Map<String, Object>) o;
+                String id = String.valueOf(m.get("id"));
+                if (requiredIds.contains(id)) {
+                    m.put("required", true);
+                    m.put("requiredBy", req.application());
+                    m.put("ignored", ignored.stream().filter(r -> id.equals(r.get("module"))).map(r -> r.get("grantee") + " (" + r.get("effect") + ")").toList());
+                }
+            }
+        }
+        return view;
     }
 
     /** {@code module.access.changed}: told after a grant or a deny was written (the console drops its cached module answers). */

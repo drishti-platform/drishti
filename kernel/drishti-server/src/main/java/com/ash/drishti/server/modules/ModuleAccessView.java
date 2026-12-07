@@ -52,7 +52,7 @@ final class ModuleAccessView {
                 continue;
             }
             String role = e.grantee().substring(ModuleGrants.ROLE.length()).strip();
-            String id = ModuleManifest.norm(e.name());
+            String id = ModuleManifest.id(e.name());
             if (role.isEmpty()) {
                 continue;
             }
@@ -65,7 +65,7 @@ final class ModuleAccessView {
         List<String> known = new ArrayList<>(roles);
         List<Map<String, Object>> modules = new ArrayList<>();
         for (String raw : ids) {
-            String id = ModuleManifest.norm(raw);
+            String id = ModuleManifest.id(raw);
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", id);
             m.put("entitled", List.copyOf(granted.getOrDefault(id, new TreeSet<>())));

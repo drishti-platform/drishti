@@ -703,6 +703,7 @@ def create_app(settings: Settings) -> FastAPI:
         templates.env.globals["KNOWLEDGE"] = KnowledgeMap(yaml.safe_load((console_dir / "config" / "help.yaml").read_text(encoding="utf-8")).get("knowledge") or {})
     except (OSError, yaml.YAMLError):
         templates.env.globals["KNOWLEDGE"] = KnowledgeMap()
+    templates.env.globals["knowledge_of"] = templates.env.globals["KNOWLEDGE"].for_request     # the person's own targets (the modules their request draws)
     from core.examples import Examples
 
     examples_dir = Path(settings.get("studio.examples_dir", "../docs/guides/examples"))

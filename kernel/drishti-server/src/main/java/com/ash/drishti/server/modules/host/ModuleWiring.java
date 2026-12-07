@@ -143,12 +143,19 @@ public final class ModuleWiring {
         if (f == null || r == null) {
             return;
         }
+        java.util.List<com.ash.drishti.server.feeds.ModuleFeedRefresh.Engine> engines = new java.util.ArrayList<>();
+        module.candidate().functionsFile().ifPresent(ff -> ff.rows("engines").forEach(row -> {
+            Object kind = row.get("kind");
+            if (kind != null) {
+                engines.add(new com.ash.drishti.server.feeds.ModuleFeedRefresh.Engine(String.valueOf(row.get("name")), String.valueOf(row.get("entry")), String.valueOf(kind)));
+            }
+        }));
         List<String> kinds = r.kinds();
-        if (kinds.isEmpty()) {
-            kinds = module.manifest().kinds().values().stream().flatMap(List::stream).toList();
+        if (kinds.isEmpty()) {                       // all: the kinds the module's engines produce, never the inputs it provides
+            kinds = engines.stream().map(com.ash.drishti.server.feeds.ModuleFeedRefresh.Engine::kind).distinct().toList();
         }
         f.arm(new com.ash.drishti.server.feeds.ModuleFeedRefresh.Spec(module.id(), module.manifest().title() == null ? module.id() : module.manifest().title(),
-                r.at(), r.days(), kinds, r.enabled()));
+                r.at(), r.days(), kinds, r.enabled(), engines));
     }
 
     /** The pack loader a site's content module's packs load through when it starts (its manifest's {@code packs: {list}}). */

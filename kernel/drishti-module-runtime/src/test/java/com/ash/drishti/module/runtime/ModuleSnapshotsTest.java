@@ -261,6 +261,16 @@ class ModuleSnapshotsTest {
         assertThat((Object) first.notified().get(30, TimeUnit.SECONDS)).as("the swap names the listener that failed").isEqualTo(List.of("linkage"));
         assertThat((Object) second.notified().get(30, TimeUnit.SECONDS)).isEqualTo(List.of("linkage"));
         assertThat(heard).as("the listener after the failing one heard both swaps").containsExactly(2L, 3L);
+
+        AutoCloseable vm = holder.listen("jvm", (before, after) -> {
+            throw new StackOverflowError("an error of the JVM");
+        });
+        ModuleHomes.Swapped third = w.swap(3, homes(4, 1), "v4");
+        assertThatThrownBy(() -> third.notified().get(30, TimeUnit.SECONDS)).as("never reported as a success")
+                .hasRootCauseInstanceOf(IllegalStateException.class).hasMessageContaining("an error of the JVM");
+        vm.close();
+        assertThat(w.swap(4, homes(5, 1), "v5").notified().get(30, TimeUnit.SECONDS)).as("the next change is told again").containsExactly("linkage");
+        assertThat(heard).containsExactly(2L, 3L, 4L, 5L);
     }
 
     @Test

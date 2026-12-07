@@ -439,7 +439,8 @@ public final class ModuleHomes {
      * loaded); listening is the kernel's only. A change is built outside the lock; under it the version is compared, the reference set and
      * the notification queued, so the listeners hear the changes in version order; they run after the lock, on the one thread
      * {@code module-snapshot} (made when a change needs it, gone after a minute idle: nothing runs while nothing changes), in registration
-     * order, each guarded: a listener that fails (any {@link Throwable}) is logged and named in {@link Swapped#notified}, the others still hear.
+     * order, each guarded: a listener that fails (a runtime exception or a linkage error) is logged and named in {@link Swapped#notified}, the
+     * others still hear; an error of the JVM ends the notification and completes {@link Swapped#notified} exceptionally.
      */
     public static final class Holder {
 
@@ -588,22 +589,35 @@ public final class ModuleHomes {
             }
         }
 
+        /**
+         * Tells every listener of one change. A listener's {@link RuntimeException} or {@link LinkageError} (a class of a module unloaded
+         * under it, MM06) is its own: logged, named in {@code told}, and the next listener still hears. Any other error (the JVM's own:
+         * out of memory, a stack overflow) is not caught (MK-G11: errors are caught only by the module call guard): it ends this
+         * notification and {@code told} completes exceptionally with it, never as a success.
+         */
         private void tell(Snapshot before, Snapshot after, java.util.concurrent.CompletableFuture<List<String>> told) {
             List<String> failed = new ArrayList<>();
             notifying.set(true);
+            boolean done = false;
             try {
                 for (Named n : listeners) {
                     try {
                         n.listener().onModulesChanged(before, after);
-                    } catch (Throwable e) {                                  // a listener's fault is its own: logged, named, the others still hear
+                    } catch (RuntimeException | LinkageError e) {            // a listener's fault is its own: logged, named, the others still hear
                         failed.add(n.name());
                         LOG.log(System.Logger.Level.WARNING, "module snapshot listener " + n.name() + " failed on v"
                                 + (after == null ? "(emptied)" : after.version()) + ": " + e, e);
                     }
                 }
+                done = true;
             } finally {
                 notifying.set(false);
-                told.complete(List.copyOf(failed));
+                if (done) {
+                    told.complete(List.copyOf(failed));
+                } else {
+                    told.completeExceptionally(new IllegalStateException("the module snapshot listeners stopped on v"
+                            + (after == null ? "(emptied)" : after.version()) + " by an error of the JVM; failed before it: " + failed));
+                }
             }
         }
 

@@ -548,9 +548,9 @@ under it (so the listeners hear the swaps in version order, whatever the writers
 the second is refused with the version it lost to and builds again on purpose (nothing is merged). After the lock, the listeners
 (`ModuleHomes.listen`, **kernel code only**: a caller whose class a module's class loader defined is refused, so module code never runs on
 `module-snapshot`) hear `onModulesChanged(before, after)` on the one thread `module-snapshot`, in registration order, each guarded: a
-listener that fails with any `Throwable` (a `LinkageError` of an unloaded module included) is logged with its name and stops nobody, and
-`Swapped.notified()` completes with the names of the listeners that failed, so the caller can answer "swapped, but the registry did not
-refresh" instead of "done"; a listener may read the snapshot, never swap it (refused). The thread exists
+listener that fails with a runtime exception or a `LinkageError` (a class of an unloaded module) is logged with its name and stops nobody,
+and `Swapped.notified()` completes with the names of the listeners that failed, so the caller can answer "swapped, but the registry did
+not refresh" instead of "done"; an error of the JVM itself (out of memory) is not caught (MK-G11) and completes `notified()` exceptionally; a listener may read the snapshot, never swap it (refused). The thread exists
 only while there is something to tell; a read is one volatile read. What a reader may assume: the value it took is whole and does not change
 under it; a later read may be newer, never older. At the start no distribution's list and no set document is read yet (the override store
 is a bean), so every offered package is installed and the start gives exactly what it always gave; the set the documents give is swapped in

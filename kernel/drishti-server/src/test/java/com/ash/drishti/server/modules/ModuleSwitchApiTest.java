@@ -126,11 +126,11 @@ class ModuleSwitchApiTest {
                 .andExpect(jsonPath("$.roles").value(org.hamcrest.Matchers.hasItems("author", "viewer", "admin")))
                 .andExpect(jsonPath("$.modules[?(@.id=='sample')].entitled[0]").value("author"))
                 .andExpect(jsonPath("$.modules[?(@.id=='sample')].denied[0]").value("viewer"))
-                .andExpect(jsonPath("$.modules[?(@.id=='sample')].everyone[0]").value(false))
-                .andExpect(jsonPath("$.modules[?(@.id=='sample')].policy[0]").exists());
+                .andExpect(jsonPath("$.modules[?(@.id=='sample')].everyone").value(false))
+                .andExpect(jsonPath("$.modules[?(@.id=='sample')].policy").exists());
         change(admin, "{\"module\":\"sample\",\"enabled\":true,\"reason\":\"all\",\"grantee\":\"role:*\"}").andExpect(status().isOk());
         mvc.perform(get("/api/v1/admin/modules/access").header("Authorization", admin))
-                .andExpect(jsonPath("$.modules[?(@.id=='sample')].everyone[0]").value(true));
+                .andExpect(jsonPath("$.modules[?(@.id=='sample')].everyone").value(true));
         assertThat(audit.recent(20, "module/sample")).anySatisfy(ev -> assertThat(ev.action()).isEqualTo("module-deny"));
     }
 }

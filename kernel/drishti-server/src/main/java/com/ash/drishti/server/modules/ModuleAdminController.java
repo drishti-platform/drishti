@@ -264,6 +264,23 @@ public class ModuleAdminController {
         return out;
     }
 
+    /**
+     * The Access tab (i9f module model, section 3): per module the roles granted and denied, whether everyone is granted, the activation policy and
+     * the modules that require it. Read from the ledger's role rows; the writes are {@code POST /api/v1/admin/modules} with a {@code grantee}.
+     */
+    @GetMapping("/api/v1/admin/modules/access")
+    public Map<String, Object> accessList(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        entitlements.requireAdmin(p);
+        SwitchLedger l = ledger.getIfAvailable();
+        RoleCatalog known = roleCatalog;
+        ModuleActivation act = this.activation == null ? null : this.activation.getIfAvailable();
+        List<String> ids = registry.modules().stream().map(ModuleState::id).filter(i -> !ModuleManifest.CORE.equals(i)).sorted().toList();
+        return ModuleAccessView.build(l == null ? List.of() : l.entries(), ids, known == null ? List.of() : new ArrayList<>(new TreeSet<>(known.get())),
+                id -> act == null ? "on" : act.policy(id).name().toLowerCase(Locale.ROOT),
+                id -> registry.modules().stream().map(ModuleState::id).filter(m -> registry.manifest(m)
+                        .map(x -> x.requires().stream().anyMatch(r -> ModuleManifest.norm(r).equals(id))).orElse(false)).sorted().toList());
+    }
+
     /** {@code module.access.changed}: told after a grant or a deny was written (the console drops its cached module answers). */
     public record AccessChanged(String module, String grantee, boolean granted) {
         public String name() {

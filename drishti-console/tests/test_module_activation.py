@@ -83,3 +83,10 @@ def test_a_word_of_an_inactive_module_is_not_offered_in_the_type_ahead_but_still
     finally:
         modules.reset_person(token)
         st.owns = before
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -218,7 +218,7 @@ def test_admin_modules_draws_the_available_and_access_tabs_when_the_server_answe
     page = client.get("/admin/modules").text
     assert 'data-available="retail"' in page and "geography" in page.split('data-available="retail"', 1)[1].split("</tr>")[0]
     row = page.split('data-access="geography"', 1)[1].split("</tr>")[0]
-    assert 'data-role="analyst">yes' in row and 'data-role="contractor">denied' in row
+    assert 'data-role="analyst" data-state="granted"' in row and 'data-role="contractor" data-state="denied"' in row
     assert "data-pending=" not in page
 
 
@@ -279,3 +279,10 @@ def test_the_empty_home_carries_the_first_run_only_when_no_module_is_there(clien
 def test_every_pending_part_names_its_work_package_and_endpoint():
     for p in module_pending.PENDING.values():
         assert p.work.startswith("MM") and p.endpoint.split(" ", 1)[0] in ("GET", "POST", "PUT") and "/api/v1/" in p.endpoint and p.needs
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -22,7 +22,8 @@ The documented shapes (the spec's sections 2, 3 and 4):
 * ``available``  MM05/MM06  ``GET /api/v1/admin/modules/available``  ->  ``{available: [{id, title, about, family, version, origin, requires: [],
   dataSources: [], landing, placedIn}]}`` : packages found in the module folders that are not part of the set;
 * ``access``     MM10       ``GET /api/v1/admin/modules/access``     ->  ``{roles: [], modules: [{id, entitled: [role], denied: [role],
-  policy: "always"|"on"|"off"}]}`` : the modules x roles grid with the activation policy column;
+  everyone: bool, rows: bool, dependents: [id], policy: "always"|"on"|"off"}]}`` : the modules x roles grid with the activation policy column
+  (built; written with ``POST /api/v1/admin/modules`` and a ``grantee`` of ``role:<r>`` or ``role:*``, through routes/module_admin_routes.py);
 * ``setup``      MM05/MM06  the guided setup's Add and Grant steps read ``available`` and ``access`` and write ``POST /api/v1/admin/modules/{id}/add``
   and ``POST /api/v1/admin/modules/{id}/grant``;
 """
@@ -49,7 +50,7 @@ class Pending:
 PENDING = {p.key: p for p in (
     Pending("available", "MM05, MM06", "Available modules", "Placing a package in a module folder and adding it to a running install.",
             "GET /api/v1/admin/modules/available"),
-    Pending("access", "MM10", "Access: modules by roles", "Entitlement per role and the activation policy of each module.",
+    Pending("access", "MM10", "Access: modules by roles", "Entitlement per role and the activation policy of each module (older servers do not answer).",
             "GET /api/v1/admin/modules/access"),
     Pending("setup-add", "MM05, MM06", "Add modules", "Adding a placed package to the running install.", "POST /api/v1/admin/modules/{id}/add"),
     Pending("setup-grant", "MM10", "Grant modules to roles", "Entitlement per role.", "POST /api/v1/admin/modules/{id}/grant"),

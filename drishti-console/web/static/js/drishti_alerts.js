@@ -28,7 +28,7 @@
     more: { href: drishti_url('/inbox'), className: 'toast-a sev-info notice toast-more', html: function (n) { return '<b>+' + n + '</b> more on the bell'; } } });
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function show() { badge.textContent = String(count); badge.hidden = count <= 0; }
-  window.Drishti.Channel.subscribe('alerts', { hello: onHello, notice: onNotice, switches: onSwitches, edit: onEdit });   // on the tab's one live connection (drishti_channel.js)
+  window.Drishti.Channel.subscribe('alerts', { hello: onHello, notice: onNotice, switches: onSwitches, modules: onModules, edit: onEdit });   // on the tab's one live connection (drishti_channel.js)
   // the server's first event on the feed: from here on alerts, notices and write-back edits reach this tab (the bell says so to tests and tools)
   function onHello() { bell.setAttribute('data-alerts-live', ''); }
   fetch(drishti_url('/api/inbox/count'), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
@@ -53,6 +53,16 @@
       });
     });
     document.dispatchEvent(new CustomEvent('drishti:switches', { detail: d }));
+  }
+  /* A grant, a deny or the person's own activation changed what they may list (the server's `modules` event, on every node): the console forgets this
+     person's cached answer (POST /api/modules/refresh, on every worker) and draws the page again, so menus, type-ahead, Home and My modules follow at once
+     instead of after ui.user_cache_seconds. Nothing of the person is kept in the page; other pages hear it as drishti:modules. */
+  function onModules(d) {
+    var m = document.querySelector('meta[name="csrf-token"]');
+    document.dispatchEvent(new CustomEvent('drishti:modules', { detail: d }));
+    fetch(drishti_url('/api/modules/refresh'), { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': m ? m.getAttribute('content') : '' } })
+      .then(function () { if (!document.querySelector('[data-modules-keep]')) { window.location.reload(); } })
+      .catch(function () { /* the next page asks again within the cache window */ });
   }
   /* Write-back (ADMIN_GUIDE.md 18.5): your own change's steps as a toast (and to the review sheet that follows it); a change applied to the
      record this page shows says "changed by A. Sinha just now" (the name only for who may see the edit history; the page's live view

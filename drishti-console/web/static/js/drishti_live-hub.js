@@ -34,7 +34,7 @@
    stream would have opened with (the view's generation, the alerts hello, a deleted entity's last frame, the end). */
 (function (root) {
   'use strict';
-  var TYPES = ['view', 'frame', 'gone', 'alert', 'notice', 'row', 'hello', 'tick', 'status', 'answer', 'run', 'progress', 'state', 'done', 'failed', 'updated', 'switches', 'edit', 'patch', 'reshape', 'ended', 'msg', 'gap'];               // run: a BI run changed (ARCHITECTURE.md §28 3.5); patch, reshape, ended: a live pivot (pivotlive:<id>); msg, gap: a live table's changes (live:<table>, the Data Protocol's minimal stream); progress..updated: a computed panel's request (compute:<id>); switches: Admin -> Functions; edit: write-back
+  var TYPES = ['view', 'frame', 'gone', 'alert', 'notice', 'row', 'hello', 'tick', 'status', 'answer', 'run', 'progress', 'state', 'done', 'failed', 'updated', 'switches', 'modules', 'edit', 'patch', 'reshape', 'ended', 'msg', 'gap'];               // run: a BI run changed (ARCHITECTURE.md §28 3.5); patch, reshape, ended: a live pivot (pivotlive:<id>); msg, gap: a live table's changes (live:<table>, the Data Protocol's minimal stream); progress..updated: a computed panel's request (compute:<id>); switches: Admin -> Functions; modules: a person's module lists changed (grant, deny, activation); edit: write-back
   var REPLAY = ['view', 'hello', 'deleted', 'gone'];
 
   /* The channel under the console's URL sub-path (core/base_path.py): a page has drishti_url (drishti-core); the SharedWorker has no page,

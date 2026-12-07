@@ -135,12 +135,16 @@
 
 <div data-tab-panel="access" data-tab-label="Access">
   {% if access.state == 'ready' %}
+  <p class="text-muted-d">Who may use each module. A grant gives a role the module (and what it requires); a deny wins over the person's other roles; Everyone grants every role. Administrators have every module that is on. Each change needs a reason and is kept in Activity.</p>
   <div class="tbl-wrap"><table class="tbl adm-tbl" data-access-table>
     <caption class="visually-hidden">Modules by roles, with the activation policy of each</caption>
-    <thead><tr><th scope="col">Module</th><th scope="col">Policy</th>{% for r in access.data.roles or [] %}<th scope="col">{{ r }}</th>{% endfor %}</tr></thead>
-    <tbody>{% for m in access.data.modules or [] %}<tr data-access="{{ m.id }}"><td class="mono">{{ m.id }}</td><td>{{ m.policy or '-' }}</td>{% for r in access.data.roles or [] %}<td data-role="{{ r }}">{{ 'denied' if r in (m.denied or []) else ('yes' if r in (m.entitled or []) else '-') }}</td>{% endfor %}</tr>
-    {% else %}<tr><td colspan="{{ 2 + (access.data.roles or []) | length }}">No module is in the set.</td></tr>{% endfor %}</tbody>
+    <thead><tr><th scope="col">Module</th><th scope="col">Policy</th><th scope="col">Everyone</th>{% for r in access.data.roles or [] %}<th scope="col">{{ r }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for m in access.data.modules or [] %}<tr data-access="{{ m.id }}" data-dependents="{{ (m.dependents or []) | join(',') }}"><td class="mono">{{ m.id }}{% if not m.rows %} <span class="text-muted-d" data-access-default>no rows: the default decides</span>{% endif %}</td><td>{{ m.policy or '-' }}</td>
+      <td data-everyone data-state="{{ 'granted' if m.everyone else 'none' }}"><button type="button" class="drishti-btn" data-access-pick data-module="{{ m.id }}" data-grantee="role:*" aria-label="Everyone, {{ m.id }}">{{ 'on' if m.everyone else 'off' }}</button></td>
+      {% for r in access.data.roles or [] %}{% set st = 'denied' if r in (m.denied or []) else ('granted' if r in (m.entitled or []) else 'none') %}<td data-role="{{ r }}" data-state="{{ st }}"><button type="button" class="drishti-btn" data-access-pick data-module="{{ m.id }}" data-grantee="role:{{ r }}" aria-label="{{ r }}, {{ m.id }}">{{ st if st != 'none' else '-' }}</button></td>{% endfor %}</tr>
+    {% else %}<tr><td colspan="{{ 3 + (access.data.roles or []) | length }}">No module is in the set.</td></tr>{% endfor %}</tbody>
   </table></div>
+  <div data-access-form data-modules-keep class="mod-card" hidden></div>
   {% else %}<div data-pending="{{ (access.pending or {}) | tojson | forceescape }}" data-pending-state="{{ access.state }}" data-pending-detail="{{ access.detail or '' }}"></div>
   <noscript><p>{{ (access.pending or {}).get('title') }}: not available on this server yet.</p></noscript>{% endif %}
 </div>
@@ -158,5 +162,5 @@
 {% endif %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ BASE }}/static/js/drishti_admin-modules.js?v={{ ASSET_V }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_admin-modules.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_admin-modules-access.js?v={{ ASSET_V }}"></script>{% endblock %}
 {% block footer %}{% include "_footer.html" %}{% endblock %}

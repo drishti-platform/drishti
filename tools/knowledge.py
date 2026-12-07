@@ -20,6 +20,7 @@ Each Knowledge page (docs/knowledge/<domain>.md) holds its domain's terms betwee
 
     python3 tools/knowledge.py            write the Glossary sections
     python3 tools/knowledge.py --check    fail when a page differs from what would be written, or the glossary is invalid
+    python3 tools/knowledge.py --dir <module>/docs/knowledge    the same for a module's own Knowledge folder (its glossary.yaml, its pages)
 """
 from __future__ import annotations
 
@@ -46,8 +47,8 @@ def anchor(term: str) -> str:
     return "term-" + re.sub(r"[^a-z0-9]+", "-", term.lower()).strip("-")
 
 
-def load(path: Path = GLOSSARY) -> dict:
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+def load(path: Path | None = None) -> dict:
+    return yaml.safe_load((path or GLOSSARY).read_text(encoding="utf-8"))
 
 
 def problems(data: dict) -> list[str]:
@@ -141,11 +142,16 @@ def rendered(data: dict) -> dict[Path, str]:
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(description="Write or check the Knowledge pages' Glossary sections from docs/knowledge/glossary.yaml.")
     p.add_argument("--check", action="store_true", help="fail when a page differs from what would be written, or the glossary is invalid")
+    p.add_argument("--dir", help="a module's Knowledge folder (its glossary.yaml and the pages it names), instead of this repository's docs/knowledge")
     args = p.parse_args(argv)
+    if args.dir:
+        global DIR, GLOSSARY, HOME, ROOT
+        DIR = Path(args.dir).resolve()
+        GLOSSARY, HOME, ROOT = DIR / "glossary.yaml", DIR / "README.md", DIR.parent
     data = load()
     bad = problems(data)
     if bad:
-        print("docs/knowledge/glossary.yaml:\n  " + "\n  ".join(bad), file=sys.stderr)
+        print(f"{GLOSSARY.name}:\n  " + "\n  ".join(bad), file=sys.stderr)
         return 1
     pages = rendered(data)
     stale = [path for path, text in pages.items() if path.read_text(encoding="utf-8") != text]

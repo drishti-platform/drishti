@@ -26,7 +26,8 @@ from core.config import load_settings
 
 
 def _item(i, kind, title, board=False):
-    return {"id": f"bi-{kind}-{i}", "workspace": "rates", "workspaceName": "Rates Desk", "personal": False, "kind": kind, "title": title,
+    module = "banking" if kind in ("model", "dataset") else "kernel"          # the module that contributes the item (the server's `module`)
+    return {"module": module, "id": f"bi-{kind}-{i}", "workspace": "rates", "workspaceName": "Rates Desk", "personal": False, "kind": kind, "title": title,
             "description": f"A synthetic {kind}", "owner": "ann", "endorsement": "certified" if i == 0 else "none", "tags": ["sample"], "status": "published",
             "publishedVersion": 1, "publishedAt": "2026-10-01T09:00:00Z", "views": 10 - i, "favourite": False, "shipped": False, "_board": board}
 
@@ -39,12 +40,15 @@ ITEMS = ([_item(i, "report", f"Desk P&L {i}") for i in range(3)] + [_item(9, "re
 class CatalogueBackend(BiBackend):
     """The stand-in server's catalogue: every kind, the search over the title, kind=board for board kinds and reports with board pages."""
 
+    one_module = False            # True: every item says "kernel", as on a server where one module contributes
+
     async def bi(self, method, path, ident, body=None, **params):
         if path != "/catalogue" or self.refuse:
             return await super().bi(method, path, ident, body, **params)
         self.bi_calls.append((method, path, body, params))
         text = (params.get("q") or "").lower()
-        hits = [i for i in ITEMS if text in i["title"].lower()]
+        rows = [dict(i, module="kernel") for i in ITEMS] if self.one_module else ITEMS
+        hits = [i for i in rows if text in i["title"].lower() and (not params.get("module") or i["module"] == params["module"])]
         kind = params.get("kind")
         if kind == "board":
             hits = [i for i in hits if i["kind"] == "board" or i["_board"]]
@@ -53,7 +57,8 @@ class CatalogueBackend(BiBackend):
         if params.get("sort") == "title":
             hits = sorted(hits, key=lambda i: i["title"].lower())
         return {"total": len(hits), "items": [{k: v for k, v in i.items() if k != "_board"} for i in hits],
-                "facets": {"kind": {}, "workspace": {"rates": len(ITEMS)}, "owner": {"ann": len(ITEMS)}, "endorsement": {"certified": 5, "none": 5}, "tag": {"sample": 10}},
+                "facets": {"kind": {}, "workspace": {"rates": len(ITEMS)}, "owner": {"ann": len(ITEMS)}, "endorsement": {"certified": 5, "none": 5}, "tag": {"sample": 10},
+                           "module": {m: sum(1 for i in rows if i["module"] == m) for m in sorted({i["module"] for i in rows})}},
                 "workspaceNames": {"rates": "Rates Desk"}}
 
 
@@ -123,3 +128,11 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_the_module_filter_is_passed_on_and_each_item_carries_its_module(bi):
+    client, backend = bi
+    d = client.get("/bi/api/catalogue-tabs", params={"kind": "all", "module": "banking"}).json()
+    assert sorted(i["title"] for i in d["items"]) == ["Rates curve", "Trades model", "Trades, the basics"] and {i["module"] for i in d["items"]} == {"banking"}
+    assert d["facets"]["module"] == {"banking": 3, "kernel": 7}
+    assert [c[3] for c in backend.bi_calls if c[1] == "/catalogue"][0]["module"] == "banking"

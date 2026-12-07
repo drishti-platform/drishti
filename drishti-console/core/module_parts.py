@@ -260,7 +260,8 @@ def _yaml(f: Path) -> dict:
 
 def _help(module: str, title: str, folder: Path, manifest: dict) -> dict:
     """The module's Help (``docs.help`` of its manifest): a section head per ``sections:`` entry and its pages, each read from the module's
-    ``docs/`` folder (a ``file:`` relative to the Help file), tagged with the module (so they go when it goes)."""
+    ``docs/`` folder (a ``file:`` relative to the Help file), tagged with the module (so they go when it goes). Its ``contextual:`` (F1: screen to
+    ``slug#anchor``) and ``knowledge:`` (What does this mean?: screen or kind to ``slug#anchor``) maps pass through."""
     name = str(((manifest.get("docs") or {}).get("help")) or "")
     if not name:
         return {}
@@ -284,7 +285,8 @@ def _help(module: str, title: str, folder: Path, manifest: dict) -> dict:
             continue                                            # pages the package does not carry (a module run from its sources)
         heads.append({"id": sid, "name": str(s.get("title") or title), "icon": "puzzle", "blurb": f"The {title} module", "domain": module})
         pages.append({"id": sid, "groups": [{"title": str(s.get("title") or title), "guides": guides}]})
-    return {"help-sections": heads, "sections": pages}
+    return {"help-sections": heads, "sections": pages,
+            **{k: {str(a): str(b) for a, b in data[k].items()} for k in ("contextual", "knowledge") if isinstance(data.get(k), dict)}}   # F1 and What does this mean? targets (core/modules.py help_map)
 
 
 class ModuleParts:

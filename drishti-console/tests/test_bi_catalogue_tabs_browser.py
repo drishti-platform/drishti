@@ -157,6 +157,46 @@ def test_a_phone_scrolls_the_tabs_sideways_with_16_px_gutters(browser, stack):
         c.close()
 
 
+def module_select(page):
+    return page.locator('[data-module-filter]')
+
+
+def test_the_module_filter_is_drawn_when_two_modules_contribute_and_narrows_the_list(ctx, stack):
+    stack[1].one_module = False
+    page = open_page(ctx, stack, "/bi/catalogue?kind=all")
+    page.wait_for_function("!document.querySelector('[data-module-filter]').hidden")
+    assert module_select(page).is_visible()
+    page.locator('drishti-select[name="module"]').select_option("banking")
+    page.wait_for_function("document.querySelectorAll('.bi-card').length === 3")
+    assert "module=banking" in page.url and sorted(titles(page, "[data-groups]")) == ["Rates curve", "Trades model", "Trades, the basics"]
+    assert not page.errors, page.errors
+
+
+def test_the_module_filter_is_not_drawn_when_one_module_contributes(ctx, stack):
+    stack[1].one_module = True
+    try:
+        page = open_page(ctx, stack, "/bi/catalogue?kind=all")
+        page.wait_for_selector("[data-groups] .bi-card")
+        assert page.evaluate("document.querySelector('[data-module-filter]').hidden") is True and not module_select(page).is_visible()
+    finally:
+        stack[1].one_module = False
+
+
+def test_a_phone_draws_the_module_filter_inside_the_gutters(browser, stack):
+    stack[1].one_module = False
+    c = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, bypass_csp=True)
+    try:
+        page = c.new_page()
+        page.goto(stack[0] + "/bi/catalogue?kind=all")
+        page.wait_for_selector("[data-groups] .bi-card")
+        page.wait_for_function("!document.querySelector('[data-module-filter]').hidden")
+        box = module_select(page).bounding_box()
+        assert box["x"] >= 15 and box["x"] + box["width"] <= 390 - 15
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    finally:
+        c.close()
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

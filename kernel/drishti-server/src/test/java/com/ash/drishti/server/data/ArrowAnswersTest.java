@@ -16,7 +16,6 @@
 package com.ash.drishti.server.data;
 
 import com.ash.drishti.server.bi.engine.ArrowTestReader;
-import com.ash.drishti.server.data.ArrowAnswers;
 import com.ash.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 

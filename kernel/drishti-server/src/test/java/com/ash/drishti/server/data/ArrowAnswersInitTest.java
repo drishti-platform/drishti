@@ -15,7 +15,6 @@
  */
 package com.ash.drishti.server.data;
 
-import com.ash.drishti.server.data.ArrowAnswers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;

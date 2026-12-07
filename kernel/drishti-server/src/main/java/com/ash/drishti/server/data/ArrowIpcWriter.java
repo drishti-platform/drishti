@@ -15,8 +15,6 @@
  */
 package com.ash.drishti.server.data;
 
-import com.ash.drishti.server.data.ArrowIpcWriter;
-import com.ash.drishti.server.data.ArrowAnswers;
 import com.ash.drishti.compute.arrow.ArrowMemory;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

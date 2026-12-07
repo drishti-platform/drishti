@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Today's reach across the console boundary (guard CB1, tools/console_boundary.py). `<rule> <key> <count>`; the list only shrinks:
-# a NEW or higher line is fixed, never added here. R5 is one number (the distinct server paths the console calls; CB4 publishes the list).
+# a NEW or higher line is fixed, never added here. R5 is one number (the server paths the console calls that API_REFERENCE.md does not list).
 # Permanent exceptions (launchers, image files, the artefact build, the test kit) are PERMANENT in tools/console_boundary.py, each with a reason.
 
 R1 drishti-console/config/application.yaml 3
@@ -46,7 +46,6 @@ R3 tools/test_settingsfile.py 1
 R3 tools/version.py 2
 
 R4 kernel/drishti-server/src/test/java/com/ash/drishti/server/engines/EngineCatalogueTest.java 1
-R4 testing/drishti-it/src/test/java/com/ash/drishti/it/ModuleReadersGuardTest.java 1
 R4 testing/drishti-it/src/test/java/com/ash/drishti/it/OwnTestServersTest.java 1
 R4 testing/drishti-it/src/test/java/com/ash/drishti/it/SourceFileSizeTest.java 1
 R4 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PackagedServer.java 1
@@ -85,7 +84,7 @@ R4 tools/test_setup_split.py 3
 R4 tools/under_construction.py 1
 R4 tools/version.py 1
 
-R5 distinct-server-paths 152
+R5 unpublished-server-paths 34
 
 R6 drishti-console/core/api_compat.py 1
 R6 drishti-console/core/backend.py 1

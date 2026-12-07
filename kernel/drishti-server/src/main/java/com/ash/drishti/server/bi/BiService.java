@@ -396,6 +396,9 @@ public final class BiService {
         if (!i.isPublished() || i.workspace().startsWith("u-") || hiddenSample(i, p)) {
             return false;
         }
+        if (!KERNEL_MODULE.equals(moduleOf(i)) && !entitlements.mayModule(p, moduleOf(i))) {
+            return false;                                        // a module the person may not open brings them nothing (MM10)
+        }
         if (admin || i.owner().equals(p.user()) || myWorkspaces.contains(i.workspace())) {
             return true;
         }
@@ -409,6 +412,14 @@ public final class BiService {
             return true;
         }
         return i.audiencePacks().stream().anyMatch(myPacks::contains);
+    }
+
+    /** The id of the module that contributes the item (its BI or tables folder); {@value #KERNEL_MODULE} for the core, the site, an upload and an item made in BI. */
+    static final String KERNEL_MODULE = "kernel";
+
+    private String moduleOf(BiStore.Item i) {
+        String m = BiFolder.isShipped(i.id()) ? folder.moduleOf(i.id()) : "";
+        return m.isEmpty() ? KERNEL_MODULE : m;
     }
 
     private Set<String> myWorkspaces(Principal p) {
@@ -459,6 +470,7 @@ public final class BiService {
         m.put("favourite", mark != null && mark.favourite());
         m.put("lastOpened", mark == null ? null : mark.lastOpened());
         m.put("shipped", shipped);
+        m.put("module", moduleOf(i));
         m.put("role", role);
         boolean edit = !shipped && rank >= BiAccess.rank("contributor") && access.has(p, BiAccess.AUTHOR);
         boolean publish = edit && rank >= BiAccess.rank("member") && !w.personal() && !w.reviewRequired();
@@ -1337,6 +1349,7 @@ public final class BiService {
                 .filter(i -> blank(q, "owner") || i.owner().equals(q.get("owner")))
                 .filter(i -> blank(q, "endorsement") || i.endorsement().equals(q.get("endorsement")))
                 .filter(i -> blank(q, "tag") || i.tags().contains(q.get("tag")))
+                .filter(i -> blank(q, "module") || moduleOf(i).equals(q.get("module")))
                 .filter(i -> blank(q, "pack") || i.audiencePacks().contains(q.get("pack")))
                 .filter(i -> i.publishedAt() != null && i.publishedAt().toEpochMilli() >= freshSince)
                 .toList();
@@ -1356,7 +1369,7 @@ public final class BiService {
         out.put("total", hits.size());
         out.put("items", rows);
         out.put("facets", Map.of("kind", count(seen, i -> List.of(i.kind())), "workspace", count(seen, i -> List.of(i.workspace())), "owner", count(seen, i -> List.of(i.owner())),
-                "endorsement", count(seen, i -> List.of(i.endorsement())), "tag", count(seen, BiStore.Item::tags), "pack", count(seen, BiStore.Item::audiencePacks)));
+                "endorsement", count(seen, i -> List.of(i.endorsement())), "tag", count(seen, BiStore.Item::tags), "pack", count(seen, BiStore.Item::audiencePacks), "module", count(seen, i -> List.of(moduleOf(i)))));
         out.put("workspaceNames", workspaceNames);
         return out;
     }

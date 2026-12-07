@@ -57,6 +57,7 @@ class ModuleReadersGuardTest {
     static final String LIST = "testing/drishti-it/src/test/resources/guards/module-readers.txt";
 
     static final Set<String> WORDS = Set.of("per-call", "versioned", "boot-only", "writer");
+    static final String CONSOLE_FOLDER = "drishti-console";
 
     /** The holder itself: its own uses are the mechanism, not readers. */
     static final Set<String> HOLDER = Set.of("kernel/drishti-api/src/main/java/com/ash/drishti/api/resolution/ModuleHomes.java");
@@ -109,7 +110,7 @@ class ModuleReadersGuardTest {
 
     static boolean shippedPython(String rel) {
         String name = rel.substring(rel.lastIndexOf('/') + 1);
-        return (rel.startsWith("tools/") || rel.startsWith("drishti-console/") || rel.startsWith("modules/")) && !rel.contains("/tests/")
+        return (rel.startsWith("tools/") || rel.startsWith(CONSOLE_FOLDER + "/") || rel.startsWith("modules/")) && !rel.contains("/tests/")
                 && !rel.contains("/test/") && !name.startsWith("test_") && !name.equals("conftest.py");
     }
 

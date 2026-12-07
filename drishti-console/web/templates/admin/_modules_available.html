@@ -1,0 +1,25 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# The packages the module folders hold beyond the set (GET /api/v1/admin/modules/available): one row each with Add. Shared by Admin -> Modules (Available) and the Shell's setup (Add). #}
+<div class="tbl-wrap"><table class="tbl adm-tbl" data-available-table>
+  <caption class="visually-hidden">Packages found in the module folders that are not part of the set</caption>
+  <thead><tr><th scope="col">Module</th><th scope="col">Version</th><th scope="col">File</th><th scope="col">Needs</th><th scope="col">State</th><th scope="col"><span class="visually-hidden">Add</span></th></tr></thead>
+  <tbody>{% for a in rows %}<tr data-available="{{ a.id }}"><td><b>{{ a.id }}</b>{% if a.title %}<div class="text-muted-d">{{ a.title }}</div>{% endif %}</td><td class="mono">{{ a.version or '-' }}</td>
+    <td class="mono">{{ a.fileName or a.file or '-' }}{% if a.short %} <span class="text-muted-d" data-snapshot-mask>{{ a.short }}</span>{% endif %}</td><td>{{ (a.requires or []) | join(', ') or '-' }}</td>
+    <td>{% if a.addable is sameas false %}<span class="st st-bad" data-available-problem>{{ a.problem or 'cannot be added' }}</span>{% else %}<span class="st st-ok">can be added</span>{% endif %}</td>
+    <td>{% if a.addable is not sameas false %}<button type="button" class="drishti-btn" data-set-add="{{ a.id }}" aria-label="Add {{ a.id }}">Add</button>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" data-available-none>No package waits in the module folders{% if folders %} ({{ folders | join(', ') }}){% endif %}.</td></tr>{% endfor %}</tbody>
+</table></div>

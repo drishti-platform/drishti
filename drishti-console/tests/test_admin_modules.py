@@ -44,6 +44,7 @@ def test_the_page_draws_the_recorded_answer(client):
     assert row.count('data-differs="true"') == 1 and "dcc296b5" in row and "0035e3be" in row
     assert 'data-state="stale"' in page and 'data-state="refused"' in page
     assert "python3 tools/drishti.py module verify" in page and "/opt/drishti/modules" in page and "nothing deploys from the browser" in page
+    assert "data-install-cluster" in page and "comes in a later release" in page      # the recorded answer is a cluster: the refusal is on the page
     for f in ("all", "problems", "off", "development"):
         assert f">{f}</button>" in page
 

@@ -1178,6 +1178,24 @@ def pop_app(argv: list[str]) -> tuple[list[str], str | None]:
     return out + argv[i:], app
 
 
+def start_cluster_with_app(argv: list[str], app: str | None) -> str | None:
+    """The words that refuse ``--app`` on ``start cluster`` (the application's layered settings are one server's; a cluster starts every node from
+    its cluster file, and adding or removing a module on every node while it runs comes in a later release), else None."""
+    i = 0
+    while i < len(argv) and argv[i].startswith("-"):
+        i += 2 if argv[i] in ("--settings", "--profile", "--app") else 1
+    if argv[i:i + 2] != ["start", "cluster"]:
+        return None
+    named = app or next((x.split("=", 1)[1] if x.startswith("--app=") else (argv[j + 1] if j + 1 < len(argv) else "")
+                         for j, x in enumerate(argv) if x == "--app" or x.startswith("--app=")), None)
+    if named is None:
+        return None
+    return (f"[FAIL] start cluster --app {named or '<name>'}: an application's own settings files (--app) layer one server's start, and a cluster "
+            "starts every node from its cluster file; adding an application's modules on every node of a cluster while it runs comes in a later "
+            "release. Fix: python tools/drishti.py start cluster (without --app), or start the application's node alone: "
+            f"python tools/drishti.py --app {named or '<name>'} start server")
+
+
 def is_upgrade(argv: list[str]) -> bool:
     """True when the command is ``upgrade``: the new release's tools read the site's settings, which name the running release."""
     i = 0
@@ -1288,6 +1306,10 @@ def _main(argv: list[str] | None = None) -> int:
         # --app NAME: the layered files of this install and application, base.ini + NAME.ini + secrets.ini of the folder DRISHTI_ENVS names
         # (tools/settings_layers.py); one way to name the files, so it is refused beside --settings
         argv, app = pop_app(argv)
+        refused = start_cluster_with_app(argv, app)
+        if refused:
+            print(refused, file=sys.stderr)
+            return 2
         if app:
             if settings:
                 raise settingsfile.SettingsError("--app and --settings both name the settings files: use one (--app reads base.ini, "

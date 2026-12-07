@@ -64,6 +64,7 @@ public final class ModuleAccessRows {
     private final Supplier<RoleCatalog> roles;
     private final Supplier<ApplicationEventPublisher> events;
     private volatile Supplier<String> entitlementDefault = () -> "open";
+    private volatile RequiredModules required;
 
     public ModuleAccessRows(AccessRegistry registry, Supplier<SwitchLedger> ledger, AuditLog audit, Supplier<RoleCatalog> roles,
             Supplier<ApplicationEventPublisher> events) {
@@ -77,6 +78,12 @@ public final class ModuleAccessRows {
     /** The setting {@code drishti.modules.entitlement.default} (open when not set), for the take-back of a row that had no value. */
     public ModuleAccessRows entitlementDefault(Supplier<String> setting) {
         this.entitlementDefault = setting == null ? () -> "open" : setting;
+        return this;
+    }
+
+    /** The application's required modules: a deny row on one of them is refused (it is entitled for everyone). */
+    public ModuleAccessRows required(RequiredModules required) {
+        this.required = required;
         return this;
     }
 
@@ -101,6 +108,11 @@ public final class ModuleAccessRows {
         RoleCatalog known = roles.get();
         if (!"*".equals(role) && known != null && !known.get().contains(role)) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "no role '" + role + "' is defined here (Admin -> Roles)");
+        }
+        RequiredModules req = required;
+        if (!granted && req != null && req.is(id)) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, registry.module(id).map(m -> m.title()).orElse(id) + " is part of " + req.application()
+                    + " and is for everyone: it cannot be denied to a role.");
         }
         SwitchLedger l = ledger.get();
         if (l == null) {

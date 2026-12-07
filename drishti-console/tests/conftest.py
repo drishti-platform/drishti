@@ -787,7 +787,7 @@ class FakeBackend:
             return {"name": "trading-store", "origin": "pack", "plugin": "delta", "kinds": ["trade"], "description": "", "enabled": True, "state": "RUNNING", "health": "UP",
                     "problems": [], "usedBy": [{"pack": "trading", "kinds": ["trade"]}], "template": "trading", "directory": "/srv/connectors", "settings": {"root": "/lake"},
                     "tls": None, "text": "", "history": [], "etag": None}
-        if path in ("/modules/available", "/modules/access"):   # the module model's parts the server has not built yet (core/module_pending.py): no such endpoint
+        if path in ("/modules/available", "/modules/access"):   # an older server: it has no module set and no access view (the Available and Access parts say so)
             raise BackendError(404, "DRS-4040", f"{path}: 404")
         return {"ok": True}
 

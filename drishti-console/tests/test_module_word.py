@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The module model in the console (routes/module_word_routes.py, core/module_pending.py, the switcher, My modules, Admin -> Modules tabs and the Shell's
+"""The module model in the console (routes/module_word_routes.py, the switcher, My modules, Admin -> Modules tabs and the Shell's
 first run): the word MODULE and where each answer goes, ON and OFF sent to the server (MM11), My modules over the server's
 ``mine``, the command catalogue, the landing addresses (``/home/<id>``, ``/view/<kind>``), the Admin tabs with the honest unavailable parts, and the
 module events of the audit log. A stand-in server answers; the server's own rules are ModuleWordControllerTest and ModuleWordTest (Java)."""
@@ -22,7 +22,7 @@ from urllib.parse import quote, unquote
 import pytest
 from conftest import BackendError
 
-from core import edition, module_pending
+from core import edition
 
 MINE = {"modules": [{"id": "geography", "title": "Geography", "domain": "geography", "landing": "/home/geography"}], "off": [], "lenses": [],
         "mine": [{"id": "geography", "title": "Geography", "about": "Countries and cities", "family": "cross-domain", "landing": "/home/geography",
@@ -194,12 +194,12 @@ def test_a_home_landing_asks_the_server_for_that_home(client, backend, monkeypat
     assert r.status_code == 200 and asked == [{"home": "geography"}]
 
 
-def test_admin_modules_has_four_tabs_and_says_what_is_not_built(client):
+def test_admin_modules_has_four_tabs_and_an_older_server_says_what_it_does_not_answer(client):
     page = client.get("/admin/modules").text
     for tab, label in (("installed", "Installed"), ("available", "Available"), ("access", "Access"), ("activity", "Activity")):
         assert f'data-tab-panel="{tab}" data-tab-label="{label}"' in page, tab
-    assert page.count("data-pending=") == 2 and 'data-pending-state="unavailable"' in page
-    assert "GET /api/v1/admin/modules/available" in page and "GET /api/v1/admin/modules/access" in page
+    assert page.count("data-pending=") == 2 and 'data-pending-state="unavailable"' in page       # the stand-in is an older server: no available, no access
+    assert "Available modules" in page and "Access: modules by roles" in page
     assert "data-nodestrip" in page and "drishti_modules.js" in page
 
 
@@ -209,8 +209,8 @@ def test_admin_modules_draws_the_available_and_access_tabs_when_the_server_answe
 
     async def admin(method, path, ident, body=None, **params):
         if path == "/modules/available":
-            return {"available": [{"id": "retail", "title": "Retail sales", "about": "Sales", "family": "retail", "version": "0.1.0", "origin": "first-party",
-                                   "requires": ["geography"], "dataSources": ["synthetic"], "landing": "home:retail"}]}
+            return {"folders": ["/srv/modules"], "available": [{"id": "retail", "title": "Retail sales", "version": "0.1.0", "file": "/srv/modules/retail.dmod",
+                    "fileName": "retail.dmod", "short": "abcd1234", "requires": ["geography"], "addable": True, "problem": None}]}
         if path == "/modules/access":
             return {"roles": ["analyst", "contractor"], "modules": [{"id": "geography", "policy": "on", "entitled": ["analyst"], "denied": ["contractor"]}]}
         return await real(method, path, ident, body, **params)
@@ -252,12 +252,90 @@ def test_the_drawers_switch_goes_to_the_server_with_its_reason_and_only_for_admi
     assert r.status_code == 200 and sent == [{"module": "trading", "enabled": False, "reason": "moves"}] and r.json()["on"] is False
 
 
-def test_the_setup_page_says_place_is_real_and_the_rest_waits(client):
+def test_the_setup_page_on_an_older_server_says_the_rest_is_not_available(client):
     page = client.get("/admin/modules/setup").text
     assert 'data-modules-setup' in page and "Step 1: place modules" in page
     steps = json.loads(page.split('data-steps="', 1)[1].split('"', 1)[0].replace("&#34;", '"'))
     assert [(s["id"], s["state"]) for s in steps] == [("place", "done"), ("add", "unavailable"), ("grant", "unavailable"), ("check", "unavailable")]
     assert page.count('data-pending-state="unavailable"') == 3
+
+
+def test_the_setup_page_draws_add_grant_and_check_from_the_servers_answers(client, backend, monkeypatch):
+    real = backend.admin
+
+    async def admin(method, path, ident, body=None, **params):
+        if path == "/modules/available":
+            return {"folders": ["/srv/modules"], "available": [{"id": "retail", "title": "Retail", "version": "0.1.0", "fileName": "retail.dmod", "requires": [], "addable": True},
+                                                              {"id": "bad", "title": "Bad", "version": "1", "fileName": "bad.dmod", "requires": [], "addable": False, "problem": "built for another kernel"}]}
+        if path == "/modules/access":
+            return {"roles": ["analyst"], "modules": [{"id": "geography", "policy": "on", "entitled": ["analyst"], "denied": [], "rows": True}, {"id": "x", "rows": False}]}
+        return await real(method, path, ident, body, **params)
+    monkeypatch.setattr(backend, "admin", admin)
+    page = client.get("/admin/modules/setup").text
+    steps = json.loads(page.split('data-steps="', 1)[1].split('"', 1)[0].replace("&#34;", '"'))
+    assert [(s["id"], s["state"]) for s in steps] == [("place", "done"), ("add", "current"), ("grant", "done"), ("check", "current")]
+    assert 'data-set-add="retail"' in page and 'data-set-add="bad"' not in page and "built for another kernel" in page
+    assert "1 with no grant row" in page and "data-setup-access" in page and "data-pending=" not in page
+
+
+def test_add_and_remove_go_to_the_servers_module_set_with_their_reason_and_say_its_refusal_in_its_words(client, backend, monkeypatch):
+    sent, forgot = [], []
+    real = backend.admin
+
+    async def admin(method, path, ident, body=None, **params):
+        if path in ("/modules/add", "/modules/remove"):
+            if body["module"] == "cluster":
+                raise BackendError(409, "DRS-1033", "a cluster takes modules from a restart of every node: nothing was changed")
+            sent.append((path, body))
+            return {"action": path.rsplit("/", 1)[1], "module": body["module"], "mode": "applied", "message": "retail added"}
+        return await real(method, path, ident, body, **params)
+    monkeypatch.setattr(backend, "admin", admin)
+    monkeypatch.setattr(client.app.state.packs, "forget_all", lambda: forgot.append(1))
+    h = {"Origin": "http://testserver"}
+    r = client.post("/admin/api/modules/add", json={"module": "retail", "reason": "new desk", "entitle": "analyst", "junk": 1}, headers=h)
+    assert r.status_code == 200 and r.json()["message"] == "retail added"
+    assert client.post("/admin/api/modules/remove", json={"module": "retail", "reason": "closed"}, headers=h).status_code == 200
+    assert sent == [("/modules/add", {"reason": "new desk", "entitle": "analyst", "module": "retail"}), ("/modules/remove", {"reason": "closed", "module": "retail"})]
+    assert forgot == [1, 1]
+    no = client.post("/admin/api/modules/add", json={"module": "cluster", "reason": "x"}, headers=h)
+    assert no.status_code == 409 and no.json()["code"] == "DRS-1033" and "nothing was changed" in no.json()["detail"]
+
+
+def test_module_pending_is_gone_and_nothing_names_it():
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    assert not (root / "core" / "module_pending.py").exists()
+    for f in [*(root / "routes").glob("*.py"), *(root / "core").glob("*.py"), *(root / "web" / "templates").rglob("*.html"), *(root / "web" / "static" / "js").glob("drishti_*.js")]:
+        assert "module_pending" not in f.read_text(encoding="utf-8"), f
+
+
+def test_a_home_the_person_is_not_entitled_to_says_so_and_one_not_active_opens_the_activate_bar(client, backend, monkeypatch):
+    real = backend._send
+
+    async def send(method, path, ident, **kw):
+        if path == "/homes/view":
+            raise BackendError(403, "DRS-1027", "not allowed")
+        return await real(method, path, ident, **kw)
+    monkeypatch.setattr(backend, "_send", send)
+    _word(backend, monkeypatch, {"kind": "refused", "module": "secret", "address": None, "text": 'There is no module "secret" for you', "bar": False})
+    r = client.get("/home/secret", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/t?error=secret%20is%20not%20available%20to%20you%3A%20ask%20your%20administrator"
+    _word(backend, monkeypatch, {"kind": "landing", "module": "energy", "address": "/home/energy", "text": "Energy", "bar": True})
+    assert client.get("/home/energy", follow_redirects=False).headers["location"] == "/modules?open=energy"
+    _word(backend, monkeypatch, {"kind": "landing", "module": "plain", "address": "/home/plain", "text": "Plain", "bar": False})
+    assert client.get("/home/plain", follow_redirects=False).headers["location"] == "/?home=none"   # an ordinary Home that is not offered: as before
+
+
+def test_a_module_page_the_person_is_not_entitled_to_is_told_in_the_gates_words(client, backend, monkeypatch):
+    real = backend._send
+
+    async def send(method, path, ident, **kw):
+        if path == "/modules/route":
+            raise BackendError(403, "DRS-1027", "not allowed")
+        return await real(method, path, ident, **kw)
+    monkeypatch.setattr(backend, "_send", send)
+    r = client.get("/m/secret/page")
+    assert r.status_code == 403 and "secret is not available to you: ask your administrator" in r.text and "data-not-entitled" in r.text
 
 
 def test_the_empty_home_carries_the_first_run_only_when_no_module_is_there(client, backend, monkeypatch):
@@ -268,17 +346,12 @@ def test_the_empty_home_carries_the_first_run_only_when_no_module_is_there(clien
     assert "data-first-run-json" in page and "drishti_first-run.js" in page
     first = json.loads(page.split('data-first-run-json="', 1)[1].split('"', 1)[0].replace("&#34;", '"'))
     assert first["admin"] is True and [i["id"] for i in first["items"]] == ["place", "add", "grant", "check"]
-    assert [i.get("unavailable", False) for i in first["items"]] == [False, True, True, True]
+    assert all(not i.get("unavailable") and i["href"].startswith("/admin/modules") for i in first["items"])
 
     async def some(ident=None):
         return MINE
     monkeypatch.setattr(backend, "modules_mine", some, raising=False)
     assert "data-first-run-json" not in client.get("/?home=none").text
-
-
-def test_every_pending_part_names_its_work_package_and_endpoint():
-    for p in module_pending.PENDING.values():
-        assert p.work.startswith("MM") and p.endpoint.split(" ", 1)[0] in ("GET", "POST", "PUT") and "/api/v1/" in p.endpoint and p.needs
 
 
 # --- test tags (tools/test_tags.py) ---

@@ -363,8 +363,10 @@ def _static(path: str):
     """(bytes, content type) of a file under web/static, read once per run (the files do not change under a test run)."""
     if path in _STATIC:
         return _STATIC[path]
-    home = _pin.VENDOR if path.startswith(_pin.URL_BASE + "/") else WEB / "static"   # Elements' release tree is vendored beside the console (<repository>/vendor/), served at /static/vendor/drishti-elements/
-    f = (_pin.VENDOR / path[len(_pin.URL_BASE) + 1:] if home == _pin.VENDOR else WEB / "static" / path[len("/static/"):]).resolve()
+    if path.startswith(_pin.URL_BASE + "/"):                       # the pinned Elements tree is vendored outside the console's folder (core/elements_pin.py)
+        f, home = (_pin.VENDOR / path[len(_pin.URL_BASE) + 1:]).resolve(), _pin.VENDOR
+    else:
+        f, home = (WEB / "static" / path[len("/static/"):]).resolve(), WEB / "static"
     if not f.is_file() and f.parent.name in ("js", "css") and not f.name.startswith("drishti_"):
         f = f.with_name("drishti_" + (f.name[len("drishti-"):] if f.name.startswith("drishti-") else f.name))   # an old name, as CompressedStatic answers it
     got = None

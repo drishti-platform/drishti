@@ -50,8 +50,8 @@ import org.slf4j.LoggerFactory;
 public final class StateSync implements AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(StateSync.class);
-    /** The namespaces copied: what follows a user, not what acts. */
-    public static final Set<String> NAMESPACES = Set.of("settings", "layouts", "workspaces");
+    /** The namespaces copied: what follows a user, not what acts ({@code modules}: a person's module activation, the name {@code ModuleActivation.NS} holds; StateSyncModulesTest pins it). */
+    public static final Set<String> NAMESPACES = Set.of("settings", "layouts", "workspaces", "modules");
     private static final int MAX_PENDING = 10_000;
     private static final int BATCH = 200;
 
@@ -80,6 +80,26 @@ public final class StateSync implements AutoCloseable {
     }
 
     private final List<Part> parts = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final List<java.util.function.Consumer<Change>> appliedListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /**
+     * Told after a peer's change of a person's document was applied here (i9f MM07: a person's module activation, namespace {@code modules},
+     * becomes the same {@code ActivationChanged} on this node as on the node it was made on). Called on the receiving thread; a listener that
+     * fails is logged and the others are told.
+     */
+    public void onApplied(java.util.function.Consumer<Change> l) {
+        appliedListeners.add(l);
+    }
+
+    private void applied(Change c) {
+        for (java.util.function.Consumer<Change> l : appliedListeners) {
+            try {
+                l.accept(c);
+            } catch (RuntimeException e) {
+                LOG.warn("net: a listener of an applied {} change failed: {}", c.namespace(), e.toString());
+            }
+        }
+    }
 
     /** Adds a part: its namespaces are copied from now on. */
     public void part(Part p) {
@@ -268,6 +288,7 @@ public final class StateSync implements AutoCloseable {
                 if (!deleted && s.get(c.user(), c.namespace(), c.key()).isEmpty()) {
                     s.put(c.user(), c.namespace(), c.key(), c.value());
                     done++;
+                    applied(c);
                 }
                 continue;
             }
@@ -282,6 +303,7 @@ public final class StateSync implements AutoCloseable {
                 s.put(c.user(), c.namespace(), c.key(), c.value());
             }
             done++;
+            applied(c);
         }
         applied.addAndGet(done);
         return done;

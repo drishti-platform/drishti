@@ -49,7 +49,7 @@ def _sources():
              + sorted((WEB / "static" / "elements").glob("*/src/*.js")) + sorted((WEB / "static" / "elements").glob("*/*.html"))
              + sorted((elements_pin.ROOT / "gallery").glob("*.js"))
              + sorted(CONSOLE.glob("plugins/*/templates/**/*.html")) + sorted(CONSOLE.glob("plugins/*/static/**/*.js")))
-    return {str(p.relative_to(CONSOLE)): p for p in files}
+    return {(str(p.relative_to(CONSOLE)) if CONSOLE in p.parents else str(p.relative_to(CONSOLE.parent))): p for p in files}
 
 
 def _count(text):

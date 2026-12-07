@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 class RegionEconomicsSampleTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final Path SHAPES = elements().resolve(Path.of("vendor", "echarts", "maps", "regions"));
+    private static final Path SHAPES = elements().resolve("vendor/echarts/maps/regions");
 
     /** The one vendored Drishti Elements release tree (drishti-console/core/elements_pin.py: exactly one version folder). */
     private static Path elements() {

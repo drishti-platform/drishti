@@ -96,7 +96,7 @@
     <drishti.kernel.jar>${maven.multiModuleProjectDirectory}/kernel/drishti-server/target/drishti-server-${revision}-exec.jar</drishti.kernel.jar>
     <!-- empty: every package is installed; a,b: only the packages of those module ids -->
     <drishti.modules.ids></drishti.modules.ids>
-    <!-- the pinned Drishti Elements (an external component, vendored: drishti-console/web/static/vendor/drishti-elements/<version>/,
+    <!-- the pinned Drishti Elements (an external component, vendored: vendor/drishti-elements/<version>/,
          docs/architecture/THIN_CONSOLE_DESIGN.md); drishti-rachana reads its two tables from there; a guard holds it to the folder's name -->
     <drishti.elements.version>3.6.0</drishti.elements.version>
     <!-- G4 rehearsal: the pinned Rachana release (SPLIT_PLAN step 11). A tag. -->

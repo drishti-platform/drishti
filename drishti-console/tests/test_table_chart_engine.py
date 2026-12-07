@@ -28,7 +28,7 @@ import pytest
 
 ENGINE = Path(__file__).resolve().parent.parent / "web" / "static" / "js" / "drishti_table-chart-engine.js"
 # the one vendored Elements version (the vendoring guards allow exactly one folder), so the path follows a re-vendor
-_ELEMENTS = sorted((Path(__file__).resolve().parent.parent / "web" / "static" / "vendor" / "drishti-elements").glob("[0-9]*"))
+_ELEMENTS = sorted((Path(__file__).resolve().parents[2] / "vendor" / "drishti-elements").glob("[0-9]*"))
 REPORT_PART = _ELEMENTS[-1] / "elements" / "drishti-chart" / "src" / "drishti_chart-report.js"
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js to run the chart engine")
 

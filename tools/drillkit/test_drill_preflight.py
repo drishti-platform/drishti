@@ -128,12 +128,12 @@ class Cleaning(unittest.TestCase):
 
     def test_untracked_dev_leftovers_go_and_tracked_ones_stay(self):
         tree = self.base / "t"
-        v = tree / "drishti-console/web/static/vendor/drishti-elements"
+        v = tree / "vendor/drishti-elements"
         for n in ("3.6.0", "3.7.0-dev"):
             (v / n).mkdir(parents=True)
             (v / n / "f.js").write_text("x")
         env = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null"}
-        for c in (["init", "-q"], ["add", "drishti-console/web/static/vendor/drishti-elements/3.6.0"],
+        for c in (["init", "-q"], ["add", "vendor/drishti-elements/3.6.0"],
                   ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
             subprocess.run(["git", "-C", str(tree), *c], check=True, env=env, capture_output=True)
         self.assertEqual([p.name for p in F.vendored_leftovers(tree)], ["3.7.0-dev"])

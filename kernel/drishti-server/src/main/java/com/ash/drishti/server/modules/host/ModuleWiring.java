@@ -64,6 +64,7 @@ public final class ModuleWiring {
         this.audit = audit;
         this.env = env;
         this.dataDir = Path.of(env == null ? com.ash.drishti.api.Roots.data() : env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data())).toAbsolutePath().normalize();
+        ModuleFolders.upgrade(dataDir, k -> env == null ? System.getenv(k) : env.getProperty(k));   // folders of old module ids move once, or the start is refused
         this.guard = new ModuleCallGuard(ModuleCallGuard.Settings.of(env));
         this.bridge = new ModuleBridge(sources, engines, (id, p) -> folders.getOrDefault(id, Map.of()), budget, guard);
     }
@@ -263,7 +264,7 @@ public final class ModuleWiring {
         if (module.candidate() != null && module.candidate().dir() != null) {
             where.put("module-dir", module.candidate().dir().toAbsolutePath().toString());
         }
-        where.put("data-dir", com.ash.drishti.api.ModuleIdMap.folder(dataDir.resolve("modules"), module.id()).toString());
+        where.put("data-dir", ModuleFolders.folder(dataDir.resolve("modules"), module.id()).toString());
         folders.put(module.id(), Map.copyOf(where));
         int n = bridge.connect(module, contributions);
         if (module.manifest() != null && module.manifest().api() != null && module.manifest().api().prefix() != null) {
@@ -274,7 +275,7 @@ public final class ModuleWiring {
         List<DrishtiModule> started = new ArrayList<>();
         try {
             for (DrishtiModule m : ModuleBridge.found(module, DrishtiModule.class)) {
-                m.start(new KernelModuleContext(module.id(), router, audit, com.ash.drishti.api.ModuleIdMap.folder(dataDir.resolve("modules"), module.id()), env, kernel));
+                m.start(new KernelModuleContext(module.id(), router, audit, ModuleFolders.folder(dataDir.resolve("modules"), module.id()), env, kernel));
                 started.add(m);
             }
         } catch (RuntimeException | LinkageError e) {

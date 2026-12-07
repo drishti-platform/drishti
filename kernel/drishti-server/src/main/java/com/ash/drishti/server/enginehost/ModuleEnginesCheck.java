@@ -80,7 +80,7 @@ class ModuleEnginesCheck {
             }
             boolean inTree = catalogue != null && catalogue.get(n.id()).isPresent() || registry != null && registry.known(n.id());
             return inTree ? moduleVersions.get(n.module()) : null;     // an engine built into the server comes with its module
-        }, host == null ? "lib/engines" : host.settings().libPath().toString());
+        }, host == null ? "lib/engines" : host.settings().libPathsText());
         result.notes().forEach(LOG::warn);
         Environment env = ctx.getEnvironment();
         if (ProductionProfile.production(env) && !result.refusals().isEmpty()) {

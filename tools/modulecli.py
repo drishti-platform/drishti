@@ -39,7 +39,7 @@ def modules_dir(cli, a) -> pathlib.Path:
     if getattr(a, "modules_dir", None):
         return pathlib.Path(a.modules_dir).resolve()
     if os.environ.get("DRISHTI_MODULES_HOME"):
-        return pathlib.Path(os.environ["DRISHTI_MODULES_HOME"]).resolve()
+        return pathlib.Path(os.environ["DRISHTI_MODULES_HOME"].split(",")[0].strip()).resolve()   # a list of folders: the first is the one built into
     return (cli.ROOT / "modules").resolve()
 
 

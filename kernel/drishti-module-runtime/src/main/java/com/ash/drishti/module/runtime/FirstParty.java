@@ -75,6 +75,30 @@ public final class FirstParty {
         return NONE;
     }
 
+    /** This list kept for the given ids only: what one folder's list may vouch for (the packages that folder holds). */
+    public FirstParty only(Set<String> ids) {
+        Map<String, Set<String>> kept = new HashMap<>();
+        hashes.forEach((id, shas) -> {
+            if (ids.contains(id)) {
+                kept.put(id, shas);
+            }
+        });
+        return new FirstParty(Map.copyOf(kept), source);
+    }
+
+    /** The lists joined (the lists of several folders, each already kept for its own ids); no lists, or only empty ones, is {@link #none()}. */
+    public static FirstParty union(List<FirstParty> lists) {
+        Map<String, Set<String>> all = new HashMap<>();
+        String from = null;
+        for (FirstParty l : lists) {
+            l.hashes.forEach((id, shas) -> all.computeIfAbsent(id, k -> new HashSet<>()).addAll(shas));
+            if (from == null && !l.hashes.isEmpty()) {
+                from = l.source;
+            }
+        }
+        return all.isEmpty() ? NONE : new FirstParty(Map.copyOf(all), from);
+    }
+
     /** A list from a file (the module tool's {@code --first-party}). */
     public static FirstParty read(Path file) {
         try (InputStream in = Files.newInputStream(file)) {

@@ -114,8 +114,8 @@ public class ModuleAdminController {
             nodes.add(new ModuleClusterView.NodeModules(self, true, true, node.modulesFingerprint(), node.identity()));
         }
         String kernel = cluster == null ? "dev" : cluster.build().getIfAvailable() == null ? "dev" : cluster.build().getIfAvailable().getVersion();
-        java.nio.file.Path home = cluster == null ? null : com.ash.drishti.module.runtime.ModuleBoot.processHome(cluster.env()::getProperty);
-        return ModuleClusterView.fill(switches, self, kernel, home == null ? null : home.toString(), nodes);
+        List<java.nio.file.Path> homes = cluster == null ? List.of() : com.ash.drishti.module.runtime.ModuleBoot.processHomes(cluster.env()::getProperty);
+        return ModuleClusterView.fill(switches, self, kernel, homes.isEmpty() ? null : String.join(", ", homes.stream().map(java.nio.file.Path::toString).toList()), nodes);
     }
 
     /** What the cluster part reads: this node's modules, the peers' digests, the build, the settings. */

@@ -2569,7 +2569,7 @@ above). `--app` and `--settings` both name files, so they are refused together. 
 is missing` (copy `config/settings.examples/base.ini` there), `banking.ini is missing ... Fix: run python tools/app.py install in the banking
 folder`, and a name that is reserved (`base`, `console`, `secrets`, `dev`, `prod`, `test`) or not a module id. **An application writes only its own
 file**: its installer (`tools/app.py install` in its folder) writes `<settings folder>/<app>.ini`, with the whole `drishti.modules.home` list
-(the framework's folder, then its own), `drishti.engines.home` and `drishti.distribution`, as absolute paths. It never writes `base.ini`,
+(the framework's folder, then its own), `drishti.engine-lib.path` (the engine folders, a list the same way) and `drishti.distribution`, as absolute paths. It never writes `base.ini`,
 `secrets.ini`, another application's file or any folder of the framework; a key that belongs to the install (`drishti.home`, `drishti.data.dir`,
 `server.*`, `console.*`, ...) or is a secret is refused with the file it belongs in. Removing an application is deleting its folder and its
 `<app>.ini`. The code is `tools/settings_layers.py` (names as in the Python SDK's `drishti_sdk.settings`).

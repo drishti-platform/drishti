@@ -86,6 +86,21 @@ def java_flag(named) -> str:
     return FLAG + ",".join(str(f) for f in files(named))
 
 
+#: the launch roots whose value is a list of folders (comma-joined, absolute): they pass whole, nothing joins or anchors them as one path
+LIST_ROOTS = ("drishti.modules.home",)
+
+
+def folder_list(value: str, key: str = "drishti.modules.home", check: bool = True) -> list[str]:
+    """The folders of a list-valued setting (``drishti.modules.home``, ``drishti.engine-lib.path``): comma-split, each entry stripped, as written.
+    One entry is as it always was; with two or more, each must be an absolute path (a list is never anchored): else a refusal in words (``check=False`` only splits)."""
+    parts = [x.strip() for x in str(value).split(",") if x.strip()]
+    if check and len(parts) > 1:
+        for x in parts:
+            if not (x.startswith("/") or x.startswith("\\\\") or (len(x) > 2 and x[1] == ":" and x[2] in "/\\") or x.startswith("${drishti.home}")):
+                raise SettingsError(f"{key} names '{x}', a relative path, in a list of {len(parts)} folders: give each folder as an absolute path")
+    return parts
+
+
 #: the launch roots a Python tool reads from its environment (DRISHTI_HOME, DRISHTI_DATA_DIR, DRISHTI_MODULES_HOME, DRISHTI_LIB_PATH)
 ROOTS = ("drishti.home", "drishti.data.dir", "drishti.modules.home", "drishti.lib.path")
 #: every DRISHTI_* variable that names a folder, the test of "outside this checkout" and the trust rule: one copy, the console's reader
@@ -150,6 +165,8 @@ def apply_roots(entries: dict[str, str], environ=None) -> list[str]:
         value = home_value((entries.get(key) or "").strip(), home)
         if not value:
             continue
+        if key in LIST_ROOTS:
+            folder_list(value, key)                  # each entry absolute; the value itself passes whole
         old = (env.get(env_name(key)) or "").strip()
         if old and old != value:
             REPLACED[env_name(key)] = old

@@ -67,6 +67,8 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
             new Root("packs", List.of("drishti.packs.site-dir", "drishti.packs.dir"), "config", "packs", false),
             new Root("kernel packs", List.of("drishti.kernel.packs-dir"), "packs", "core", false),
             new Root("modules", List.of(com.ash.drishti.module.runtime.ModuleBoot.HOME_SETTING), HOME, "modules", true),
+            // the one module folder the server may write; default <data>/modules/added; nothing writes it yet
+            new Root("modules added", List.of(com.ash.drishti.module.runtime.ModuleBoot.ADDED_SETTING), "data", "modules/added", false),
             new Root("module switches", List.of("drishti.modules.dir"), "site", "modules", false),
             new Root("access", List.of("drishti.access.dir"), "site", "access", false),
             new Root("lakes", List.of("lake.lakes.dir"), "site", "lakes", false),
@@ -204,7 +206,7 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
         synchronized (SNAPSHOTS) {
             SNAPSHOTS.put(env, new Snapshot(r.roots(), List.copyOf(shown)));
         }
-        List<String> published = new ArrayList<>(List.of(HOME, MODULES, "drishti.config.dir", com.ash.drishti.api.Roots.SITE));
+        List<String> published = new ArrayList<>(List.of(HOME, MODULES, com.ash.drishti.module.runtime.ModuleBoot.ADDED_SETTING, "drishti.config.dir", com.ash.drishti.api.Roots.SITE));
         values.keySet().stream().filter(k -> k.startsWith(com.ash.drishti.api.resolution.ModuleHomes.DIR_PROPERTY)
                 || k.equals(com.ash.drishti.api.resolution.ModuleHomes.PROPERTY)).forEach(published::add);
         for (String k : published) {   // for code with no Spring environment (a record's default) and the child processes
@@ -295,19 +297,31 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
      * @param sweep       true only for the server
      */
     public static Booted bootModules(Path modulesHome, Path data, boolean sources, List<Path> dirs, Path viewRoot, boolean sweep) {
+        return bootModules(modulesHome == null ? List.of() : List.of(modulesHome), null, data, sources, dirs, viewRoot, sweep);
+    }
+
+    /**
+     * As above for a list of modules folders ({@code drishti.modules.home}, in order) and the added folder
+     * ({@code drishti.modules.added}, read after them; null for none). An empty list is no module.
+     */
+    public static Booted bootModules(List<Path> modulesHomes, Path added, Path data, boolean sources, List<Path> dirs, Path viewRoot, boolean sweep) {
         com.ash.drishti.api.resolution.ModuleOverrides.activate(dirs, data);   // the same rule for every module of this process
-        if (modulesHome == null || data == null) {
+        if (modulesHomes.isEmpty() || data == null) {
             var none = com.ash.drishti.api.resolution.ModuleHomes.none();
             com.ash.drishti.api.resolution.ModuleHomes.publish(none);
             return new Booted(none, null, "Modules: none (" + MODULES + "=" + NONE + ")");
         }
-        var r = com.ash.drishti.module.runtime.ModuleBoot.remember(com.ash.drishti.module.runtime.ModuleBoot.boot(modulesHome,
+        List<Path> sourceFolders = new ArrayList<>();
+        if (sources) {
+            modulesHomes.forEach(h -> sourceFolders.addAll(com.ash.drishti.api.resolution.ModuleHomes.folders(h)));
+        }
+        var r = com.ash.drishti.module.runtime.ModuleBoot.remember(com.ash.drishti.module.runtime.ModuleBoot.boot(modulesHomes, added,
                 com.ash.drishti.module.runtime.ModuleBoot.cacheRoot(data), sweep && !sources, com.ash.drishti.module.runtime.KernelFacts.ofKernel(),
-                sources ? com.ash.drishti.api.resolution.ModuleHomes.folders(modulesHome) : List.of()));
+                sourceFolders));
         List<com.ash.drishti.api.resolution.ModuleHomes.Home> viewed = new ArrayList<>();
         r.homes().homes().values().forEach(h -> viewed.add(com.ash.drishti.api.resolution.ModuleOverrides.view(h, viewRoot)));
         var homes = com.ash.drishti.api.resolution.ModuleHomes.publish(com.ash.drishti.api.resolution.ModuleHomes.of(viewed));
-        var o = com.ash.drishti.api.resolution.ModuleOverrides.viewsReport(modulesHome, viewRoot, homes.homes().keySet());
+        var o = com.ash.drishti.api.resolution.ModuleOverrides.viewsReport(modulesHomes.get(0), viewRoot, homes.homes().keySet());
         return new Booted(homes, o, r.report() + (dirs.isEmpty() ? "" : "\n" + o.report()));
     }
 
@@ -332,7 +346,9 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
             dev = false;
         }
         boolean sources = dev || com.ash.drishti.module.runtime.ModuleBoot.sourcesAsked(env.getProperty(com.ash.drishti.module.runtime.ModuleBoot.SOURCES_SETTING));
-        Booted b = bootModules(none ? null : Path.of(modules.toString()), data == null ? null : Path.of(data.toString()), sources,
+        Object addedValue = values.get(com.ash.drishti.module.runtime.ModuleBoot.ADDED_SETTING);
+        Booted b = bootModules(none ? List.of() : com.ash.drishti.module.runtime.ModuleBoot.parseFolders(modules.toString()),
+                none || addedValue == null ? null : Path.of(addedValue.toString()), data == null ? null : Path.of(data.toString()), sources,
                 none ? List.of() : com.ash.drishti.api.resolution.ModuleOverrides.dirs(setting, homePath),
                 data == null ? null : Path.of(data.toString()).resolve("overrides").resolve("modules"), true);
         synchronized (OVERRIDES) {
@@ -505,6 +521,36 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
             }
             Path path;
             String from;
+            if (given != null && root.name().equals("modules") && given.contains(",")) {
+                // a list of folders (KERNEL_AND_MODULES.md section 4.1): each entry resolved on its own, written back as the same list
+                List<String> fixed = new ArrayList<>();
+                from = key + " " + origin.apply(key);
+                for (String entry : given.split(",")) {
+                    if (entry.isBlank()) {
+                        continue;
+                    }
+                    String e = home != null ? entry.strip().replace(HOME_PLACEHOLDER, home.toString()) : entry.strip();
+                    Path p = Path.of(e);
+                    if (!p.isAbsolute()) {
+                        problems.add(root.name() + ": " + key + " names '" + e + "', a relative path, in a list of folders: give each folder as an absolute path (a list is never anchored)");
+                        continue;
+                    }
+                    Path one = p.normalize();
+                    boolean there = Files.isDirectory(one);
+                    if (!there) {
+                        problems.add(root.name() + ": " + one + " is not there (" + from + "); set " + root.keys().get(0) + " (" + env(root.keys().get(0))
+                                + ") to folders that exist");
+                    }
+                    fixed.add(one.toString());
+                    rows.add(new Resolved(root.name(), one, from, there));
+                    at.putIfAbsent(root.name(), one);
+                }
+                values.put(root.keys().get(0), String.join(",", fixed));
+                if (key != null) {
+                    values.put(key, String.join(",", fixed));
+                }
+                continue;
+            }
             if (given != null) {
                 if (home != null && given.contains(HOME_PLACEHOLDER)) {      // a profile's drishti.data.dir=${drishti.home}/data/qa/data
                     given = given.replace(HOME_PLACEHOLDER, home.toString());

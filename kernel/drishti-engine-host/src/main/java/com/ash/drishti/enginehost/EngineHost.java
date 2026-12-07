@@ -102,7 +102,7 @@ public final class EngineHost implements AutoCloseable {
     private final Map<String, String> fileProblems = new TreeMap<>();
     private final List<String> packNotes = new ArrayList<>();
     private final List<ScheduledFuture<?>> timers = new ArrayList<>();
-    private volatile EngineLib lib;
+    private volatile EngineLibs lib;
     private volatile FileLicence licence;
     private ScheduledExecutorService scheduler;
     /** The one watchdog of the host's engines (MK-2): ticked every 250 ms by the watch scheduler; no thread of its own. */
@@ -414,7 +414,7 @@ public final class EngineHost implements AutoCloseable {
                     LOG.warn("engines: the start sweep ended {} worker process(es) left by a run that did not end cleanly", swept);
                 }
             }
-            lib = EngineLib.scan(settings.libPath(), platform, settings.provided(), switches, licence);
+            lib = EngineLibs.scan(settings.libPaths(), platform, settings.provided(), switches, licence);
             Map<String, HostedEngine> all = new LinkedHashMap<>();
             for (EngineLib.Entry e : lib.entries()) {
                 AnswerCache answers = answersMaximum > 0 ? new AnswerCache(answersMaximum) : null;
@@ -452,7 +452,7 @@ public final class EngineHost implements AutoCloseable {
             }
             ports.uses().byPack().forEach(board::pack);
             LOG.info("engines: {}; {} in {}: {}; starting {}", settings.provided().line(), lib.jars().size() == 1 ? "1 JAR" : lib.jars().size() + " JARs",
-                    settings.libPath(), all.values().stream().filter(h -> !boot.contains(h)).map(h -> h.id() + " " + h.state()).toList(),
+                    settings.libPathsText(), all.values().stream().filter(h -> !boot.contains(h)).map(h -> h.id() + " " + h.state()).toList(),
                     boot.stream().map(HostedEngine::id).toList());
             // review D3: the host's one watch thread runs the health board's rounds (each call bounded, on the board's own poll threads)
             // and only dispatches the data-version looks and the schedule triggers to each engine's own threads: a slow ask of one
@@ -539,7 +539,7 @@ public final class EngineHost implements AutoCloseable {
             HostedEngine h = engines.get(u.engine());
             Descriptor d = h == null ? null : h.descriptor();
             if (d == null) {
-                packNotes.add("pack " + u.pack() + " uses " + u.engine() + ", which no JAR in " + settings.libPath() + " provides (ENG-5030)"
+                packNotes.add("pack " + u.pack() + " uses " + u.engine() + ", which no JAR in " + settings.libPathsText() + " provides (ENG-5030)"
                         + (u.optional() ? "; the use is optional" : "; its uses are off"));
                 continue;
             }
@@ -641,7 +641,7 @@ public final class EngineHost implements AutoCloseable {
     public HostedEngine require(String id) throws EngineException {
         HostedEngine h = engines.get(id);
         if (h == null) {
-            throw new EngineException("ENG-5030", Kind.UNAVAILABLE, "no engine " + id + " here: no JAR in " + settings.libPath()
+            throw new EngineException("ENG-5030", Kind.UNAVAILABLE, "no engine " + id + " here: no JAR in " + settings.libPathsText()
                     + " registers it and config/engines has no file for it");
         }
         return h;
@@ -649,7 +649,7 @@ public final class EngineHost implements AutoCloseable {
 
     /** Every JAR of the folder: file, SHA-384, engines and versions, publishers, certificate, notes (17.4 rule 5). */
     public List<EngineLib.JarLine> jars() {
-        EngineLib l = lib;
+        EngineLibs l = lib;
         return l == null ? List.of() : l.jars();
     }
 
@@ -936,7 +936,7 @@ public final class EngineHost implements AutoCloseable {
                 scheduler.shutdownNow();
             }
             engines.values().forEach(HostedEngine::close);
-            EngineLib l = lib;
+            EngineLibs l = lib;
             if (l != null) {
                 l.close();
             }

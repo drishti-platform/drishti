@@ -224,7 +224,7 @@ def start(a, env: dict | None = None) -> int:
     env["DRISHTI_DATA_DIR"] = str(server_data)
     # the launch roots, absolute (docs/admin/CONFIGURATION.md, "Launch roots"): the server takes no root from its working folder
     env["DRISHTI_HOME"] = str(home)
-    env["DRISHTI_MODULES_HOME"] = str(roots["modules"][0])
+    env["DRISHTI_MODULES_HOME"] = javacmd.modules_value(roots)      # a list of folders passes whole
     # the port: --port, else server.port of the settings files (a profile's), else DRISHTI_PORT, else 18480 (the server's own order)
     port = int(a.port or (keys.get("server.port") or "").strip() or env.get("DRISHTI_PORT") or procs.DEFAULT_SERVER_PORT)
     stem = f"server-{a.node}" if a.node else "server"
@@ -257,7 +257,7 @@ def start(a, env: dict | None = None) -> int:
         jar = javacmd.server_jar(a.jar, home)
     except javacmd.ResolveError as e:
         raise LaunchError(str(e), 2 if a.jar else 1) from None
-    modules_line = check_modules(a, roots["modules"][0], jar)
+    modules_line = "; ".join(check_modules(a, folder, jar) for folder in javacmd.modules_folders(roots))
 
     dev, heap = [], a.heap or (keys.get(HEAP_KEY) or "").strip() or DEFAULT_HEAP   # --heap, else the profile's drishti.launch.heap
     if a.demo:   # everything else of the demo is config/profiles/demo.ini (profiled); only the development secrets come from here

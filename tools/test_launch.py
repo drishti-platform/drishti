@@ -155,6 +155,19 @@ def test_a_relative_home_is_refused_as_relative_before_any_comparison():
         javacmd.find_home(None, env_of(), {"drishti.home": "drishti"})
 
 
+def test_a_list_of_modules_folders_passes_whole(tmp_path):
+    """drishti.modules.home as a list (KERNEL_AND_MODULES.md 8.3): the first folder is the root a tool builds into, the whole list goes to the server."""
+    fw, app = tmp_path / "fw" / "modules", tmp_path / "app" / "modules"
+    r = javacmd.launch_roots(None, None, env_of(), {"drishti.modules.home": f"{fw},{app}"})
+    assert r["modules"][0] == fw.resolve() and javacmd.modules_value(r) == f"{fw},{app}" and javacmd.modules_folders(r) == [fw.resolve(), app.resolve()]
+    r = javacmd.launch_roots(None, None, env_of(DRISHTI_MODULES_HOME=f"{fw},{app}"), {})
+    assert r["modules"][1] == "DRISHTI_MODULES_HOME" and javacmd.modules_value(r) == f"{fw},{app}"
+    assert javacmd.modules_value(javacmd.launch_roots(None, None, env_of(), {})) == str(ROOT.resolve() / "modules")      # one folder: as before
+    import settingsfile
+    with pytest.raises(settingsfile.SettingsError, match="relative path"):
+        javacmd.launch_roots(None, None, env_of(), {"drishti.modules.home": f"{fw},app/modules"})
+
+
 def test_the_roots_and_where_each_came_from(tmp_path):
     r = javacmd.launch_roots(None, None, env_of(), {})
     assert r["data"] == (ROOT.resolve() / "data", "<home>/data") and r["modules"][0] == ROOT.resolve() / "modules"

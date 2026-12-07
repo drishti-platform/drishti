@@ -316,7 +316,7 @@ def modules_dir(a) -> pathlib.Path:
     if a.modules_dir:
         return a.modules_dir.resolve()
     if os.environ.get("DRISHTI_MODULES_HOME"):
-        return pathlib.Path(os.environ["DRISHTI_MODULES_HOME"]).resolve()
+        return pathlib.Path(os.environ["DRISHTI_MODULES_HOME"].split(",")[0].strip()).resolve()   # a list of folders: the first is the one built into
     return (ROOT / "modules").resolve()
 
 

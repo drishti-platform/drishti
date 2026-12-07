@@ -104,7 +104,8 @@ def module_cli_files(h) -> list[tuple[str, pathlib.Path, str | None]]:
     except ModuleNotFoundError:                                  # no PyYAML: the commands of the framework alone (setup says what is missing)
         return []
     out = []
-    for mid, where in installed_modules(pathlib.Path(os.environ.get("DRISHTI_MODULES_HOME") or h.ROOT / "modules")):
+    folders = [pathlib.Path(x.strip()) for x in (os.environ.get("DRISHTI_MODULES_HOME") or "").split(",") if x.strip()] or [h.ROOT / "modules"]
+    for mid, where in [m for folder in folders for m in installed_modules(folder)]:
         try:
             if where.is_dir():
                 declared = (yaml.safe_load((where / "module.yaml").read_text(encoding="utf-8")) or {}).get("cli") or []

@@ -230,7 +230,7 @@ public class EngineHostController {
         entitlements.requireAdmin(p);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("platform", host.platform());
-        m.put("folder", host.settings().libPath().toString());
+        m.put("folder", host.settings().libPathsText());
         m.put("trust", host.settings().trust().name().toLowerCase(java.util.Locale.ROOT));
         var l = host.licence();
         if (l != null) {

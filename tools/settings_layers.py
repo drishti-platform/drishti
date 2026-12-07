@@ -45,9 +45,10 @@ FORBIDDEN_IN_APP: tuple[str, ...] = (
     "drishti.java.home", "drishti.profile", "drishti.settings.", "drishti.module.homes", "drishti.module.dir.", "server.", "console.")
 #: the keys an application's installer sets: the application's folders and its distribution (lists are comma-joined absolute paths)
 #: (the one exception to the forbidden list: an application owns its module and engine folders, section 8.3)
-APP_KEYS = ("drishti.distribution", "drishti.modules.home", "drishti.engines.home")
+APP_KEYS = ("drishti.distribution", "drishti.modules.home", "drishti.engine-lib.path")
 
-_ID = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
+#: an application id is a module id: the character class of ``ModuleIds.PATTERN`` (``[a-z0-9][a-z0-9_-]{0,63}``) with at least one letter
+_ID = re.compile(r"^(?=.*[a-z])[a-z0-9][a-z0-9_-]{0,63}$")
 _SECRET_WORDS = frozenset({"secret", "secrets", "password", "passwd", "passphrase", "token", "key", "credential", "credentials", "apikey"})
 _KNOWN_SECRETS = frozenset({"drishti.security.secret", "drishti.security.metrics-token", "spring.mail.password", "spring.datasource.password",
                             "drishti.identity.database-password", "drishti.identity.seed-password", "drishti.http.proxy.password"})
@@ -79,7 +80,7 @@ def check_app(app: str) -> str:
     if app in RESERVED:
         raise LayerError(f"--app {app}: {app} is a reserved name ({', '.join(sorted(RESERVED))}); name the application after its module id")
     if not _ID.match(app or ""):
-        raise LayerError(f"--app {app}: not an application id (lower case words joined by -, e.g. banking)")
+        raise LayerError(f"--app {app}: not an application id (a module id: lower case letters, digits, - and _, at least one letter, e.g. banking)")
     return app
 
 

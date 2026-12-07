@@ -23,7 +23,8 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from test_live_tabs_browser import browser, console_url  # noqa: E402,F401 - the shared browser fixtures
 
 WIDTHS = (360, 390, 412)
-PAGES = ("/t", "/forms", "/reports", "/bi/catalogue", "/bi/r/file:report:counterparty-risk", "/bi/r/file:report:desk-wall", "/admin/users", "/help")
+# /forms is not here: the stand-in server has no forms (the page answers 500, so the old loop found no menu on it and passed with nothing checked); the real-server phone sweep is test_phone_pages_browser.py
+PAGES = ("/t", "/reports", "/bi/catalogue", "/bi/r/file:report:counterparty-risk", "/bi/r/file:report:desk-wall", "/admin/users", "/help")
 GUTTER = 16
 
 BUTTONS = "() => [...document.querySelectorAll('.tbar [data-bs-toggle=dropdown]')].map((b, i) => { b.dataset.tbi = i; return i; })"

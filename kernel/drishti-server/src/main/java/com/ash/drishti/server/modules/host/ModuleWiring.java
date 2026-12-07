@@ -183,13 +183,21 @@ public final class ModuleWiring {
             org.springframework.boot.env.YamlPropertySourceLoader yaml = new org.springframework.boot.env.YamlPropertySourceLoader();
             // the module's own engines folder (engines/<id>.yaml in its folder, the module layout), then any a jar still carries
             java.util.List<org.springframework.core.io.Resource> found = new ArrayList<>();
+            java.util.Set<String> own = new java.util.HashSet<>();
             java.nio.file.Path engines = c.dir().resolve("engines");
             if (java.nio.file.Files.isDirectory(engines)) {
                 try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.list(engines)) {
-                    files.filter(f -> f.getFileName().toString().endsWith(".yaml")).sorted().forEach(f -> found.add(new org.springframework.core.io.FileSystemResource(f)));
+                    files.filter(f -> f.getFileName().toString().endsWith(".yaml")).sorted().forEach(f -> {
+                        found.add(new org.springframework.core.io.FileSystemResource(f));
+                        own.add(f.getFileName().toString());
+                    });
                 }
             }
-            found.addAll(java.util.Arrays.asList(r.getResources("classpath*:engines/*.yaml")));
+            for (org.springframework.core.io.Resource jar : r.getResources("classpath*:engines/*.yaml")) {
+                if (!own.contains(jar.getFilename())) {      // the module's own file of that name is its copy; the class path's (another jar's) is not
+                    found.add(jar);
+                }
+            }
             for (org.springframework.core.io.Resource res : found) {
                 String name = com.ash.drishti.server.engines.EngineSwitches.moduleCopy(c.id(), res.getFilename());
                 Map<String, Object> flat = new java.util.LinkedHashMap<>();
@@ -202,8 +210,9 @@ public final class ModuleWiring {
                     }
                 }
                 org.springframework.core.env.MapPropertySource ps = new org.springframework.core.env.MapPropertySource(name, flat);
-                env.getPropertySources().addLast(ps);
-                ctx.getEnvironment().getPropertySources().addLast(ps);
+                boolean mine = own.contains(res.getFilename()) && res instanceof org.springframework.core.io.FileSystemResource;
+                place(env.getPropertySources(), ps, res.getFilename(), mine);
+                place(ctx.getEnvironment().getPropertySources(), ps, res.getFilename(), mine);
                 names.add(name);
                 siteFile(res.getFilename(), yaml, names, ctx, ps.getName());
             }
@@ -211,6 +220,23 @@ public final class ModuleWiring {
             throw new java.io.UncheckedIOException(c.id() + ": its engines' defaults do not read", e);
         }
         defaults.put(c.id(), names);
+    }
+
+    /**
+     * Adds a module's shipped engine file to the settings. A file in the module's own {@code engines/} folder goes just above the class path's
+     * shipped copy of the same file (another jar's, the Risk engine's), so the module's own copy wins; any other goes last, below everything.
+     */
+    public static void place(org.springframework.core.env.MutablePropertySources sources, org.springframework.core.env.PropertySource<?> ps, String file,
+                      boolean own) {
+        if (own) {
+            for (org.springframework.core.env.PropertySource<?> held : sources) {
+                if (held.getName().replace('\\', '/').contains("class path resource [engines/" + file + "]")) {
+                    sources.addBefore(held.getName(), ps);
+                    return;
+                }
+            }
+        }
+        sources.addLast(ps);
     }
 
     /**

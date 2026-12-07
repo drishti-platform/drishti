@@ -62,3 +62,17 @@ def test_the_knowledge_map_keeps_the_consoles_own_word_and_takes_assignment(back
     assert know.get("x-kind") == "knowledge-world#term-gdp" and "x-kind" in know
     del know["x-kind"]
     assert know.get("x-kind") is None
+
+
+def test_what_does_this_mean_holds_only_the_modules_of_the_persons_request(backend, monkeypatch, tmp_path):
+    from core import menus
+    app = create_app(load_settings(CONSOLE / "config"))
+    app.state.backend = backend
+    host(app, monkeypatch, tmp_path, _module(tmp_path))
+    everyone = list(app.state.module_parts.snapshot.parts.values())
+    assert [p.id for p in everyone] == ["demo"]
+    know = app.state.templates.env.globals["knowledge_of"]
+    monkeypatch.setattr(menus, "shown_parts", lambda request: [])                   # a person for whom the module is off
+    assert "demo-screen" not in know(object())
+    monkeypatch.setattr(menus, "shown_parts", lambda request: everyone)             # a person who has it
+    assert know(object())["demo-screen"] == "knowledge-demo-page#term-x"

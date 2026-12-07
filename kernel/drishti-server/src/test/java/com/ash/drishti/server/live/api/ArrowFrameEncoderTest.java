@@ -307,8 +307,8 @@ class ArrowFrameEncoderTest {
                 m("t", "gap", "epoch", "e1", "seq", 5L, "recoverable", false));
     }
 
-    static final Path GOLDEN = Path.of("src/test/resources/live/arrow-frames.bin");
-    static final Path GOLDEN_CHANGES = Path.of("src/test/resources/live/arrow-frames.json");
+    static final Path GOLDEN = Path.of(System.getProperty("lake.module.root")).resolve("src/test/resources/live/arrow-frames.bin");
+    static final Path GOLDEN_CHANGES = Path.of(System.getProperty("lake.module.root")).resolve("src/test/resources/live/arrow-frames.json");
 
     @Test
     void theGoldenFramesAreTheseBytes() throws Exception {

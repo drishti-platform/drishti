@@ -617,7 +617,7 @@ run_tool_extra() {   # folders outside tools/ with an environment of their own (
 }
 
 # A Java verify in a copy of the committed tree: its own target/ directories, so it can neither clean nor replace the jar the
-# console tests run from the working tree, and its own Drishti*net test ports. The copy lives outside the repository (beside it;
+# console tests run from the working tree, and its own Drishti*net test ports (each JVM asks the OS for three). The copy lives outside the repository (beside it;
 # DRISHTI_DRILL_COPY_DIR names another folder): inside it, tests that tell a moved table from its original place would see the
 # copy's paths start with the original's. A failed test runs once more (surefire's rerunFailingTestsCount: the console lanes
 # share the machine); one that passes the second time is listed as a flake here and in flakes.log, not hidden.
@@ -626,9 +626,9 @@ COPY_BASE="${DRISHTI_DRILL_COPY_DIR:-$(cd .. && pwd -P)/$(basename "$REPO")-dril
 # the only folder outside the repository the drill writes; it removes only its own copies there (named <lane>.<its pid>.*) and the
 # folder itself when empty, and refuses a DRISHTI_DRILL_COPY_DIR whose name does not hold "drill-copies"
 [[ "$(basename "$COPY_BASE")" == *drill-copies* ]] || { echo "drill: DRISHTI_DRILL_COPY_DIR=$COPY_BASE is not a copies folder (its name must hold \"drill-copies\")" >&2; exit 2; }
-copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ and config/ are checked; then Maven arguments
+copy_verify() {   # name, JDK, whether the copy's data/ and config/ are checked; then Maven arguments
   set -e
-  local name=$1 jdk=$2 ports=$3 check=$4; shift 4
+  local name=$1 jdk=$2 check=$3; shift 3
   mkdir -p "$COPY_BASE"
   local copy; copy=$(mktemp -d "$COPY_BASE/$name.$$.XXXXXX")
   trap "rm -rf '$copy'; rmdir '$COPY_BASE' 2>/dev/null || true" EXIT
@@ -682,11 +682,11 @@ copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ 
     local run
     for run in "${MVN_RUNS[@]}"; do
       eval "local -a words=($run)"
-      DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o test-compile "surefire:test@${COPY_EXEC:-default-test}" -Dmaven.compiler.useIncrementalCompilation=false \
+      JAVA_HOME="$jdk" ./mvnw -q -o test-compile "surefire:test@${COPY_EXEC:-default-test}" -Dmaven.compiler.useIncrementalCompilation=false \
         -Dspring-boot.build-info.skip=true --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "${words[@]}" "$@" ${DRILL_MVN_ARGS:-} || rc=$?
     done
   else
-    DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} || rc=$?
+    JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} || rc=$?
   fi
   # the cases the route-shape tests excused (EXPECTED-RED: a skipped test) and the ones that pass now (NOW GREEN: a cause to remove): in the lane's
   # log, never only in a file the copy's removal deletes (testing/drishti-modules-it RouteShapes.report)
@@ -722,10 +722,6 @@ copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ 
 # (drill_parts.py java-runs: the modules and the classes of the part, the gate's rule classes and the Testcontainers classes excluded) on
 # test ports of its own, Docker hidden (the container tests are the containers part's), the timing tests only in T-java. A class that passed
 # at this commit is not run again with --resume.
-part_ports() {
-  case $1 in N-java) echo 20783,20784,20785 ;; P-java) echo 20883,20884,20885 ;; O-java) echo 20983,20984,20985 ;; E-java) echo 21083,21084,21085 ;;
-    *) echo 21183,21184,21185 ;; esac
-}
 java_part() {
   local part=$1 forks exec=default-test skip=true runs=() line pl tests excl i=0 exf
   forks=$(python3 "$PARTS_PY" field "$part" workers)
@@ -752,7 +748,7 @@ java_part() {
     MVN_RUNS+=("$(printf '%q ' "${args[@]}")")
   done
   (( ${#MVN_RUNS[@]} )) || { echo "drill: $part: nothing left to run at this commit"; return 0; }
-  COPY_FROM_GATE=1 COPY_EXEC=$exec copy_verify "$part" "$JAVA21_HOME" "$(part_ports "$part")" check
+  COPY_FROM_GATE=1 COPY_EXEC=$exec copy_verify "$part" "$JAVA21_HOME" check
 }
 docker_test_classes() {   # every test class that uses Testcontainers, as Maven's -Dtest list
   grep -rl --include='*Test.java' -e 'org.testcontainers' "$REPO" --exclude-dir=.claude --exclude-dir=target 2>/dev/null \
@@ -764,7 +760,7 @@ java21_docker() {   # every Testcontainers test: the copy is built at once, its 
   local wait=/dev/null   # the containers part is admitted as a filler: nothing to wait for
   JAVA_LIST_LEFT=$classes; resume_java java21-docker "$classes"; classes=$JAVA_LIST_LEFT
   [[ -n "$classes" ]] || { echo "drill: java21-docker: nothing left to run at this commit (every class passed before)"; return 0; }
-  COPY_THEN_WAIT="$wait" copy_verify java21-docker "$JAVA21_HOME" 21783,21784,21785 none -Dtest="$classes" -Dsurefire.failIfNoSpecifiedTests=false
+  COPY_THEN_WAIT="$wait" copy_verify java21-docker "$JAVA21_HOME" none -Dtest="$classes" -Dsurefire.failIfNoSpecifiedTests=false
 }
 # The anywhere lane (TEST_HARNESS.md, "The release from another folder"): a release blocker. The gate's server jar and a git archive of HEAD
 # unpacked as an install folder, started with tools/drishti.py start server from a different working folder over a small Java-loaded lake: VaR, explain,
@@ -827,7 +823,7 @@ java25_verify() {
   export DOCKER_HOST=unix:///nonexistent/drill-java25 TESTCONTAINERS_RYUK_DISABLED=true
   JAVA_LIST_LEFT=$tests; resume_java java25 "$tests"; tests=$JAVA_LIST_LEFT
   [[ -n "$tests" ]] || { echo "drill: java25: nothing left to run at this commit (every class passed before)"; return 0; }
-  copy_verify java25 "$JAVA25_HOME" 19783,19784,19785 none -Ddrishti.test.forks=2 -Ddrishti.timing.skip=true -Dtest="$tests" -Dsurefire.failIfNoSpecifiedTests=false
+  copy_verify java25 "$JAVA25_HOME" none -Ddrishti.test.forks=2 -Ddrishti.timing.skip=true -Dtest="$tests" -Dsurefire.failIfNoSpecifiedTests=false
 }
 
 # ---- the parts (tools/drillkit/drill_parts.py; TEST_HARNESS.md, "Parts and admission") -----------------------------------------

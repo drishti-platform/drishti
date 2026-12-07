@@ -384,8 +384,6 @@
                  test never depends on the folder the JVM was started in (guarded by TestPathsGuardTest); the names TestRoots reads
                  (com.ash.lake.tck.TestRoots, Drishti Lake's test kit) -->
             <lake.repo.root>${maven.multiModuleProjectDirectory}</lake.repo.root>
-            <!-- the fork's number: NetNodes moves a fork's cluster ports by it (-Ddrishti.net.it.per-fork=true) -->
-            <drishti.test.fork>${surefire.forkNumber}</drishti.test.fork>
             <lake.module.root>${project.basedir}</lake.module.root>
           </systemPropertyVariables>
         </configuration>

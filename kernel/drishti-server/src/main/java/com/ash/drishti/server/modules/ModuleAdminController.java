@@ -170,11 +170,23 @@ public class ModuleAdminController {
         this.cluster = new Cluster(node, digests, build, env);
     }
 
+    /** The application's required modules, or null when this controller has no environment (a test that builds it alone). */
+    private RequiredModules requiredModules() {
+        Cluster c = cluster;
+        return c == null || c.env() == null ? null : new RequiredModules(c.env(), registry);
+    }
+
     /** This node's switch rows, the licence, the lenses, the store and its warnings. */
     private Map<String, Object> switches() {
         List<Map<String, Object>> modules = new ArrayList<>();
+        RequiredModules req = requiredModules();
+        java.util.Set<String> requiredIds = req == null ? java.util.Set.of() : req.ids();
         for (ModuleState s : registry.modules()) {
             Map<String, Object> m = state(s);
+            if (requiredIds.contains(s.id())) {
+                m.put("required", true);                       // fixed by the application: always on, entitled for everyone
+                m.put("application", req.application());
+            }
             registry.manifest(s.id()).ifPresent(man -> m.put("brings", brings(man)));
             modules.add(m);
         }
@@ -208,6 +220,11 @@ public class ModuleAdminController {
         if (l == null) {
             throw new IllegalStateException("the switch ledger is not available on this server: modules cannot be switched here");
         }
+        RequiredModules req = requiredModules();
+        if (!c.enabled() && req != null && req.is(id) && (c.grantee() == null || c.grantee().isBlank())) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, registry.module(id).map(ModuleState::title).orElse(id) + " is part of "
+                    + req.application() + " and cannot be turned off.");
+        }
         // the switch is an entry of the ledger for the whole cluster, never a file (decision S1); the ledger tells the registry
         // (ModuleSwitchLedger), and gossip takes it to every node
         if (c.grantee() != null && !c.grantee().isBlank()) {
@@ -232,6 +249,7 @@ public class ModuleAdminController {
     private Map<String, Object> access(Change c, String id, String reason, SwitchLedger l, Principal p) {
         // the one writer of module access rows (MK-G10): the role check, the grant closure, the audit line and module.access.changed
         ModuleAccessRows.Written w = new ModuleAccessRows(registry, () -> l, audit, () -> roleCatalog, () -> events)
+                .required(requiredModules())
                 .write(id, c.grantee(), c.enabled(), reason, p.user(), List.of());
         String role = w.role();
         List<String> ids = w.ids();

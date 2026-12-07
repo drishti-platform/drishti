@@ -50,7 +50,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * The conformance suite of section 8.6: seventeen checks, C1 to C17, run on a packed {@code .dmod} (and, for C10, the project's sources).
+ * The conformance suite of section 8.6: eighteen checks, C1 to C18, run on a packed {@code .dmod} (and, for C10, the project's sources).
  * C1-C10, C12 and C15 read the files; C11, C13 and C14 load the module into the module runtime (load, route, unload). Every failure is a sentence
  * that names the file and says what to do. Signing (and the publisher key's refusal of a module that has not passed) comes in release j.
  */
@@ -59,7 +59,7 @@ public final class ModuleConformance {
     /** A check's outcome. */
     public enum Status { PASS, FAIL }
 
-    /** One check: its id (C1-C17), its title, its outcome and the problems in plain words. */
+    /** One check: its id (C1-C18), its title, its outcome and the problems in plain words. */
     public record Check(String id, String title, Status status, List<String> problems) {
 
         /** One line for the build log. */
@@ -94,7 +94,7 @@ public final class ModuleConformance {
     }
 
     /**
-     * Runs C1-C17 on a package. {@code project} is the module project's folder (C10 reads its Java sources; null: only the package's
+     * Runs C1-C18 on a package. {@code project} is the module project's folder (C10 reads its Java sources; null: only the package's
      * scripts and styles are read); {@code work} an empty folder for the runtime's checks.
      */
     public static List<Check> run(Path dmod, Path project, Path work) {
@@ -102,7 +102,7 @@ public final class ModuleConformance {
     }
 
     /**
-     * Runs C1-C17 for a kernel: its build and first-party list decide whether a kernel-internals allowance is honoured (C1) and the
+     * Runs C1-C18 for a kernel: its build and first-party list decide whether a kernel-internals allowance is honoured (C1) and the
      * runtime checks load the module as that kernel would.
      */
     public static List<Check> run(Path dmod, Path project, Path work, KernelFacts facts) {
@@ -148,6 +148,7 @@ public final class ModuleConformance {
         out.add(check("C15", "No thread of its own", threads(classes)));
         out.add(check("C16", "Leaves nothing behind", leavesNothing(classes)));
         out.add(check("C17", "Landing resolves", landing(dir, m, files, facts)));
+        out.add(check("C18", "Feed refresh resolves", feedRefresh(dir, m, files)));
         return out;
     }
 
@@ -322,6 +323,45 @@ public final class ModuleConformance {
             }
         }
         return List.of();
+    }
+
+    /**
+     * C18: {@code feeds.refresh} (when the module has one) names kinds the module provides ({@code provides.kinds}) and an engine of this package
+     * produces ({@code functions.yaml} {@code engines[].kind}, Java or Python); a module with a refresh and no engine is a finding. The time
+     * and the other keys are V1's, at the read.
+     */
+    static List<String> feedRefresh(Path dir, DmodManifest m, List<String> files) {
+        DmodManifest.FeedRefresh r = m.feedRefresh();
+        if (r == null) {
+            return List.of();
+        }
+        List<String> produced = new ArrayList<>();
+        if (files.contains("functions.yaml")) {
+            Object rows = yaml(dir, "functions.yaml").get("engines");
+            if (rows instanceof List<?> l) {
+                l.forEach(e -> {
+                    String k = str(map(e).get("kind"));
+                    if (k != null) {
+                        produced.add(k);
+                    }
+                });
+            }
+        }
+        if (produced.isEmpty()) {
+            return List.of("module.yaml: `feeds.refresh` recomputes the module's computed kinds, and this package has no engine producing one "
+                    + "(functions.yaml `engines:` rows with a `kind`); remove `feeds.refresh` or add the engines");
+        }
+        List<String> out = new ArrayList<>();
+        java.util.Set<String> provided = new java.util.LinkedHashSet<>();
+        m.kinds().values().forEach(provided::addAll);
+        for (String k : r.kinds()) {
+            if (!provided.contains(k)) {
+                out.add("module.yaml: `feeds.refresh.kinds` names " + k + ", which the module does not provide (provides.kinds)");
+            } else if (!produced.contains(k)) {
+                out.add("module.yaml: `feeds.refresh.kinds` names " + k + ", which no engine of this package produces (functions.yaml engines)");
+            }
+        }
+        return out;
     }
 
     private static List<String> twoPeople(Path dir, DmodManifest m) {

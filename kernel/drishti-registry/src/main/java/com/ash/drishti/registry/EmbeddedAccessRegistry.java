@@ -64,6 +64,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
     private volatile Supplier<List<SwitchSnapshot.Entry>> grantRows = List::of;
     private volatile Supplier<String> entitlementDefault = () -> "open";
     private volatile Supplier<Set<String>> documented = Set::of;
+    private volatile Supplier<Set<String>> required = Set::of;
     private volatile Predicate<String> loadedHere = id -> true;
     private final List<Consumer<FileEdit>> fileEdits = new CopyOnWriteArrayList<>();
 
@@ -142,6 +143,15 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
      */
     public void documentedModules(Supplier<Set<String>> ids) {
         this.documented = ids == null ? Set::of : ids;
+        refresh();
+    }
+
+    /**
+     * The modules the application marks {@code required: true} (and what they require), read at each {@link #refresh()}: such a module is
+     * entitled for everyone, whatever a deny row or {@code drishti.modules.entitlement.default=closed} says (it still has to be on and loaded).
+     */
+    public void requiredModules(Supplier<Set<String>> ids) {
+        this.required = ids == null ? Set::of : ids;
         refresh();
     }
 
@@ -437,6 +447,9 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         if (st == null || !st.on() || !s.loaded.contains(module)) {
             return false;
         }
+        if (s.required.contains(module)) {
+            return true;                                                        // required by the application: entitled for everyone
+        }
         Set<String> roles = rolesOf(s, subject);
         if (subject.admin() || roles.contains("*")) {                           // sign-in off: the role * holds everything
             return true;                                                        // an administrator has every module that is on and loaded
@@ -596,8 +609,10 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         version = 31 * version + new java.util.TreeSet<>(loadedIds).hashCode();
         Set<String> docs = Set.copyOf(documented.get());
         version = 31 * version + new java.util.TreeSet<>(docs).hashCode();
+        Set<String> req = Set.copyOf(required.get());
+        version = 31 * version + new java.util.TreeSet<>(req).hashCode();
         return new Snapshot(model, List.copyOf(states.values()), Map.copyOf(states), Set.copyOf(words), List.copyOf(lenses), List.copyOf(warnings), version,
-                grants, closed, Set.copyOf(loadedIds), docs);
+                grants, closed, Set.copyOf(loadedIds), docs, req);
     }
 
     /** A module's state, its requirements decided first (a cycle is refused: both off). */
@@ -648,7 +663,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
     }
 
     private record Snapshot(AccessModel model, List<ModuleState> states, Map<String, ModuleState> byId, Set<String> words, List<Lens> lenses,
-            List<String> warnings, long version, ModuleGrants grants, boolean closed, Set<String> loaded, Set<String> documented) {
+            List<String> warnings, long version, ModuleGrants grants, boolean closed, Set<String> loaded, Set<String> documented, Set<String> required) {
 
         boolean sameAs(Snapshot other) {
             return other != null && version == other.version && warnings.equals(other.warnings);

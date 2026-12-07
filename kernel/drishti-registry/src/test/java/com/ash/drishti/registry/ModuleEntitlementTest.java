@@ -117,6 +117,22 @@ class ModuleEntitlementTest {
     }
 
     @Test
+    void aRequiredModuleIsEntitledForEveryoneWhateverADenyOrTheClosedDefaultSays() throws IOException {
+        dflt = "closed";
+        rows.add(row("sample", "role:analyst", false));
+        EmbeddedAccessRegistry r = registry();
+        r.requiredModules(() -> Set.of("sample"));
+        for (Subject s : List.of(ANALYST, CONTRACTOR, BOTH, STRANGER, ADMIN)) {
+            assertThat(r.moduleAllowed(s, "sample")).as(s.user()).isTrue();
+        }
+        assertThat(r.moduleAllowed(ANALYST, "economy")).as("not required: closed still closes it").isFalse();
+        assertThat(r.modulesFor(STRANGER)).containsExactlyInAnyOrder("core", "sample");
+        assertThat(r.moduleAllowed(null, "sample")).isFalse();
+        r.requiredModules(Set::of);
+        assertThat(r.moduleAllowed(ANALYST, "sample")).as("no longer required: the deny counts").isFalse();
+    }
+
+    @Test
     void noRowAndClosedIsAdministratorsOnly() throws IOException {
         dflt = "closed";
         EmbeddedAccessRegistry r = registry();

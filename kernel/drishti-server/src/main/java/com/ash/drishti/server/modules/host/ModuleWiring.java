@@ -127,6 +127,28 @@ public final class ModuleWiring {
     }
 
     private volatile Supplier<com.ash.drishti.server.lifecycle.PackReloader> packs = () -> null;
+    private volatile Supplier<com.ash.drishti.server.feeds.ModuleFeedRefresh> feedRefresh = () -> null;
+
+    /** The server's scheduler of module refreshes ({@code feeds.refresh}): a module that declares one arms its timer when it loads. */
+    public ModuleWiring feeds(Supplier<com.ash.drishti.server.feeds.ModuleFeedRefresh> refresh) {
+        this.feedRefresh = refresh;
+        return this;
+    }
+
+    /** Arms the module's refresh timer (feeds.refresh) on this server's scheduler; a disabled one is only listed. */
+    private void refresh(LoadedModule module) {
+        com.ash.drishti.server.feeds.ModuleFeedRefresh f = feedRefresh.get();
+        com.ash.drishti.module.runtime.DmodManifest.FeedRefresh r = module.manifest() == null ? null : module.manifest().feedRefresh();
+        if (f == null || r == null) {
+            return;
+        }
+        List<String> kinds = r.kinds();
+        if (kinds.isEmpty()) {
+            kinds = module.manifest().kinds().values().stream().flatMap(List::stream).toList();
+        }
+        f.arm(new com.ash.drishti.server.feeds.ModuleFeedRefresh.Spec(module.id(), module.manifest().title() == null ? module.id() : module.manifest().title(),
+                r.at(), r.days(), kinds, r.enabled()));
+    }
 
     /** The pack loader a site's content module's packs load through when it starts (its manifest's {@code packs: {list}}). */
     public ModuleWiring packs(Supplier<com.ash.drishti.server.lifecycle.PackReloader> reloader) {
@@ -263,6 +285,7 @@ public final class ModuleWiring {
         needs(module);
         packs(module);
         sections(module);
+        refresh(module);
         ModulePython py = python;
         if (py != null) {
             try {
@@ -299,6 +322,10 @@ public final class ModuleWiring {
             gate.withdrawNeeds(module.id());
         }
         folders.remove(module.id());
+        com.ash.drishti.server.feeds.ModuleFeedRefresh feeds = feedRefresh.get();
+        if (feeds != null) {
+            feeds.cancel(module.id());                        // gated, unloaded or switched off: its timer goes with it
+        }
         com.ash.drishti.rachana.DrishtiRachana.blocks().withdraw(module.id());
         reread();
         List<DrishtiModule> started = entries.remove(module.id());

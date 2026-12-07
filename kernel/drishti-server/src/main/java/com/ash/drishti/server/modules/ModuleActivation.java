@@ -69,6 +69,8 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
     private final AuditLog audit;
     private final ApplicationEventPublisher events;
     private final ConcurrentHashMap<String, Object> locks = new ConcurrentHashMap<>();
+    private final Set<String> ignored = ConcurrentHashMap.newKeySet();
+    private volatile RequiredModules required;
 
     public ModuleActivation(AccessRegistry registry, PreferenceStore store, Environment env, Entitlements entitlements, AuditLog audit,
             ApplicationEventPublisher events) {
@@ -78,11 +80,34 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
         this.entitlements = entitlements;
         this.audit = audit;
         this.events = events;
+        this.required = new RequiredModules(env, registry);
     }
 
-    /** The module's policy: its own setting, else {@code drishti.modules.activation.default}, else on; a word that is not one of the three is ignored. */
+    /** The application's required modules (tests set a fixed list). */
+    void required(RequiredModules r) {
+        this.required = r;
+    }
+
+    /** The modules the application marks required, closed under requires. */
+    public RequiredModules required() {
+        return required;
+    }
+
+    /**
+     * The module's policy: {@code always} for a module the application requires (whatever its setting says; a different setting is ignored and
+     * said once in the log and on Health), else its own setting, else {@code drishti.modules.activation.default}, else on; a word that is not
+     * one of the three is ignored.
+     */
     public Policy policy(String id) {
         Policy own = parse(env.getProperty("drishti.modules." + ModuleManifest.norm(id) + ".activation"));
+        if (required.is(id)) {
+            String key = ModuleManifest.norm(id);
+            if (own != null && own != Policy.ALWAYS && ignored.add(key)) {
+                org.slf4j.LoggerFactory.getLogger(ModuleActivation.class).warn("drishti.modules.{}.activation={} is ignored: {} is required by {}"
+                        + " and always on", key, own.name().toLowerCase(java.util.Locale.ROOT), key, required.application());
+            }
+            return Policy.ALWAYS;
+        }
         if (own != null) {
             return own;
         }
@@ -99,6 +124,11 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
             }
         }
         return null;
+    }
+
+    /** The settings of required modules that were ignored so far (module ids), for Health. */
+    public Set<String> ignoredSettings() {
+        return new java.util.TreeSet<>(ignored);
     }
 
     /** Whether people may switch modules for themselves here. */
@@ -165,6 +195,14 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
      * and to the other workers. A person's changes are applied one at a time (read, change, write under the person's lock).
      */
     public void change(Principal p, List<String> ids, boolean turnOn) {
+        if (!turnOn) {
+            for (String id : ids) {
+                if (required.is(id)) {
+                    throw new com.ash.drishti.api.error.DrishtiException(com.ash.drishti.api.error.ErrorCode.BAD_REQUEST,
+                            registry.module(id).map(ModuleState::title).orElse(id) + " is part of " + required.application() + " and cannot be turned off.");
+                }
+            }
+        }
         String user = p.user();
         synchronized (locks.computeIfAbsent(user, k -> new Object())) {
             JsonNode old = document(user);

@@ -86,6 +86,7 @@ public class ModuleConfiguration {
         EmbeddedAccessRegistry r = Modules.of(env);
         r.entitlementDefault(() -> env.getProperty("drishti.modules.entitlement.default"));       // a module with no role row: open or closed
         r.documentedModules(ModuleConfiguration::documented);           // a module a set document installs, with no role row: administrators only
+        r.requiredModules(new RequiredModules(env, r)::ids);             // a module the application requires: entitled for everyone
         r.refresh();                                                  // the context's settings are all there now
         r.watch(Duration.ofSeconds(env.getProperty("drishti.modules.watch-seconds", Integer.class, 5)));
         r.warnings().forEach(w -> LOG.warn("access model: {}", w));
@@ -115,6 +116,15 @@ public class ModuleConfiguration {
             ObjectProvider<com.ash.drishti.identity.AuditLog> audit) {
         com.ash.drishti.identity.SwitchLedger l = ledger.getIfAvailable();
         return l == null ? null : new ModuleSwitchLedger(Modules.of(env), l, audit.getIfAvailable());
+    }
+
+    /** Whether a module is loaded here: the answer a Run now of a module's feed refresh needs. */
+    @Bean
+    public com.ash.drishti.server.feeds.ModuleFeedRefresh.ModuleOn moduleFeedModuleOn(ObjectProvider<ModuleNode> node) {
+        return module -> {
+            ModuleNode n = node.getIfAvailable();
+            return n == null || n.runtime() == null || n.runtime().loaded(module).isPresent();
+        };
     }
 
     @Bean
@@ -237,6 +247,7 @@ public class ModuleConfiguration {
             ObjectProvider<com.ash.drishti.identity.AuditLog> audit, ObjectProvider<com.ash.drishti.server.security.RoleCatalog> roles,
             org.springframework.context.ApplicationEventPublisher events, Environment env) {
         return new ModuleAccessRows(registry, ledger::getIfAvailable, audit.getIfAvailable(), roles::getIfAvailable, () -> events)
+                .required(new RequiredModules(env, registry))
                 .entitlementDefault(() -> env.getProperty("drishti.modules.entitlement.default"));
     }
 

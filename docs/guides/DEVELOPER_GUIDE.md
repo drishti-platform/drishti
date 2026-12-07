@@ -482,7 +482,7 @@ failure a sentence naming the file and the fix:
 | C16 Leaves nothing behind | no shutdown hook, JDBC driver registration, system property, MBean, `java.util.logging`, or `ThreadLocal` that is set and not removed |
 | C17 Landing resolves | `landing:` names a Home, console route or kind of the module's own package |
 
-`ModuleCliTest` (in `drishti-server`) runs these paths without Maven: it generates a module from the archetype's templates, compiles it, packs it with the one packer (`ModulePack`), passes the seventeen checks through `ModuleCli`, adds a visual, and a broken copy fails the checks with their words.
+`ModuleCliTest` (in `drishti-server`) runs these paths without Maven: it generates a module from the archetype's templates, compiles it, packs it with the one packer (`ModulePack`), passes the eighteen checks through `ModuleCli`, adds a visual, and a broken copy fails the checks with their words.
 
 ### 1.7a A module's console part
 

@@ -198,7 +198,7 @@ positional arguments:
     sutra       The Sutra tool: shape, design, lint, test, preview (Java) and
                 gen (one Sutra per group of JSON Lines)
     module      Modules: pack a folder into a reproducible .dmod, verify a
-                package and run the conformance checks C1-C17, inspect one;
+                package and run the conformance checks C1-C18, inspect one;
                 run one module alone (the server jar's own packer and
                 verifier)
     pack        Packs: generate from JSON Lines, check in CI, find missing

@@ -181,7 +181,11 @@ public final class ModuleSetCoordinator {
                     com.ash.drishti.server.net.DigestService d = digests.getIfAvailable();
                     return d == null ? 1 : (int) d.table().nodes().stream().filter(n -> n.member().state() != com.ash.drishti.net.member.MemberState.LEFT).count();
                 });
+        this.required = new RequiredModules(env, registry);
     }
+
+    /** The application's required modules (null: none known, as in a test that builds this alone). */
+    private volatile RequiredModules required;
 
     /** How many members the cluster has now (1 for a single server). */
     public int clusterMembers() {
@@ -291,11 +295,14 @@ public final class ModuleSetCoordinator {
     public Map<String, Object> removal(String id) {
         List<String> by = requiredBy(id);
         boolean core = ModuleManifest.CORE.equals(id);
+        RequiredModules req = required;
+        boolean fixed = !core && req != null && req.is(id);
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("required", core);
+        m.put("required", core || fixed);
         m.put("requiredBy", by);
-        m.put("removable", !core && by.isEmpty());
-        m.put("removeNote", core ? "the core is always on" : by.isEmpty() ? null : "required by " + String.join(", ", by) + ": remove those first");
+        m.put("removable", !core && !fixed && by.isEmpty());
+        m.put("removeNote", core ? "the core is always on" : fixed ? "part of " + req.application() + ": always on, it cannot be removed"
+                : by.isEmpty() ? null : "required by " + String.join(", ", by) + ": remove those first");
         return m;
     }
 

@@ -81,9 +81,8 @@
 .help-results { padding-left: var(--d-sp-19_2); }
 .help-results li { margin: var(--d-sp-12_8) 0; }
 .help-results p { color: var(--d-muted); margin: var(--d-sp-3_2) 0; font-size: var(--d-fs-14_4); }
-.ab-hero .about-mark { width: 96px; height: 96px; color: var(--d-accent); }
+.ab-hero .about-mark { width: 120px; height: 72px; color: var(--d-accent); }
 .ab-hero .about-mark .eye { stroke: var(--d-ink); }
-.ab-hero .about-mark .sat { fill: var(--d-ink); }
 .help-hero .about-tag { font-size: var(--d-fs-18_4); color: var(--d-accent); margin-bottom: var(--d-sp-9_6); }
 .help-hero .about-headline { font-size: var(--d-fs-display-8); font-weight: 700; margin: var(--d-sp-3_2) auto var(--d-sp-4_8); text-wrap: balance; }
 .about-list { margin: 0; padding-left: var(--d-sp-17_6); } .about-list li { margin: var(--d-sp-4) 0; }

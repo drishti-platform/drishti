@@ -13,8 +13,8 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-"""The default logo, favicon and app icons: the one place in the console that names the files of the framework mark (concept 3,
-"Mothership orbit"; tools/make_icons.py writes them). A page, the manifest and /favicon.ico take them from here, and a white label
+"""The default logo, favicon and app icons: the one place in the console that names the files of the { eye } brand (amber braces around an eye;
+tools/make_icons.py writes the icons). A page, the manifest and /favicon.ico take them from here, and a white label
 overrides them with ui.logo, ui.favicon and ui.apple_touch_icon (config/application.yaml) or an edition's branding; no other template, route or
 script names a logo file (tests/test_brand_assets_guard.py)."""
 from pathlib import Path

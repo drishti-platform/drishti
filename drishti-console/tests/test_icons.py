@@ -27,7 +27,7 @@ def test_the_generated_icons_are_committed_and_current():
     r = subprocess.run([sys.executable, str(ROOT / "tools" / "make_icons.py"), "--check"], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     svg = (ICONS / "drishti_favicon.svg").read_text(encoding="utf-8")
-    assert "#E8A33D" in svg and "#161B22" in svg                                   # the logo's amber core and dark tile
+    assert "#E39B2D" in svg and "#16233F" in svg                                   # the logo's amber and navy
 
 
 def test_favicon_ico_is_served_without_signing_in(client):

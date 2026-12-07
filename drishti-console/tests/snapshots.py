@@ -42,8 +42,8 @@ TOLERANCE = 0.002   # a page changed: more than this share of its pixels changed
 
 #: masked on every page: the live clock, the business date box, Home's fact of the day (it changes on "Another fact" and by day), the
 #: data inbox's facts (its next cycle, the free disk, this host's name), relative times and
-#: anything marked data-snapshot-mask; a panel marked data-snapshot-live is frozen (see _STILL)
-MASK = ["[data-clock]", "#asofDate", "[data-dyk]", "[data-ready-facts]", "[data-inbox-next]", "[data-snapshot-mask]", "time.timeago",
+#: the header and public bar logo (.brand-mark, the inline mark or the configured logo image: a brand change never needs a re-record), anything marked data-snapshot-mask; a panel marked data-snapshot-live is frozen (see _STILL)
+MASK = ["[data-clock]", "#asofDate", "[data-dyk]", "[data-ready-facts]", "[data-inbox-next]", "[data-snapshot-mask]", "time.timeago", ".brand-mark",
         "[data-relative-time]"]
 #: timings that change their own width (a mask over them would move with it): the VaR explorer's paint, server and aggregation
 #: times, a live board's last update, a search's or a form's time taken, and the VaR page's data versions (a hash of the lake build,

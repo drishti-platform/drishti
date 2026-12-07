@@ -54,9 +54,8 @@ a:hover { text-decoration: underline; }
 /* ---- Brand ---- */
 .brand { display: inline-flex; align-items: center; gap: var(--d-sp-8_8); font-weight: 700; color: var(--d-ink); font-size: var(--d-fs-18_4); }
 .brand:hover { text-decoration: none; }
-.brand-mark { width: 30px; height: 30px; color: var(--d-accent); }
+.brand-mark { width: 38px; height: 23px; color: var(--d-accent); }
 .brand-mark .eye { stroke: var(--d-ink); }
-.brand-mark .sat { fill: var(--d-ink); }
 
 /* ---- Public nav ---- */
 .nav-public { position: sticky; top: 0; z-index: var(--d-z-bar); background: var(--d-nav); backdrop-filter: blur(10px);
@@ -226,5 +225,5 @@ a:hover { text-decoration: underline; }
 /* Signed out, the public bar matches the top bar: the same height, the same logo and wordmark. */
 .nav-public .inner { min-height: 56px; padding: var(--d-sp-5_6) var(--d-sp-16); max-width: none; }
 .nav-public .brand { display: inline-flex; align-items: center; gap: var(--d-sp-8_8); }
-.nav-public .brand .brand-mark { width: 34px; height: 34px; }
+.nav-public .brand .brand-mark { width: 44px; height: 27px; }
 .nav-public .brand > span { font-family: "Product Wordmark", Georgia, serif; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: var(--d-fs-22_4); }

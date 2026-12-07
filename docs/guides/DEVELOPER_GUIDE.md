@@ -1709,19 +1709,15 @@ style, or an external URL.
 
 #### Regenerating the favicon and app icons
 
-The browser-tab icon, the home-screen icons and the app manifest's icons are the framework mark, concept 3 "Mothership orbit": a ring with an
-amber core, a dashed orbit and three satellites, on a dark tile so they read on light and dark tab bars (16, 32 and 48 px drop the orbit and keep
-the ring and core). The same script writes the logo files `drishti_logo.svg` (follows the text colour, so it switches with the theme),
-`drishti_logo-on-light.svg` and `drishti_logo-on-dark.svg` (fixed grounds), `drishti_mark.svg`, the logo and icon PNGs of `web/static/img/`
-and the UI kit's default copies under `config/ui-kit/assets/`. The files are generated, never drawn by hand. Only
-`core/brand_assets.py` names them; a white label overrides the logo, favicon and touch icon through `ui.logo`, `ui.favicon` and
-`ui.apple_touch_icon` or an edition's branding, and `tests/test_brand_assets_guard.py` fails if any other file names a logo path. They go into `drishti-console/web/static/img/icons/`:
+The browser-tab icon, the home-screen icons and the app manifest's icons are all the logo mark (the amber braces and eye of
+`web/static/img/drishti_mark.svg`), filling a navy tile with the eye's outline in white, so they read on light and dark tab bars. They
+are generated, never drawn by hand, into `drishti-console/web/static/img/icons/`:
 
 | File | Size | Used by |
 |---|---|---|
 | `drishti_favicon.ico` | 16, 32 and 48 px in one file | `/favicon.ico` (browsers ask for it on their own) and `<link rel="icon">` |
 | `drishti_favicon.svg` | scalable | `<link rel="icon" type="image/svg+xml">` in `base.html`; modern browsers prefer it |
-| `drishti_favicon-16.png`, `drishti_favicon-32.png`, `drishti_favicon-48.png` | as named | the `.ico`; small sizes drop the orbit so the mark survives at tab size |
+| `drishti_favicon-16.png`, `drishti_favicon-32.png`, `drishti_favicon-48.png` | as named | the `.ico`; 16 and 32 px use heavier strokes so the mark survives at tab size |
 | `drishti_apple-touch-icon.png` | 180 px, square corners | iOS "Add to Home Screen" (iOS rounds the corners) |
 | `drishti_icon-192.png`, `drishti_icon-512.png`, `drishti_icon-maskable-512.png` | as named | `drishti_manifest.webmanifest`; the maskable one keeps the mark inside the 80 % safe zone |
 

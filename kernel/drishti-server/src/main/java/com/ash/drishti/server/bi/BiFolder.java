@@ -191,6 +191,33 @@ public final class BiFolder implements AutoCloseable {
         }
     }
 
+    /**
+     * The module set changed (i9f MM06, a listener of the module snapshot): the module folders watched follow it (a watcher for each new
+     * module folder, the watcher of a removed one closed), then the files are read again, so an added module's BI and tables appear and a
+     * removed one's go.
+     */
+    public void modulesChanged() {
+        java.util.function.Function<String, List<Path>> dirs = moduleDirs;
+        if (dirs != null && watcher != null) {
+            java.util.Set<Path> now = new java.util.LinkedHashSet<>();
+            for (String kind : List.of("bi", "tables")) {
+                dirs.apply(kind).forEach(d -> now.add(d.toAbsolutePath().normalize()));
+            }
+            for (DirectoryWatcher m : List.copyOf(moduleWatchers)) {
+                if (!now.remove(m.dir().toAbsolutePath().normalize())) {
+                    m.close();
+                    moduleWatchers.remove(m);
+                }
+            }
+            for (Path d : now) {
+                DirectoryWatcher m = new DirectoryWatcher(d, watchMode, Math.max(50, refresh.toMillis()), this::reload, "drishti-bi-module-watch");
+                m.start();
+                moduleWatchers.add(m);
+            }
+        }
+        reload();
+    }
+
     @Override
     public void close() {
         DirectoryWatcher w = watcher;

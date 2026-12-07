@@ -54,6 +54,7 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
     private final Supplier<ModuleCallGuard> guard;
     private final Function<Principal, Subject> subjectOf;
     private final Supplier<AuditLog> audit;
+    private final ModuleTraffic traffic;
 
     /**
      * @param registry  the access registry (which module answers a path, and why it is off)
@@ -70,6 +71,16 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
      */
     public ModuleGateFilter(AccessRegistry registry, Predicate<String> loaded, Supplier<ModuleCallGuard> guard, Function<Principal, Subject> subjectOf,
             Supplier<AuditLog> audit) {
+        this(registry, loaded, guard, subjectOf, audit, new ModuleTraffic());
+    }
+
+    /**
+     * As above, counting each request into the API of the module that answers it ({@link ModuleTraffic}, i9f MM06): a module whose gate a
+     * remove closed answers {@code 404 DRS-1025} ("being removed"), and a remove waits for the requests already inside.
+     */
+    public ModuleGateFilter(AccessRegistry registry, Predicate<String> loaded, Supplier<ModuleCallGuard> guard, Function<Principal, Subject> subjectOf,
+            Supplier<AuditLog> audit, ModuleTraffic traffic) {
+        this.traffic = traffic;
         this.registry = registry;
         this.loaded = loaded;
         this.guard = guard;
@@ -95,6 +106,32 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
             return;
         }
         String path = RequestPaths.routed(req);
+        ModuleCallGuard owner = guard.get();                            // the registry forgets a module at its swap, its mounted routes go at its unload
+        Optional<String> module = registry.moduleOfApi(path).or(() -> owner == null ? Optional.empty() : owner.moduleOfPath(path));
+        if (module.isEmpty()) {
+            pass(req, res, chain, path);
+            return;
+        }
+        if (!traffic.enter(module.get())) {
+            problem(res, new Refusal(404, "DRS-1025", "module off", "the module '" + module.get() + "' is being removed from this server: "
+                    + "new requests are refused while the requests already inside finish", "module", module.get()));
+            return;
+        }
+        boolean held = false;
+        try {
+            pass(req, res, chain, path);
+            if (req.isAsyncStarted()) {                                  // an async or streamed answer: counted until it completes (fix D1)
+                traffic.holdUntilComplete(module.get(), req.getAsyncContext());
+                held = true;
+            }
+        } finally {
+            if (!held) {
+                traffic.exit(module.get());
+            }
+        }
+    }
+
+    private void pass(HttpServletRequest req, HttpServletResponse res, FilterChain chain, String path) throws ServletException, IOException {
         ModuleCallGuard g = guard.get();
         Optional<String> owner = g == null ? Optional.empty() : g.moduleOfPath(path);
         if (owner.isEmpty()) {
@@ -105,7 +142,8 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
         if (f.isPresent() && !res.isCommitted()) {
             res.reset();
             ModuleCallGuard.Fault x = f.get();
-            problem(res, new Refusal(x.status(), x.code(), x.status() == 503 ? "module failed" : "module fault", x.words(), "module", owner.get()));
+            problem(res, new Refusal(x.status(), x.code(), x.status() == 503 ? "module failed" : x.status() == 404 ? "module off" : "module fault",
+                    x.words(), "module", owner.get()));
         }
     }
 
@@ -133,6 +171,11 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
             return Optional.of(off(module.get()));
         }
         Optional<String> failedModule = guard.get() == null ? Optional.empty() : guard.get().moduleOfPath(path);
+        if (module.isEmpty() && failedModule.isPresent() && registry.module(failedModule.get()).isEmpty()) {
+            // fix S2: routes still mounted for a module the registry no longer knows (between a swap and its unload): fail closed, never
+            // pass without the entitlement check
+            return Optional.of(off(failedModule.get()));
+        }
         if (failedModule.isPresent()) {
             Optional<Refusal> f = failed(failedModule.get());
             if (f.isPresent()) {

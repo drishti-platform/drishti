@@ -22,15 +22,15 @@ import java.util.List;
 /**
  * The one door to the runtime that adds a package to, or removes one from, the running installation (docs/architecture/KERNEL_AND_MODULES.md,
  * "Adding and removing a module on a running install"). The CLI ({@code module add / remove}), Admin → Modules and the four-eyes approval all
- * come here after their checks; none of them touches a node itself. Today no runtime stands behind it ({@link #UNAVAILABLE}: the node's add
- * and remove is MM06, the cluster rollout MM07), so every call answers the refusal in words and changes nothing: there is no fake success.
- * The runtime package replaces {@link #UNAVAILABLE} by being a bean of this type.
+ * come here after their checks; none of them touches a node itself. The node's service is {@link ModuleSets} (i9f MM06: add and remove on
+ * one node, the one caller of the module snapshot's swap; the cluster rollout is MM07). {@link #UNAVAILABLE} answers a server with no such
+ * bean: every call is refused in words and changes nothing: there is no fake success.
  */
 public interface ModuleSetService {
 
     /** Why the refusal says nothing runs yet. */
-    String NOT_YET = "not available on this server yet (MM06): a module is added or removed by its file in the modules folder and a restart "
-            + "of each node, as before";
+    String NOT_YET = "not available on this server (it has no module set service: no override store or no module node): a module is added "
+            + "or removed by its file in the modules folder and a restart";
 
     /**
      * A module to add.
@@ -61,7 +61,8 @@ public interface ModuleSetService {
      * @param action  {@code add} or {@code remove}
      * @param module  the module's id
      * @param version the version added or removed, or null
-     * @param state   the module-set state it reached: {@code staged}, {@code active} or {@code leaving}
+     * @param state   the module-set state it reached: {@code active} (added and loaded where placed), {@code removed} (out of the set and
+     *                unloaded), or for the cluster rollout {@code staged} or {@code leaving}
      * @param message one sentence for the person
      */
     record Outcome(String action, String module, String version, String state, String message) {}

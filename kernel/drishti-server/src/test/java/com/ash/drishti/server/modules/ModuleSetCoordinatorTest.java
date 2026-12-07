@@ -172,9 +172,9 @@ class ModuleSetCoordinatorTest {
     void withNoRuntimeBehindItAnAddIsRefusedInWordsAndNothingChanges() {
         runtime = false;
         assertThatThrownBy(() -> c.add(add("acme", "the desk needs it"), "ana")).isInstanceOfSatisfying(DrishtiException.class,
-                e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.MODULE_PART_UNAVAILABLE)).hasMessageContaining("not available on this server yet (MM06)");
+                e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.MODULE_PART_UNAVAILABLE)).hasMessageContaining("not available on this server (it has no module set service");
         assertThatThrownBy(() -> c.remove(new ModuleSetService.Remove("geography", "tidy"), "ana"))
-                .hasMessageContaining("not available on this server yet (MM06)");
+                .hasMessageContaining("not available on this server (it has no module set service");
         assertThat(audit).as("a refused action is not audited as done").isEmpty();
         assertThat(c.proposals()).isEmpty();
     }
@@ -183,7 +183,7 @@ class ModuleSetCoordinatorTest {
     void withNoRuntimeFourEyesDoesNotQueueAProposalThatCouldNeverRun() {
         fourEyes = true;
         runtime = false;
-        assertThatThrownBy(() -> c.add(add("acme", "the desk needs it"), "ana")).hasMessageContaining("not available on this server yet (MM06)");
+        assertThatThrownBy(() -> c.add(add("acme", "the desk needs it"), "ana")).hasMessageContaining("not available on this server (it has no module set service");
         assertThat(c.proposals()).isEmpty();
     }
 
@@ -250,7 +250,7 @@ class ModuleSetCoordinatorTest {
         runtime = true;
         Proposal p = c.add(add("acme", "why"), "ana").proposal();
         runtime = false;                                              // the runtime went away between the proposal and the approval
-        assertThatThrownBy(() -> c.decide(p.id(), true, "", "rui")).hasMessageContaining("not available on this server yet (MM06)");
+        assertThatThrownBy(() -> c.decide(p.id(), true, "", "rui")).hasMessageContaining("not available on this server (it has no module set service");
         assertThat(c.proposal(p.id()).pending()).isTrue();
     }
 
@@ -293,6 +293,22 @@ class ModuleSetCoordinatorTest {
         Map<String, Object> install = (Map<String, Object>) out.get("install");
         assertThat(install).containsEntry("mayInstall", true).containsEntry("fourEyes", false).containsKeys("runtime", "folders", "commands");
         assertThat((Map<String, Object>) install.get("runtime")).containsEntry("available", false);
-        assertThat(String.valueOf(((Map<String, Object>) install.get("runtime")).get("says"))).contains("not available on this server yet (MM06)");
+        assertThat(String.valueOf(((Map<String, Object>) install.get("runtime")).get("says"))).contains("not available on this server (it has no module set service");
+    }
+    /**
+     * The console's recorded Admin → Modules answer ({@code drishti-console/tests/answers/admin-modules.json}) says what the server's own
+     * {@link ModuleSetView} says on a server whose node runs the module set service (MM06): never the stale "not available yet (MM06)".
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theRecordedAdminAnswerSaysWhatTheServerSays() throws IOException {
+        runtime = true;
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("modules", new ArrayList<>());
+        answer.put("install", new LinkedHashMap<String, Object>());
+        Map<String, Object> runtimeNow = (Map<String, Object>) ((Map<String, Object>) ModuleSetView.extend(answer, c, true).get("install")).get("runtime");
+        Path recorded = Path.of(com.ash.lake.tck.TestRoots.repo(), "drishti-console", "tests", "answers", "admin-modules.json");
+        Map<String, Object> file = new com.fasterxml.jackson.databind.ObjectMapper().readValue(Files.readString(recorded, StandardCharsets.UTF_8), Map.class);
+        assertThat(((Map<String, Object>) file.get("install")).get("runtime")).isEqualTo(runtimeNow);
     }
 }

@@ -313,6 +313,22 @@ public final class ModuleWiring {
         bridge.disconnect(module.id());
     }
 
+    /**
+     * The module is being removed and its requests have drained (i9f MM06, spec R4): its jobs (the tasks of its executors) are told to stop at
+     * once and given {@code bound} in all, and its Python runs are cancelled with its pool. Answers what was cancelled and what still ran at the
+     * bound, in words. Its streams were closed before the drain; its feeds (connector extensions) go with its contributions at the unload.
+     */
+    public List<String> cancelWork(String module, java.time.Duration bound) {
+        List<String> out = new ArrayList<>();
+        List<String> still = bridge.cancel(module, bound);
+        still.forEach(s -> out.add("still running after " + bound.toSeconds() + " s: " + s));
+        ModulePython py = python;
+        if (py != null && py.cancel(module)) {
+            out.add("its Python runs were cancelled with its pool " + com.ash.drishti.module.runtime.PythonPart.poolName(module));
+        }
+        return out;
+    }
+
     /** The figures of the module's executors (name, kind, threads, active, queued, completed): what its card shows; none for a module not loaded. */
     public List<ModuleExecutorsImpl.Figures> executors(String id) {
         return bridge.figures(id);

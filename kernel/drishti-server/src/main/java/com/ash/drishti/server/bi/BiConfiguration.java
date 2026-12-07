@@ -71,6 +71,23 @@ public class BiConfiguration {
                 .withDomains(com.ash.drishti.server.modules.DomainFolders.on(env));
     }
 
+    /** The module set changed (i9f MM06): the module BI and tables folders watched follow it, and the files are read again. */
+    @Bean
+    @org.springframework.core.annotation.Order(1)
+    public com.ash.drishti.server.modules.ModuleSetFollower biFolderFollower(BiFolder folder) {
+        return new com.ash.drishti.server.modules.ModuleSetFollower() {
+            @Override
+            public String name() {
+                return "bi-folders";
+            }
+
+            @Override
+            public void modulesChanged() {
+                folder.modulesChanged();
+            }
+        };
+    }
+
     @Bean
     public ImpactAnalyzer biImpact(BiStore store, BiFolder folder) {
         return new ImpactAnalyzer(store, folder);

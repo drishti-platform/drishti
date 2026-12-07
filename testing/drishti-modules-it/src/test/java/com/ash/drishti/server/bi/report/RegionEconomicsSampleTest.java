@@ -37,11 +37,11 @@ import org.junit.jupiter.api.Test;
 class RegionEconomicsSampleTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final Path SHAPES = elements().resolve(Path.of("vendor", "echarts", "maps", "regions"));
+    private static final Path SHAPES = elements().resolve("vendor/echarts/maps/regions");
 
     /** The one vendored Drishti Elements release tree (drishti-console/core/elements_pin.py: exactly one version folder). */
     private static Path elements() {
-        Path vendor = Path.of(TestRoots.repo(), "drishti-console", "web", "static", "vendor", "drishti-elements");
+        Path vendor = Path.of(TestRoots.repo(), "vendor", "drishti-elements");
         try (var folders = Files.list(vendor)) {
             List<Path> one = folders.filter(Files::isDirectory).toList();
             assertThat(one).as("exactly one Drishti Elements folder under " + vendor).hasSize(1);

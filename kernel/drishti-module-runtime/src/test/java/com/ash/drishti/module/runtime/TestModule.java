@@ -37,7 +37,7 @@ import javax.tools.ToolProvider;
  * the kernel API), a console plugin of format 2 with two routes, data needs; packed to a {@code .dmod} and installed (unpacked into
  * {@code <modules>/<id>/<version>/} with the package beside it).
  */
-final class TestModule {
+public final class TestModule {
 
     final String id;
     String version = "1.0.0";
@@ -57,14 +57,68 @@ final class TestModule {
     /** Third-party jars of the package's {@code lib/} (file name to the jar to copy). */
     final Map<String, Path> libJars = new LinkedHashMap<>();
 
-    TestModule(String id) {
+    public TestModule(String id) {
         this.id = id;
         this.prefix = id;
         this.alias = "/" + id + "-short";
     }
 
+    /** The module's manifest {@code requires:} entries ({@code id: ">=1.0"}, comma separated). */
+    public TestModule requires(String r) {
+        this.requires = r;
+        return this;
+    }
+
+    /** Its manifest's {@code functions:} (default {@code [{word: HELLO}]}). */
+    public TestModule functions(String yaml) {
+        this.functions = yaml;
+        return this;
+    }
+
+    /** More lines of its {@code module.yaml} (top-level keys). */
+    public TestModule manifestLines(String yaml) {
+        this.extraManifest = yaml;
+        return this;
+    }
+
+    /** The classes its Spring context registers (comma separated; default its HelloConfig). */
+    public TestModule spring(String classes) {
+        this.spring = classes;
+        return this;
+    }
+
+    /** One more class compiled into the module's own jar (its path under the jar to its source). */
+    public TestModule javaClass(String path, String source) {
+        extraJarClasses.put(path, source);
+        return this;
+    }
+
+    /** One more file of the package (its path under the package to its text). */
+    public TestModule file(String path, String text) {
+        extraFiles.put(path, text);
+        return this;
+    }
+
+    /** Builds the module folder and packs it into {@code <work>/<id>-<version>.dmod}; returns that file (a server adds it from there). */
+    public Path pack(Path work) {
+        Path src = build(work);
+        return Dmod.pack(src, work.resolve(Dmod.fileName(id, version)));
+    }
+
     /** Builds the module folder, packs the .dmod, installs it under the modules folder; returns the installed folder. */
     Path install(Path work, Path modules) {
+        Path dmod = Dmod.pack(build(work), work.resolve(Dmod.fileName(id, version)));
+        Path dir = modules.resolve(id).resolve(version);
+        Dmod.unpack(dmod, dir);
+        try {
+            Files.copy(dmod, modules.resolve(id).resolve(dmod.getFileName()));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return dir;
+    }
+
+    private Path build(Path work) {
         Path src = work.resolve("src-" + id + "-" + version);
         Dmod.write(src.resolve("module.yaml"), manifest());
         Dmod.write(src.resolve("console/plugin.yaml"), """
@@ -86,15 +140,7 @@ final class TestModule {
                 }
             });
         }
-        Path dmod = Dmod.pack(src, work.resolve(Dmod.fileName(id, version)));
-        Path dir = modules.resolve(id).resolve(version);
-        Dmod.unpack(dmod, dir);
-        try {
-            Files.copy(dmod, modules.resolve(id).resolve(dmod.getFileName()));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        return dir;
+        return src;
     }
 
     String manifest() {

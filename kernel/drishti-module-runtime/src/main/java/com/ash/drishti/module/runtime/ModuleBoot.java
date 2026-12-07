@@ -271,7 +271,7 @@ public final class ModuleBoot {
             modules.values().forEach(m -> b.append("\n  ").append(m.id()).append(' ').append(m.version()).append("  ")
                     .append(m.file() == null ? m.dir() : m.file().getFileName() + " " + m.hash16()).append("  ").append(m.origin().word()));
             refused.forEach((id, w) -> b.append("\n  refused ").append(id).append(": ").append(w));
-            available.forEach(a -> b.append("\n  available ").append(a.id()).append(' ').append(a.version()).append(": offered, not in the module set"));
+            available.forEach(a -> b.append("\n  available ").append(a.id()).append(' ').append(a.version()).append(": ").append(availableWords(a.id())));
             leftovers.forEach((p, w) -> b.append("\n  leftover ").append(p).append(": ").append(w));
             notes.forEach(n -> b.append("\n  note: ").append(n));
             return b.toString();
@@ -279,6 +279,11 @@ public final class ModuleBoot {
     }
 
     private ModuleBoot() {
+    }
+
+    /** The words beside an available package, in the start report and Health: what it is and the command that adds it. */
+    public static String availableWords(String id) {
+        return "offered, not in the module set; add it with python tools/drishti.py module add " + id;
     }
 
     /**

@@ -69,6 +69,12 @@ final class ModuleBridge {
         return e == null ? List.of() : e.figures();
     }
 
+    /** The module is being removed: its executors take nothing new and their tasks are told to stop, {@code bound} in all (spec R4). */
+    List<String> cancel(String module, java.time.Duration bound) {
+        ModuleExecutorsImpl e = executors.get(module);
+        return e == null ? List.of() : e.cancel(bound);
+    }
+
     /** The module disconnects: its executors are stopped (their tasks interrupted) and forgotten. */
     void disconnect(String module) {
         ModuleExecutorsImpl e = executors.remove(module);

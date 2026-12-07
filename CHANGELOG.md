@@ -20,6 +20,12 @@
 - **Module seams for docs**: a module contributes its guide-data spec (`docs/guide_data.yaml`, read by `tools/docs/guide_data.py` through the resolver's module list, generated and checked beside the framework's) and its contract pages feed the data map's contract links (`core/datamap.py`, through the hosted parts' `docs/`); the module seam list is DEVELOPER_GUIDE 1.6e and KERNEL_AND_MODULES 4.7.
 - **Lane profile**: `prepare(work, lake)` no longer overwrites its `lake` parameter, so the shared lake's connectors and its own lakes (worldlake, newslake) are applied to the lane's server.
 - **Docs**: the conformance suite is C1-C15 everywhere (C15 row added); the module folder tree of KERNEL_AND_MODULES 3.2 is generated from `module-layout.yaml` (`describe:` map, `tools/docs/module_layout_tree.py`, checked by `docs generate --check`); DEVELOPER_GUIDE 1.6 gains the SDK without the source, an application's settings file and modules folder, the third-party and first-party procedures and Python modules today.
+- **Module add and remove: the CLI and the admin API (MM08)**: `module add ID|FILE`, `module remove ID`, `module status [ID]` and `module list --available`;
+  `POST /api/v1/admin/modules/add` and `/remove`, `GET /api/v1/admin/modules/available` and `/status`; the Admin → Modules answer is contract `admin-modules/2`
+  (per module `required`, `requiredBy`, `removable`, `removeNote`; at the top `available`, `pending`, and `install.mayInstall`, `fourEyes`, `runtime`). The named
+  permission `modules:install` (Admin → Roles); on a production installation (`drishti.modules.four-eyes: auto|on|off`) an add or remove is a proposal in
+  the Approvals inbox (kind `module`) that a second administrator decides. Both go through one `ModuleSetService`; until the node runtime (MM06) stands
+  behind it every add and remove answers `503 DRS-1032` *not available on this server yet (MM06)*, changes nothing and queues nothing.
 
 ## 2.9.11.i9e (2026-12-06)
 

@@ -29,9 +29,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The module set: distribution plus documents, merge by (stamp, node), required modules, hash selection, requirements, the fingerprint. */
+@Tag("kernel")
 class ModuleSetTest {
 
     private static final String H1 = "a".repeat(64);

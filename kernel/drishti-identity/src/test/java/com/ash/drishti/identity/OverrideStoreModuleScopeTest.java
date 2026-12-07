@@ -19,9 +19,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The scope {@code module} of the override store: put, gossip merge, log, removed (no schema change: the scope is a text column). */
+@Tag("kernel")
 class OverrideStoreModuleScopeTest {
 
     @Test

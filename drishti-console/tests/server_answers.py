@@ -40,7 +40,7 @@ def _admin_pages() -> tuple:
 
 
 def admin_modules() -> dict:
-    """``GET /api/v1/admin/modules`` (contract admin-modules/1) as the server's own test recorded it: 3 nodes, 10 modules (AdminModulesRecordTest)."""
+    """``GET /api/v1/admin/modules`` (contract admin-modules/2) as the server's own test recorded it: 3 nodes, 10 modules (AdminModulesRecordTest)."""
     return json.loads((ANSWERS / "admin-modules.json").read_text(encoding="utf-8"))
 
 

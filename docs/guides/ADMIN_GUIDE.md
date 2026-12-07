@@ -1513,7 +1513,7 @@ its card. A click on a module shows its detail below: version, origin, content h
 each node, and its problems. A module whose code the server took out after repeated faults of the Java runtime shows a red cell and a problem of kind `failed` with the time of the next trial; the other modules are untouched, and the surface comes back after the cool-down ([OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions), codes `DRS-1039` and `DRS-1050`). **Install or upgrade** lists the commands and the modules folder; nothing deploys from the browser: a module is a file and a
 restart (section 22.1; on a cluster, [CLUSTER_GUIDE.md section 1.10](CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster)). **Saved work that needs a
 module that is not installed** lists the saved items (Build's kinds) kept while the module they use is off or gone. The page is for administrators; the
-data is `GET /api/v1/admin/modules` (contract `admin-modules/1`, [KERNEL_AND_MODULES.md section 4.2.2](../architecture/KERNEL_AND_MODULES.md)).
+data is `GET /api/v1/admin/modules` (contract `admin-modules/2`, [API_REFERENCE.md](API_REFERENCE.md#admin--modules-admin-modules2), [KERNEL_AND_MODULES.md section 4.2.2](../architecture/KERNEL_AND_MODULES.md)).
 
 A module that is switched off answers `404` on its pages and API (*Not available*); a module whose file was taken out is unknown (`404`).
 Alert rules that use either show *paused · needs module X*; nothing saved is deleted, and the module back, it works again.
@@ -1525,6 +1525,41 @@ switched off or its file taken out and the server restarted: an open page of it 
 that use it with a *needs module X* chip (not openable until it is back). A part that carries its own copy of Drishti Elements or of a
 vendored library, code, or a template that reaches past the kernel's layouts is refused (not shown anywhere); `GET /api/modules/hosted`
 lists what the console hosts, what is gone and what it refused, with the reasons.
+
+### 22.2 Adding and removing a module
+
+A module is a package (`<id>-<version>.dmod`) in a module folder. The **module set** names the packages that are part of this installation;
+a package in a folder that the set does not name is *available*. Admin → Modules lists what is available and offers *Add*; every row
+offers *Remove*. The same four actions are commands:
+
+```bash
+python3 tools/drishti.py module list --available
+python3 tools/drishti.py module add banking --reason "the desk opens in March" --entitle risk,ops
+python3 tools/drishti.py module remove banking --reason "the desk closed"
+python3 tools/drishti.py module status banking
+```
+
+- **Who.** An administrator who holds the permission **`modules:install`** (Admin → Roles → Permissions). Every administrator holds it; a
+  site that wants fewer people to change the module set gives the permission to a named role and takes it from ordinary administrators.
+  A personal API token never adds or removes a module.
+- **Reason.** Every add and remove needs one; it is kept in the audit log with who asked and who approved.
+- **What may be added.** A package in a module folder (by its id), or a `.dmod` that an operator placed on the machine the server runs on (by
+  its path). Nothing is uploaded through the browser or the API. A package that does not read, one already installed, or one whose
+  `requires` are not installed is refused in words; add what it requires first.
+- **Who sees it.** A module added to a running installation is visible to administrators only until they grant roles
+  (`--entitle admins`, the default); `--entitle everyone` or `--entitle risk,ops` says otherwise at the add.
+- **What may be removed.** Not the core, and not a module that another installed module requires (the words name them: remove those
+  first). A removed module's data, bindings, saved work and state folder stay for a later add.
+- **Four eyes on production.** With `drishti.profile: production` (or `drishti.modules.four-eyes: on`) an add or a remove is a proposal in
+  the Approvals inbox (kind **module**). A second administrator holding `modules:install` approves or rejects it (a rejection needs a
+  reason); the person who proposed it can only withdraw it (`DRS-2007`). Approving is what runs it. `four-eyes: off` turns this off
+  (development); `auto` (the default) follows the profile.
+- **When the server cannot do it while it runs.** Adding and removing on a running server needs the module runtime of the node (and, in a
+  cluster, its rollout). A server without it answers `503 DRS-1032`, *not available on this server yet (MM06)*: nothing is changed, no
+  proposal is queued, the audit log records nothing as done. Then a module is installed as a file in the module folder of every node and a
+  restart, as in section 22.1; `module list --available`, `module status` and the page's lists work on every server.
+
+The data behind the page and the commands is `admin-modules/2` ([API_REFERENCE.md](API_REFERENCE.md#admin--modules-admin-modules2)).
 
 ## 26. Troubleshooting
 

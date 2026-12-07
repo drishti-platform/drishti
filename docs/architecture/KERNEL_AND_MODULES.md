@@ -612,23 +612,23 @@ cluster's health (`GET /api/v1/admin/health` → `net.modules`) says it in the s
    "text": "nodes disagree on module market-data: drishti-b, drishti-main booted 5b0d77e8 (example) (the majority); drishti-c booted 9c13aa40 (example)"}]}
 ```
 
-**The Admin → Modules answer (contract `admin-modules/1`).** `GET /api/v1/admin/modules` (administrators only, never a token) answers
+**The Admin → Modules answer (contract `admin-modules/2`).** `GET /api/v1/admin/modules` (administrators only, never a token) answers
 one document for the page (mock-up C, [docs/lenses/mockups/admin-modules/C.html](../lenses/mockups/admin-modules/C.html)): the modules ×
 nodes matrix, each module's detail, the nodes with their fingerprints, the problems and the install steps. In a cluster every node reads
 every node, itself included, from the digests, so each node answers the same matrix; a single server has one column. `POST` on the same
 path is the module switch (section 7). The recorded example, made by the server's code over the mock-up's three nodes and ten modules,
 is `drishti-console/tests/answers/admin-modules.json` (`AdminModulesRecordTest`,
 `-Ddrishti.record=true` writes it again); the console's page and its tests are built against it. The schema (JSON Schema, draft 2020-12;
-fields not listed may be added within `admin-modules/1`, a removed or renamed field raises the number):
+fields not listed may be added within `admin-modules/2`, a removed or renamed field raises the number):
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "admin-modules/1",
+  "$id": "admin-modules/2",
   "type": "object",
   "required": ["contract", "self", "kernel", "counts", "fingerprint", "nodes", "modules", "disagree", "problems", "install"],
   "properties": {
-    "contract": {"const": "admin-modules/1"},
+    "contract": {"const": "admin-modules/2"},
     "self": {"type": "string", "description": "the node that answered"},
     "kernel": {"type": "string", "description": "its kernel version"},
     "counts": {"type": "object", "required": ["modules", "on", "off", "nodes", "nodesAgree", "nodesDiffer", "problems", "warnings", "stale", "notLoaded"],
@@ -651,7 +651,13 @@ fields not listed may be added within `admin-modules/1`, a removed or renamed fi
       "modulesFolder": {"type": ["string", "null"]},
       "steps": {"type": "array", "items": {"type": "object", "properties": {"command": {"type": "string"}, "comment": {"type": "string"}}}},
       "text": {"type": "string", "description": "the steps as one block to copy; <file> stands for a row's file"},
-      "note": {"type": "string"}}},
+      "note": {"type": "string"},
+      "mayInstall": {"type": "boolean", "description": "the caller holds modules:install"},
+      "fourEyes": {"type": "boolean", "description": "add and remove are proposals for a second administrator"},
+      "runtime": {"type": "object", "properties": {"available": {"type": "boolean"}, "says": {"type": "string"}}},
+      "folders": {"type": "array", "items": {"type": "string"}}, "commands": {"type": "array", "items": {"type": "string"}}}},
+    "available": {"type": "array", "description": "packages in the module folders that the module set does not name (API_REFERENCE.md, Admin → Modules)"},
+    "pending": {"type": "array", "description": "four-eyes proposals to add or remove a module that still wait"},
     "licence": {"type": "object"}, "lenses": {"type": "array"}, "store": {"type": "object"}, "warnings": {"type": "array"}
   },
   "$defs": {
@@ -674,6 +680,8 @@ fields not listed may be added within `admin-modules/1`, a removed or renamed fi
       "installed": {"type": "boolean", "description": "false: only a peer booted it"},
       "licensed": {"type": "boolean"}, "enabled": {"type": "boolean"}, "on": {"type": "boolean"}, "reason": {"type": "string"},
       "switchSource": {"type": "string"}, "loaded": {"type": "boolean"}, "restartNeeded": {"type": "boolean"},
+      "required": {"type": "boolean"}, "requiredBy": {"type": "array", "items": {"type": "string"}},
+      "removable": {"type": "boolean"}, "removeNote": {"type": ["string", "null"]},
       "brings": {"type": "object"}, "sourceSystems": {"type": "array"},
       "version": {"type": ["string", "null"]}, "origin": {"type": ["string", "null"]},
       "contentHash": {"type": ["string", "null"]}, "short": {"type": ["string", "null"]},
@@ -690,7 +698,7 @@ fields not listed may be added within `admin-modules/1`, a removed or renamed fi
 An abridged answer (market-data booted with other content on `drishti-c`; the recorded file has all ten modules):
 
 ```json
-{"contract": "admin-modules/1", "self": "drishti-main", "kernel": "1.0.0",
+{"contract": "admin-modules/2", "self": "drishti-main", "kernel": "1.0.0",
  "counts": {"modules": 10, "on": 7, "off": 3, "nodes": 3, "nodesAgree": 2, "nodesDiffer": 1, "problems": 7, "warnings": 6, "stale": 1, "notLoaded": 1},
  "nodes": [{"id": "drishti-main", "self": true, "up": true, "reported": true, "fingerprint": "…", "short": "…", "agrees": true}, "…"],
  "modules": [{"id": "market-data", "title": "Market data", "on": true, "version": "1.0.0", "origin": "first-party", "file": "market-data-1.0.0.dmod",

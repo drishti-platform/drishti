@@ -201,6 +201,7 @@ drishti:
     dir: ${DRISHTI_MODULES_DIR:${drishti.site.dir}/modules}   # the folder of the modules' switches (config/modules/<id>.yaml: enabled), written by POST /api/v1/admin/modules; drishti.modules.<id>.enabled (DRISHTI_MODULES_<ID>_ENABLED) wins over a file
     watch-seconds: 5                 # how often the module and access files are compared with what was read (a change to a module takes effect at the next start; lenses and the licence at once)
     added: ${DRISHTI_MODULES_ADDED:${drishti.data.dir}/modules/added}   # the one modules folder the server may write, read after the list in drishti.modules.home (one folder or a comma-joined list of absolute folders); never carries a first-party list; nothing writes it yet
+    four-eyes: ${DRISHTI_MODULES_FOUR_EYES:auto}   # module add and remove wait for a second administrator (Approvals, kind module): auto = on under the production profile; on; off
     dev: ${DRISHTI_MODULES_DEV:false}   # development mode: the module source folders of the modules folder (drishti.modules.home) load without a .dmod, unverified; refused in a cluster and under the prod or production profile
     guard:                           # the module call guard (docs/architecture/MICROKERNEL.md section 3): a module's faults are counted per surface (routes, kinds, functions, extensions, vocabulary, AI tools)
       faults: ${DRISHTI_MODULES_GUARD_FAULTS:3}          # this many faults of one surface within the window take that surface out (FAILED) until the cool-down has passed; 1 to 16
@@ -689,6 +690,8 @@ drishti:
       - "* /api/v1/admin/engines"             # Admin -> Engines: compute engines on or off on a node, written to its file, audited with a reason; never a token
       - "* /api/v1/admin/engines/**"
       - "* /api/v1/admin/modules"             # the module switch: a module switched on or off, written to config/modules/<id>.yaml, audited with a reason; never a token
+      - "* /api/v1/admin/modules/add"          # add a module to the installation (permission modules:install; four eyes on production): an administrator, never a token
+      - "* /api/v1/admin/modules/remove"       # remove one (same rules)
       - "* /api/v1/admin/modules/*/lifecycle/*"   # a module's init, start, suspend, resume, shutdown (docs/architecture/LIFECYCLE.md): never a token
       - "* /api/v1/admin/settings/proposals"      # Admin -> Configuration: settings changes proposed and decided by two administrators; never a token
       - "* /api/v1/admin/settings/proposals/**"

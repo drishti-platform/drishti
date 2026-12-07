@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import urllib.parse
 
-KINDS = ("sutra", "change", "bi", "compute", "function", "stress-window", "var-report")
+KINDS = ("sutra", "change", "bi", "compute", "function", "stress-window", "var-report", "module")
 EPILOG = ("examples:\n  drishti.py approvals list\n  drishti.py approvals list --box sent --group risk\n"
           "  drishti.py approvals show sutra P-000042\n"
           "  drishti.py approvals approve change chg-01JB3Z5V9Q8R7S6T5U4V3W2X1Y --comment \"checked against the ticket\"\n"

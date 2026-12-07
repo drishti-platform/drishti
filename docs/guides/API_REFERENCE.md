@@ -1096,8 +1096,12 @@ Every change is audited (`pack-upload-checked`, `pack-deployed`, `pack-rolled-ba
 | `POST` | `/admin/engines` | `{"reason": "...", "node": "", "changes": [{"engine": "regulatory-capital-sa", "on": false}], "withNeeds": false, "withDependents": false}`: the batch, checked as a whole for the dependencies (`409 DRS-1021` in words, nothing changed); each change recorded in the switch ledger for that node (no file is written) and taking effect live (off drains the requests in flight up to `drishti.engines.drain`), or `restart needed` (the in-memory lake on), or `recorded` (a launch setting above the ledger still decides). The answer is the list as `GET` gives it plus `outcomes[{engine, on, outcome, detail}]`. `node`: another node of the cluster, sent there signed (`forwardedTo` in the answer). Audited as `engine-enabled`, `engine-disabled`, `engine-refused`. A reason is required (a blank one is `400`; at most 500 characters). Admin; never a token. |
 | `POST` | `/net/engines` | The same batch as `POST /admin/engines` (its `node` empty), sent by another node's Admin → Engines for an administrator there and signed with the cluster key: applied on this node, answered as `POST /admin/engines` answers. A call not signed by a node of this cluster is `403`. Node-only; never a token. |
 | `GET` | `/admin/engines/history?limit=100` | The changes, newest first: `{node, changes[{at, engine, change, who, why, node, outcome, detail}]}`; an edit of the file by hand is `edited in the file` with no `who` or `why`. Admin; never a token. |
-| `GET` | `/admin/modules` | every module's state, for administrators ([ADMIN_GUIDE.md section 22](ADMIN_GUIDE.md#22-modules-on-or-off), [KERNEL_AND_MODULES.md section 19](../architecture/KERNEL_AND_MODULES.md)): `{modules[{id, title, domain, installed, licensed, enabled, on, reason, switchSource, loaded, restartNeeded, brings{engines, packs, connectors, api, words, requires, source}}], licence{customer, modules, validFrom, validTo, signed, development, source}, lenses[{id, title, modules, home}], store, warnings[]}`. Admin; never a token. |
+| `GET` | `/admin/modules` | every module's state and the cluster's modules x nodes matrix, for administrators (contract `admin-modules/2`, [Admin → Modules](#admin--modules-admin-modules2) below) ([ADMIN_GUIDE.md section 22](ADMIN_GUIDE.md#22-modules-on-or-off), [KERNEL_AND_MODULES.md section 19](../architecture/KERNEL_AND_MODULES.md)): `{modules[{id, title, domain, installed, licensed, enabled, on, reason, switchSource, loaded, restartNeeded, brings{engines, packs, connectors, api, words, requires, source}}], licence{customer, modules, validFrom, validTo, signed, development, source}, lenses[{id, title, modules, home}], store, warnings[]}`. Admin; never a token. |
 | `POST` | `/admin/modules` | `{"module": "domain", "enabled": false, "reason": "..."}`: the switch, an entry of the switch ledger for the whole cluster (no file is written), audited as `module-switch` with the reason. A module's lenses, functions and packs follow it at once; its code loads or leaves at the next start, and the row carries `loaded` and `restartNeeded` until then. A reason is required; an unknown module is `404 DRS-1025`. Admin; never a token. |
+| `GET` | `/admin/modules/status?module={id}` | the same answer as `GET /admin/modules`, narrowed to one module (its row, its problems); no `module`: all. `404 DRS-1025` for an id no node knows. Admin; never a token |
+| `GET` | `/admin/modules/available` | the packages in the module folders that the module set does not name: `{contract, folders[], available[{id, version, title, file, fileName, bytes, sha256, short, requires[], addable, problem}]}`. A package that does not read has `id: null`, `addable: false` and the reason in `problem`. Admin; never a token |
+| `POST` | `/admin/modules/add` | adds a package: `{"module": "banking" or "file": "/abs/path/banking-1.2.0.dmod", "reason": "...", "entitle": "admins\|everyone\|role,role", "goWithout": ["node"]}` (exactly one of `module` and `file`; `entitle` default `admins`). Answers `{contract, action, module, version, mode: applied\|proposed, state, message, proposal}`. Needs the permission `modules:install`; on a production installation `mode` is `proposed`. See [Admin → Modules](#admin--modules-admin-modules2). Never a token |
+| `POST` | `/admin/modules/remove` | removes a module: `{"module": "banking", "reason": "..."}`; same answer and rules as add. `400` for the core, `409 DRS-1036` for a module another installed module requires. Never a token |
 | `GET` | `/admin/modules/{id}/settings` | the settings a module's manifest describes (`settings:`, read as `drishti.module.<id>.*`): `{module, prefix, settings[{key, type, group, meaning, was, source, value}], deprecated[]}`, `source` saying where each value comes from (the module's key, the old key read for one release, or the default); a module that declares none is `404`. Admin |
 | `GET` | `/modules` | What the console draws for the caller ([KERNEL_AND_MODULES.md section 8](../architecture/KERNEL_AND_MODULES.md)): `modules` (loaded: `{id, title, domain}`), `off` (not loaded: `{id, title, domain, reason}`), `lenses` open to the caller (`{id, title, modules, functions, home}`) and `functions.off`: every function the caller may not use, `{word, module, reason, text}` (`text`: *MEASURE is not available to you: ask your administrator*). Anyone signed in. |
 | `GET` | `/admin/engines/{id}/impact` | What turning the engine off hides: `{engine, title, hides{...}, neededBy[], usedBy[], elsewhere[nodes running it], live}`. Admin; never a token. |
@@ -1154,6 +1158,81 @@ Admin → Packs → Registry from a script ([BUILD_GUIDE.md](BUILD_GUIDE.md) pub
 | `GET` | `/admin/registry` | `{url, configured, packs: [{name, version, title, description, requires, publisher, trusted, size, installedVersion, loadedVersion}]}`, by pack name and newest version first. With no registry configured (`drishti.packs.registry.url` empty) it is `{"url": "", "configured": false, "packs": []}` |
 | `POST` | `/admin/registry/{name}/{version}/install` | downloads the archive, checks the publisher's signature against `drishti.packs.registry.trusted-keys` and the sha256, installs it into `drishti.packs.installed-dir` and loads it with no restart; audited as `pack-installed` |
 | `POST` | `/admin/registry/{name}/rollback` | goes back to the version installed before the current one |
+
+#### Admin → Modules (`admin-modules/2`)
+
+The contract of Admin → Modules and of `module add / remove / status / list --available`
+([CLI_REFERENCE.md](CLI_REFERENCE.md), [ADMIN_GUIDE.md section 22.2](ADMIN_GUIDE.md), design in
+[KERNEL_AND_MODULES.md section 4.2.2](../architecture/KERNEL_AND_MODULES.md)). Administrators only, never a token. `admin-modules/2` is
+`admin-modules/1` with the fields below added; a field is removed or renamed only with a new number.
+
+`GET /api/v1/admin/modules` answers (version 1 fields as in KERNEL_AND_MODULES.md; new in 2 marked **+**):
+
+```json
+{
+  "contract": "admin-modules/2",
+  "self": "drishti-main", "kernel": "2.9.11.i9", "counts": {"modules": 10, "…": 0},
+  "fingerprint": {"…": "…"}, "nodes": [{"id": "drishti-main", "…": "…"}],
+  "modules": [{
+    "id": "banking", "title": "Banking", "installed": true, "enabled": true, "on": true, "loaded": true, "version": "2.9.11.i9",
+    "state": "loaded", "cells": [{"node": "drishti-main", "state": "loaded", "differs": false}], "problems": [],
+    "required": false,                       // + the core: it cannot be removed
+    "requiredBy": ["trading"],               // + installed, on modules that require it
+    "removable": false,                      // + not the core, and requiredBy is empty
+    "removeNote": "required by trading: remove those first"   // + the words, or null
+  }],
+  "available": [{                            // + packages the module set does not name
+    "id": "esg", "version": "2.9.11.i9", "title": "ESG", "file": "/opt/drishti/modules/esg-2.9.11.i9.dmod", "fileName": "esg-2.9.11.i9.dmod",
+    "bytes": 184320, "sha256": "…64 hex…", "short": "5d1c0b6a", "requires": ["market-data"], "addable": true, "problem": null
+  }],
+  "pending": [{                              // + four-eyes proposals still waiting
+    "id": "mod-3f9a1c7e2b40", "action": "add", "module": "esg", "version": "2.9.11.i9", "file": null, "entitle": "admins",
+    "reason": "…", "proposedBy": "ana", "proposedAt": "2026-12-06T14:00:00Z", "state": "pending",
+    "decidedBy": null, "decidedAt": null, "comment": null
+  }],
+  "install": {
+    "modulesFolder": "/opt/drishti/modules", "steps": ["…"], "text": "…", "note": "…",     // as in version 1
+    "mayInstall": true,                      // + the caller holds modules:install
+    "fourEyes": true,                        // + add and remove are proposals here (production, or drishti.modules.four-eyes: on)
+    "runtime": {"available": false, "says": "adding and removing while the server runs is not available on this server yet (MM06): …"},   // +
+    "folders": ["/opt/drishti/modules"],     // + the module folders offered
+    "commands": ["python tools/drishti.py module list --available", "…"]                                                          // +
+  },
+  "licence": {}, "lenses": [], "store": {}, "warnings": []
+}
+```
+
+A cell's `state` is one of `loaded`, `off`, `not-placed`, `leaving`, `refused`, `stale`, `on`, `absent`, `unknown`; the states `staged` and
+`waiting-for-file` (a cluster rollout in progress) are added by the rollout and are drawn as they come. A page draws *Add* only when
+`install.mayInstall` is true and an add is offered for an `available` row with `addable: true`; it draws *Remove* for a row with
+`removable: true`. When `install.runtime.available` is false the actions are still offered (the server refuses them in words, below); the
+page shows `install.runtime.says`.
+
+`POST /api/v1/admin/modules/add` and `/remove` answer:
+
+```json
+{"contract": "admin-modules/2", "action": "add", "module": "esg", "version": "2.9.11.i9",
+ "mode": "applied", "state": "active", "message": "esg is added", "proposal": null}
+```
+
+`mode` is `applied` (the server did it; `state` is where the module set now has it: `staged`, `active` or `leaving`) or `proposed` (four
+eyes: nothing ran; `state` is `pending` and `proposal` is the item in the Approvals inbox, kind `module`, decided with
+`POST /approvals/module/{id}/approve` or `/reject` by a second administrator holding `modules:install`, never its maker).
+
+| Status | Code | When |
+|---|---|---|
+| 400 | DRS-5001 | no reason (or over 500 characters); neither or both of `module` and `file`; a relative or non-`.dmod` file; a package that does not read; a bad `entitle`; the core named for removal |
+| 403 | DRS-5002 | not an administrator, or no `modules:install` |
+| 403 | DRS-2007 | the second administrator is the person who proposed it |
+| 404 | DRS-1025 | no available package of that id; no installed module of that id; a file that is not on the server's machine |
+| 409 | DRS-1036 | already installed; a requirement not installed (the words name it); a module that others require |
+| 409 | DRS-2006 | a change of that module already waits for a decision; the proposal is already decided |
+| 503 | DRS-1032 | no runtime behind add and remove on this server: *… is not available on this server yet (MM06)*. Nothing changed, nothing is queued, nothing is audited as done |
+
+Every step is audited: `module-add`, `module-remove`, `module-proposed`, `module-approved`, `module-rejected`, `module-withdrawn`, each
+with the module, the reason and the actor. A package is added only from a module folder or from a `.dmod` an operator placed on the
+server's machine: the API takes no bytes. The settings are `drishti.modules.four-eyes` (`auto`, `on`, `off`) and the folders
+(`drishti.modules.home`); the permission is `modules:install` (Admin → Roles).
 
 ### 2.22 Connectors (`/api/v1/admin/connectors`)
 

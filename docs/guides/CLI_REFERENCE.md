@@ -1243,15 +1243,39 @@ The server jar's `module` command has four more verbs, the ones the Maven build 
 | `install DMODS --into MODULES [--only ID,ID]` | the packages of a folder into an install's modules folder, each through a `.part` file and one replace, an older version of the same module removed, then `first-party.yaml` of that folder |
 | `install-jar JAR --into LIB` | the server's exec jar into an install's `lib/` the same way, any other `drishti-server-*-exec.jar` there removed; `lib/ext` is never touched |
 
-### `module list` and `module run`: the modules folder, and one module alone
+### `module list`, `module add`, `module remove`, `module status` and `module run`: the module set, and one module alone
 
-A module is a file beside the server and a restart: nothing deploys, upgrades or removes a module on a running server.
+A module is a file an operator puts into a module folder; the **module set** says which of those files are part of this installation.
+`add`, `remove` and `status` work on the module set of a running server (they ask the server, an administrator holding the permission
+`modules:install`; every administrator holds it unless the site narrows it, [ADMIN_GUIDE.md section 22.2](ADMIN_GUIDE.md)).
 
 ```bash
 python3 tools/drishti.py module list                           # the .dmod files of the modules folder: module, version, size, hash
 python3 tools/drishti.py module list --loaded --json           # the server's own list (an administrator): loaded or on, and why not
+python3 tools/drishti.py module list --available               # the packages in the server's module folders that the set does not name
+python3 tools/drishti.py module add banking --reason "the desk opens in March"
+python3 tools/drishti.py module add /opt/drishti/staging/banking-1.2.0.dmod --reason "new build" --entitle risk,ops
+python3 tools/drishti.py module remove banking --reason "the desk closed"
+python3 tools/drishti.py module status                         # every module: its state on every node, the problems, the proposals waiting
+python3 tools/drishti.py module status banking --json
 python3 tools/drishti.py module run dist/greeter-1.0.0.dmod    # the kernel's thin jar with this module only, on a free port
 ```
+
+| Command | What it does | Exit |
+|---|---|---|
+| `module add ID\|FILE --reason "..."` | adds an available package (by its id, as `list --available` shows) or a `.dmod` on the machine the server runs on (by its absolute path; nothing is uploaded). `--entitle admins` (default) `\|everyone\|role,role` says who may use it at once; `--go-without NODE` (repeatable) names a node a cluster rollout need not wait for | 0 done or proposed, 1 the server said no, 2 usage |
+| `module remove ID --reason "..."` | removes a module; refused for the core and for a module another installed module requires (the words name them). Data, bindings and saved work stay | as above |
+| `module status [ID]` | the modules x nodes table (`loaded`, `staged`, `leaving`, `absent`, `stale`, ...), the problems, and the proposals waiting for a second administrator | 0, 1 |
+| `module list --available` | packages the module set does not name: module, version, bytes, short hash, what it requires, file; a package that does not read is listed with why it cannot be added | 0, 1 |
+
+A reason is required for `add` and `remove` (exit 2, no call is made without one); it is kept in the audit log. On a **production**
+installation (`drishti.profile: production`, or `drishti.modules.four-eyes: on`) an add or a remove does not run: it is a proposal in the
+Approvals inbox (kind `module`), and the command prints its id and the command that decides it
+(`python3 tools/drishti.py approvals approve module <id>`, by a second administrator holding `modules:install`; never the person who
+proposed it). Where the server cannot yet add or remove a module while it runs, it answers `503 DRS-1032` *not available on this server yet
+(MM06)* and nothing changes; the file in the modules folder and a restart of each node stay the way to install, and `module list`,
+`module list --available` and `module status` work either way. The API behind these commands is
+[API_REFERENCE.md "Admin → Modules"](API_REFERENCE.md#admin--modules-admin-modules2).
 
 `module list` is a file operation: it reads `--modules-dir` (default `$DRISHTI_MODULES_HOME`, else `<Drishti folder>/modules`) and needs no
 server; `--loaded` asks the server instead. `module run` is the developer's loop:

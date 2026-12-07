@@ -182,3 +182,10 @@ def test_the_listed_w35_exceptions_are_still_true(sdk_layers, tmp_path):
     assert hasattr(sl, "APP_KEYS") and not hasattr(sdk_layers, "APP_KEYS")                                                    # the carve-out
     assert not sdk_layers._ID.match("asset_management") and sl._ID.match("asset_management")                                 # the id class
     assert set(W35_EXCEPTIONS) == {"one application per process", "carve-out", "application id"}
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

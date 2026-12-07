@@ -90,7 +90,38 @@ public class ModuleAdminController {
     @GetMapping("/api/v1/admin/modules")
     public Map<String, Object> list(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        return cluster(switches());
+        Map<String, Object> answer = cluster(switches());
+        ModuleSetCoordinator c = setCoordinator;
+        return c == null ? answer : ModuleSetView.extend(answer, c, entitlements.holds(p, ModuleSetCoordinator.PERMISSION));
+    }
+
+    /**
+     * One module, or all of them, as the cluster sees it ({@code module status [id]}): the answer of {@link #list} with the rows narrowed to the
+     * module; {@code 404 DRS-1025} when no module of that id is known to any node.
+     */
+    @SuppressWarnings("unchecked")
+    @GetMapping("/api/v1/admin/modules/status")
+    public Map<String, Object> status(@org.springframework.web.bind.annotation.RequestParam(name = "module", required = false) String module,
+            @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        Map<String, Object> answer = list(p);
+        if (module == null || module.isBlank()) {
+            return answer;
+        }
+        String id = ModuleManifest.norm(module);
+        List<Map<String, Object>> rows = ((List<Map<String, Object>>) answer.get("modules")).stream().filter(r -> id.equals(r.get("id"))).toList();
+        if (rows.isEmpty()) {
+            throw new DrishtiException(ErrorCode.MODULE_OFF, "no module '" + module + "' is known to any node");
+        }
+        answer.put("modules", rows);
+        answer.put("problems", ((List<Map<String, Object>>) answer.get("problems")).stream().filter(r -> id.equals(r.get("module"))).toList());
+        return answer;
+    }
+
+    private volatile ModuleSetCoordinator setCoordinator;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setCoordinator(ModuleSetCoordinator c) {
+        this.setCoordinator = c;
     }
 
     /**

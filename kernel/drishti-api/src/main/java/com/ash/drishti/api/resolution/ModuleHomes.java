@@ -515,6 +515,7 @@ public final class ModuleHomes {
              * already held (a second start in one JVM, a test) tells the listeners like a swap.
              */
             public Swapped publish(ModuleHomes homes, Object... parts) {
+                refuseModuleCode();                                      // fix U6: a module's code never publishes, swaps or restores
                 refuseFromListener();
                 Snapshot next;
                 Snapshot before;
@@ -535,6 +536,7 @@ public final class ModuleHomes {
              * the version it lost to when another writer was first (nothing is merged), and when called from a listener.
              */
             public Swapped swap(long expectedVersion, ModuleHomes homes, Object... parts) {
+                refuseModuleCode();
                 refuseFromListener();
                 Snapshot next = new Snapshot(homes, expectedVersion + 1, parts);
                 Snapshot before;
@@ -557,6 +559,7 @@ public final class ModuleHomes {
              * null, nothing; the listeners hear it, so every cached reader follows. Never a production path.
              */
             public Swapped restore(Snapshot saved) {
+                refuseModuleCode();
                 if (saved != null) {
                     return publish(saved.homes(), saved.parts().toArray());
                 }
@@ -571,6 +574,23 @@ public final class ModuleHomes {
             }
         }
 
+        /**
+         * Runs the named listeners again over the snapshot held now (i9f MM06 fix D4: a reader that failed or was late at a swap follows
+         * without another change), on the notification thread after any change queued before; {@code told} names those that failed again.
+         * A name no listener has is ignored.
+         */
+        public java.util.concurrent.CompletableFuture<List<String>> retell(java.util.Collection<String> names) {
+            refuseModuleCode();
+            refuseFromListener();
+            java.util.Set<String> wanted = new java.util.HashSet<>(names);
+            java.util.concurrent.CompletableFuture<List<String>> told = new java.util.concurrent.CompletableFuture<>();
+            synchronized (writerLock) {
+                Snapshot now = current.get();
+                notifier.execute(() -> tell(now, now, told, n -> wanted.contains(n.name())));
+            }
+            return told;
+        }
+
         private void set(Snapshot next) {                                // under writerLock
             current.set(next);
             highest = next.version();
@@ -578,7 +598,7 @@ public final class ModuleHomes {
 
         private java.util.concurrent.CompletableFuture<List<String>> queue(Snapshot before, Snapshot after) {   // under writerLock
             java.util.concurrent.CompletableFuture<List<String>> told = new java.util.concurrent.CompletableFuture<>();
-            notifier.execute(() -> tell(before, after, told));               // the queue is unbounded: never blocks; one thread, FIFO
+            notifier.execute(() -> tell(before, after, told, n -> true));    // the queue is unbounded: never blocks; one thread, FIFO
             return told;
         }
 
@@ -595,12 +615,16 @@ public final class ModuleHomes {
          * out of memory, a stack overflow) is not caught (MK-G11: errors are caught only by the module call guard): it ends this
          * notification and {@code told} completes exceptionally with it, never as a success.
          */
-        private void tell(Snapshot before, Snapshot after, java.util.concurrent.CompletableFuture<List<String>> told) {
+        private void tell(Snapshot before, Snapshot after, java.util.concurrent.CompletableFuture<List<String>> told,
+                java.util.function.Predicate<Named> which) {
             List<String> failed = new ArrayList<>();
             notifying.set(true);
             boolean done = false;
             try {
                 for (Named n : listeners) {
+                    if (!which.test(n)) {
+                        continue;
+                    }
                     try {
                         n.listener().onModulesChanged(before, after);
                     } catch (RuntimeException | LinkageError e) {            // a listener's fault is its own: logged, named, the others still hear
@@ -641,8 +665,22 @@ public final class ModuleHomes {
             Class<?> caller = WALKER.walk(s -> s.map(StackWalker.StackFrame::getDeclaringClass)
                     .filter(c -> c.getNestHost() != ModuleHomes.class).findFirst()).orElse(null);
             if (caller != null && !kernelSide(caller.getClassLoader())) {
-                throw new IllegalStateException("only the kernel listens to the module snapshot, not " + caller.getName() + " (class loader "
+                throw new IllegalStateException("only the kernel listens to or changes the module snapshot, not " + caller.getName() + " (class loader "
                         + caller.getClassLoader() + "): a module hears module changes through the kernel API's events");
+            }
+        }
+
+        /**
+         * A change of the snapshot (publish, swap, restore, retell) is refused when any frame of the calling thread is a module's class (fix
+         * U6): a module may reach the kernel's writer through a kernel class (the runtime's {@code ModuleSnapshots}), so the first caller
+         * alone is not enough.
+         */
+        private static void refuseModuleCode() {
+            Class<?> from = WALKER.walk(s -> s.map(StackWalker.StackFrame::getDeclaringClass).filter(c -> !kernelSide(c.getClassLoader()))
+                    .findFirst()).orElse(null);
+            if (from != null) {
+                throw new IllegalStateException("only the kernel listens to or changes the module snapshot, not " + from.getName() + " (class loader "
+                        + from.getClassLoader() + "): a module changes the module set through Admin, never by itself");
             }
         }
 

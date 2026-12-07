@@ -1415,6 +1415,7 @@
   resolution.ModuleHomes$Holder public java.lang.AutoCloseable com.ash.drishti.api.resolution.ModuleHomes$Holder.listen(java.lang.String,com.ash.drishti.api.resolution.ModuleHomes$Listener)
   resolution.ModuleHomes$Holder public java.util.List<java.lang.String> com.ash.drishti.api.resolution.ModuleHomes$Holder.listeners()
   resolution.ModuleHomes$Holder public java.util.Optional<com.ash.drishti.api.resolution.ModuleHomes$Snapshot> com.ash.drishti.api.resolution.ModuleHomes$Holder.snapshot()
+  resolution.ModuleHomes$Holder public java.util.concurrent.CompletableFuture<java.util.List<java.lang.String>> com.ash.drishti.api.resolution.ModuleHomes$Holder.retell(java.util.Collection<java.lang.String>)
   resolution.ModuleHomes$Holder public long com.ash.drishti.api.resolution.ModuleHomes$Holder.version()
   resolution.ModuleHomes$Holder public static final java.lang.String com.ash.drishti.api.resolution.ModuleHomes$Holder.THREAD
   resolution.ModuleHomes$Holder$Writer public com.ash.drishti.api.resolution.ModuleHomes$Holder com.ash.drishti.api.resolution.ModuleHomes$Holder$Writer.holder()

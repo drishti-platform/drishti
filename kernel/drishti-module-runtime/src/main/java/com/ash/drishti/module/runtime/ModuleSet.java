@@ -140,6 +140,9 @@ public final class ModuleSet {
         Set<String> leaving = new TreeSet<>();
         for (StampedDocument row : newest.values()) {
             String id = row.name();
+            if (ModuleSetStore.unset(row)) {
+                continue;                                                // no document: the base decides, as if no row had been written
+            }
             ModuleSetDocument d = null;
             if (!row.removed()) {
                 try {

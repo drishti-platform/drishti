@@ -67,7 +67,7 @@ KERNEL_LIBRARIES = "META-INF/drishti/kernel-libraries.txt"
 #: the marker in drishti-module-parent's dependencyManagement where the kernel's libraries are written
 MANAGED_MARKER = "<!-- drishti-kernel-libraries -->"
 #: the typings and schemas of the repository that go into the SDK: (source folder or file, SDK folder)
-TYPINGS_ELEMENTS = "drishti-console/web/static/vendor/drishti-elements"
+TYPINGS_ELEMENTS = "vendor/drishti-elements"
 TYPINGS_RENDER = "drishti-console/web/static/render"
 #: the pinned products carried in repo/: (the property of the root pom that pins the version, the Maven group path; every artifact of the group)
 PINNED_PRODUCTS = (("drishti.rachana.version", "com.ash.rachana"),

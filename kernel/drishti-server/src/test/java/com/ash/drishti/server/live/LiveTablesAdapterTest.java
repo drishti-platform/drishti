@@ -607,6 +607,7 @@ class LiveTablesAdapterTest {
     }
 
     @Test
+    @org.junit.jupiter.api.Tag("timing")   // a time budget: alone, in its own JVM, after the parallel forks (kernel/drishti-server/pom.xml)
     void aMillionRecordsPageWithinTheBudget() {
         int count = Integer.getInteger("drishti.test.live-rows", 1_000_000);
         if (count >= 1_000_000) {

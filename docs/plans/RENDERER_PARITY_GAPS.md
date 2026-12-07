@@ -19,7 +19,7 @@
 Status: a burn-down list, proposed work; the gaps it names are not built yet.
 
 The oracle is `drishti-console/web/templates/_macros/panels.html` (and `view.html`, `phone.html`); the painter is Drishti Elements' `drishti-views`
-(vendored at `drishti-console/web/static/vendor/drishti-elements/3.6.0/elements/drishti-views/src/`, called `P:` below) behind the renderer's host part
+(vendored at `vendor/drishti-elements/3.6.0/elements/drishti-views/src/`, called `P:` below) behind the renderer's host part
 (`web/static/render/3.5.1/m/`). `tests/test_render_parity_browser.py` passes for every captured view, edge case and 104 of 112 pack Sutras (the
 other 8 are not bound by a server built without the funds/gleif/us-equities modules: an environment limit, not parity); it compares texts, entity links
 and chart series only, so every gap below is one it cannot see. Four are now measured by `test_the_known_parity_gaps_are_exactly_the_open_ones`

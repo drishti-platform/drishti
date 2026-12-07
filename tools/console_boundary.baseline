@@ -1,0 +1,104 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# Today's reach across the console boundary (guard CB1, tools/console_boundary.py). `<rule> <key> <count>`; the list only shrinks:
+# a NEW or higher line is fixed, never added here. R5 is one number (the distinct server paths the console calls; CB4 publishes the list).
+# Permanent exceptions (launchers, image files, the artefact build, the test kit) are PERMANENT in tools/console_boundary.py, each with a reason.
+
+R1 drishti-console/config/application.yaml 3
+R1 drishti-console/config/help.yaml 2
+R1 drishti-console/core/app.py 2
+R1 drishti-console/core/config.py 1
+R1 drishti-console/core/elements_pin.py 1
+R1 drishti-console/core/external_lib.py 1
+R1 drishti-console/core/production.py 2
+R1 drishti-console/core/schemakit/build.py 1
+R1 drishti-console/core/settings_ini.py 1
+R1 drishti-console/core/tmpdir.py 2
+R1 drishti-console/routes/help_routes.py 1
+R1 drishti-console/routes/pack_routes.py 1
+R1 drishti-console/run_drishti_web.py 1
+
+R2 drishti-console/core/external_lib.py 1
+R2 drishti-console/core/packdesigner.py 1
+R2 drishti-console/core/schemakit/build.py 1
+R2 drishti-console/run_drishti_web.py 2
+
+R3 tools/api_docs.py 2
+R3 tools/bitransform.py 1
+R3 tools/render_sheet.py 1
+R3 tools/schemapack.py 2
+R3 tools/settingsfile.py 2
+R3 tools/sweep/api_sweep.py 2
+R3 tools/test_config_readers_guard.py 1
+R3 tools/test_settingsfile.py 1
+R3 tools/version.py 2
+
+R4 kernel/drishti-server/src/test/java/com/ash/drishti/server/engines/EngineCatalogueTest.java 1
+R4 testing/drishti-it/src/test/java/com/ash/drishti/it/ModuleReadersGuardTest.java 1
+R4 testing/drishti-it/src/test/java/com/ash/drishti/it/OwnTestServersTest.java 1
+R4 testing/drishti-it/src/test/java/com/ash/drishti/it/SourceFileSizeTest.java 1
+R4 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PackagedServer.java 1
+R4 testing/drishti-testroots/src/main/java/com/ash/drishti/testroots/RecordedAnswers.java 1
+R4 tools/api_docs.py 2
+R4 tools/bench/net_soak.py 1
+R4 tools/bench/perspective_retest.py 2
+R4 tools/bitransform.py 2
+R4 tools/calcruntime.py 1
+R4 tools/dev/asset_prefix.py 1
+R4 tools/dev/asset_prefix_scan.py 8
+R4 tools/dev/css_visual_check.py 2
+R4 tools/domain_strings.py 1
+R4 tools/lake/test_lakewheel.py 1
+R4 tools/launchers/check_launchers.py 2
+R4 tools/loaders/common/tests/test_publicdata.py 1
+R4 tools/make_icons.py 1
+R4 tools/render_sheet.py 1
+R4 tools/schemapack.py 2
+R4 tools/settings_catalogue.py 1
+R4 tools/settingsfile.py 1
+R4 tools/sweep/api_sweep.py 3
+R4 tools/test_config_readers_guard.py 4
+R4 tools/test_contract_examples.py 2
+R4 tools/test_domain_boundary.py 1
+R4 tools/test_exports_offer_jsonl.py 1
+R4 tools/test_first_run.py 1
+R4 tools/test_lane_servers.py 1
+R4 tools/test_launcher_memory.py 1
+R4 tools/test_no_default_target.py 2
+R4 tools/test_no_venv.py 1
+R4 tools/test_pack_guides.py 1
+R4 tools/test_retired_settings_unset.py 1
+R4 tools/test_settingsfile.py 2
+R4 tools/test_setup_split.py 3
+R4 tools/under_construction.py 1
+R4 tools/version.py 1
+
+R5 distinct-server-paths 152
+
+R6 drishti-console/core/api_compat.py 1
+R6 drishti-console/core/backend.py 1
+R6 drishti-console/core/backend_watch.py 1
+R6 drishti-console/core/cluster.py 1
+R6 drishti-console/core/oidc.py 1
+R6 drishti-console/core/server_facts.py 1
+R6 drishti-console/core/servers.py 1
+R6 drishti-console/routes/auth_routes.py 1
+R6 drishti-console/routes/embed_signin_routes.py 1
+
+R7 drishti-console/core/plugins.py 1
+
+R8 drishti-console/core/config_editor.py 1
+R8 drishti-console/core/external_lib.py 1
+R8 drishti-console/core/guides.py 1

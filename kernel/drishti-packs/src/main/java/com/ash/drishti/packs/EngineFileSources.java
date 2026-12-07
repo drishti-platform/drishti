@@ -89,9 +89,14 @@ public final class EngineFileSources {
 
     /** The engine ids a module's manifest declares ({@code compute.engines: [{id: ...}]}). */
     static List<String> engines(PackResolver.Module m) {
+        return engines(m.home());
+    }
+
+    /** The engine ids the manifest in a module's folder declares ({@code compute.engines}); empty when it declares none or does not read. */
+    public static List<String> engines(Path moduleHome) {
         Map<String, Object> manifest;
         try {
-            manifest = com.ash.drishti.api.resolution.ResolutionSettings.yaml(m.home().resolve(com.ash.drishti.module.runtime.DmodManifest.FILE));
+            manifest = com.ash.drishti.api.resolution.ResolutionSettings.yaml(moduleHome.resolve(com.ash.drishti.module.runtime.DmodManifest.FILE));
         } catch (RuntimeException e) {
             return List.of();
         }

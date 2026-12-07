@@ -132,7 +132,7 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"drishti-console/web/guides/developer\.md", "merge", "A", GL + "API_REFERENCE.md", ""),
     (r"drishti-console/web/guides/sharing-and-discussion\.md", "merge", "A", GL + "USER_GUIDE.md", ""),
     (r"drishti-console/web/static/vendor/VENDOR\.md", "record", "C", "", ""),
-    (r"drishti-console/web/static/vendor/drishti-elements/.+\.md", "notdoc", "C", "", ""),
+    (r"vendor/drishti-elements/.+\.md", "notdoc", "C", "", ""),
     (r"drishti-sdk/drishti-module-archetype/.+\.md", "notdoc", "C", "", ""),
     (r"kernel/drishti-server/src/main/resources/genui/ask_card\.md", "notdoc", "C", "", ""),
     (r"examples/clients/README\.md", "note", "C", "", ""),

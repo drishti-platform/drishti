@@ -290,7 +290,7 @@ reference-data. The modules sit in subject folders (`kernel/`, `compute/`, `lake
 | `drishti-server` | the Spring Boot application: controllers, the core's configuration, the exec jar (`lib/*-exec.jar`) |
 | `drishti-app` | the assembly the release ships: the kernel and the plugins, no module (`-pl :drishti-app -am` builds the jar only; `build all` adds the modules and the engine JARs) |
 | `plugins/drishti-connectors`, `plugins/drishti-plugin-*` | the connectors: the built-in light ones (file, rest, feed, news, demo, yfinance) in one module, and a plugin each for delta, iceberg, jdbc, kafka, s3 and more ([DATA_GUIDE.md](guides/DATA_GUIDE.md)) |
-| `drishti-elements`, `drishti-console/web/static/vendor/drishti-elements/` | Drishti Elements, the JavaScript libraries every screen is made of (core, inputs, grid, chart, data, events, views, graph, tree, designer), and their WebJar ([ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)) |
+| `drishti-elements`, `vendor/drishti-elements/` | Drishti Elements, the JavaScript libraries every screen is made of (core, inputs, grid, chart, data, events, views, graph, tree, designer), and their WebJar ([ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)) |
 | `drishti-console/` | `run_drishti_web.py`, `core/` (one module per feature), `routes/`, `web/templates/`, `plugins/<module>/` (a module's console pages, help and static files), `config/` (`application.yaml`, `help.yaml`), `tests/` |
 | `modules/<module>/packs/<pack>/` | the packs (content, not code): each module's, including `core` (in `modules/reference-data/packs/core`) ([BUILD_GUIDE.md](guides/BUILD_GUIDE.md)); a pack's connector templates are its `pack.yaml` `connectors:` block |
 | `config/` (the rest) | `modules/`, `lenses/<module>/`, `lakes/`, `engines/`, `tables/`, `bi/`, `feeds/`: the site's switches and files ([CONFIGURATION.md](admin/CONFIGURATION.md)) |
@@ -346,7 +346,7 @@ a test, a guide and a screenshot together.
 
 1. **Branch** from `develop`: `git switch -c my-first-change origin/develop`.
 2. **Find the one home.** Search before writing: `git grep -n "the thing you change"` across `drishti-console/`, `config/` and `docs/`.
-   A screen is made of Elements: change the library (`drishti-console/web/static/vendor/drishti-elements/`, vendored from the Elements repository) or the page's template, never a
+   A screen is made of Elements: change the library (`vendor/drishti-elements/`, vendored from the Elements repository) or the page's template, never a
    one-off widget ([ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)). A pack change is YAML in its module's pack folder (`modules/<module>/packs/<pack>/`; `modules/reference-data/packs/core` for `core`) ([BUILD_GUIDE.md](guides/BUILD_GUIDE.md)).
    A Java change follows the recipes of [DEVELOPER_GUIDE.md › Recipes](guides/DEVELOPER_GUIDE.md#5-recipes) (a REST endpoint, a
    configuration property, a console page, a source plugin).

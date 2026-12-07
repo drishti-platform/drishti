@@ -108,6 +108,58 @@ class ModuleHomesTest {
         }
     }
 
+    /**
+     * i9f MM06 fix U6: a module's class may not swap, publish or restore the snapshot either (the kernel API is visible to every module), and
+     * the retell of a failed listener runs only the named ones.
+     */
+    @Test
+    void onlyTheKernelSwapsAndAFailedListenerIsToldAgain() throws Exception {
+        ClassLoader kernel = ModuleHomesTest.class.getClassLoader();
+        String name = ModuleSwapper.class.getName();
+        ClassLoader module = new ClassLoader("module:swap", kernel) {
+            @Override
+            protected Class<?> loadClass(String n, boolean resolve) throws ClassNotFoundException {
+                if (!n.startsWith(name)) {
+                    return super.loadClass(n, resolve);
+                }
+                synchronized (getClassLoadingLock(n)) {
+                    Class<?> c = findLoadedClass(n);
+                    if (c == null) {
+                        try (var in = kernel.getResourceAsStream(n.replace('.', '/') + ".class")) {
+                            byte[] b = in.readAllBytes();
+                            c = defineClass(n, b, 0, b.length);
+                        } catch (java.io.IOException e) {
+                            throw new ClassNotFoundException(n, e);
+                        }
+                    }
+                    return c;
+                }
+            }
+        };
+        ModuleHomes.Holder holder = new ModuleHomes.Holder();
+        ModuleHomes.Holder.Writer w = holder.writer();
+        w.publish(ModuleHomes.of(List.of(home("banking", A))));
+        @SuppressWarnings("unchecked")
+        java.util.function.Consumer<Object> fromModule = (java.util.function.Consumer<Object>) module.loadClass(name).getDeclaredConstructor().newInstance();
+        assertThatThrownBy(() -> fromModule.accept(w)).isInstanceOf(IllegalStateException.class).hasMessageContaining("only the kernel");
+        assertThat(holder.version()).as("nothing was swapped").isEqualTo(1);
+
+        java.util.List<String> heard = new java.util.concurrent.CopyOnWriteArrayList<>();
+        holder.listen("a", (before, after) -> heard.add("a"));
+        holder.listen("b", (before, after) -> heard.add("b"));
+        assertThat(holder.retell(List.of("b")).get(10, java.util.concurrent.TimeUnit.SECONDS)).isEmpty();
+        assertThat(heard).containsExactly("b");
+    }
+
+    /** Stands for a module's class: swaps the snapshot of the writer it is handed. */
+    public static final class ModuleSwapper implements java.util.function.Consumer<Object> {
+
+        @Override
+        public void accept(Object writer) {
+            ((ModuleHomes.Holder.Writer) writer).swap(1, ModuleHomes.none());
+        }
+    }
+
     /** Stands for a module's class: listens to the process's module snapshot. */
     public static final class ModuleCaller implements Runnable {
 

@@ -113,6 +113,30 @@ public final class ModuleCallGuard implements AutoCloseable {
         void run() throws IOException, ServletException;
     }
 
+    /**
+     * The calls inside each module (i9f MM06 fix D1): every call through the guard is counted in and out, so a remove waits for the kernel's
+     * calls into the module (its proxies, {@link #run}, {@link #route}) as well as for requests; {@code enter} false refuses the call (the
+     * module is being removed). The kernel's {@code ModuleTraffic}.
+     */
+    public interface Counter {
+        /** Counts a call in: false (not counted) when the module's gate is closed. */
+        boolean enter(String module);
+
+        /** Counts a call out. */
+        void exit(String module);
+    }
+
+    private static final Counter UNCOUNTED = new Counter() {
+        @Override
+        public boolean enter(String module) {
+            return true;
+        }
+
+        @Override
+        public void exit(String module) {
+        }
+    };
+
     /** failedWords null: every surface of the module answers again. */
     @FunctionalInterface
     public interface Listener {
@@ -158,6 +182,7 @@ public final class ModuleCallGuard implements AutoCloseable {
     private final Map<String, String> prefixes = new ConcurrentHashMap<>();
     private final Map<Class<?>, Contributions.Surface> surfaceOf = new ConcurrentHashMap<>();
     private volatile Listener listener;
+    private volatile Counter counter = UNCOUNTED;
     private final Runnable outRule;
 
     public ModuleCallGuard(Settings settings) {
@@ -173,6 +198,12 @@ public final class ModuleCallGuard implements AutoCloseable {
             Contributions.Surface s = surfaceOf.get(type);
             return s != null && refused(owner, s).isPresent();
         });
+    }
+
+    /** The counter of the calls inside each module (the kernel's {@code ModuleTraffic}); null: none. */
+    public ModuleCallGuard count(Counter c) {
+        this.counter = c == null ? UNCOUNTED : c;
+        return this;
     }
 
     /** The one listener (the module runtime's setters). */
@@ -299,6 +330,21 @@ public final class ModuleCallGuard implements AutoCloseable {
 
     /** The only place that catches what a module's code throws. */
     private Object boundary(Key k, String what, boolean exempt, boolean route, Body body) throws Throwable {
+        Counter c = route ? UNCOUNTED : counter;                          // a request is counted by the gate filter, until its answer completes
+        if (!exempt && !c.enter(k.module())) {
+            throw new Refused(ErrorCode.MODULE_OFF, new Fault(404, ErrorCode.MODULE_OFF.code(), "the module '" + k.module() + "' is being removed from"
+                    + " this server: new calls are refused while the calls already inside finish"), null);
+        }
+        try {
+            return counted(k, what, exempt, route, body);
+        } finally {
+            if (!exempt) {
+                c.exit(k.module());
+            }
+        }
+    }
+
+    private Object counted(Key k, String what, boolean exempt, boolean route, Body body) throws Throwable {
         State s = states.computeIfAbsent(k, x -> new State(settings.faults()));
         s.calls.increment();
         boolean trial = false;

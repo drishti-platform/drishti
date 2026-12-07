@@ -52,8 +52,8 @@ def _folders(where: str) -> set:
 def test_every_licence_is_on_the_allow_list_and_none_is_denied(vendor):
     bad = []
     for cells in rows(vendor)[1:]:
-        if _folders(cells[3]) == {SAME_OWNER}:
-            assert re.search(r"[Pp]roprietary, the same owner", cells[2]) and (VENDOR / SAME_OWNER / elements_pin.VERSION / "LICENSE").is_file()
+        if f"`vendor/{SAME_OWNER}/" in cells[3] or _folders(cells[3]) == {SAME_OWNER}:
+            assert re.search(r"[Pp]roprietary, the same owner", cells[2]) and (elements_pin.ROOT / "LICENSE").is_file()
             continue
         lic = re.sub(r"\([^)]*\)", " ", cells[2])
         bad += [f"{cells[0][:50]}: {d}" for d in DENIED if re.search(d, lic)]

@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
 /* The Shell's guided setup (templates/admin/modules_setup.html): drishti-modules' four steps with the current one marked, and the "not available on this
-   server yet" state under every step whose server side is not built. */
+   server yet" state under a step the server does not answer. */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 (function () {
   'use strict';
@@ -28,6 +28,7 @@
   } }));
   root.querySelectorAll('[data-pending]').forEach(function (p) {
     var d = JSON.parse(p.getAttribute('data-pending') || '{}');
-    p.appendChild(M.unavailableState(document, { title: d.title, work: d.work, needs: d.needs, endpoint: d.endpoint }));
+    if (p.getAttribute('data-pending-state') === 'error') { d.title = (d.title || 'This part') + ': the server did not answer'; d.needs = p.getAttribute('data-pending-detail'); }
+    p.appendChild(M.unavailableState(document, { title: d.title || 'Not available', needs: d.needs }));
   });
 })();

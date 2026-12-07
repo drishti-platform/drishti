@@ -965,6 +965,7 @@
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MODULE_FAULT
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MODULE_OFF
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MODULE_PART_UNAVAILABLE
+  error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MODULE_SET_CLUSTER
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MQ_CALC_GROUP
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MQ_CONTEXT
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MQ_CONTRACT

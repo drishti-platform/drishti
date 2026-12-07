@@ -140,10 +140,19 @@ public final class ModuleSetCoordinator {
     private final Audit audit;
     private final ModuleSetProposals proposals;
     private final Clock clock;
+    private final java.util.function.IntSupplier members;
 
     /** For tests: every input given. */
     public ModuleSetCoordinator(Supplier<Map<String, ModuleState>> installed, Function<String, List<String>> requiresOf, Supplier<List<Path>> folders,
             Supplier<ModuleSetService> service, BooleanSupplier fourEyes, Audit audit, ModuleSetProposals proposals, Clock clock) {
+        this(installed, requiresOf, folders, service, fourEyes, audit, proposals, clock, () -> 1);
+    }
+
+    /** For tests and the bean: {@code members} is how many members the cluster has (1 for a single server). */
+    public ModuleSetCoordinator(Supplier<Map<String, ModuleState>> installed, Function<String, List<String>> requiresOf, Supplier<List<Path>> folders,
+            Supplier<ModuleSetService> service, BooleanSupplier fourEyes, Audit audit, ModuleSetProposals proposals, Clock clock,
+            java.util.function.IntSupplier members) {
+        this.members = members;
         this.installed = installed;
         this.requiresOf = requiresOf;
         this.folders = folders;
@@ -155,7 +164,8 @@ public final class ModuleSetCoordinator {
     }
 
     @org.springframework.beans.factory.annotation.Autowired
-    public ModuleSetCoordinator(AccessRegistry registry, ObjectProvider<ModuleSetService> service, AuditLog audit, Environment env) {
+    public ModuleSetCoordinator(AccessRegistry registry, ObjectProvider<ModuleSetService> service, AuditLog audit, Environment env,
+            ObjectProvider<com.ash.drishti.server.net.DigestService> digests) {
         this(() -> {
             Map<String, ModuleState> m = new LinkedHashMap<>();
             registry.modules().stream().filter(ModuleState::installed).forEach(s -> m.put(s.id(), s));
@@ -167,7 +177,29 @@ public final class ModuleSetCoordinator {
                 }, () -> service.getIfAvailable(() -> ModuleSetService.UNAVAILABLE),
                 () -> fourEyesOn(env), audit::record,
                 new ModuleSetProposals(Path.of(env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data()), "modules", "proposals.json")),
-                Clock.systemUTC());
+                Clock.systemUTC(), () -> {
+                    com.ash.drishti.server.net.DigestService d = digests.getIfAvailable();
+                    return d == null ? 1 : (int) d.table().nodes().stream().filter(n -> n.member().state() != com.ash.drishti.net.member.MemberState.LEFT).count();
+                });
+    }
+
+    /** How many members the cluster has now (1 for a single server). */
+    public int clusterMembers() {
+        return Math.max(1, members.getAsInt());
+    }
+
+    /** The words that refuse a run-time add or remove on a cluster (409 {@code DRS-1033}); shown by the CLI and Admin → Modules. */
+    public static String clusterWords(int members) {
+        return "this server is one of " + members + " in a cluster, and a module is not added or removed on a cluster while it runs: every node "
+                + "must load the same set, and adding or removing a module on all nodes at once comes in a later release. Nothing was changed. "
+                + "Copy the module's file into the modules folder of every node (or remove it from every node) and restart the nodes one at a time";
+    }
+
+    private void requireSingleNode(String what) {
+        int n = clusterMembers();
+        if (n > 1) {
+            throw new DrishtiException(ErrorCode.MODULE_SET_CLUSTER, what + " while the server runs: " + clusterWords(n));
+        }
     }
 
     private static boolean fourEyesOn(Environment env) {
@@ -188,7 +220,7 @@ public final class ModuleSetCoordinator {
 
     /** Whether a runtime stands behind add and remove. */
     public boolean runtimeAvailable() {
-        return service.get().available();
+        return service.get().available() && clusterMembers() == 1;
     }
 
     /** The module folders offered. */
@@ -274,6 +306,7 @@ public final class ModuleSetCoordinator {
      * package, {@code 409} for one already installed or whose requirements are missing, {@code 503} while no runtime stands behind it.
      */
     public Result add(ModuleSetService.Add r, String actor) {
+        requireSingleNode("adding a module is refused");
         String reason = reason(r.reason(), "adding a module");
         boolean byFile = r.file() != null && !r.file().isBlank();
         boolean byId = r.module() != null && !r.module().isBlank();
@@ -308,6 +341,7 @@ public final class ModuleSetCoordinator {
 
     /** Validates, then removes through the service, or (four eyes) records a proposal. */
     public Result remove(ModuleSetService.Remove r, String actor) {
+        requireSingleNode("removing a module is refused");
         String reason = reason(r.reason(), "removing a module");
         String id = r.module() == null ? "" : r.module().strip().toLowerCase(Locale.ROOT);
         if (id.isEmpty() || !ModuleIds.isValid(id)) {
@@ -358,6 +392,7 @@ public final class ModuleSetCoordinator {
         }
         String at = clock.instant().toString();
         if (approve) {
+            requireSingleNode("the " + p.action() + " of " + p.module() + " is refused");
             ModuleSetService svc = service.get();
             if ("add".equals(p.action())) {
                 svc.add(new ModuleSetService.Add(p.module(), p.file(), p.entitle(), p.reason(), p.goWithout()), p.proposedBy());

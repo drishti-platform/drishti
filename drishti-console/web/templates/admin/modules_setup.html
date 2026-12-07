@@ -14,8 +14,8 @@
   See the LICENSE file in the root of this repository for the full terms.
 #}
 {# The Shell's guided setup for an administrator (i9f module model, section 4.2; mock-up docs/lenses/mockups/modules/3-shell-first-run/a-guided-setup.html): Place, Add, Grant, Check.
-   Place is real (the modules folder and the commands, from GET /api/v1/admin/modules); Add, Grant and Check wait for MM05/MM06 and MM10 and say so through the adapter
-   (core/module_pending.py). Drishti Elements (drishti-modules) draws the steps. #}
+   Every step reads the server's answers (GET /api/v1/admin/modules, .../available, .../access); a server that does not know a part says so in the one sentence.
+   Drishti Elements (drishti-modules) draws the steps. #}
 {% extends "base.html" %}
 {% block title %}Modules setup · {{ PRODUCT }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_admin-packs.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_admin-modules.css?v={{ ASSET_V }}">{% endblock %}
@@ -35,12 +35,25 @@
     {% if inst.modulesFolder %}<p>Modules folder: <span class="mono">{{ inst.modulesFolder }}</span></p>{% endif %}
     {% if inst.text %}<pre class="mod-cmd" data-install-text>{{ inst.text }}</pre>{% endif %}
   </section>
-  {% for k in ('setup-add', 'setup-grant', 'setup-check') %}{% set p = pending[k] %}
-  <section class="mod-card" aria-labelledby="{{ k }}-h" data-setup-section="{{ k }}"><h2 class="ib-h2" id="{{ k }}-h">{{ p.title }}</h2>
-    <div data-pending="{{ p | tojson | forceescape }}" data-pending-state="unavailable"></div></section>
-  {% endfor %}
+  <section class="mod-card" aria-labelledby="add-h" data-setup-section="add"><h2 class="ib-h2" id="add-h">Step 2: add</h2>
+    {% if available.state == 'ready' %}
+    <p class="text-muted-d">Pick what to install on this cluster. A reason is required; a cluster refuses in words and nothing changes.</p>
+    {% with rows=available.data.available or [], folders=available.data.folders or [] %}{% include "admin/_modules_available.html" %}{% endwith %}
+    <div data-set-form data-modules-keep class="mod-card" hidden></div>
+    {% else %}<div data-pending="{{ (available.pending or {}) | tojson | forceescape }}" data-pending-state="{{ available.state }}" data-pending-detail="{{ available.detail or '' }}"></div>{% endif %}</section>
+  <section class="mod-card" aria-labelledby="grant-h" data-setup-section="grant"><h2 class="ib-h2" id="grant-h">Step 3: grant</h2>
+    {% if access.state == 'ready' %}
+    {% set mm = access.data.modules or [] %}{% set bare = mm | rejectattr('rows') | list %}
+    <p class="text-muted-d" data-grant-said>{{ mm | length }} module{{ '' if mm | length == 1 else 's' }} in the set; {{ bare | length }} with no grant row (the default decides for them).</p>
+    <p><a class="btn-pill ib-btn" href="{{ BASE }}/admin/modules?tab=access" data-setup-access>Open Access: modules by roles</a></p>
+    {% else %}<div data-pending="{{ (access.pending or {}) | tojson | forceescape }}" data-pending-state="{{ access.state }}" data-pending-detail="{{ access.detail or '' }}"></div>{% endif %}</section>
+  <section class="mod-card" aria-labelledby="check-h" data-setup-section="check"><h2 class="ib-h2" id="check-h">Step 4: check</h2>
+    {% if access.state == 'ready' %}
+    <p class="text-muted-d">The Access grid is what each role is given; a person of a role sees the same in My modules.</p>
+    <p><a class="btn-pill ib-btn" href="{{ BASE }}/admin/modules?tab=access" data-setup-check>Read what each role is given</a></p>
+    {% else %}<div data-pending="{{ (access.pending or {}) | tojson | forceescape }}" data-pending-state="{{ access.state }}" data-pending-detail="{{ access.detail or '' }}"></div>{% endif %}</section>
   <p><a href="{{ BASE }}/admin/modules">Admin &rarr; Modules</a></p>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ BASE }}/static/js/drishti_modules-setup.js?v={{ ASSET_V }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_modules-setup.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_admin-modules-set.js?v={{ ASSET_V }}"></script>{% endblock %}
 {% block footer %}{% include "_footer.html" %}{% endblock %}

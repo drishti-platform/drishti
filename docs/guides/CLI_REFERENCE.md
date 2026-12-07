@@ -1220,7 +1220,7 @@ list `META-INF/DMOD.MF` last). `--jar` may be given more than once (a jar is pla
 
 `verify` is the one verifier, `ModuleCli` inside the same server jar (`<Drishti folder>/lib`, made by `build jar`; `--jar` names another): it
 checks a `.dmod` against the package rules and this kernel's API ranges (the hash list, no executables, the licence, the data needs, the origin
-and the kernel-internals allowance), and with `--conformance` runs the checks C1–C17 (`--modules-path DIR[,DIR]` names the folders the modules it requires are looked for in; `--project DIR` gives C10 the Java sources, the modules it requires
+and the kernel-internals allowance), and with `--conformance` runs the checks C1–C18 (`--modules-path DIR[,DIR]` names the folders the modules it requires are looked for in; `--project DIR` gives C10 the Java sources, the modules it requires
 come from the packages beside it, `--with FILE` adds more packages to take them from, `--first-party FILE` and `--kernel-build ID` the list and build to check against; `--json` prints the verdict). On a
 folder `verify --manifest-only [--id ID] [--version V]` reads the manifest only. `check` is `verify --conformance`; `inspect` says what a
 package is and whether its files match its hash list; `visual FOLDER --id ID --name NAME` adds a visual kind to a module folder. Exit 0 verified,
@@ -1247,7 +1247,7 @@ The server jar's `module` command has four more verbs, the ones the Maven build 
 
 A module is a file an operator puts into a module folder; the **module set** says which of those files are part of this installation.
 `add`, `remove` and `status` work on the module set of a running server (they ask the server, an administrator holding the permission
-`modules:install`; every administrator holds it unless the site narrows it, [ADMIN_GUIDE.md section 22.2](ADMIN_GUIDE.md)).
+`modules:install`; every administrator holds it unless the site narrows it, [ADMIN_GUIDE.md section 22.4](ADMIN_GUIDE.md#224-adding-and-removing-a-module)).
 
 ```bash
 python3 tools/drishti.py module list                           # the .dmod files of the modules folder: module, version, size, hash
@@ -1263,7 +1263,7 @@ python3 tools/drishti.py module run dist/greeter-1.0.0.dmod    # the kernel's th
 
 | Command | What it does | Exit |
 |---|---|---|
-| `module add ID\|FILE --reason "..."` | adds an available package (by its id, as `list --available` shows) or a `.dmod` on the machine the server runs on (by its absolute path; nothing is uploaded). `--entitle admins` (default) `\|everyone\|role,role` says who may use it at once; `--go-without NODE` (repeatable) names a node a cluster rollout need not wait for | 0 done or proposed, 1 the server said no, 2 usage |
+| `module add ID\|FILE --reason "..."` | adds an available package (by its id, as `list --available` shows) or a `.dmod` on the machine the server runs on (by its absolute path; nothing is uploaded). `--entitle admins` (default) `\|everyone\|role,role` says who may use it at once; `--go-without NODE` (repeatable) is accepted and has no effect (a cluster refuses `add`) | 0 done or proposed, 1 the server said no, 2 usage |
 | `module remove ID --reason "..."` | removes a module; refused for the core and for a module another installed module requires (the words name them). Data, bindings and saved work stay | as above |
 | `module status [ID]` | the modules x nodes table (`loaded`, `staged`, `leaving`, `absent`, `stale`, ...), the problems, and the proposals waiting for a second administrator | 0, 1 |
 | `module list --available` | packages the module set does not name: module, version, bytes, short hash, what it requires, file; a package that does not read is listed with why it cannot be added | 0, 1 |
@@ -1272,7 +1272,7 @@ A reason is required for `add` and `remove` (exit 2, no call is made without one
 installation (`drishti.profile: production`, or `drishti.modules.four-eyes: on`) an add or a remove does not run: it is a proposal in the
 Approvals inbox (kind `module`), and the command prints its id and the command that decides it
 (`python3 tools/drishti.py approvals approve module <id>`, by a second administrator holding `modules:install`; never the person who
-proposed it). On a cluster the server answers `409 DRS-1033` in words and changes nothing (cluster-wide add and remove come in a later release; `start cluster --app` is refused likewise). Where the server cannot add or remove a module while it runs, it answers `503 DRS-1032` *not available on this server (it has no module set service: no override store or no module node)* and nothing changes; the file in the modules folder and a restart of each node stay the way to install, and `module list`,
+proposed it). On a cluster the server answers `409 DRS-1033` in words and changes nothing (`start cluster --app` is refused likewise). Where the server cannot add or remove a module while it runs, it answers `503 DRS-1032` *not available on this server (it has no module set service: no override store or no module node)* and nothing changes; the file in the modules folder and a restart of each node stay the way to install, and `module list`,
 `module list --available` and `module status` work either way. The API behind these commands is
 [API_REFERENCE.md "Admin → Modules"](API_REFERENCE.md#admin--modules-admin-modules2).
 

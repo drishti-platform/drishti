@@ -35,7 +35,8 @@ through the four-eyes proposals flow. It runs only where GenUI and an AI model a
 
 Everything specific to a field comes as a **module**: its data shapes, measures, screens and rules. Reference data, external data,
 news and events, and market data are the modules that ship with the framework; a field of your own is a new module (or a whole
-application beside the framework), not a new product. Each person lands on their role's **Home** after
+application beside the framework), not a new product. An administrator adds and removes modules on a running single server and grants
+them to roles; each person decides which of the modules they may use are in their own Drishti. Each person lands on their role's **Home** after
 signing in: the key figures, the panels and the items that need them, from one template for eleven roles; they can pick a layout, pin, hide, reorder, snooze
 or view as another role.
 
@@ -58,7 +59,7 @@ It is built from four parts:
 | **Kernel** | the server (Java 21, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the pivot and BI engines, Explain, the cluster, audit; it keeps every other part running ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)) |
 | **Console** | the web tier (Python, FastAPI) in front of one kernel or a cluster; it draws what the server decides |
 | **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel; each has its own switch (`config/engines/<engine>.yaml`) and a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)). Four platform engines ship in `lib/engines`: capacity, indicators, query and Python; an application adds its own |
-| **Modules** | signed `.dmod` packages that bring a field (reference, external, news and market data are the stock four); a module declares the data it needs and never brings connectors or credentials |
+| **Modules** | `.dmod` packages that bring a field (reference, external, news and market data are the stock four); a module declares the data it needs and never brings connectors or credentials; module ids are lower-case letters, digits and underscores; a cluster installs them as a file on every node ([KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md)) |
 
 One build makes several products, the **distributions**: Drishti Finance, Drishti Public Sector, Drishti All and the bare kernel.
 How the pieces fit, one picture per idea: [HOW_IT_FITS.md](HOW_IT_FITS.md) ([PDF](HOW_IT_FITS.pdf)).
@@ -74,7 +75,7 @@ PIVOT <GO>                                     →  any table or measure as a pi
 
 ## Version and pins
 
-This is **Drishti <version>**, the domain-free framework, built after **v2.9.11.i_9d**. The products it is built from, with the versions that go together (the pins are in `pom.xml`; both are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
+This is **Drishti <version>**, the domain-free framework, built after **v2.9.11.i_9e**. The products it is built from, with the versions that go together (the pins are in `pom.xml`; both are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
 
 | Product | Version |
 |---|---|

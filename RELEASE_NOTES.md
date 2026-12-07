@@ -13,6 +13,111 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i9f: release notes
+
+<!-- TODO(release lead): everything marked TODO below is a draft that waits for work still landing on i9f/develop. Remove each marker when the line is true, and this comment with the last one.
+  TODO-1 release date, and the tag name `v2.9.11.i_9f`.
+  TODO-2 Rachana 1.6.1 pin: pom.xml `drishti.rachana.version` is 1.5.0 today; the KindStream delete version (`rowVersion` value) and the resume-equals-uninterrupted assertion land with it.
+  TODO-3 Elements 3.7.0 re-vendor: pom.xml `drishti.elements.version` is 3.6.0 today; the `drishti-modules` copy and shim are removed with it.
+  TODO-4 Elements server work (grid server rows, level of detail) and the Arrow delta frame with heartbeat: write "What changes for users" lines when merged; state the two reds' outcome (ArrowFrameEncoderTest paths, the million-page timing).
+  TODO-5 Banking parity (application repository `drishti-banking` branch i9f/banking-parity) and the Banking release it pins; Genomics on this candidate.
+  TODO-6 GenUI sample 1.2.1 re-pin.
+  TODO-7 Known issues: re-read after the pre-drill review and the drill; delete every line a fix has closed.
+  TODO-8 the COMPATIBILITY row (below) goes into the index repository's platform.yaml, with the real tags.
+  COMPATIBILITY row, draft (platform.yaml `releases:`; COMPATIBILITY.md is generated from it by make_compatibility.py):
+    i9f:
+      status: pending            # released + date at the tag
+      note: "Drishti i9f: the module model (add and remove on a running server, entitlement, per-person activation, underscore ids); Rachana 1.6.1, Elements 3.7.0; Lake 0.9.4, Drishti Engine 0.1.3 unchanged"
+      tools: v1.1.0-ide3
+      rachana: v1.6.1            # TODO-2
+      lake: v0.9.4
+      elements: v3.7.0           # TODO-3
+      engine: v0.1.3
+      drishti: v2.9.11.i_9f
+      genui: v1.2.1              # TODO-6
+-->
+
+Release date: TODO-1.
+
+*The module model.* A module is added to and removed from a running single server with one command or one click, a role is granted or denied it in one place, and each person decides
+which of the modules they may use are in their own Drishti. Module ids are now underscore ids (`market_data`), and an installation that ran the hyphen ids keeps its data.
+
+Pins of this release (TODO-2, TODO-3, TODO-6: the pins marked here are not yet the ones in `pom.xml`): Rachana 1.6.1 (language level 1.4), Drishti Elements 3.7.0, Lake 0.9.4,
+Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Tools 1.1.0, GenUI sample 1.2.1. Applications built on this release: Drishti Genomics and Drishti Banking (TODO-5).
+
+## What changes for users
+
+- **My modules.** Every module your roles are entitled to is a card under its family. The module switcher in the top bar and `MODULE <id> ON|OFF` put a module in or out of your own
+  Drishti: menus, type-ahead, search, Home and Help's index list what is in. Nothing you switch off breaks a saved dashboard, a typed word or a shared link of a module you may open.
+  A module the application requires is always on. [USER_GUIDE.md](docs/guides/USER_GUIDE.md).
+- **A module that is not yours** says *<id> is not available to you: ask your administrator* and nothing about whether it exists; one that is yours but not active opens My modules with an Activate bar.
+- **Admin → Modules** has four tabs (Installed, Available, Access, Activity). Available lists the packages the module folders hold beyond the installed set, each with Add; the Installed
+  tab has Remove; Access grants and denies roles. `/admin/modules/setup` is the first-run page of an installation with no module.
+- **The BI catalogue** has a Module filter (hidden while one module contributes), and lists nothing of a module you may not open.
+- TODO-4: Elements 3.7.0 grid and charts, server rows and Arrow delta.
+
+## What changes for operators
+
+- **Add and remove a module on a single server, with no restart**: `python3 tools/drishti.py module add <id|/abs/path/<id>-<version>.dmod> --reason "…" [--entitle admins|everyone|role,role]`,
+  `module remove <id> --reason "…"`, `module status`, `module list --available`, or Admin → Modules. The permission `modules:install` (every administrator holds it unless you narrow it) and a reason
+  are required; on a production installation (`drishti.profile: production`, or `drishti.modules.four-eyes: on`) a second administrator approves in the Approvals inbox (kind `module`).
+  A module added to a running server is for administrators only until you grant roles. [ADMIN_GUIDE.md section 22.4](docs/guides/ADMIN_GUIDE.md#224-adding-and-removing-a-module).
+- **A cluster does not take a run-time add or remove.** The server answers `409 DRS-1033` and changes nothing; put the same file in every node's modules folder and restart the nodes one at a
+  time ([CLUSTER_GUIDE.md section 1.10](docs/guides/CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster)). `start cluster --app <name>` is refused in words.
+- **Who may use a module**: grant and deny roles in Admin → Modules → Access or with `POST /api/v1/admin/modules`; a module with no role row follows `drishti.modules.entitlement.default`
+  (`open`, or `closed` for administrators only). Activation: `drishti.modules.<id>.activation` (`always|on|off`), `drishti.modules.activation.default` and `drishti.modules.user-activation`.
+  [ADMIN_GUIDE.md sections 22.2 and 22.3](docs/guides/ADMIN_GUIDE.md#222-who-may-use-a-module-grant-deny-the-default).
+- **New settings**: `drishti.modules.added`, `drishti.modules.notify-seconds`, `drishti.modules.unload.grace-seconds`, `drishti.modules.unload.cancel-seconds`, `drishti.modules.four-eyes`,
+  `drishti.modules.entitlement.default`, `drishti.modules.activation.default`, `drishti.modules.user-activation`, `drishti.links.kinds.<kind>`; `drishti.modules.home` and `drishti.engine-lib.path`
+  take lists of folders. The list is [CONFIGURATION.md](docs/admin/CONFIGURATION.md).
+- **A module that needs libraries the node's Python must have** (`python.host-requires`) is refused on a node that lacks them, with the exact `pip install` command printed and never run;
+  `python3 tools/drishti.py doctor` shows the same row. Nothing is installed for you.
+- **A scheduled refresh of a module's computed kinds** (`feeds.refresh` in the module's manifest) shows in Admin → Data feeds beside the pulled feeds; on a cluster one node runs each fire.
+- **`--app <name>`** layers the settings: `base.ini`, `<app>.ini` and `secrets.ini` from the folder `DRISHTI_ENVS` names; an application writes only its own file.
+- **Test and drill tooling** (for the people who run them): free ports for the cluster tests, hard time limits per Python and Java test, a drill pre-flight that refuses foreign JVMs and held slots.
+
+## What changes for developers
+
+- **Manifest**: `feeds.refresh` (`schedule {at, days}`, `kinds`, `enabled`), `landing`, `family`, `standalone`, `language`, `python.host-requires`, `python.pool.threads`, and the file form of `functions`;
+  `required` is the application's key, never the module's (V1 refuses it in `module.yaml`). Conformance is C1 to C18 (new: C16 *Leaves nothing behind*, C17 *Landing resolves*, C18 *Feed refresh resolves*).
+  [KERNEL_AND_MODULES.md section 3.3](docs/architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml), [DEVELOPER_GUIDE.md section 1.6f](docs/guides/DEVELOPER_GUIDE.md#16f-authoring-a-module-ids-manifest-keys-who-may-use-it).
+- **Module ids** are `[a-z0-9][a-z0-9_]{0,63}` with at least one letter; the SDK archetype refuses an `artifactId` that is not an id, so name a hyphenated project with underscores.
+- **Format 2 console plugins** declare aliases, query parameters and hooks; a module registers unbuilt work with `under-construction:` and carries its own `knowledge:` and `contextual:` help maps.
+- **Elements** is vendored at `vendor/drishti-elements/<version>/` (it moved out of the console's folder).
+- **The kernel's capability packages no longer reach upward** (the guard's baseline is empty): a new cross-package call goes through a port.
+
+## Fixes
+
+- **A failed add takes back every access row it wrote** (and the rows its grant wrote for the modules it requires), each to the value it had.
+- **A hot remove that cannot drain or whose readers do not follow is taken back**; the module keeps serving and the answer names what held it.
+- **The module readers' guard**: an unchanged-set unload reads the snapshot's boot result once more, so a reader never sees the homes of one moment with the boot result of another.
+
+## Known issues
+
+<!-- TODO-7: the lines below are the list as of 2026-12-07 evening (develop 4677fab423 plus the open lanes). Re-read after the drill; remove the ones a fix closed. -->
+
+- **Adding or removing a module on a cluster is not available** (`409 DRS-1033`); a cluster installs by file and restart, node by node. Placement, drift and routing are as before.
+- **The feed refresh recomputes on the data-version event** of the module's computed kinds; a per-kind Python recompute is not separate yet. A required module's ignored `activation` setting is logged, not yet shown on Health.
+- **`--go-without NODE`** of `module add` is accepted and has no effect.
+- **Banking** (TODO-5): the Banking application's console tests and parity with the previous release are not finished on this candidate; a site that runs banking stays on `v2.9.11.i_9d` until the Banking release that follows.
+- **Develop reds being closed** (TODO-7, from the lead's 2026-12-07 evening lists): the Banking module not on at start in the application's test server; `SutraCliTest` (two) with `RCH-2048` for pack-qualified fragments;
+  the domain-boundary guard's G20 ceiling (1863 against 1861); the 360 px top bar of the Views panel; about twenty approved-screenshot diffs; the docs corpus rules.
+- **The Elements 3.7.0 re-vendor and the Rachana 1.6.1 pin** are not in this build yet (TODO-2, TODO-3); until they land the console draws with Elements 3.6.0 and Rachana 1.5.0.
+
+## Upgrade steps from i9e
+
+1. Back up the data folder, stop the server, put the new release beside the old, start it on the same data folder. No migration step is run.
+2. **Module ids lost their hyphens.** The server maps the old ids itself, once: the switch ledger and its log, the module-set documents and the override store, `proposals.json` and each person's
+   activation preference are read with the new ids and written back in the new form, and a module's data folders `<data>/modules/<old id>` and `<data>/compute/modules/<old id>` move to the new
+   id. The mapped ids are the 32 of `module-id-renames.properties` in the `drishti-api` jar, among them `market-data`, `external-data`, `reference-data`, `news-and-events` and `trading-systems`.
+3. **What you rename yourself** (text the server never rewrites):
+   - settings keys `drishti.modules.<id>.enabled`, `.activation` and `.entitlement` and the files `config/modules/<id>.yaml` in your own settings files: use the new id; a key with a hyphen id names no module;
+   - a distribution or application file of your own that lists a hyphen id in `modules:`: rename it, or the start stops naming the id;
+   - lake domain folders and feed state named after the module (`<data>/lake/market-data`, `feeds/market-data`): `mv` them, or reload;
+   - `.dmod` files staged under an old name (`<id>-<version>.dmod`): a stale one is ignored as a package of an unknown id; build and place the package for the new id.
+4. A module you wrote with a hyphen id is renamed by its owner (its `module.yaml` `id`, its folder, its `api.prefix`); the archetype's refusal says which characters are allowed.
+5. Check Admin → Modules (every node booted the same modules, nothing refused) and `python3 tools/drishti.py doctor`.
+
 # Drishti 2.9.11.i9e: release notes
 
 Release date: 2026-12-06.

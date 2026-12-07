@@ -110,6 +110,12 @@ public class ModuleConfiguration {
         return new ModuleActivation(registry, store, env, entitlements, audit, events);
     }
 
+    /** {@code /actuator/health}'s {@code moduleSettings}: the settings of required modules that are ignored, in words. */
+    @Bean
+    public ModuleSettingsHealth moduleSettingsHealthIndicator(ModuleActivation activation) {
+        return new ModuleSettingsHealth(activation);
+    }
+
     /** The module switches from the server's switch ledger, live (decision S1); none on a server with no ledger (a test that makes its own). */
     @Bean(destroyMethod = "close")
     public ModuleSwitchLedger moduleSwitchLedger(Environment env, ObjectProvider<com.ash.drishti.identity.SwitchLedger> ledger,

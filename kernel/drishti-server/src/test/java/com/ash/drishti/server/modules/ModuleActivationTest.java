@@ -180,6 +180,17 @@ class ModuleActivationTest {
     }
 
     @Test
+    void healthShowsAnIgnoredSettingInWordsWithWhatToDo() {
+        require("power");
+        env.setProperty("drishti.modules.power.activation", "off");
+        var h = new ModuleSettingsHealth(activation).health();               // no policy call before: Health reads the settings itself
+        assertThat(h.getStatus()).isEqualTo(org.springframework.boot.actuate.health.Status.UP);
+        assertThat(h.getDetails()).containsOnlyKeys("drishti.modules.power.activation");
+        assertThat(h.getDetails().get("drishti.modules.power.activation").toString())
+                .contains("ignored", "required by Acme Risk", "always on", "Remove the setting");
+    }
+
+    @Test
     void aRequiredModuleCannotBeTurnedOffAndTheWordsSayWhy() {
         require("news");
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> activation.change(ann, List.of("news"), false))

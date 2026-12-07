@@ -466,6 +466,118 @@ class ModuleHotAddRemoveTest {
         assertThat(node.runtime().loaded(id)).isPresent();
     }
 
+    /**
+     * Review F1 and 4.2: a failed add takes back every access row it wrote, the rows its grant wrote for the module it requires included (that
+     * module's role:* row goes back to off, not left on); a later add of the id keeps the rows that are there and says so.
+     */
+    @Test
+    @org.junit.jupiter.api.Timeout(value = 5, unit = TimeUnit.MINUTES)
+    void aFailedAddTakesBackEveryRowItWroteTheRequiredModulesIncluded() throws Exception {
+        com.ash.drishti.identity.SwitchLedger l = ledger.getIfAvailable();
+        String base = "hotbase";
+        add(pkg(base, null), 200, "admins");
+        added.add(base);
+        assertThat(l.find(com.ash.drishti.identity.SwitchLedger.MODULE, base, "role:*")).hasValueSatisfying(e -> assertThat(e.on()).isFalse());
+
+        String id = "hotneedy";
+        Path boom = new TestModule(id).functions("[{word: HOTNEEDY}]").requires(base + ": \">=1.0\"").spring("test." + id + ".Boom")
+                .javaClass("test/" + id + "/Boom.java", """
+                        package test.%s;
+                        @org.springframework.context.annotation.Configuration
+                        public class Boom {
+                            public Boom() {
+                                throw new IllegalStateException("the hot add test's requiring module does not start");
+                            }
+                        }
+                        """.formatted(id)).pack(TestRun.dir("hot-" + id + "-" + System.nanoTime()));
+        List<String> written = new java.util.concurrent.CopyOnWriteArrayList<>();
+        AtomicBoolean watching = new AtomicBoolean(true);
+        l.onChange(entries -> {
+            if (watching.get()) {
+                entries.stream().filter(e -> base.equals(e.name()) && "role:*".equals(e.grantee())).forEach(e -> written.add(e.on() ? "on" : "off"));
+            }
+        });
+        try {
+            assertThat(add(boom, 409, "everyone").toString()).contains("was not added");
+        } finally {
+            watching.set(false);
+        }
+        assertThat(written).as("the grant opened the required module, and the take-back closed it again").containsExactly("on", "off");
+        assertThat(l.find(com.ash.drishti.identity.SwitchLedger.MODULE, base, "role:*")).as("the required module's row as it was: off")
+                .hasValueSatisfying(e -> assertThat(e.on()).isFalse());
+        assertThat(l.find(com.ash.drishti.identity.SwitchLedger.MODULE, id, "role:*")).as("the failed module's own row: off")
+                .hasValueSatisfying(e -> assertThat(e.on()).isFalse());
+        assertThat(node.runtime().loaded(id)).isEmpty();
+
+        // a good build of the id: its rows of the failed add are there, so they are kept and the answer says so
+        JsonNode ok = add(pkg(id, base), 200, "everyone");
+        added.add(id);
+        assertThat(ok.toString()).contains("were kept").contains("Admin -> Modules -> Access");
+        assertThat(l.find(com.ash.drishti.identity.SwitchLedger.MODULE, id, "role:*")).as("nothing was opened by the kept rows' add")
+                .hasValueSatisfying(e -> assertThat(e.on()).isFalse());
+    }
+
+    /**
+     * Review F2: a reconcile whose built set equals the snapshot still unloads a module the snapshot left while its readers were late; that
+     * unload is gated and drained like every other (work inside refuses it in words, nothing unloaded), then done once the work ended.
+     */
+    @Test
+    @org.junit.jupiter.api.Timeout(value = 5, unit = TimeUnit.MINUTES)
+    void aReconcileOverAnUnchangedSetGatesTheUnloadItStillDoes() throws Exception {
+        String id = "hotlate";
+        add(pkg(id, null), 200);
+        added.add(id);
+        CountDownLatch slowDone = new CountDownLatch(1);
+        CountDownLatch letGo = new CountDownLatch(1);
+        AtomicBoolean slowOn = new AtomicBoolean(true);
+        AutoCloseable slowReader = ModuleHomes.listen("test-late-reader", (before, after) -> {
+            if (slowOn.getAndSet(false)) {
+                try {
+                    letGo.await(180, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } finally {
+                    slowDone.countDown();
+                }
+            }
+        });
+        try {
+            System.setProperty(ModuleSets.NOTIFY_SETTING, "1");
+            store.remove(id, "another node removed it", "root");          // the row a follower learns by gossip
+            ModuleSets.Reconciled r = sets.reconcile("a follower", false);
+            assertThat(r.applied().refused()).as("the readers were late: it stays loaded").containsKey(id);
+            assertThat(node.runtime().loaded(id)).isPresent();
+        } finally {
+            System.clearProperty(ModuleSets.NOTIFY_SETTING);
+            letGo.countDown();
+            assertThat(slowDone.await(60, TimeUnit.SECONDS)).isTrue();
+            slowReader.close();
+        }
+        System.setProperty(ModuleSets.GRACE_SETTING, "1");
+        CountDownLatch in = new CountDownLatch(1);
+        CountDownLatch out = new CountDownLatch(1);
+        CompletableFuture<String> kernelCall = CompletableFuture.supplyAsync(() -> node.guard().run(id,
+                com.ash.drishti.module.runtime.Contributions.Surface.FUNCTION, "a function word", () -> {
+                    in.countDown();
+                    try {
+                        out.await(30, TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return "done";
+                }));
+        assertThat(in.await(10, TimeUnit.SECONDS)).isTrue();
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> sets.reconcile("a plain reconcile", false)))
+                .as("the unload of the unchanged set is drained like a remove").hasMessageContaining("still running");
+        assertThat(node.runtime().loaded(id)).isPresent();
+        out.countDown();
+        assertThat(kernelCall.get(30, TimeUnit.SECONDS)).isEqualTo("done");
+        System.clearProperty(ModuleSets.GRACE_SETTING);
+        sets.reconcile("the work ended", false);
+        assertThat(node.runtime().loaded(id)).as("unloaded once nothing ran in it").isEmpty();
+        assertThat(traffic.inside(id)).isZero();
+    }
+
     /** Fix 5 (U2) and fix 8 (spec R4): a stream of a removed module ends with the module removed event; placement forgets the module. */
     @Test
     void aStreamEndsWithTheRemovedEventAndPlacementForgetsTheModule() throws Exception {

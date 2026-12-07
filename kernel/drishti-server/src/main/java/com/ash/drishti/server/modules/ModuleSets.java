@@ -251,7 +251,16 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
                     "this server holds no module snapshot: it did not boot modules"));
             ModuleSetPlan.Next next = ModuleSetPlan.build(plan, rows, false, pins(s, changing));
             if (same(s, next)) {
-                return record(why, new Reconciled(s.version(), false, List.of(), applied(p, n.apply(s))));
+                // review F2: the snapshot already left a module still loaded (its readers were late at a change): the unload is gated too
+                java.util.Set<String> held = ModuleSnapshots.boot(s).map(b -> b.modules().keySet()).orElse(java.util.Set.of());
+                List<String> leaving = n.loadedIds().stream().filter(id -> !held.contains(id)).sorted().toList();
+                gate(why, leaving);
+                try {
+                    cancelWork(n, leaving, true);
+                    return record(why, new Reconciled(s.version(), false, List.of(), applied(p, n.apply(s))));
+                } finally {
+                    leaving.forEach(traffic::open);
+                }
             }
             java.util.Set<String> want = next.boot() == null ? java.util.Set.of() : next.boot().modules().keySet();
             List<String> leaving = n.loadedIds().stream().filter(id -> !want.contains(id)).sorted().toList();
@@ -271,17 +280,23 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
                 LaunchRoots.overrides(env, next.overrides());
                 LOG.info("module set: {}: snapshot v{} -> v{}\n{}", why, s.version(), swapped.after().version(), next.report());
                 Await a = await(swapped.notified(), !leaving.isEmpty());
-                Duration cancel = Duration.ofSeconds(env.getProperty(CANCEL_SETTING, Long.class, 60L));
-                for (String id : leaving) {
-                    if (a.followed()) {
-                        n.cancelWork(id, cancel).forEach(words -> LOG.warn("module {}: {}", id, words));   // spec R4: jobs and Python runs
-                    }
-                }
+                cancelWork(n, leaving, a.followed());
                 return record(why, new Reconciled(swapped.after().version(), true, a.late(),
                         applied(p, n.apply(swapped.after(), id -> true, a.followed()))));
             } finally {
                 leaving.forEach(traffic::open);
             }
+        }
+    }
+
+    /** Spec R4: the jobs and Python runs of the leaving modules are cancelled, bounded, once the readers followed. */
+    private void cancelWork(ModuleNode n, List<String> leaving, boolean followed) {
+        if (!followed) {
+            return;
+        }
+        Duration cancel = Duration.ofSeconds(env.getProperty(CANCEL_SETTING, Long.class, 60L));
+        for (String id : leaving) {
+            n.cancelWork(id, cancel).forEach(words -> LOG.warn("module {}: {}", id, words));
         }
     }
 
@@ -518,7 +533,9 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
             List<String> requires = precheck(id, dry);
             // S1: who may use it is written before it can serve (owner decision 1: administrators only unless the add says otherwise)
             ModuleAccessRows rowsWriter = access.get();
+            boolean kept = false;
             if (rowsWriter != null && rowsWriter.available()) {
+                kept = rowsWriter.hasRoleRows(id);
                 opened = rowsWriter.entitleAdded(id, r.entitle(), r.reason(), actor, requires);
             }
             before = st.row(id).orElse(null);
@@ -533,7 +550,7 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
             ModuleNode n = node.get();
             String state = n.runtime().loaded(id).isPresent() ? "loaded" : n.serving(id).orElse(false) ? "placed elsewhere" : "off here";
             return new Outcome("add", id, pkg.version(), "active", id + " " + pkg.version() + " is installed (" + state + " on " + n.nodeId()
-                    + ", snapshot v" + done.version() + ")" + late(done));
+                    + ", snapshot v" + done.version() + ")" + late(done) + (kept ? keptWords(id, r.entitle()) : ""));
         } catch (RuntimeException | Error e) {
             takeBackAdd(id, st, wrote, before, opened, placed, actor, p, e);
             throw e;
@@ -557,7 +574,7 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
                 if (wrote) {
                     st.restore(id, before, words, actor);
                 }
-                reconcileLocked("take back the add of " + id, false, null, p);
+                reconcileLocked("take back the add of " + id, false, id, p);
             } catch (RuntimeException | LinkageError e) {
                 LOG.error("module set: the add of {} could not be taken back cleanly: {}", id, e.toString());
                 last = new Last("take back the add of " + id, last == null ? 0 : last.version(), List.of("(the take-back failed: " + e + ")"),
@@ -709,7 +726,7 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
             // fix R4, the way back: the row as it was, and the node brought to it again (a module unloaded half way is loaded again)
             try {
                 st.restore(id, before, "the remove was refused: " + e.getMessage(), actor);
-                reconcileLocked("take back the remove of " + id, false, null, p);
+                reconcileLocked("take back the remove of " + id, false, id, p);
             } catch (RuntimeException | LinkageError x) {
                 LOG.error("module set: the remove of {} could not be taken back cleanly: {}", id, x.toString());
             }
@@ -783,6 +800,13 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
         if (ev != null) {
             ev.publish(new ModuleEvents.Changed(null, List.of(id)));    // every open console draws its module lists again
         }
+    }
+
+    /** The add's words when the module had access rows already (review 4.2): they were kept, and the add's entitlement was not written. */
+    static String keptWords(String id, String entitle) {
+        String asked = entitle == null || entitle.isBlank() ? "admins" : entitle.strip();
+        return "; the access rows of an earlier install of " + id + " were kept, so this add's entitlement (" + asked + ") was not written:"
+                + " change who may use it in Admin -> Modules -> Access";
     }
 
     private static String late(Reconciled r) {

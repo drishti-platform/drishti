@@ -997,7 +997,17 @@ it at once: administrators only (switch ledger row `role:*` off) unless the add 
 already keeps them. **The rows are written before the document**, so before the module can serve; a node that stops between the two leaves
 rows for a module that is not installed, never an installed module with no row. They are written by the one writer of module access rows
 (`ModuleAccessRows`, the same as Admin → Modules → Access: the role must exist, a grant also grants what the module requires, a
-`module-grant` or `module-deny` audit line, `module.access.changed`). An add that does not load is taken back (section 4.9).
+`module-grant` or `module-deny` audit line, `module.access.changed`). When the module has role rows already (an earlier install's, or
+the closed rows a taken-back add left), the add writes none and its answer says the rows were kept and where to change them. An add that
+does not load is taken back (section 4.9): every access row it wrote gets its earlier value back, the rows its grant wrote for the modules
+it requires included; a row it created (the ledger keeps a row once written) is written off, or, for the `role:*` row of a required module,
+to what `drishti.modules.entitlement.default` gave it.
+
+**A stop between the copy and the rows.** A file is copied into the added folder before any row is written. A node that stops right
+then finds, at its next start, a package nobody installed: with a named distribution it is listed as available, as a file an operator
+dropped into a folder is; with no distribution named, every offered package is in the set by itself, so it loads with no row and
+`drishti.modules.entitlement.default` decides who may use it (open when not set). That is the same as an operator copying the file by
+hand, and it is accepted: remove it, or set its access in Admin → Modules → Access.
 
 **Remove.** Refused in words, with nothing changed, when an installed module requires it (`required by X: remove that module first`) or
 when the distribution marks it `required: true`. Then the document is withdrawn and the one path runs. A remove that does not complete

@@ -221,8 +221,9 @@ public class ModuleConfiguration {
     @Bean
     public ModuleAccessRows moduleAccessRows(AccessRegistry registry, ObjectProvider<com.ash.drishti.identity.SwitchLedger> ledger,
             ObjectProvider<com.ash.drishti.identity.AuditLog> audit, ObjectProvider<com.ash.drishti.server.security.RoleCatalog> roles,
-            org.springframework.context.ApplicationEventPublisher events) {
-        return new ModuleAccessRows(registry, ledger::getIfAvailable, audit.getIfAvailable(), roles::getIfAvailable, () -> events);
+            org.springframework.context.ApplicationEventPublisher events, Environment env) {
+        return new ModuleAccessRows(registry, ledger::getIfAvailable, audit.getIfAvailable(), roles::getIfAvailable, () -> events)
+                .entitlementDefault(() -> env.getProperty("drishti.modules.entitlement.default"));
     }
 
     /** Health's module set row: the last add or remove, readers that were late, refusals, leaks and the packages available to add. */

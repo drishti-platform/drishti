@@ -1199,7 +1199,7 @@ The contract of Admin → Modules and of `module add / remove / status / list --
     "modulesFolder": "/opt/drishti/modules", "steps": ["…"], "text": "…", "note": "…",     // as in version 1
     "mayInstall": true,                      // + the caller holds modules:install
     "fourEyes": true,                        // + add and remove are proposals here (production, or drishti.modules.four-eyes: on)
-    "runtime": {"available": false, "says": "adding and removing while the server runs is not available on this server yet (MM06): …"},   // +
+    "runtime": {"available": false, "says": "adding and removing while the server runs is not available on this server (it has no module set service: no override store or no module node): …"},   // +
     "folders": ["/opt/drishti/modules"],     // + the module folders offered
     "commands": ["python tools/drishti.py module list --available", "…"]                                                          // +
   },
@@ -1233,7 +1233,7 @@ eyes: nothing ran; `state` is `pending` and `proposal` is the item in the Approv
 | 409 | DRS-1036 | already installed; a requirement not installed (the words name it); a module that others require |
 | 409 | DRS-2006 | a change of that module already waits for a decision; the proposal is already decided |
 | 409 | DRS-1033 | the server is one of a cluster (more than one member): a module is not added or removed while the servers run; adding or removing on all nodes at once comes in a later release. Nothing changed, nothing queued, nothing audited as done; `install.runtime` of the page's answer says `available: false, cluster: true` |
-| 503 | DRS-1032 | no runtime behind add and remove on this server: *… is not available on this server yet (MM06)*. Nothing changed, nothing is queued, nothing is audited as done |
+| 503 | DRS-1032 | no runtime behind add and remove on this server: *… is not available on this server (it has no module set service: no override store or no module node)*. Nothing changed, nothing is queued, nothing is audited as done |
 
 Every step is audited: `module-add`, `module-remove`, `module-proposed`, `module-approved`, `module-rejected`, `module-withdrawn`, each
 with the module, the reason and the actor. A package is added only from a module folder or from a `.dmod` an operator placed on the

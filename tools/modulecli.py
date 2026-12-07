@@ -13,7 +13,8 @@
 # See the LICENSE file in the root of this repository for the full terms.
 """`drishti.py module list|add|remove|status|run` (docs/architecture/KERNEL_AND_MODULES.md; docs/guides/CLI_REFERENCE.md "module"). A module is a
 file an operator puts in a module folder; add, remove and status ask the server (an administrator holding modules:install) to change or report
-the module set, and the server says in words when it cannot do it while it runs (503 DRS-1032). Nothing is uploaded: add names an available
+the module set, and the server says in words when it cannot do it while it runs (409 DRS-1033 on a cluster: adding or removing a module on
+all nodes at once comes in a later release; 503 DRS-1032 when the server has no module set service at all). Nothing is uploaded: add names an available
 package by id, or a .dmod on the machine the server runs on.
 
     add ID|FILE --reason "..." [--entitle admins|everyone|role,role] [--go-without NODE]

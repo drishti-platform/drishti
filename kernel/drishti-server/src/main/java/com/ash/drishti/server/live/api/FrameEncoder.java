@@ -22,14 +22,20 @@ import java.util.Map;
 /**
  * The last step of the live channel: one change of a table ({@code t}: msg, gap, subd, ...; {@code epoch} and {@code seq}: the position
  * the sequence token names) written as bytes in the form the reader's {@code Accept} chose. Conflation, windows and the cluster forward
- * path happen before it and never see a form. Today's SSE JSON event writer is the first encoder ({@link JsonFrameEncoder}); the Arrow
- * stream form (length-prefixed frames carrying the same sequence token) is the second and is built apart from this seam.
+ * path happen before it and never see a form. The SSE JSON event writer is the default ({@link JsonFrameEncoder}); the Arrow stream form
+ * ({@link ArrowFrameEncoder}: length-prefixed frames carrying the same sequence token) is chosen by {@code Accept}.
+ * One encoder per stream: an encoder may remember what it has sent (the Arrow form's schemas).
  */
-public interface FrameEncoder {
+public interface FrameEncoder extends AutoCloseable {
 
-    /** The media type of the stream this encoder writes ({@code text/event-stream}). */
+    /** The media type of the stream this encoder writes. */
     String mediaType();
 
     /** One change, written whole (a reader never sees half a frame). */
     void write(Map<String, Object> delta, OutputStream out) throws IOException;
+
+    /** Lets go of what the stream held (the Arrow form's buffers). */
+    @Override
+    default void close() {
+    }
 }

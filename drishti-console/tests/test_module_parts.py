@@ -193,3 +193,15 @@ def test_module_ids_may_carry_underscores(client):
         assert module_api.problems("m", {"prefix": bad}), bad
     assert client.get("/m/energy_markets/hello/asha").status_code == 404
     assert client.get("/m/energy_markets/static/1.0.0/x.css").status_code == 404
+
+
+def test_the_stand_in_server_answers_a_listing_asked_in_the_consoles_name(backend, tmp_path):
+    """ModuleParts asks the server as the console's service identity (``ident=``): the stand-in accepts it, so a module part can be hosted in a unit test."""
+    import asyncio
+
+    from core.module_parts import ModuleParts
+
+    parts = ModuleParts(tmp_path / "parts", tmp_path, 0.0)
+    parts.ident = lambda: "console-service"
+    assert asyncio.run(backend.public("/public/modules/console", ident="console-service")) is not None
+    assert asyncio.run(parts.refresh(backend, force=True)) in (True, False)      # raised TypeError (unexpected keyword ident) before

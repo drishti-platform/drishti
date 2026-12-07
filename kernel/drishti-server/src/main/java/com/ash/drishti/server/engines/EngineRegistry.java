@@ -158,11 +158,24 @@ public final class EngineRegistry implements AutoCloseable {
     }
 
     private void block(String id, List<String> missing) {
+        block(id, missing, true);
+    }
+
+    /**
+     * Blocks an engine for what it needs. {@code attaching}: a module's engines attach one by one, so a need that is not installed yet is
+     * only waited for (INFO with the true state; the engine starts when the need attaches); the DRS-1022 WARN is for a need that is installed
+     * and off, or for the start-up pass, where nothing more is coming.
+     */
+    private void block(String id, List<String> missing, boolean warn) {
         String why = title(id) + " needs " + titles(missing) + " on this server, which " + (missing.size() == 1 ? "is" : "are") + " off";
         states.put(id, State.BLOCKED);
         reasons.put(id, why);
         engines.get(id).running(false);
-        LOG.warn("engines: {} is not started: {} (DRS-1022); turn {} on, or {} off, in Admin -> Engines", id, why, String.join(" and ", missing), id);
+        if (warn) {
+            LOG.warn("engines: {} is not started: {} (DRS-1022); turn {} on, or {} off, in Admin -> Engines", id, why, String.join(" and ", missing), id);
+        } else {
+            LOG.info("engines: {} waits for {}, which has not attached yet; it starts when {} does", id, String.join(" and ", missing), missing.size() == 1 ? "that engine" : "they");
+        }
     }
 
     /**
@@ -200,7 +213,7 @@ public final class EngineRegistry implements AutoCloseable {
                 states.put(id, State.OFF);
                 eng.running(false);
             } else if (!missing.isEmpty()) {
-                block(id, missing);
+                block(id, missing, missing.stream().anyMatch(engines::containsKey));    // WARN only when a need is installed and not running
             } else {
                 start(id, eng);
                 // a module's engines attach one by one: one that waited for this one starts now

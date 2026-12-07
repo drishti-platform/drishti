@@ -215,7 +215,7 @@ class FakeBackend:
     async def module_commands(self, module, ident=None):
         raise BackendError(404, "DRS-1025", f'There is no module "{module}" for you')
 
-    async def public(self, path, raw=False, timeout=30.0):
+    async def public(self, path, raw=False, timeout=30.0, **who):
         """The server's public module answers (core/module_parts.py): the shipped folder modules' console parts, listed while the server
         has them loaded (the modules its about answer lists, as this console learned them) and handed over as the server zips them."""
         from core import modules as _modules

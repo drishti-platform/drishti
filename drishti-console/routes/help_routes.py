@@ -129,12 +129,32 @@ def _section_open(request, section: dict) -> bool:
     return not roles or (me is not None and (me.is_admin or bool(set(roles) & set(getattr(me, "roles", ()) or ()))))
 
 
+def _place(tiles: list, hub: dict, domains: dict) -> list:
+    """The tiles with each module's own (those of its domain) at the ``position`` of its Help file ``hub:`` (a number from 0, before or after a
+    tile by id; a tile not there, or no position: where it stood, at the end), modules in id order."""
+    for mid in sorted(hub):
+        pos = hub[mid].get("position")
+        mine = [t for t in tiles if domains.get(t["id"]) == mid]
+        if pos is None or not mine:
+            continue
+        rest = [t for t in tiles if domains.get(t["id"]) != mid]
+        if isinstance(pos, dict):
+            (how, ref), = pos.items()
+            at = next((i for i, t in enumerate(rest) if t["id"] == ref), None)
+            at = len(rest) if at is None else at + (how == "after")
+        else:
+            at = min(int(pos), len(rest))
+        tiles = rest[:at] + mine + rest[at:]
+    return tiles
+
+
 def sections_for(request, lib) -> list:
     """The sections this person sees, each with only the guides they see (``guides``, ``groups``) and the count of them; a section with
     none left is not drawn (Risk measures while no engine of it runs, for anyone but an administrator)."""
-    from core import modules
+    from core import menus, modules
     out = []
     domains = _section_domains()
+    hub = modules.help_hub(menus.shown_parts(request))                # per request: a module this person does not have places nothing
     for c in lib.categories:
         if not _section_open(request, c) or modules.tag_unlisted(domains.get(str(c.get("id") or ""), "")):
             continue
@@ -142,7 +162,7 @@ def sections_for(request, lib) -> list:
         guides = [g for grp in groups for g in grp["guides"]]
         if guides:
             out.append({**c, "groups": [grp for grp in groups if grp["guides"]], "guides": guides})
-    return out
+    return _place(out, hub, domains)
 
 
 def _engines_line(request, guides) -> dict:
@@ -163,14 +183,16 @@ async def help_index(request: Request):
 
     lib = await library(request)
     secs = sections_for(request, lib)
+    from core import menus, modules
     most = []
-    for m in lib.most_used:
+    mine = [m for _mid, h in sorted(modules.help_hub(menus.shown_parts(request)).items()) for m in h.get("most-used") or []]    # the modules this person has
+    for m in [*lib.most_used, *mine]:
         g = lib.guides.get(str(m.get("slug")))
-        if g is not None and visible(request, g):
+        if g is not None and visible(request, g) and not any(x["slug"] == g.slug for x in most):
             most.append({"slug": g.slug, "label": str(m.get("label") or g.title), "icon": g.icon})
     hidden = any(lib.guides.get(s) is not None for e in engines.off() for s in e.get("help") or []) or any(
         g.engine and not engines.engine_available(g.engine) for g in lib.guides.values())
-    names = {c["id"]: c["id"] for c in lib.categories}
+    names = {c["id"]: c["id"] for c in secs}                  # the sections this person sees (a module they do not have is not named to them)
     return render(request, "help/index.html", sections=secs, count=sum(len(c["guides"]) for c in secs), most=most, engines_hidden=hidden,
                   section_names=names, screen="help", competitive=_competitive(request, lib))
 
@@ -261,8 +283,11 @@ async def what(request: Request, q: str = ""):
 
 @router.get("/help/context/{screen}")
 async def help_context(request: Request, screen: str):
+    from core import menus, modules
     lib = await library(request)
-    slug = lib.address(lib.contextual.get(screen) or lib.contextual.get("help") or "using-the-terminal")
+    # F1 targets: the console's and packs', then those of the modules this person's request draws (the library is shared, so theirs are not in it)
+    known = {**{k: v for k, v in modules.help_map("contextual", menus.shown_parts(request)).items() if v.partition("#")[0] in lib.guides}, **lib.contextual}
+    slug = lib.address(known.get(screen) or known.get("help") or "using-the-terminal")
     return RedirectResponse(f"/help/{slug}", status_code=303)
 
 

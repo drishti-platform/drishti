@@ -161,6 +161,20 @@ def help_map(key: str, shown: list | None = None) -> dict:
     return out
 
 
+def help_hub(shown: list | None = None) -> dict[str, dict]:
+    """Each module's Help ``hub:`` (``position``: where its tiles stand on the Help hub; ``most-used``: its pages under "Most used"), by module id, the
+    hosted modules' too. ``shown`` (a request's :func:`core.menus.shown_parts`) limits the hosted modules to the ones that person's request draws, as
+    :func:`help_map` does: nobody reads a module they do not have."""
+    hosted = state().parts
+    mine = shown if shown is not None else (list(hosted.snapshot.parts.values()) if hosted is not None else [])
+    from core.module_parts import hub_problems
+    out: dict[str, dict] = {}
+    for mid, h in [(p.id, p.help) for p in plugins()] + [(p.id, p.help) for p in mine]:
+        if isinstance(h.get("hub"), dict) and h["hub"] and not hub_problems(h["hub"]) and mid not in out:
+            out[mid] = dict(h["hub"])
+    return out
+
+
 def parts_fingerprint() -> str:
     """What the hosted modules are now (a Help library is built per value: a module that comes or goes gives a new one)."""
     hosted = state().parts

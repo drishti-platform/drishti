@@ -875,7 +875,7 @@ names and values from a request never change the SQL's shape.
 
 The console uses Bootstrap, Bootstrap Icons, ECharts (and ECharts GL), CodeMirror (with its Python mode), Vega and Vega-Lite (the
 `vega-lite` visual and a Python visual's output), copied under
-`drishti-console/web/static/vendor/`; `vendor/VENDOR.md` lists each library with its version, licence, size and whether the repository
+`drishti-console/web/static/vendor/` (Drishti Elements, the pinned release tree, is at `vendor/drishti-elements/<version>/` in the repository root, served at `/static/vendor/drishti-elements/<version>/`; one home for the re-vendor); `vendor/VENDOR.md` lists each library with its version, licence, size and whether the repository
 holds it. No FINOS Perspective or DuckDB-Wasm: **the servers compute every number and the
 browser draws**, so no BI page loads WebAssembly (a report's `perspective-*` visuals are drawn as Drishti's own grid of the server's
 answer). Pyodide, for Calc only, is installed by script, not committed (below). There is no npm, no build step and no CDN (ADR-006).
@@ -898,6 +898,36 @@ So templates may not contain inline `<script>` blocks, `on…=` handlers or `sty
 `drishti-console/tests/test_assets_policy.py` checks all of this. Behaviour goes in a file under `web/static/js/`, wired by `data-*`
 attributes; widths and colours come from classes and `data-*` values that a script applies (bars and gauges use `data-w`, see
 `drishti_view.js`).
+
+### 3.8a The console boundary
+
+The console is the framework's shell, kept behind a boundary that a guard measures (`tools/test_console_boundary.py`, static, no server).
+`tools/console_boundary.baseline` holds today's reach as `<rule> <key> <count>` lines; the lines only shrink. A new reach fails with
+`NEW` or `MORE`; a count that fell while its line stayed fails with `STALE` (lower or delete the line: `python tools/console_boundary.py --write`
+rewrites the file from the tree, and the test fails if that raises a number). The rules:
+
+| Rule | Counts |
+|---|---|
+| R1 no path out | console source and settings that build a path above the console's folder |
+| R2 no code in | `sys.path` edits, load-by-path and processes started from console source |
+| R3 no reach in (code) | files outside the console that import `core.*` / `routes.*` or load console code by path |
+| R4 no reach in (files) | poms, Java sources and tools that name a path inside `drishti-console/` |
+| R5 published surface | the distinct server paths the console calls (the published list comes with the HTTP surface work) |
+| R6 one client | console files that use `httpx` |
+| R7 parts by declaration | `core/plugins.py` is present |
+| R8 run-time proof | the console files the detached-console test lets read outside its folder (its `KNOWN_READERS`) |
+
+Exceptions that stay for good (launchers and their tests, the guards that scan every folder, the documentation build) are the `PERMANENT`
+list in `tools/console_boundary.py`, each with a reason. Nothing in the guard changes how the console runs.
+
+### 3.8b Drishti Elements has one home
+
+The pinned Drishti Elements release tree lives in `vendor/drishti-elements/<version>/` at the repository root, outside `drishti-console/`.
+`drishti-console/core/elements_pin.py` reads it (the folder's name is the version) and `elements_pin.mount` serves it at
+`/static/vendor/drishti-elements/<version>/`, so no page changed. The root pom's `drishti.elements.version`, the SDK build's typings
+(`tools/launch/sdkbuild.py`), the module range generators (`tools/packgen/elements_range.py`) and the Node tests read the same folder. To
+re-vendor, follow `drishti-console/web/static/vendor/VENDOR.md` (one folder is replaced; the pin guards `test_elements_vendored.py`,
+`test_elements_version.py` and `tools/test_console_boundary.py` hold it).
 
 ### 3.8 Git
 

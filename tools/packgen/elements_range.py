@@ -13,10 +13,10 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The Elements API range a module is built for: ``>=<major>.<minor> <<major+1>`` of the pinned Drishti Elements (the one folder under
-static/vendor/drishti-elements/, its name the version). Every generator that writes a module.yaml uses this, so the range follows the pin."""
+vendor/drishti-elements/ at the repository root, its name the version). Every generator that writes a module.yaml uses this, so the range follows the pin."""
 from pathlib import Path
 
-VENDOR = Path(__file__).resolve().parents[2] / "drishti-console" / "web" / "static" / "vendor" / "drishti-elements"
+VENDOR = Path(__file__).resolve().parents[2] / "vendor" / "drishti-elements"
 
 
 def elements_range() -> str:

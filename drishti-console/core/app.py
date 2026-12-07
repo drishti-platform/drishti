@@ -739,6 +739,8 @@ def create_app(settings: Settings) -> FastAPI:
         static.all_directories.append(d)
     app.state.static = static
 
+    _elements_pin.mount(app, lambda directory: CompressedStatic(directory=directory, enabled=static.enabled, min_bytes=static.min_bytes, cache_dir=str(static.cache),
+                                                                brotli_quality=static.brotli_quality))   # Drishti Elements' home, at the address the pages use
     app.mount("/static", static, name="static")
     from core.calc import Calc
 

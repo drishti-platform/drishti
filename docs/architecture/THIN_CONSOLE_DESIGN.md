@@ -719,7 +719,8 @@ This page says how Drishti holds and uses it.
 ### 9.1 The pin
 
 The release tree of a tag of Drishti Elements (built by its `python3 tools/elements/cli.py dist` in a fresh clone of the tag, never from a
-working folder) is copied, unchanged, to `drishti-console/web/static/vendor/drishti-elements/<version>/`. **The pin has one home: the name of
+working folder) is copied, unchanged, to `vendor/drishti-elements/<version>/` **at the repository root, outside the console's folder** (the Java build, the SDK typings and the
+console read the same pin; the console's `/static/vendor/drishti-elements/` address is served from it by `elements_pin.mount`). **The pin has one home: the name of
 that single folder.** `drishti-console/core/elements_pin.py` reads it (`VERSION`, the tree's `ROOT` on disk and its `URL` under the
 console) and maps a static path as pages name it (`elements/drishti-grid/drishti_grid.css`, `css/drishti_tokens.css`,
 `vendor/echarts/echarts.min.js`) to the vendored file (`static_path`, `static_url`). The tree holds the eight libraries (their modules,
@@ -760,7 +761,7 @@ They live under `static/elements/drishti-insight/`, listed in
 tool:
 
 ```bash
-python3 drishti-console/web/static/vendor/drishti-elements/<version>/tools/elements/build.py \
+python3 vendor/drishti-elements/<version>/tools/elements/build.py \
   --root drishti-console/web/static --manifest drishti-console/web/static/elements/drishti_elements.json --header config/license-header.txt
 ```
 

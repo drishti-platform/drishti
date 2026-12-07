@@ -43,8 +43,6 @@ kinds:
 - rate-fixing
 - bond
 - correlation-matrix
-- correlation-result
-- equity-beta
 sutras: sutras
 formats: config/formats.yaml
 mnemonics:
@@ -108,12 +106,6 @@ mnemonics:
   CORR:
     kind: correlation-matrix
     label: Correlation matrix
-  CORRC:
-    kind: correlation-result
-    label: Correlations of a factor set (computed from price history)
-  EQB:
-    kind: equity-beta
-    label: An equity's beta against its index (computed from price history)
 graph:
   id-patterns:
   - pattern: ^CRV-
@@ -743,12 +735,6 @@ console:
     - Credit curve · spreads, hazard rates
   - - CMDC CMDC-WTI
     - WTI futures curve · backwardation
-  - - CORR CORR-EU-EQ
-    - European equities · correlations computed from the factors' price history (window and estimator on the page)
-  - - CORRC CORR-G10FX~estimator=ledoit-wolf
-    - 'The computed kind itself: G10 FX correlations, Ledoit-Wolf shrinkage'
-  - - EQB EQ-NVTK
-    - Novatek's beta against the Nasdaq-100, computed from both price histories
 python:
   enabled: true
 lake:

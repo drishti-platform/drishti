@@ -56,8 +56,7 @@ abstract class H2PanelEquivalence {
             "gleif/lei-country.sutra.yaml", "derived from lei-entity, no sample of its own",
             "gleif/lei-countries.sutra.yaml", "a lei-country screen: derived from lei-entity, no sample of its own",
             "us-equities/price-history.sutra.yaml", "live prices only, internal use: no data is shipped",
-            "world-economy/country-group.sutra.yaml", "derived from the economies, no sample of its own",
-            "market_data/equity-beta.sutra.yaml", "computed when asked (the reactive equity-analytics connector), no sample of its own");
+            "world-economy/country-group.sutra.yaml", "derived from the economies, no sample of its own");
 
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;

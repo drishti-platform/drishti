@@ -189,7 +189,8 @@ async def help_index(request: Request):
     for m in [*lib.most_used, *mine]:
         g = lib.guides.get(str(m.get("slug")))
         if g is not None and visible(request, g) and not any(x["slug"] == g.slug for x in most):
-            most.append({"slug": g.slug, "label": str(m.get("label") or g.title), "icon": g.icon})
+            most.insert(min(int(m["position"]), len(most)) if isinstance(m.get("position"), int) else len(most),
+                        {"slug": g.slug, "label": str(m.get("label") or g.title), "icon": g.icon})     # a module's entry: at its position in the row, else at the end
     hidden = any(lib.guides.get(s) is not None for e in engines.off() for s in e.get("help") or []) or any(
         g.engine and not engines.engine_available(g.engine) for g in lib.guides.values())
     names = {c["id"]: c["id"] for c in secs}                  # the sections this person sees (a module they do not have is not named to them)

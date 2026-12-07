@@ -260,7 +260,7 @@ def _yaml(f: Path) -> dict:
 
 def hub_problems(hub) -> list[str]:
     """Why a module's Help file ``hub:`` is not usable (empty: it is). ``hub: {position: <number> | {before: <tile id>} | {after: <tile id>},
-    most-used: [{slug: <page>, label: <chip text>}]}``: where the module's tiles stand on the Help hub (a number counts the tiles the person sees from 0;
+    most-used: [{slug: <page>, label: <chip text>, position: <place in the row>}]}``: where the module's tiles stand on the Help hub (a number counts the tiles the person sees from 0;
     default: at the end) and the pages its people find under "Most used"."""
     if hub is None:
         return []
@@ -280,8 +280,9 @@ def hub_problems(hub) -> list[str]:
             out.append("help file hub most-used: a list of {slug, label}, got " + repr(mu))
         else:
             for m in mu:
-                if not isinstance(m, dict) or not isinstance(m.get("slug"), str) or not m["slug"] or not isinstance(m.get("label", ""), str):
-                    out.append("help file hub most-used: each entry has a slug (the page) and an optional label, got " + repr(m))
+                if not isinstance(m, dict) or not isinstance(m.get("slug"), str) or not m["slug"] or not isinstance(m.get("label", ""), str) \
+                        or (("position" in m) and (isinstance(m["position"], bool) or not isinstance(m["position"], int) or m["position"] < 0)):
+                    out.append("help file hub most-used: each entry has a slug (the page), an optional label and an optional position (a whole number from 0 in the row), got " + repr(m))
     return out
 
 

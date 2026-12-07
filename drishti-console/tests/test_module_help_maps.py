@@ -38,6 +38,7 @@ hub:
   most-used:
   - slug: module-demo-1
     label: Demo VaR
+    position: 0
 """
 
 
@@ -101,7 +102,8 @@ def test_the_hub_keys_place_the_modules_tile_and_add_its_most_used_pages(backend
     page = client.get("/help").text
     tiles = [t.split('"')[0] for t in page.split('href="/help/section/')[1:]]
     assert tiles.index("module-demo") == 2, tiles                                       # position: 2, not appended at the end
-    assert 'href="/help/module-demo-1"' in page and "Demo VaR" in page                  # most-used: in the Most used row
+    row = page.split("data-help-most>")[1].split("</div>")[0]
+    assert row.index("Demo VaR") < row.index("User guide")                              # most-used: in the Most used row, at its position (0: first)
 
 
 def test_a_module_the_person_does_not_have_places_nothing_and_adds_nothing(backend, monkeypatch, tmp_path):
@@ -128,7 +130,7 @@ def test_a_bad_hub_shape_is_refused_with_words():
     assert hub_problems(None) == [] and hub_problems({"position": 3, "most-used": [{"slug": "x"}]}) == []
     assert hub_problems({"position": {"after": "x"}}) == []
     for bad in ("top", {"position": -1}, {"position": "first"}, {"position": {"before": 1}}, {"position": {"left": "a"}}, {"most-used": "x"},
-                {"most-used": [{"title": "no slug"}]}, {"order": 1}):
+                {"most-used": [{"title": "no slug"}]}, {"most-used": [{"slug": "x", "position": -1}]}, {"order": 1}):
         problems = hub_problems(bad)
         assert problems and all(p.startswith("help file hub") for p in problems), (bad, problems)
 

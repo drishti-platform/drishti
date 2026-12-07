@@ -508,9 +508,9 @@ The Help file's other keys (all optional):
 | `contextual:` | F1: screen to `slug#anchor` of a page of this module |
 | `hub:` | the module on the Help hub (below) |
 
-`hub:` is `{position: ..., most-used: [{slug: module-<id>-<n>, label: VaR guide}]}`. `position` is a whole number (the tile's place among the tiles the person
+`hub:` is `{position: ..., most-used: [{slug: module-<id>-<n>, label: VaR guide, position: 1}]}`. `position` is a whole number (the tile's place among the tiles the person
 sees, counted from 0), `{before: <tile id>}` or `{after: <tile id>}` (a tile that is not there: at the end); without it the module's tiles stand at the end.
-`most-used` adds `slug` pages (`label` optional) to the hub's Most used row, after the console's own. A person sees these only when the module is on for them
+`most-used` adds `slug` pages to the hub's Most used row: `label` (optional) is the chip's text, `position` (optional) its place in the row counted from 0 (else after the console's own). A person sees these only when the module is on for them
 (every F1, Knowledge and hub entry is read per request, never from a shared library). A `hub:` that is not this shape refuses the module's console part, and
 the console's log says which key and why.
 
@@ -522,9 +522,9 @@ The Help file's other keys (all optional):
 | `contextual:` | F1: screen to `slug#anchor` of a page of this module |
 | `hub:` | the module on the Help hub (below) |
 
-`hub:` is `{position: ..., most-used: [{slug: module-<id>-<n>, label: VaR guide}]}`. `position` is a whole number (the tile's place among the tiles the person
+`hub:` is `{position: ..., most-used: [{slug: module-<id>-<n>, label: VaR guide, position: 1}]}`. `position` is a whole number (the tile's place among the tiles the person
 sees, counted from 0), `{before: <tile id>}` or `{after: <tile id>}` (a tile that is not there: at the end); without it the module's tiles stand at the end.
-`most-used` adds `slug` pages (`label` optional) to the hub's Most used row, after the console's own. A person sees these only when the module is on for them
+`most-used` adds `slug` pages to the hub's Most used row: `label` (optional) is the chip's text, `position` (optional) its place in the row counted from 0 (else after the console's own). A person sees these only when the module is on for them
 (every F1, Knowledge and hub entry is read per request, never from a shared library). A `hub:` that is not this shape refuses the module's console part, and
 the console's log says which key and why.
 

@@ -19,7 +19,7 @@ import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.server.bi.DatasetService;
 import com.ash.drishti.server.bi.dataset.Dataset;
 import com.ash.drishti.server.bi.dataset.Resolver;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.engine.QueryRequest;
 import com.ash.drishti.server.bi.engine.QueryService;
 import java.util.ArrayList;

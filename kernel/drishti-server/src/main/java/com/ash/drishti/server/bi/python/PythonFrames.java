@@ -17,7 +17,7 @@ package com.ash.drishti.server.bi.python;
 
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.engine.QueryService;
 import com.ash.drishti.server.bi.mq.ModelCatalog;
 import com.ash.drishti.server.bi.mq.ModelQuery;

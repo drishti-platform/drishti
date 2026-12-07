@@ -22,7 +22,7 @@ import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.identity.bi.BiStore;
 import com.ash.drishti.server.bi.dataset.DatasetParser;
 import com.ash.drishti.server.bi.dataset.ExpectedValue;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.engine.QueryRequest;
 import com.ash.drishti.server.bi.engine.QueryService;
 import com.ash.drishti.server.bi.report.BiReportService;

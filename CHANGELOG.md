@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## Unreleased (i9f)
+
+- **Server rows and chart level of detail for Elements**: `POST /api/v1/pivot/blocks` answers the grid's server-side block request (`ServerRef`: sort, filter, group levels, rows under a path, windows of any block) from the pivot engine, JSON or Arrow, with rights and masks applied before anything is grouped or paged; `POST /api/v1/rdp/tables/{name}/detail` answers `m4` (at most four points per pixel column) and `bins` for a chart, through the new `live.api.DetailForm` port (the lake's Data view and the pivot engine answer). `ArrowIpcWriter` and `ArrowAnswers` moved from `bi.engine` to `data`; the pivot engine's `pivot.api.QueryForm` finds a request kind by name. See API_REFERENCE 23.2.
+
 ## 2.9.11.i9e (2026-12-06)
 
 - **IDE launchers name no folder of a machine**: every Python launcher calls `tools/ide_launch.py`, which reads the settings folder from the environment variable `DRISHTI_ENVS` and stops with one line when it is unset, relative or without `dev.ini`; the servers start from PyCharm (VS Code, the terminal) through it with a debug port, and IntelliJ IDEA attaches (**Drishti: debug server**, Remote JVM Debug); the allow-list entries of `run-configs/` in the machine-path guard are gone.

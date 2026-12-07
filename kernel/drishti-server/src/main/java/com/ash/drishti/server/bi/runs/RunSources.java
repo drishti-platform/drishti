@@ -19,7 +19,7 @@ import com.ash.tools.codec.CanonicalJson;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.server.bi.DatasetController;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.mq.ModelCatalog;
 import com.ash.drishti.server.bi.mq.ModelQuery;
 import com.ash.drishti.server.bi.mq.MqParser;

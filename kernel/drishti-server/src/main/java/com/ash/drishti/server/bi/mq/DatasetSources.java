@@ -17,7 +17,7 @@ package com.ash.drishti.server.bi.mq;
 
 import com.ash.drishti.common.Branding;
 import com.ash.drishti.server.bi.dataset.Dataset;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.engine.QueryRequest;
 import com.ash.drishti.server.bi.engine.QueryService;
 import com.ash.drishti.server.bi.engine.StagedTables;

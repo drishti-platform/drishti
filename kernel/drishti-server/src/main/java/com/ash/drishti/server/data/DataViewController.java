@@ -240,6 +240,45 @@ public class DataViewController {
         }
     }
 
+    /**
+     * The rows of a kind for a level-of-detail answer ({@code live.api.DetailForm}): the named columns, as a download checks them (the
+     * dataset open to the person, internal-only terms, a masked column refused in words, never silently dropped) and reads them (every
+     * row passed through the person's masks). The rows go to {@code sink} in the column order asked; audited as {@code data.detail} with
+     * the columns and the row count, never values.
+     */
+    public void detailRead(Principal p, String kind, String date, List<String> columns, java.util.function.Consumer<Object[]> sink)
+            throws IOException {
+        FlightSelection s = flightSelection(p, kind, date, columns, List.of());
+        for (String c : columns) {
+            if (!s.columns().contains(c)) {
+                throw new DrishtiException(ErrorCode.FORBIDDEN, c + " is masked for you: a chart cannot draw it");
+            }
+        }
+        long[] rows = {0};
+        try {
+            data.walk(s.dataset(), s.day(), s.selection(), s.columns(), entitlements.masks(p) ? entitlements.redactor(p) : null, true, 0, row -> {
+                Object[] out = new Object[columns.size()];
+                for (int i = 0; i < out.length; i++) {
+                    out[i] = row.get(columns.get(i));
+                }
+                rows[0]++;
+                sink.accept(out);
+                return true;
+            });
+        } finally {
+            audit.record(p.user(), "data.detail", kind, "date=" + (s.day() == null ? "current" : s.day()) + "; columns=" + String.join(",", columns)
+                    + "; rows=" + rows[0]);
+        }
+    }
+
+    /** Whether a stored dataset of this name is open to the person (a chart's level of detail asks before it reads). */
+    public boolean holds(String kind) {
+        if (!enabled) {
+            return false;
+        }
+        return data.datasets().stream().anyMatch(d -> d.kind().equals(kind));
+    }
+
     /** The kinds this person may read (for Flight's ListFlights). */
     public List<DataViewService.Dataset> flightKinds(Principal p) {
         if (!enabled) {

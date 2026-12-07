@@ -85,11 +85,15 @@ def test_the_modules_page_on_a_desktop(url, browser):
         same = pg.query_selector('[data-module="trading"] [data-cell="drishti-main"] .mod-cell')
         red = lambda e: e.evaluate("e => getComputedStyle(e).color")           # noqa: E731
         assert red(diff[0]) != red(same)
-        # the detail follows a click
-        assert pg.is_visible('[data-module-detail="banking"]') and not pg.is_visible('[data-module-detail="trading"]')
+        # the four tabs, Installed first; the detail is in the drawer a click opens
+        assert [t.inner_text().split()[0] for t in pg.query_selector_all("[role=tab]")] == ["Installed", "Available", "Access", "Activity"]
+        assert not pg.is_visible("[data-module-drawer]")
         pg.click('[data-pick="trading"]')
-        assert pg.is_visible('[data-module-detail="trading"]') and not pg.is_visible('[data-module-detail="banking"]')
-        assert "0035e3be" in pg.inner_text('[data-module-detail="trading"]') and "differs" in pg.inner_text('[data-module-detail="trading"]')
+        pg.wait_for_selector("[data-module-drawer]:not([hidden])")
+        drawer = pg.inner_text("[data-module-drawer]")
+        assert "0035e3be" in drawer and "differs" in drawer and pg.is_visible("[data-switch-form]")
+        pg.click(".drishti-moddrawer-close")
+        assert not pg.is_visible("[data-module-drawer]")
         # the chips filter the grid
         pg.click('[data-filter="problem"]')
         pg.wait_for_function("() => document.querySelectorAll('[data-modules-table] tbody tr:not([hidden])').length === 3")

@@ -534,6 +534,23 @@ class BackendClient:
         """Which Sutra lays out which combination of the data's match fields (source system x product type ...), for each kind."""
         return await self._get(f"/packs/{quote(name)}/coverage", ident)
 
+    async def module_word(self, text: str, ident=None) -> dict:
+        """The kernel word MODULE as the person (``POST /api/v1/modules/word``, i9f module model section 5.2): ``{kind, module, address, text, data, bar}``."""
+        return await self._send("POST", "/modules/word", ident, json={"text": text})
+
+    async def modules_mine(self, ident=None) -> dict:
+        """``GET /api/v1/modules`` as the person: ``mine`` (every module they may use, with ``active`` and ``pinned``) and ``selfService``, beside the
+        loaded modules, the lenses and what is off."""
+        return await self._send("GET", "/modules", ident)
+
+    async def module_switch(self, module: str, active: bool, ident=None) -> dict:
+        """The person's own switch (``PUT /api/v1/modules/mine/{id}`` ``{active}``): ``mine`` after the change, ``text`` and the ids ``changed``."""
+        return await self._send("PUT", f"/modules/mine/{quote(module, safe='')}", ident, json={"active": active})
+
+    async def module_commands(self, module: str, ident=None) -> dict:
+        """A module's command catalogue (``GET /api/v1/modules/{id}/commands``): its words, command line, API, calc functions, engines and tools."""
+        return await self._send("GET", f"/modules/{quote(module, safe='')}/commands", ident)
+
     async def pack_overview(self, name: str, ident=None) -> dict:
         """A pack's kinds with their mnemonics, counts, an example and key columns (MKT <GO>)."""
         return await self._get(f"/packs/{quote(name)}/overview", ident)

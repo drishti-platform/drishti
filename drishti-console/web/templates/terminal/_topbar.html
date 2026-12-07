@@ -32,6 +32,8 @@
   <a class="tbar-brand" href="{{ BASE }}/{% if SH.user.signed_in and SH.path != "/" %}?from={{ (request.url.path ~ ("?" ~ request.url.query if request.url.query else "")) | urlencode }}{% endif %}" aria-label="{{ SH.brand.product }} home">{{ brand_mark("brand-mark") }}
     <span class="tbar-name"><span>{{ SH.brand.product }}</span></span></a>
 
+  {% if SH.user.signed_in %}<div class="tbar-modsw" data-module-switcher data-current="{{ SH.switcher.current }}" data-lenses="{{ SH.switcher.lenses | tojson | forceescape }}"></div>{# the module switcher: drishti-modules, mounted by drishti_module-switcher.js; the person's modules are fetched when it opens #}{% endif %}
+
   <div class="tbar-find">
   <form class="cmd" action="{{ BASE }}/go" method="get" role="search" autocomplete="off" data-command>
     <label class="visually-hidden" for="cmdInput">Command</label>

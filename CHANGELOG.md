@@ -29,6 +29,12 @@
 
 ## 2.9.11.i9e (2026-12-06)
 
+- **Per-person module activation (i9f MM11)**: a person's Drishti is the modules they are entitled to that are also active for them. The policy is
+  `drishti.modules.<id>.activation` (`always`, `on`, `off`) over `drishti.modules.activation.default`, and `drishti.modules.user-activation=false` turns
+  self-service off; the person's choices are the preference document `modules/activation`. `GET /api/v1/modules` carries `mine`,
+  `PUT /api/v1/modules/mine/{id}` and the word `MODULE <id> ON|OFF` switch, `DELETE /api/v1/admin/modules/activation/{user}` resets one person. The
+  menus, type-ahead, search, lens links, Home, Help's index and the GenUI tool lists read the active set; APIs, typed words and addresses of an entitled
+  module still answer. Audited (`module-activate`, `module-deactivate`) with an event that names only the person.
 - **IDE launchers name no folder of a machine**: every Python launcher calls `tools/ide_launch.py`, which reads the settings folder from the environment variable `DRISHTI_ENVS` and stops with one line when it is unset, relative or without `dev.ini`; the servers start from PyCharm (VS Code, the terminal) through it with a debug port, and IntelliJ IDEA attaches (**Drishti: debug server**, Remote JVM Debug); the allow-list entries of `run-configs/` in the machine-path guard are gone.
 - **A module declares its command-line groups; the `.dmod` carries them (gate C5)**: `cli: [cli/xcli.py]` in `module.yaml` lists files that define
   `register(groups, srv, ctx)`; `cli/` joins the one module layout (packed, never overridden), the verifier refuses a declared file the package does

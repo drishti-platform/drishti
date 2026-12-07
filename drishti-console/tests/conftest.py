@@ -205,6 +205,16 @@ class FakeBackend:
             return tables[name]["schema"]
         return {"unread": 0} if path.endswith("/count") else {"items": []}
 
+    async def modules_mine(self, ident=None):
+        """GET /api/v1/modules as the person: this stand-in answers as a server before the module model (no ``mine``); a test serves its own."""
+        return await self._send("GET", "/modules", ident)
+
+    async def module_word(self, text, ident=None):
+        raise BackendError(404, "DRS-4040", "/modules/word: 404")
+
+    async def module_commands(self, module, ident=None):
+        raise BackendError(404, "DRS-1025", f'There is no module "{module}" for you')
+
     async def public(self, path, raw=False, timeout=30.0):
         """The server's public module answers (core/module_parts.py): the shipped folder modules' console parts, listed while the server
         has them loaded (the modules its about answer lists, as this console learned them) and handed over as the server zips them."""
@@ -777,6 +787,8 @@ class FakeBackend:
             return {"name": "trading-store", "origin": "pack", "plugin": "delta", "kinds": ["trade"], "description": "", "enabled": True, "state": "RUNNING", "health": "UP",
                     "problems": [], "usedBy": [{"pack": "trading", "kinds": ["trade"]}], "template": "trading", "directory": "/srv/connectors", "settings": {"root": "/lake"},
                     "tls": None, "text": "", "history": [], "etag": None}
+        if path in ("/modules/available", "/modules/access"):   # the module model's parts the server has not built yet (core/module_pending.py): no such endpoint
+            raise BackendError(404, "DRS-4040", f"{path}: 404")
         return {"ok": True}
 
     enabled_packs = ["finance", "logistics"]

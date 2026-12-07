@@ -276,7 +276,10 @@ def _shape(answer: dict) -> dict:
              for l in answer.get("lenses") or [] if isinstance(l, dict) and l.get("id") and l.get("cards")}
     chips = {str(l.get("id")): [str(c) for c in l.get("chips") or [] if str(c).strip()]
              for l in answer.get("lenses") or [] if isinstance(l, dict) and l.get("id") and l.get("chips")}
-    return {"off": off, "lenses": lenses, "functions": funcs, "cards": cards, "chips": chips,
+    mine = [m for m in answer.get("mine") or [] if isinstance(m, dict) and m.get("id")]
+    inactive = frozenset(str(m["id"]) for m in mine if m.get("active") is False)          # entitled, not in the person's Drishti (activation, MM11)
+    unlisted_lenses = frozenset(str(l.get("id")) for l in answer.get("lenses") or [] if isinstance(l, dict) and l.get("id") and l.get("listed") is False)
+    return {"off": off, "lenses": lenses, "inactive": inactive, "unlisted_lenses": unlisted_lenses, "functions": funcs, "cards": cards, "chips": chips,
             "loaded": frozenset(str(m.get("id")) for m in answer.get("modules") or [] if isinstance(m, dict) and m.get("id")),
             "titles": {str(m.get("id")): str(m.get("title") or "") for m in answer.get("modules") or [] if isinstance(m, dict) and m.get("id")}}
 
@@ -315,6 +318,32 @@ def module_on(module_id: str | None) -> bool:
         return True
     loaded = state().loaded
     return loaded is None or m in loaded
+
+
+def module_listed(module_id: str | None) -> bool:
+    """Whether a module is LISTED for this person: on and theirs (:func:`module_on`) and in their Drishti (activation, MM11). Activation decides
+    only what lists (menus, type-ahead, search, Help's index, Home, the switcher); a direct address, a typed word and the APIs still answer for an
+    entitled module (:func:`module_on` is the door), so a saved link or a token never breaks because someone tidied their modules."""
+    m = str(module_id or CORE)
+    if not module_on(m):
+        return False
+    p = person()
+    return p is None or m not in p.get("inactive", ())
+
+
+def lens_listed(lens: str | None) -> bool:
+    """Whether a lens is offered in the lens links: every module it needs is in the person's Drishti (the server's ``listed``)."""
+    p = person()
+    return p is None or str(lens) not in p.get("unlisted_lenses", ())
+
+
+def word_unlisted(word: str) -> bool:
+    """A command word of a module the person has not activated: not offered (the word still runs when typed)."""
+    p = person()
+    if p is None or not p.get("inactive"):
+        return False
+    m = module_of_word(word)
+    return m is not None and m in p["inactive"]
 
 
 def why_off(module_id: str) -> str:
@@ -466,6 +495,11 @@ def modules_for_page(lens: str | None = None) -> list[str]:
     return [m for i, m in enumerate(ids) if m not in ids[:i] and module_on(m) and (need is None or m in need)]
 
 
+def tag_unlisted(domain: str | None) -> bool:
+    """A sitemap entry, Help section or Build type that LISTS: its module is off, or not in the person's Drishti (:func:`module_listed`)."""
+    return bool(domain) and str(domain) != CORE and not module_listed(str(domain))
+
+
 def tag_hidden(domain: str | None) -> bool:
     """A sitemap entry, Help section or Build type tagged with a domain (``domain: sample``) whose module is off."""
     return bool(domain) and str(domain) != CORE and not module_on(str(domain))
@@ -495,7 +529,7 @@ def allowed(items):
     for it in items:
         if isinstance(it, dict) and not it.get("id"):
             said = str(it.get("complete") or it.get("mnemonic") or "")
-            if said and typed_refusal(said) is not None:
+            if said and (typed_refusal(said) is not None or word_unlisted(said.split()[0])):
                 continue
         out.append(it)
     return out

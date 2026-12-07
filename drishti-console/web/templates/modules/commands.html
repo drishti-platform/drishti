@@ -1,0 +1,39 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# A module's command catalogue (MODULE <id> COMMANDS): the sections of its functions.yaml as the server gives them, each row with its example. #}
+{% extends "base.html" %}
+{% block title %}{{ data.title }} commands · {{ PRODUCT }}{% endblock %}
+{% block screen %}modules{% endblock %}
+{% block body_class %}terminal{% endblock %}
+{% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
+{% block content %}
+<div class="adm ib" data-module-commands="{{ data.module }}">
+  <h1 class="ws-h">{{ data.title }} <span class="text-muted-d mono">{{ data.module }}</span></h1>
+  <p class="text-muted-d ib-intro"><a href="{{ BASE }}/modules">My modules</a></p>
+  {% for name, rows in sections %}
+  <section class="mod-card" data-commands-section="{{ name }}" aria-labelledby="cmd-{{ name }}">
+    <h2 class="ib-h2" id="cmd-{{ name }}">{{ name }} <span class="text-muted-d">{{ rows | length }}</span></h2>
+    {% if not rows %}<p class="text-muted-d">None.</p>{% else %}
+    <div class="tbl-wrap"><table class="tbl adm-tbl">
+      {% set cols = rows[0].keys() | list if rows[0] is mapping else [] %}
+      {% if cols %}<thead><tr>{% for c in cols %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>{% endif %}
+      <tbody>{% for r in rows %}<tr>{% if r is mapping %}{% for c in cols %}<td class="{{ 'mono' if c in ('word','example','cli','path') else '' }}">{{ r.get(c, '') }}</td>{% endfor %}{% else %}<td class="mono">{{ r }}</td>{% endif %}</tr>{% endfor %}</tbody>
+    </table></div>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block footer %}{% include "_footer.html" %}{% endblock %}

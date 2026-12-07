@@ -44,7 +44,7 @@ def rooms(editions) -> list[dict]:
     titles = (person or {}).get("titles") or {}
     out = []
     for m in ids:
-        if m == _modules.CORE or not _modules.module_on(m):
+        if m == _modules.CORE or not _modules.module_listed(m):
             continue
         title = str(titles.get(m) or "") if titles.get(m) not in (None, "", m) else ""
         served = str(((editions.server_modules or {}).get(m) or {}).get("title") or "")

@@ -13,7 +13,8 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 #}
-{# Admin → Modules (mock-up C, docs/lenses/mockups/admin-modules/C.html), from GET /api/v1/admin/modules (contract admin-modules/1) as `data`: summary tiles,
+{# Admin → Modules: four tabs (Installed, Available, Access, Activity; mock-up docs/lenses/mockups/modules/2-admin-modules/a-tabs.html) with the per-module drawer and the per-node strip
+   (drishti-modules, mounted by drishti_admin-modules.js over the panels below). Installed is mock-up C, docs/lenses/mockups/admin-modules/C.html, from GET /api/v1/admin/modules (contract admin-modules/1) as `data`: summary tiles,
    the "nodes disagree" banner, the nodes x modules matrix (a console table, drishti-grid: the cell is the content hash each node booted, red when it differs
    from the majority; the filter chips set the grid's own filter), the chosen module's detail, the install steps (commands only: nothing deploys from the
    browser) and saved work that needs a module that is not installed. Drishti Elements and console tokens only. #}
@@ -26,7 +27,7 @@
 {% block content %}
 {% set nodes = data.nodes or [] %}{% set mods = data.modules or [] %}{% set c = data.counts or {} %}{% set inst = data.install or {} %}
 {% macro cellclass(cell) %}{{ 'bd' if cell.differs or cell.state in ('stale', 'refused', 'failed') else ('no' if cell.state in ('off', 'absent', 'unknown', 'not-placed') else 'ok') }}{% endmacro %}
-<div class="adm ib" data-admin-modules>
+<div class="adm ib" data-admin-modules data-modules-json="{{ mods | tojson | forceescape }}">
   {% with tab='modules' %}{% include "admin/_nav.html" %}{% endwith %}
   <div class="mod-head">
     <span><h1 class="ws-h">Modules</h1></span>
@@ -36,6 +37,9 @@
     restart the server (a cluster: every node, one after another). See the <a href="{{ BASE }}/help/admin#25-modules">Administration guide</a>.</p>
   {% if error %}<p class="adm-warn" role="alert" data-modules-error>The server did not give the modules: {{ error }}</p>{% endif %}
 {% if not error %}
+<div data-modules-tabs data-active="{{ tab }}">
+<div data-tab-panel="installed" data-tab-label="Installed" data-tab-count="{{ c.modules }}">
+  <div data-nodestrip data-nodes="{{ strip | tojson | forceescape }}"></div>
   <div class="mod-tiles" data-modules-tiles>
     <div class="mod-tile" data-tile="modules"><div class="mod-tl">Modules</div><div class="mod-tv">{{ c.modules }}</div><div class="mod-ts">{{ c.on }} on &middot; {{ c.off }} off</div></div>
     <div class="mod-tile" data-tile="nodes"><div class="mod-tl">Nodes</div><div class="mod-tv {{ 'mod-bad' if c.nodesDiffer else 'mod-ok' }}">{{ c.nodesAgree }} / {{ c.nodes }}</div><div class="mod-ts">{{ 'agree' if not c.nodesDiffer else (c.nodesDiffer ~ ' differ') }}</div></div>
@@ -115,6 +119,42 @@
     </table></div>
     {% endif %}
   </section>
+</div>{# /installed #}
+
+<div data-tab-panel="available" data-tab-label="Available"{% if available.state == 'ready' %} data-tab-count="{{ (available.data.available or []) | length }}"{% endif %}>
+  {% if available.state == 'ready' %}
+  <div class="tbl-wrap"><table class="tbl adm-tbl" data-available-table>
+    <caption class="visually-hidden">Packages found in the module folders that are not part of the set</caption>
+    <thead><tr><th scope="col">Module</th><th scope="col">Family</th><th scope="col">Version</th><th scope="col">Origin</th><th scope="col">Needs</th><th scope="col">Data</th><th scope="col">Landing</th></tr></thead>
+    <tbody>{% for a in available.data.available or [] %}<tr data-available="{{ a.id }}"><td><b>{{ a.id }}</b><div class="text-muted-d">{{ a.title }}{% if a.about %} &middot; {{ a.about }}{% endif %}</div></td><td>{{ a.family or '-' }}</td><td class="mono">{{ a.version or '-' }}</td><td>{{ a.origin or '-' }}</td><td>{{ (a.requires or []) | join(', ') or '-' }}</td><td>{{ (a.dataSources or []) | join(', ') or '-' }}</td><td class="mono">{{ a.landing or '-' }}</td></tr>
+    {% else %}<tr><td colspan="7">No package waits in the module folders.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<div data-pending="{{ (available.pending or {}) | tojson | forceescape }}" data-pending-state="{{ available.state }}" data-pending-detail="{{ available.detail or '' }}"></div>
+  <noscript><p>{{ (available.pending or {}).get('title') }}: not available on this server yet.</p></noscript>{% endif %}
+</div>
+
+<div data-tab-panel="access" data-tab-label="Access">
+  {% if access.state == 'ready' %}
+  <div class="tbl-wrap"><table class="tbl adm-tbl" data-access-table>
+    <caption class="visually-hidden">Modules by roles, with the activation policy of each</caption>
+    <thead><tr><th scope="col">Module</th><th scope="col">Policy</th>{% for r in access.data.roles or [] %}<th scope="col">{{ r }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for m in access.data.modules or [] %}<tr data-access="{{ m.id }}"><td class="mono">{{ m.id }}</td><td>{{ m.policy or '-' }}</td>{% for r in access.data.roles or [] %}<td data-role="{{ r }}">{{ 'denied' if r in (m.denied or []) else ('yes' if r in (m.entitled or []) else '-') }}</td>{% endfor %}</tr>
+    {% else %}<tr><td colspan="{{ 2 + (access.data.roles or []) | length }}">No module is in the set.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<div data-pending="{{ (access.pending or {}) | tojson | forceescape }}" data-pending-state="{{ access.state }}" data-pending-detail="{{ access.detail or '' }}"></div>
+  <noscript><p>{{ (access.pending or {}).get('title') }}: not available on this server yet.</p></noscript>{% endif %}
+</div>
+
+<div data-tab-panel="activity" data-tab-label="Activity" data-tab-count="{{ activity | length }}">
+  <p class="text-muted-d">What was done to modules: each switch, with who did it and why. The whole log is under <a href="{{ BASE }}/admin/audit">Audit log</a>.</p>
+  <div class="tbl-wrap"><table class="tbl adm-tbl" data-activity-table>
+    <caption class="visually-hidden">Module events of the audit log, newest first</caption>
+    <thead><tr><th scope="col">When (UTC)</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Module</th><th scope="col">Detail</th></tr></thead>
+    <tbody>{% for e in activity %}<tr><td class="mono">{{ e.at[:19] | replace('T', ' ') }}</td><td class="mono">{{ e.actor }}</td><td>{{ e.action }}</td><td class="mono">{{ e.subject[7:] }}</td><td>{{ e.detail }}</td></tr>
+    {% else %}<tr><td colspan="5" data-activity-none>No module has been changed yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+</div>{# /tabs #}
 {% endif %}
 </div>
 {% endblock %}

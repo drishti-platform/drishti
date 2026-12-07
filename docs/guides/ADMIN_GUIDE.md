@@ -1401,6 +1401,27 @@ set": grant it again to flip the row. The role must exist (Admin → Roles). A m
 while the server runs starts as administrators only. Each change is audited (`module-grant`, `module-deny`) with its reason and reaches the other nodes at the next gossip. A person who is not entitled is
 refused with `403 DRS-1027` and is shown nothing of the module. See [KERNEL_AND_MODULES.md section 19.3.1](../architecture/KERNEL_AND_MODULES.md#1931-who-is-entitled-to-a-module).
 
+### 22.2 What people see: the activation policy
+
+Entitlement (section 22.1) decides what a person **may** open; activation decides what is **listed** for them. A person's modules are those they are
+entitled to that are also *active* for them: in the menus, the type-ahead, search, the switcher, Home, Help's index and the GenUI tool lists. Nothing
+about activation blocks anything: an API, a typed word, a direct address, a token, a schedule or a shared link of an entitled module answers whether
+or not the person has it active (a person who tidies their menu never breaks a saved dashboard). A module the person is not entitled to is never
+listed and always refused.
+
+| Setting | Meaning |
+|---|---|
+| `drishti.modules.<id>.activation` | `always`: active for everyone entitled, nobody can turn it off; `on`: active unless the person turns it off; `off`: inactive until the person turns it on |
+| `drishti.modules.activation.default` | the policy of a module with no setting of its own: `on` (default, a concrete application) or `off` (the Shell, where people compose their own Drishti) |
+| `drishti.modules.user-activation` | `false` turns self-service off: everything a person is entitled to is active, and *My modules* shows no switches |
+
+The settings are read when asked, so a change reaches everyone at once, including people who never touched a switch. A person's own choices are one
+preference document (`modules/activation`: the modules they turned `on` and `off`), kept only where it differs from the policy and replicated with the
+other preferences between the cluster's nodes. What a person has active is closed under requires: turning a module on turns on what it needs, and a
+module another active module needs cannot be turned off. To give one person's choices back to the policy, an administrator calls
+`DELETE /api/v1/admin/modules/activation/{user}`. Each change is audited (`module-activate`, `module-deactivate` by the person; `module-activation-reset`
+by the administrator) and the other workers drop that person's cached answer.
+
 ## 23. Data bindings
 
 A module says which **kinds** it needs (external-data: `economy`, `macro-indicator`, … in its `data/needs.yaml`); the site decides
@@ -1524,6 +1545,25 @@ each node, and its problems. A module whose code the server took out after repea
 restart (section 22.1; on a cluster, [CLUSTER_GUIDE.md section 1.10](CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster)). **Saved work that needs a
 module that is not installed** lists the saved items (Build's kinds) kept while the module they use is off or gone. The page is for administrators; the
 data is `GET /api/v1/admin/modules` (contract `admin-modules/2`, [API_REFERENCE.md](API_REFERENCE.md#admin--modules-admin-modules2), [KERNEL_AND_MODULES.md section 4.2.2](../architecture/KERNEL_AND_MODULES.md)).
+
+**Admin → Modules in four tabs.** The page is a tab strip over four panels, with a strip of the cluster's nodes above the tiles.
+
+| Tab | What it holds | State |
+|---|---|---|
+| **Installed** | the tiles, the *Nodes disagree* banner, the nodes × modules matrix, the install commands and the saved work that needs a module | built |
+| **Available** | packages found in the module folders that are not part of the set (title, family, version, origin, needs, data sources, landing) | waits for add and remove on a running install (MM05, MM06); the tab says *Not available on this server yet* and names the endpoint it will read, `GET /api/v1/admin/modules/available` |
+| **Access** | modules × roles with each module's activation policy | waits for the grid's own endpoint, `GET /api/v1/admin/modules/access`; the activation policy it will show is section 22.2 |
+| **Activity** | the module events of the audit log, newest first: who switched what and why | built (it reads the audit log) |
+
+The **node strip** shows each node with the first characters of its module fingerprint and whether it agrees with the others. A click on a module opens
+its **drawer** beside the page: version, origin, content hash, file, where the switch comes from, the parts placed and the problems, and a form to
+switch the module on or off **for everyone** with a required reason (kept in the audit log; the switch is an entry of the switch ledger, as in section 22).
+The address `?tab=activity` and `?module=trading` open a tab or a drawer directly. `Admin → Modules → setup` (`/admin/modules/setup`) is the first-run page of an installation with no module: *Place* (copy the
+`.dmod` files into the modules folder; the commands are shown) is built; *Add*, *Grant* and *Check* wait for MM05 to MM06 and MM10 and say so.
+
+**The Shell's first run.** An installation with no module placed or loaded (the framework as shipped) opens an empty Home. An administrator sees *No module
+is installed yet*, a button to the setup page and a checklist (Place, Add, Grant, Check); a person sees *Nothing is available to you yet* and a link to My modules.
+The checklist items whose server side is not built are marked *Not available on this server yet* and are not links.
 
 A module that is switched off answers `404` on its pages and API (*Not available*); a module whose file was taken out is unknown (`404`).
 Alert rules that use either show *paused · needs module X*; nothing saved is deleted, and the module back, it works again.

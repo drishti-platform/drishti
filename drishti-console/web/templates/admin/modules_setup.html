@@ -1,0 +1,46 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# The Shell's guided setup for an administrator (i9f module model, section 4.2; mock-up docs/lenses/mockups/modules/3-shell-first-run/a-guided-setup.html): Place, Add, Grant, Check.
+   Place is real (the modules folder and the commands, from GET /api/v1/admin/modules); Add, Grant and Check wait for MM05/MM06 and MM10 and say so through the adapter
+   (core/module_pending.py). Drishti Elements (drishti-modules) draws the steps. #}
+{% extends "base.html" %}
+{% block title %}Modules setup · {{ PRODUCT }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_admin-packs.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_admin-modules.css?v={{ ASSET_V }}">{% endblock %}
+{% block screen %}admin{% endblock %}
+{% block body_class %}terminal{% endblock %}
+{% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
+{% block content %}
+{% set inst = data.install or {} %}{% set placed = (data.modules or []) | length %}
+<div class="adm ib" data-modules-setup data-placed="{{ placed }}" data-steps="{{ steps | tojson | forceescape }}">
+  {% with tab='modules' %}{% include "admin/_nav.html" %}{% endwith %}
+  <h1 class="ws-h">{{ PRODUCT }} &middot; setup</h1>
+  {% if error %}<p class="adm-warn" role="alert" data-modules-error>The server did not give the modules: {{ error }}</p>{% endif %}
+  <div data-setup-steps></div>
+  <section class="mod-card" aria-labelledby="place-h" data-setup-place>
+    <h2 class="ib-h2" id="place-h">Step 1: place modules</h2>
+    <p class="text-muted-d">Copy <span class="mono">.dmod</span> files into the module folder, or unzip a catalogue release there. {{ placed }} module{{ '' if placed == 1 else 's' }} {{ 'is' if placed == 1 else 'are' }} placed on this server.</p>
+    {% if inst.modulesFolder %}<p>Modules folder: <span class="mono">{{ inst.modulesFolder }}</span></p>{% endif %}
+    {% if inst.text %}<pre class="mod-cmd" data-install-text>{{ inst.text }}</pre>{% endif %}
+  </section>
+  {% for k in ('setup-add', 'setup-grant', 'setup-check') %}{% set p = pending[k] %}
+  <section class="mod-card" aria-labelledby="{{ k }}-h" data-setup-section="{{ k }}"><h2 class="ib-h2" id="{{ k }}-h">{{ p.title }}</h2>
+    <div data-pending="{{ p | tojson | forceescape }}" data-pending-state="unavailable"></div></section>
+  {% endfor %}
+  <p><a href="{{ BASE }}/admin/modules">Admin &rarr; Modules</a></p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_modules-setup.js?v={{ ASSET_V }}"></script>{% endblock %}
+{% block footer %}{% include "_footer.html" %}{% endblock %}

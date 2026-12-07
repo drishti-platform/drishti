@@ -68,7 +68,29 @@ async def landing(request: Request):
                                                                            # person offered no Home back here with ?home=none (the product's Home)
     from core import house as _house                                   # the house: the kernel and this distribution's loaded modules
     house = _house.picture(_house.rooms(request.app.state.editions))
-    return render(request, "landing.html", showcase=showcase, commands=commands, back=back, facts_on=facts_on, home_cards=cards, house=house)
+    return render(request, "landing.html", showcase=showcase, commands=commands, back=back, facts_on=facts_on, home_cards=cards, house=house,
+                  first_run=await first_run(request, me))
+
+
+async def first_run(request: Request, me) -> dict | None:
+    """The Shell's first run (i9f module model, section 4.2): for a person on an installation where no module is placed or loaded, the empty Home's
+    content: the administrator's checklist (Place, Add, Grant, Check) or the user's one sentence. None when a module is there, when nobody is signed in
+    or when the server cannot say (an older server): the Home is then the product's, as before."""
+    if me is None:
+        return None
+    try:
+        data = await request.app.state.backend.modules_mine(me)
+    except BackendError:
+        return None
+    if not isinstance(data, dict) or "mine" not in data or data.get("modules") or data.get("off") or data.get("mine"):
+        return None
+    admin = bool(getattr(me, "is_admin", False))
+    from core import module_pending
+    items = [{"id": "place", "text": "Place modules in the module folder", "done": False, "href": "/admin/modules/setup"}] if admin else []
+    if admin:
+        items += [{"id": k.replace("setup-", ""), "text": module_pending.PENDING[k].title, "done": False, "unavailable": True}
+                  for k in ("setup-add", "setup-grant", "setup-check")]
+    return {"admin": admin, "items": items, "title": "Shell", "adminHref": "/admin/modules/setup" if admin else "", "mineHref": "/modules"}
 
 
 def home_cards(cards: list, current: list) -> list:

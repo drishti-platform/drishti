@@ -37,8 +37,10 @@
 
   var href = D.linkHref;   /* the one place a Sutra link becomes an address (drishti_app.js) */
 
+  function homeQuery() { return data && data.home ? '?home=' + encodeURIComponent(data.home) : ''; }   // the actions change the Home on the page (a module's landing is /home/<id>)
+
   function send(action, panel, keys) {
-    return fetch(drishti_url('/api/home/state'), {
+    return fetch(drishti_url('/api/home/state' + homeQuery()), {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
       body: JSON.stringify({ action: action, panel: panel || '', keys: keys || [] })
@@ -66,7 +68,7 @@
     });
   }
   function fetchLayout(variant, home) {
-    return fetch(drishti_url('/api/home/state'), {
+    return fetch(drishti_url('/api/home/state' + homeQuery()), {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
       body: JSON.stringify({ action: 'layout', panel: variant, keys: [home] })

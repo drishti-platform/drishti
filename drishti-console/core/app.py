@@ -808,6 +808,8 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(net_routes.router)
     from routes import module_admin_routes
     app.include_router(module_admin_routes.router)     # Admin -> Modules; a module's paths when it is off or unknown (KERNEL_AND_MODULES.md)
+    from routes import module_word_routes
+    app.include_router(module_word_routes.router)      # the word MODULE, My modules, a module's commands, /view/<kind> (i9f module model)
     app.include_router(genui_routes.router)            # the board page and My boards: only while the server's drishti.genui.enabled answers (API_REFERENCE.md section 41)
     app.include_router(explain_routes.router)          # Explain: one for every number, the preview, the drawer and the page (THIN_CONSOLE_DESIGN.md 8.3)
     app.include_router(lake_maint_routes.router)

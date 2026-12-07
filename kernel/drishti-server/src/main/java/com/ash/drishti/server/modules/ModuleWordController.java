@@ -17,7 +17,6 @@ package com.ash.drishti.server.modules;
 
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
-import com.ash.drishti.identity.PreferenceStore;
 import com.ash.drishti.kernel.api.security.Principal;
 import com.ash.drishti.module.runtime.LoadedModule;
 import com.ash.drishti.module.runtime.ModuleCommands;
@@ -27,20 +26,17 @@ import com.ash.drishti.registry.AccessRegistry;
 import com.ash.drishti.registry.ModuleState;
 import com.ash.drishti.registry.Subject;
 import com.ash.drishti.server.security.Entitlements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import org.springframework.core.env.Environment;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -56,28 +52,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ModuleWordController {
 
-    static final String NS = "modules";
-    static final String NAME = "activation";
-    private static final ObjectMapper JSON = new ObjectMapper();
-
     /** The word's text. */
     public record WordIn(String text) {}
 
     private final ModuleNode node;
     private final AccessRegistry registry;
-    private final ModuleConfiguration.Started started;
-    private final PreferenceStore store;
-    private final Environment env;
+    private final ModuleActivation activation;
     private final Entitlements entitlements;
 
-    public ModuleWordController(ModuleNode node, AccessRegistry registry, ModuleConfiguration.Started started, PreferenceStore store, Environment env,
-            Entitlements entitlements) {
+    public ModuleWordController(ModuleNode node, AccessRegistry registry, ModuleActivation activation, Entitlements entitlements) {
         this.entitlements = entitlements;
         this.node = node;
         this.registry = registry;
-        this.started = started;
-        this.store = store;
-        this.env = env;
+        this.activation = activation;
     }
 
     @PostMapping("/api/v1/modules/word")
@@ -92,6 +79,33 @@ public class ModuleWordController {
         out.put("text", r.text());
         out.put("data", r.data());
         out.put("bar", r.bar());
+        return out;
+    }
+
+    /**
+     * My modules, as {@code GET /api/v1/modules} carries them (section 3.2): {@code {mine: [{id, title, about, family, landing, active, pinned,
+     * requires}], selfService}}, every module the person is entitled to with what the manifest says of it; nothing about a module the person may
+     * not use. The same entries {@code MODULE} counts.
+     */
+    public Map<String, Object> mineOf(Principal p) {
+        ModuleWord.Directory dir = directory(p);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (ModuleWord.Entry e : dir.entitled()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", e.id());
+            m.put("title", e.title());
+            var manifest = node.runtime().loaded(e.id()).map(LoadedModule::manifest).orElse(null);
+            m.put("about", manifest == null || manifest.about() == null ? "" : manifest.about());
+            m.put("family", manifest == null ? null : manifest.family());
+            m.put("landing", e.landing());
+            m.put("active", e.active());
+            m.put("pinned", e.pinned());
+            m.put("requires", e.requires());
+            rows.add(m);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("mine", rows);
+        out.put("selfService", dir.selfService());
         return out;
     }
 
@@ -114,26 +128,15 @@ public class ModuleWordController {
         return registry.module(id).filter(s -> registry.moduleAllowed(who, s.id())).orElse(null);
     }
 
-    private String policy(String id) {
-        return env.getProperty("drishti.modules." + id + ".activation", env.getProperty("drishti.modules.activation.default", "on")).toLowerCase(Locale.ROOT);
-    }
-
     ModuleWord.Directory directory(Principal p) {
-        String user = p.user();
-        Subject who = entitlements.subject(p);
-        JsonNode doc = store.get(user, NS, NAME).orElse(null);
-        Set<String> on = ids(doc, "on");
-        Set<String> off = ids(doc, "off");
+        List<ModuleState> entitled = activation.entitled(p);
+        Set<String> active = activation.effective(entitled, activation.document(p.user()));
         List<ModuleWord.Entry> entries = new ArrayList<>();
-        for (ModuleState s : registry.modules()) {
-            if (entitled(who, s.id()) == null) {
-                continue;
-            }
-            String pol = policy(s.id());
-            boolean active = "always".equals(pol) || on.contains(s.id()) || ("on".equals(pol) && !off.contains(s.id()));
+        for (ModuleState s : entitled) {
+            boolean pinned = activation.policy(s.id()) == ModuleActivation.Policy.ALWAYS;
             List<String> requires = registry.manifest(s.id()).map(m -> m.requires()).orElse(List.of());
             String landing = node.runtime().loaded(s.id()).map(l -> ModuleLanding.address(l.manifest(), l.routes()).orElse(null)).orElse(null);
-            entries.add(new ModuleWord.Entry(s.id(), s.title(), landing, active, "always".equals(pol), requires));
+            entries.add(new ModuleWord.Entry(s.id(), s.title(), landing, active.contains(s.id()), pinned, requires));
         }
         return new ModuleWord.Directory() {
             @Override
@@ -148,44 +151,40 @@ public class ModuleWordController {
 
             @Override
             public boolean selfService() {
-                return !"false".equalsIgnoreCase(env.getProperty("drishti.modules.user-activation", "true"));
+                return activation.selfService();
             }
 
             @Override
             public void activate(List<String> ids, boolean turnOn) {
-                store(user, doc, ids, turnOn);
+                activation.change(p, ids, turnOn);
             }
         };
     }
 
-    private static Set<String> ids(JsonNode doc, String field) {
-        Set<String> out = new java.util.HashSet<>();
-        if (doc != null && doc.path(field).isArray()) {
-            doc.path(field).forEach(n -> out.add(n.asText()));
+    /** {@code PUT /api/v1/modules/mine/{id}} {@code {active}}: the person's own switch, the same step as {@code MODULE <id> ON|OFF}. */
+    @PutMapping("/api/v1/modules/mine/{id}")
+    public Map<String, Object> switchMine(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @PathVariable String id, @RequestBody SwitchIn in) {
+        if (in == null || in.active() == null) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "send {\"active\": true|false}");
         }
+        String key = id.toLowerCase(Locale.ROOT);
+        ModuleWord.Result r = ModuleWord.run("MODULE " + key + (in.active() ? " ON" : " OFF"), directory(p)).orElseThrow();
+        if (r.kind() == ModuleWord.Kind.REFUSED) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, r.text());
+        }
+        Map<String, Object> out = new LinkedHashMap<>(mineOf(p));
+        out.put("text", r.text());
+        out.put("changed", r.data());
         return out;
     }
 
-    private void store(String user, JsonNode old, List<String> ids, boolean turnOn) {
-        Set<String> on = ids(old, "on");
-        Set<String> off = ids(old, "off");
-        for (String id : ids) {
-            // only what differs from the policy is kept, so a person follows every later policy change
-            boolean policyOn = "on".equals(policy(id)) || "always".equals(policy(id));
-            on.remove(id);
-            off.remove(id);
-            if (turnOn && !policyOn) {
-                on.add(id);
-            } else if (!turnOn && policyOn) {
-                off.add(id);
-            }
-        }
-        ObjectNode doc = JSON.createObjectNode();
-        ArrayNode a = doc.putArray("on");
-        on.stream().sorted().forEach(a::add);
-        ArrayNode b = doc.putArray("off");
-        off.stream().sorted().forEach(b::add);
-        doc.put("version", (old == null ? 0 : old.path("version").asLong()) + 1);
-        store.put(user, NS, NAME, doc);
+    /** The switch's body. */
+    public record SwitchIn(Boolean active) {}
+
+    /** {@code DELETE /api/v1/admin/modules/activation/{user}}: support forgets one person's choices (administrators). */
+    @DeleteMapping("/api/v1/admin/modules/activation/{user}")
+    public Map<String, Object> reset(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @PathVariable String user) {
+        entitlements.requireAdmin(p);
+        return Map.of("user", user, "reset", activation.reset(p.user(), user));
     }
 }

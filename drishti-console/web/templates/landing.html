@@ -21,6 +21,7 @@
 <section class="lp-hero">
   <div class="lp-wrap">
     {% if request.query_params.get('signedout') and AUTH_ENABLED and not me %}<p class="lp-notice" role="status" data-signed-out><i class="bi bi-check-circle" aria-hidden="true"></i> Signed out. <a class="lnk" href="{{ SIGN_IN_URL | u }}">Sign in again</a></p>{% endif %}
+    {% if first_run %}<div data-first-run data-first-run-json="{{ first_run | tojson | forceescape }}"></div>{# the Shell's first run: drishti-modules' empty state and checklist (drishti_first-run.js) #}{% endif %}
     <div class="lp-home{% if facts_on %} has-dyk{% endif %}" data-lp-home>
       <div class="lp-home-head">
         <span class="lp-badge"><span class="dot" aria-hidden="true"></span>A live entity terminal</span>
@@ -165,5 +166,5 @@
 </section>{% endif %}
 {% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_dyk.css?v={{ ASSET_V }}">{% endblock %}
-{% block scripts %}<script src="{{ BASE }}/static/js/drishti_landing.js?v={{ ASSET_V }}"></script>{% if facts_on %}
+{% block scripts %}{% if first_run %}<script src="{{ BASE }}/static/js/drishti_first-run.js?v={{ ASSET_V }}"></script>{% endif %}<script src="{{ BASE }}/static/js/drishti_landing.js?v={{ ASSET_V }}"></script>{% if facts_on %}
 <script src="{{ BASE }}/static/js/drishti_dyk.js?v={{ ASSET_V }}"></script>{% endif %}{% endblock %}

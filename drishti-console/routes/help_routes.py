@@ -136,9 +136,9 @@ def sections_for(request, lib) -> list:
     out = []
     domains = _section_domains()
     for c in lib.categories:
-        if not _section_open(request, c) or modules.tag_hidden(domains.get(str(c.get("id") or ""), "")):
+        if not _section_open(request, c) or modules.tag_unlisted(domains.get(str(c.get("id") or ""), "")):
             continue
-        groups = [{**grp, "guides": [g for g in grp["guides"] if visible(request, g)]} for grp in c["groups"]]
+        groups = [{**grp, "guides": [g for g in grp["guides"] if visible(request, g) and not modules.tag_unlisted(_guide_module(g))]} for grp in c["groups"]]
         guides = [g for grp in groups for g in grp["guides"]]
         if guides:
             out.append({**c, "groups": [grp for grp in groups if grp["guides"]], "guides": guides})

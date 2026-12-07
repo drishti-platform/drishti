@@ -46,11 +46,12 @@ class ModuleFeedRefreshTest {
 
     private ModuleFeedRefresh refresh() {
         return new ModuleFeedRefresh(tmp.resolve("datafeeds/ledger.jsonl"), null, Clock.fixed(Instant.parse("2026-12-07T10:00:00Z"), ZoneOffset.UTC),
-                () -> ZoneId.of("America/New_York"), () -> LocalDate.of(2026, 12, 7), m -> owns.get(), m -> on.get(), (m, kinds, date, trigger) -> {
+                () -> ZoneId.of("America/New_York"), () -> LocalDate.of(2026, 12, 7), m -> owns.get(), m -> on.get(), (sp, date, trigger) -> {
                     if (fail) {
                         throw new IllegalStateException("engine pool is down");
                     }
-                    recomputed.add(m + ":" + kinds + ":" + date + ":" + trigger);
+                    recomputed.add(sp.module() + ":" + sp.kinds() + ":" + date + ":" + trigger);
+                    return "recomputed";
                 });
     }
 

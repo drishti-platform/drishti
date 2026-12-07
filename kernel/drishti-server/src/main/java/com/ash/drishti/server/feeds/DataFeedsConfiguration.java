@@ -44,12 +44,13 @@ public class DataFeedsConfiguration {
 
     /**
      * The modules' scheduled refreshes ({@code feeds.refresh}): one daemon thread, the site's business-date zone, the ledger of the feeds. A fire
-     * runs on the owner of the module's {@code feed} singleton ({@link com.ash.drishti.server.placement.PlacementService#ownsSingleton}); the
-     * recompute is the data-version event the load of a kind's inputs makes ({@code ReactiveHub}), once per kind.
+     * runs on the owner of the module's {@code feed} singleton among the nodes that hold the module
+     * ({@link com.ash.drishti.server.placement.PlacementService#ownsModuleFeed}); the recompute is the module's own engines' ({@link ModuleRecompute}).
      */
     @Bean(destroyMethod = "close")
     public ModuleFeedRefresh moduleFeedRefresh(Environment env, DataFeeds feeds, ObjectProvider<com.ash.drishti.engine.time.BusinessDates> dates,
-            ObjectProvider<com.ash.drishti.server.placement.PlacementService> placement, ObjectProvider<ModuleFeedRefresh.ModuleOn> moduleOn) {
+            ObjectProvider<com.ash.drishti.server.placement.PlacementService> placement, ObjectProvider<ModuleFeedRefresh.ModuleOn> moduleOn,
+            ObjectProvider<com.ash.drishti.enginehost.EngineHost> hosted) {
         java.util.concurrent.ScheduledExecutorService pool = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "module-feed-refresh");
             t.setDaemon(true);
@@ -60,16 +61,9 @@ public class DataFeedsConfiguration {
                 pool, java.time.Clock.systemUTC(),
                 () -> dates.getIfAvailable() == null ? java.time.ZoneId.systemDefault() : dates.getObject().zone(),
                 () -> dates.getIfAvailable() == null ? java.time.LocalDate.now(java.time.ZoneOffset.UTC) : dates.getObject().current(),
-                module -> placement.getIfAvailable() == null || placement.getObject().ownsSingleton(module + ".feed"),
+                module -> placement.getIfAvailable() == null || placement.getObject().ownsModuleFeed(module),
                 module -> moduleOn.getIfAvailable() == null || moduleOn.getObject().test(module),
-                (module, kinds, date, trigger) -> {
-                    for (String kind : kinds) {
-                        com.ash.drishti.compute.reactive.ReactiveHub.get().publish(new com.ash.drishti.api.compute.ComputeEvent(
-                                "module-refresh/" + module + "/" + kind + "/" + date + "/" + java.time.Instant.now().toEpochMilli(),
-                                com.ash.drishti.api.compute.ComputeEvent.DATA_VERSION, kind, "", date, java.util.Map.of(), java.time.Instant.now(),
-                                "feeds.refresh", java.util.List.of(), java.util.Map.of("module", module, "trigger", trigger)));
-                    }
-                });
+                ModuleRecompute.of(() -> hosted.getIfAvailable()));
         feeds.moduleRefresh(r);
         return r;
     }

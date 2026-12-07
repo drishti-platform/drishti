@@ -82,6 +82,8 @@ class HomeBackend(FakeBackend):
             elif body["action"] == "viewas":
                 st["viewAs"] = body["panel"]
             return self._page(user)
+        if path == "/modules/word":
+            return {"kind": "refused"}
         if path == "/homes/me":
             return {"start": kw["json"]["home"]}
         return await super()._send(method, path, ident, **kw)
@@ -167,3 +169,23 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_a_get_never_builds_a_module_word_from_raw_path_input():
+    """Gate G-BC M1: /home/<id> asks the module word only for a well-formed module id; an injected word reaches the server as nothing."""
+    app, fake = _app()
+    c = _in(app, "qa-none")
+    sent = []
+    real = fake.module_word
+
+    async def spy(text, ident=None):
+        sent.append(text)
+        return await real(text, ident)
+    fake.module_word = spy
+    r = c.get("/home/market_data%20OFF", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/?home=none"
+    for bad in ("market_data%20ON", "x%0AMODULE%20y%20OFF", "Market-Data", "a" * 70):
+        c.get("/home/" + bad, follow_redirects=False)
+    assert sent == [], "no word was built from raw input"
+    c.get("/home/market_data", follow_redirects=False)
+    assert sent == ["MODULE market_data"], "a well-formed id still asks the (read-only) bare word"

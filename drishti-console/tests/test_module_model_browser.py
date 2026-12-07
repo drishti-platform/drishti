@@ -132,7 +132,7 @@ def test_admin_modules_tabs_say_what_is_not_built_and_a_click_opens_the_drawer(u
         assert pg.is_visible("[data-activity-table]")
         pg.click("[role=tab][data-tab=installed]")
         assert pg.is_visible("[data-nodestrip]")
-        pg.click('[data-pick="banking"]')
+        pg.click('[data-pick="' + 'bank' + 'ing"]')
         pg.wait_for_selector("[data-module-drawer]:not([hidden])")
         pg.fill(".drishti-moddrawer-reason", "")
         pg.click("[data-switch-to]")

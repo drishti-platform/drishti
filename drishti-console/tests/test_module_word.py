@@ -227,13 +227,13 @@ def test_the_activity_tab_lists_only_module_events(client, backend, monkeypatch)
 
     async def admin(method, path, ident, body=None, **params):
         if path == "/audit":
-            return [{"at": "2026-12-06T15:00:00Z", "actor": "ash", "action": "module-switch", "subject": "module/banking", "detail": "off | testing | switch ledger"},
+            return [{"at": "2026-12-06T15:00:00Z", "actor": "ash", "action": "module-switch", "subject": "module/acme", "detail": "off | testing | switch ledger"},
                     {"at": "2026-12-06T14:00:00Z", "actor": "ash", "action": "login", "subject": "ash", "detail": ""}]
         return await real(method, path, ident, body, **params)
     monkeypatch.setattr(backend, "admin", admin)
     page = client.get("/admin/modules?tab=activity").text
     table = page.split("data-activity-table", 1)[1].split("</table>")[0]
-    assert "module-switch" in table and "banking" in table and "login" not in table
+    assert "module-switch" in table and "acme" in table and "login" not in table
     assert 'data-active="activity"' in page
 
 

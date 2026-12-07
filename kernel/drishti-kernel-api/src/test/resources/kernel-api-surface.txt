@@ -249,6 +249,14 @@
   home.MeasureSource$LimitTable public java.lang.String com.ash.drishti.kernel.api.home.MeasureSource$LimitTable.subjectKind()
   home.MeasureSource$LimitTable public java.lang.String com.ash.drishti.kernel.api.home.MeasureSource$LimitTable.table()
   home.MeasureSource$LimitTable public java.util.List<java.lang.String> com.ash.drishti.kernel.api.home.MeasureSource$LimitTable.extras()
+  ledger.StampedDocument public abstract boolean com.ash.drishti.kernel.api.ledger.StampedDocument.removed()
+  ledger.StampedDocument public abstract java.lang.String com.ash.drishti.kernel.api.ledger.StampedDocument.document()
+  ledger.StampedDocument public abstract java.lang.String com.ash.drishti.kernel.api.ledger.StampedDocument.name()
+  ledger.StampedDocument public abstract java.lang.String com.ash.drishti.kernel.api.ledger.StampedDocument.node()
+  ledger.StampedDocument public abstract java.lang.String com.ash.drishti.kernel.api.ledger.StampedDocument.scope()
+  ledger.StampedDocument public abstract long com.ash.drishti.kernel.api.ledger.StampedDocument.stamp()
+  ledger.StampedDocument public default boolean com.ash.drishti.kernel.api.ledger.StampedDocument.newerThan(com.ash.drishti.kernel.api.ledger.StampedDocument)
+  module.ActiveModules public abstract java.util.Set<java.lang.String> com.ash.drishti.kernel.api.module.ActiveModules.active(com.ash.drishti.kernel.api.security.Principal)
   module.Answers public static boolean com.ash.drishti.kernel.api.module.Answers.masked(java.lang.Object)
   module.Answers public static java.lang.Double com.ash.drishti.kernel.api.module.Answers.num(java.lang.Object)
   module.Answers public static java.lang.Double com.ash.drishti.kernel.api.module.Answers.round(java.lang.Double,int)
@@ -833,6 +841,8 @@ home.HomeTable
 home.HomeTable$Context
 home.MeasureSource
 home.MeasureSource$LimitTable
+ledger.StampedDocument
+module.ActiveModules
 module.Answers
 module.Asker
 module.DrishtiModule

@@ -66,7 +66,8 @@ public class PublicAboutController {
     }
 
     @GetMapping("/public/about")
-    public Map<String, Object> about() {
+    public Map<String, Object> about(@org.springframework.web.bind.annotation.RequestAttribute(
+            value = com.ash.drishti.kernel.api.security.Principal.ATTRIBUTE, required = false) com.ash.drishti.kernel.api.security.Principal who) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("product", branding.product());
         m.put("version", build.map(BuildProperties::getVersion).orElse("dev"));
@@ -81,12 +82,15 @@ public class PublicAboutController {
         m.put("lenses", edition.lensNames());               // the editions a person may open as a lens (none with an edition)
         com.ash.drishti.server.engines.EngineCluster c = cluster.getIfAvailable();   // what the console shows or hides (ADMIN_GUIDE.md 5.2)
         m.put("engines", c == null ? null : c.about());
-        // the modules loaded at this start (KERNEL_AND_MODULES.md): the console serves no page, route or asset of a module not listed, for anyone
-        com.ash.drishti.server.modules.ModuleConfiguration.Started started = modules.getIfAvailable();
-        m.put("modules", started == null ? null : started.loaded().entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey).sorted().toList());
-        // the module registry's fingerprint: when it changes, a console reads /public/modules/manifests again (its distribution's modules)
-        com.ash.drishti.server.modules.ModuleNode n = node.getIfAvailable();
-        m.put("manifests", n == null ? null : n.fingerprint());
+        // the modules loaded at this start (KERNEL_AND_MODULES.md): the console serves no page, route or asset of a module not listed, for anyone.
+        // Told to the console's service identity and to a signed-in session only: nobody who merely reaches the port learns what is installed
+        if (who != null) {
+            com.ash.drishti.server.modules.ModuleConfiguration.Started started = modules.getIfAvailable();
+            m.put("modules", started == null ? null : started.loaded().entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey).sorted().toList());
+            // the module registry's fingerprint: when it changes, a console reads /public/modules/manifests again (its distribution's modules)
+            com.ash.drishti.server.modules.ModuleNode n = node.getIfAvailable();
+            m.put("manifests", n == null ? null : n.fingerprint());
+        }
         // the console's signal (THIN_CONSOLE_DESIGN.md 3.1): a short digest per answer it keeps; a changed one is asked again before the next page
         com.ash.drishti.server.console.ConsoleAnswers a = answers.getIfAvailable();
         m.put("stamps", a == null ? null : a.stamps());

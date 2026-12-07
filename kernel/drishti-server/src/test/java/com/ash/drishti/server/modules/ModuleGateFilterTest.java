@@ -33,6 +33,9 @@ import org.springframework.mock.web.MockHttpServletResponse;
 @Tag("kernel")
 class ModuleGateFilterTest {
 
+    static final java.util.function.Function<com.ash.drishti.kernel.api.security.Principal, com.ash.drishti.registry.Subject> SUBJECT =
+            p -> new com.ash.drishti.registry.Subject(p.user(), java.util.Set.of(), java.util.Set.copyOf(p.roles()), false);
+
     @Test
     void aFunctionWaitingForDataExplainsItselfAndOneSwitchedOffIsGone() throws Exception {
         AccessRegistry registry = mock(AccessRegistry.class);
@@ -44,7 +47,7 @@ class ModuleGateFilterTest {
         when(registry.dataGateReason("EXP")).thenReturn(Optional.of(need));
         when(registry.functionOffReason("SIMM")).thenReturn(Optional.of("an administrator switched it off (Admin -> Functions)"));
         when(registry.dataGateReason("SIMM")).thenReturn(Optional.empty());
-        ModuleGateFilter f = new ModuleGateFilter(registry, id -> true);
+        ModuleGateFilter f = new ModuleGateFilter(registry, id -> true, SUBJECT);
 
         MockHttpServletResponse exp = run(f, "/api/v1/risk/exposure/scope");
         assertThat(exp.getStatus()).isEqualTo(409);
@@ -62,7 +65,7 @@ class ModuleGateFilterTest {
         ModuleCallGuard guard = new ModuleCallGuard(ModuleCallGuard.Settings.defaults());
         try {
             guard.routes("m", "/api/v1/m");
-            ModuleGateFilter f = new ModuleGateFilter(registry, id -> true, () -> guard);
+            ModuleGateFilter f = new ModuleGateFilter(registry, id -> true, () -> guard, SUBJECT, () -> null);
             int[] calls = {0};
             jakarta.servlet.FilterChain faulty = (rq, rs) -> {
                 calls[0]++;
@@ -84,7 +87,7 @@ class ModuleGateFilterTest {
             MockHttpServletResponse other = run(f, "/api/v1/elsewhere/x", (rq, rs) -> ((MockHttpServletResponse) rs).setStatus(204));
             assertThat(other.getStatus()).isEqualTo(204);
 
-            ModuleGateFilter plain = new ModuleGateFilter(registry, id -> true);
+            ModuleGateFilter plain = new ModuleGateFilter(registry, id -> true, SUBJECT);
             assertThat(plain.verdictOfModule("m")).isEmpty();
         } finally {
             guard.close();

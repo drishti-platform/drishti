@@ -300,6 +300,12 @@ class ModuleParts:
         self._libs = frozenset(p.name for p in (self.web / "static" / "elements").iterdir()) if (self.web / "static" / "elements").is_dir() else frozenset()
 
     # ---- refresh -----------------------------------------------------------------------------------------------------------------
+    #: the console's service identity, as a callable (set by the app): the server names its modules to the console and to signed-in people only
+    ident = None
+
+    def _who(self) -> dict:
+        return {"ident": self.ident()} if self.ident is not None else {}
+
     async def refresh(self, backend, loaded=None, force: bool = False) -> bool:
         """Asks the server what is deployed and swaps the snapshot when anything changed; True when it did. ``loaded``: the modules the
         server's about lists (kept in the fingerprint: a module loaded or unloaded asks again). A server that cannot say keeps the snapshot."""
@@ -310,7 +316,7 @@ class ModuleParts:
                 return False
             self._checked = time.monotonic()
             try:
-                listed = await backend.public("/public/modules/console", timeout=5.0)
+                listed = await backend.public("/public/modules/console", timeout=5.0, **self._who())
             except Exception as e:  # noqa: BLE001 - an older server or one not reachable: the parts stay as they are
                 LOG.debug("module parts: the server's list is not available (%s)", e)
                 listed = None
@@ -383,7 +389,7 @@ class ModuleParts:
         build_registry.REGISTRY.declare(module_hooks.object_types(list(hooks.values()), build_registry.ObjectType, build_registry.Item))
 
     async def _fetch(self, backend, mid: str, ver: str, folder: Path, replace: bool = False) -> None:
-        data = await backend.public(f"/public/modules/console/{quote(mid, safe='')}/{quote(ver, safe='')}", raw=True, timeout=60.0)
+        data = await backend.public(f"/public/modules/console/{quote(mid, safe='')}/{quote(ver, safe='')}", raw=True, timeout=60.0, **self._who())
         if len(data) > MAX_ZIP:
             raise ValueError("the console part is larger than 64 MB")
         # each fetch unpacks into a folder of its own and renames it into place: the console's workers share the cache, and the

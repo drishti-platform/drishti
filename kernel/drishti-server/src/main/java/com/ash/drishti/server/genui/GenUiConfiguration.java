@@ -17,7 +17,6 @@ package com.ash.drishti.server.genui;
 
 import com.ash.drishti.kernel.api.security.Principal;
 import com.ash.drishti.registry.AccessRegistry;
-import com.ash.drishti.registry.ModuleManifest;
 import com.ash.drishti.server.security.Entitlements;
 import com.ash.drishti.server.security.PackAccess;
 import com.ash.drishti.rachana.LiveCompiler;
@@ -119,9 +118,13 @@ public class GenUiConfiguration {
             }
 
             @Override
+            public boolean moduleAllowed(Principal who, String module) {
+                return registry.moduleAllowed(entitlements.subject(who), module);
+            }
+
+            @Override
             public String moduleOfPack(String pack) {
-                return registry.modules().stream().map(m -> registry.manifest(m.id())).flatMap(java.util.Optional::stream)
-                        .filter(m -> m.packs().contains(pack)).map(ModuleManifest::id).findFirst().orElse(null);
+                return registry.moduleOfPack(pack).orElse(null);
             }
 
             @Override

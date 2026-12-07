@@ -25,6 +25,8 @@ import com.ash.drishti.module.runtime.ModuleLanding;
 import com.ash.drishti.module.runtime.ModuleWord;
 import com.ash.drishti.registry.AccessRegistry;
 import com.ash.drishti.registry.ModuleState;
+import com.ash.drishti.registry.Subject;
+import com.ash.drishti.server.security.Entitlements;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -66,8 +68,11 @@ public class ModuleWordController {
     private final ModuleConfiguration.Started started;
     private final PreferenceStore store;
     private final Environment env;
+    private final Entitlements entitlements;
 
-    public ModuleWordController(ModuleNode node, AccessRegistry registry, ModuleConfiguration.Started started, PreferenceStore store, Environment env) {
+    public ModuleWordController(ModuleNode node, AccessRegistry registry, ModuleConfiguration.Started started, PreferenceStore store, Environment env,
+            Entitlements entitlements) {
+        this.entitlements = entitlements;
         this.node = node;
         this.registry = registry;
         this.started = started;
@@ -78,7 +83,7 @@ public class ModuleWordController {
     @PostMapping("/api/v1/modules/word")
     public Map<String, Object> word(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @RequestBody WordIn in) {
         String text = in == null ? null : in.text();
-        ModuleWord.Result r = ModuleWord.run(text, directory(p.user())).orElseThrow(() -> new DrishtiException(ErrorCode.BAD_REQUEST,
+        ModuleWord.Result r = ModuleWord.run(text, directory(p)).orElseThrow(() -> new DrishtiException(ErrorCode.BAD_REQUEST,
                 "this is not the MODULE word"));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("kind", r.kind().name().toLowerCase(Locale.ROOT));
@@ -93,7 +98,7 @@ public class ModuleWordController {
     @GetMapping("/api/v1/modules/{id}/commands")
     public Map<String, Object> commands(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @PathVariable String id) {
         String key = id.toLowerCase(Locale.ROOT);
-        if (entitled(key) == null) {
+        if (entitled(entitlements.subject(p), key) == null) {
             throw new DrishtiException(ErrorCode.MODULE_OFF, ModuleWord.none(id));
         }
         return commandsOf(key);
@@ -104,22 +109,24 @@ public class ModuleWordController {
                 .orElseThrow(() -> new DrishtiException(ErrorCode.MODULE_OFF, ModuleWord.none(id)));
     }
 
-    /** The module's state when it is there for anyone (loaded and on), else null. */
-    private ModuleState entitled(String id) {
-        return registry.module(id).filter(s -> s.on() && started.loaded(s.id())).orElse(null);
+    /** The module's state when it is there for the person (on, loaded and theirs: the registry decides, never this class), else null. */
+    private ModuleState entitled(Subject who, String id) {
+        return registry.module(id).filter(s -> registry.moduleAllowed(who, s.id())).orElse(null);
     }
 
     private String policy(String id) {
         return env.getProperty("drishti.modules." + id + ".activation", env.getProperty("drishti.modules.activation.default", "on")).toLowerCase(Locale.ROOT);
     }
 
-    ModuleWord.Directory directory(String user) {
+    ModuleWord.Directory directory(Principal p) {
+        String user = p.user();
+        Subject who = entitlements.subject(p);
         JsonNode doc = store.get(user, NS, NAME).orElse(null);
         Set<String> on = ids(doc, "on");
         Set<String> off = ids(doc, "off");
         List<ModuleWord.Entry> entries = new ArrayList<>();
         for (ModuleState s : registry.modules()) {
-            if (entitled(s.id()) == null) {
+            if (entitled(who, s.id()) == null) {
                 continue;
             }
             String pol = policy(s.id());

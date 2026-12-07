@@ -49,6 +49,7 @@ class BackendWatch:
         self.timeout = float(timeout)
         self._state: dict[str, dict] = {}
         self._url_of = url_of or (lambda s: s.url)
+        self.ident = None                       # the console's service identity, as a callable (set by the app)
         self.on_about = None                    # called with (server, about) after each answer: the console learns the edition
 
     def url_of(self, server) -> str:
@@ -62,7 +63,8 @@ class BackendWatch:
     async def probe(self, url: str) -> dict:
         """The server's public about (its version); raises when it cannot be reached or does not answer 2xx."""
         async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
-            r = await client.get(f"{url}/public/about")
+            # the modules the server loaded are told to the console's service identity only (not to anyone who can reach the port)
+            r = await client.get(f"{url}/public/about", headers=dict(self.ident().headers()) if self.ident is not None else None)
             r.raise_for_status()
             try:
                 return r.json()

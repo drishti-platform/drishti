@@ -80,3 +80,10 @@ def test_doctor_carries_the_rows_and_a_module_without_any_adds_none(tmp_path, mo
 def test_the_real_probe_answers_with_this_python():
     exe, version, found = hostlibs.probe(sys.executable, ["pip", "no_such_library_xyz"])
     assert version.count(".") == 2 and found["no_such_library_xyz"] == ""
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

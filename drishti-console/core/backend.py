@@ -129,11 +129,12 @@ class BackendClient:
         """The server a call goes to: the session's in the pool, else the client's own base (a relative path)."""
         return self._servers.current() if self._servers is not None else ""
 
-    async def public(self, path: str, raw: bool = False, timeout: float = 30.0) -> Any:
+    async def public(self, path: str, raw: bool = False, timeout: float = 30.0, ident=None) -> Any:
         """A ``/public/...`` answer of the server (no person: the modules' console parts, KERNEL_AND_MODULES.md section 4.7); JSON, or the
-        bytes with ``raw``. Raises :class:`BackendError` with the server's status."""
+        bytes with ``raw``. The module parts name the modules installed, so the server answers them to the console's service identity
+        (``ident``) or a signed-in session only. Raises :class:`BackendError` with the server's status."""
         try:
-            r = await self._client.get(self._base() + path, timeout=timeout)
+            r = await self._client.get(self._base() + path, timeout=timeout, headers=dict(ident.headers()) if ident is not None else None)
         except httpx.HTTPError as e:
             raise BackendError(503, "DRS-5003", f"backend unreachable: {e}") from e
         if r.status_code >= 400:

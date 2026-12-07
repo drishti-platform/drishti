@@ -141,7 +141,7 @@ public class HomeController {
         if (!props.enabled()) {
             return List.of();
         }
-        return catalogue.offered(p, entitlements.isAdmin(p), m -> modules.entry(m).map(e -> e.state() == ModuleNode.State.ACTIVE).orElse(false),
+        return catalogue.offered(p, entitlements.isAdmin(p), m -> modules.entry(m).map(e -> e.state() == ModuleNode.State.ACTIVE).orElse(false) && entitlements.mayModule(p, m),
                 this::active);
     }
 

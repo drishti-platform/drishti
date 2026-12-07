@@ -67,6 +67,12 @@ public final class TokenFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         // the path that is served, not the raw request line (SEC-02): /api/v1;x/… and /api/%761/… are /api/v1/…
         String path = RequestPaths.routed(request);
+        // what names the modules installed is told to a service identity or a signed-in session only: authenticated like an API call, so
+        // the answer knows who asks ({@code /public/about} stays open for the server picker and answers without module ids when no
+        // credential comes with it)
+        if (path.startsWith("/public/modules/") || path.equals("/public/about") && (!props.enabled() || request.getHeader("Authorization") != null)) {
+            return false;
+        }
         // the exchange authenticates inside its own request; the key set is public
         return !path.startsWith("/api/v1/") || path.equals("/api/v1/embed/token") || path.equals("/api/v1/embed/jwks")
                 || path.equals("/api/v1/version");     // the API's version: asked before any sign-in (the console's start-up handshake)

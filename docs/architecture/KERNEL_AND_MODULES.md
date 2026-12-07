@@ -2262,6 +2262,25 @@ The console and the browser never ask the registry directly: they ask the server
 | **Role** | lenses it may open; single functions granted or denied on top of the lenses' bundles; actions inside (view, edit, approve, see raw rows, administer) |
 | **Assignment** | a person or group → roles, plus the attributes row rules use (department, legal entity, ...) |
 
+#### 19.3.1 Who is entitled to a module
+
+A role is entitled to a module through rows of the switch ledger (`module:<id>:role:<role>`, no new table): **on** grants the role, **off** denies it, and
+`role:*` is everyone. The registry decides once, in `AccessRegistry.moduleAllowed(subject, id)` (and `modulesFor(subject)`); every door asks it and none has a
+rule of its own:
+
+> *An administrator has every module that is on and loaded here. Anyone else needs a grant (their role's, or `role:*`) and no deny among their roles; a deny wins over every grant.*
+
+A module with **no role row** is decided by `drishti.modules.entitlement.default`: `open` (not set: everything that is on is open, today's behaviour) or `closed`
+(administrators only until a role is granted); any other value is read as `closed`, with a warning. `role:*` switched off is not a deny: it withdraws the grant to everyone and leaves single-role grants.
+A module added while the server runs gets `module:<id>:role:*` = off, written with its enabled row **before any node loads it**: administrators only, until granted.
+Granting a role a module also writes rows for the modules it requires; the check itself is one lookup over one immutable snapshot, so nothing is kept per person.
+
+A person who is not entitled is refused at every door and told nothing of the module: an API call `403 DRS-1027` (audited `module-denied`) in the words of the function (`GEO is not
+available to you: ask your administrator`); a kind cannot be opened and a link into it is drawn disabled; a share or mention does not reach them; the module list, the word
+`MODULE`, the commands list, GenUI and Home leave it out; its pack and console parts are not listed. Tokens, embeds, schedules and alerts act as their owner and never exceed
+the owner's set. `/public/about` names the loaded modules, and `/public/modules/*` the parts and manifests, to the console's service identity or a signed-in session only.
+`ModuleDoorsInventoryTest` lists every door and fails when a new class asks the registry about modules without being classified.
+
 ### 19.4 The store behind one interface
 
 The model is read through `AccessStore` (read, change, watch); the store is **YAML**: each module's manifest in its jar
@@ -2290,7 +2309,7 @@ invalidated on change. A registry served from its own process is not built.
 ### 19.7 What the model does not do
 
 - The licence file is read and decided **unsigned**; its signature, grace period and enforced limits are not built.
-- A person's permissions are the lens bundles, the function switches and the named permissions of section 19.8; per-action grants and denials
+- A person's permissions are the lens bundles, the function switches, the module entitlement of section 19.3.1 and the named permissions of section 19.8; per-action grants and denials
   and data licensing are not built.
 - The model has no database store (section 19.4).
 

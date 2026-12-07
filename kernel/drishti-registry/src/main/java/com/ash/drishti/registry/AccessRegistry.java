@@ -90,6 +90,37 @@ public interface AccessRegistry {
     boolean functionAllowed(Subject subject, String word);
 
     /**
+     * True when the person is entitled to the module (the i9f module model, section 3.2): it is on and loaded here, no role of theirs is
+     * denied, and a role of theirs (or {@code role:*}) is granted by the switch ledger's rows, or they are an administrator; with no role
+     * row for the module the setting {@code drishti.modules.entitlement.default} decides (open: yes; closed: administrators). The core is
+     * every signed-in person's. The one place this is decided: every door asks it.
+     */
+    boolean moduleAllowed(Subject subject, String id);
+
+    /** The module whose manifest lists the pack; empty for a pack no module lists (the core's). */
+    default Optional<String> moduleOfPack(String pack) {
+        for (ModuleState s : modules()) {
+            if (manifest(s.id()).map(m -> m.packs().contains(pack)).orElse(false)) {
+                return Optional.of(s.id());
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The ids of the modules the person is entitled to ({@link #moduleAllowed}), the core first. */
+    List<String> modulesFor(Subject subject);
+
+    /**
+     * The module and, depth first, every module it requires (the core left out): what granting a role the module writes rows for, so the
+     * check itself stays one lookup. Empty for the core; an id not known here comes back alone.
+     */
+    List<String> grantClosure(String id);
+
+    /** Says which modules this server loaded at its start; entitlement needs the module to be loaded here. Default: every module. */
+    default void loaded(java.util.function.Predicate<String> loaded) {
+    }
+
+    /**
      * Where the administrator's installation-level function switches are kept (the switches ledger, Admin → Functions: gossiped across the
      * cluster); the registry asks it and decides. {@code on(word)} is null when no switch was set.
      */

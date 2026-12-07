@@ -120,7 +120,8 @@ public class CatalogController {
         List<String> assigned = who == null ? packAccess.installed() : packAccess.assigned(who.user());
         List<String> active = who == null ? packAccess.installed() : packAccess.active(who.user());
         return packRegistry.packs().stream().filter(p -> packAccess.isEnabled(p.name())).filter(p -> !packAccess.hidden(p.name()))
-                .filter(p -> packAccess.sampleVisible(who == null ? null : who.user(), p.name())).map(p -> {
+                .filter(p -> packAccess.sampleVisible(who == null ? null : who.user(), p.name()))
+                .filter(p -> who == null || entitlements.mayPack(who, p.name())).map(p -> {
             Map<String, Object> m = new java.util.LinkedHashMap<>();
             m.put("name", p.name());
             m.put("version", p.version());

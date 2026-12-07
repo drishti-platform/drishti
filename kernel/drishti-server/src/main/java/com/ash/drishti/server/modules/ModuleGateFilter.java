@@ -15,7 +15,9 @@
  */
 package com.ash.drishti.server.modules;
 
+import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.registry.AccessRegistry;
+import com.ash.drishti.registry.ModuleManifest;
 import com.ash.drishti.registry.Subject;
 import com.ash.drishti.kernel.api.security.Principal;
 import com.ash.drishti.module.runtime.Contributions;
@@ -30,7 +32,7 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -50,20 +52,29 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
     private final AccessRegistry registry;
     private final Predicate<String> loaded;
     private final Supplier<ModuleCallGuard> guard;
+    private final Function<Principal, Subject> subjectOf;
+    private final Supplier<AuditLog> audit;
 
     /**
-     * @param registry the access registry (which module answers a path, and why it is off)
-     * @param loaded   whether a module's code was loaded at this server's start
+     * @param registry  the access registry (which module answers a path, and why it is off)
+     * @param loaded    whether a module's code was loaded at this server's start
+     * @param subjectOf the person as the registry asks about them ({@code Entitlements.subject}: the one place a Subject is made)
      */
-    public ModuleGateFilter(AccessRegistry registry, Predicate<String> loaded) {
-        this(registry, loaded, () -> null);
+    public ModuleGateFilter(AccessRegistry registry, Predicate<String> loaded, Function<Principal, Subject> subjectOf) {
+        this(registry, loaded, () -> null, subjectOf, () -> null);
     }
 
-    /** As above, with the module call guard (null from the supplier: none): a module's routes that failed refuse, and a fault is answered. */
-    public ModuleGateFilter(AccessRegistry registry, Predicate<String> loaded, Supplier<ModuleCallGuard> guard) {
+    /**
+     * As above, with the module call guard (null from the supplier: none): a module's routes that failed refuse, and a fault is answered;
+     * and the audit log (null from the supplier: none) a refusal for a person who is not entitled is recorded in.
+     */
+    public ModuleGateFilter(AccessRegistry registry, Predicate<String> loaded, Supplier<ModuleCallGuard> guard, Function<Principal, Subject> subjectOf,
+            Supplier<AuditLog> audit) {
         this.registry = registry;
         this.loaded = loaded;
         this.guard = guard;
+        this.subjectOf = subjectOf;
+        this.audit = audit;
     }
 
     @Override
@@ -129,6 +140,13 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
             }
         }
         Optional<String> function = registry.functionOfApi(path);
+        Optional<String> owner = module.or(() -> function.flatMap(registry::moduleOfFunction));
+        if (owner.isPresent() && registry.moduleOn(owner.get())) {
+            Optional<Refusal> no = notEntitled(owner.get(), function.orElse(null), path, p);
+            if (no.isPresent()) {
+                return no;
+            }
+        }
         if (function.isEmpty()) {
             return Optional.empty();
         }
@@ -141,10 +159,27 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
         if (off.isPresent()) {
             return Optional.of(new Refusal(404, "DRS-1026", "function off", "the function " + w + " is not on here: " + off.get(), "function", w));
         }
-        if (p != null && !registry.functionAllowed(new Subject(p.user(), Set.of(), Set.copyOf(p.roles()), false), w)) {
+        if (p != null && !registry.functionAllowed(subjectOf.apply(p), w)) {
             return Optional.of(new Refusal(403, "DRS-1027", "function not allowed", w + " is not available to you: ask your administrator", "function", w));
         }
         return Optional.empty();
+    }
+
+    /**
+     * The person is not entitled to the module (the i9f module model, section 3.3): {@code 403 DRS-1027} in the words of the function, or of
+     * the API without one; the answer names no module, and the refusal is audited. No person (not signed in) is refused as well.
+     */
+    private Optional<Refusal> notEntitled(String module, String function, String path, Principal p) {
+        if (ModuleManifest.CORE.equals(module) || p != null && registry.moduleAllowed(subjectOf.apply(p), module)) {
+            return Optional.empty();
+        }
+        AuditLog log = audit.get();
+        if (log != null) {
+            log.record(p == null ? "" : p.user(), "module-denied", "module/" + module, "not entitled | " + path);
+        }
+        return Optional.of(function != null
+                ? new Refusal(403, "DRS-1027", "function not allowed", function + " is not available to you: ask your administrator", "function", function)
+                : new Refusal(403, "DRS-1027", "not allowed", "this is not available to you: ask your administrator", "", ""));
     }
 
     /** The gate's rule for a module by its id: a module the registry knows that is not loaded here refuses as its API does. */
@@ -169,7 +204,9 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
         p.put("status", r.status());
         p.put("detail", r.code() + " " + r.detail());
         p.put("code", r.code());
-        p.put(r.key(), r.value());
+        if (!r.key().isEmpty()) {
+            p.put(r.key(), r.value());
+        }
         res.setStatus(r.status());
         res.setContentType("application/problem+json");
         res.setCharacterEncoding("UTF-8");

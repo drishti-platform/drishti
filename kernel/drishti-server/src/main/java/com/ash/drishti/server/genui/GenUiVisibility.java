@@ -37,6 +37,11 @@ public final class GenUiVisibility {
          */
         boolean packVisible(Principal who, String pack);
 
+        /** The module is on here and the caller is entitled to it (the access registry decides: i9f module model, section 3.2). */
+        default boolean moduleAllowed(Principal who, String module) {
+            return moduleOn(module);
+        }
+
         /** The module that owns the pack (a manifest lists it), or null. */
         String moduleOfPack(String pack);
     }
@@ -54,7 +59,11 @@ public final class GenUiVisibility {
 
     /** Whether the caller sees what belongs to {@code pack} (null: platform or site vocabulary, everyone's) and {@code module} (null: none). */
     public boolean sees(Principal who, String pack, String module) {
-        return pack == null || (module == null || access.moduleOn(module)) && access.packVisible(who, pack);
+        if (pack == null) {
+            return true;
+        }
+        String owner = module != null ? module : access.moduleOfPack(pack);
+        return (owner == null || access.moduleAllowed(who, owner)) && access.packVisible(who, pack);
     }
 
     /** The module that owns the pack, or null. */

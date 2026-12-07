@@ -26,6 +26,8 @@ import com.ash.drishti.registry.ModuleManifest;
 import com.ash.drishti.registry.ModuleState;
 import com.ash.drishti.registry.Subject;
 import com.ash.drishti.server.security.Entitlements;
+import com.ash.drishti.server.security.RoleCatalog;
+import org.springframework.context.ApplicationEventPublisher;
 import com.ash.drishti.kernel.api.security.Principal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -64,8 +66,15 @@ public class ModuleAdminController {
      * @param module  the module's id
      * @param enabled on or off
      * @param reason  why (required)
+     * @param grantee {@code role:<role>} or {@code role:*} (everyone): the change is of who is entitled to the module, not of its switch:
+     *                {@code enabled} true grants, false denies (a deny wins over the person's other roles; an administrator is exempt); null: the switch
      */
-    public record Change(String module, Boolean enabled, String reason) {}
+    public record Change(String module, Boolean enabled, String reason, String grantee) {
+
+        public Change(String module, Boolean enabled, String reason) {
+            this(module, enabled, reason, null);
+        }
+    }
 
     private final AccessRegistry registry;
     private final ModuleConfiguration.Started started;
@@ -201,6 +210,9 @@ public class ModuleAdminController {
         }
         // the switch is an entry of the ledger for the whole cluster, never a file (decision S1); the ledger tells the registry
         // (ModuleSwitchLedger), and gossip takes it to every node
+        if (c.grantee() != null && !c.grantee().isBlank()) {
+            return access(c, id, reason, l, p);
+        }
         l.set(List.of(new SwitchLedger.Change(SwitchLedger.MODULE, id, c.enabled())), reason, p.user());
         audit.record(p.user(), "module-switch", "module/" + id, (c.enabled() ? "on" : "off") + " | " + reason + " | switch ledger, all nodes");
         com.ash.drishti.server.sources.SourceSystemsWiring w = sources;
@@ -211,13 +223,71 @@ public class ModuleAdminController {
         return state(s);
     }
 
+    /**
+     * Who is entitled to the module (the i9f module model, section 3.1): rows of the switch ledger {@code module:<id>:role:<role>} (on: granted;
+     * off: denied, which wins over the person's other roles) or {@code role:*} (everyone). A grant also grants what the module requires (one row
+     * each, said in the audit line); a deny names the modules that require it. An administrator is exempt from a deny. Written before any
+     * door asks nothing new: the doors read the registry, which the ledger tells.
+     */
+    private Map<String, Object> access(Change c, String id, String reason, SwitchLedger l, Principal p) {
+        String grantee = c.grantee().strip();
+        String role = grantee.startsWith(com.ash.drishti.registry.ModuleGrants.ROLE) ? grantee.substring(com.ash.drishti.registry.ModuleGrants.ROLE.length()).strip() : "";
+        if (role.isEmpty()) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the grantee is role:<role> or role:* (everyone)");
+        }
+        RoleCatalog known = roleCatalog;
+        if (!"*".equals(role) && known != null && !known.get().contains(role)) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "no role '" + role + "' is defined here (Admin -> Roles)");
+        }
+        List<String> ids = c.enabled() ? registry.grantClosure(id) : List.of(id);
+        List<SwitchLedger.Change> rows = new ArrayList<>();
+        for (String m : ids) {
+            rows.add(new SwitchLedger.Change(SwitchLedger.MODULE, ModuleManifest.norm(m), com.ash.drishti.registry.ModuleGrants.grantee(role), c.enabled()));
+        }
+        l.set(rows, reason, p.user());
+        String verb = c.enabled() ? "module-grant" : "module-deny";
+        String also = ids.size() > 1 ? " | with what it requires: " + String.join(", ", ids.subList(1, ids.size())) : "";
+        audit.record(p.user(), verb, "module/" + id, "role:" + role + " | " + reason + also);
+        ApplicationEventPublisher ev = events;
+        if (ev != null) {
+            ev.publishEvent(new AccessChanged(id, "role:" + role, c.enabled()));
+        }
+        List<String> dependents = c.enabled() ? List.of() : registry.modules().stream().map(ModuleState::id)
+                .filter(m -> registry.manifest(m).map(x -> x.requires().stream().anyMatch(r -> ModuleManifest.norm(r).equals(id))).orElse(false)).toList();
+        Map<String, Object> out = new LinkedHashMap<>(state(registry.module(id).orElseThrow()));
+        out.put("grantee", "role:" + role);
+        out.put("access", c.enabled() ? "granted" : "denied");
+        out.put("rows", ids);
+        if (!dependents.isEmpty()) {
+            out.put("dependents", dependents);        // modules that require this one: their own entitlement is not changed by a deny
+        }
+        return out;
+    }
+
+    /** {@code module.access.changed}: told after a grant or a deny was written (the console drops its cached module answers). */
+    public record AccessChanged(String module, String grantee, boolean granted) {
+        public String name() {
+            return "module.access.changed";
+        }
+    }
+
+    private volatile RoleCatalog roleCatalog;
+    private volatile ApplicationEventPublisher events;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void roles(RoleCatalog roles, ApplicationEventPublisher publisher) {
+        this.roleCatalog = roles;
+        this.events = publisher;
+    }
+
     @GetMapping("/api/v1/modules")
     public Map<String, Object> mine(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
-        Subject who = new Subject(p.user(), Set.of(), Set.copyOf(p.roles()), entitlements.isAdmin(p));
+        Subject who = entitlements.subject(p);
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("modules", registry.modules().stream().filter(s -> started.loaded(s.id()))
+        out.put("modules", registry.modules().stream().filter(s -> started.loaded(s.id()) && registry.moduleAllowed(who, s.id()))
                 .map(this::loadedEntry).toList());
-        out.put("off", registry.modules().stream().filter(s -> !started.loaded(s.id())).map(this::offEntry).toList());
+        // what is installed but not here is for the administrator: to anyone else it is not there
+        out.put("off", who.admin() ? registry.modules().stream().filter(s -> !started.loaded(s.id())).map(this::offEntry).toList() : List.of());
         out.put("lenses", registry.lensesFor(who).stream().map(ModuleAdminController::lens).toList());
         out.put("functions", Map.of("off", functionsOff(who)));
         return out;
@@ -269,7 +339,8 @@ public class ModuleAdminController {
             }
             Map<String, Object> f = new LinkedHashMap<>();
             f.put("word", w);
-            f.put("module", registry.moduleOfFunction(w).orElse(ModuleManifest.CORE));
+            String owner = registry.moduleOfFunction(w).orElse(ModuleManifest.CORE);
+            f.put("module", who.admin() || registry.moduleAllowed(who, owner) ? owner : "");         // a module the person has no part in is not named
             f.put("reason", registry.functionOffReason(w).orElse("not granted to you"));
             Optional<String> data = registry.dataGateReason(w);
             if (data.isPresent()) {

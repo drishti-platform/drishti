@@ -2649,7 +2649,7 @@ module with its menus), asked again when `/public/about`'s `stamps.installation`
 **The content modules.** Four `.dmod`s, each a folder in the `.dmod` layout (`module.yaml`, `console/plugin.yaml` with a Sutra page per
 function under `/m/<id>/`, `docs/` with a README, Help section, guides and tutorial, `data/needs.yaml`) plus `content.yaml`, the
 repository content the packer brings in when it packs (the packs without their connector templates, the lens, the tutorial), so
-every file keeps one home. `python3 tools/drishti.py module pack modules/<id>` writes `<id>-1.0.0.dmod`; `module verify --conformance` passes C1 to C17.
+every file keeps one home. `python3 tools/drishti.py module pack modules/<id>` writes `<id>-1.0.0.dmod`; `module verify --conformance` passes C1 to C18.
 
 | Module | Packs | Lens | In |
 |---|---|---|---|

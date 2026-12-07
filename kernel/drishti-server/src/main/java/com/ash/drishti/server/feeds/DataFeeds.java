@@ -56,7 +56,7 @@ public final class DataFeeds {
 
     private static final Logger LOG = LoggerFactory.getLogger(DataFeeds.class);
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final Pattern NAME = Pattern.compile("[a-z0-9][a-z0-9-]*");
+    private static final Pattern NAME = Pattern.compile("[a-z0-9][a-z0-9_-]*");
     /** At most this much of the ledger's end is read: years of daily runs fit easily. */
     static final long LEDGER_TAIL_BYTES = 4L << 20;
 
@@ -67,6 +67,14 @@ public final class DataFeeds {
     private final Path root;
     private final MultiGauge failed;
     private final Supervisor supervisor;
+    /** The modules' scheduled refreshes ({@code feeds.refresh}): listed beside the feed files, run in the server (null: none on this server). */
+    private volatile ModuleFeedRefresh moduleRefresh;
+
+    /** The modules' refreshes this list and Run now include (set once by the server's wiring). */
+    public void moduleRefresh(ModuleFeedRefresh refresh) {
+        this.moduleRefresh = refresh;
+    }
+
     /** The sampler and the Run now jobs: one pool, made on first use and ended by {@link #stop}. */
     private ScheduledExecutorService threads;
     /** The longest a Run now's feed may run; then the supervisor stops it. */
@@ -180,6 +188,24 @@ public final class DataFeeds {
                 } catch (IOException | RuntimeException e) {
                     m.put("problem", "does not read: " + e.getMessage());
                 }
+                out.add(m);
+            }
+        }
+        ModuleFeedRefresh mr = moduleRefresh;
+        if (mr != null) {                                  // listed from the live module snapshot, never from a written file
+            for (ModuleFeedRefresh.Spec s : mr.specs()) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("feed", s.module());
+                m.put("title", s.title());
+                m.put("lake", "");
+                m.put("load", "server");
+                m.put("enabled", s.enabled());
+                m.put("schedule", s.words());
+                m.put("module", s.module());
+                m.put("licence", "");
+                m.put("licenceUrl", "");
+                m.put("internalOnly", false);
+                m.put("datasets", s.kinds());
                 out.add(m);
             }
         }
@@ -316,6 +342,10 @@ public final class DataFeeds {
      * starts and the answer says so.
      */
     public Map<String, Object> runNow(String feed, String user) throws IOException {
+        ModuleFeedRefresh mr = moduleRefresh;
+        if (mr != null && feed != null && mr.has(feed)) {
+            return mr.runNow(feed, user);                  // a module's refresh: the same recompute, in the server
+        }
         Path file = feed == null || !NAME.matcher(feed).matches() ? null
                 : files.get().stream().filter(p -> p.getFileName().toString().equals(feed + ".yaml")).findFirst().orElse(null);
         if (file == null) {

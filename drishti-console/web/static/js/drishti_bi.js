@@ -131,7 +131,7 @@
     var cards = q('[data-cards]'), groups = q('[data-groups]'), empty = q('[data-empty]'), count = q('[data-count]'), panel = q('[data-cat-panel]');
     var tabs = qa('[data-cat-tab]');
     var timer = null, seq = 0;
-    var FILTERS = ['workspace', 'owner', 'endorsement', 'tag'], FIELDS = ['q', 'workspace', 'owner', 'endorsement', 'tag', 'fresh', 'sort'];
+    var FILTERS = ['workspace', 'owner', 'endorsement', 'tag', 'module'], FIELDS = ['q', 'workspace', 'owner', 'endorsement', 'tag', 'module', 'fresh', 'sort'];
     var user = (q('#biCanvas') && q('#biCanvas').getAttribute('data-user')) || 'anon', KEY = 'drishti.bi.catalogue.tab.' + user;
     function remembered() { try { return catTab(window.localStorage.getItem(KEY)); } catch (e) { return ''; } }
     function remember(t) { try { window.localStorage.setItem(KEY, t); } catch (e) { /* storage blocked: the tab is not remembered */ } }
@@ -160,6 +160,7 @@
         });
         if (keep && !seen[keep]) { items.push({ value: keep, label: keep }); }
         sel.component.setOptions(items, keep);
+        if (k === 'module') { sel.parentElement.hidden = Object.keys(seen).length < 2 && !keep; }     // one contributing module: nothing to filter by, so no filter is drawn
       });
     }
     function again() { run(false); }

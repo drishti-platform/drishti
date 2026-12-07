@@ -136,7 +136,8 @@ public class ModuleWordController {
             boolean pinned = activation.policy(s.id()) == ModuleActivation.Policy.ALWAYS;
             List<String> requires = registry.manifest(s.id()).map(m -> m.requires()).orElse(List.of());
             String landing = node.runtime().loaded(s.id()).map(l -> ModuleLanding.address(l.manifest(), l.routes()).orElse(null)).orElse(null);
-            entries.add(new ModuleWord.Entry(s.id(), s.title(), landing, active.contains(s.id()), pinned, requires));
+            entries.add(new ModuleWord.Entry(s.id(), s.title(), landing, active.contains(s.id()), pinned, requires,
+                    pinned && activation.required().is(s.id()) ? activation.required().application() : null));
         }
         return new ModuleWord.Directory() {
             @Override

@@ -55,6 +55,7 @@ class ModuleSetCoordinatorTest {
     final List<String> calls = new ArrayList<>();
     boolean fourEyes;
     boolean runtime;
+    int members = 1;
     Path folder;
 
     /** A runtime that records what it was asked and says what it did. */
@@ -83,7 +84,8 @@ class ModuleSetCoordinatorTest {
         dmod(folder, "geography", "1.0.0");                       // installed: not offered
         c = new ModuleSetCoordinator(() -> installed, id -> requires.getOrDefault(id, List.of()), () -> List.of(folder),
                 () -> runtime ? fake : ModuleSetService.UNAVAILABLE, () -> fourEyes, (u, a, t, d) -> audit.add(u + " " + a + " " + t + " " + d),
-                new ModuleSetProposals(dir.resolve("data/modules/proposals.json")), Clock.fixed(Instant.parse("2026-12-06T12:00:00Z"), ZoneOffset.UTC));
+                new ModuleSetProposals(dir.resolve("data/modules/proposals.json")), Clock.fixed(Instant.parse("2026-12-06T12:00:00Z"), ZoneOffset.UTC),
+                () -> members);
     }
 
     void install(String id, boolean on) {
@@ -296,13 +298,15 @@ class ModuleSetCoordinatorTest {
         assertThat(String.valueOf(((Map<String, Object>) install.get("runtime")).get("says"))).contains("not available on this server (it has no module set service");
     }
     /**
-     * The console's recorded Admin → Modules answer ({@code drishti-console/tests/answers/admin-modules.json}) says what the server's own
-     * {@link ModuleSetView} says on a server whose node runs the module set service (MM06): never the stale "not available yet (MM06)".
+     * The console's recorded Admin → Modules answer ({@code drishti-console/tests/answers/admin-modules.json}, three nodes) says what the
+     * server's own {@link ModuleSetView} says on a cluster of three whose node runs the module set service: the refusal in words, never the
+     * stale "not available yet (MM06)".
      */
     @Test
     @SuppressWarnings("unchecked")
     void theRecordedAdminAnswerSaysWhatTheServerSays() throws IOException {
         runtime = true;
+        members = 3;
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("modules", new ArrayList<>());
         answer.put("install", new LinkedHashMap<String, Object>());
@@ -310,5 +314,42 @@ class ModuleSetCoordinatorTest {
         Path recorded = Path.of(com.ash.lake.tck.TestRoots.repo(), "drishti-console", "tests", "answers", "admin-modules.json");
         Map<String, Object> file = new com.fasterxml.jackson.databind.ObjectMapper().readValue(Files.readString(recorded, StandardCharsets.UTF_8), Map.class);
         assertThat(((Map<String, Object>) file.get("install")).get("runtime")).isEqualTo(runtimeNow);
+        assertThat(runtimeNow).containsEntry("available", false).containsEntry("cluster", true);
+    }
+
+    /** One node keeps working: the runtime stands behind add and remove, and the page says so. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aSingleNodeSaysItAddsAndRemovesWhileItRuns() {
+        runtime = true;
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("modules", new ArrayList<>());
+        answer.put("install", new LinkedHashMap<String, Object>());
+        Map<String, Object> r = (Map<String, Object>) ((Map<String, Object>) ModuleSetView.extend(answer, c, true).get("install")).get("runtime");
+        assertThat(r).containsEntry("available", true).containsEntry("cluster", false).containsEntry("says", "a module is added and removed while the server runs");
+    }
+
+    /** On a cluster an add, a remove and an approval are refused in words (409 DRS-1033), with nothing called, proposed or audited. */
+    @Test
+    void aClusterRefusesARunTimeAddRemoveAndApprovalInWords() {
+        runtime = true;
+        members = 3;
+        for (Runnable call : List.<Runnable>of(() -> c.add(add("acme", "why"), "ana"),
+                () -> c.remove(new ModuleSetService.Remove("geography", "why"), "ana"))) {
+            assertThatThrownBy(call::run).isInstanceOfSatisfying(DrishtiException.class, e -> {
+                assertThat(e.errorCode()).isEqualTo(com.ash.drishti.api.error.ErrorCode.MODULE_SET_CLUSTER);
+                assertThat(e.errorCode().code()).isEqualTo("DRS-1033");
+                assertThat(e.errorCode().httpStatus()).isEqualTo(409);
+                assertThat(e.getMessage()).contains("one of 3 in a cluster").contains("comes in a later release").contains("restart the nodes one at a time");
+            });
+        }
+        fourEyes = true;
+        assertThatThrownBy(() -> c.add(add("acme", "why"), "ana")).hasMessageContaining("later release");
+        assertThat(c.proposals()).isEmpty();
+        assertThat(calls).isEmpty();
+        members = 1;                                              // alone again: it works
+        fourEyes = false;
+        assertThat(c.add(add("acme", "why"), "ana").state()).isEqualTo("active");
+        assertThat(calls).hasSize(1);
     }
 }

@@ -127,7 +127,7 @@ def still(pg, opts: dict, stats: dict) -> bytes:
     return png
 
 
-def run_group(group: str, stack, browser, request, tmp_path) -> None:
+def run_group(group: str, stack, browser, request, tmp_path, only_width: int | None = None, only_theme: str | None = None) -> None:
     """Each page of ``group`` at 1366 and 1920 px, dark and light, against its golden image; first in its file, so what a later test opens
     (recent pages, workspaces) never shows in it. ``--update-snapshots`` writes the goldens; the drill never does."""
     from test_page_walk_browser import SNAPSHOT_DATE, THEMES
@@ -145,8 +145,8 @@ def run_group(group: str, stack, browser, request, tmp_path) -> None:
     pages = {n: KEY_SNAPSHOTS[n] for n in GROUPS[group] if not only or n in only}
     if not pages:
         pytest.skip(f"DRISHTI_SNAPSHOT_ONLY names no page of the {group} group")
-    for width in (1366, 1920):
-        for theme in sorted(THEMES):
+    for width in ((only_width,) if only_width else (1366, 1920)):
+        for theme in ((only_theme,) if only_theme else sorted(THEMES)):
             pg = new_page(browser, width=width)
             lost: list[str] = []   # requests that failed, named when a page does not draw
             pg.on("requestfailed", lambda q, lost=lost: lost.append(f"{q.url} ({q.failure})"))

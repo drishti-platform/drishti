@@ -88,6 +88,7 @@ public class ModuleHostConfiguration {
                 .spis(() -> ctx.getBeanProvider(ModuleSpi.class).orderedStream().toList())
                 .kernel(() -> ctx.getBeanProvider(com.ash.drishti.kernel.api.services.Kernel.class).getIfAvailable())
                 .packs(() -> ctx.getBeanProvider(com.ash.drishti.server.lifecycle.PackReloader.class).getIfAvailable())
+                .feeds(() -> ctx.getBeanProvider(com.ash.drishti.server.feeds.ModuleFeedRefresh.class).getIfAvailable())
                 .sutras(() -> ctx.getBeanProvider(com.ash.drishti.rachana.SutraRegistry.class).getIfAvailable())
                 .python(() -> ctx.getBeanProvider(com.ash.drishti.compute.ComputeService.class).getIfAvailable(),
                         m -> placement.computePartHere(m.id()),

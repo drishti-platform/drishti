@@ -120,6 +120,17 @@ def test_pop_app_only_before_the_command():
         drishti.pop_app(["--app"])
 
 
+def test_start_cluster_refuses_app_in_words(envs, capsys):
+    javacmd.set_settings(None)
+    for argv in (["--app", "acme", "start", "cluster"], ["start", "cluster", "--app", "acme"], ["--app=acme", "start", "cluster"]):
+        assert drishti.main(argv) == 2
+        err = capsys.readouterr().err
+        assert "start cluster --app acme" in err and "later release" in err and "Fix:" in err, err
+    assert drishti.start_cluster_with_app(["start", "cluster"], None) is None
+    assert drishti.start_cluster_with_app(["--app", "acme", "start", "server"], "acme") is None   # a single server keeps working
+    javacmd.set_settings(None)
+
+
 def test_main_refuses_in_words(envs, capsys):
     javacmd.set_settings(None)
     assert drishti.main(["--app", "beta", "doctor"]) == 2

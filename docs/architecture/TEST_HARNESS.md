@@ -556,6 +556,8 @@ the drill's.
 - **The Java parts.** N-java, E-java, P-java, O-java and T-java each run their classes (`drill_parts.py java-runs`) in a copy of the committed
   tree made from the gate's build: the reactor's `target/` folders are copied (not the run folders), and Maven runs only
   `test-compile surefire:test` with `-Dmaven.compiler.useIncrementalCompilation=false`, so nothing is compiled again.
+  The Net* cluster tests take their three ports from the operating system (`NetNodes.PORTS`, bind port 0, once per JVM) and hold no lock between
+  forks: two forks, two lanes or a running stack never collide (`tools/test_no_fixed_test_ports.py` refuses a fixed bind in any Java test).
 - **No tracked file written.** At its end the drill lists every tracked file it changed and fails.
   `tools/drillkit/test_drill_staging.py` holds the reused gate's rules, `tools/drillkit/test_drill_parts.py` the parts' and the admission's.
 

@@ -57,9 +57,56 @@ class ModuleConformanceModelTest {
     }
 
     @Test
-    void thereAreSeventeenChecksInOrder() {
+    void thereAreEighteenChecksInOrder() {
         assertThat(run(new TestModule("seven")).keySet()).containsExactly("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12",
-                "C13", "C14", "C15", "C16", "C17");
+                "C13", "C14", "C15", "C16", "C17", "C18");
+    }
+
+    // ---- C18
+
+    private static final String ENGINES = "format: 1\nengines:\n  - {name: Greet, entry: \"g.engines:Greet\", kind: greeting-%s, word: HELLO, reads: [], worked: \"Greet() = 1\", about: \"x\"}\n";
+
+    @Test
+    void aFeedRefreshMustNameKindsAnEngineOfThePackageProduces() {
+        TestModule ok = new TestModule("fr-ok");
+        ok.extraManifest = "feeds:\n  refresh:\n    schedule: {at: \"06:30\", days: weekdays}\n    kinds: [greeting-fr-ok]\n";
+        ok.extraFiles.put("functions.yaml", ENGINES.formatted("fr-ok"));
+        passes(run(ok).get("C18"));
+
+        TestModule all = new TestModule("fr-all");
+        all.extraManifest = "feeds:\n  refresh:\n    schedule: {at: \"06:30\"}\n";
+        all.extraFiles.put("functions.yaml", ENGINES.formatted("fr-all"));
+        passes(run(all).get("C18"));
+
+        passes(run(new TestModule("fr-none")).get("C18"));                         // no refresh: nothing to resolve
+    }
+
+    @Test
+    void aFeedRefreshThatCannotResolveFails() {
+        TestModule unknown = new TestModule("fr-unknown");
+        unknown.extraManifest = "feeds:\n  refresh:\n    schedule: {at: \"06:30\"}\n    kinds: [nothing]\n";
+        unknown.extraFiles.put("functions.yaml", ENGINES.formatted("fr-unknown"));
+        assertThat(run(unknown).get("C18").problems()).singleElement().asString().contains("names nothing", "does not provide");
+
+        TestModule other = new TestModule("fr-other");
+        other.extraManifest = "feeds:\n  refresh:\n    schedule: {at: \"06:30\"}\n    kinds: [price-profile]\n";
+        other.extraFiles.put("functions.yaml", ENGINES.formatted("fr-other"));
+        assertThat(run(other).get("C18").problems()).singleElement().asString().contains("price-profile");
+
+        TestModule noEngine = new TestModule("fr-noengine");
+        noEngine.extraManifest = "feeds:\n  refresh:\n    schedule: {at: \"06:30\"}\n";
+        assertThat(run(noEngine).get("C18").problems()).singleElement().asString().contains("no engine");
+    }
+
+    @Test
+    void aBadFeedsKeyIsRefusedAtTheRead() {
+        for (String bad : List.of("feeds:\n  refresh:\n    schedule: {at: \"6:30\"}\n", "feeds:\n  refresh:\n    schedule: {at: \"06:30\", days: monthly}\n",
+                "feeds:\n  pull: {}\n", "feeds:\n  refresh:\n    schedule: {at: \"06:30\"}\n    kinds: []\n",
+                "feeds:\n  refresh:\n    schedule: {at: \"06:30\"}\n    cron: x\n", "required: true\n")) {
+            TestModule m = new TestModule("fr-bad");
+            m.extraManifest = bad;
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> run(m)).hasMessageContaining(bad.startsWith("required") ? "set by the application" : "feeds");
+        }
     }
 
     // ---- C17

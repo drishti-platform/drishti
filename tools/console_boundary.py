@@ -23,12 +23,13 @@ truth. The eight rules:
 2. no code in         sys.path edits, load-by-path and tool processes started from console source
 3. no reach in (code) a file outside the console that imports ``core.*`` / ``routes.*`` or loads console code by path
 4. no reach in (files) a pom, Java source or tool that names a path inside ``drishti-console/`` (launchers and the like are permanent)
-5. published surface  the distinct server paths the console calls (no published list yet: CB4 writes it)
+5. published surface  the distinct server paths the console calls that docs/guides/API_REFERENCE.md does not list (a path of the published
+                      surface is no reach; an unlisted one is)
 6. one client         console files that use ``httpx``
 7. parts by declaration  ``core/plugins.py`` is present (W13 deletes it)
 8. run-time proof     the console files the detached-console test lets read outside the console (its ``KNOWN_READERS``)
 
-The run-time half of rules 7 and 8 stays in ``drishti-console/tests/test_thin_console_guard.py`` and ``test_detached_console_browser.py``;
+The run-time half of rules 7 and 8 stays in ``drishti-console/tests/test_console_boundary_guard.py`` (with the thin-console tests) and ``test_detached_console_browser.py`` (a browser run-time proof, not foldable);
 this module holds the one baseline for rule 8 and a test compares the two lists. ``python tools/console_boundary.py`` prints today's
 counts; ``--write`` rewrites the baseline from them (only ever to lower it: the test fails on a higher number)."""
 from __future__ import annotations
@@ -274,6 +275,17 @@ def _path_text(node: ast.AST) -> str | None:
     return None
 
 
+def published_paths() -> set[str]:
+    """The paths the published API reference lists (``| `GET` | `/x/{id}` |`` rows), ``{}`` for a hole, the query left off."""
+    text = (ROOT / "docs" / "guides" / "API_REFERENCE.md").read_text(encoding="utf-8")
+    return {re.sub(r"\{[^}]*\}", "{}", m.group(1).split("?")[0])
+            for m in re.finditer(r"^\| `(?:GET|POST|PUT|DELETE|PATCH)[^`]*` \| `(/[^`]*)`", text, re.M)}
+
+
+def unpublished_paths() -> set[str]:
+    return {p for p in (q.split("?")[0] for q in server_paths()) if p not in published_paths()}
+
+
 def server_paths() -> set[str]:
     """The distinct server paths the console's call sites name (``self._get("/x")``, ``_send("POST", f"/x/{...}")``), ``{}`` for a hole."""
     found: set[str] = set()
@@ -316,7 +328,7 @@ def known_readers() -> dict[str, int]:
 
 
 def found() -> dict[str, dict[str, int]]:
-    return {"R1": rule1(), "R2": rule2(), "R3": rule3(), "R4": rule4(), "R5": {"distinct-server-paths": len(server_paths())},
+    return {"R1": rule1(), "R2": rule2(), "R3": rule3(), "R4": rule4(), "R5": {"unpublished-server-paths": len(unpublished_paths())},
             "R6": rule6(), "R7": rule7(), "R8": known_readers()}
 
 
@@ -348,7 +360,7 @@ def problems(now: dict[str, dict[str, int]], base: dict[str, dict[str, int]]) ->
 def render(now: dict[str, dict[str, int]]) -> str:
     head = "\n".join(Path(__file__).read_text(encoding="utf-8").splitlines()[:13]) + "\n"
     body = ["", "# Today's reach across the console boundary (guard CB1, tools/console_boundary.py). `<rule> <key> <count>`; the list only shrinks:",
-            "# a NEW or higher line is fixed, never added here. R5 is one number (the distinct server paths the console calls; CB4 publishes the list).",
+            "# a NEW or higher line is fixed, never added here. R5 is one number (the server paths the console calls that API_REFERENCE.md does not list).",
             "# Permanent exceptions (launchers, image files, the artefact build, the test kit) are PERMANENT in tools/console_boundary.py, each with a reason."]
     for r in RULES:
         body.append("")

@@ -40,7 +40,7 @@ LAYOUTS = {"web/base.html", "web/bi/shell.html", "web/kernel/page.html"}
 FAMILIES: dict[str, list[str]] = {
     "shell": [  # 15
         "web/_dyk.html", "web/_footer.html", "web/_macros/house.html", "web/_macros/ui.html", "web/_nav_public.html",
-        "web/_theme_menu.html", "web/admin/_nav.html", "web/base.html", "web/bi/shell.html", "web/help/_nav.html",
+        "web/_theme_menu.html", "web/admin/_modules_available.html", "web/admin/_nav.html", "web/base.html", "web/bi/shell.html", "web/help/_nav.html",
         "web/kernel/elements.html", "web/kernel/page.html", "web/kernel/phone.html", "web/modules/_scripts.html", "web/terminal/_topbar.html",
     ],
     "entity-view": [  # 15

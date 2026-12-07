@@ -43,7 +43,7 @@ import java.util.TreeSet;
  * {@code drishti.all}), so nothing changes for today's installs.</li>
  * <li>With a distribution: the base is its modules. A document that is active adds a module; a document that is {@code removed} or
  * {@code leaving} takes a base module out, <b>unless the distribution marks it required</b> (refused in words, the module stays); a staged
- * document adds nothing yet.</li>
+ * document adds nothing yet. With no distribution named the same holds when the staged package is the only one a folder offers for the id.</li>
  * <li>Two documents of one id: the newer by (stamp, node) wins, by {@link StampedDocument#newerThan}, the ledger's own rule.</li>
  * <li>A document naming a content hash selects the package with that hash; another package of the id is {@linkplain #available() available}.
  * Without a hash, one offered package is the package; two are refused in words (one id, one package).</li>
@@ -172,6 +172,9 @@ public final class ModuleSet {
                 leaving.remove(id);
             } else if (!members.contains(id)) {
                 staged.add(id);
+            } else if (!dist && stagedOnly(d, offered.getOrDefault(id, List.of()))) {
+                members.remove(id);                                      // no distribution named: the folder offers it, the staged document has not said Go yet
+                staged.add(id);
             }
         }
         leaving.removeAll(members);
@@ -229,6 +232,11 @@ public final class ModuleSet {
         members.forEach(id -> st.put(id, Status.INSTALLED));
         java.util.Collections.sort(problems);
         return new ModuleSet(dist, chosen, st, docs, List.copyOf(avail), List.copyOf(new LinkedHashSet<>(problems)), fingerprint(members, chosen, docs, staged, leaving));
+    }
+
+    /** A staged document with no distribution named: nothing but the staged package is offered, so the id was in the base only because a folder offers it. */
+    private static boolean stagedOnly(ModuleSetDocument d, List<Offered> have) {
+        return d.state() == ModuleSetDocument.State.STAGED && (!d.namesPackage() || have.stream().allMatch(o -> o.contentHash().equals(d.contentHash())));
     }
 
     private static Map<String, StampedDocument> newestRows(Collection<? extends StampedDocument> rows) {

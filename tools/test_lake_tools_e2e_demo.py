@@ -18,9 +18,11 @@ test_lake_tools_e2e.py, whose helpers and fixtures these are, so the drill's wor
 from __future__ import annotations
 
 from test_lake_tools_e2e import TOOLS, cli, jar, laketables, work  # noqa: F401 - jar and work are fixtures
+import pytest
 
 # ---- lake demo (the parallel loader) -------------------------------------------------------------------------------------------------
 
+@pytest.mark.slow_test(seconds=240, reason="lake demo: the parallel Java loader builds the core demo lake, then a date is deleted (measured 79 s on a loaded machine)")
 def test_lake_demo_builds_the_demo_lake_and_its_dates_delete(work, jar):
     lake = work.dir / "demo-lake"
     cli(work, "lake", "demo", "--lake", lake, "--data-dir", work.dir / "data", "--connectors-dir", work.dir / "connectors", "--engine", "java", "--jar", jar, "--only", "core", "--no-signal",

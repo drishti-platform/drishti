@@ -155,6 +155,7 @@ class ModuleDoorsInventoryTest {
             Map.entry("genui/GenUiAskCard.java", "door: GENUI (the card of the Ask loop reads the same visibility)"),
             Map.entry("security/CommandSwitches.java", "not a door: the administrator's function switches, asked by word"),
             Map.entry("modules/ModuleSwitchLedger.java", "not a door: carries the ledger's rows to the registry"),
+            Map.entry("modules/RequiredModules.java", "not a door: the application's required modules, read by the entitlement and activation rules"),
             Map.entry("modules/ModuleConfiguration.java", "not a door: what loads at the start"),
             Map.entry("modules/ModuleHostConfiguration.java", "not a door: the module host's wiring"),
             Map.entry("engines/EngineConfiguration.java", "not a door: which engines start (their API is the API door)"),

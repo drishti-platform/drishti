@@ -92,7 +92,11 @@ public class ModuleHostConfiguration {
                 .python(() -> ctx.getBeanProvider(com.ash.drishti.compute.ComputeService.class).getIfAvailable(),
                         m -> placement.computePartHere(m.id()),
                         names -> com.ash.drishti.module.runtime.HostLibraries.probe(
-                                com.ash.drishti.api.PythonSetting.interpreter(env::getProperty, System::getenv), names, 30));
+                                com.ash.drishti.api.PythonSetting.interpreter(env::getProperty, System::getenv), names,
+                                new com.ash.drishti.server.modules.host.HostPythonProbe(
+                                        () -> ctx.getBeanProvider(com.ash.engine.host.process.Supervisor.class).getIfAvailable(),
+                                        java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data()), "modules", "probe"),
+                                        java.time.Duration.ofSeconds(30))));
         KernelFacts facts = com.ash.drishti.module.runtime.ModuleBoot.current().map(com.ash.drishti.module.runtime.ModuleBoot.Result::facts)
                 .orElseGet(KernelFacts::ofKernel);
         return new ModuleNode(facts, placement, mounts, wiring)

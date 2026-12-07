@@ -61,7 +61,8 @@ class RowRuleRouteInventoryGuardTest {
         for (String top : List.of("kernel", "modules", "compute")) {
             try (Stream<Path> files = Files.walk(root.resolve(top))) {
                 for (Path f : (Iterable<Path>) files.filter(x -> x.toString().endsWith(".java")
-                        && x.toString().replace('\\','/').contains("/src/main/")).sorted()::iterator) {
+                        && x.toString().replace('\\','/').contains("/src/main/")
+                        && !x.toString().replace('\\','/').contains("/target/")).sorted()::iterator) {      // target/: build output (a test's scaffolded project) is no source
                     String src = Files.readString(f);
                     if (CONTROLLER.matcher(src).find()) {
                         found.put(root.relativize(f).toString().replace('\\', '/'), src);

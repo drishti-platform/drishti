@@ -15,14 +15,11 @@
  */
 package com.ash.drishti.module.runtime;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 /**
  * The libraries a module needs the node's own Python to have ({@code python.host-requires}, KERNEL_AND_MODULES.md section 4.6): one short
@@ -57,25 +54,35 @@ public final class HostLibraries {
         }
     }
 
-    /** Runs the node's Python once and reads its version and the installed version of each name. Never installs anything. */
-    public static Probe probe(String python, Collection<String> names, long timeoutSeconds) {
-        List<String> cmd = new ArrayList<>(List.of(python, "-c", SCRIPT));
-        cmd.addAll(names);
-        try {
-            Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-            p.getOutputStream().close();
-            String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            if (!p.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
-                p.destroyForcibly();
-                return new Probe(python, "", Map.of(), "did not answer within " + timeoutSeconds + " s");
-            }
-            return parse(python, out, p.exitValue());
-        } catch (IOException e) {
-            return new Probe(python, "", Map.of(), "could not be started (" + e.getMessage() + ")");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return new Probe(python, "", Map.of(), "was interrupted");
+    /**
+     * What running the probe script came to: the interpreter's exit code and its output, or {@code error} when it could not run at all (not
+     * started, timed out). The kernel starts no process itself (guard mk-g4): the server's supervisor does, and answers with this.
+     *
+     * @param exit  the exit code, meaningless when {@code error} is set
+     * @param out   what the script printed
+     * @param error why it could not run, or null
+     */
+    public record Run(int exit, String out, String error) {
+    }
+
+    /** Runs the probe script once with the given names and answers what it printed; supplied by the server (a supervised, bounded job). */
+    @FunctionalInterface
+    public interface Runner {
+        Run run(String script, List<String> names);
+    }
+
+    /** The probe script (what {@link Runner#run} is given): the Python's version and the installed version of each name. */
+    public static String script() {
+        return SCRIPT;
+    }
+
+    /** Runs the node's Python once, through {@code runner}, and reads its version and the installed version of each name. Never installs anything. */
+    public static Probe probe(String python, Collection<String> names, Runner runner) {
+        Run r = runner.run(SCRIPT, new ArrayList<>(names));
+        if (r.error() != null) {
+            return new Probe(python, "", Map.of(), r.error());
         }
+        return parse(python, r.out(), r.exit());
     }
 
     /** Reads the probe's output; a non-zero exit or no {@code py} line is an error. */

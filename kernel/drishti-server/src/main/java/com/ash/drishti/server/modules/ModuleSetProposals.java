@@ -68,15 +68,28 @@ public final class ModuleSetProposals {
     }
 
     private final Path file;
+    private static final long LOCK_SECONDS = 10;
     private final ReentrantLock lock = new ReentrantLock();
 
     public ModuleSetProposals(Path file) {
         this.file = file;
     }
 
+    /** Takes the file's lock, bounded: a holder that does not let go in {@value #LOCK_SECONDS} s is an error in words, never a wait without end (guard mk-g9). */
+    private void acquire() {
+        try {
+            if (!lock.tryLock(LOCK_SECONDS, java.util.concurrent.TimeUnit.SECONDS)) {
+                throw new IllegalStateException("the module proposals file " + file + " stayed locked for " + LOCK_SECONDS + " s");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted while waiting for the module proposals file " + file, e);
+        }
+    }
+
     /** Every proposal, oldest first. */
     public List<Proposal> all() {
-        lock.lock();
+        acquire();
         try {
             if (!Files.isRegularFile(file)) {
                 return List.of();
@@ -96,7 +109,7 @@ public final class ModuleSetProposals {
 
     /** Adds a proposal. */
     public void add(Proposal p) {
-        lock.lock();
+        acquire();
         try {
             List<Proposal> all = new ArrayList<>(all());
             all.add(p);
@@ -108,7 +121,7 @@ public final class ModuleSetProposals {
 
     /** Replaces the proposal of the same id. */
     public void replace(Proposal p) {
-        lock.lock();
+        acquire();
         try {
             List<Proposal> all = new ArrayList<>(all());
             for (int i = 0; i < all.size(); i++) {

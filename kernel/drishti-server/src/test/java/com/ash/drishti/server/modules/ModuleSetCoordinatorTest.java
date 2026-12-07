@@ -352,4 +352,17 @@ class ModuleSetCoordinatorTest {
         assertThat(c.add(add("acme", "why"), "ana").state()).isEqualTo("active");
         assertThat(calls).hasSize(1);
     }
+
+    @Test
+    void aNodeConfiguredIntoAClusterIsNeverAloneWhenItsPeerHasLeft() {
+        assertThat(ModuleSetCoordinator.members(1, true)).isEqualTo(2);       // G-BC S1: rolling restart of two nodes
+        assertThat(ModuleSetCoordinator.members(3, true)).isEqualTo(3);
+        assertThat(ModuleSetCoordinator.members(1, false)).isEqualTo(1);
+    }
+
+    @Test
+    void theClusterWordsNameTheDistributionFileWhenOneIsNamed() {
+        assertThat(ModuleSetCoordinator.clusterWords(2)).doesNotContain("list it under modules:");
+        assertThat(c.distribution("/etc/drishti/banking.yaml").clusterWords()).contains("list it under modules: in /etc/drishti/banking.yaml");
+    }
 }

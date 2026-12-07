@@ -115,7 +115,7 @@ class ModuleWordTest {
 
     @Test
     void aPinnedModuleStaysOnAndSelfServiceCanBeOff() {
-        assertThat(run("MODULE core OFF", e("core", true, true)).text()).isEqualTo("CORE is part of this application and stays on");
+        assertThat(run("MODULE core OFF", e("core", true, true)).text()).isEqualTo("CORE is part of this application and cannot be turned off.");
         self = false;
         assertThat(run("MODULE geo ON", e("geo", false, false)).text()).contains("turned off on this installation");
         assertThat(run("MODULE geo", e("geo", false, false)).kind()).isEqualTo(ModuleWord.Kind.LANDING);

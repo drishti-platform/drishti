@@ -147,14 +147,31 @@ def help_pages() -> list[dict]:
         [dict(s) for s in hosted.help_pages()] if hosted is not None else [])
 
 
-def help_map(key: str) -> dict:
+def help_map(key: str, shown: list | None = None) -> dict:
     """Every module's ``contextual:`` (F1: screen -> ``slug#anchor``) or ``knowledge:`` (What does this mean?: screen or kind -> ``slug#anchor``) map of its
-    Help file, the hosted modules' too; a module that is off gives none. Later modules do not replace an earlier one's word."""
+    Help file, the hosted modules' too; a module that is off gives none. Later modules do not replace an earlier one's word.
+    ``shown`` (a request's :func:`core.menus.shown_parts`) limits the hosted modules to the ones that person's request draws: nothing of a module
+    another person has, or this distribution does not list, is read for them (session isolation)."""
     hosted = state().parts
+    mine = shown if shown is not None else (list(hosted.snapshot.parts.values()) if hosted is not None else [])
     out: dict = {}
-    for h in [p.help for p in plugins()] + ([p.help for p in hosted.snapshot.parts.values()] if hosted is not None else []):
+    for h in [p.help for p in plugins()] + [p.help for p in mine]:
         for k, v in (h.get(key) or {}).items() if isinstance(h.get(key), dict) else ():
             out.setdefault(str(k), str(v))
+    return out
+
+
+def help_hub(shown: list | None = None) -> dict[str, dict]:
+    """Each module's Help ``hub:`` (``position``: where its tiles stand on the Help hub; ``most-used``: its pages under "Most used"), by module id, the
+    hosted modules' too. ``shown`` (a request's :func:`core.menus.shown_parts`) limits the hosted modules to the ones that person's request draws, as
+    :func:`help_map` does: nobody reads a module they do not have."""
+    hosted = state().parts
+    mine = shown if shown is not None else (list(hosted.snapshot.parts.values()) if hosted is not None else [])
+    from core.module_parts import hub_problems
+    out: dict[str, dict] = {}
+    for mid, h in [(p.id, p.help) for p in plugins()] + [(p.id, p.help) for p in mine]:
+        if isinstance(h.get("hub"), dict) and h["hub"] and not hub_problems(h["hub"]) and mid not in out:
+            out[mid] = dict(h["hub"])
     return out
 
 

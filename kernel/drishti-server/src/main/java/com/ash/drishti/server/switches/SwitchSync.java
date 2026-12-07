@@ -111,19 +111,30 @@ public final class SwitchSync implements AutoCloseable {
             pulledAt.put(m.nodeId(), now);
             Wire theirs = pull(m);
             if (theirs != null) {
-                if (ledger.companion() != null && !theirs.documents().isEmpty()) {
-                    List<com.ash.drishti.identity.OverrideStore.Doc> docs = ledger.companion().merge(theirs.documents());
-                    applied += docs.size();
-                }
-                List<SwitchLedger.Entry> got = ledger.merge(theirs.entries());
-                if (!got.isEmpty()) {
-                    LOG.info("net: {} switch change(s) learned from {}: {}", got.size(), m.nodeId(),
-                            got.stream().map(e -> e.scope() + " " + e.name() + (e.on() ? " on" : " off")).toList());
-                }
-                applied += got.size();
+                applied += apply(ledger, theirs, m.nodeId());
             }
         }
         pulledAt.keySet().removeIf(id -> n.table().known(id).isEmpty());
+        return applied;
+    }
+
+    /**
+     * Applies what a peer sent: the switches first, then the Admin-edited documents. A document may lean on a switch (a module's entitlement
+     * rows are switches, its module-set document is a document), so the switches are in place before the document that needs them takes effect;
+     * a node never has a module installed whose rows have not arrived yet (under {@code open} that module would be open to everyone). The number
+     * of entries and documents applied.
+     */
+    static int apply(SwitchLedger ledger, Wire theirs, String from) {
+        int applied = 0;
+        List<SwitchLedger.Entry> got = ledger.merge(theirs.entries());
+        if (!got.isEmpty()) {
+            LOG.info("net: {} switch change(s) learned from {}: {}", got.size(), from,
+                    got.stream().map(e -> e.scope() + " " + e.name() + (e.on() ? " on" : " off")).toList());
+        }
+        applied += got.size();
+        if (ledger.companion() != null && !theirs.documents().isEmpty()) {
+            applied += ledger.companion().merge(theirs.documents()).size();
+        }
         return applied;
     }
 

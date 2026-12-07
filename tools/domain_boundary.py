@@ -62,6 +62,7 @@ G20_TIER1_ALLOW: dict[str, str] = {
     "config/lakes/demo.yaml": "i9f: M2 Lake per-module tables / F2 planner",
     "docs/admin/TABLE_CATALOGUE.md": "i9f: M2 Lake per-module tables / F2 planner",
     "kernel/drishti-server/src/main/resources/capacity/**": "i9f: M2 Lake per-module tables / F2 planner",
+    "kernel/drishti-api/src/main/resources/com/ash/drishti/api/module-id-renames.properties": "i9f: the map of every retired hyphen module id to its underscore id names those ids; it goes with the map",
 }
 
 SKIP_DIRS = {"node_modules", "target", "__pycache__", ".pytest_cache", "vendor"}

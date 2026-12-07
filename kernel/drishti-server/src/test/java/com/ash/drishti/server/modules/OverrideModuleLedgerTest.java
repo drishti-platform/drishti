@@ -24,10 +24,12 @@ import com.ash.drishti.module.runtime.ModuleSetDocument;
 import com.ash.drishti.module.runtime.ModuleSetDocument.State;
 import com.ash.drishti.module.runtime.ModuleSetStore;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
 /** The module set's store wired over the real override store: rows of scope module round-trip, merge between nodes, and the bean is made. */
+@Tag("kernel")
 class OverrideModuleLedgerTest {
 
     private static ModuleSetDocument doc(String id, State s) {

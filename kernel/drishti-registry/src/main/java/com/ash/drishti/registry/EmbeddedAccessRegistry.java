@@ -163,7 +163,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
 
     /** The switch ledger's entry of a module (for the whole cluster), when it has one that says on or off. */
     public Optional<SwitchSnapshot.Entry> ledgerEntry(String id) {
-        SwitchSnapshot.Entry e = ledger.apply(ModuleManifest.norm(id));
+        SwitchSnapshot.Entry e = ledger.apply(ModuleManifest.id(id));
         return e == null || e.reset() ? Optional.empty() : Optional.of(e);
     }
 
@@ -203,18 +203,18 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
 
     @Override
     public Optional<ModuleState> module(String id) {
-        return Optional.ofNullable(snapshot.byId.get(ModuleManifest.norm(id)));
+        return Optional.ofNullable(snapshot.byId.get(ModuleManifest.id(id)));
     }
 
     @Override
     public boolean moduleOn(String id) {
-        ModuleState s = snapshot.byId.get(ModuleManifest.norm(id));
+        ModuleState s = snapshot.byId.get(ModuleManifest.id(id));
         return s != null && s.on();
     }
 
     @Override
     public Optional<ModuleManifest> manifest(String id) {
-        String n = ModuleManifest.norm(id);
+        String n = ModuleManifest.id(id);
         if (ModuleManifest.CORE.equals(n)) {
             return Optional.of(ModuleManifest.CORE_MODULE);
         }
@@ -348,13 +348,13 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
 
     @Override
     public boolean lensDeclared(String id) {
-        String n = ModuleManifest.norm(id);
+        String n = ModuleManifest.id(id);
         return snapshot.model.lenses().stream().anyMatch(l -> l.id().equals(n));
     }
 
     @Override
     public boolean lensOffered(String id) {
-        String n = ModuleManifest.norm(id);
+        String n = ModuleManifest.id(id);
         return snapshot.lenses.stream().anyMatch(l -> l.id().equals(n));
     }
 
@@ -397,7 +397,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
 
     @Override
     public boolean moduleAllowed(Subject subject, String id) {
-        String n = ModuleManifest.norm(id);
+        String n = ModuleManifest.id(id);
         Snapshot s = snapshot;
         if (subject == null) {
             return false;
@@ -423,7 +423,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
     @Override
     public List<String> grantClosure(String id) {
         Set<String> out = new LinkedHashSet<>();
-        closure(ModuleManifest.norm(id), out);
+        closure(ModuleManifest.id(id), out);
         return List.copyOf(out);
     }
 
@@ -431,7 +431,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         if (ModuleManifest.CORE.equals(id) || !out.add(id)) {
             return;
         }
-        manifest(id).ifPresent(m -> m.requires().forEach(r -> closure(ModuleManifest.norm(r), out)));
+        manifest(id).ifPresent(m -> m.requires().forEach(r -> closure(ModuleManifest.id(r), out)));
     }
 
     /**
@@ -625,8 +625,11 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         Boolean set = overrides.apply(m.id());
         boolean launch = set != null && launched.test(m.id());
         Boolean file = launch || set == null ? model.switches().get(m.id()) : set;    // a setting in a configuration file sits below the ledger
+        // a module the application requires is always active: a ledger row that switched it off (written before the application named it, or
+        // gossiped from a node that did not) is ignored at read, as a deny row is; Health and Access list such rows (G-BC S9)
+        SwitchSnapshot.Entry row = required.get().contains(m.id()) ? null : ledger.apply(m.id());
         SwitchPrecedence.Effective eff = SwitchPrecedence.decide(new SwitchPrecedence.Levels(launch ? set : null, null, null,
-                ledger.apply(m.id()), file, null, m.shipped()));
+                row, file, null, m.shipped()));
         boolean enabled = eff.on();
         String setting = "setting drishti.modules." + m.id() + ".enabled";
         String source = switch (eff.source()) {

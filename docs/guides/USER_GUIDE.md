@@ -340,7 +340,7 @@ and where your administrator turned self-service off there are no switches.
 | `MODULE` | My modules |
 | `MODULE geography` | the module's landing page (its Home, its page or its kind's page); a module that is yours but not active for you opens My modules with that card marked |
 | `MODULE geography COMMANDS` | its commands: words, command-line group, API, calc functions, engines and tools, each with an example |
-| `MODULE geography ON` / `OFF` | puts the module in or out of your Drishti (the same as its switch) and comes back to My modules with one sentence |
+| `MODULE geography ON` / `OFF` | puts the module in or out of your Drishti (the same as its switch) and comes back to My modules with one sentence; opened as an address it shows the command and runs only when you press Confirm (typed in the command bar it runs at once) |
 
 A module that is off, that you may not use or that does not exist gets one answer, *There is no module "x" for you*, so nothing is revealed.
 

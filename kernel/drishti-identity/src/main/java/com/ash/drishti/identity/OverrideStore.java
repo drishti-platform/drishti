@@ -333,7 +333,12 @@ public final class OverrideStore {
             List<OverrideEntity> all = tx.execute(s -> rows.findAll());
             List<OverrideEntity> renamed = all.stream().filter(e -> !com.ash.drishti.api.ModuleIdMap.name(e.scope, e.name).equals(e.name)).toList();
             if (!renamed.isEmpty()) {
-                writeRenamed(renamed);
+                try {
+                    writeRenamed(renamed);
+                } catch (RuntimeException conflict) {
+                    // nodes started together on a shared database write back at once: one transaction wins; read again (G-BC S4)
+                    org.slf4j.LoggerFactory.getLogger(OverrideStore.class).info("overrides: the write-back of renamed module rows was done by another node ({})", conflict.toString());
+                }
                 all = tx.execute(s -> rows.findAll());
             }
             return all.stream().map(e -> new Doc(e.scope, e.name, e.document, e.removed != 0, e.version, e.stamp, e.node,

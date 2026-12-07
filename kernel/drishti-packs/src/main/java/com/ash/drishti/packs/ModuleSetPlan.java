@@ -250,6 +250,7 @@ public final class ModuleSetPlan {
             if (id.isEmpty() || e.isObject() && !e.path("enabled").asBoolean(true)) {
                 continue;
             }
+            id = com.ash.drishti.api.ModuleIdMap.current(id);          // a distribution file of before the underscore ids names the old id (G-BC S6)
             ids.add(id);
             if (e.isObject() && e.path("required").asBoolean(false)) {
                 required.add(id);

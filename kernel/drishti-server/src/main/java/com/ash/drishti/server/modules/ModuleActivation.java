@@ -68,7 +68,19 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
     private final Entitlements entitlements;
     private final AuditLog audit;
     private final ApplicationEventPublisher events;
-    private final ConcurrentHashMap<String, Object> locks = new ConcurrentHashMap<>();
+    /** Striped: a person's changes are serialised by one of a fixed set of locks, so nothing is kept per person (G-BC S10). */
+    private final Object[] locks = stripes(64);
+
+    private static Object[] stripes(int n) {
+        Object[] a = new Object[n];
+        java.util.Arrays.setAll(a, i -> new Object());
+        return a;
+    }
+
+    /** The stripe of a person's lock. */
+    Object lockOf(String user) {
+        return locks[Math.floorMod(user.hashCode(), locks.length)];
+    }
     private final Set<String> ignored = ConcurrentHashMap.newKeySet();
     private volatile RequiredModules required;
 
@@ -99,9 +111,9 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
      * one of the three is ignored.
      */
     public Policy policy(String id) {
-        Policy own = parse(env.getProperty("drishti.modules." + ModuleManifest.norm(id) + ".activation"));
+        Policy own = parse(env.getProperty("drishti.modules." + ModuleManifest.id(id) + ".activation"));
         if (required.is(id)) {
-            String key = ModuleManifest.norm(id);
+            String key = ModuleManifest.id(id);
             if (own != null && own != Policy.ALWAYS && ignored.add(key)) {
                 org.slf4j.LoggerFactory.getLogger(ModuleActivation.class).warn("drishti.modules.{}.activation={} is ignored: {} is required by {}"
                         + " and always on", key, own.name().toLowerCase(java.util.Locale.ROOT), key, required.application());
@@ -175,7 +187,7 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
             grew = false;
             for (String id : new ArrayList<>(out)) {
                 for (String r : registry.manifest(id).map(m -> m.requires()).orElse(List.of())) {
-                    String need = ModuleManifest.norm(r);
+                    String need = ModuleManifest.id(r);
                     if (ids.contains(need) && out.add(need)) {
                         grew = true;
                     }
@@ -204,7 +216,7 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
             }
         }
         String user = p.user();
-        synchronized (locks.computeIfAbsent(user, k -> new Object())) {
+        synchronized (lockOf(user)) {
             JsonNode old = document(user);
             Set<String> on = names(old, "on");
             Set<String> off = names(old, "off");
@@ -251,7 +263,7 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
     private static Set<String> names(JsonNode doc, String field) {
         Set<String> out = new HashSet<>();
         if (doc != null && doc.path(field).isArray()) {
-            doc.path(field).forEach(n -> out.add(ModuleManifest.norm(n.asText())));
+            doc.path(field).forEach(n -> out.add(ModuleManifest.id(n.asText())));
         }
         return out;
     }

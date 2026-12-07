@@ -173,6 +173,48 @@ class ModuleIdRenameStoresTest {
         }
     }
 
+    /** A template whose write transactions lose on the primary key, as the second of two nodes writing back at once does. */
+    private static TransactionTemplate losing(ConfigurableApplicationContext ctx) {
+        return new TransactionTemplate(ctx.getBean(org.springframework.transaction.PlatformTransactionManager.class)) {
+            @Override
+            public void executeWithoutResult(java.util.function.Consumer<org.springframework.transaction.TransactionStatus> action) {
+                throw new org.springframework.dao.DataIntegrityViolationException("duplicate key (the other node wrote first)");
+            }
+        };
+    }
+
+    @Test
+    void aLostWriteBackRaceDoesNotFailTheLedgerOrTheOverrideStore() {
+        ConfigurableApplicationContext ctx = LedgerContexts.open(tmp.resolve("identity5/drishti.db"), tmp);
+        try {
+            IdentityRepositories.Switches rows = ctx.getBean(IdentityRepositories.Switches.class);
+            IdentityRepositories.SwitchLog log = ctx.getBean(IdentityRepositories.SwitchLog.class);
+            IdentityRepositories.Overrides orows = ctx.getBean(IdentityRepositories.Overrides.class);
+            IdentityRepositories.OverrideLog olog = ctx.getBean(IdentityRepositories.OverrideLog.class);
+            TransactionTemplate tx = ctx.getBean(TransactionTemplate.class);
+            long t = Instant.parse("2026-12-01T10:00:00Z").toEpochMilli() << 16;
+            tx.executeWithoutResult(s -> {
+                rows.save(switchRow("module:market-data:*", "market-data", "*", false, t, "n1"));
+                OverrideEntity e = new OverrideEntity();
+                e.scope = "module";
+                e.name = "reference-data";
+                e.document = "{\"id\":\"reference-data\"}";
+                e.version = 1;
+                e.stamp = 7L << 16;
+                e.node = "n1";
+                e.updatedAt = Instant.parse("2026-12-01T10:00:00Z");
+                orows.save(e);
+            });
+            TransactionTemplate lost = losing(ctx);
+            SwitchLedger ledger = new SwitchLedger(rows, log, lost, "n1", null);
+            assertThat(ledger.on("module", "market_data")).isFalse();
+            OverrideStore store = OverrideStore.jpa(orows, olog, lost, "n1", null, 10);
+            assertThat(store.find("module", "reference_data")).isPresent();
+        } finally {
+            ctx.close();
+        }
+    }
+
     private static SwitchEntity switchRow(String id, String name, String grantee, boolean on, long stamp, String node) {
         SwitchEntity e = new SwitchEntity();
         e.id = id;

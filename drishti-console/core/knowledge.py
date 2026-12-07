@@ -54,6 +54,11 @@ class KnowledgeMap(MutableMapping):
         from core import modules
         return {**modules.help_map("knowledge"), **self._base}
 
+    def for_request(self, request) -> dict:
+        """The targets for one request: the modules that request draws only (``menus.shown_parts``), built per call, nothing kept per person."""
+        from core import menus, modules
+        return {**modules.help_map("knowledge", menus.shown_parts(request)), **self._base}
+
     def __getitem__(self, key):
         return self._all()[key]
 

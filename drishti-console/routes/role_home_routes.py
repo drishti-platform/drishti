@@ -20,6 +20,7 @@ drawn here: the page hands the ViewModel to the Drishti Elements painter (drisht
 from __future__ import annotations
 
 import json
+import re
 
 from urllib.parse import quote
 
@@ -36,6 +37,9 @@ router = APIRouter(include_in_schema=False)
 
 async def _send(request: Request, method: str, path: str, **kw):
     return await request.app.state.backend._send(method, path, ident(request), **kw)
+
+
+MODULE_ID = re.compile(r"^[a-z0-9][a-z0-9_]{0,63}$")    # the kernel's ModuleIds rule (one mirror: core/module_api._PREFIX)
 
 
 def _lens_home(request: Request, named: str = "") -> dict:
@@ -70,6 +74,8 @@ async def module_refusal(request: Request, module: str):
     one source for them): a module that is yours but not active for you opens My modules with its Activate bar, one that is not yours (not entitled,
     or unknown: the server says nothing more) is the gate's one sentence on the command line. None when the id is no module's, so the old redirect stays."""
     from routes.module_word_routes import answer_redirect
+    if not MODULE_ID.match(module):      # a GET never builds a word from raw input: "market_data OFF" would be a state change (gate G-BC M1)
+        return None
     try:
         answer = await request.app.state.backend.module_word(f"MODULE {module}", ident(request))
     except BackendError:

@@ -43,7 +43,7 @@ import org.junit.jupiter.api.Test;
  * again, otherwise a recording that differs from what this code answers fails here).
  */
 @Tag("module")
-@Tag("module-market-data")
+@Tag("module-market_data")
 class MarketLandingRecordTest {
 
     static final Path REPO = Path.of(TestRoots.repo());

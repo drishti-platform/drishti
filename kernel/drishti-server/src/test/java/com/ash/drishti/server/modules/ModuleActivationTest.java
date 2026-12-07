@@ -180,6 +180,17 @@ class ModuleActivationTest {
     }
 
     @Test
+    void healthShowsAnIgnoredSettingInWordsWithWhatToDo() {
+        require("power");
+        env.setProperty("drishti.modules.power.activation", "off");
+        var h = new ModuleSettingsHealth(activation).health();               // no policy call before: Health reads the settings itself
+        assertThat(h.getStatus()).isEqualTo(org.springframework.boot.actuate.health.Status.UP);
+        assertThat(h.getDetails()).containsOnlyKeys("drishti.modules.power.activation");
+        assertThat(h.getDetails().get("drishti.modules.power.activation").toString())
+                .contains("ignored", "required by Acme Risk", "always on", "Remove the setting");
+    }
+
+    @Test
     void aRequiredModuleCannotBeTurnedOffAndTheWordsSayWhy() {
         require("news");
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> activation.change(ann, List.of("news"), false))
@@ -188,5 +199,15 @@ class ModuleActivationTest {
         assertThat(activation.active(ann)).contains("news");
         activation.change(ann, List.of("power"), false);                    // a module that is not required still switches
         assertThat(activation.active(ann)).doesNotContain("power");
+    }
+
+    @Test
+    void thePerPersonLocksAreStripedAndNothingIsKeptPerPerson() {
+        java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (int i = 0; i < 100_000; i++) {
+            seen.add(activation.lockOf("person-" + i));
+        }
+        assertThat(seen.size()).as("a fixed set of locks, not one per person (G-BC S10)").isLessThanOrEqualTo(64).isGreaterThan(1);
+        assertThat(activation.lockOf("ann")).isSameAs(activation.lockOf("ann"));
     }
 }

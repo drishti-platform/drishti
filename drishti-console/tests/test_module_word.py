@@ -80,12 +80,38 @@ def test_one_refusal_sentence_is_said_on_the_command_line(client, backend, monke
     assert _go(client, "MODULE x") == '/t?error=There is no module "x" for you'
 
 
+def _post_go(client, text, origin="http://testserver"):
+    return client.post("/go", content="q=" + quote(text + " <GO>"), headers={"Origin": origin, "Content-Type": "application/x-www-form-urlencoded"},
+                       follow_redirects=False)
+
+
 @pytest.mark.parametrize("typed", ["MODULE geography ON", "module geography off"])
-def test_on_and_off_go_to_the_server_and_come_back_to_my_modules_with_its_sentence(client, backend, monkeypatch, typed):
+def test_on_and_off_go_to_the_server_by_a_confirmed_post_and_come_back_to_my_modules_with_its_sentence(client, backend, monkeypatch, typed):
     seen = _word(backend, monkeypatch, {"kind": "changed", "module": "geography", "address": None, "text": "Geography is out of your Drishti", "data": ["geography"], "bar": False})
-    where = _go(client, typed)
-    assert where == "/modules?said=Geography is out of your Drishti"
+    r = _post_go(client, typed)
+    assert r.status_code == 303 and unquote(r.headers["location"]) == "/modules?said=Geography is out of your Drishti"
     assert seen == [typed]
+
+
+@pytest.mark.parametrize("typed", ["MODULE x OFF", "module x on"])
+def test_a_get_with_on_or_off_changes_nothing_and_asks(client, backend, monkeypatch, typed):
+    seen = _word(backend, monkeypatch, {"kind": "changed", "module": "x", "address": None, "text": "changed", "data": [], "bar": False})
+    r = client.get("/go", params={"q": typed + " <GO>"}, follow_redirects=False)
+    assert r.status_code == 200 and seen == []
+    assert "data-go-confirm" in r.text and typed in r.text and 'method="post"' in r.text and ">Confirm<" in r.text
+
+
+def test_a_post_from_another_site_is_refused_and_changes_nothing(client, backend, monkeypatch):
+    seen = _word(backend, monkeypatch, {"kind": "changed", "module": "x", "address": None, "text": "changed", "data": [], "bar": False})
+    assert _post_go(client, "MODULE x OFF", origin="http://evil.example").status_code == 403
+    assert _post_go(client, "MODULE x OFF", origin="null").status_code == 403
+    assert seen == []
+
+
+def test_reading_words_keep_working_on_a_get_even_through_a_post(client, backend, monkeypatch):
+    _word(backend, monkeypatch, {"kind": "mine", "address": "/modules", "text": "My modules", "data": [], "bar": False})
+    assert _go(client, "MODULE") == "/modules"
+    assert _post_go(client, "MODULE").headers["location"] == "/modules"
 
 
 def test_the_switch_puts_the_persons_own_activation_to_the_server(client, backend, monkeypatch):

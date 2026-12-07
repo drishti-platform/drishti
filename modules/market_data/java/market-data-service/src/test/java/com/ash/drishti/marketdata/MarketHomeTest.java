@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 
 /** The market_data Home's tables are the Market landings' answers as rows, for that Home only (no kernel, no lake). */
 @Tag("module")
-@Tag("module-market-data")
+@Tag("module-market_data")
 class MarketHomeTest {
 
     @Test

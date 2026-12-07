@@ -39,7 +39,7 @@ files:
   - {path: 'config/feeds/funds.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
   - {path: 'config/feeds/gdelt-events.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
   - {path: 'config/feeds/gleif.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
-  - {path: 'config/feeds/market-data.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
+  - {path: 'config/feeds/market_data.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
   - {path: 'config/feeds/national-statistics.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
   - {path: 'config/feeds/news-and-markets.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
   - {path: 'config/feeds/oecd.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
@@ -144,7 +144,7 @@ files:
   - {path: 'docs/contracts/packs/funds.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/gdelt-events.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/gleif.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
-  - {path: 'docs/contracts/packs/market-data.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
+  - {path: 'docs/contracts/packs/market_data.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/national-statistics.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/news-and-markets.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/oecd.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
@@ -190,6 +190,7 @@ files:
   - {path: 'docs/guides/OPERATIONS_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/PVF_LOADING.md', class: rename, lane: A}
   - {path: 'docs/guides/RACHANA_REFERENCE.md', class: keep, lane: A}
+  - {path: 'docs/guides/UI_KIT_FRAGMENTS.md', class: keep, lane: A}
   - {path: 'docs/guides/USER_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/VIEWS_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/WORLD_DATA_GUIDE.md', class: keep, lane: A}
@@ -314,11 +315,6 @@ files:
   - {path: 'drishti-console/web/guides/developer.md', class: merge, lane: A}
   - {path: 'drishti-console/web/guides/sharing-and-discussion.md', class: merge, lane: A}
   - {path: 'drishti-console/web/static/vendor/VENDOR.md', class: record, lane: C}
-  - {path: 'vendor/drishti-elements/3.7.0/CHANGELOG.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.7.0/README.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.7.0/vendor/VENDOR.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.7.0/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.7.0/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}
   - {path: 'drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/docs/README.md', class: notdoc, lane: C}
   - {path: 'drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/docs/guide.md', class: notdoc, lane: C}
   - {path: 'drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/docs/tutorial.md', class: notdoc, lane: C}
@@ -344,25 +340,25 @@ files:
   - {path: 'modules/economy/packs/official-news/guides/official-news.md', class: merge, lane: A}
   - {path: 'modules/economy/packs/world-development/guides/world-development.md', class: merge, lane: A}
   - {path: 'modules/economy/packs/world-economy/guides/world-economy.md', class: merge, lane: A}
-  - {path: 'modules/external-data/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}
-  - {path: 'modules/external-data/packs/central-banks/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/external-data/packs/funds/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/external-data/packs/national-statistics/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/external-data/packs/oecd/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/external-data/packs/us-equities/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/external-data/packs/world-development/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/external-data/packs/world-economy/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/market-data/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}
-  - {path: 'modules/market-data/packs/market-data/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/external_data/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}
+  - {path: 'modules/external_data/packs/central-banks/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/external_data/packs/funds/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/external_data/packs/national-statistics/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/external_data/packs/oecd/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/external_data/packs/us-equities/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/external_data/packs/world-development/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/external_data/packs/world-economy/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
   - {path: 'modules/market-data/packs/market-data/guides/market-data-catalogue.md', class: merge, lane: A}
   - {path: 'modules/market-data/packs/market-data/guides/market-data.md', class: merge, lane: A}
-  - {path: 'modules/news-and-events/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}
-  - {path: 'modules/news-and-events/packs/gdelt-events/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/news-and-events/packs/news-and-markets/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/news-and-events/packs/official-news/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/reference-data/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}
-  - {path: 'modules/reference-data/packs/core/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/reference-data/packs/gleif/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/market_data/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}
+  - {path: 'modules/market_data/packs/market_data/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/news_and_events/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}
+  - {path: 'modules/news_and_events/packs/gdelt-events/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/news_and_events/packs/news-and-markets/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/news_and_events/packs/official-news/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/reference_data/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}
+  - {path: 'modules/reference_data/packs/core/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
+  - {path: 'modules/reference_data/packs/gleif/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
   - {path: 'modules/source-calypso/docs/guide.md', class: merge, lane: A}
   - {path: 'modules/source-endur/docs/guide.md', class: merge, lane: A}
   - {path: 'modules/source-ici/docs/guide.md', class: merge, lane: A}
@@ -410,3 +406,8 @@ files:
   - {path: 'tools/mrloader/docs/trade-valuation.md', class: delete, lane: B}
   - {path: 'tools/mrloader/docs/var-limit.md', class: delete, lane: B}
   - {path: 'tools/mrloader/samples/README.md', class: merge, lane: A}
+  - {path: 'vendor/drishti-elements/3.6.0/CHANGELOG.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.6.0/README.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.6.0/vendor/VENDOR.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.6.0/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.6.0/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}

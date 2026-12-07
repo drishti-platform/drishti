@@ -268,6 +268,11 @@ public final class DigestService implements AutoCloseable {
         return true;
     }
 
+    /** True when this node is a cluster member by its configuration (seeds other than itself, or saved members), whoever is up now. */
+    public boolean configuredAsCluster() {
+        return net.config().enabled() && net.node().map(NetService.Node::expectsPeers).orElse(false);
+    }
+
     /**
      * Waits while this node is {@link #joining()}, at most {@code max}; true when it is no longer joining. A read none of this node's sources
      * holds calls it before asking the peers, so its answer comes from them a moment later instead of "not found".

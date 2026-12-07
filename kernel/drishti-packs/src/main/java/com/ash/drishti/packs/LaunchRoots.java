@@ -421,8 +421,8 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
                     : config == null ? null : Path.of(config.toString()).resolve("distributions");
             return folder == null ? null : com.ash.drishti.packs.distribution.Distributions.file(folder,
                     com.ash.drishti.packs.distribution.Distributions.selected(env));
-        } catch (RuntimeException e) {
-            return null;                                              // the start says what is wrong later, in the distribution's own words
+        } catch (RuntimeException e) {                               // never swallowed: a start with the wrong module set is worse than no start
+            throw new IllegalStateException("the distribution the start names cannot be located, so the module set has no base: " + e.getMessage(), e);
         }
     }
 

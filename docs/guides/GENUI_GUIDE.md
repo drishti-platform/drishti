@@ -295,7 +295,9 @@ code with its place in the text, and the model corrects it as it corrects any pr
 3. **One setting says where it opens.** `drishti.links.entity` (a template of `{base}`, `{kind}` and `{id}` only, `{base}/v/{kind}/{id}` unless changed) over
    `drishti.links.base`, the console's address as other machines reach it (never `localhost`, `127.0.0.1` or `0.0.0.0`; empty means this machine's primary address on
    `drishti.links.console-port`). Both are in [CONFIGURATION.md](../admin/CONFIGURATION.md#drishtilinks--entity-links-where-a-record-opens). Changing the template moves every link, in
-   every board, at the next paint.
+   every board, at the next paint. A kind can open in another system: `drishti.links.kinds.<kind>` is an address template that replaces `entity` for that kind alone
+   (`drishti.links.kinds.trade: https://trading.example.com/deal/{id}`; the same names in braces, `{id}` required, **http or https only**; a bad template stops the server at start and
+   names the key). It is applied where the map is built, so boards, pages, grid cells, exports, Help and agents all follow it.
 4. **Everyone reads the same map.** The server publishes the settings, per reader, as `GET $B/rdp/links`: `{links: 1, version, base, kinds: {kind: {address}}}`, only the kinds
    this reader may open, with an `ETag` and `304`. The console, boards and outside agents build every address from it. A kind the map does not name is plain text, and a person
    who arrives from another application signs in on Drishti's own page and returns to the record: no token is ever in an address.

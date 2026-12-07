@@ -27,6 +27,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.core.env.Environment;
 
 /**
@@ -37,6 +39,11 @@ import org.springframework.core.env.Environment;
  * machine's primary IPv4 address on the console's port ({@code drishti.links.console-port}, default 17480). The kinds are the catalogue's
  * ({@code drishti.graph.fields}, the id patterns, the packs' owned kinds) that THIS reader may open; a kind the reader may not open is absent
  * from the map and has no {@code ref} on a column ("absent, not forbidden"). Follows the settings while the server runs ({@link LiveSettings}).
+ *
+ * <p>A kind may open in another system: {@code drishti.links.kinds.<kind>} is an address template ({@code {base}}, {@code {kind}} and
+ * {@code {id}} only; it begins with {@code {base}}, {@code http://} or {@code https://}, and holds {@code {id}}) that overrides
+ * {@code drishti.links.entity} for that kind. It is applied HERE, in the one place that builds the map, so every producer of a link (pages, grid
+ * cells, GenUI boards, exports, Help, agents) that reads the published map follows it. A bad template stops the server at start.
  */
 public final class EntityLinks implements LiveSettings {
 
@@ -46,7 +53,7 @@ public final class EntityLinks implements LiveSettings {
     /** A column's {@code ref}: the kind its values name and, for a label column, the sibling column that holds the id (null: the column itself). */
     public record Ref(String kind, String id) {}
 
-    private record State(String template, String base) {}
+    private record State(String template, String base, Map<String, String> kinds) {}
 
     private final ReferenceCatalog catalogue;
     private final java.util.function.BiPredicate<Principal, String> mayOpen;
@@ -78,6 +85,14 @@ public final class EntityLinks implements LiveSettings {
             template = DEFAULT_ENTITY;
         }
         checkTemplate(template);
+        Map<String, String> kinds = new java.util.TreeMap<>();
+        Binder.get(env).bind("drishti.links.kinds", Bindable.mapOf(String.class, String.class)).orElse(Map.of()).forEach((k, v) -> {
+            String t = v == null ? "" : v.strip();
+            if (!t.isEmpty()) {
+                checkKindTemplate(k, t);
+                kinds.put(k, t);
+            }
+        });
         String base = env.getProperty("drishti.links.base", "").strip();
         if (base.isEmpty()) {
             int port = env.getProperty("drishti.links.console-port", Integer.class, 17480);
@@ -93,7 +108,7 @@ public final class EntityLinks implements LiveSettings {
                         + ". Fix: set drishti.links.base (DRISHTI_LINKS_BASE) to the console's address as other machines reach it, such as http://10.20.4.17:17480");
             }
         }
-        return new State(template, base);
+        return new State(template, base, Map.copyOf(kinds));
     }
 
     /** The template grammar is tiny: it begins with {base}; only {base}, {kind} and {id} may be in braces. */
@@ -107,6 +122,28 @@ public final class EntityLinks implements LiveSettings {
         }
         if (!t.contains("{id}")) {
             throw new IllegalStateException("drishti.links.entity '" + t + "' must hold {id}");
+        }
+    }
+
+    /**
+     * A per-kind template (drishti.links.kinds.&lt;kind&gt;): http(s) only, so it begins with {base} (itself http or https) or http:// or https://;
+     * only {base}, {kind} and {id} in braces; it holds {id}; a loopback or wildcard host is refused (a link that opens only on the server is no link).
+     */
+    static void checkKindTemplate(String kind, String t) {
+        String key = "drishti.links.kinds." + kind;
+        if (!(t.startsWith("{base}") || t.startsWith("http://") || t.startsWith("https://")) || t.chars().anyMatch(Character::isWhitespace)) {
+            throw new IllegalStateException(key + " '" + t + "' must be an http or https address (it begins with {base}, http:// or https://, with no spaces). "
+                    + "Fix: for example https://trading.example.com/deal/{id}");
+        }
+        String rest = t.replace("{base}", "").replace("{kind}", "").replace("{id}", "");
+        if (rest.contains("{") || rest.contains("}")) {
+            throw new IllegalStateException(key + " '" + t + "' may hold only {base}, {kind} and {id} in braces");
+        }
+        if (!t.contains("{id}")) {
+            throw new IllegalStateException(key + " '" + t + "' must hold {id}");
+        }
+        if (!t.startsWith("{base}") && HostAddress.loopbackUrl(t.replace("{kind}", "k").replace("{id}", "i"))) {
+            throw new IllegalStateException(key + " '" + t + "' names a loopback or wildcard host (localhost, 127.0.0.1, 0.0.0.0): use the address other machines reach");
         }
     }
 
@@ -145,7 +182,7 @@ public final class EntityLinks implements LiveSettings {
         if (caller instanceof Principal who) {
             for (String k : kinds(who)) {
                 Map<String, Object> e = new LinkedHashMap<>();
-                e.put("address", s.template().replace("{kind}", k));
+                e.put("address", s.kinds().getOrDefault(k, s.template()).replace("{kind}", k));   // the one place a per-kind target applies
                 e.put("title", title(k));
                 kinds.put(k, e);
             }

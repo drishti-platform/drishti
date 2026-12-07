@@ -12,9 +12,10 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""``drishti.py data load --store <store>``: the banking packs' demo data (1,791 sample documents x 10 business days, and with
-``--trades N`` a generated trade book of N trades a day for ``--days D`` days) into any of the nine stores, in the layout each
-connector reads (modules/banking/guides/BANK_DATA_GUIDE.md section 9; the store's plugin README for its layout and options).
+"""``drishti.py data load --store <store>``: the demo data of the INSTALLED modules (their packs' own samples as a history of business days,
+and a module's own generator where it brings one: ``<module>/data/demo/rows.py``, samplegen/demo_rows.py; no application is named here)
+into any of the nine stores, in the layout each connector reads (the store's plugin README for its layout and options). ``--trades N``
+asks a module's trade generator for a book of N trades a day for ``--days D`` days; with none installed it is refused in words.
 
     python tools/drishti.py data load --store delta [root] [--trades N --days D]
     python tools/drishti.py data load --store files [root] [--future-days N] [--zone Z]
@@ -30,13 +31,11 @@ connector reads (modules/banking/guides/BANK_DATA_GUIDE.md section 9; the store'
                                                           --username U --password P --setting k=v --max-drop-share F --force-drop]
 
 Every store but delta and iceberg also takes the date guard's ``--future-days N``, ``--zone Z`` and (not files, aerospike) ``--max-drop-share F``
-and ``--force-drop``. The steps: ``make_data.py --jsonl`` writes the samples as a tar of ``<kind>/<YYYY-MM-DD>/`` folders under
-``<data>/build/loader-rows`` (``bulk_trades.py --jsonl`` the book beside it), then the store's loader, a main class of the server's exec jar
-(``-Dloader.main``, started through javacmd: heap ``DRISHTI_LOADER_HEAP``, default 4g), loads them; the folder is removed afterwards.
-Cassandra loads both tars in one run (each business day written once); the others load the samples, then the book. Delta needs no Java:
-``make_data.py --lake --no-load``, ``samplegen/load_rows.py``, then ``bulk_trades.py --root``. Iceberg is written by Drishti Lake's one loader
-(``samplegen/load_rows.py --format iceberg``, ``DrishtiLakeCli load`` in the exec jar, one load a table, each business day replaced, both tars in one
-run); its options are the loader's settings: ``--catalog rest --uri U --warehouse W --credential C --token T`` and ``--set KEY=VALUE`` (``s3.region=..``). ``--dry-run`` prints the
+and ``--force-drop``. The steps: ``samplegen/demo_rows.py`` writes the installed modules' demo data as ONE tar of ``<kind>/<YYYY-MM-DD>/`` folders under
+``<data>/build/loader-rows``, then the store's loader, a main class of the server's exec jar (``-Dloader.main``, started through javacmd:
+heap ``DRISHTI_LOADER_HEAP``, default 4g), loads it; the folder is removed afterwards. Delta needs no Java: ``demo_rows.py``, then
+``samplegen/load_rows.py``. Iceberg is written by Drishti Lake's one loader (``samplegen/load_rows.py --format iceberg``,
+``DrishtiLakeCli load`` in the exec jar, one load a table, each business day replaced); its options are the loader's settings: ``--catalog rest --uri U --warehouse W --credential C --token T`` and ``--set KEY=VALUE`` (``s3.region=..``). ``--dry-run`` prints the
 steps. A relative path means what it means where the command is typed."""
 from __future__ import annotations
 
@@ -55,8 +54,7 @@ if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 import javacmd  # noqa: E402  (the one way a Drishti tool starts Java)
 
-MAKE_DATA = TOOLS / "packgen" / "banking" / "make_data.py"
-BULK = TOOLS / "samplegen" / "bulk_trades.py"
+DEMO_ROWS = TOOLS / "samplegen" / "demo_rows.py"        # the installed modules' demo data as one tar of loader rows
 LOAD_ROWS = TOOLS / "samplegen" / "load_rows.py"
 GUARD = ("--future-days", "--zone")                     # the date guard (LoadGuard): every Java loader
 DROP = ("--max-drop-share",)                            # the retention guard's valued option; --force-drop its flag
@@ -64,15 +62,13 @@ DROP = ("--max-drop-share",)                            # the retention guard's 
 
 @dataclass(frozen=True)
 class Store:
-    """One store's loader: its main class, its positional targets [(name, default)], the options it passes on, whether it loads the
-    samples and the book in one run (``together``), the options only the samples' run gets, and the default --days."""
+    """One store's loader: its main class, its positional targets [(name, default)], the options it passes on, and the options of its run
+    (``sample_args``: ``--recreate`` for the stores that rebuild their tables)."""
     main: str
     targets: tuple
     valued: tuple = ()
     flags: tuple = ()
-    together: bool = False
     sample_args: tuple = ()
-    days: int = 3
     paths: bool = False                                  # the targets are file paths (made absolute where typed)
 
 
@@ -89,17 +85,17 @@ STORES: dict[str, Store] = {
     "duckdb": Store("com.ash.drishti.plugin.duckdb.DuckDbLoader", (("database", "$DRISHTI_DUCKDB_PATH|<data>/duckdb/drishti.duckdb"),),
                     ("--keep-days", "--memory-limit", "--parsers", "--threads", *GUARD, *DROP), ("--force-drop",),
                     sample_args=("--recreate",), paths=True),
-    "iceberg": Store("", (("root", "<data>/iceberg"),), ICEBERG_SETTINGS, together=True, paths=True),
+    "iceberg": Store("", (("root", "<data>/iceberg"),), ICEBERG_SETTINGS, paths=True),
     "mongodb": Store("com.ash.drishti.plugin.mongodb.MongoLoader", (("uri", "mongodb://localhost:27017"), ("database", "drishti")),
                      ("--keep-days", "--ttl-days", "--doc-format", "--batch", "--in-flight", *GUARD, *DROP), ("--force-drop",)),
     "redis": Store("com.ash.drishti.plugin.redis.RedisLoader", (("uri", "redis://localhost:6379"),),
                    ("--ttl-days", "--codec", "--level", "--chunk-rows", "--in-flight", "--threads", "--keep-replaced-seconds", *GUARD, *DROP),
-                   ("--cluster", "--publish", "--retrain", "--replace", "--merge", "--force-drop"), days=1),
+                   ("--cluster", "--publish", "--retrain", "--replace", "--merge", "--force-drop")),
     "aerospike": Store("com.ash.drishti.plugin.aerospike.AerospikeLoader", (("hosts", "localhost:3000"), ("namespace", "test")),
                        ("--ttl-days", *GUARD)),
     "cassandra": Store("com.ash.drishti.plugin.cassandra.CassandraLoader", (("contact-points", "localhost:9042"), ("datacenter", "datacenter1")),
                        ("--create-keyspace", "--keyspace", "--ttl-days", "--keep-days", "--buckets", "--in-flight", "--batch-rows", "--consistency",
-                        "--username", "--password", "--setting", *GUARD, *DROP), ("--create", "--force-drop"), together=True),
+                        "--username", "--password", "--setting", *GUARD, *DROP), ("--create", "--force-drop")),
 }
 
 URI = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]+://")
@@ -159,27 +155,17 @@ def plan(store: str, given: list[str], trades: int | None, days: int | None, ext
     s = STORES[store]
     opts = options(store, extra)
     tg = targets(store, given, data, env, cwd)
-    days = s.days if days is None else days
     py = sys.executable
+    rows = data / "build" / "loader-rows"
+    tar = rows / "demo.tar"
+    gen = [py, str(DEMO_ROWS), "--out", str(tar)] + (["--days", str(days)] if days else []) + (["--trades", str(trades)] if trades else [])
     if store == "delta":
         root = Path(tg[0])
-        build = root.parent / "build"
-        steps = [[py, str(MAKE_DATA), "--lake", str(root), "--rows", str(build / "lake-rows"), "--no-load"],
-                 [py, str(LOAD_ROWS), "--root", str(root), "--rows", str(build / "lake-rows" / "banking-history.tar"),
-                  "--restated", str(build / "lake-rows" / "banking-restated.tar")]]
-        if trades:
-            steps.append([py, str(BULK), "--root", str(root), "--out", str(build / "bulk"), "--trades", str(trades), "--days", str(days)])
-        return None, steps
-    rows = data / "build" / "loader-rows"
-    samples, book = rows / "banking.tar", rows / "bulk-trades.tar"
+        tar = root.parent / "build" / "lake-rows" / "demo.tar"
+        gen[3] = str(tar)
+        return None, [gen, [py, str(LOAD_ROWS), "--root", str(root), "--rows", str(tar)]]
     heap = "-Xmx" + (env.get("DRISHTI_LOADER_HEAP") or "4g")
-
-    def loader(src: Path, *args: str) -> list[str]:
-        return javacmd.java_cmd(java, [heap, f"-Dloader.main={s.main}", "-jar", jar, str(src), *tg, *args], cwd=ROOT, env=env)
-
-    gen_samples = [py, str(MAKE_DATA), "--jsonl", str(samples)]
-    gen_book = [py, str(BULK), "--trades", str(trades), "--days", str(days), "--jsonl", str(book)]
-    if store == "iceberg":                               # the samples and the book through Drishti Lake's one loader, one load a table
+    if store == "iceberg":                               # the demo rows through Drishti Lake's one loader, one load a table
         words, i = [], 0
         while i < len(opts):
             name, eq, val = opts[i].partition("=")
@@ -188,17 +174,11 @@ def plan(store: str, given: list[str], trades: int | None, days: int | None, ext
             words += ["--iceberg-set", val if name == "--set" else f"{name[2:]}={val}"]
             i += 1
         load = [py, str(LOAD_ROWS), "--format", "iceberg", "--root", tg[0], "--work", str(data / "build" / "iceberg-work"), "--jar", jar,
-                "--java", java, "--rows", str(samples), *(["--rows", str(book)] if trades else []), *words]
-        return rows, [gen_samples, *([gen_book] if trades else []), load]
-    if s.together:                                       # one input: each business day of a table written once, holding both
-        return rows, [gen_samples, *([gen_book] if trades else []), loader(rows, *opts)]
-    first = list(s.sample_args) + opts
-    if store == "redis" and trades and "--replace" not in opts:
-        first.append("--merge")                          # the book replaces the trade days; the samples (a subset of it) merge
-    steps = [gen_samples, loader(samples, *first)]
-    if trades:
-        steps += [gen_book, loader(book, *opts)]
-    return rows, steps
+                "--java", java, "--rows", str(tar), *words]
+        return rows, [gen, load]
+    gen.append("--columns")                              # the stores that keep the promoted columns beside the document
+    loader = javacmd.java_cmd(java, [heap, f"-Dloader.main={s.main}", "-jar", jar, str(tar), *tg, *list(s.sample_args) + opts], cwd=ROOT, env=env)
+    return rows, [gen, loader]
 
 
 def run(store: str, given: list[str], trades: int | None, days: int | None, extra: list[str], *, dry_run: bool = False,

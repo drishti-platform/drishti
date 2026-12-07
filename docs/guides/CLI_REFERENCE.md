@@ -1519,7 +1519,7 @@ python3 tools/drishti.py testdata capture-market
 
 ### `data load`: the demo data, at three sizes
 
-`data load --store <store>` builds the **shipped packs' demo data** in that store (`tools/storeload.py`). Stores: `delta`,
+`data load --store <store>` builds the **demo data of the installed modules** in that store (`tools/storeload.py`): each installed pack's own samples as a history of business days, and the rows of any module that brings its own generator (`<module>/data/demo/rows.py --out DIR --days N [--trades N]`, which writes `*.tar` files of `<table>/<YYYY-MM-DD>/` folders). `--trades N` is served by such a module alone; with none installed it is refused in words. Stores: `delta`,
 `files`, `postgres`, `duckdb`, `iceberg`, `mongodb`, `redis`, `aerospike`, `cassandra`. A relative root or database means what it means
 where you type the command. Each store's own options are in [section 15](#15-store-loaders-data-load); an option the store does not
 take is refused (exit 2).
@@ -3491,7 +3491,7 @@ python3 tools/drishti.py feed schedule --cron
 ## 15. Store loaders: `data load`
 
 `python tools/drishti.py data load --store <store> [target ...] [options]` (`tools/storeload.py`) writes the
-shipped packs' demo data into one
+installed modules' demo data into one
 store, **in the layout that store's connector reads at scale**. The generators run with the Python that runs `drishti.py`; the
 loader is a main class of the server jar in `<home>/lib` (`-Dloader.main`), started with the one Java of every tool (`--java`,
 `drishti.java.home`, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, the PATH; `--jar` names another jar) at the heap `DRISHTI_LOADER_HEAP` (default

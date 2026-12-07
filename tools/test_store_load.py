@@ -13,8 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """drishti.py data load (tools/storeload.py): the demo data into any of the nine stores, in Python on every system. The command lines it
-builds are checked with javacmd's version probe stubbed (no Java runs); a run is checked with the steps faked. QA2-05: Iceberg and Cassandra
-get the samples and the trade book as ONE input (each business day written once); QA2-21: every loader's heap is DRISHTI_LOADER_HEAP and its
+builds are checked with javacmd's version probe stubbed (no Java runs); a run is checked with the steps faked. The demo data of every installed module is ONE input (each business day written once); QA2-21: every loader's heap is DRISHTI_LOADER_HEAP and its
 input lives under the data folder and is removed after the load; QA3B-12: a failed load ends with the loader's line and one of ours.
 The sample feed lake demo writes beside the lake (tools/lake/samplefeed.py) keeps its own checks here too.
 
@@ -78,26 +77,38 @@ def test_the_heap_defaults_to_4g():
     assert "-Xmx4g" in javas(steps)[0]
 
 
-def test_cassandra_loads_the_samples_and_the_book_in_one_run():
-    rows, steps = plan("cassandra", trades=3, days=1)
-    assert rows == DATA / "build" / "loader-rows"
-    assert [s[1].rsplit("/", 1)[-1] for s in steps[:2]] == ["make_data.py", "bulk_trades.py"]
-    assert len(javas(steps)) == 1 and loader_args(javas(steps)[0])[0] == str(rows)
-    _, alone = plan("cassandra")
-    assert len(alone) == 2 and loader_args(javas(alone)[0])[0] == str(rows)
+def gen_name(step):
+    return step[1].rsplit("/", 1)[-1]
 
 
-def test_iceberg_is_written_by_the_one_loader_from_both_tars_in_one_run():
+def test_every_store_loads_one_demo_tar_of_the_installed_modules_in_one_run():
+    for store in SL.STORES:
+        if store in ("delta", "iceberg"):
+            continue
+        rows, steps = plan(store, trades=3, days=2)
+        assert rows == DATA / "build" / "loader-rows"
+        assert [gen_name(steps[0])] == ["demo_rows.py"] and len(steps) == 2 and len(javas(steps)) == 1, store
+        assert steps[0][2:] == ["--out", str(rows / "demo.tar"), "--days", "2", "--trades", "3", "--columns"], store
+        assert loader_args(javas(steps)[0])[0] == str(rows / "demo.tar")
+        _, alone = plan(store)
+        assert alone[0][2:] == ["--out", str(rows / "demo.tar"), "--columns"], store      # no --days, no --trades: the generator's own defaults
+
+
+def test_no_framework_tool_names_an_application():
+    text = Path(SL.__file__).read_text(encoding="utf-8")
+    assert "make_data" not in text and "bulk_trades" not in text and "banking" not in text
+
+
+def test_iceberg_is_written_by_the_one_loader_from_the_one_tar():
     rows, steps = plan("iceberg", trades=3, days=1)
-    assert [s[1].rsplit("/", 1)[-1] for s in steps] == ["make_data.py", "bulk_trades.py", "load_rows.py"]
-    load = steps[2]
+    assert [gen_name(s) for s in steps] == ["demo_rows.py", "load_rows.py"]
+    load = steps[1]
     assert not javas(steps)                                                   # no loader class of its own: load_rows starts the one loader
     assert load[load.index("--format") + 1] == "iceberg" and load[load.index("--root") + 1] == str(DATA / "iceberg")
-    assert [load[i + 1] for i, w in enumerate(load) if w == "--rows"] == [str(rows / "banking.tar"), str(rows / "bulk-trades.tar")]
+    assert [load[i + 1] for i, w in enumerate(load) if w == "--rows"] == [str(rows / "demo.tar")]
+    assert "--columns" not in steps[0]
     assert load[load.index("--work") + 1] == str(DATA / "build" / "iceberg-work")
     assert load[load.index("--jar") + 1] == JAR and load[load.index("--java") + 1] == "/jdk/bin/java"
-    _, alone = plan("iceberg")
-    assert len(alone) == 2 and [w for w in alone[1] if w == "--rows"] == ["--rows"]
 
 
 def test_iceberg_options_are_the_loaders_settings():
@@ -108,33 +119,11 @@ def test_iceberg_options_are_the_loaders_settings():
         plan("iceberg", extra=["--keep-days", "3"])
 
 
-@pytest.mark.parametrize("store", ["files", "postgres", "duckdb", "mongodb", "redis", "aerospike"])
-def test_the_others_load_the_samples_then_the_book(store):
-    rows, steps = plan(store, trades=3, days=2)
-    assert [s[1].rsplit("/", 1)[-1] if s[0] != "/jdk/bin/java" else "java" for s in steps] == ["make_data.py", "java", "bulk_trades.py", "java"]
-    first, second = (loader_args(j) for j in javas(steps))
-    assert first[0] == str(rows / "banking.tar") and second[0] == str(rows / "bulk-trades.tar")
-    assert steps[0][-2:] == ["--jsonl", str(rows / "banking.tar")]          # the load rules: tars, never --jsonl -
-    assert steps[2][2:] == ["--trades", "3", "--days", "2", "--jsonl", str(rows / "bulk-trades.tar")]
-
-
-def test_postgres_and_duckdb_recreate_with_the_samples_only():
+def test_postgres_and_duckdb_recreate_their_tables():
     for store in ("postgres", "duckdb"):
-        _, steps = plan(store, trades=3, extra=["--keep-days" if store == "duckdb" else "--keep-months", "4", "--force-drop"])
-        first, second = (loader_args(j) for j in javas(steps))
-        assert first[2] == "--recreate" and "--recreate" not in second
-        assert first[-3:] == second[-3:] and second[-1] == "--force-drop"
-
-
-def test_redis_merges_the_samples_under_a_book_and_defaults_to_one_day():
-    _, steps = plan("redis", trades=3)
-    first, second = (loader_args(j) for j in javas(steps))
-    assert first[-1] == "--merge" and "--merge" not in second
-    assert steps[2][steps[2].index("--days") + 1] == "1"
-    _, steps = plan("redis", trades=3, extra=["--replace"])
-    assert "--merge" not in loader_args(javas(steps)[0])
-    _, steps = plan("redis")
-    assert "--merge" not in loader_args(javas(steps)[0])
+        _, steps = plan(store, extra=["--keep-days" if store == "duckdb" else "--keep-months", "4", "--force-drop"])
+        args = loader_args(javas(steps)[0])
+        assert args[2] == "--recreate" and args[-1] == "--force-drop"
 
 
 def test_the_targets_and_their_defaults():
@@ -168,12 +157,10 @@ def test_a_typed_relative_path_means_where_the_command_was_typed():
 def test_delta_needs_no_java():
     rows, steps = plan("delta", trades=7, days=2, env={"DRISHTI_DELTA_ROOT": "/lakes/demo"})
     assert rows is None and not javas(steps)
-    assert steps[0][1:] == [str(SL.MAKE_DATA), "--lake", "/lakes/demo", "--rows", "/lakes/build/lake-rows", "--no-load"]
-    assert steps[1][1:] == [str(SL.LOAD_ROWS), "--root", "/lakes/demo", "--rows", "/lakes/build/lake-rows/banking-history.tar",
-                            "--restated", "/lakes/build/lake-rows/banking-restated.tar"]
-    assert steps[2][1:] == [str(SL.BULK), "--root", "/lakes/demo", "--out", "/lakes/build/bulk", "--trades", "7", "--days", "2"]
+    assert steps[0][1:] == [str(SL.DEMO_ROWS), "--out", "/lakes/build/lake-rows/demo.tar", "--days", "2", "--trades", "7"]
+    assert steps[1][1:] == [str(SL.LOAD_ROWS), "--root", "/lakes/demo", "--rows", "/lakes/build/lake-rows/demo.tar"]
     _, steps = plan("delta")
-    assert len(steps) == 2 and steps[0][3] == str(DATA / "delta" / "demo")
+    assert len(steps) == 2 and steps[1][3] == str(DATA / "delta" / "demo")
 
 
 def test_options_are_checked_against_the_store():
@@ -223,7 +210,7 @@ def ran(monkeypatch, tmp_path):
 def test_a_run_uses_one_data_folder_and_removes_its_input(ran):
     fake, data = ran
     assert SL.run("aerospike", [], 3, 1, ["--ttl-days", "30"]) == 0
-    assert len(fake.calls) == 4
+    assert len(fake.calls) == 2
     assert all(env["DRISHTI_DATA_DIR"] == str(data) for _, env in fake.calls)
     assert not (data / "build" / "loader-rows").exists()
     assert fake.calls[1][0][-2:] == ["--ttl-days", "30"]

@@ -813,8 +813,8 @@
     "mayInstall" : true,
     "fourEyes" : true,
     "runtime" : {
-      "available" : false,
-      "says" : "adding and removing while the server runs is not available on this server yet (MM06): a module is added or removed by its file in the modules folder and a restart of each node, as before"
+      "available" : true,
+      "says" : "a module is added and removed while the server runs"
     },
     "folders" : [ "/opt/drishti/modules" ],
     "commands" : [ "python tools/drishti.py module list --available", "python tools/drishti.py module add <id|file.dmod> --reason \"...\"", "python tools/drishti.py module remove <id> --reason \"...\"", "python tools/drishti.py module status [<id>]" ]

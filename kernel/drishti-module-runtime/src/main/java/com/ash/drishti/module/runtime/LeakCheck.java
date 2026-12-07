@@ -39,10 +39,75 @@ public final class LeakCheck {
 
     private final WeakReference<ClassLoader> ref;
     private final String module;
+    private final java.util.function.BooleanSupplier gcDisabled;
+    private volatile List<String> holders = List.of();
 
     public LeakCheck(String module, ClassLoader loader) {
+        this(module, loader, LeakCheck::explicitGcDisabled);
+    }
+
+    /** As above, with the answer to "does {@code System.gc()} do nothing here" ({@code -XX:+DisableExplicitGC}): a test's own. */
+    LeakCheck(String module, ClassLoader loader, java.util.function.BooleanSupplier gcDisabled) {
         this.module = module;
         this.ref = new WeakReference<>(loader);
+        this.gcDisabled = gcDisabled;
+    }
+
+    /** The module this check is about. */
+    public String module() {
+        return module;
+    }
+
+    /**
+     * True when this JVM ignores {@code System.gc()} ({@code -XX:+DisableExplicitGC}): the check cannot ask for a collection, so a loader
+     * still reachable proves nothing (the same reading as the admission signals'). False on a JVM that does not answer.
+     */
+    public static boolean explicitGcDisabled() {
+        try {
+            com.sun.management.HotSpotDiagnosticMXBean hs = java.lang.management.ManagementFactory.getPlatformMXBean(
+                    com.sun.management.HotSpotDiagnosticMXBean.class);
+            return hs != null && "true".equals(hs.getVMOption("DisableExplicitGC").getValue());
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * The check's verdict (i9f MM06 fix U4): true when the loader was collected within the attempts, false when it is still reachable (a
+     * leak: {@link #words()} names the live threads that hold it), null when it was not checked because this JVM ignores
+     * {@code System.gc()} (no strike: nothing was proven). Run with no lock held: it may take seconds.
+     */
+    public Boolean verdict(int attempts) {
+        if (gcDisabled.getAsBoolean()) {
+            return ref.get() == null ? Boolean.TRUE : null;
+        }
+        boolean gone = collected(attempts);
+        if (!gone) {
+            holders = holders();
+        }
+        return gone;
+    }
+
+    /**
+     * The live threads that hold the loader (spec 2.4, "what holds it"): a thread whose class the loader defined, or whose context class
+     * loader it is. Other holders (a static of a kernel library, a JDBC driver registration) are not named here; Health says so.
+     */
+    List<String> holders() {
+        ClassLoader l = ref.get();
+        if (l == null) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        for (Thread t : Thread.getAllStackTraces().keySet()) {
+            boolean own = t.getClass().getClassLoader() == l;
+            boolean context = t.getContextClassLoader() == l;
+            if (own || context) {
+                out.add("thread '" + t.getName() + "'" + (own ? " (a class of the module)" : " (its context class loader)"));
+            }
+        }
+        l = null;
+        java.util.Collections.sort(out);
+        return List.copyOf(out);
     }
 
     /**
@@ -151,8 +216,11 @@ public final class LeakCheck {
         return ref.get() == null;
     }
 
-    /** The words of a failed check. */
+    /** The words of a failed check, with what holds the loader when a live thread does. */
     public String words() {
-        return module + ": its class loader is still reachable after the unload (a leak); the next rolling restart removes it";
+        List<String> h = holders;
+        return module + ": its class loader is still reachable after the unload (a leak); the next rolling restart removes it"
+                + (h.isEmpty() ? " (no live thread holds it: a static, a cache or a registration of a shared library does)"
+                        : "; held by " + String.join(", ", h));
     }
 }

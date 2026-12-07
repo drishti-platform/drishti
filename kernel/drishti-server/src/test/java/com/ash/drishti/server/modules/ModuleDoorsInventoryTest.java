@@ -178,6 +178,8 @@ class ModuleDoorsInventoryTest {
             Map.entry("modules/host/ModuleWiring.java", "not a door: wires a module's surfaces at load (its routes are the API doors)"),
             Map.entry("modules/ModuleClusterView.java", "not a door: Admin -> Modules (administrators only)"),
             Map.entry("modules/ModuleNode.java", "not a door: the node's module host"),
+            Map.entry("modules/ModuleSets.java", "not a door: the node's module set service (add and remove), reached only through ModuleSetCoordinator"),
+            Map.entry("modules/ModuleAccessRows.java", "not a door: the one writer of module access rows (Admin's Access tab and a hot add); it asks the registry for a grant's closure"),
             Map.entry("security/SecurityConfiguration.java", "not a door: hands the registry to Entitlements"));
 
     static final Principal ANALYST = new Principal("ann", List.of("analyst"));

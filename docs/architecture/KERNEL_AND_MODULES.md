@@ -580,10 +580,11 @@ system properties a child process inherits are written by the start and by a lis
 the modules again), `module-settings` (the list of modules with settings; an added module's retired setting names are checked before it
 stays), `engine-files` (an added module's engine files join the environment just above `application.yaml`; a removed module's values stay
 for a later add, as its stored settings do), `packs` (the pack reloader loads an added module's packs and unloads a removed one's, replacing
-the packs' property source and the pack registry whole; nothing is written to the administrator's overlay), `bi-folders` (the module BI and
-tables folders watched follow), `live-tables` (an added module's blotters are declared, a removed one's released: their streams end) and
-`engine-host` (an engine whose file came with a module is hosted and started when switched on; one whose file left is shut down, its JAR
-stays installed). Each waits for a running reload at most `drishti.modules.notify-seconds`; one that fails or is late is named.
+the packs' property source and the pack registry whole; nothing is written to the administrator's overlay) and `engine-host` (an engine
+whose file came with a module is hosted and started when switched on; one whose file left is shut down, its JAR stays installed); then,
+once every singleton exists, each `ModuleSetFollower` of a capability above the module host, in order: `bi-folders` (the module BI and
+tables folders watched follow) and `live-tables` (an added module's blotters are declared, a removed one's released: their streams end).
+Each waits for a running reload at most `drishti.modules.notify-seconds`; one that fails or is late is named.
 
 A property **lookup** is live: `env.getProperty("drishti.module.dir.<id>")` and a placeholder resolved at the moment of use see the swap. A
 value **bound at the start** (`@Value`, `@ConfigurationProperties`, a placeholder resolved into a bean's field) is not: it keeps the start's

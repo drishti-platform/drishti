@@ -133,13 +133,13 @@ public class ModuleConfiguration {
      * and 18.1), each a named listener, in this order (each guarded: one that fails is named in the swap's answer and the others still run):
      * the access registry reads the modules again; the module settings' list; the engine files of the modules' (added ones join the
      * environment, a removed one's values stay for a later add); the packs (an added module's load, a removed one's unload, through the pack
-     * reloader); the BI and tables folders watched; the live tables' module declarations; the engines hosted for the module engine files. All
-     * removed with the context.
+     * reloader); the engines hosted for the module engine files; then, once every singleton exists, each {@link ModuleSetFollower} of a
+     * capability above the module host (the BI folders, the live tables), in order. All removed with the context.
      */
     @Bean
     public org.springframework.beans.factory.DisposableBean moduleSnapshotRegistry(AccessRegistry registry,
             org.springframework.core.env.ConfigurableEnvironment env, ObjectProvider<com.ash.drishti.server.lifecycle.PackReloader> packs,
-            ObjectProvider<com.ash.drishti.server.bi.BiFolder> bi, ObjectProvider<com.ash.drishti.enginehost.EngineHost> engines) {
+            ObjectProvider<com.ash.drishti.enginehost.EngineHost> engines) {
         Duration bound = Duration.ofSeconds(env.getProperty(ModuleSets.NOTIFY_SETTING, Long.class, 30L));
         java.util.List<AutoCloseable> held = new java.util.ArrayList<>();
         held.add(com.ash.drishti.api.resolution.ModuleHomes.listen("access-registry", (before, after) -> {
@@ -157,10 +157,6 @@ public class ModuleConfiguration {
                 LOG.info("modules changed: packs loaded {}, unloaded {}", r.loaded(), r.unloaded());
             }
         })));
-        held.add(com.ash.drishti.api.resolution.ModuleHomes.listen("bi-folders",
-                (before, after) -> bi.ifAvailable(com.ash.drishti.server.bi.BiFolder::modulesChanged)));
-        held.add(com.ash.drishti.api.resolution.ModuleHomes.listen("live-tables",
-                (before, after) -> com.ash.drishti.server.live.DrishtiLiveTables.modulesChanged()));
         held.add(com.ash.drishti.api.resolution.ModuleHomes.listen("engine-host", (before, after) -> engines.ifAvailable(h -> {
             try {
                 h.filesChanged(bound);
@@ -173,6 +169,22 @@ public class ModuleConfiguration {
                 c.close();
             }
         };
+    }
+
+    /** The followers of the capabilities above the module host, registered after the host's own once every singleton exists. */
+    @Bean
+    public org.springframework.beans.factory.SmartInitializingSingleton moduleSetFollowers(ObjectProvider<ModuleSetFollower> followers,
+            com.ash.drishti.common.Scope scope) {
+        return () -> followers.orderedStream().forEach(f -> {
+            AutoCloseable c = com.ash.drishti.api.resolution.ModuleHomes.listen(f.name(), (before, after) -> f.modulesChanged());
+            scope.hold(() -> {
+                try {
+                    c.close();
+                } catch (Exception e) {
+                    LOG.debug("closing the follower {}: {}", f.name(), e.toString());
+                }
+            });
+        });
     }
 
     /**

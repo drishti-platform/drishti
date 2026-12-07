@@ -11,7 +11,7 @@
 # writer     publishes or swaps the snapshot (the start and ModuleSnapshots only; say why)
 # The second tier (MM05b review fix 3): every caller of Distributions.homes, PackPaths.resolve / resolution / scan / moduleDirs,
 # ModuleManifests.read and LaunchRoots.overrides: per-call functions whose caller may keep the start's answer. Since i9f MM06 none keeps it:
-# a reader that derives state at the start follows each swap through its named listener (ModuleConfiguration.moduleSnapshotRegistry: the
+# a reader that derives state at the start follows each swap through its named listener (ModuleConfiguration.moduleSnapshotRegistry and the ModuleSetFollower beans: the
 # access registry, module settings, engine files, packs, BI folders, live tables, engine host) and is listed versioned. The only boot-only
 # readers left are a command line and two tools that name the keys without reading a value.
 # A new reader is declared here, in review. ModuleSnapshotSwapGuardTest asks every per-call and versioned reader after a swap.

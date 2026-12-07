@@ -198,6 +198,23 @@ public class DrishtiLiveTables {
         a.record(who, "live-" + e.get("event"), e.get("table") + (key == null ? "" : ":" + key), detail.toString());
     }
 
+    /** The module set changed (i9f MM06): an added module's blotters are declared, a removed one's released. */
+    @Bean
+    @org.springframework.core.annotation.Order(2)
+    public com.ash.drishti.server.modules.ModuleSetFollower liveTablesFollower() {
+        return new com.ash.drishti.server.modules.ModuleSetFollower() {
+            @Override
+            public String name() {
+                return "live-tables";
+            }
+
+            @Override
+            public void modulesChanged() {
+                DrishtiLiveTables.modulesChanged();
+            }
+        };
+    }
+
     /** The sources of the tables declared in code (a FORM's result), by name. */
     @Bean
     public LiveSources liveSources() {

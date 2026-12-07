@@ -1397,15 +1397,28 @@
   resolution.ModuleHomes public static com.ash.drishti.api.resolution.ModuleHomes com.ash.drishti.api.resolution.ModuleHomes.resolve(java.util.function.Function<java.lang.String, java.lang.String>)
   resolution.ModuleHomes public static com.ash.drishti.api.resolution.ModuleHomes com.ash.drishti.api.resolution.ModuleHomes.source(java.nio.file.Path)
   resolution.ModuleHomes public static com.ash.drishti.api.resolution.ModuleHomes$Home com.ash.drishti.api.resolution.ModuleHomes.development(java.nio.file.Path)
+  resolution.ModuleHomes public static final com.ash.drishti.api.resolution.ModuleHomes$Holder com.ash.drishti.api.resolution.ModuleHomes.HOLDER
   resolution.ModuleHomes public static final java.lang.String com.ash.drishti.api.resolution.ModuleHomes.DIR_PROPERTY
   resolution.ModuleHomes public static final java.lang.String com.ash.drishti.api.resolution.ModuleHomes.MANIFEST
   resolution.ModuleHomes public static final java.lang.String com.ash.drishti.api.resolution.ModuleHomes.NONE
   resolution.ModuleHomes public static final java.lang.String com.ash.drishti.api.resolution.ModuleHomes.NO_CONTENT_HASH
   resolution.ModuleHomes public static final java.lang.String com.ash.drishti.api.resolution.ModuleHomes.PROPERTY
   resolution.ModuleHomes public static final java.lang.String com.ash.drishti.api.resolution.ModuleHomes.SOURCE_MODULES
+  resolution.ModuleHomes public static java.lang.AutoCloseable com.ash.drishti.api.resolution.ModuleHomes.listen(java.lang.String,com.ash.drishti.api.resolution.ModuleHomes$Listener)
   resolution.ModuleHomes public static java.util.List<java.nio.file.Path> com.ash.drishti.api.resolution.ModuleHomes.folders(java.nio.file.Path)
+  resolution.ModuleHomes public static java.util.Optional<com.ash.drishti.api.resolution.ModuleHomes$Snapshot> com.ash.drishti.api.resolution.ModuleHomes.snapshot()
   resolution.ModuleHomes public static java.util.Optional<com.ash.drishti.api.resolution.ModuleHomes> com.ash.drishti.api.resolution.ModuleHomes.current()
   resolution.ModuleHomes public static java.util.Optional<com.ash.drishti.api.resolution.ModuleHomes> com.ash.drishti.api.resolution.ModuleHomes.of(java.util.function.Function<java.lang.String, java.lang.String>)
+  resolution.ModuleHomes public static long com.ash.drishti.api.resolution.ModuleHomes.version()
+  resolution.ModuleHomes$Holder public boolean com.ash.drishti.api.resolution.ModuleHomes$Holder.writing()
+  resolution.ModuleHomes$Holder public com.ash.drishti.api.resolution.ModuleHomes$Holder()
+  resolution.ModuleHomes$Holder public com.ash.drishti.api.resolution.ModuleHomes$Snapshot com.ash.drishti.api.resolution.ModuleHomes$Holder.publish(com.ash.drishti.api.resolution.ModuleHomes,java.lang.Object...)
+  resolution.ModuleHomes$Holder public com.ash.drishti.api.resolution.ModuleHomes$Swapped com.ash.drishti.api.resolution.ModuleHomes$Holder.swap(long,com.ash.drishti.api.resolution.ModuleHomes,java.lang.Object...)
+  resolution.ModuleHomes$Holder public java.lang.AutoCloseable com.ash.drishti.api.resolution.ModuleHomes$Holder.listen(java.lang.String,com.ash.drishti.api.resolution.ModuleHomes$Listener)
+  resolution.ModuleHomes$Holder public java.util.List<java.lang.String> com.ash.drishti.api.resolution.ModuleHomes$Holder.listeners()
+  resolution.ModuleHomes$Holder public java.util.Optional<com.ash.drishti.api.resolution.ModuleHomes$Snapshot> com.ash.drishti.api.resolution.ModuleHomes$Holder.snapshot()
+  resolution.ModuleHomes$Holder public long com.ash.drishti.api.resolution.ModuleHomes$Holder.version()
+  resolution.ModuleHomes$Holder public static final java.lang.String com.ash.drishti.api.resolution.ModuleHomes$Holder.THREAD
   resolution.ModuleHomes$Home public com.ash.drishti.api.resolution.ModuleHomes$Home(java.lang.String,java.lang.String,java.nio.file.Path,java.lang.String,com.ash.drishti.api.resolution.ModuleHomes$Origin)
   resolution.ModuleHomes$Home public com.ash.drishti.api.resolution.ModuleHomes$Origin com.ash.drishti.api.resolution.ModuleHomes$Home.origin()
   resolution.ModuleHomes$Home public final boolean com.ash.drishti.api.resolution.ModuleHomes$Home.equals(java.lang.Object)
@@ -1417,18 +1430,36 @@
   resolution.ModuleHomes$Home public java.lang.String com.ash.drishti.api.resolution.ModuleHomes$Home.identity()
   resolution.ModuleHomes$Home public java.lang.String com.ash.drishti.api.resolution.ModuleHomes$Home.version()
   resolution.ModuleHomes$Home public java.nio.file.Path com.ash.drishti.api.resolution.ModuleHomes$Home.dir()
+  resolution.ModuleHomes$Listener public abstract void com.ash.drishti.api.resolution.ModuleHomes$Listener.onModulesChanged(com.ash.drishti.api.resolution.ModuleHomes$Snapshot,com.ash.drishti.api.resolution.ModuleHomes$Snapshot)
   resolution.ModuleHomes$Origin public java.lang.String com.ash.drishti.api.resolution.ModuleHomes$Origin.word()
   resolution.ModuleHomes$Origin public static com.ash.drishti.api.resolution.ModuleHomes$Origin com.ash.drishti.api.resolution.ModuleHomes$Origin.valueOf(java.lang.String)
   resolution.ModuleHomes$Origin public static com.ash.drishti.api.resolution.ModuleHomes$Origin[] com.ash.drishti.api.resolution.ModuleHomes$Origin.values()
   resolution.ModuleHomes$Origin public static final com.ash.drishti.api.resolution.ModuleHomes$Origin com.ash.drishti.api.resolution.ModuleHomes$Origin.DEVELOPMENT
   resolution.ModuleHomes$Origin public static final com.ash.drishti.api.resolution.ModuleHomes$Origin com.ash.drishti.api.resolution.ModuleHomes$Origin.FIRST_PARTY
   resolution.ModuleHomes$Origin public static final com.ash.drishti.api.resolution.ModuleHomes$Origin com.ash.drishti.api.resolution.ModuleHomes$Origin.THIRD_PARTY
+  resolution.ModuleHomes$Snapshot public <T> java.util.Optional<T> com.ash.drishti.api.resolution.ModuleHomes$Snapshot.part(java.lang.Class<T>)
+  resolution.ModuleHomes$Snapshot public com.ash.drishti.api.resolution.ModuleHomes com.ash.drishti.api.resolution.ModuleHomes$Snapshot.homes()
+  resolution.ModuleHomes$Snapshot public com.ash.drishti.api.resolution.ModuleHomes$Snapshot(com.ash.drishti.api.resolution.ModuleHomes,long,java.lang.Object...)
+  resolution.ModuleHomes$Snapshot public java.lang.String com.ash.drishti.api.resolution.ModuleHomes$Snapshot.toString()
+  resolution.ModuleHomes$Snapshot public java.util.Collection<java.lang.Object> com.ash.drishti.api.resolution.ModuleHomes$Snapshot.parts()
+  resolution.ModuleHomes$Snapshot public java.util.Map<java.lang.String, java.lang.String> com.ash.drishti.api.resolution.ModuleHomes$Snapshot.properties()
+  resolution.ModuleHomes$Snapshot public long com.ash.drishti.api.resolution.ModuleHomes$Snapshot.version()
+  resolution.ModuleHomes$SwapRefused public long com.ash.drishti.api.resolution.ModuleHomes$SwapRefused.expected()
+  resolution.ModuleHomes$SwapRefused public long com.ash.drishti.api.resolution.ModuleHomes$SwapRefused.lostTo()
+  resolution.ModuleHomes$Swapped public com.ash.drishti.api.resolution.ModuleHomes$Snapshot com.ash.drishti.api.resolution.ModuleHomes$Swapped.after()
+  resolution.ModuleHomes$Swapped public com.ash.drishti.api.resolution.ModuleHomes$Snapshot com.ash.drishti.api.resolution.ModuleHomes$Swapped.before()
+  resolution.ModuleHomes$Swapped public com.ash.drishti.api.resolution.ModuleHomes$Swapped(com.ash.drishti.api.resolution.ModuleHomes$Snapshot,com.ash.drishti.api.resolution.ModuleHomes$Snapshot,java.util.concurrent.CompletableFuture<java.lang.Void>)
+  resolution.ModuleHomes$Swapped public final boolean com.ash.drishti.api.resolution.ModuleHomes$Swapped.equals(java.lang.Object)
+  resolution.ModuleHomes$Swapped public final int com.ash.drishti.api.resolution.ModuleHomes$Swapped.hashCode()
+  resolution.ModuleHomes$Swapped public final java.lang.String com.ash.drishti.api.resolution.ModuleHomes$Swapped.toString()
+  resolution.ModuleHomes$Swapped public java.util.concurrent.CompletableFuture<java.lang.Void> com.ash.drishti.api.resolution.ModuleHomes$Swapped.notified()
   resolution.ModuleLayout public static boolean com.ash.drishti.api.resolution.ModuleLayout.content(java.lang.String)
   resolution.ModuleLayout public static final java.util.Set<java.lang.String> com.ash.drishti.api.resolution.ModuleLayout.BUILD
   resolution.ModuleLayout public static final java.util.Set<java.lang.String> com.ash.drishti.api.resolution.ModuleLayout.CONTENT
   resolution.ModuleLayout public static java.util.List<java.lang.String> com.ash.drishti.api.resolution.ModuleLayout.strays(java.nio.file.Path,java.lang.String)
   resolution.ModuleOverrides public static com.ash.drishti.api.resolution.ModuleHomes$Home com.ash.drishti.api.resolution.ModuleOverrides.view(com.ash.drishti.api.resolution.ModuleHomes$Home,java.nio.file.Path)
   resolution.ModuleOverrides public static com.ash.drishti.api.resolution.ModuleOverrides$Result com.ash.drishti.api.resolution.ModuleOverrides.viewsReport(java.nio.file.Path,java.nio.file.Path,java.util.Set<java.lang.String>)
+  resolution.ModuleOverrides public static com.ash.drishti.api.resolution.ModuleOverrides$Result com.ash.drishti.api.resolution.ModuleOverrides.viewsReport(java.util.List<java.nio.file.Path>,java.nio.file.Path,java.util.Set<java.lang.String>)
   resolution.ModuleOverrides public static final java.lang.String com.ash.drishti.api.resolution.ModuleOverrides.LIST
   resolution.ModuleOverrides public static final java.lang.String com.ash.drishti.api.resolution.ModuleOverrides.SETTING
   resolution.ModuleOverrides public static final java.lang.String com.ash.drishti.api.resolution.ModuleOverrides.SOURCE_HOME
@@ -1447,6 +1478,7 @@
   resolution.ModuleOverrides$File public java.nio.file.Path com.ash.drishti.api.resolution.ModuleOverrides$File.applied()
   resolution.ModuleOverrides$File public java.nio.file.Path com.ash.drishti.api.resolution.ModuleOverrides$File.source()
   resolution.ModuleOverrides$Result public com.ash.drishti.api.resolution.ModuleOverrides$Result(java.nio.file.Path,java.nio.file.Path,java.util.List<java.nio.file.Path>,java.util.List<com.ash.drishti.api.resolution.ModuleOverrides$File>,java.util.List<java.lang.String>,java.util.List<java.lang.String>)
+  resolution.ModuleOverrides$Result public com.ash.drishti.api.resolution.ModuleOverrides$Result(java.nio.file.Path,java.nio.file.Path,java.util.List<java.nio.file.Path>,java.util.List<com.ash.drishti.api.resolution.ModuleOverrides$File>,java.util.List<java.lang.String>,java.util.List<java.lang.String>,java.util.List<java.nio.file.Path>)
   resolution.ModuleOverrides$Result public final boolean com.ash.drishti.api.resolution.ModuleOverrides$Result.equals(java.lang.Object)
   resolution.ModuleOverrides$Result public final int com.ash.drishti.api.resolution.ModuleOverrides$Result.hashCode()
   resolution.ModuleOverrides$Result public final java.lang.String com.ash.drishti.api.resolution.ModuleOverrides$Result.toString()
@@ -1457,6 +1489,7 @@
   resolution.ModuleOverrides$Result public java.util.List<java.lang.String> com.ash.drishti.api.resolution.ModuleOverrides$Result.refused()
   resolution.ModuleOverrides$Result public java.util.List<java.lang.String> com.ash.drishti.api.resolution.ModuleOverrides$Result.waiting()
   resolution.ModuleOverrides$Result public java.util.List<java.nio.file.Path> com.ash.drishti.api.resolution.ModuleOverrides$Result.dirs()
+  resolution.ModuleOverrides$Result public java.util.List<java.nio.file.Path> com.ash.drishti.api.resolution.ModuleOverrides$Result.modulesHomes()
   resolution.ModuleResources public static com.ash.drishti.api.resolution.ModuleResources$Result com.ash.drishti.api.resolution.ModuleResources.resolve(java.util.Map<java.lang.String, com.ash.drishti.api.resolution.ModuleResources$Dirs>,java.util.Map<java.lang.String, com.ash.drishti.api.resolution.PackResolver$Module>,java.util.function.Predicate<java.lang.String>)
   resolution.ModuleResources public static com.ash.drishti.api.resolution.ModuleResources$Result com.ash.drishti.api.resolution.ModuleResources.resolve(java.util.Map<java.lang.String, com.ash.drishti.api.resolution.ModuleResources$Dirs>,java.util.Map<java.lang.String, com.ash.drishti.api.resolution.PackResolver$Module>,java.util.function.Predicate<java.lang.String>,java.util.Set<java.lang.String>)
   resolution.ModuleResources public static final java.util.List<com.ash.drishti.api.resolution.ModuleResources$Kind> com.ash.drishti.api.resolution.ModuleResources.KINDS
@@ -1881,8 +1914,13 @@ pool.ResourcePool$Lease
 pool.SitePool
 resolution.ConfigResolution
 resolution.ModuleHomes
+resolution.ModuleHomes$Holder
 resolution.ModuleHomes$Home
+resolution.ModuleHomes$Listener
 resolution.ModuleHomes$Origin
+resolution.ModuleHomes$Snapshot
+resolution.ModuleHomes$SwapRefused
+resolution.ModuleHomes$Swapped
 resolution.ModuleLayout
 resolution.ModuleOverrides
 resolution.ModuleOverrides$File

@@ -1,0 +1,32 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
+#
+# The readers of the live module snapshot (i9f MM05b; ModuleReadersGuardTest; KERNEL_AND_MODULES.md sections 4.2 and 18.1). Every use of the
+# holder (ModuleHomes.current / snapshot / of / fromProperty / resolve, ModuleBoot.current), of the properties drishti.module.homes and
+# drishti.module.dir.<id> and of their environment forms, in the shipped Java and Python, is one line here:
+#   <file> : <kind> x<count> = <word>: <why>
+# per-call   takes the snapshot once per call or request, keeps nothing past it
+# versioned  keeps derived state keyed by the snapshot's version and rebuilds when it moved
+# boot-only  reads once at a start on purpose (say why)
+# writer     publishes or swaps the snapshot (the start and ModuleSnapshots only; say why)
+# A new reader is declared here, in review. ModuleSnapshotSwapGuardTest asks every per-call and versioned reader after a swap.
+kernel/drishti-api/src/main/java/com/ash/drishti/api/resolution/ResolutionSettings.java : ModuleHomes.of x1 = per-call: each resolution's settings read the live property drishti.module.homes
+kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/ModuleBoot.java : ModuleHomes.snapshot x1 = per-call: ModuleBoot.current() is the boot result of the snapshot now
+kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/ModuleBoot.java : ModuleHomes.of x1 = per-call: Result.homes() is the plain value of one result
+kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/ModuleBoot.java : write x1 = writer: remember() publishes the start's snapshot of a process without overrides
+kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/ModuleSnapshots.java : write x1 = writer: the one writer (publishBoot at the start, swap after it)
+kernel/drishti-packs/src/main/java/com/ash/drishti/packs/LaunchRoots.java : ModuleHomes.snapshot x1 = writer: the start reads the snapshot it replaces, to clear the child processes' keys of an earlier start
+kernel/drishti-packs/src/main/java/com/ash/drishti/packs/LaunchRoots.java : ModuleHomes.of x1 = writer: the start builds the homes it publishes (the boot's, the overrides' views laid over)
+kernel/drishti-packs/src/main/java/com/ash/drishti/packs/LaunchRoots.java : write x3 = writer: the start publishes the first snapshot and places the live property source over the holder
+kernel/drishti-packs/src/main/java/com/ash/drishti/packs/PackPaths.java : ModuleHomes.snapshot x1 = versioned: the held resolution is used while its homes are the snapshot's (checked once per version), else resolved again
+kernel/drishti-packs/src/main/java/com/ash/drishti/packs/distribution/Distributions.java : ModuleHomes.fromProperty x1 = per-call: homes(env) reads the live property at each call
+kernel/drishti-registry/src/main/java/com/ash/drishti/registry/AccessRegistries.java : ModuleHomes.of x1 = per-call: the store asks the live property at each read; the registry refreshes on each swap (its listener)
+kernel/drishti-server/src/main/java/com/ash/drishti/server/cli/ResolveCli.java : ModuleHomes.of x1 = boot-only: a command line boots once and exits
+kernel/drishti-server/src/main/java/com/ash/drishti/server/modules/ModuleConfiguration.java : ModuleHomes.snapshot x3 = versioned: Started keeps the start's version and ids and compares each call's snapshot with them
+kernel/drishti-server/src/main/java/com/ash/drishti/server/modules/ModuleHostConfiguration.java : ModuleBoot.current x1 = boot-only: the kernel facts (API versions, first-party list) of the start; a module added later brings its own (MM06)
+kernel/drishti-server/src/main/java/com/ash/drishti/server/modules/ModuleNode.java : ModuleHomes.current x5 = per-call: each answer (console fingerprint, content hash, status, digest fingerprint, development) takes the snapshot once
+kernel/drishti-server/src/main/java/com/ash/drishti/server/modules/ModuleNode.java : ModuleHomes.snapshot x2 = per-call: identity() takes one snapshot for homes and boot result; start() loads from the snapshot of its call
+lake/drishti-lake-host/src/main/java/com/ash/drishti/lakehost/DrishtiLakeCatalog.java : ModuleHomes.snapshot x1 = per-call: a child process gets the snapshot of the moment it starts
+lake/drishti-lake-host/src/main/java/com/ash/drishti/lakehost/DrishtiLakeCatalog.java : property x2 = per-call: the system properties only when the process holds no snapshot (a child of a child)
+tools/settings_layers.py : property x2 = boot-only: names the keys an application file may not set; reads no value
+tools/settings_sources.py : property x1 = boot-only: shows a ${drishti.module.dir.<id>} placeholder as <module:id> in the settings view; reads no value

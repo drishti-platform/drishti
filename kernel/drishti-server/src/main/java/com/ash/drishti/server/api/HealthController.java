@@ -516,7 +516,8 @@ public class HealthController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("dirs", r == null ? List.of() : r.dirs().stream().map(Object::toString).toList());
         out.put("view", r == null || r.view() == null ? null : r.view().toString());
-        out.put("modulesHome", r == null ? null : r.modulesHome().toString());
+        out.put("modulesHome", r == null || r.modulesHome() == null ? null : r.modulesHome().toString());
+        out.put("modulesHomes", r == null ? List.of() : r.modulesHomes().stream().map(Object::toString).toList());   // every folder, in order
         // one report, keyed by the module's id: what the start applied to the modules folder's view, then what is applied now to the
         // views of modules installed from their .dmod; a file waiting for a module of its id is listed until one is installed
         List<com.ash.drishti.api.resolution.ModuleOverrides.File> files = new ArrayList<>(r == null ? List.of() : r.files());

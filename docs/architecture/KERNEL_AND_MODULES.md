@@ -534,7 +534,26 @@ application's); without a hash, two packages of one id are refused, naming both.
 reported in words; nothing is added for it. The set's **fingerprint** (a SHA-256 of the installed ids with their chosen package and
 entitlement, the staged and the leaving; no stamps, nodes or times) is what the cluster digest carries to compare nodes. The set is pure
 logic (`ModuleSet`, `ModuleSetDocument`, `ModuleSetStore` in `drishti-module-runtime`); the running server reads it through the live module
-snapshot of the module model.
+snapshot below.
+
+**The live module snapshot.** The installed modules of a running node are ONE immutable value: the homes every reader takes
+(`ModuleHomes`), the boot result and the module set of the same moment, and a version that starts at 1 and only grows. It sits in one
+reference of the one holder (`ModuleHomes.HOLDER`); `ModuleHomes.current()`, `ModuleHomes.snapshot()` and `ModuleBoot.current()` all read
+it, so a reader never sees the homes of one moment with the boot result of another. The start publishes the first snapshot (no listener
+hears it). After the start only `ModuleSnapshots` (`drishti-module-runtime`) replaces it: the next value is built whole outside any lock,
+then `swap(expectedVersion, …)` takes the holder's one lock, compares the version, sets the reference and releases the lock; two writers at
+once, the second is refused with the version it lost to and builds again on purpose (nothing is merged). After the lock, the listeners
+(`ModuleHomes.listen`) hear `onModulesChanged(before, after)` on the one thread `module-snapshot`, in registration order, each guarded: a
+listener that throws is logged with its name and stops nobody; a listener may read the snapshot, never swap it (refused). The thread exists
+only while there is something to tell; a read is one volatile read. What a reader may assume: the value it took is whole and does not change
+under it; a later read may be newer, never older. At the start no distribution's list and no set document is read yet (the override store
+is a bean), so every offered package is installed and the start gives exactly what it always gave; the set the documents give is swapped in
+by the add and remove of a running node.
+
+The settings `drishti.module.homes`, `drishti.module.dir.<id>` and the modules' lake files (`lake.lakes.files`) are served by a live
+property source over the holder, placed right after the launch roots: a placeholder or a property lookup sees a swap at its next read. The
+system properties a child process inherits are written by the start and by a listener after each swap, set and cleared (a removed module's
+`drishti.module.dir.<id>` goes).
 
 #### 4.2.1 The module boot and its result
 
@@ -1959,6 +1978,14 @@ version, state, the reason when off, and **its folder**: the one the module boot
 of its package, or its source folder in source mode (the view of section 18.10 when the site overrides a file). The command line and the tools, which have no server, compute the same
 from the distribution file and the switch files (licence not evaluated); the console takes the list from the server.
 
+**The reader rule.** Every reader of the installed modules asks the live snapshot (section 4.2) at the moment it answers: it takes the
+snapshot once per call or request and uses that one value to the end, and a reader that keeps derived state (a registry, a resolution, an
+index) keys it by the snapshot's version and rebuilds when the version moved (the registry is refreshed by its listener; the pack
+resolution is resolved again when its homes are no longer the snapshot's). A value kept from the start is a bug: an added module would be
+half there. The place a reader is declared is the inventory `testing/drishti-it/src/test/resources/guards/module-readers.txt`: one line per
+file and kind of use with its word (`per-call`, `versioned`, `boot-only` with the reason, or `writer`); a use not in the list fails the
+build, and the swap guard asks every per-call and versioned reader after a swap.
+
 ### 18.2 Settings: one per concept
 
 | Setting (variable) | Default | What it is |
@@ -1966,7 +1993,7 @@ from the distribution file and the switch files (licence not evaluated); the con
 | `drishti.packs.site-dir` (`DRISHTI_PACKS_DIR`) | `./config/packs` | the site's own packs: `<dir>/<pack>/pack.yaml`, or one folder down (`<dir>/<group>/<pack>/`) |
 | `drishti.packs.installed-dir` | `<data>/packs/installed` | packs an administrator deployed (Admin → Packs, a registry); part of the site |
 | `drishti.modules.home` (`DRISHTI_MODULES_HOME`) | `<home>/modules` | the modules folder: the packages (`*.dmod`) the module boot reads (section 4.2.1); read by the boot alone, every other reader asks the boot's result. Under `drishti.modules.dev` or `drishti.modules.sources` its source folders are the modules |
-| `drishti.module.dir.<id>`, `drishti.module.homes` | published at start | **not set by hand**: the boot's result as the launch publishes it (a module's folder; the whole value), for placeholders (`${drishti.module.dir.market-data:}`) and child processes |
+| `drishti.module.dir.<id>`, `drishti.module.homes` | the live snapshot | **not set by hand**: the module snapshot as the live property source serves it (a module's folder; the whole value), for placeholders (`${drishti.module.dir.market-data:}`) and child processes |
 | `drishti.modules.dir` (`DRISHTI_MODULES_DIR`) | `./config/modules` | the administrator's module switches (unchanged: an existing setting keeps its meaning) |
 | `drishti.kernel.packs-dir` | `./config/packs/core` | the kernel's own packs. It is inside the site's packs folder today and is **never read as site packs**; when the folder moves, only this default changes |
 | `drishti.sources.connectors-dir` (`DRISHTI_CONNECTORS_DIR`) | `./config/connectors` | the site's connector files |

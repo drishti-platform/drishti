@@ -27,7 +27,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * The boot result as a plain value (KERNEL_AND_MODULES.md section 4.2): for each module the boot accepted, its id, version, the one folder
@@ -40,7 +39,13 @@ import java.util.concurrent.atomic.AtomicReference;
  * hash of the {@code .dmod} file itself only names its cache folder and is not kept here. A source folder read under the development switch
  * (or in source mode, a checkout's module folders) has no hash list and no content hash: {@code null}, shown as {@code development}.
  *
- * <p>The value is immutable; {@link #publish} replaces the process's value as a whole.
+ * <p><b>The live snapshot</b> (i9f MM05b, KERNEL_AND_MODULES.md sections 4.2 and 18.1). The value is immutable. The process holds ONE
+ * {@link Snapshot}: these homes, the module runtime's parts of the same moment (the boot result, the module set) and a version that starts at
+ * 1 and only grows, in one reference of the one {@link Holder} ({@link #HOLDER}). The start publishes the first snapshot ({@link #publish});
+ * after it, only the module runtime's writer ({@code ModuleSnapshots}) replaces it, whole, through {@link Holder#swap} under the holder's one
+ * lock. A reader takes {@link #snapshot()} (or {@link #current()}) once per call or request and uses that one value to its end; a reader that
+ * keeps derived state keys it by {@link Snapshot#version()}. Listeners ({@link #listen}) hear each swap after it, on the one thread
+ * {@code module-snapshot}, in order, never during the start.
  */
 public final class ModuleHomes {
 
@@ -117,7 +122,8 @@ public final class ModuleHomes {
         }
     }
 
-    private static final AtomicReference<ModuleHomes> CURRENT = new AtomicReference<>();
+    /** The process's one holder of the module snapshot. */
+    public static final Holder HOLDER = new Holder();
 
     private final Map<String, Home> homes;
 
@@ -141,15 +147,32 @@ public final class ModuleHomes {
         return new ModuleHomes(new TreeMap<>());
     }
 
-    /** The value the module boot published for this process; empty before the boot ran. */
+    /** The homes of this process's snapshot now (one volatile read); empty before the boot ran. Take it once per call. */
     public static Optional<ModuleHomes> current() {
-        return Optional.ofNullable(CURRENT.get());
+        return HOLDER.snapshot().map(Snapshot::homes);
     }
 
-    /** Publishes the boot's value for this process (the module boot calls it once, after it ran); returns it. */
+    /** This process's snapshot now: the homes, the runtime's parts and the version, as one value; empty before the boot ran. */
+    public static Optional<Snapshot> snapshot() {
+        return HOLDER.snapshot();
+    }
+
+    /** The version of this process's snapshot now; 0 before the boot ran. */
+    public static long version() {
+        return HOLDER.version();
+    }
+
+    /**
+     * Publishes the start's value for this process (the module boot calls it, after it ran): a snapshot of these homes and no runtime part,
+     * the next version; no listener hears it. Returns the homes.
+     */
     public static ModuleHomes publish(ModuleHomes homes) {
-        CURRENT.set(Objects.requireNonNull(homes, "homes"));
-        return homes;
+        return HOLDER.publish(homes).homes();
+    }
+
+    /** Registers a listener of the swaps after the start ({@link Holder#listen}); close the answer to stop listening. */
+    public static AutoCloseable listen(String name, Listener listener) {
+        return HOLDER.listen(name, listener);
     }
 
     /** id → home, ordered by id, unmodifiable. */
@@ -304,5 +327,230 @@ public final class ModuleHomes {
     @Override
     public String toString() {
         return "ModuleHomes" + homes.keySet();
+    }
+
+    // ---- the live snapshot (i9f MM05b) -------------------------------------------------------------------------------------------------
+
+    /**
+     * The installed modules of this process at one moment, as ONE value: the homes, the module runtime's parts of the same moment (its boot
+     * result, its module set: types this module does not know, reached by {@link #part}) and the version. Immutable; replaced whole.
+     */
+    public static final class Snapshot {
+
+        private final ModuleHomes homes;
+        private final long version;
+        private final Map<Class<?>, Object> parts;
+        private final Map<String, String> properties;
+
+        /** A snapshot of these homes and parts (one per type; nulls are left out) at this version. */
+        public Snapshot(ModuleHomes homes, long version, Object... parts) {
+            this.homes = Objects.requireNonNull(homes, "homes");
+            this.version = version;
+            Map<Class<?>, Object> p = new LinkedHashMap<>();
+            for (Object part : parts == null ? new Object[0] : parts) {
+                if (part != null && p.put(part.getClass(), part) != null) {
+                    throw new IllegalArgumentException("two parts of one type in a module snapshot: " + part.getClass().getName());
+                }
+            }
+            this.parts = Collections.unmodifiableMap(p);
+            Map<String, String> props = new LinkedHashMap<>(homes.dirProperties());
+            props.put(PROPERTY, homes.toProperty());
+            this.properties = Collections.unmodifiableMap(props);
+        }
+
+        /** The homes of the installed modules. */
+        public ModuleHomes homes() {
+            return homes;
+        }
+
+        /** The version: 1 for the first start of the process, one more for each publish or swap; never goes back. */
+        public long version() {
+            return version;
+        }
+
+        /** The runtime's part of this type (its boot result, its module set), if the writer gave one. */
+        public <T> Optional<T> part(Class<T> type) {
+            return Optional.ofNullable(type.cast(parts.get(type)));
+        }
+
+        /** Every part, in the order given (a writer builds the next snapshot from them). */
+        public java.util.Collection<Object> parts() {
+            return parts.values();
+        }
+
+        /**
+         * The settings this snapshot carries ({@link #PROPERTY} and {@code drishti.module.dir.<id>}), for the live property source and the
+         * system properties of child processes; unmodifiable.
+         */
+        public Map<String, String> properties() {
+            return properties;
+        }
+
+        @Override
+        public String toString() {
+            return "ModuleHomes.Snapshot v" + version + " " + homes.homes().keySet();
+        }
+    }
+
+    /** Hears a swap of the module snapshot, after it (never during the start). */
+    @FunctionalInterface
+    public interface Listener {
+
+        /** The snapshot was replaced: {@code before} by {@code after}. Called on the thread {@code module-snapshot}; may read, never swap. */
+        void onModulesChanged(Snapshot before, Snapshot after);
+    }
+
+    /** A swap that lost: the holder had moved past the version the writer started from. */
+    public static final class SwapRefused extends IllegalStateException {
+
+        private final long expected;
+        private final long lostTo;
+
+        SwapRefused(long expected, long lostTo, String why) {
+            super(why);
+            this.expected = expected;
+            this.lostTo = lostTo;
+        }
+
+        /** The version the writer built its next snapshot over. */
+        public long expected() {
+            return expected;
+        }
+
+        /** The version the holder had (the one this swap lost to). */
+        public long lostTo() {
+            return lostTo;
+        }
+    }
+
+    /**
+     * A swap that was made.
+     *
+     * @param before   the snapshot replaced
+     * @param after    the snapshot now held
+     * @param notified completes when every listener has heard this swap
+     */
+    public record Swapped(Snapshot before, Snapshot after, java.util.concurrent.CompletableFuture<Void> notified) {
+    }
+
+    /**
+     * The one holder (one per process: {@link #HOLDER}; a test makes its own). One reference holds the snapshot; one lock serialises the
+     * writers: a swap is built outside it, then, under it, the version is compared and the reference set; the listeners are told after the
+     * lock is released, on the one thread {@code module-snapshot} (made when a swap needs it, gone after a minute idle: nothing runs while
+     * nothing changes), in registration order, each guarded.
+     */
+    public static final class Holder {
+
+        private static final System.Logger LOG = System.getLogger(Holder.class.getName());
+
+        /** The name of the listeners' thread. */
+        public static final String THREAD = "module-snapshot";
+
+        private final java.util.concurrent.atomic.AtomicReference<Snapshot> current = new java.util.concurrent.atomic.AtomicReference<>();
+        private final Object writer = new Object();
+        private final java.util.concurrent.CopyOnWriteArrayList<Named> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+        private final ThreadLocal<Boolean> notifying = ThreadLocal.withInitial(() -> false);
+        private final java.util.concurrent.ThreadPoolExecutor notifier;
+
+        private record Named(String name, Listener listener) {
+        }
+
+        /** A holder with no snapshot. */
+        public Holder() {
+            notifier = new java.util.concurrent.ThreadPoolExecutor(0, 1, 60, java.util.concurrent.TimeUnit.SECONDS,
+                    new java.util.concurrent.LinkedBlockingQueue<>(), r -> {
+                        Thread t = new Thread(r, THREAD);
+                        t.setDaemon(true);
+                        return t;
+                    });
+        }
+
+        /** The snapshot now (one volatile read); empty before the first publish. */
+        public Optional<Snapshot> snapshot() {
+            return Optional.ofNullable(current.get());
+        }
+
+        /** The version now; 0 before the first publish. */
+        public long version() {
+            Snapshot s = current.get();
+            return s == null ? 0 : s.version();
+        }
+
+        /** True while the calling thread holds the writer's lock (a test's check that no listener runs under it). */
+        public boolean writing() {
+            return Thread.holdsLock(writer);
+        }
+
+        /** The start's publish: a snapshot of these homes and parts at the next version; no listener hears it. */
+        public Snapshot publish(ModuleHomes homes, Object... parts) {
+            refuseFromListener();
+            synchronized (writer) {
+                Snapshot next = new Snapshot(homes, version() + 1, parts);
+                current.set(next);
+                return next;
+            }
+        }
+
+        /**
+         * Replaces the snapshot whole when the holder is still at {@code expectedVersion}: the next one (these homes and parts, version
+         * {@code expectedVersion + 1}) is built before the lock is taken; under it the version is compared and the reference set; after it the
+         * listeners are told. Throws {@link SwapRefused} with the version it lost to when another writer was first (nothing is merged), and
+         * when called from a listener.
+         */
+        public Swapped swap(long expectedVersion, ModuleHomes homes, Object... parts) {
+            refuseFromListener();
+            Snapshot next = new Snapshot(homes, expectedVersion + 1, parts);
+            Snapshot before;
+            synchronized (writer) {
+                before = current.get();
+                long now = before == null ? 0 : before.version();
+                if (now != expectedVersion || before == null) {
+                    throw new SwapRefused(expectedVersion, now, "the module snapshot moved: this swap was built over version " + expectedVersion
+                            + " and the holder is at " + now + "; read the snapshot again and rebuild the change");
+                }
+                if (!current.compareAndSet(before, next)) {
+                    throw new IllegalStateException("the module snapshot was replaced outside the writer's lock");
+                }
+            }
+            Snapshot was = before;
+            java.util.concurrent.CompletableFuture<Void> told = new java.util.concurrent.CompletableFuture<>();
+            notifier.execute(() -> tell(was, next, told));
+            return new Swapped(before, next, told);
+        }
+
+        private void refuseFromListener() {
+            if (notifying.get()) {
+                long now = version();
+                throw new SwapRefused(now, now, "a module snapshot listener may read the snapshot, never publish or swap it");
+            }
+        }
+
+        private void tell(Snapshot before, Snapshot after, java.util.concurrent.CompletableFuture<Void> told) {
+            notifying.set(true);
+            try {
+                for (Named n : listeners) {
+                    try {
+                        n.listener().onModulesChanged(before, after);
+                    } catch (RuntimeException e) {                         // a listener's fault is its own: logged, the others still hear it
+                        LOG.log(System.Logger.Level.WARNING, "module snapshot listener " + n.name() + " failed on v" + after.version() + ": " + e, e);
+                    }
+                }
+            } finally {
+                notifying.set(false);
+                told.complete(null);
+            }
+        }
+
+        /** Registers a listener, heard after each later swap in registration order; close the answer to remove it. */
+        public AutoCloseable listen(String name, Listener listener) {
+            Named n = new Named(Objects.requireNonNull(name, "name"), Objects.requireNonNull(listener, "listener"));
+            listeners.add(n);
+            return () -> listeners.remove(n);
+        }
+
+        /** The names of the listeners, in order (Health, a test). */
+        public List<String> listeners() {
+            return listeners.stream().map(Named::name).toList();
+        }
     }
 }

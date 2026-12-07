@@ -104,16 +104,24 @@ public final class DrishtiLakeCatalog implements LakeCatalog {
         return DrishtiLakeLoad.class.getName();
     }
 
-    /** The module boot's result ({@code drishti.module.homes}, {@code drishti.module.dir.*}, {@code drishti.modules.dev}) and the settings file. */
+    /**
+     * The module snapshot of the moment the child starts ({@code drishti.module.homes}, {@code drishti.module.dir.*}: from the holder, so a
+     * swap is seen at once; the system properties when this process holds none), {@code drishti.modules.dev} and the settings file.
+     */
     @Override
     public Map<String, String> childProcessSettings() {
         Map<String, String> out = new TreeMap<>();
+        Map<String, String> modules = ModuleHomes.snapshot().map(ModuleHomes.Snapshot::properties).orElse(null);
         for (String k : System.getProperties().stringPropertyNames()) {
-            if (k.equals(ModuleHomes.PROPERTY) || k.startsWith(ModuleHomes.DIR_PROPERTY) || k.equals("drishti.modules.dev")
+            boolean module = k.equals(ModuleHomes.PROPERTY) || k.startsWith(ModuleHomes.DIR_PROPERTY);
+            if (module && modules == null || k.equals("drishti.modules.dev")
                     || k.equals("drishti.settings.file") || k.equals("drishti.home") || k.equals("drishti.data.dir")
                     || k.equals("drishti.config.dir")) {
                 out.put(k, System.getProperty(k));
             }
+        }
+        if (modules != null) {
+            out.putAll(modules);
         }
         return out;
     }

@@ -137,7 +137,39 @@ public final class PackPaths {
     public static com.ash.drishti.api.resolution.ConfigResolution resolution(Environment env) {
         java.util.concurrent.atomic.AtomicReference<com.ash.drishti.api.resolution.ConfigResolution> held = holder(env);
         com.ash.drishti.api.resolution.ConfigResolution r = held == null ? null : held.get();
-        return r != null ? r : resolve(env);
+        return r != null && (!live(env) || current(r)) ? r : resolve(env);
+    }
+
+    /** Whether the environment reads the module snapshot live (a server's: the launch roots put the source there). */
+    private static boolean live(Environment env) {
+        return env instanceof org.springframework.core.env.ConfigurableEnvironment c && c.getPropertySources().contains(LiveModuleProperties.NAME);
+    }
+
+    /** The last resolution found current and the snapshot version it was checked at (one comparison while nothing changes). */
+    private record Checked(com.ash.drishti.api.resolution.ConfigResolution resolution, long version) {
+    }
+
+    private static volatile Checked checked;
+
+    /**
+     * Whether a resolution was built over the module snapshot of now (a versioned reader, i9f MM05b): the homes it resolved the modules'
+     * packs from are the snapshot's. A swap makes it stale, so the next read resolves again, before the registry's listener has run.
+     */
+    private static boolean current(com.ash.drishti.api.resolution.ConfigResolution r) {
+        com.ash.drishti.api.resolution.ModuleHomes.Snapshot s = com.ash.drishti.api.resolution.ModuleHomes.snapshot().orElse(null);
+        if (s == null) {
+            return true;                                         // no module snapshot in this process (a test of the packs alone)
+        }
+        Checked c = checked;
+        if (c != null && c.resolution() == r && c.version() == s.version()) {
+            return true;
+        }
+        com.ash.drishti.api.resolution.ModuleHomes built = r.settings().homes();
+        boolean same = (built == null ? com.ash.drishti.api.resolution.ModuleHomes.none() : built).equals(s.homes());
+        if (same) {
+            checked = new Checked(r, s.version());
+        }
+        return same;
     }
 
     /** The site and kernel folders of every module resource kind, from this environment as it is now (a source added after the start counts). */

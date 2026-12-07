@@ -114,8 +114,20 @@ public final class ModuleOverrides {
     /**
      * What the rule did at start: the view (null: no override applies, the modules folder is read as it is), the files, the refused ones in
      * words, and the ones waiting for a module of their id to be installed from its {@code .dmod} (no module of that id in the folder).
+     * {@code modulesHome} is the first modules folder, {@code modulesHomes} every one, in order.
      */
-    public record Result(Path view, Path modulesHome, List<Path> dirs, List<File> files, List<String> refused, List<String> waiting) {
+    public record Result(Path view, Path modulesHome, List<Path> dirs, List<File> files, List<String> refused, List<String> waiting,
+            List<Path> modulesHomes) {
+
+        /** Every modules folder: the list given, else the one. */
+        public Result {
+            modulesHomes = modulesHomes == null ? (modulesHome == null ? List.of() : List.of(modulesHome)) : List.copyOf(modulesHomes);
+        }
+
+        /** A result over one modules folder. */
+        public Result(Path view, Path modulesHome, List<Path> dirs, List<File> files, List<String> refused, List<String> waiting) {
+            this(view, modulesHome, dirs, files, refused, waiting, null);
+        }
 
         /** The log block. */
         public String report() {
@@ -123,7 +135,7 @@ public final class ModuleOverrides {
             if (view == null) {
                 b.append(dirs.isEmpty() ? "none named (" + SETTING + ")" : "no file applies in " + dirs);
             } else {
-                b.append(files.size()).append(" file(s) over ").append(modulesHome).append(", read from the view ").append(view);
+                b.append(files.size()).append(" file(s) over ").append(modulesHomes.size() == 1 ? modulesHome.toString() : modulesHomes.toString()).append(", read from the view ").append(view);
                 files.forEach(f -> b.append("\n  ").append(f.path()).append("  <- ").append(f.source()).append(f.replaces() ? "" : "  (added)"));
             }
             refused.forEach(r -> b.append("\n  refused: ").append(r));
@@ -198,6 +210,13 @@ public final class ModuleOverrides {
      * under ({@code waiting}).
      */
     public static Result viewsReport(Path modulesHome, Path viewRoot, java.util.Set<String> booted) {
+        return viewsReport(modulesHome == null ? List.of() : List.of(modulesHome), viewRoot, booted);
+    }
+
+    /** As above over every modules folder, in order (each named where a waiting file says where no module booted). */
+    public static Result viewsReport(List<Path> modulesHomes, Path viewRoot, java.util.Set<String> booted) {
+        Path modulesHome = modulesHomes.isEmpty() ? null : modulesHomes.get(0);
+        String from = modulesHomes.size() == 1 ? String.valueOf(modulesHome) : String.join(", ", modulesHomes.stream().map(Path::toString).toList());
         List<String> refused = new ArrayList<>();
         java.util.Set<String> waiting = new java.util.TreeSet<>();
         for (Path dir : activeDirs) {
@@ -210,12 +229,12 @@ public final class ModuleOverrides {
                 if (parts.length < 2) {
                     refused.add(e.file() + ": an override sits under a module's id (<module id>/<path inside the module>), the same relative path as the module's file");
                 } else if (!booted.contains(parts[0])) {
-                    waiting.add(parts[0] + "/" + parts[1] + " <- " + e.file() + ": no module '" + parts[0] + "' booted from " + modulesHome);
+                    waiting.add(parts[0] + "/" + parts[1] + " <- " + e.file() + ": no module '" + parts[0] + "' booted from " + from);
                 }
             }
         }
         boolean any = !installedFiles().isEmpty();
-        return new Result(any ? viewRoot : null, modulesHome, activeDirs, List.of(), List.copyOf(refused), List.copyOf(waiting));
+        return new Result(any ? viewRoot : null, modulesHome, activeDirs, List.of(), List.copyOf(refused), List.copyOf(waiting), modulesHomes);
     }
 
     /** The files applied to installed modules' views now (Admin → Health lists them with the start's), by the module's id. */

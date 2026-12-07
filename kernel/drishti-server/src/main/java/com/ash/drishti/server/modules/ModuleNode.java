@@ -86,6 +86,8 @@ public final class ModuleNode implements AutoCloseable {
     private final Map<String, Path> consoleDirs = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
     private ModuleRuntime runtime;
+    /** The snapshot version this node started its modules from: a module missing from a later snapshot was swapped out. */
+    private volatile long startVersion = Long.MAX_VALUE;
     private volatile Predicate<String> siteSwitch = id -> true;
     private volatile Supplier<String> developmentRefusal = () -> null;
     private volatile boolean loadSources;
@@ -162,10 +164,12 @@ public final class ModuleNode implements AutoCloseable {
                     LOG.info("{}: {}", name, module);
                 }
             };
-            ModuleBoot.Result boot = ModuleBoot.current().orElse(null);
+            ModuleHomes.Snapshot snapshot = ModuleHomes.snapshot().orElse(null);   // one value: the boot result and its homes of one moment
+            ModuleBoot.Result boot = snapshot == null ? null : snapshot.part(ModuleBoot.Result.class).orElse(null);
             List<ModuleCandidate> candidates = new ArrayList<>();           // the modules to load
             java.util.Set<String> development = new java.util.HashSet<>();  // the ones read from source folders
-            ModuleHomes homes = ModuleHomes.current().orElse(ModuleHomes.none());
+            ModuleHomes homes = snapshot == null ? ModuleHomes.none() : snapshot.homes();
+            startVersion = snapshot == null ? 0 : snapshot.version();
             if (boot != null) {
                 String refused = developmentRefusal.get();
                 for (ModuleBoot.Module m : boot.modules().values()) {
@@ -441,12 +445,19 @@ public final class ModuleNode implements AutoCloseable {
      * hash, origin, state here, the parts placed on this node and its problems, and every package the boot refused; in id order.
      */
     public List<Digest.ModuleEntry> identity() {
-        ModuleHomes homes = ModuleHomes.current().orElse(ModuleHomes.none());
+        ModuleHomes.Snapshot snapshot = ModuleHomes.snapshot().orElse(null);   // one value for the whole answer: homes and boot of one moment
+        ModuleHomes homes = snapshot == null ? ModuleHomes.none() : snapshot.homes();
         Map<String, Digest.ModuleEntry> out = new TreeMap<>();
-        ModuleBoot.current().ifPresent(b -> b.refused().forEach((id, words) -> out.put(id, new Digest.ModuleEntry(id, null, null, null,
-                stale(words) ? "stale" : "refused", List.of(), List.of(new Digest.Problem(stale(words) ? "stale" : "refused", "problem", words))))));
+        (snapshot == null ? Optional.<ModuleBoot.Result>empty() : snapshot.part(ModuleBoot.Result.class)).ifPresent(b -> b.refused()
+                .forEach((id, words) -> out.put(id, new Digest.ModuleEntry(id, null, null, null, stale(words) ? "stale" : "refused", List.of(),
+                        List.of(new Digest.Problem(stale(words) ? "stale" : "refused", "problem", words))))));
         Map<String, List<String>> parts = partsHere();
+        java.util.Set<String> known = new java.util.HashSet<>();
         for (Entry e : entries()) {
+            known.add(e.id());
+            if (snapshot != null && snapshot.version() > startVersion && homes.home(e.id()).isEmpty()) {
+                continue;                                                 // swapped out of the snapshot since this node started: not here
+            }
             ModuleHealth h = runtime == null ? null : runtime.health(e.id()).orElse(null);
             ModuleHomes.Home home = homes.home(e.id()).orElse(null);
             List<Digest.Problem> problems = new ArrayList<>();
@@ -484,6 +495,12 @@ public final class ModuleNode implements AutoCloseable {
             }
             out.put(e.id(), new Digest.ModuleEntry(e.id(), e.version(), home == null ? null : home.contentHash(), origin, state,
                     parts.getOrDefault(e.id(), List.of()), problems, wiring == null ? Map.of() : wiring.hostLibraries(e.id())));
+        }
+        for (ModuleHomes.Home h : homes.homes().values()) {               // installed by a swap, not loaded here yet (MM06 loads it): off
+            if (!known.contains(h.id()) && !out.containsKey(h.id())) {
+                out.put(h.id(), new Digest.ModuleEntry(h.id(), h.version(), h.contentHash(), h.origin() == ModuleHomes.Origin.DEVELOPMENT
+                        ? "development" : h.origin().word(), "off", List.of(), List.of(), Map.of()));
+            }
         }
         return List.copyOf(out.values());
     }

@@ -78,6 +78,24 @@ final class ModuleFiles {
     }
 
     /**
+     * The content hash of a package read from the file itself, without unpacking it: the SHA-256 of its {@code META-INF/DMOD.MF} (the same
+     * value {@link FirstParty#listHash} gives for its unpacked folder); null when the package holds no hash list.
+     */
+    static String contentHash(Path dmod) {
+        try (ZipFile zip = new ZipFile(dmod.toFile())) {
+            var entry = zip.getEntry(Dmod.HASHES);
+            if (entry == null) {
+                return null;
+            }
+            try (InputStream in = zip.getInputStream(entry)) {
+                return Dmod.sha256(in);
+            }
+        } catch (IOException e) {
+            throw new ModuleRefusedException("V1", dmod.getFileName() + ": does not read as a package (" + e.getMessage() + ")", e);
+        }
+    }
+
+    /**
      * Unpacks a package into its cache folder: into {@code <target>.part-<pid>-<thread>} beside it, then one atomic move. When another process won
      * the race the winner's folder is used and this process's copy deleted. Returns the notes (a {@code .part} left behind).
      */

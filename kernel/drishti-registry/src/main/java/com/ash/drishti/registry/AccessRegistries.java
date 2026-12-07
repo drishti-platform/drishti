@@ -38,10 +38,9 @@ public final class AccessRegistries {
         String modules = orDefault(property.apply("drishti.modules.dir"), com.ash.drishti.api.Roots.site("modules"));
         String access = orDefault(property.apply("drishti.access.dir"), com.ash.drishti.api.Roots.site("access"));
         Function<String, Boolean> overrides = id -> com.ash.drishti.api.resolution.ModuleSwitches.setting(property, id);
-        // the module boot's result (the launch publishes it): each module's manifest is read from its folder
-        com.ash.drishti.api.resolution.ModuleHomes booted = com.ash.drishti.api.resolution.ModuleHomes.of(property).orElse(null);
+        // the module snapshot (the launch publishes it, a swap replaces it), asked at every read: each module's manifest is read from its folder
         return new EmbeddedAccessRegistry(new YamlAccessStore(com.ash.drishti.api.Roots.anchored(com.ash.drishti.api.Roots.config("modules")), com.ash.drishti.api.Roots.anchored(modules), com.ash.drishti.api.Roots.anchored(access), loader,
-                () -> booted), overrides, Clock.systemUTC());
+                () -> com.ash.drishti.api.resolution.ModuleHomes.of(property).orElse(null)), overrides, Clock.systemUTC());
     }
 
     private static final java.util.Map<Object, EmbeddedAccessRegistry> SHARED = new java.util.WeakHashMap<>();

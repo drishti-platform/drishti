@@ -31,7 +31,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Module boot (KERNEL_AND_MODULES.md sections 4.1, 4.2, 18.1): the one class that answers <i>which modules, from which file, unpacked
@@ -231,9 +230,10 @@ public final class ModuleBoot {
      * @param notes      everything else said: cache folders removed or held open, a missing first-party list, the development switch
      * @param firstParty the first-party list read from the modules folder ({@link FirstParty#none()} without one)
      * @param facts      the kernel facts given, with that first-party list: what {@link ModuleVerifier} takes for these modules
+     * @param available  packages offered by the folders that the module set does not hold (shown, not loaded), in id order
      */
     public record Result(Map<String, Module> modules, Map<String, String> refused, Map<Path, String> leftovers, List<String> notes,
-            FirstParty firstParty, KernelFacts facts) {
+            FirstParty firstParty, KernelFacts facts, List<ModuleSet.Offered> available) {
 
         /** Copies every collection, so a result never changes after the boot. */
         public Result {
@@ -241,6 +241,13 @@ public final class ModuleBoot {
             refused = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(refused));
             leftovers = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(leftovers));
             notes = List.copyOf(notes);
+            available = available == null ? List.of() : List.copyOf(available);
+        }
+
+        /** A result with nothing available beside its modules (every package offered is installed). */
+        public Result(Map<String, Module> modules, Map<String, String> refused, Map<Path, String> leftovers, List<String> notes,
+                FirstParty firstParty, KernelFacts facts) {
+            this(modules, refused, leftovers, notes, firstParty, facts, List.of());
         }
 
         /** The module of an id, if it was accepted. */
@@ -264,29 +271,30 @@ public final class ModuleBoot {
             modules.values().forEach(m -> b.append("\n  ").append(m.id()).append(' ').append(m.version()).append("  ")
                     .append(m.file() == null ? m.dir() : m.file().getFileName() + " " + m.hash16()).append("  ").append(m.origin().word()));
             refused.forEach((id, w) -> b.append("\n  refused ").append(id).append(": ").append(w));
+            available.forEach(a -> b.append("\n  available ").append(a.id()).append(' ').append(a.version()).append(": offered, not in the module set"));
             leftovers.forEach((p, w) -> b.append("\n  leftover ").append(p).append(": ").append(w));
             notes.forEach(n -> b.append("\n  note: ").append(n));
             return b.toString();
         }
     }
 
-    private static final AtomicReference<Result> CURRENT = new AtomicReference<>();
-
     private ModuleBoot() {
     }
 
-    /** The boot result this process keeps (set once at launch by whoever ran the boot); empty before. */
+    /**
+     * The boot result of this process's module snapshot now ({@link ModuleHomes#snapshot()}: the result, its homes and the module set are one
+     * value); empty before the start. A reader that needs the homes too takes the snapshot once and reads both from it.
+     */
     public static Optional<Result> current() {
-        return Optional.ofNullable(CURRENT.get());
+        return ModuleHomes.snapshot().flatMap(s -> s.part(Result.class));
     }
 
     /**
-     * Keeps the result for this process and publishes its plain value ({@link ModuleHomes#publish}); the launcher calls it once, right
-     * after {@link #boot}.
+     * Publishes the result as the start's snapshot of this process ({@link ModuleSnapshots#publishBoot}: its homes, the result and the module
+     * set of no distribution, one value); the launcher of a process without overrides calls it once, right after {@link #boot}.
      */
     public static Result remember(Result r) {
-        CURRENT.set(r);
-        ModuleHomes.publish(r.homes());
+        ModuleSnapshots.process().publishBoot(r, r.homes(), ModuleSnapshots.setOf(r, null, null, null));
         return r;
     }
 
@@ -312,6 +320,16 @@ public final class ModuleBoot {
      * @param devFolders  under the development switch, the module source folders to use instead of any package; empty otherwise
      */
     public static Result boot(List<Path> homes, Path addedFolder, Path cacheRoot, boolean sweep, KernelFacts facts, List<Path> devFolders) {
+        return boot(homes, addedFolder, cacheRoot, sweep, facts, devFolders, null);
+    }
+
+    /**
+     * As above, with the module set's choice ({@code chosen}: id → the content hash a set document names, or null): where two packages offer
+     * one id and the set names the content hash of one, that one is booted and the other is noted as available (KERNEL_AND_MODULES.md 8.3);
+     * with no choice both are refused, as always. Null: no set document (the start, before the override store exists).
+     */
+    public static Result boot(List<Path> homes, Path addedFolder, Path cacheRoot, boolean sweep, KernelFacts facts, List<Path> devFolders,
+            java.util.function.Function<String, String> chosen) {
         // the server always names the added folder (default <data>/modules/added): it counts only when it holds a package, so a
         // one-folder start answers exactly as it always did
         Path added = addedFolder != null && Files.isDirectory(addedFolder) && !packages(addedFolder).isEmpty() ? addedFolder : null;
@@ -340,6 +358,7 @@ public final class ModuleBoot {
         }
         Map<String, List<Found>> byId = new TreeMap<>();
         Set<Path> owned = new HashSet<>();
+        List<ModuleSet.Offered> available = new ArrayList<>();
         for (Path folder : folders) {
             for (Path file : filesOf.get(folder)) {
                 String name = file.getFileName().toString();
@@ -363,9 +382,19 @@ public final class ModuleBoot {
                 }
             }
         }
-        byId.forEach((id, found) -> {
+        for (Map.Entry<String, List<Found>> byIdEntry : byId.entrySet()) {
+            String id = byIdEntry.getKey();
+            List<Found> found = byIdEntry.getValue();
             if (refused.containsKey(id)) {
-                return;                                                // a misnamed file of this id refuses the id: one file per id
+                continue;                                              // a misnamed file of this id refuses the id: one file per id
+            }
+            String want = found.size() > 1 && chosen != null ? chosen.apply(id) : null;
+            if (want != null) {
+                List<Found> picked = found.stream().filter(f -> want.equals(contentHashOrNull(f.file()))).toList();
+                if (picked.size() == 1) {
+                    found.stream().filter(f -> f != picked.get(0)).forEach(f -> available.add(ModuleSet.Offered.of(f.manifest(), contentHashOrNull(f.file()))));
+                    found = picked;
+                }
             }
             if (found.size() > 1) {
                 if (found.stream().map(Found::folder).distinct().count() == 1) {
@@ -375,7 +404,7 @@ public final class ModuleBoot {
                     refused.put(id, id + ": two packages in different modules folders (" + String.join(", ", found.stream()
                             .map(f -> f.file().toAbsolutePath().toString()).toList()) + "); both are refused: remove one and restart");
                 }
-                return;
+                continue;
             }
             Found f = found.get(0);
             try {
@@ -394,11 +423,11 @@ public final class ModuleBoot {
             } catch (RuntimeException e) {                               // any other fault of one module refuses it, never the start
                 refused.put(id, f.manifest().label() + ": " + e);
             }
-        });
+        }
         if (sweep) {
             notes.addAll(ModuleFiles.sweep(cacheRoot, owned));
         }
-        return new Result(modules, refused, leftovers, notes, list, withList);
+        return new Result(modules, refused, leftovers, notes, list, withList, available);
     }
 
     /**
@@ -469,6 +498,15 @@ public final class ModuleBoot {
             case "contracts" -> "contract format";
             default -> range;
         };
+    }
+
+    /** A package's content hash read from its file, or null when it holds no hash list or does not read (refused later, in words). */
+    private static String contentHashOrNull(Path file) {
+        try {
+            return ModuleFiles.contentHash(file);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** A package found in the modules folder, before it is accepted. */

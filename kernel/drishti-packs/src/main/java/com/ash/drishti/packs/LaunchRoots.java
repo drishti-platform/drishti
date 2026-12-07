@@ -169,9 +169,10 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
         Map<String, Object> values = new LinkedHashMap<>(r.values());
         Object home = values.get(HOME);
         Path homePath = home == null ? null : Path.of(home.toString());
-        modules(env, values, homePath);
+        LiveModuleProperties live = modules(env, values, homePath);
         java.util.Set<String> roots = java.util.Set.copyOf(values.keySet());
         env.getPropertySources().addFirst(new MapPropertySource(SOURCE, values));   // first, so the other settings' placeholders see the absolute roots
+        env.getPropertySources().addAfter(SOURCE, live);              // the module snapshot's settings, read live (never copied into the map above)
         List<String> anchoredProblems = new ArrayList<>();
         // the path variables (DRISHTI_*_DIR, _FILE, _ROOT, ...): anchored under their own names, so a placeholder ${DRISHTI_X:...} and
         // Spring's relaxed binding both see the absolute value
@@ -207,8 +208,6 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
             SNAPSHOTS.put(env, new Snapshot(r.roots(), List.copyOf(shown)));
         }
         List<String> published = new ArrayList<>(List.of(HOME, MODULES, com.ash.drishti.module.runtime.ModuleBoot.ADDED_SETTING, "drishti.config.dir", com.ash.drishti.api.Roots.SITE));
-        values.keySet().stream().filter(k -> k.startsWith(com.ash.drishti.api.resolution.ModuleHomes.DIR_PROPERTY)
-                || k.equals(com.ash.drishti.api.resolution.ModuleHomes.PROPERTY)).forEach(published::add);
         for (String k : published) {   // for code with no Spring environment (a record's default) and the child processes
             Object v = values.get(k);
             if (v != null && System.getProperty(k) == null) {
@@ -270,16 +269,15 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
 
     /**
      * What the module boot gave one start (KERNEL_AND_MODULES.md section 4.2.1): the modules (with the site's overrides laid over, each
-     * module's folder its view where an override applies), what the overrides rule did, and the words for the log.
+     * module's folder its view where an override applies), what the overrides rule did, and the words for the log. The process's snapshot
+     * holds the same homes ({@code ModuleHomes.snapshot()}); a reader asks the snapshot, never this value, after the start.
      */
     public record Booted(com.ash.drishti.api.resolution.ModuleHomes homes, com.ash.drishti.api.resolution.ModuleOverrides.Result overrides,
             String report) {
 
-        /** The settings that carry the result to every reader and child process: {@code drishti.module.dir.<id>}, and the whole value. */
+        /** The settings that carry the result to a child process of the start: {@code drishti.module.dir.<id>}, and the whole value. */
         public Map<String, String> properties() {
-            Map<String, String> out = new LinkedHashMap<>(homes.dirProperties());
-            out.put(com.ash.drishti.api.resolution.ModuleHomes.PROPERTY, homes.toProperty());
-            return out;
+            return new com.ash.drishti.api.resolution.ModuleHomes.Snapshot(homes, 0).properties();
         }
     }
 
@@ -306,22 +304,29 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
      */
     public static Booted bootModules(List<Path> modulesHomes, Path added, Path data, boolean sources, List<Path> dirs, Path viewRoot, boolean sweep) {
         com.ash.drishti.api.resolution.ModuleOverrides.activate(dirs, data);   // the same rule for every module of this process
+        LiveModuleProperties.listenOnce();                              // after each later swap: the child processes' settings follow
+        var before = com.ash.drishti.api.resolution.ModuleHomes.snapshot().orElse(null);
         if (modulesHomes.isEmpty() || data == null) {
             var none = com.ash.drishti.api.resolution.ModuleHomes.none();
-            com.ash.drishti.api.resolution.ModuleHomes.publish(none);
+            LiveModuleProperties.mirror(before, com.ash.drishti.module.runtime.ModuleSnapshots.process().publishBoot(null, none, null));
             return new Booted(none, null, "Modules: none (" + MODULES + "=" + NONE + ")");
         }
         List<Path> sourceFolders = new ArrayList<>();
         if (sources) {
             modulesHomes.forEach(h -> sourceFolders.addAll(com.ash.drishti.api.resolution.ModuleHomes.folders(h)));
         }
-        var r = com.ash.drishti.module.runtime.ModuleBoot.remember(com.ash.drishti.module.runtime.ModuleBoot.boot(modulesHomes, added,
-                com.ash.drishti.module.runtime.ModuleBoot.cacheRoot(data), sweep && !sources, com.ash.drishti.module.runtime.KernelFacts.ofKernel(),
-                sourceFolders));
+        var booted = com.ash.drishti.module.runtime.ModuleBoot.boot(modulesHomes, added, com.ash.drishti.module.runtime.ModuleBoot.cacheRoot(data),
+                sweep && !sources, com.ash.drishti.module.runtime.KernelFacts.ofKernel(), sourceFolders);
+        // the set decides, the folders offer: at the start no distribution's list and no set document is read yet (the override store is
+        // a bean), so every offered package is installed, as always; MM06 swaps in the set the documents give
+        var set = com.ash.drishti.module.runtime.ModuleSnapshots.setOf(booted, null, null, null);
+        var r = com.ash.drishti.module.runtime.ModuleSnapshots.decide(booted, set);
         List<com.ash.drishti.api.resolution.ModuleHomes.Home> viewed = new ArrayList<>();
         r.homes().homes().values().forEach(h -> viewed.add(com.ash.drishti.api.resolution.ModuleOverrides.view(h, viewRoot)));
-        var homes = com.ash.drishti.api.resolution.ModuleHomes.publish(com.ash.drishti.api.resolution.ModuleHomes.of(viewed));
-        var o = com.ash.drishti.api.resolution.ModuleOverrides.viewsReport(modulesHomes.get(0), viewRoot, homes.homes().keySet());
+        var snapshot = com.ash.drishti.module.runtime.ModuleSnapshots.process().publishBoot(r, com.ash.drishti.api.resolution.ModuleHomes.of(viewed), set);
+        LiveModuleProperties.mirror(before, snapshot);                 // the child processes' settings: set, and a key of an earlier start cleared
+        var homes = snapshot.homes();
+        var o = com.ash.drishti.api.resolution.ModuleOverrides.viewsReport(modulesHomes, viewRoot, homes.homes().keySet());
         return new Booted(homes, o, r.report() + (dirs.isEmpty() ? "" : "\n" + o.report()));
     }
 
@@ -329,7 +334,7 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
      * The module boot of this server's start ({@link #bootModules}, with the sweep): its settings are put first with the roots, so every
      * reader with a property lookup and every child process takes the same modules.
      */
-    private void modules(ConfigurableEnvironment env, Map<String, Object> values, Path homePath) {
+    private LiveModuleProperties modules(ConfigurableEnvironment env, Map<String, Object> values, Path homePath) {
         Object modules = values.get(MODULES);
         Object data = values.get("drishti.data.dir");
         String setting;
@@ -356,21 +361,22 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
                 OVERRIDES.put(env, b.overrides());
             }
         }
-        values.putAll(b.properties());
         log.info(b.report());
-        if (!none) {
-            String files = lakeFiles(k -> {
-                Object v = values.get(k);
-                try {
-                    return v != null ? v.toString() : env.getProperty(k);
-                } catch (IllegalArgumentException e) {
-                    return null;
-                }
-            });
-            if (!files.isEmpty()) {
-                values.put(LAKE_FILES, files);
-            }
+        String given;
+        try {
+            given = env.getProperty(LAKE_FILES);
+        } catch (IllegalArgumentException e) {
+            given = null;
         }
+        // the module settings and the lake files are served live from the snapshot (LiveModuleProperties), never copied into the roots' map
+        return new LiveModuleProperties(com.ash.drishti.api.resolution.ModuleHomes.HOLDER, k -> {
+            Object v = values.get(k);
+            try {
+                return v != null ? v.toString() : env.getProperty(k);
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }, given, !none);
     }
 
     /** Drishti Lake's setting for lake files beyond its folder ({@code lake.lakes.files}: comma separated files or folders, read in order). */

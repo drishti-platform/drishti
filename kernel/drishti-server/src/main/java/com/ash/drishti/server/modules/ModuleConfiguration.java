@@ -41,22 +41,45 @@ public class ModuleConfiguration {
 
     /**
      * The modules as this server started: which were loaded (a switch changed since takes effect at the next start), and the {@code .dmod}
-     * packages the module node holds now ({@code live}: a package deployed after the start is loaded without one).
+     * packages the module node holds now ({@code live}: a package deployed after the start is loaded without one). Read against the module
+     * snapshot of the call (i9f MM05b): a module of the start that a swap took out of the snapshot is not loaded any more.
+     *
+     * @param atStart  id → whether it was loaded at this start
+     * @param live     whether the module node holds the module's package loaded now
+     * @param version  the snapshot version of the start (0: no snapshot; nothing is taken out)
+     * @param homeIds  the ids of the start's snapshot (a module of the start that is not among them, a built-in one, is never taken out)
      */
-    public record Started(Map<String, Boolean> loaded, java.util.function.Predicate<String> live) {
+    public record Started(Map<String, Boolean> atStart, java.util.function.Predicate<String> live, long version, java.util.Set<String> homeIds) {
 
         public Started {
-            loaded = Map.copyOf(loaded);
+            atStart = Map.copyOf(atStart);
             live = live == null ? id -> false : live;
+            homeIds = homeIds == null ? java.util.Set.of() : java.util.Set.copyOf(homeIds);
+        }
+
+        public Started(Map<String, Boolean> loaded, java.util.function.Predicate<String> live) {
+            this(loaded, live, 0, null);
         }
 
         public Started(Map<String, Boolean> loaded) {
             this(loaded, null);
         }
 
-        /** True when the module's code was loaded at this start, or its package is loaded on this node now. */
+        /** True when the module's code was loaded at this start and is still in the module snapshot, or its package is loaded on this node now. */
         public boolean loaded(String id) {
-            return Boolean.TRUE.equals(loaded.get(id)) || live.test(id);
+            return live.test(id) || Boolean.TRUE.equals(atStart.get(id)) && present(id, com.ash.drishti.api.resolution.ModuleHomes.snapshot().orElse(null));
+        }
+
+        /** id → loaded at this start and still in the module snapshot now (one snapshot for the whole map). */
+        public Map<String, Boolean> loaded() {
+            com.ash.drishti.api.resolution.ModuleHomes.Snapshot s = com.ash.drishti.api.resolution.ModuleHomes.snapshot().orElse(null);
+            Map<String, Boolean> out = new LinkedHashMap<>();
+            atStart.forEach((id, on) -> out.put(id, on && present(id, s)));
+            return java.util.Collections.unmodifiableMap(out);
+        }
+
+        private boolean present(String id, com.ash.drishti.api.resolution.ModuleHomes.Snapshot s) {
+            return s == null || version == 0 || s.version() == version || !homeIds.contains(id) || s.homes().home(id).isPresent();
         }
     }
 
@@ -101,10 +124,25 @@ public class ModuleConfiguration {
         for (ModuleState s : registry.modules()) {
             m.put(s.id(), s.on());
         }
+        com.ash.drishti.api.resolution.ModuleHomes.Snapshot s = com.ash.drishti.api.resolution.ModuleHomes.snapshot().orElse(null);
         return new Started(m, id -> {
             com.ash.drishti.server.modules.ModuleNode n = node.getIfAvailable();
             return n != null && n.runtime() != null && n.runtime().loaded(id).isPresent();
+        }, s == null ? 0 : s.version(), s == null ? null : s.homes().homes().keySet());
+    }
+
+    /**
+     * The registry follows the module snapshot (i9f MM05b): after each swap it reads the modules again (its manifests come from the homes of
+     * the snapshot), so a module swapped in or out is known or forgotten at once; one listener, removed with the context.
+     */
+    @Bean
+    public org.springframework.beans.factory.DisposableBean moduleSnapshotRegistry(AccessRegistry registry) {
+        AutoCloseable l = com.ash.drishti.api.resolution.ModuleHomes.listen("access-registry", (before, after) -> {
+            if (registry instanceof com.ash.drishti.registry.EmbeddedAccessRegistry r) {
+                r.refresh();
+            }
         });
+        return l::close;
     }
 
     /**

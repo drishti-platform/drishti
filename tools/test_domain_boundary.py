@@ -117,6 +117,7 @@ def test_g20_names_new_stale_and_a_missing_ceiling():
     assert any("no ceiling" in b for b in db.g20_problems(ok, {}))
 
 
+@pytest.mark.slow_test(seconds=240, reason="scans every tracked file of the repository for identity and measure words (measured 84 s on a loaded machine)")
 def test_g20_tier1_shipped_is_zero_apart_from_the_named_allow_list():
     """The ceiling is 0; the documented exceptions are named files with their reason, never a raised ceiling."""
     assert db.ceilings()["G20.tier1.shipped"] == 0
@@ -126,6 +127,7 @@ def test_g20_tier1_shipped_is_zero_apart_from_the_named_allow_list():
     assert not [r for r in db.g20_scan() if r[0] == "tier1" and r[1] == "shipped"]
 
 
+@pytest.mark.slow_test(seconds=240, reason="the same whole-repository scan as the G20 test (measured 42 s on a loaded machine)")
 def test_the_tree_holds_no_more_identity_or_measure_words_than_the_ceilings():
     bad = db.g20_problems(db.g20_counts(), db.ceilings())
     assert not bad, "\n".join(bad)

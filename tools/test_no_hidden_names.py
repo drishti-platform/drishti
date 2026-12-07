@@ -23,6 +23,7 @@ import re
 import subprocess
 import sys
 import unittest
+import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -78,6 +79,7 @@ class NoHiddenNames(unittest.TestCase):
 
 
 class NoLitterInTheRepoRoot(unittest.TestCase):
+    @pytest.mark.slow_test(seconds=600, reason="pack make through the server jar's JVM, with git status --ignored over the whole repository before and after (measured 220 s side by side on a loaded machine)")
     def test_pack_make_with_a_data_dir_writes_only_under_it(self):
         import json
         import os

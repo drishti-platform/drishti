@@ -22,6 +22,7 @@ from test_lake_tools_e2e import cli, jar, laketables, work  # noqa: F401 - jar a
 
 # ---- data load: the demo data into every store ---------------------------------------------------------------------------------------
 
+@pytest.mark.slow_test(seconds=600, reason="data load of the whole demo data into a store through the Java loader; the Iceberg store is the slow one (measured 218 s on a loaded machine)")
 @pytest.mark.parametrize("store", ["delta", "iceberg", "files", "duckdb"])
 def test_data_load_puts_the_demo_data_into_the_store(store, work, jar):
     target = work.dir / f"store-{store}"

@@ -24,6 +24,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+import pytest
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -293,6 +294,7 @@ def jar_available() -> bool:
 
 @unittest.skipUnless(jar_available(), "needs the drishti-server exec jar and a JDK")
 class RegenerateEndToEnd(unittest.TestCase):
+    @pytest.mark.slow_test(seconds=900, reason="pack new, an edit, pack regenerate and a conflict list: each step starts the server jar's JVM for sutra lint and sutra test (measured 346 s with four such jobs side by side on a loaded 24-thread machine)")
     def test_edit_kept_new_group_added_conflict_listed(self):
         with tempfile.TemporaryDirectory() as t:
             t = pathlib.Path(t)

@@ -194,6 +194,7 @@ def build(w, fmt, src, jar_path, *extra, json_out=True, kind="tk"):
     return json.loads(p.stdout[p.stdout.index("{"):]) if json_out else p
 
 
+@pytest.mark.slow_test(seconds=200, reason="several loader runs in every build mode, a signal and an undo (measured 65 s Delta on a loaded machine)")
 @pytest.mark.parametrize("fmt", ["delta", "iceberg"])
 def test_build_modes_folder_as_of_signal_and_undo(fmt, work, jar):
     root = lake_root(work, fmt)
@@ -246,6 +247,7 @@ def test_build_modes_folder_as_of_signal_and_undo(fmt, work, jar):
 
 # ---- lake maintain: compaction, retention (keep-days), vacuum --------------------------------------------------------------------------
 
+@pytest.mark.slow_test(seconds=200, reason="five loader runs build five partitions, then compaction, retention and vacuum (measured 67 s Delta, 62 s Iceberg on a loaded machine)")
 @pytest.mark.parametrize("fmt", ["delta", "iceberg"])
 def test_maintain_compacts_keeps_days_and_vacuums(fmt, work, jar):
     root = lake_root(work, fmt)

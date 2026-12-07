@@ -43,7 +43,7 @@ async def model(request: Request) -> dict:
     me = ident(request)
     backend = request.app.state.backend
     server, functions, current, lib = await asyncio.gather(backend.datamap(me), _functions(backend, me), packs(request), library(request))
-    knowledge = request.app.state.templates.env.globals.get("KNOWLEDGE") or {}
+    knowledge = request.app.state.templates.env.globals["knowledge_of"](request)      # this person's modules only, never the whole KNOWLEDGE set
     module_docs = [p.folder / "docs" for p in menus.shown_parts(request)]          # the hosted modules' own docs (their contract pages)
     return datamap.build(server, functions, datamap.load_config(CONFIG), current, lib, getattr(request.app.state, "glossary", None), knowledge,
                          request.app.state.docs_dir, module_docs)

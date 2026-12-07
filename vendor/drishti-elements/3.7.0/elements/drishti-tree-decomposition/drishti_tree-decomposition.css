@@ -1,0 +1,42 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The decomposition tree */
+.dt-decomp { overflow: auto; height: 100%; font-size: var(--d-fs-12); color: var(--d-ink); }
+.dt-strip { position: relative; display: flex; gap: 40px; padding: 8px; width: max-content; }
+.dt-col { position: relative; z-index: 1; width: 220px; display: flex; flex-direction: column; gap: 8px; }
+.dt-col-head { display: flex; align-items: center; gap: 6px; min-height: 26px; color: var(--d-muted); text-transform: uppercase; letter-spacing: 0.04em; font-size: var(--d-fs-11); }
+.dt-col-title { color: var(--d-ink); text-transform: none; font-weight: 600; }
+.dt-split { background: var(--d-surface); color: var(--d-ink); border: 1px solid var(--d-border); border-radius: 4px; padding: 2px 4px; font-size: var(--d-fs-11); }
+.dt-box { display: block; width: 100%; text-align: left; background: var(--d-surface); color: var(--d-ink); border: 1px solid var(--d-border); border-radius: 4px; padding: 6px 8px; cursor: pointer; font: inherit; }
+.dt-box:hover { border-color: var(--d-accent); }
+.dt-box-on, .dt-box-root { border-color: var(--d-accent); box-shadow: 0 0 0 1px var(--d-accent); }
+.dt-box-others { font-style: italic; cursor: default; }
+.dt-box-top, .dt-box-comp { display: flex; justify-content: space-between; gap: 8px; }
+.dt-box-comp { color: var(--d-muted); font-size: var(--d-fs-11); margin-top: 2px; }
+.dt-box-value { font-variant-numeric: tabular-nums; font-family: var(--d-mono, monospace); }
+.dt-box-bar { height: 4px; margin-top: 6px; background: var(--d-surface-2, var(--d-border)); border-radius: 2px; overflow: hidden; }
+.dt-box-fill { height: 100%; background: var(--d-accent); }
+.dt-line { border: 1px dashed var(--d-border); border-radius: 4px; padding: 6px 8px; font-size: var(--d-fs-11); color: var(--d-muted); line-height: 1.5; }
+.dt-line-div { color: var(--d-good, var(--d-accent)); }
+.dt-line-eq { color: var(--d-ink); font-family: var(--d-mono, monospace); }
+.dt-col-note { color: var(--d-muted); font-style: italic; margin: 8px 0; }
+.dt-col-error { color: var(--d-bad, var(--d-ink)); font-style: normal; }
+.dt-links { position: absolute; top: 0; left: 0; pointer-events: none; }
+.dt-link { fill: none; stroke: var(--d-border); stroke-width: 1; }
+.dt-link-on { stroke: var(--d-accent); stroke-width: 1.5; }
+.dt-split-opt { background: var(--d-surface); color: var(--d-muted); border: 1px solid var(--d-border); border-radius: 4px; padding: 1px 6px; cursor: pointer; font: inherit; text-transform: none; }
+.dt-split-opt[aria-pressed="true"] { color: var(--d-ink); border-color: var(--d-accent); }
+

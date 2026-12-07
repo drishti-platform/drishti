@@ -31,7 +31,7 @@ kernel: '>=0.7 <1.0'
 rachana: '>=1.0'
 contracts: '>=1.0'
 plugin-api: '>=2.0'
-elements: '>=3.6 <4'
+elements: '>=3.7 <4'
 requires:
   reference_data: '>=1.0 <2'
 provides:

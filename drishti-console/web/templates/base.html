@@ -64,7 +64,7 @@
   <link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/css/drishti_dock.css?v={{ ASSET_V }}">
   <link rel="stylesheet" href="{{ BASE }}/static/css/drishti_keys.css?v={{ ASSET_V }}">{# the ? overlay of the one keymap and the one search box #}
   {% if me %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_explain.css?v={{ ASSET_V }}">{% endif %}
-  {% if me %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_modules.css?v={{ ASSET_V }}">{# the module switcher in the top bar (drishti-modules) #}{% endif %}
+  {% if me %}<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/css/drishti_modules.css?v={{ ASSET_V }}">{# the module switcher in the top bar (drishti-modules) #}{% endif %}
   {% block head %}{% endblock %}
 </head>
 <body{% if (error is defined and error and ((error.code is defined and error.code == 'DRS-5003') or (error is string and 'unreachable' in error))) %} data-server-down="1"{% endif %} class="{% block body_class %}{% endblock %}{% if ((settings or {}).density or DEFAULT_DENSITY) == 'compact' %} density-compact{% endif %}{% if (settings or {}).flash == false %} no-flash{% endif %}" data-product="{{ SH.brand.product }}" data-screen="{% block screen %}{{ screen | default('landing') }}{% endblock %}">

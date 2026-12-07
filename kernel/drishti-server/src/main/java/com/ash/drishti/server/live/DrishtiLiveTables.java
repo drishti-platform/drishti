@@ -110,7 +110,7 @@ public class DrishtiLiveTables {
                     throw LiveSources.expiredError(name);
                 }
                 return sources.get(name).<LiveStream>map(x -> new KindStream(x.kind(), bindings, List.of(com.ash.drishti.engine.search.SearchFilter.KEY),
-                        x.peerStream())).orElseGet(() -> new KindStream(name, bindings, keyOf(specs, name)));
+                        x.peerStream())).orElseGet(() -> new KindStream(name, bindings, keyOf(specs, name), null, versionOf(specs, name)));
             }
         }, o, Clock.systemUTC());
         EditRuntime rt = edits.getIfAvailable();
@@ -371,6 +371,16 @@ public class DrishtiLiveTables {
 
     /** The declarations set aside at load, by file (Admin lists them). */
     public static final Map<String, List<String>> ASIDE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The {@code rowVersion} column of the table that reads the kind (null: none declared). */
+    private static String versionOf(Map<String, LiveTableSpec> specs, String kind) {
+        for (LiveTableSpec s : specs.values()) {
+            if (s.snapshot().equals(kind)) {
+                return s.version();
+            }
+        }
+        return null;
+    }
 
     private static List<String> keyOf(Map<String, LiveTableSpec> specs, String kind) {
         for (LiveTableSpec s : specs.values()) {

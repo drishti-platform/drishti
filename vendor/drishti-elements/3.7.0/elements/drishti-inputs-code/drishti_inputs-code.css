@@ -1,0 +1,66 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* code editor and diff */
+.di-code { display: flex; flex-direction: column; gap: 4px; }
+.di-code-box { border: 1px solid var(--d-border); border-radius: 8px; overflow: hidden; }
+.di-code-box:focus-within { border-color: var(--d-accent); }
+.di-code.di-invalid .di-code-box { border-color: var(--d-bad); }
+.di-code-fallback { width: 100%; border: 0; border-radius: 0; font-family: var(--d-font-mono); resize: vertical; }
+.di-code .CodeMirror { font-family: var(--d-font-mono); font-size: 12.5px; background: var(--d-surface); color: var(--d-ink); height: auto; }
+.di-code .CodeMirror-gutters { background: var(--d-surface-2); border-right: 1px solid var(--d-border); }
+.di-code .CodeMirror-linenumber { color: var(--d-faint); }
+.di-code .CodeMirror-cursor { border-left-color: var(--d-ink); }
+.di-code .CodeMirror-selected, .di-code .CodeMirror-focused .CodeMirror-selected { background: var(--d-accent-tint); }
+.di-code[data-readonly] .CodeMirror { background: var(--d-surface-2); }
+.di-lint-gutter { width: 16px; }
+.di-code .di-code-hl { background: var(--d-accent-tint); box-shadow: inset 3px 0 0 var(--d-accent); }
+.di-lint-sign { display: inline-block; width: 14px; text-align: center; cursor: help; }
+.di-lint-error { text-decoration: underline wavy var(--d-bad); text-underline-offset: 3px; }
+.di-lint-warning { text-decoration: underline wavy var(--d-warn); text-underline-offset: 3px; }
+.di-lint-info { text-decoration: underline dotted var(--d-link); }
+.di-lint-sign.di-lint-error { color: var(--d-bad); text-decoration: none; }
+.di-lint-sign.di-lint-warning { color: var(--d-warn); text-decoration: none; }
+.di-lint-sign.di-lint-info { color: var(--d-link); text-decoration: none; }
+.di-problems { list-style: none; margin: 0; padding: 0; font-size: 0.9em; }
+.di-problems[hidden] { display: none; }
+.di-problem.di-lint-error .di-link { color: var(--d-bad); }
+.di-problem.di-lint-warning .di-link { color: var(--d-warn); }
+.di-complete-anchor { position: fixed; width: 1px; pointer-events: none; }
+.di-complete-pop { padding: 4px; min-width: 280px; }
+.cm-keyword { color: var(--d-accent); }
+.cm-property { color: var(--d-link); }
+.cm-builtin, .cm-def { color: var(--d-link); }
+.cm-string { color: var(--d-ok); }
+.cm-number, .cm-atom { color: var(--d-warn); }
+.cm-variable-2 { color: var(--d-pos); }
+.cm-comment { color: var(--d-faint); font-style: italic; }
+.cm-operator, .cm-bracket { color: var(--d-muted); }
+.cm-error { color: var(--d-bad); }
+.di-diff-view { display: flex; flex-direction: column; gap: 6px; }
+.di-diff-head { display: flex; align-items: center; gap: 8px; }
+.di-diff-add { color: var(--d-ok); }
+.di-diff-del { color: var(--d-bad); }
+.di-diff { border: 1px solid var(--d-border); border-radius: 8px; overflow: auto; font-family: var(--d-font-mono); font-size: 12px; }
+.di-diff-row { display: flex; }
+.di-diff-side .di-diff-row > .di-side { flex: 1; min-width: 0; display: flex; }
+.di-side + .di-side { border-left: 1px solid var(--d-border); }
+.di-ln { width: 42px; flex: none; text-align: right; padding-right: 6px; color: var(--d-faint); user-select: none; }
+.di-mark { width: 14px; flex: none; text-align: center; color: var(--d-faint); }
+.di-code-cell { white-space: pre; flex: 1; padding-right: 8px; }
+.di-k-delete, .di-k-changed:first-child { background: color-mix(in srgb, var(--d-bad) 12%, var(--d-surface)); }
+.di-k-insert, .di-k-changed + .di-k-changed { background: color-mix(in srgb, var(--d-ok) 12%, var(--d-surface)); }
+.di-k-none { background: var(--d-surface-2); }
+

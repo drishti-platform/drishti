@@ -1,0 +1,41 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* drishti-views's threads part: a scroll window of threads (a heading, then its messages as articles). Colours are theme tokens; the draft
+   is marked by a dashed edge and the word "Draft", never by colour alone. */
+.dv-th { display: block; color: var(--d-ink); font-family: var(--d-font-sans); font-size: var(--d-fs-12_5); line-height: 1.45; }
+.dv-th[data-density="comfortable"] { font-size: var(--d-fs-13_5); }
+.dv-th[data-density="terminal"] { font-family: var(--d-font-mono); font-size: var(--d-fs-11_5); }
+.dv-th-scroll { height: var(--dv-th-h, 420px); overflow: auto; border: 1px solid var(--d-border); border-radius: var(--d-radius-4); background: var(--d-surface); contain: content; }
+.dv-th-scroll:focus-visible { outline: 2px solid var(--d-accent); outline-offset: -2px; }
+.dv-th-head { display: flex; align-items: baseline; gap: var(--d-sp-8); margin: 0; padding: var(--d-sp-4) var(--d-sp-8); background: var(--d-surface-2, var(--d-surface)); border-bottom: 1px solid var(--d-border); font-size: inherit; font-weight: 600; }
+.dv-th-toggle { display: inline-flex; gap: var(--d-sp-6); align-items: baseline; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
+.dv-th-toggle:focus-visible, .dv-th-msg:focus-visible, .dv-th-more:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dv-th-count { color: var(--d-muted); font-weight: 400; font-size: var(--d-fs-11_5); }
+.dv-th-msg { padding: var(--d-sp-6) var(--d-sp-10); border-bottom: 1px solid var(--d-border); }
+.dv-th-msg.is-selected { background: var(--d-accent-tint); }
+.dv-thread-provisional { border-left: 3px dashed var(--d-warn); }
+.dv-th-mh { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-4) var(--d-sp-8); }
+.dv-th-time { color: var(--d-muted); font-size: var(--d-fs-11_5); font-variant-numeric: tabular-nums; }
+.dv-th-body { margin-top: var(--d-sp-2); overflow-wrap: anywhere; }
+.dv-th-body p { margin: 0 0 var(--d-sp-4); }
+.dv-th-more { border: 0; background: none; color: var(--d-link); font: inherit; cursor: pointer; padding: 0; text-decoration: underline; }
+.dv-th-composer { margin-top: var(--d-sp-6); }
+.dv-th-status, .dv-th-empty { margin: var(--d-sp-4) 0 0; color: var(--d-muted); font-size: var(--d-fs-11_5); }
+.dv-th-empty { padding: var(--d-sp-10); }
+.dv-th-alt summary { cursor: pointer; color: var(--d-muted); font-size: var(--d-fs-11_5); }
+.dv-th-table { border-collapse: collapse; width: 100%; font-size: var(--d-fs-11_5); }
+.dv-th-table th, .dv-th-table td { border: 1px solid var(--d-border); padding: var(--d-sp-2) var(--d-sp-6); text-align: left; vertical-align: top; }
+@media (forced-colors: active) { .dv-thread-provisional { border-left-color: Highlight; } .dv-th-msg.is-selected { outline: 2px solid Highlight; } }

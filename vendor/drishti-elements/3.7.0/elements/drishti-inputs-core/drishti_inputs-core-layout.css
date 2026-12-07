@@ -1,0 +1,53 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* split pane, tabs, the navigator list and the column mapping */
+.di-split { display: flex; width: 100%; height: 100%; min-width: 0; min-height: 120px; }
+.di-split-h { flex-direction: row; }
+.di-split-v { flex-direction: column; }
+.di-split-pane { overflow: auto; min-width: 0; min-height: 0; }
+.di-split-bar { flex: none; background: var(--d-border); position: relative; touch-action: none; }
+.di-split-h > .di-split-bar { width: 6px; cursor: col-resize; }
+.di-split-v > .di-split-bar { height: 6px; cursor: row-resize; }
+.di-split-bar:hover, .di-split-bar:focus-visible, .di-split-dragging > .di-split-bar { background: var(--d-accent); }
+.di-split-dragging { user-select: none; }
+.di-tabs { display: flex; flex-direction: column; min-height: 0; }
+.di-tabs-v { flex-direction: row; }
+.di-tablist { display: flex; gap: 2px; border-bottom: 1px solid var(--d-border); flex: none; overflow-x: auto; }
+.di-tabs-v > .di-tablist { flex-direction: column; border-bottom: 0; border-right: 1px solid var(--d-border); overflow-x: visible; overflow-y: auto; }
+.di-tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--d-muted); cursor: pointer; white-space: nowrap; font: inherit; }
+.di-tabs-v > .di-tablist > .di-tab { border-bottom: 0; border-right: 2px solid transparent; }
+.di-tab:hover:not([disabled]) { color: var(--d-ink); }
+.di-tab.di-active { color: var(--d-ink); border-bottom-color: var(--d-accent); font-weight: 600; }
+.di-tabs-v > .di-tablist > .di-tab.di-active { border-right-color: var(--d-accent); }
+.di-tab[disabled] { opacity: 0.5; cursor: default; }
+.di-tab-badge { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--d-surface-2); border: 1px solid var(--d-border); color: var(--d-muted); font-size: 0.82em; text-align: center; }
+.di-tab-x { color: var(--d-faint); padding: 0 2px; border-radius: 4px; }
+.di-tab-x:hover { color: var(--d-bad); }
+.di-tabpanels { flex: 1; min-height: 0; min-width: 0; overflow: auto; }
+.di-tabpanel { padding: 10px 2px; }
+.di-tabpanel[hidden] { display: none; }
+.di-navlist { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.di-nav-search { width: 100%; }
+.di-nav-tree { flex: 1; min-height: 0; overflow: auto; outline: none; position: relative; }
+.di-nav-tree:focus-visible, .di-nav-search:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.di-nav-group { padding: 8px 8px 2px; color: var(--d-faint); font-size: 0.82em; text-transform: uppercase; letter-spacing: 0.08em; }
+.di-nav-row { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+.di-nav-row.di-active { background: var(--d-highlight); }
+.di-nav-row.di-selected .di-nav-label { font-weight: 600; color: var(--d-accent); }
+.di-nav-row.di-disabled { opacity: 0.5; cursor: default; }
+.di-nav-twist { width: 12px; flex: none; color: var(--d-faint); }
+.di-nav-detail { margin-left: auto; color: var(--d-faint); font-size: 0.88em; }
+.di-nav-empty { padding: 12px 8px; color: var(--d-faint); }

@@ -1,0 +1,26 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* the single-choice select (drishti_select.js): the control sizes to its value like a native select; a long list has its search on top */
+.di-select { display: inline-block; vertical-align: middle; min-width: 6em; }
+.di-select[hidden] { display: none; }
+.di-select-control { cursor: pointer; padding: 0 0 0 8px; user-select: none; white-space: nowrap; }
+.di-select-control:focus { outline: none; border-color: var(--d-accent); box-shadow: 0 0 0 2px var(--d-accent-tint); }
+.di-select-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.di-select-control.di-placeholder .di-select-text { color: var(--d-faint); }
+.di-select.di-disabled .di-select-control { opacity: 0.55; cursor: default; }
+.di-select-search { width: 100%; }
+.di-select-status { color: var(--d-faint); font-size: 0.88em; padding: 4px 8px 0; }
+.di-select-status:empty { display: none; }

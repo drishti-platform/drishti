@@ -93,6 +93,11 @@ final class ViewEquivalenceDiff {
                     sorted.put(e.getKey(), canonical(e.getValue()));
                 }
             }
+            JsonNode label = sorted.get("label");
+            JsonNode text = sorted.get("text");
+            if (label != null && text != null && text.isTextual() && AGE_LABELS.contains(label.asText()) && AGE_TEXT.matcher(text.asText()).matches()) {
+                sorted.put("text", com.fasterxml.jackson.databind.node.TextNode.valueOf("<age>"));   // a relative age drawn at the moment of the run ("0m", then "1m" in a slow one)
+            }
             ObjectNode out = JSON.createObjectNode();
             sorted.forEach(out::set);
             return out;
@@ -107,6 +112,10 @@ final class ViewEquivalenceDiff {
         }
         return n;
     }
+
+    /** A Home table's age cell: its column label and a relative age such as "0m", "5s" or "2h", which depend on how long the run took. */
+    private static final java.util.Set<String> AGE_LABELS = java.util.Set.of("Updated", "Age");
+    private static final java.util.regex.Pattern AGE_TEXT = java.util.regex.Pattern.compile("\\d+[smhd]");
 
     /** Derived text such as "gen 7" repeats provenance.generation, so it is volatile for the same reason. */
     private static final java.util.regex.Pattern GEN_TEXT = java.util.regex.Pattern.compile("\\bgen \\d+\\b");

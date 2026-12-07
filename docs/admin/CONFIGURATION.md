@@ -5997,6 +5997,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_BI_RUNS_FILE` | `drishti.bi.runs.file` | `<config>/runs/runs.yaml` | server | BI runs (docs/architecture/ARCHITECTURE.md §28); ready-made in config/runs.examples/ |
 | `DRISHTI_BI_STORE` | `drishti.bi.query.store-dir` | `<data>/bi-store` | server | the BI store: typed Parquet layers (columns, rollups) written here; never under the repository |
 | `DRISHTI_BI_TRANSFORM_PREVIEW_ROWS` | `bi.transform.preview_rows` | `1000` | console | rows of each input the step-by-step run starts from (the reader's rows, asked of the server); 10 to 50000 |
+| `DRISHTI_BROWSER_TEST_TIMEOUT_S` | the per-test time limit of a browser test | `120` | tools | Seconds one browser test body may run before it fails with a stack dump (tools/testlimits.py); a slower test carries @pytest.mark.slow\_test with a reason; 0 = off; no effect on Windows |
 | `DRISHTI_BUSINESS_TODAY` | `drishti.business-date.today` | empty | server | a fixed today (yyyy-MM-dd) for data that ends on a known date (a frozen demo, the test lake); blank: the clock's |
 | `DRISHTI_CACHE_ROOT` | trading-stream cache root | `<data>/cache` | packs | Disk cache root (one folder per connector) |
 | `DRISHTI_CALENDAR` | `drishti.business-date.calendar` | `USNY` | server | Every read is for a business date. The default is today in `zone`, rolled back to a business day of `calendar` (weekends and holidays roll to the previous business day). Users pick another date in the top bar; dated sources (Delta Lake, dated folders, databases with a date column) then read that date. USNY, GBLO, EUTA, JPTO, CATO or joint, e.g. USNY+GBLO |
@@ -6227,7 +6228,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_SERVERS` | `backend.urls`, the console's servers | empty | console, tools | Several servers of one Drishti\*net cluster (docs/guides/OPERATIONS\_GUIDE.md, "The console and several servers"): one is enough, the console learns the rest. Empty: backend.url, as before. Each session keeps to one server while it answers and falls over to the next when it does not. e.g. https://drishti-a:8480,https://drishti-b:8480 |
 | `DRISHTI_SESSION_RECHECK_SECONDS` | `auth.recheck_seconds` | `10` | console | How long the console reuses the server's answer to "does this session still stand, and who is the user now?" (enabled, roles, password change due). Disabling, demoting or signing out takes effect within this time (at once on the console an administrator used). 0 asks the server on every request. |
 | `DRISHTI_SESSION_SECRET` | `auth.session_secret` | empty | console | &gt;= 32 characters; from the environment only |
-| `DRISHTI_SETUP_TIMEOUT_S` | the per-test set-up time limit of the console tests | `900` | tools | Seconds one console test's set-up may run before it fails (drishti-console/tests/harness\_plugin.py); no effect on Windows |
+| `DRISHTI_SETUP_TIMEOUT_S` | the per-test set-up time limit of a Python test | `300` | tools | Seconds one test's set-up (a lane server starting) may run before it fails (tools/testlimits.py); 0 = off; no effect on Windows |
 | `DRISHTI_SHOTS_CONSOLE_PORT` | screenshot tools | none | tools | The port of the console they start |
 | `DRISHTI_SHOTS_DELTA_ROOT` | screenshot tools | none | tools | The lake they read |
 | `DRISHTI_SHOTS_DRAIN` | screenshot tools | none | tools | The Deployment and QA guide's cluster pictures: the server URL of the node drained while they are taken |
@@ -6264,7 +6265,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_T37_USER` | screenshot tools | none | tools | The pivot tutorial, Part B's shots: the function's author who signs in |
 | `DRISHTI_TABLES_ROOT` | `drishti.tables.root` | `<config>/tables` | server | the definitions' folder: config/tables/&lt;domain&gt;/&lt;name&gt;.table.yaml and .model.yaml |
 | `DRISHTI_TEST_RACHANA_HOME` | the Rachana checkout the shadow tests compile with | `(none)` | tools | A Rachana checkout the page-shadow tests use when DRISHTI\_RACHANA\_HOME is cleared by the test session (drishti-console/tests shadow\_sutra.home) |
-| `DRISHTI_TEST_TIMEOUT_S` | the per-test time limit of the console tests | `600` | tools | Seconds one console test body may run before it fails (drishti-console/tests/harness\_plugin.py); no effect on Windows |
+| `DRISHTI_TEST_TIMEOUT_S` | the per-test time limit of a Python test (not a browser test) | `60` | tools | Seconds one Python test body may run before it fails with a stack dump (tools/testlimits.py); a slower test carries @pytest.mark.slow\_test with a reason; 0 = off; no effect on Windows |
 | `DRISHTI_TMP_DIR` | java.io.tmpdir, the console's tmp\_dir | `<data dir>/tmp` | server, console, tools | The base of every temporary folder Drishti makes |
 | `DRISHTI_TMP_STRICT` | the tools' temp guard | `(off)` | tools | 1: a Python or browser session that leaves a path of its own in the machine's temp folder fails (tools/tmpguard.py) |
 | `DRISHTI_TOKEN` | drishti.py | none | tools | A personal API token for the command line and tools (secret) |

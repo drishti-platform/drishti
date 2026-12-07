@@ -694,15 +694,15 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.libraries = LRU(8)                      # help libraries by pack set (routes/common.py library)
     app.state.library_builds = {}                     # a pack set's library being built (one at a time)
     from core import modules as _modules_on
-    from core.knowledge import Glossary
+    from core.knowledge import Glossary, KnowledgeMap
 
     app.state.glossary = Glossary(app.state.docs_dir, lambda: app.state.module_parts, _modules_on.module_on)          # WHAT <term>: docs/knowledge/glossary.yaml (routes/help_routes.py)
     import yaml
 
     try:                                                       # "What does this mean?" on a data page: config/help.yaml knowledge:
-        templates.env.globals["KNOWLEDGE"] = dict(yaml.safe_load((console_dir / "config" / "help.yaml").read_text(encoding="utf-8")).get("knowledge") or {})
+        templates.env.globals["KNOWLEDGE"] = KnowledgeMap(yaml.safe_load((console_dir / "config" / "help.yaml").read_text(encoding="utf-8")).get("knowledge") or {})
     except (OSError, yaml.YAMLError):
-        templates.env.globals["KNOWLEDGE"] = {}
+        templates.env.globals["KNOWLEDGE"] = KnowledgeMap()
     from core.examples import Examples
 
     examples_dir = Path(settings.get("studio.examples_dir", "../docs/guides/examples"))

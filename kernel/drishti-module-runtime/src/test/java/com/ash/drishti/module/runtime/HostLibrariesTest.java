@@ -92,12 +92,23 @@ class HostLibrariesTest {
     }
 
     @Test
-    void theRealProbeAnswersWithThisMachinesPython() {
-        HostLibraries.Probe p = HostLibraries.probe("python3", List.of("no_such_library_xyz"), 30);
-        if (p.error() != null) {
-            return;                                              // no Python on this machine: the fake-probe tests above are the proof
-        }
-        assertThat(p.version()).matches("3\\.\\d+\\.\\d+.*");
-        assertThat(p.found()).containsEntry("no_such_library_xyz", "");
+    void theProbeAsksTheRunnerOnceWithTheScriptAndTheNamesAndReadsItsAnswer() {
+        java.util.List<java.util.List<String>> asked = new java.util.ArrayList<>();
+        HostLibraries.Probe p = HostLibraries.probe("py3", List.of("numpy", "pandas"), (script, names) -> {
+            assertThat(script).isEqualTo(HostLibraries.script());
+            asked.add(names);
+            return new HostLibraries.Run(0, "py\t3.12.1\t/usr/bin/python3.12\nlib\tnumpy\t2.1.0\nlib\tpandas\t\n", null);
+        });
+        assertThat(asked).containsExactly(List.of("numpy", "pandas"));
+        assertThat(p.error()).isNull();
+        assertThat(p.version()).isEqualTo("3.12.1");
+        assertThat(p.found()).containsEntry("numpy", "2.1.0").containsEntry("pandas", "");
+    }
+
+    @Test
+    void aRunThatCouldNotHappenIsTheProbesError() {
+        HostLibraries.Probe p = HostLibraries.probe("py3", List.of("numpy"), (script, names) -> new HostLibraries.Run(-1, "", "did not answer within 30 s"));
+        assertThat(p.error()).isEqualTo("did not answer within 30 s");
+        assertThat(p.version()).isEmpty();
     }
 }

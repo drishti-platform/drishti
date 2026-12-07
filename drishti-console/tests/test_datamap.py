@@ -48,7 +48,6 @@ def test_the_model_links_each_kind_to_its_command_contract_guide_and_what(client
     cpty = next(k for k in m["kinds"] if k["kind"] == "counterparty")      # a kind of a shipped pack (core): its contract is in Help
     labels = {l["label"]: l["href"] for l in cpty["links"]}
     assert labels["Data contract"].startswith("/help/docs-contracts-packs-core#cpty-counterparty"), labels
-    assert cpty["commands"][0]["text"] == "FORM core counterparty", "a kind with no example: its form"
     cp = next(j for j in m["joins"] if j["field"] == "COUNTERPARTY")
     assert cp["text"] == "15,000 of 15,000 ids match (100%)" and not cp["low"] and cp["cross"]
     exp = next(j for j in m["joins"] if j["from"] == "exposure-result")
@@ -57,6 +56,17 @@ def test_the_model_links_each_kind_to_its_command_contract_guide_and_what(client
         assert not {"x", "y", "w", "h"} & set(k), "the page lays the map out (drishti-graph); the server places nothing"
     names = [d["id"] for d in m["domains"]]
     assert names == ["trades", "organisation", "counterparty-risk"], "config/datamap.yaml's order"
+
+
+def test_the_core_pack_gives_a_kind_its_form_and_a_domain_its_sources(client, shipped):
+    """The core pack's forms come from the pack manifest the Java resolver finds (tools/resolved.py asks the kernel jar): with no built jar the
+    console knows no pack folder, hence no form, so the pack-folder answers of the map (the form, the README sources) are tested here, and this test needs the jar and says so instead of failing on an empty list."""
+    import javacmd
+    if javacmd.server_jar(required=False) is None:
+        pytest.skip("no built kernel jar (python tools/drishti.py build jar): the resolver cannot say where the core pack is")
+    m = client.get("/datamap/data").json()
+    cpty = next(k for k in m["kinds"] if k["kind"] == "counterparty")
+    assert cpty["commands"][0]["text"] == "FORM core counterparty", "a kind with no example: its form"
     org = next(d for d in m["domains"] if d["id"] == "organisation")
     assert org["sources"] and "Synthetic" in org["sources"][0], "comes from: the pack README's sources"
     assert {"id": "trades", "title": "Trades", "fields": ["COUNTERPARTY", "PORTFOLIO"]} in org["crosses"]

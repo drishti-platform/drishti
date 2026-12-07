@@ -20,15 +20,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.lake.tck.TestRoots;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -65,6 +67,12 @@ class FrameworkNamesNoApplicationGuardTest {
         return s.endsWith("/pom.xml") || (s.endsWith(".java") && s.contains("/src/main/java/"));
     }
 
+    /** The attach file a running JVM puts in its working folder ({@code .attach_pid<pid>}); a concurrent test run may create and remove it under the walk. */
+    private static boolean isJvmAttachFile(Path p) {
+        Path name = p.getFileName();
+        return name != null && name.toString().matches("\\.attach_pid\\d+");
+    }
+
     private static Map<String, Integer> found() throws IOException {
         Path repo = Path.of(TestRoots.repo());
         List<Path> files = new ArrayList<>();
@@ -72,9 +80,23 @@ class FrameworkNamesNoApplicationGuardTest {
         for (String t : TREES) {
             Path dir = repo.resolve(t);
             if (Files.isDirectory(dir)) {
-                try (Stream<Path> s = Files.walk(dir)) {
-                    s.filter(FrameworkNamesNoApplicationGuardTest::inScope).forEach(files::add);
-                }
+                Files.walkFileTree(dir, new SimpleFileVisitor<>() {
+                    @Override
+                    public FileVisitResult visitFile(Path f, BasicFileAttributes attrs) {
+                        if (inScope(f)) {
+                            files.add(f);
+                        }
+                        return FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public FileVisitResult visitFileFailed(Path f, IOException e) throws IOException {
+                        if (isJvmAttachFile(f)) {              // a JVM's attach socket file (.attach_pid<N>) of a concurrent run comes and goes: not a source
+                            return FileVisitResult.CONTINUE;
+                        }
+                        throw e;
+                    }
+                });
             }
         }
         Map<String, Integer> out = new TreeMap<>();

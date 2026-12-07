@@ -114,3 +114,10 @@ def test_the_container_smoke_reads_the_kernel_answers_through_the_credential(sig
     with pytest.raises(SystemExit) as e:
         container_smoke.answers(signin_server)
     assert "no service credential is configured" in str(e.value)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

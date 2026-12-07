@@ -133,6 +133,18 @@ class ModuleEntitlementTest {
     }
 
     @Test
+    void anEveryoneOffLedgerRowOfARequiredModuleIsIgnoredAtRead() throws IOException {
+        EmbeddedAccessRegistry r = registry();
+        r.liveLedger(id -> "sample".equals(id) ? row("sample", SwitchSnapshot.EVERYONE, false) : null);
+        r.refresh();
+        assertThat(r.moduleOn("sample")).as("not required: the row switches it off").isFalse();
+        r.requiredModules(() -> Set.of("sample"));
+        assertThat(r.moduleOn("sample")).as("required: always active, the old row is ignored (G-BC S9)").isTrue();
+        r.requiredModules(Set::of);
+        assertThat(r.moduleOn("sample")).isFalse();
+    }
+
+    @Test
     void noRowAndClosedIsAdministratorsOnly() throws IOException {
         dflt = "closed";
         EmbeddedAccessRegistry r = registry();

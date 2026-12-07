@@ -99,7 +99,7 @@ public final class ModuleAccessRows {
      * @throws DrishtiException a role that is not {@code role:<role>} or {@code role:*}, or that the role catalogue does not define
      */
     public Written write(String module, String grantee, boolean granted, String reason, String actor, Collection<String> requires) {
-        String id = ModuleManifest.norm(module);
+        String id = ModuleManifest.id(module);
         String g = grantee == null ? "" : grantee.strip();
         String role = g.startsWith(ModuleGrants.ROLE) ? g.substring(ModuleGrants.ROLE.length()).strip() : "";
         if (role.isEmpty()) {
@@ -127,7 +127,7 @@ public final class ModuleAccessRows {
         List<SwitchLedger.Change> rows = new ArrayList<>();
         Map<String, Boolean> earlier = new TreeMap<>();
         for (String m : ids) {
-            String n = ModuleManifest.norm(m);
+            String n = ModuleManifest.id(m);
             l.find(SwitchLedger.MODULE, n, ModuleGrants.grantee(role)).ifPresent(e -> earlier.put(n, e.on()));
             rows.add(new SwitchLedger.Change(SwitchLedger.MODULE, n, ModuleGrants.grantee(role), granted));
         }
@@ -146,7 +146,7 @@ public final class ModuleAccessRows {
     /** True when the module has a role row already (an earlier install's, or an administrator's): an add then keeps them and writes none. */
     public boolean hasRoleRows(String module) {
         SwitchLedger l = ledger.get();
-        String id = ModuleManifest.norm(module);
+        String id = ModuleManifest.id(module);
         return l != null && l.entries().stream().anyMatch(e -> SwitchLedger.MODULE.equals(e.scope()) && id.equals(e.name()) && e.grantee() != null
                 && e.grantee().startsWith(ModuleGrants.ROLE));
     }
@@ -159,7 +159,7 @@ public final class ModuleAccessRows {
      */
     public List<Written> entitleAdded(String module, String entitle, String reason, String actor, Collection<String> requires) {
         SwitchLedger l = ledger.get();
-        String id = ModuleManifest.norm(module);
+        String id = ModuleManifest.id(module);
         if (l == null || hasRoleRows(id)) {
             return List.of();
         }
@@ -201,7 +201,7 @@ public final class ModuleAccessRows {
         if (l == null || written.isEmpty()) {
             return List.of();
         }
-        String id = ModuleManifest.norm(module);
+        String id = ModuleManifest.id(module);
         String d = entitlementDefault.get();
         boolean open = d == null || d.isBlank() || "open".equalsIgnoreCase(d.strip());
         Map<String, SwitchLedger.Change> back = new java.util.LinkedHashMap<>();

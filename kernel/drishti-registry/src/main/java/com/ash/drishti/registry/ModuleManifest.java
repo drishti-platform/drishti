@@ -56,12 +56,12 @@ public record ModuleManifest(String id, String domain, String title, String abou
             List.of(), List.of(), List.of(), "built in");
 
     public ModuleManifest {
-        id = norm(id);
+        id = id(id);
         domain = domain == null || domain.isBlank() ? id : norm(domain);
         title = title == null || title.isBlank() ? id : title.strip();
         about = about == null ? "" : about.strip();
         version = version == null ? "" : version.strip();
-        requires = clean(requires).stream().map(ModuleManifest::norm).toList();
+        requires = clean(requires).stream().map(ModuleManifest::id).toList();
         feature = feature == null || feature.isBlank() ? id : feature.strip();
         packages = clean(packages);
         engines = clean(engines);
@@ -186,11 +186,16 @@ public record ModuleManifest(String id, String domain, String title, String abou
         return List.copyOf(out);
     }
 
+    /** A name as the registry compares it: stripped and lower case (domains, lens ids, role action keys; never mapped). */
+    public static String norm(String s) {
+        return s == null ? "" : s.strip().toLowerCase(Locale.ROOT);
+    }
+
     /**
      * A module id as every switch and registry compares it: stripped, lower case, and the current id when it is an old hyphen id of before i9f
      * ({@link com.ash.drishti.api.ModuleIdMap}), so a stored row, a preference or a command that still names it finds the module.
      */
-    public static String norm(String s) {
+    public static String id(String s) {
         return s == null ? "" : com.ash.drishti.api.ModuleIdMap.current(s.strip().toLowerCase(Locale.ROOT));
     }
 

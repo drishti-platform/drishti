@@ -267,7 +267,7 @@ where the inferred layout had rounded them to whole numbers ("0").
 | `ECG ECG-<code>`, `/v/country-group/ECG-<code>` | the same ids, computed from the economies |
 | `CORR CORR-<set>`, `/v/correlation-matrix/CORR-<set>` | the same ids: the set's definition, its correlations computed (`CORRC CORR-<set>`) |
 | [`us-company`](../../contracts/packs/us-equities.md#example-us-equities-us-company) ([contract](../../contracts/packs/us-equities.md#useq-us-company-us-company)) fields `NET_MARGIN`, `REVENUE_GROWTH`, `FINANCIALS[].NET_MARGIN`; `index-membership` `ROWS[].NET_MARGIN` | removed from the records; the pages compute them (a saved search on `NET_MARGIN` finds nothing) |
-| [`correlation-matrix`](../../contracts/packs/market_data.md#example-market-data-correlation-matrix) ([contract](../../contracts/packs/market_data.md#corr-correlation-matrix-correlation-matrix)) fields `AVERAGE`, `PAIRS`, `WINDOW`, `ESTIMATOR` | removed; `correlation-result` answers them |
+| [`correlation-matrix`](../../contracts/packs/market_data.md#example-market_data-correlation-matrix) ([contract](../../contracts/packs/market_data.md#corr-correlation-matrix-correlation-matrix)) fields `AVERAGE`, `PAIRS`, `WINDOW`, `ESTIMATOR` | removed; `correlation-result` answers them |
 | [`financial-fact`](../../contracts/packs/us-equities.md#example-us-equities-financial-fact) ([contract](../../contracts/packs/us-equities.md#fact-financial-fact-financial-fact)) `CHANGE_PCT`, `HISTORY[].CHANGE_PCT` | removed; the page computes the change |
 | [`index-membership`](../../contracts/packs/us-equities.md#example-us-equities-index-membership) ([contract](../../contracts/packs/us-equities.md#idx-index-members-index-membership)) `SECTORS`, `REVENUE`, `NET_INCOME`, `BY_SECTOR` | removed; the page sums the members' rows (the membership and `MEMBERS` stay) |
 | `equity` `BETA` | removed; `EQB <ticker>` and the equity page's Beta panel compute it |
@@ -504,7 +504,7 @@ On the committed data (gleif 2026-10-25, us-equities 2026-10-24, world-economy's
 | `lei-country` | 133 countries + ALL | every count on every country | the stored page listed the first 400 entities of the six largest countries; the computed one lists all |
 | `sic-sector` | 342 codes + ALL | companies, revenue and net income on every code (USD reporters); ALL 2,508 companies, 20,864,367,917,471 revenue, 2,369,560,849,586 net income | none |
 | `country-group` | 12 groups | members on every group | the stored figures were the **World Bank's own aggregates** for 2025, which estimate members that have not reported; the computed ones add up the members, each at its latest year. GDP within 3% (ECG-EAS 32,711 against 33,657: three members' latest GDP is from 2022), population within 2.1%, growth within 0.32 points (ECG-MEA 3.06 against 2.75), inflation as the median within 0.5 points (ECG-LCN 2.58 against 2.08). The four income groups had no stored figures; they have computed ones now |
-| [`correlation-matrix`](../../contracts/packs/market_data.md#example-market-data-correlation-matrix) ([contract](../../contracts/packs/market_data.md#corr-correlation-matrix-correlation-matrix)) | 3 sets | the factors | the stored pairs were **synthetic**: drawn at random between 0.15 and 0.78 and labelled *2 years, Ledoit-Wolf*, with no price history behind them. Computed from the lake's 29 daily returns to 2026-09-30, Pearson: CORR-EU-EQ average 0.096 (stored 0.385), CORR-G10FX −0.012 (0.512), CORR-US-EQ 0.092 (0.406) |
+| [`correlation-matrix`](../../contracts/packs/market_data.md#example-market_data-correlation-matrix) ([contract](../../contracts/packs/market_data.md#corr-correlation-matrix-correlation-matrix)) | 3 sets | the factors | the stored pairs were **synthetic**: drawn at random between 0.15 and 0.78 and labelled *2 years, Ledoit-Wolf*, with no price history behind them. Computed from the lake's 29 daily returns to 2026-09-30, Pearson: CORR-EU-EQ average 0.096 (stored 0.385), CORR-G10FX −0.012 (0.512), CORR-US-EQ 0.092 (0.406) |
 | USEQ ratios | 2,508 companies | net margin on the 2,129 that report revenue and net income, and every year of the financials; revenue growth on 2,152 | **44 companies** whose previous fiscal year is missing from the financials (for example SNA, SWK and TXT: 2024, 2026): the stored growth compared with the last year reported (two years earlier); the computed growth is against the previous fiscal year only, and empty when it is missing |
 | PXH analytics | live only | nothing was stored | new |
 | FACT changes | 4,026 facts, 38,632 yearly rows | every change, on every row and every strip | none |
@@ -608,7 +608,7 @@ ticker opened to Yahoo Finance, and the prices and everything computed from them
 | LEIG, LEIC | `lei-entity`: `LEI_GROUP`, `DIRECT_PARENT`, `LEI_COUNTRY`, `RENEWAL_LATE`, `REGISTRATION_STATUS`, `GLEIF_GROUP_SIZE`, ... | GLEIF golden copy level 1 and 2, LEI API, mapping files (CC0) | `drishti.py feed run gleif` (`gleif.sh`, `publicdata-gleif.ps1`) → `tools/packgen/gleif/make.py` |
 | SIC, USEQ ratios | `us-company`: `SIC`, `SIC_DESCRIPTION`, `CURRENCY`, `REVENUE`, `NET_INCOME`, `FISCAL_YEAR`, `FINANCIALS[]` | SEC EDGAR submissions and XBRL company facts (public domain) | `drishti.py feed run us-equities` (`us-equities.sh`) → `tools/packgen/us_equities/make.py` |
 | ECG | `economy`: `REGION_GROUP`, `INCOME_GROUP`, `GDP_USD_BN`, `POPULATION_M`, `GROWTH`, `INFLATION`, `YEAR`, `GDP_PATH` | World Bank WDI (CC BY 4.0), IMF WEO (internal demonstrations only), CIA Factbook | `drishti.py feed run world-economy` (`world-economy.sh`) → `tools/realdata/realdata.py` → `tools/packgen/world/make.py` |
-| CORR | `correlation-matrix` (the factors), `equity` and `fx-spot` `HISTORY[]` | none: the market-data pack's synthetic data | `tools/testdata/make_testdata.py` |
+| CORR | `correlation-matrix` (the factors), `equity` and `fx-spot` `HISTORY[]` | none: the market_data pack's synthetic data | `tools/testdata/make_testdata.py` |
 | PXH analytics | the price history read live | Yahoo Finance's public chart endpoint (internal use only) | none: live, off as shipped |
 | FACT changes, IDX totals | `financial-fact` `HISTORY[]`, `index-membership` `ROWS[]` | SEC EDGAR, Wikidata | `drishti.py feed run us-equities` |
 | EQB | `equity` and `equity-index` `HISTORY[]` | none: synthetic | `tools/testdata/make_testdata.py` |
@@ -694,28 +694,28 @@ SEC EDGAR's companies: `SIC` makes the sectors (SIC); the financials (`REVENUE`,
 A correlation set's factors; the correlations themselves are computed from the factors' price histories.
 
 - **Data contract:** [`correlation-matrix`](../../contracts/packs/market_data.md#corr-correlation-matrix-correlation-matrix) (CORR), key `MATRIX_ID`; 5 fields, 5 required; the file [`correlation-matrix.contract.yaml`](../../../modules/market_data/packs/market_data/contracts/correlation-matrix.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market-data-correlation-matrix) (files `data/testdata/market_data/correlation-matrix/correlation-matrix.*.jsonl.gz`).
+- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market_data-correlation-matrix) (files `data/testdata/market_data/correlation-matrix/correlation-matrix.*.jsonl.gz`).
 
 ### 25.6 `equity`: the equities' price history
 
 An equity's quote and its history (`HISTORY[]`): the returns of CORR and the beta of EQB.
 
 - **Data contract:** [`equity`](../../contracts/packs/market_data.md#eq-equity-equity) (EQ), key `TICKER`; 15 fields, 14 required; the file [`equity.contract.yaml`](../../../modules/market_data/packs/market_data/contracts/equity.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market-data-equity) (files `data/testdata/market_data/equity/equity.*.jsonl.gz`).
+- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market_data-equity) (files `data/testdata/market_data/equity/equity.*.jsonl.gz`).
 
 ### 25.7 `equity-index`: the indices' price history
 
 An index's level and history: the market leg of an equity's beta (EQB).
 
 - **Data contract:** [`equity-index`](../../contracts/packs/market_data.md#eqx-equity-index-equity-index) (EQX), key `INDEX_ID`; 10 fields, 10 required; the file [`equity-index.contract.yaml`](../../../modules/market_data/packs/market_data/contracts/equity-index.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market-data-equity-index) (files `data/testdata/market_data/equity-index/equity-index.*.jsonl.gz`).
+- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market_data-equity-index) (files `data/testdata/market_data/equity-index/equity-index.*.jsonl.gz`).
 
 ### 25.8 `fx-spot`: FX history
 
 A currency pair's quote and history: FX factors in a correlation set.
 
 - **Data contract:** [`fx-spot`](../../contracts/packs/market_data.md#fx-fx-spot-rate-fx-spot) (FX), key `PAIR`; 11 fields, 11 required; the file [`fx-spot.contract.yaml`](../../../modules/market_data/packs/market_data/contracts/fx-spot.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market-data-fx-spot) (files `data/testdata/market_data/fx-spot/fx-spot.*.jsonl.gz`).
+- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market_data-fx-spot) (files `data/testdata/market_data/fx-spot/fx-spot.*.jsonl.gz`).
 
 ### 25.9 `financial-fact`: the reported facts
 
@@ -1169,7 +1169,7 @@ equity-analytics EQ-CSCA  FAILED  (req-mvpm72j5-a7a17e82f69a)
   EQ-CSCA names no index (EQUITY_INDEX): its beta has nothing to be measured against
 ```
 
-**In YAML.** The market-data pack's `equity-analytics` connector reads the equity and the index it names
+**In YAML.** The market_data pack's `equity-analytics` connector reads the equity and the index it names
 (`modules/market_data/packs/market_data/pack.yaml`):
 
 ```yaml

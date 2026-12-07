@@ -191,6 +191,33 @@ public final class BiFolder implements AutoCloseable {
         }
     }
 
+    /**
+     * The module set changed (i9f MM06, a listener of the module snapshot): the module folders watched follow it (a watcher for each new
+     * module folder, the watcher of a removed one closed), then the files are read again, so an added module's BI and tables appear and a
+     * removed one's go.
+     */
+    public void modulesChanged() {
+        java.util.function.Function<String, List<Path>> dirs = moduleDirs;
+        if (dirs != null && watcher != null) {
+            java.util.Set<Path> now = new java.util.LinkedHashSet<>();
+            for (String kind : List.of("bi", "tables")) {
+                dirs.apply(kind).forEach(d -> now.add(d.toAbsolutePath().normalize()));
+            }
+            for (DirectoryWatcher m : List.copyOf(moduleWatchers)) {
+                if (!now.remove(m.dir().toAbsolutePath().normalize())) {
+                    m.close();
+                    moduleWatchers.remove(m);
+                }
+            }
+            for (Path d : now) {
+                DirectoryWatcher m = new DirectoryWatcher(d, watchMode, Math.max(50, refresh.toMillis()), this::reload, "drishti-bi-module-watch");
+                m.start();
+                moduleWatchers.add(m);
+            }
+        }
+        reload();
+    }
+
     @Override
     public void close() {
         DirectoryWatcher w = watcher;
@@ -241,6 +268,13 @@ public final class BiFolder implements AutoCloseable {
         return hide.isEmpty() ? all : all.stream().filter(i -> !hide.contains(i.id())).toList();
     }
 
+    private volatile Map<String, String> moduleOfItem = Map.of();
+
+    /** The module whose BI or tables folder holds the item's file; "" for a file of the site, the kernel or an upload, and for a stored item. */
+    public String moduleOf(String id) {
+        return moduleOfItem.getOrDefault(id, "");
+    }
+
     public Optional<BiStore.Item> item(String id) {
         return items().stream().filter(i -> i.id().equals(id)).findFirst();
     }
@@ -271,6 +305,7 @@ public final class BiFolder implements AutoCloseable {
         try {
             Map<String, Entry> next = new TreeMap<>();
             Map<String, Object[]> cands = new TreeMap<>();                    // key -> {kind, file}: read after the folders and the resolution are walked
+            Map<String, String> candModule = new TreeMap<>();                 // key -> the module whose folder holds the file (absent: site, kernel or upload)
             List<Path> biRoots = new java.util.ArrayList<>();       // the release's files, then the site's, then Drishti's uploads (each wins over the one before by path)
             if (defaultsDir != null) {
                 biRoots.add(defaultsDir);
@@ -290,6 +325,9 @@ public final class BiFolder implements AutoCloseable {
                     String kind = KINDS.get(seg[0]);
                     if (kind != null && (seg.length < 3 || domainOn.test(seg[1]))) {
                         cands.put(l.rel(), new Object[] {kind, l.path()});
+                        if (l.module() != null) {
+                            candModule.put(l.rel(), l.module());
+                        }
                     }
                 }
                 for (var l : scan.apply("tables")) {
@@ -298,6 +336,9 @@ public final class BiFolder implements AutoCloseable {
                     String[] seg = l.rel().split("/");
                     if (layerKind != null && (seg.length < 2 || domainOn.test(seg[0]))) {
                         cands.put("tables/" + l.rel(), new Object[] {layerKind, l.path()});
+                        if (l.module() != null) {
+                            candModule.put("tables/" + l.rel(), l.module());
+                        }
                     }
                 }
             }
@@ -401,6 +442,7 @@ public final class BiFolder implements AutoCloseable {
             });
             duplicates = Map.copyOf(twice);
             Map<String, BiStore.Item> byId = new java.util.LinkedHashMap<>();
+            Map<String, String> modulesOf = new java.util.HashMap<>();
             next.forEach((key, e) -> {
                 if (e.item() == null || (filesOf.getOrDefault(e.item().id(), List.of()).size() > 1)) {
                     return;
@@ -411,9 +453,16 @@ public final class BiFolder implements AutoCloseable {
                 if (byId.containsKey(e.item().id()) && !key.startsWith("boards/")) {
                     LOG.warn("BI folder: {} and a board file of the same name: the report file is used, the board file is left out", key);
                 }
+                String owner = candModule.get(key);
+                if (owner != null) {
+                    modulesOf.put(e.item().id(), owner);
+                } else {
+                    modulesOf.remove(e.item().id());
+                }
                 byId.put(e.item().id(), e.item());                             // a 2.3 board file read as a report (R7) gives way to a report file of its name
             });
             everything = List.copyOf(byId.values());
+            moduleOfItem = Map.copyOf(modulesOf);
             items = visible(everything, hidden);
             loadedAt = System.nanoTime();
         } finally {

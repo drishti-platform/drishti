@@ -123,7 +123,7 @@ You should see the title, the key figures and the panels as text; the linked ent
 
 The **business date** box in the top bar says which day you are looking at. Empty means **live**: the latest business date. The demo lakes are daily
 snapshots: they change only when a day is loaded, so nothing ticks on these pages. (With `DRISHTI_DEMO_ENABLED=true` the demo source ticks about twice a second and a live view
-moves as a whole: [the reports tutorial, Part F](../guides/bi/LIVE_REPORTS_AND_BOARDS.md#part-f--live-bi-and-boards).) Open `FX FX-EURUSD` (the euro against the dollar, from the market-data pack), click the date box and type
+moves as a whole: [the reports tutorial, Part F](../guides/bi/LIVE_REPORTS_AND_BOARDS.md#part-f--live-bi-and-boards).) Open `FX FX-EURUSD` (the euro against the dollar, from the market_data pack), click the date box and type
 the day before the latest date, then press Enter.
 
 ![FX-EURUSD on the day before the latest date: the amber date box and the paused Live button](img/t02/08-past-date.jpg)

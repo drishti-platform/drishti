@@ -28,6 +28,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import drishti as D  # noqa: E402
@@ -132,6 +133,7 @@ class WithJar(unittest.TestCase):
         self.assertIn('label: "Notional (USD)"', out)
         self.assertIn('label: "Executed at"', out)
 
+    @pytest.mark.slow_test(seconds=180, reason="sutra design writes the Sutras and their tests, then the jar's JVM lints them (measured 66 s side by side on a loaded machine)")
     def test_design_splits_by_discriminator_and_writes_tests(self):
         with tempfile.TemporaryDirectory() as t:
             code, out, err = run("sutra", "design", "--schema", FIX / "instrument.schema.json", "--out", t, "--yes")
@@ -142,6 +144,7 @@ class WithJar(unittest.TestCase):
             self.assertEqual(json.loads(cases[0])["case"], "sample-synthetic-1")
             self.assertIn("match: { kind: instrument, where: \"$.type == 'BOND'\"", (pathlib.Path(t) / "instrument" / "instrument-bond.v1.sutra.yaml").read_text())
 
+    @pytest.mark.slow_test(seconds=600, reason="pack make from schemas alone: builds the pack, its bundle and verifies it through the server jar's JVM (measured 224 s with four such jobs side by side on a loaded machine)")
     def test_pack_make_from_schemas_alone(self):
         with tempfile.TemporaryDirectory() as t:
             out = pathlib.Path(t) / "o"
@@ -161,6 +164,7 @@ class WithJar(unittest.TestCase):
             self.assertEqual(code2, 0)
             self.assertTrue(so2.rstrip().endswith("verified"))
 
+    @pytest.mark.slow_test(seconds=450, reason="pack make over a JSONL folder: samples, lint and test through the server jar's JVM (measured 163 s side by side on a loaded machine)")
     def test_pack_make_with_a_jsonl_folder_real_samples_win(self):
         with tempfile.TemporaryDirectory() as t:
             data, out = pathlib.Path(t) / "data", pathlib.Path(t) / "o"

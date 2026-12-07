@@ -142,6 +142,7 @@ class Part:
     presets: dict = field(default_factory=dict, hash=False, compare=False)       # its Pivot presets (``console/pivot-presets.yaml``, ``presets:``), by name, as the file has them
     in_context: dict = field(default_factory=dict, hash=False, compare=False)   # pages that open from another page (``in-context:`` of plugin.yaml): address -> where from
     chash: str = ""             # the first 16 hex of the SHA-256 of its DMOD.MF the server lists (empty: a development folder or an older server)
+    under_construction: tuple = ()   # what it registers as unbuilt (``under-construction:`` of plugin.yaml): ``{id, treatment, menus, help, ...}``, drawn by core/under_construction.py
     admin_pages: tuple = ()      # its Admin pages (``admin-pages:`` of plugin.yaml): ``{id, label, href, icon, desc}``, an administrator's tabs beside the kernel's
 
     @property
@@ -259,7 +260,8 @@ def _yaml(f: Path) -> dict:
 
 def _help(module: str, title: str, folder: Path, manifest: dict) -> dict:
     """The module's Help (``docs.help`` of its manifest): a section head per ``sections:`` entry and its pages, each read from the module's
-    ``docs/`` folder (a ``file:`` relative to the Help file), tagged with the module (so they go when it goes)."""
+    ``docs/`` folder (a ``file:`` relative to the Help file), tagged with the module (so they go when it goes). Its ``contextual:`` (F1: screen to
+    ``slug#anchor``) and ``knowledge:`` (What does this mean?: screen or kind to ``slug#anchor``) maps pass through."""
     name = str(((manifest.get("docs") or {}).get("help")) or "")
     if not name:
         return {}
@@ -283,7 +285,8 @@ def _help(module: str, title: str, folder: Path, manifest: dict) -> dict:
             continue                                            # pages the package does not carry (a module run from its sources)
         heads.append({"id": sid, "name": str(s.get("title") or title), "icon": "puzzle", "blurb": f"The {title} module", "domain": module})
         pages.append({"id": sid, "groups": [{"title": str(s.get("title") or title), "guides": guides}]})
-    return {"help-sections": heads, "sections": pages}
+    return {"help-sections": heads, "sections": pages,
+            **{k: {str(a): str(b) for a, b in data[k].items()} for k in ("contextual", "knowledge") if isinstance(data.get(k), dict)}}   # F1 and What does this mean? targets (core/modules.py help_map)
 
 
 class ModuleParts:
@@ -436,7 +439,8 @@ class ModuleParts:
                       for x in plugin.get("admin-pages") or [] if isinstance(x, dict) and x.get("id"))
         parts[mid] = Part(mid, str(manifest.get("version") or ""), title, folder, _routes(mid, plugin.get("routes")), menus, cards, lenses,
                           _help(mid, title, folder, manifest), source, api=module_api.parse(mid, plugin.get("api")), hooks=module_hooks.parse(mid, plugin), visuals=visuals,
-                          presets=dict(presets) if isinstance(presets, dict) else {}, in_context=in_context, admin_pages=admin)
+                          presets=dict(presets) if isinstance(presets, dict) else {}, in_context=in_context, admin_pages=admin,
+                          under_construction=tuple(dict(x) for x in plugin.get("under-construction") or [] if isinstance(x, dict) and x.get("id")))
 
     @staticmethod
     def _alias_clashes(mid: str, plugin: dict, parts: dict) -> list[str]:
@@ -463,8 +467,8 @@ class ModuleParts:
         """SHA-256 of every file of Drishti Elements and of the vendored libraries the console serves: a module carries none of them."""
         if self._kernel_hashes is None:
             out = set()
-            for sub in ("elements", "vendor"):
-                root = self.web / "static" / sub
+            from core import elements_pin
+            for root in (self.web / "static" / "elements", self.web / "static" / "vendor", elements_pin.ROOT):     # Elements' release tree is the pin's (CB10)
                 for f in root.rglob("*") if root.is_dir() else []:
                     if f.is_file() and f.suffix in (".js", ".mjs", ".css", ".woff2", ".woff", ".ttf"):
                         out.add(hashlib.sha256(f.read_bytes()).hexdigest())
@@ -488,6 +492,9 @@ class ModuleParts:
             if r.get("query") is not None and not _query_ok(r["query"]):
                 out.append(f"route {r.get('id')}: query is a list of parameter names ({{name: default}} for one with a default)")
         out += module_hooks.problems(mid, plugin, {str(r.get("id")) for r in routes})
+        for x in plugin.get("under-construction") or []:
+            if not isinstance(x, dict) or not x.get("id") or x.get("treatment") not in ("hidden", "under-construction"):
+                out.append(f"under-construction: each item has an id and a treatment (hidden or under-construction), got {x!r}")
         hashes = self.kernel_hashes()
         for sub in ("console", "elements"):
             root = folder / sub

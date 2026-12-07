@@ -55,6 +55,7 @@ public record ModuleSetDocument(String id, String version, String contentHash, S
     private static final ObjectMapper JSON = new ObjectMapper();
 
     public ModuleSetDocument {
+        id = com.ash.drishti.api.ModuleIdMap.current(id);            // a document written before i9f names a hyphen id: it reads as the current id
         version = version == null ? "" : version;
         contentHash = contentHash == null ? "" : contentHash;
         sha256 = sha256 == null ? "" : sha256;

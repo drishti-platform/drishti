@@ -84,6 +84,7 @@ public final class OverrideStore {
             Instant at) implements com.ash.drishti.kernel.api.ledger.StampedDocument {
 
         public Doc {
+            name = com.ash.drishti.api.ModuleIdMap.name(scope, name);                       // a module row of before i9f names a hyphen id: the current id
             document = document == null ? "" : document;
             node = node == null ? "" : node;
             actor = actor == null ? "" : actor;
@@ -91,7 +92,7 @@ public final class OverrideStore {
         }
 
         public String key() {
-            return scope + ":" + name;
+            return scope + ":" + name;                                  // name is already the current id (the constructor)
         }
 
         /** True when the document is a deletion marker: the connector is hidden. */
@@ -218,7 +219,7 @@ public final class OverrideStore {
     }
 
     public Optional<Doc> find(String scope, String name) {
-        return Optional.ofNullable(snapshot.get(scope + ":" + name));
+        return Optional.ofNullable(snapshot.get(scope + ":" + com.ash.drishti.api.ModuleIdMap.name(scope, name)));
     }
 
     /** The documents of a scope that are in force (not withdrawn), by name. */
@@ -241,7 +242,7 @@ public final class OverrideStore {
         writes.lock();
         try {
             Instant now = clock.instant();
-            Doc prev = snapshot.get(scope + ":" + name);
+            Doc prev = snapshot.get(scope + ":" + com.ash.drishti.api.ModuleIdMap.name(scope, name));
             made = new Doc(scope, name, document, removed, prev == null ? 1 : prev.version() + 1, next(), node.get(), actor, reason, now);
             backing.write(made, now, keep);
             Map<String, Doc> m = new TreeMap<>(snapshot);
@@ -329,8 +330,48 @@ public final class OverrideStore {
 
         @Override
         public List<Doc> load() {
-            return tx.execute(s -> rows.findAll()).stream().map(e -> new Doc(e.scope, e.name, e.document, e.removed != 0, e.version, e.stamp, e.node,
+            List<OverrideEntity> all = tx.execute(s -> rows.findAll());
+            List<OverrideEntity> renamed = all.stream().filter(e -> !com.ash.drishti.api.ModuleIdMap.name(e.scope, e.name).equals(e.name)).toList();
+            if (!renamed.isEmpty()) {
+                try {
+                    writeRenamed(renamed);
+                } catch (RuntimeException conflict) {
+                    // nodes started together on a shared database write back at once: one transaction wins; read again (G-BC S4)
+                    org.slf4j.LoggerFactory.getLogger(OverrideStore.class).info("overrides: the write-back of renamed module rows was done by another node ({})", conflict.toString());
+                }
+                all = tx.execute(s -> rows.findAll());
+            }
+            return all.stream().map(e -> new Doc(e.scope, e.name, e.document, e.removed != 0, e.version, e.stamp, e.node,
                     e.actor, e.reason, e.updatedAt)).toList();
+        }
+
+        /**
+         * The one-time write-back of module rows that still named a hyphen id (a database of an earlier release): the row moves to the current
+         * id, its document's {@code "id"} with it, and the revision log's names follow; when both an old and a new row exist the newer stamp wins.
+         */
+        private void writeRenamed(List<OverrideEntity> renamed) {
+            tx.executeWithoutResult(s -> {
+                for (OverrideEntity old : renamed) {
+                    String to = com.ash.drishti.api.ModuleIdMap.name(old.scope, old.name);
+                    OverrideEntity there = rows.findById(new OverrideEntity.Key(old.scope, to)).orElse(null);
+                    rows.deleteById(new OverrideEntity.Key(old.scope, old.name));
+                    if (there == null || old.stamp > there.stamp) {
+                        OverrideEntity e = there == null ? new OverrideEntity() : there;
+                        e.scope = old.scope;
+                        e.name = to;
+                        e.document = old.document == null ? "" : old.document.replace("\"id\":\"" + old.name + "\"", "\"id\":\"" + to + "\"");
+                        e.removed = old.removed;
+                        e.version = old.version;
+                        e.stamp = old.stamp;
+                        e.node = old.node;
+                        e.actor = old.actor;
+                        e.reason = old.reason;
+                        e.updatedAt = old.updatedAt;
+                        rows.save(e);
+                    }
+                    log.renameScopeName(old.scope, old.name, to);
+                }
+            });
         }
 
         @Override

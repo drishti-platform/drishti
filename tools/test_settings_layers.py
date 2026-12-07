@@ -70,10 +70,12 @@ def test_bad_app_names_refused(name):
 
 def test_underscore_ids_are_application_ids(envs):
     """An application id is a module id (ModuleIds.PATTERN): underscores and digits are allowed, a letter is required."""
-    for name in ("asset_management", "acme", "risk-2", "a_b", "x1"):
+    for name in ("asset_management", "acme", "risk_2", "a_b", "x1"):
         assert sl.check_app(name) == name
     (envs / "asset_management.ini").write_text("[asset_management]\ndrishti.distribution=/d.yaml\n", encoding="utf-8")
     assert [f.name for f in sl.layered("asset_management")] == ["base.ini", "asset_management.ini", "secrets.ini"]
+    with pytest.raises(sl.LayerError):                  # a hyphen is retired (i9f)
+        sl.check_app("asset-management")
 
 
 def test_app_keys_name_the_engine_setting_the_server_reads():
@@ -116,6 +118,17 @@ def test_pop_app_only_before_the_command():
     assert drishti.pop_app(["start", "server", "--app", "x"]) == (["start", "server", "--app", "x"], None)
     with pytest.raises(settingsfile.SettingsError):
         drishti.pop_app(["--app"])
+
+
+def test_start_cluster_refuses_app_in_words(envs, capsys):
+    javacmd.set_settings(None)
+    for argv in (["--app", "acme", "start", "cluster"], ["start", "cluster", "--app", "acme"], ["--app=acme", "start", "cluster"]):
+        assert drishti.main(argv) == 2
+        err = capsys.readouterr().err
+        assert "start cluster --app acme" in err and "later release" in err and "Fix:" in err, err
+    assert drishti.start_cluster_with_app(["start", "cluster"], None) is None
+    assert drishti.start_cluster_with_app(["--app", "acme", "start", "server"], "acme") is None   # a single server keeps working
+    javacmd.set_settings(None)
 
 
 def test_main_refuses_in_words(envs, capsys):

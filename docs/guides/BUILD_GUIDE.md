@@ -1035,8 +1035,8 @@ history:
 
 Unknown keys are warnings; a wrong value is an error (`DRS-2061`) that `sutra lint <pack-dir>` and the deploy check report; on a running server the
 pack shows the problem on Admin → Packs and in Health and the kind keeps its default history. Every day's row is masked exactly as the kind's view is.
-What the shipped packs declare: market-data `equity`, [`equity-index`](../contracts/packs/market_data.md#example-market-data-equity-index) ([contract](../contracts/packs/market_data.md#eqx-equity-index-equity-index)), [`fx-spot`](../contracts/packs/market_data.md#example-market-data-fx-spot) ([contract](../contracts/packs/market_data.md#fx-fx-spot-rate-fx-spot)), [`ir-curve`](../contracts/packs/market_data.md#example-market-data-ir-curve) ([contract](../contracts/packs/market_data.md#crv-interest-rate-curve-ir-curve)), [`credit-curve`](../contracts/packs/market_data.md#example-market-data-credit-curve) ([contract](../contracts/packs/market_data.md#cds-credit-curve-credit-curve)),
-`commodity`, `bond`, [`inflation-index`](../contracts/packs/market_data.md#example-market-data-inflation-index) ([contract](../contracts/packs/market_data.md#inf-inflation-index-inflation-index)) as market charts.
+What the shipped packs declare: market-data `equity`, [`equity-index`](../contracts/packs/market_data.md#example-market_data-equity-index) ([contract](../contracts/packs/market_data.md#eqx-equity-index-equity-index)), [`fx-spot`](../contracts/packs/market_data.md#example-market_data-fx-spot) ([contract](../contracts/packs/market_data.md#fx-fx-spot-rate-fx-spot)), [`ir-curve`](../contracts/packs/market_data.md#example-market_data-ir-curve) ([contract](../contracts/packs/market_data.md#crv-interest-rate-curve-ir-curve)), [`credit-curve`](../contracts/packs/market_data.md#example-market_data-credit-curve) ([contract](../contracts/packs/market_data.md#cds-credit-curve-credit-curve)),
+`commodity`, `bond`, [`inflation-index`](../contracts/packs/market_data.md#example-market_data-inflation-index) ([contract](../contracts/packs/market_data.md#inf-inflation-index-inflation-index)) as market charts.
 
 ### 4.8 Connectors: the pack names them, the site owns them
 
@@ -4252,19 +4252,19 @@ this table is the map. Every shipped pack is on by default, less any a module's 
 
 | Pack | Module | Code | Extends | Mnemonics | Try | README |
 |---|---|---|---|---|---|---|
-| `core` | reference-data | `CORE` | none | `CPTY` `GRP` `ISS` `CCP` `LE` `BOOK` `DESK` `TRDR` `CAL` `CLR` | `CPTY <id> <GO>` | [core](../../modules/reference_data/packs/core/README.md) |
-| `gleif` | reference-data | `GLEIF` | none | `LEI` `LEIG` `LEIR` `LEIC` `LEIM` | `LEIG ALL` | [gleif](../../modules/reference_data/packs/gleif/README.md) |
-| `market_data` | market-data | `MKT` | `core` | `CRV` `REPO` `FX` `FXF` `FXV` `IRV` `CPV` `EQ` `EQX` `DIV` `EQV` `CDS` `INF` `INFC` `CMD` `CMDC` `CMDV` `FIX` `BND` `CORR` `CORRC` `EQB` | `FX <id> <GO>` | [market_data](../../modules/market_data/packs/market_data/README.md) |
-| `world-economy` | external-data | `WRLD` | none | `ECON` `MACRO` `FCST` `LABR` `FISC` `ECG` `REGE` `JUR` `PARTY` `OFFC` `ELEC` `REGN` `SOCI` (real public data; the IMF part is for internal demonstrations only) | `ECON ECON-IND` | [world-economy](../../modules/external_data/packs/world-economy/README.md) |
-| `world-development` | external-data | `WDEV` | none | `WDI` `WDIS` | `WDI <id> <GO>` | [world-development](../../modules/external_data/packs/world-development/README.md) |
-| `central-banks` | external-data | `CBNK` | none | `CBANK` `CBSER` | `CBANK <id> <GO>` | [central-banks](../../modules/external_data/packs/central-banks/README.md) |
-| `national-statistics` | external-data | `STCAN` | none | `NSTAT` | `NSTAT <id> <GO>` | [national-statistics](../../modules/external_data/packs/national-statistics/README.md) |
-| `oecd` | external-data | `OECDP` | none | `OECD` `OECDS` | `OECD <id> <GO>` | [oecd](../../modules/external_data/packs/oecd/README.md) |
-| `us-equities` | external-data | `USEQS` | none | `USEQ` `IDX` `SIC` `EDGAR` `FILING` `FACT` `PXH` (prices live only and internal) | `USEQ AAPL`, `IDX SP500` | [us-equities](../../modules/external_data/packs/us-equities/README.md) |
-| `funds` | external-data | `FUNDS` | none | `FUND` `HELD` `TRACK` (after `us-equities`; [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)) | `FUND QQQ`, `HELD AAPL` | [funds](../../modules/external_data/packs/funds/README.md) |
-| `news-and-markets` | news-and-events | `NWMK` | none | `TOPIC` `NEWS` `CO` `QUOTE` (a sample pack; its news and yfinance connectors are off as shipped) | `TOPIC TOPIC-FED` | [news-and-markets](../../modules/news_and_events/packs/news-and-markets/README.md) |
-| `official-news` | news-and-events | `ONEWS` | none | `PRESS` `PREL` | `PRESS <id> <GO>` | [official-news](../../modules/news_and_events/packs/official-news/README.md) |
-| `gdelt-events` | news-and-events | `GDLT` | none | `GDELT` | `GDELT <id> <GO>` | [gdelt-events](../../modules/news_and_events/packs/gdelt-events/README.md) |
+| `core` | reference_data | `CORE` | none | `CPTY` `GRP` `ISS` `CCP` `LE` `BOOK` `DESK` `TRDR` `CAL` `CLR` | `CPTY <id> <GO>` | [core](../../modules/reference_data/packs/core/README.md) |
+| `gleif` | reference_data | `GLEIF` | none | `LEI` `LEIG` `LEIR` `LEIC` `LEIM` | `LEIG ALL` | [gleif](../../modules/reference_data/packs/gleif/README.md) |
+| `market_data` | market_data | `MKT` | `core` | `CRV` `REPO` `FX` `FXF` `FXV` `IRV` `CPV` `EQ` `EQX` `DIV` `EQV` `CDS` `INF` `INFC` `CMD` `CMDC` `CMDV` `FIX` `BND` `CORR` `CORRC` `EQB` | `FX <id> <GO>` | [market_data](../../modules/market_data/packs/market_data/README.md) |
+| `world-economy` | external_data | `WRLD` | none | `ECON` `MACRO` `FCST` `LABR` `FISC` `ECG` `REGE` `JUR` `PARTY` `OFFC` `ELEC` `REGN` `SOCI` (real public data; the IMF part is for internal demonstrations only) | `ECON ECON-IND` | [world-economy](../../modules/external_data/packs/world-economy/README.md) |
+| `world-development` | external_data | `WDEV` | none | `WDI` `WDIS` | `WDI <id> <GO>` | [world-development](../../modules/external_data/packs/world-development/README.md) |
+| `central-banks` | external_data | `CBNK` | none | `CBANK` `CBSER` | `CBANK <id> <GO>` | [central-banks](../../modules/external_data/packs/central-banks/README.md) |
+| `national-statistics` | external_data | `STCAN` | none | `NSTAT` | `NSTAT <id> <GO>` | [national-statistics](../../modules/external_data/packs/national-statistics/README.md) |
+| `oecd` | external_data | `OECDP` | none | `OECD` `OECDS` | `OECD <id> <GO>` | [oecd](../../modules/external_data/packs/oecd/README.md) |
+| `us-equities` | external_data | `USEQS` | none | `USEQ` `IDX` `SIC` `EDGAR` `FILING` `FACT` `PXH` (prices live only and internal) | `USEQ AAPL`, `IDX SP500` | [us-equities](../../modules/external_data/packs/us-equities/README.md) |
+| `funds` | external_data | `FUNDS` | none | `FUND` `HELD` `TRACK` (after `us-equities`; [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)) | `FUND QQQ`, `HELD AAPL` | [funds](../../modules/external_data/packs/funds/README.md) |
+| `news-and-markets` | news_and_events | `NWMK` | none | `TOPIC` `NEWS` `CO` `QUOTE` (a sample pack; its news and yfinance connectors are off as shipped) | `TOPIC TOPIC-FED` | [news-and-markets](../../modules/news_and_events/packs/news-and-markets/README.md) |
+| `official-news` | news_and_events | `ONEWS` | none | `PRESS` `PREL` | `PRESS <id> <GO>` | [official-news](../../modules/news_and_events/packs/official-news/README.md) |
+| `gdelt-events` | news_and_events | `GDLT` | none | `GDELT` | `GDELT <id> <GO>` | [gdelt-events](../../modules/news_and_events/packs/gdelt-events/README.md) |
 | `compute-demo` (`examples/packs/`) | none | `CMPD` | none | `PBOOK` `PSTRIP` `PSUM` `PSUMJ` (a sample pack for reactive connectors; [tutorial 19, Part C](../tutorials/25-computed-panels.md)) | `PSUM …` | [compute-demo](../../examples/packs/compute-demo/README.md) |
 
 **Links between packs.** A `core` counterparty carries its country of risk and two link fields that open other packs when they are on: `ECONOMY`
@@ -4403,7 +4403,7 @@ Every kind of the shipped packs (except live news headlines and quotes) is serve
 |---|---|
 | `reference-store` | core |
 | `gleif-store`, `gleif-groupings` (derived) | gleif |
-| `market-store` | market-data |
+| `market-store` | market_data |
 | `macro-store`, `civic-store`, `macro-groupings` (derived) | world-economy |
 | `development-store`, `centralbank-store`, `statistics-store`, `oecd-store` | world-development, central-banks, national-statistics, oecd |
 | `us-equities-store`, `us-equities-groupings` (derived) | us-equities |

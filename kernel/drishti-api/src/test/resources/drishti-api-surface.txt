@@ -458,6 +458,10 @@
   MappedIdFile$Handle public java.lang.String com.ash.drishti.api.MappedIdFile$Handle.id(int)
   MappedIdFile$Handle public long com.ash.drishti.api.MappedIdFile$Handle.fileBytes()
   MappedIdFile$Handle public void com.ash.drishti.api.MappedIdFile$Handle.close()
+  ModuleIdMap public static boolean com.ash.drishti.api.ModuleIdMap.isOld(java.lang.String)
+  ModuleIdMap public static java.lang.String com.ash.drishti.api.ModuleIdMap.current(java.lang.String)
+  ModuleIdMap public static java.lang.String com.ash.drishti.api.ModuleIdMap.name(java.lang.String,java.lang.String)
+  ModuleIdMap public static java.util.Map<java.lang.String, java.lang.String> com.ash.drishti.api.ModuleIdMap.all()
   NodeType public boolean com.ash.drishti.api.NodeType.isScalar()
   NodeType public char com.ash.drishti.api.NodeType.code()
   NodeType public static com.ash.drishti.api.NodeType com.ash.drishti.api.NodeType.valueOf(java.lang.String)
@@ -965,6 +969,7 @@
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MODULE_FAULT
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MODULE_OFF
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MODULE_PART_UNAVAILABLE
+  error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MODULE_SET_CLUSTER
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MQ_CALC_GROUP
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MQ_CONTEXT
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MQ_CONTRACT
@@ -1415,6 +1420,7 @@
   resolution.ModuleHomes$Holder public java.lang.AutoCloseable com.ash.drishti.api.resolution.ModuleHomes$Holder.listen(java.lang.String,com.ash.drishti.api.resolution.ModuleHomes$Listener)
   resolution.ModuleHomes$Holder public java.util.List<java.lang.String> com.ash.drishti.api.resolution.ModuleHomes$Holder.listeners()
   resolution.ModuleHomes$Holder public java.util.Optional<com.ash.drishti.api.resolution.ModuleHomes$Snapshot> com.ash.drishti.api.resolution.ModuleHomes$Holder.snapshot()
+  resolution.ModuleHomes$Holder public java.util.concurrent.CompletableFuture<java.util.List<java.lang.String>> com.ash.drishti.api.resolution.ModuleHomes$Holder.retell(java.util.Collection<java.lang.String>)
   resolution.ModuleHomes$Holder public long com.ash.drishti.api.resolution.ModuleHomes$Holder.version()
   resolution.ModuleHomes$Holder public static final java.lang.String com.ash.drishti.api.resolution.ModuleHomes$Holder.THREAD
   resolution.ModuleHomes$Holder$Writer public com.ash.drishti.api.resolution.ModuleHomes$Holder com.ash.drishti.api.resolution.ModuleHomes$Holder$Writer.holder()
@@ -1834,6 +1840,7 @@ ListValues
 MappedIdFile
 MappedIdFile$Closed
 MappedIdFile$Handle
+ModuleIdMap
 NodeType
 OptionalAbsent
 PackFolders

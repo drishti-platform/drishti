@@ -132,7 +132,7 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"drishti-console/web/guides/developer\.md", "merge", "A", GL + "API_REFERENCE.md", ""),
     (r"drishti-console/web/guides/sharing-and-discussion\.md", "merge", "A", GL + "USER_GUIDE.md", ""),
     (r"drishti-console/web/static/vendor/VENDOR\.md", "record", "C", "", ""),
-    (r"drishti-console/web/static/vendor/drishti-elements/.+\.md", "notdoc", "C", "", ""),
+    (r"vendor/drishti-elements/.+\.md", "notdoc", "C", "", ""),
     (r"drishti-sdk/drishti-module-archetype/.+\.md", "notdoc", "C", "", ""),
     (r"kernel/drishti-server/src/main/resources/genui/ask_card\.md", "notdoc", "C", "", ""),
     (r"examples/clients/README\.md", "note", "C", "", ""),
@@ -144,8 +144,8 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"external_lib/python/README\.md", "merge", "C", "external_lib/README.md", ""),
     (r"modules/[^/]+/docs/README\.md", "generate", "C", "", "tools/packgen (module manifest)"),
     (r"modules/[^/]+/packs/[^/]+/README\.md", "generate", "C", "", PACKGEN),
-    (r"modules/market_data/packs/market_data/guides/market_data\.md", "merge", "A", DATA, ""),   # the pack's story
-    (r"modules/(external_data|news_and_events|capital-markets|economy)/packs/[^/]+/guides/[^/]+\.md", "merge", "A", WORLD, ""),
+    (r"modules/market[-_]data/packs/market[-_]data/guides/market[-_]data\.md", "merge", "A", DATA, ""),   # the pack's story
+    (r"modules/(external[-_]data|news[-_]and[-_]events|capital-markets|economy)/packs/[^/]+/guides/[^/]+\.md", "merge", "A", WORLD, ""),
     (r"plugins/drishti-connectors/src/test/resources/RECORDED\.md", "notdoc", "C", "", ""),
     (r"plugins/drishti-plugin-[^/]+/README\.md", "connector", "C", "", ""),
     (r"testing/connectors/README\.md", "merge", "B", "docs/architecture/TEST_HARNESS.md", ""),

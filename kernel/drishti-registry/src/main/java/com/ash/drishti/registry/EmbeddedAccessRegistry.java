@@ -63,6 +63,8 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
     private volatile boolean ledgerJoined;
     private volatile Supplier<List<SwitchSnapshot.Entry>> grantRows = List::of;
     private volatile Supplier<String> entitlementDefault = () -> "open";
+    private volatile Supplier<Set<String>> documented = Set::of;
+    private volatile Supplier<Set<String>> required = Set::of;
     private volatile Predicate<String> loadedHere = id -> true;
     private final List<Consumer<FileEdit>> fileEdits = new CopyOnWriteArrayList<>();
 
@@ -134,6 +136,25 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         refresh();
     }
 
+    /**
+     * The modules a module set document installs (i9f MM07, staged or active), read at each {@link #refresh()}: such a module with no role row
+     * is for administrators only, whatever {@code drishti.modules.entitlement.default} says. A cluster node may load an added module before the
+     * access rows written with it reach it; it never serves it to anyone else in between (the rows and the document travel in either order).
+     */
+    public void documentedModules(Supplier<Set<String>> ids) {
+        this.documented = ids == null ? Set::of : ids;
+        refresh();
+    }
+
+    /**
+     * The modules the application marks {@code required: true} (and what they require), read at each {@link #refresh()}: such a module is
+     * entitled for everyone, whatever a deny row or {@code drishti.modules.entitlement.default=closed} says (it still has to be on and loaded).
+     */
+    public void requiredModules(Supplier<Set<String>> ids) {
+        this.required = ids == null ? Set::of : ids;
+        refresh();
+    }
+
     @Override
     public void loaded(Predicate<String> loaded) {
         this.loadedHere = loaded == null ? id -> true : loaded;
@@ -142,7 +163,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
 
     /** The switch ledger's entry of a module (for the whole cluster), when it has one that says on or off. */
     public Optional<SwitchSnapshot.Entry> ledgerEntry(String id) {
-        SwitchSnapshot.Entry e = ledger.apply(ModuleManifest.norm(id));
+        SwitchSnapshot.Entry e = ledger.apply(ModuleManifest.id(id));
         return e == null || e.reset() ? Optional.empty() : Optional.of(e);
     }
 
@@ -182,18 +203,18 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
 
     @Override
     public Optional<ModuleState> module(String id) {
-        return Optional.ofNullable(snapshot.byId.get(ModuleManifest.norm(id)));
+        return Optional.ofNullable(snapshot.byId.get(ModuleManifest.id(id)));
     }
 
     @Override
     public boolean moduleOn(String id) {
-        ModuleState s = snapshot.byId.get(ModuleManifest.norm(id));
+        ModuleState s = snapshot.byId.get(ModuleManifest.id(id));
         return s != null && s.on();
     }
 
     @Override
     public Optional<ModuleManifest> manifest(String id) {
-        String n = ModuleManifest.norm(id);
+        String n = ModuleManifest.id(id);
         if (ModuleManifest.CORE.equals(n)) {
             return Optional.of(ModuleManifest.CORE_MODULE);
         }
@@ -327,13 +348,13 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
 
     @Override
     public boolean lensDeclared(String id) {
-        String n = ModuleManifest.norm(id);
+        String n = ModuleManifest.id(id);
         return snapshot.model.lenses().stream().anyMatch(l -> l.id().equals(n));
     }
 
     @Override
     public boolean lensOffered(String id) {
-        String n = ModuleManifest.norm(id);
+        String n = ModuleManifest.id(id);
         return snapshot.lenses.stream().anyMatch(l -> l.id().equals(n));
     }
 
@@ -376,7 +397,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
 
     @Override
     public boolean moduleAllowed(Subject subject, String id) {
-        String n = ModuleManifest.norm(id);
+        String n = ModuleManifest.id(id);
         Snapshot s = snapshot;
         if (subject == null) {
             return false;
@@ -402,7 +423,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
     @Override
     public List<String> grantClosure(String id) {
         Set<String> out = new LinkedHashSet<>();
-        closure(ModuleManifest.norm(id), out);
+        closure(ModuleManifest.id(id), out);
         return List.copyOf(out);
     }
 
@@ -410,7 +431,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         if (ModuleManifest.CORE.equals(id) || !out.add(id)) {
             return;
         }
-        manifest(id).ifPresent(m -> m.requires().forEach(r -> closure(ModuleManifest.norm(r), out)));
+        manifest(id).ifPresent(m -> m.requires().forEach(r -> closure(ModuleManifest.id(r), out)));
     }
 
     /**
@@ -426,11 +447,17 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         if (st == null || !st.on() || !s.loaded.contains(module)) {
             return false;
         }
+        if (s.required.contains(module)) {
+            return true;                                                        // required by the application: entitled for everyone
+        }
         Set<String> roles = rolesOf(s, subject);
         if (subject.admin() || roles.contains("*")) {                           // sign-in off: the role * holds everything
             return true;                                                        // an administrator has every module that is on and loaded
         }
         Boolean g = s.grants.decide(module, roles);
+        if (g == null && s.documented.contains(module)) {
+            return false;                                                       // installed by a set document, no role row yet: administrators only
+        }
         return g != null ? g : !s.closed;
     }
 
@@ -580,8 +607,12 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         version = 31 * version + grants.hashCode();
         version = 31 * version + (closed ? 1 : 0);
         version = 31 * version + new java.util.TreeSet<>(loadedIds).hashCode();
+        Set<String> docs = Set.copyOf(documented.get());
+        version = 31 * version + new java.util.TreeSet<>(docs).hashCode();
+        Set<String> req = Set.copyOf(required.get());
+        version = 31 * version + new java.util.TreeSet<>(req).hashCode();
         return new Snapshot(model, List.copyOf(states.values()), Map.copyOf(states), Set.copyOf(words), List.copyOf(lenses), List.copyOf(warnings), version,
-                grants, closed, Set.copyOf(loadedIds));
+                grants, closed, Set.copyOf(loadedIds), docs, req);
     }
 
     /** A module's state, its requirements decided first (a cycle is refused: both off). */
@@ -594,8 +625,11 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         Boolean set = overrides.apply(m.id());
         boolean launch = set != null && launched.test(m.id());
         Boolean file = launch || set == null ? model.switches().get(m.id()) : set;    // a setting in a configuration file sits below the ledger
+        // a module the application requires is always active: a ledger row that switched it off (written before the application named it, or
+        // gossiped from a node that did not) is ignored at read, as a deny row is; Health and Access list such rows (G-BC S9)
+        SwitchSnapshot.Entry row = required.get().contains(m.id()) ? null : ledger.apply(m.id());
         SwitchPrecedence.Effective eff = SwitchPrecedence.decide(new SwitchPrecedence.Levels(launch ? set : null, null, null,
-                ledger.apply(m.id()), file, null, m.shipped()));
+                row, file, null, m.shipped()));
         boolean enabled = eff.on();
         String setting = "setting drishti.modules." + m.id() + ".enabled";
         String source = switch (eff.source()) {
@@ -632,7 +666,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
     }
 
     private record Snapshot(AccessModel model, List<ModuleState> states, Map<String, ModuleState> byId, Set<String> words, List<Lens> lenses,
-            List<String> warnings, long version, ModuleGrants grants, boolean closed, Set<String> loaded) {
+            List<String> warnings, long version, ModuleGrants grants, boolean closed, Set<String> loaded, Set<String> documented, Set<String> required) {
 
         boolean sameAs(Snapshot other) {
             return other != null && version == other.version && warnings.equals(other.warnings);

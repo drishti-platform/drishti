@@ -33,7 +33,12 @@ public final class ModuleWord {
     public static final String WORD = "MODULE";
 
     /** One module as the person sees it. */
-    public record Entry(String id, String title, String landing, boolean active, boolean pinned, List<String> requires) {
+    public record Entry(String id, String title, String landing, boolean active, boolean pinned, List<String> requires, String application) {
+        /** An entry with no application named (the words say "this application"). */
+        public Entry(String id, String title, String landing, boolean active, boolean pinned, List<String> requires) {
+            this(id, title, landing, active, pinned, requires, null);
+        }
+
     }
 
     /** What the word needs from the server, as the person. */
@@ -136,7 +141,7 @@ public final class ModuleWord {
             }
         } else {
             if (e.pinned()) {
-                return refused(e.id(), e.title() + " is part of this application and stays on");
+                return refused(e.id(), e.title() + " is part of " + (e.application() == null ? "this application" : e.application()) + " and cannot be turned off.");
             }
             if (!e.active()) {
                 return new Result(Kind.CHANGED, e.id(), null, e.title() + " is already out of your Drishti", List.of(), false);

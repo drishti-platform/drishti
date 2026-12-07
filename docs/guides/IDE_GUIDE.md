@@ -697,7 +697,7 @@ wrong. Each step says what you should see; if you do not, the row of section 6 i
    then `Demo lake ready: …`. *If not:* Java 1.8 named: recipe E; *the jar is missing*: step 2; a launcher missing or *Unknown
    configuration type*: recipe D.
 5. **PyCharm: Drishti: run server (demo)** (section 3.1). *You should see* `Started DrishtiApplication`, the `settings file …demo.ini`
-   lines, and in the start-up log the modules line *Modules: external-data, market-data, …* with no *module refused* after it and no
+   lines, and in the start-up log the modules line *Modules: external_data, market_data, …* with no *module refused* after it and no
    *lens … is not offered* ERROR. *If not:* *module refused: … this is an unknown build*: the server did not run the jar, recipe A; *the modules beside the jar are not current*: step 2 again;
    *dev.ini … not a file*: recipe F; *Port 18480 was already in use*: section 5.
 6. **PyCharm: Drishti: run console** (section 3.2, in the project `drishti\drishti-console`). *You should see* `Uvicorn running on http://0.0.0.0:17480`. *If not:* *Python interpreter is not configured*: section

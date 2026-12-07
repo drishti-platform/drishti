@@ -163,4 +163,37 @@ class ModuleExecutorsTest {
             Thread.currentThread().interrupt();
         }
     }
+    /**
+     * i9f MM06, spec R4: a module being removed has its jobs told to stop at once (interrupted) and bounded; a task that ends on its interrupt
+     * is gone, one that ignores it is named after the bound; nothing new is taken.
+     */
+    @Test
+    void aRemovedModulesJobsAreCancelledCooperativelyAndBounded() throws Exception {
+        ModuleExecutorsImpl e = new ModuleExecutorsImpl("leaving");
+        ExecutorService polite = e.pool("polite", 1);
+        ExecutorService stubborn = e.pool("stubborn", 1);
+        CountDownLatch started = new CountDownLatch(2);
+        boolean[] interrupted = {false};
+        polite.submit(() -> {
+            started.countDown();
+            try {
+                Thread.sleep(60_000);
+            } catch (InterruptedException x) {
+                interrupted[0] = true;
+            }
+        });
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+        stubborn.submit(() -> {
+            started.countDown();
+            while (System.nanoTime() < until) {
+                Thread.onSpinWait();                                        // ignores its interrupt for 3 s
+            }
+        });
+        assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
+        List<String> still = e.cancel(java.time.Duration.ofMillis(500));
+        assertThat(interrupted[0]).as("the cooperative cancel reached the polite task").isTrue();
+        assertThat(still).singleElement().asString().contains("stubborn");
+        assertThatThrownBy(() -> polite.submit(() -> { })).isInstanceOf(RejectedExecutionException.class);
+        e.close();
+    }
 }

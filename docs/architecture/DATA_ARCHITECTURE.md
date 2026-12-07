@@ -3651,6 +3651,6 @@ when it does not add up.
 | Σ over a set | float64 accumulation; a member with no value is **counted as missing**, never as 0 |
 | Fraction | a ratio is stored and passed as a fraction (0.667), formatted as a percentage only on screen |
 
-**Sum currency.** A sum over members in more than one currency is made in one stated currency, each member converted at the market-data pack's close mid
+**Sum currency.** A sum over members in more than one currency is made in one stated currency, each member converted at the market_data pack's close mid
 for *d* **before** it is added, never added unconverted, and a member that cannot be converted is counted as missing. A derived kind reads one source kind and cannot
 join FX, so a derived total over members in more than one currency says *not converted*; the converted figure is an engine's.

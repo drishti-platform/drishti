@@ -232,7 +232,7 @@ Configuration ships with these:
 pivot approver does not make Sutras live.
 
 Packs add their own. The shipped packs add `economist` and `analyst` (world-economy), `news-analyst` and `market-analyst`
-(news-and-markets), `fund-analyst` (funds), `equity-analyst` (us-equities) and `entity-analyst` (gleif); core and market-data add none. No
+(news-and-markets), `fund-analyst` (funds), `equity-analyst` (us-equities) and `entity-analyst` (gleif); core and market_data add none. No
 shipped pack role holds `calc`. Every pack role has `layout`, and so has every role you define in Admin → Roles unless you untick *Customise layouts*. A pack declares one like this:
 
 ```yaml
@@ -776,10 +776,10 @@ The shipped lenses:
 
 | Lens | Id | Module | File | Modules it needs | Packs, by module |
 |---|---|---|---|---|---|
-| **Drishti Market** | `market` | market-data | [`modules/market_data/lenses/market.yaml`](../../modules/market_data/lenses/market.yaml) | market-data | market-data: market-data · reference-data: core |
-| **Drishti Markets** | `markets` | external-data | [`config/lenses/external_data/markets.yaml`](../../config/lenses/external_data/markets.yaml) | external-data | external-data: us-equities, funds · reference-data: gleif · market-data: market-data |
-| **Drishti World** | `world` | external-data | [`config/lenses/external_data/world.yaml`](../../config/lenses/external_data/world.yaml) | external-data | external-data: world-economy, us-equities, funds, official-news, gdelt-events · news-and-events: news-and-markets · core: gleif |
-| **Public sector** | `publicsector` | external-data | none: the registry entry | external-data | the public sector's six packs ([section 16.4](#164-public-sector)) |
+| **Drishti Market** | `market` | market_data | [`modules/market_data/lenses/market.yaml`](../../modules/market_data/lenses/market.yaml) | market_data | market_data: market_data · reference_data: core |
+| **Drishti Markets** | `markets` | external_data | [`config/lenses/external_data/markets.yaml`](../../config/lenses/external_data/markets.yaml) | external_data | external_data: us-equities, funds · reference_data: gleif · market_data: market_data |
+| **Drishti World** | `world` | external_data | [`config/lenses/external_data/world.yaml`](../../config/lenses/external_data/world.yaml) | external_data | external_data: world-economy, us-equities, funds, official-news, gdelt-events · news_and_events: news-and-markets · core: gleif |
+| **Public sector** | `publicsector` | external_data | none: the registry entry | external_data | the public sector's six packs ([section 16.4](#164-public-sector)) |
 
 The registry also lists lenses that have no lens file or Home yet (CIO, Oversight); they are not offered to people.
 
@@ -809,7 +809,7 @@ installed, loaded and on; they go and come back at the next page when that chang
 ## 13. Run a whole instance as Drishti Finance or another distribution
 
 Name a **distribution** ([section 24](#24-white-label-distributions)): `python tools/drishti.py start all --distribution finance`, `DRISHTI_DISTRIBUTION=finance` or
-`drishti.distribution: finance`; the console follows the server. Drishti Finance has the external-data, news-and-events, market-data and reference-data modules and starts in the Markets lens; `public-sector` has the external-data and news-and-events modules and starts in World; `kernel` has no module. A lens file is never an instance's
+`drishti.distribution: finance`; the console follows the server. Drishti Finance has the external_data, news_and_events, market_data and reference_data modules and starts in the Markets lens; `public-sector` has the external_data and news_and_events modules and starts in World; `kernel` has no module. A lens file is never an instance's
 filter.
 
 ## 14. Offer lenses to people
@@ -912,8 +912,8 @@ library parts, like every other panel.
 
 | Module | Home | Tables it serves to that Home |
 |---|---|---|
-| market-data | `market_data` (role `market-data-reader`) | `market_tiles` (the desk tiles), `market_curve` (the USD OIS curve), `market_moves` (the biggest moves), `market_freshness` (the data checks: stale, gaps, broken) |
-| external-data | `economist` | `home_indicators` and the calendar and headline tables (the module that replaced `economy`) |
+| market_data | `market_data` (role `market-data-reader`) | `market_tiles` (the desk tiles), `market_curve` (the USD OIS curve), `market_moves` (the biggest moves), `market_freshness` (the data checks: stale, gaps, broken) |
+| external_data | `economist` | `home_indicators` and the calendar and headline tables (the module that replaced `economy`) |
 
 The lake tables are read by their symbolic names, never by a path (the site's bindings say where they live); a table that is not loaded shows as
 *not loaded* and its panel says so. A role opens a Home through `drishti.homes.roles`
@@ -923,8 +923,8 @@ The lake tables are read by their symbolic names, never by a path (the site's bi
 
 ### 16.1 Drishti Market
 
-**Drishti Market** (`market`, market-data module) is market data in one place: curves, repo, fixings, FX spot, forwards and vols,
-swaption and cap vols, credit curves, bonds, equities, indexes, dividends, inflation, commodities and correlations (the market-data pack,
+**Drishti Market** (`market`, market_data module) is market data in one place: curves, repo, fixings, FX spot, forwards and vols,
+swaption and cap vols, credit curves, bonds, equities, indexes, dividends, inflation, commodities and correlations (the market_data pack,
 with the core pack it extends). The market-data lake must be built (`lake demo` builds it).
 
 | Area | Put first | Left to the other menus (still there) |
@@ -934,16 +934,16 @@ with the core pack it extends). The market-data lake must be built (`lake demo` 
 
 **Its Home** is the market-data Home (`market_data`, `config/homes/market_data/`, role `market-data-reader`): the lens file names it with `home: { home: market_data }`.
 Its panels (the desk tiles, the USD OIS curve, the biggest moves, the data checks) read the tables `market_tiles`, `market_curve`, `market_moves` and `market_freshness`, which
-the market-data module serves for the person ([section 15.1](#151-configuring-role-homes)). A day-over-day change appears only when the history holds both days. The
+the market_data module serves for the person ([section 15.1](#151-configuring-role-homes)). A day-over-day change appears only when the history holds both days. The
 module's checks are **stale** (a document older than the business date by more than 2 business days, weekends and holidays skipped), **gaps** (a curve missing a tenor that
 every other curve of its type has), **discount factors and forwards** and **vol surfaces**, worst first. The chips are configuration (`edition: { home: { chips: [...] } }`).
 
 ### 16.2 Drishti World
 
-**Drishti World** (`world`, external-data module) is the public-data packs in one product: economies and regions (world-economy), news and quotes
+**Drishti World** (`world`, external_data module) is the public-data packs in one product: economies and regions (world-economy), news and quotes
 (news-and-markets), official news (official-news: `PRESS`, `PREL`; gdelt-events: `GDELT`), legal entities (gleif), US companies and filings (us-equities) and funds and ETFs (funds). The public-data lakes must be built
 (`lake demo` builds them; [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md) says how each source is refreshed). The IMF figures and Yahoo prices in these
-packs are internal use only; showing Drishti World outside the organisation needs the product owner's decision first. While the external-data module is
+packs are internal use only; showing Drishti World outside the organisation needs the product owner's decision first. While the external_data module is
 off, World is not offered.
 
 | Area | Put first | Left to the other menus (still there) |
@@ -956,28 +956,28 @@ calendar and the headlines are panels of that Home over `home_indicators`, `home
 
 ### 16.3 Drishti Markets
 
-**Drishti Markets** (`markets`, external-data module) is Drishti Finance's markets desk: companies, funds and ETFs, indices and the market
+**Drishti Markets** (`markets`, external_data module) is Drishti Finance's markets desk: companies, funds and ETFs, indices and the market
 data around them, in one place. It is offered by a distribution that names it (`drishti.finance` does) and not by default
 (`offered-by-default: false` in its file, [`config/lenses/external_data/markets.yaml`](../../config/lenses/external_data/markets.yaml)); the full product offers the Market lens of the same data. Its
-registry entry bundles `USEQ`, `USEQS`, `IDX`, `SIC`, `EDGAR`, `FILING`, `FACT`, `PXH`, `LEI`, `LEIG`, `LEIR`, `LEIC`, `LEIM`, `FUND`, `FUNDS`, `HELD`, `TRACK` and the market-data
+registry entry bundles `USEQ`, `USEQS`, `IDX`, `SIC`, `EDGAR`, `FILING`, `FACT`, `PXH`, `LEI`, `LEIG`, `LEIR`, `LEIC`, `LEIM`, `FUND`, `FUNDS`, `HELD`, `TRACK` and the market_data
 commands.
 
 ### 16.4 Public sector
 
-**Public sector** (`publicsector`, external-data module) is development indicators, central banks, national statistics, the OECD, official news
+**Public sector** (`publicsector`, external_data module) is development indicators, central banks, national statistics, the OECD, official news
 and world events: the packs world-development, central-banks, national-statistics, oecd, official-news and gdelt-events
 ([WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md), section 2 to turn it on). It is defined by its registry entry alone
 ([the core server's lenses](../../kernel/drishti-server/src/main/resources/META-INF/drishti/lenses.yaml)):
 
 | Part | As shipped |
 |---|---|
-| **Modules** | external-data |
+| **Modules** | external_data |
 | **Functions** | `WDI`, `WDIS`, `CBANK`, `CBSER`, `NSTAT`, `OECD`, `OECDS`, `PRESS`, `PREL`, `GDELT` |
 | **Menus** | Views, BI, Admin, Help |
 | **Cards** | a country's development (`WDI WDI-CAN`), one indicator's history, a central bank, a rate series, Statistics Canada, OECD members by inflation, official press releases, the world's news by tone (GDELT) |
 | **Chips** | `WDI WDI-USA`, `CBANK CBANK-FED`, `OECD OECD-USA`, `PRESS PRESS-ECB` |
 
-With the external-data module off, all its packs and functions are gone and neither World nor Public sector is offered. It ships no lens file and
+With the external_data module off, all its packs and functions are gone and neither World nor Public sector is offered. It ships no lens file and
 no Home of its own, so it is not run as a whole instance's lens; to do that, or to give it a Home, write a lens file for it
 in `config/lenses/external_data/` ([section 18](#18-make-your-own-lens)).
 
@@ -1344,8 +1344,8 @@ change, 409), `DRS-1022` (an engine blocked at start by a missing need, logged).
 
 ## 22. Modules on or off
 
-Drishti runs as a core plus **modules**. Four ship in `modules/`: **market-data** (the market-data pack), **reference-data** (the core pack of shared reference kinds, and the GLEIF legal entities), **external-data** (the world-economy, world-development, national-statistics, oecd, central-banks, funds and us-equities
-packs, and the World and Markets lenses) and **news-and-events** (the news-and-markets, official-news and gdelt-events packs). An application built on the framework brings modules of its own (see that application's guide). A pack is the switch, a module the unit
+Drishti runs as a core plus **modules**. Four ship in `modules/`: **market_data** (the market_data pack), **reference_data** (the core pack of shared reference kinds, and the GLEIF legal entities), **external_data** (the world-economy, world-development, national-statistics, oecd, central-banks, funds and us-equities
+packs, and the World and Markets lenses) and **news_and_events** (the news-and-markets, official-news and gdelt-events packs). An application built on the framework brings modules of its own (see that application's guide). A pack is the switch, a module the unit
 you license and install (KERNEL_AND_MODULES.md section 21.9).
 A switch file or a setting that names a module id no module has **stops the server from starting**, with one
 line naming the file or key; correct it and the start succeeds. Nothing is translated for you. A
@@ -1392,7 +1392,7 @@ first start that finds them, listed in `moved-<date-time>.bak` there, and Health
 itself, that is the site's choice and nothing moves.
 
 
-### 22.1 Who may use a module: grant, deny, the default
+### 22.2 Who may use a module: grant, deny, the default
 
 A module that is on is open to everyone unless you say otherwise. To limit it, grant roles with `POST /api/v1/admin/modules` and a `grantee`: `{"module": "geography",
 "enabled": true, "grantee": "role:analyst", "reason": "the desk needs it"}` grants the role `analyst` (and the modules it requires); `"enabled": false` **denies** the role, and a
@@ -1401,7 +1401,7 @@ set": grant it again to flip the row. The role must exist (Admin → Roles). A m
 while the server runs starts as administrators only. Each change is audited (`module-grant`, `module-deny`) with its reason and reaches the other nodes at the next gossip. A person who is not entitled is
 refused with `403 DRS-1027` and is shown nothing of the module. See [KERNEL_AND_MODULES.md section 19.3.1](../architecture/KERNEL_AND_MODULES.md#1931-who-is-entitled-to-a-module).
 
-### 22.2 What people see: the activation policy
+### 22.3 What people see: the activation policy
 
 Entitlement (section 22.1) decides what a person **may** open; activation decides what is **listed** for them. A person's modules are those they are
 entitled to that are also *active* for them: in the menus, the type-ahead, search, the switcher, Home, Help's index and the GenUI tool lists. Nothing
@@ -1507,7 +1507,7 @@ effect at once on every member, with no restart. A module still built into the s
 A **distribution** makes the product: its name, tagline, copyright, logo and theme, its modules, lenses, menus, Home cards and Help.
 It is one file, `config/distributions/drishti.<name>.yaml`, and the one way to brand Drishti
 ([DISTRIBUTIONS.md](../architecture/KERNEL_AND_MODULES.md), [KERNEL_AND_MODULES.md section 6](../architecture/KERNEL_AND_MODULES.md#6-the-distribution-file-white-label)).
-Shipped: **Drishti All** (every module, the default), **Drishti Finance** (external_data, news-and-events, market-data and reference-data; the Markets and World lenses; light), **Drishti Public Sector** (external data and news and events; the World and Public sector lenses) and **Drishti Kernel** (no module). What a distribution leaves out does not exist in it: its commands, words, menus, Home cards, Help pages and the catalogue the
+Shipped: **Drishti All** (every module, the default), **Drishti Finance** (external_data, news_and_events, market_data and reference_data; the Markets and World lenses; light), **Drishti Public Sector** (external data and news and events; the World and Public sector lenses) and **Drishti Kernel** (no module). What a distribution leaves out does not exist in it: its commands, words, menus, Home cards, Help pages and the catalogue the
 AI reads; a command typed anyway answers *DRS-4023 ECON is not in Drishti Kernel*.
 
 **Choose one** at start: `python tools/drishti.py start all --distribution finance` (Windows `py -3.13 tools\drishti.py start all --distribution finance`), or
@@ -1588,7 +1588,7 @@ that use it with a *needs module X* chip (not openable until it is back). A part
 vendored library, code, or a template that reaches past the kernel's layouts is refused (not shown anywhere); `GET /api/modules/hosted`
 lists what the console hosts, what is gone and what it refused, with the reasons.
 
-### 22.2 Adding and removing a module
+### 25.1 Adding and removing a module
 
 A module is a package (`<id>-<version>.dmod`) in a module folder. The **module set** names the packages that are part of this installation;
 a package in a folder that the set does not name is *available*. Admin → Modules lists what is available and offers *Add*; every row
@@ -1616,8 +1616,11 @@ python3 tools/drishti.py module status acme
   the Approvals inbox (kind **module**). A second administrator holding `modules:install` approves or rejects it (a rejection needs a
   reason); the person who proposed it can only withdraw it (`DRS-2007`). Approving is what runs it. `four-eyes: off` turns this off
   (development); `auto` (the default) follows the profile.
+- **On a cluster.** A server that is one of several members refuses every add, remove and approval with `409 DRS-1033` in words (adding or removing
+  a module on all nodes at once comes in a later release); the CLI prints them and Admin → Modules shows them in its Install card. Put the file in every
+  node's module folder (or take it out) and restart the nodes one at a time. A single server is not affected.
 - **When the server cannot do it while it runs.** Adding and removing on a running server needs the module runtime of the node (and, in a
-  cluster, its rollout). A server without it answers `503 DRS-1032`, *not available on this server yet (MM06)*: nothing is changed, no
+  cluster, its rollout). A server without it answers `503 DRS-1032`, *not available on this server (it has no module set service: no override store or no module node)*: nothing is changed, no
   proposal is queued, the audit log records nothing as done. Then a module is installed as a file in the module folder of every node and a
   restart, as in section 22.1; `module list --available`, `module status` and the page's lists work on every server.
 
@@ -1647,7 +1650,7 @@ The data behind the page and the commands is `admin-modules/2` ([API_REFERENCE.m
 | No "Open …" link for a lens named in `drishti.lenses` | its registry lens is not offered (a module it needs is off), it has no file, or the instance runs a lens itself | switch the module on (`config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED` or `POST /api/v1/admin/modules`; restart); the server's log says "lens … is not offered" with the reason |
 | A command answers `DRS-1026` or "not available to you" | its function is off (its module off, or Functions) | switch the module or the function on |
 | A Home card or chip is missing | its function is off for the person | switch the function or its module on |
-| World shows no companies, filings or funds | the external-data module is off | switch it on (`config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED` or `POST /api/v1/admin/modules`; restart) |
+| World shows no companies, filings or funds | the external_data module is off | switch it on (`config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED` or `POST /api/v1/admin/modules`; restart) |
 | The console still shows the full product | it has not reached the server yet, or the server runs no lens | check `/public/about`; the console follows within `backend.check_seconds` |
 | A BI report is missing | its dataset or model is not in `bi.datasets` / `bi.models` | add it there |
 
@@ -2598,7 +2601,7 @@ together, and the data already loaded stays in its lake. The pack's own files ar
 Two safeguards keep packs consistent:
 
 - **A pack another switched-on pack builds on cannot be switched off.** Its **Switch off** button is greyed
-  with the reason (*Needed by market-data: switch that one off first*).
+  with the reason (*Needed by market_data: switch that one off first*).
 - **Switching a pack on switches on what it builds on.** If you switched off `market_data` and then
   `core`, switching `market_data` on again switches `core` (and anything it needs) on as well.
 

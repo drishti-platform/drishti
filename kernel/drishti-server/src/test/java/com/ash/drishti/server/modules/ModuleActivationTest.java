@@ -58,10 +58,11 @@ class ModuleActivationTest {
     private final AuditLog audit = mock(AuditLog.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private ModuleActivation activation;
+    private AccessRegistry registry;
 
     @BeforeEach
     void setUp() {
-        AccessRegistry registry = mock(AccessRegistry.class);
+        registry = mock(AccessRegistry.class);
         List<ModuleState> states = new ArrayList<>();
         Map<String, List<String>> requires = Map.of("geography", List.of(), "energy", List.of("geography"), "power", List.of("energy"), "news", List.of());
         for (String id : requires.keySet()) {
@@ -160,5 +161,42 @@ class ModuleActivationTest {
         assertThat(activation.reset("admin", "ann")).isTrue();
         assertThat(activation.active(ann)).contains("news");
         assertThat(activation.reset("admin", "ann")).isFalse();
+    }
+
+    private void require(String... ids) {
+        activation.required(new RequiredModules(() -> Set.of(ids), registry, () -> "Acme Risk"));
+    }
+
+    @Test
+    void aRequiredModuleAndWhatItRequiresAreAlwaysOnWhateverTheSettingsSay() {
+        require("power");                                                    // power needs energy needs geography
+        env.setProperty("drishti.modules.activation.default", "off");
+        env.setProperty("drishti.modules.power.activation", "off");          // ignored: the application requires it
+        assertThat(activation.policy("power")).isEqualTo(ModuleActivation.Policy.ALWAYS);
+        assertThat(activation.policy("geography")).isEqualTo(ModuleActivation.Policy.ALWAYS);
+        assertThat(activation.policy("news")).isEqualTo(ModuleActivation.Policy.OFF);
+        assertThat(activation.active(ann)).containsExactlyInAnyOrder("power", "energy", "geography");
+        assertThat(activation.ignoredSettings()).containsExactly("power");  // said once, not on every call
+    }
+
+    @Test
+    void aRequiredModuleCannotBeTurnedOffAndTheWordsSayWhy() {
+        require("news");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> activation.change(ann, List.of("news"), false))
+                .hasMessageContaining("news is part of Acme Risk and cannot be turned off.");
+        assertThat(prefs).isEmpty();
+        assertThat(activation.active(ann)).contains("news");
+        activation.change(ann, List.of("power"), false);                    // a module that is not required still switches
+        assertThat(activation.active(ann)).doesNotContain("power");
+    }
+
+    @Test
+    void thePerPersonLocksAreStripedAndNothingIsKeptPerPerson() {
+        java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (int i = 0; i < 100_000; i++) {
+            seen.add(activation.lockOf("person-" + i));
+        }
+        assertThat(seen.size()).as("a fixed set of locks, not one per person (G-BC S10)").isLessThanOrEqualTo(64).isGreaterThan(1);
+        assertThat(activation.lockOf("ann")).isSameAs(activation.lockOf("ann"));
     }
 }

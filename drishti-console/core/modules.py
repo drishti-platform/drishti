@@ -147,6 +147,20 @@ def help_pages() -> list[dict]:
         [dict(s) for s in hosted.help_pages()] if hosted is not None else [])
 
 
+def help_map(key: str, shown: list | None = None) -> dict:
+    """Every module's ``contextual:`` (F1: screen -> ``slug#anchor``) or ``knowledge:`` (What does this mean?: screen or kind -> ``slug#anchor``) map of its
+    Help file, the hosted modules' too; a module that is off gives none. Later modules do not replace an earlier one's word.
+    ``shown`` (a request's :func:`core.menus.shown_parts`) limits the hosted modules to the ones that person's request draws: nothing of a module
+    another person has, or this distribution does not list, is read for them (session isolation)."""
+    hosted = state().parts
+    mine = shown if shown is not None else (list(hosted.snapshot.parts.values()) if hosted is not None else [])
+    out: dict = {}
+    for h in [p.help for p in plugins()] + [p.help for p in mine]:
+        for k, v in (h.get(key) or {}).items() if isinstance(h.get(key), dict) else ():
+            out.setdefault(str(k), str(v))
+    return out
+
+
 def parts_fingerprint() -> str:
     """What the hosted modules are now (a Help library is built per value: a module that comes or goes gives a new one)."""
     hosted = state().parts

@@ -94,6 +94,7 @@
       <dt>Licensed</dt><dd>{{ 'yes' if m.licensed else 'no' }}</dd>
       <dt>Parts placed</dt><dd>{% for node, parts in (m.parts or {}).items() %}<div><span class="mono">{{ node }}</span>: {% for p in parts %}<span class="drishti-chip">{{ p }}</span> {% else %}<span class="text-muted-d">none</span>{% endfor %}</div>{% endfor %}</dd>
       <dt>Needs</dt><dd>{% set b = m.brings or {} %}{% set need = b.get('needs') or b.get('requires') or [] %}{{ need|join(', ') if need else '-' }}</dd>
+      <dt>Set</dt><dd><button type="button" class="drishti-btn" data-set-remove="{{ m.id }}" aria-label="Remove {{ m.id }} from the set">Remove from the set</button></dd>
       <dt>Problems</dt><dd>{% for p in m.problems %}<div data-problem-kind="{{ p.kind }}"><span class="st {{ 'st-bad' if p.severity == 'problem' else 'st-warn' }}">{{ p.kind }}</span> <span class="mono">{{ p.node }}</span> {{ p.text }}</div>{% else %}none{% endfor %}</dd>
     </dl>
   </section>
@@ -102,6 +103,7 @@
   <section class="mod-card" aria-labelledby="install-h" data-modules-install>
     <h2 class="ib-h2" id="install-h">Install or upgrade</h2>
     <p class="text-muted-d">{{ inst.note }}</p>
+    {% if inst.runtime and inst.runtime.cluster %}<p class="text-muted-d" data-install-cluster role="note">{{ inst.runtime.says }}</p>{% endif %}
     {% if inst.modulesFolder %}<p>Modules folder: <span class="mono">{{ inst.modulesFolder }}</span></p>{% endif %}
     <pre class="mod-cmd" data-install-text>{{ inst.text }}</pre>
     <p><button type="button" class="btn-pill ib-btn" data-copy-fix="{{ inst.text or '' }}">Copy commands</button></p>
@@ -123,12 +125,9 @@
 
 <div data-tab-panel="available" data-tab-label="Available"{% if available.state == 'ready' %} data-tab-count="{{ (available.data.available or []) | length }}"{% endif %}>
   {% if available.state == 'ready' %}
-  <div class="tbl-wrap"><table class="tbl adm-tbl" data-available-table>
-    <caption class="visually-hidden">Packages found in the module folders that are not part of the set</caption>
-    <thead><tr><th scope="col">Module</th><th scope="col">Family</th><th scope="col">Version</th><th scope="col">Origin</th><th scope="col">Needs</th><th scope="col">Data</th><th scope="col">Landing</th></tr></thead>
-    <tbody>{% for a in available.data.available or [] %}<tr data-available="{{ a.id }}"><td><b>{{ a.id }}</b><div class="text-muted-d">{{ a.title }}{% if a.about %} &middot; {{ a.about }}{% endif %}</div></td><td>{{ a.family or '-' }}</td><td class="mono">{{ a.version or '-' }}</td><td>{{ a.origin or '-' }}</td><td>{{ (a.requires or []) | join(', ') or '-' }}</td><td>{{ (a.dataSources or []) | join(', ') or '-' }}</td><td class="mono">{{ a.landing or '-' }}</td></tr>
-    {% else %}<tr><td colspan="7">No package waits in the module folders.</td></tr>{% endfor %}</tbody>
-  </table></div>
+  <p class="text-muted-d">Packages found in the module folders that are not part of the set. Add puts one into the running install (a reason is required and kept in Activity); a cluster, or a package with a problem, says so in words and changes nothing.</p>
+  {% with rows=available.data.available or [], folders=available.data.folders or [] %}{% include "admin/_modules_available.html" %}{% endwith %}
+  <div data-set-form data-modules-keep class="mod-card" hidden></div>
   {% else %}<div data-pending="{{ (available.pending or {}) | tojson | forceescape }}" data-pending-state="{{ available.state }}" data-pending-detail="{{ available.detail or '' }}"></div>
   <noscript><p>{{ (available.pending or {}).get('title') }}: not available on this server yet.</p></noscript>{% endif %}
 </div>
@@ -139,7 +138,7 @@
   <div class="tbl-wrap"><table class="tbl adm-tbl" data-access-table>
     <caption class="visually-hidden">Modules by roles, with the activation policy of each</caption>
     <thead><tr><th scope="col">Module</th><th scope="col">Policy</th><th scope="col">Everyone</th>{% for r in access.data.roles or [] %}<th scope="col">{{ r }}</th>{% endfor %}</tr></thead>
-    <tbody>{% for m in access.data.modules or [] %}<tr data-access="{{ m.id }}" data-dependents="{{ (m.dependents or []) | join(',') }}"><td class="mono">{{ m.id }}{% if not m.rows %} <span class="text-muted-d" data-access-default>no rows: the default decides</span>{% endif %}</td><td>{{ m.policy or '-' }}</td>
+    <tbody>{% for m in access.data.modules or [] %}<tr data-access="{{ m.id }}" data-dependents="{{ (m.dependents or []) | join(',') }}"><td class="mono">{{ m.id }}{% if m.required %} <span class="text-muted-d" data-access-required>required: part of {{ m.requiredBy }}, always on and for everyone</span>{% for g in m.ignored or [] %} <span class="t-warn" data-access-ignored>ignored: {{ g }}</span>{% endfor %}{% elif not m.rows %} <span class="text-muted-d" data-access-default>no rows: the default decides</span>{% endif %}</td><td>{{ m.policy or '-' }}</td>
       <td data-everyone data-state="{{ 'granted' if m.everyone else 'none' }}"><button type="button" class="drishti-btn" data-access-pick data-module="{{ m.id }}" data-grantee="role:*" aria-label="Everyone, {{ m.id }}">{{ 'on' if m.everyone else 'off' }}</button></td>
       {% for r in access.data.roles or [] %}{% set st = 'denied' if r in (m.denied or []) else ('granted' if r in (m.entitled or []) else 'none') %}<td data-role="{{ r }}" data-state="{{ st }}"><button type="button" class="drishti-btn" data-access-pick data-module="{{ m.id }}" data-grantee="role:{{ r }}" aria-label="{{ r }}, {{ m.id }}">{{ st if st != 'none' else '-' }}</button></td>{% endfor %}</tr>
     {% else %}<tr><td colspan="{{ 3 + (access.data.roles or []) | length }}">No module is in the set.</td></tr>{% endfor %}</tbody>
@@ -162,5 +161,5 @@
 {% endif %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ BASE }}/static/js/drishti_admin-modules.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_admin-modules-access.js?v={{ ASSET_V }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_admin-modules.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_admin-modules-access.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_admin-modules-set.js?v={{ ASSET_V }}"></script>{% endblock %}
 {% block footer %}{% include "_footer.html" %}{% endblock %}

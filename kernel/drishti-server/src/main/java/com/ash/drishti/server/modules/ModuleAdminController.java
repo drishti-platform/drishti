@@ -116,7 +116,7 @@ public class ModuleAdminController {
         if (module == null || module.isBlank()) {
             return answer;
         }
-        String id = ModuleManifest.norm(module);
+        String id = ModuleManifest.id(module);
         List<Map<String, Object>> rows = ((List<Map<String, Object>>) answer.get("modules")).stream().filter(r -> id.equals(r.get("id"))).toList();
         if (rows.isEmpty()) {
             throw new DrishtiException(ErrorCode.MODULE_OFF, "no module '" + module + "' is known to any node");
@@ -170,11 +170,23 @@ public class ModuleAdminController {
         this.cluster = new Cluster(node, digests, build, env);
     }
 
+    /** The application's required modules, or null when this controller has no environment (a test that builds it alone). */
+    private RequiredModules requiredModules() {
+        Cluster c = cluster;
+        return c == null || c.env() == null ? null : new RequiredModules(c.env(), registry);
+    }
+
     /** This node's switch rows, the licence, the lenses, the store and its warnings. */
     private Map<String, Object> switches() {
         List<Map<String, Object>> modules = new ArrayList<>();
+        RequiredModules req = requiredModules();
+        java.util.Set<String> requiredIds = req == null ? java.util.Set.of() : req.ids();
         for (ModuleState s : registry.modules()) {
             Map<String, Object> m = state(s);
+            if (requiredIds.contains(s.id())) {
+                m.put("required", true);                       // fixed by the application: always on, entitled for everyone
+                m.put("application", req.application());
+            }
             registry.manifest(s.id()).ifPresent(man -> m.put("brings", brings(man)));
             modules.add(m);
         }
@@ -197,7 +209,7 @@ public class ModuleAdminController {
         if (reason.isEmpty() || reason.length() > MAX_REASON) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "a module switch needs a reason (at most " + MAX_REASON + " characters)");
         }
-        String id = ModuleManifest.norm(c.module());
+        String id = ModuleManifest.id(c.module());
         if (ModuleManifest.CORE.equals(id)) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the core is always on");
         }
@@ -207,6 +219,11 @@ public class ModuleAdminController {
         SwitchLedger l = ledger.getIfAvailable();
         if (l == null) {
             throw new IllegalStateException("the switch ledger is not available on this server: modules cannot be switched here");
+        }
+        RequiredModules req = requiredModules();
+        if (!c.enabled() && req != null && req.is(id) && (c.grantee() == null || c.grantee().isBlank())) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, registry.module(id).map(ModuleState::title).orElse(id) + " is part of "
+                    + req.application() + " and cannot be turned off.");
         }
         // the switch is an entry of the ledger for the whole cluster, never a file (decision S1); the ledger tells the registry
         // (ModuleSwitchLedger), and gossip takes it to every node
@@ -230,30 +247,14 @@ public class ModuleAdminController {
      * door asks nothing new: the doors read the registry, which the ledger tells.
      */
     private Map<String, Object> access(Change c, String id, String reason, SwitchLedger l, Principal p) {
-        String grantee = c.grantee().strip();
-        String role = grantee.startsWith(com.ash.drishti.registry.ModuleGrants.ROLE) ? grantee.substring(com.ash.drishti.registry.ModuleGrants.ROLE.length()).strip() : "";
-        if (role.isEmpty()) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the grantee is role:<role> or role:* (everyone)");
-        }
-        RoleCatalog known = roleCatalog;
-        if (!"*".equals(role) && known != null && !known.get().contains(role)) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "no role '" + role + "' is defined here (Admin -> Roles)");
-        }
-        List<String> ids = c.enabled() ? registry.grantClosure(id) : List.of(id);
-        List<SwitchLedger.Change> rows = new ArrayList<>();
-        for (String m : ids) {
-            rows.add(new SwitchLedger.Change(SwitchLedger.MODULE, ModuleManifest.norm(m), com.ash.drishti.registry.ModuleGrants.grantee(role), c.enabled()));
-        }
-        l.set(rows, reason, p.user());
-        String verb = c.enabled() ? "module-grant" : "module-deny";
-        String also = ids.size() > 1 ? " | with what it requires: " + String.join(", ", ids.subList(1, ids.size())) : "";
-        audit.record(p.user(), verb, "module/" + id, "role:" + role + " | " + reason + also);
-        ApplicationEventPublisher ev = events;
-        if (ev != null) {
-            ev.publishEvent(new AccessChanged(id, "role:" + role, c.enabled()));
-        }
+        // the one writer of module access rows (MK-G10): the role check, the grant closure, the audit line and module.access.changed
+        ModuleAccessRows.Written w = new ModuleAccessRows(registry, () -> l, audit, () -> roleCatalog, () -> events)
+                .required(requiredModules())
+                .write(id, c.grantee(), c.enabled(), reason, p.user(), List.of());
+        String role = w.role();
+        List<String> ids = w.ids();
         List<String> dependents = c.enabled() ? List.of() : registry.modules().stream().map(ModuleState::id)
-                .filter(m -> registry.manifest(m).map(x -> x.requires().stream().anyMatch(r -> ModuleManifest.norm(r).equals(id))).orElse(false)).toList();
+                .filter(m -> registry.manifest(m).map(x -> x.requires().stream().anyMatch(r -> ModuleManifest.id(r).equals(id))).orElse(false)).toList();
         Map<String, Object> out = new LinkedHashMap<>(state(registry.module(id).orElseThrow()));
         out.put("grantee", "role:" + role);
         out.put("access", c.enabled() ? "granted" : "denied");
@@ -275,10 +276,27 @@ public class ModuleAdminController {
         RoleCatalog known = roleCatalog;
         ModuleActivation act = this.activation == null ? null : this.activation.getIfAvailable();
         List<String> ids = registry.modules().stream().map(ModuleState::id).filter(i -> !ModuleManifest.CORE.equals(i)).sorted().toList();
-        return ModuleAccessView.build(l == null ? List.of() : l.entries(), ids, known == null ? List.of() : new ArrayList<>(new TreeSet<>(known.get())),
+        Map<String, Object> view = ModuleAccessView.build(l == null ? List.of() : l.entries(), ids, known == null ? List.of() : new ArrayList<>(new TreeSet<>(known.get())),
                 id -> act == null ? "on" : act.policy(id).name().toLowerCase(Locale.ROOT),
                 id -> registry.modules().stream().map(ModuleState::id).filter(m -> registry.manifest(m)
-                        .map(x -> x.requires().stream().anyMatch(r -> ModuleManifest.norm(r).equals(id))).orElse(false)).sorted().toList());
+                        .map(x -> x.requires().stream().anyMatch(r -> ModuleManifest.id(r).equals(id))).orElse(false)).sorted().toList());
+        RequiredModules req = requiredModules();
+        if (req != null) {
+            // a required module is always active and entitled for everyone: say which rows of the ledger that overrides (G-BC M5)
+            java.util.Set<String> requiredIds = req.ids();
+            List<Map<String, Object>> ignored = RequiredOverrides.of(l == null ? List.of() : l.entries(), requiredIds, req.application());
+            for (Object o : (List<?>) view.get("modules")) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> m = (Map<String, Object>) o;
+                String id = String.valueOf(m.get("id"));
+                if (requiredIds.contains(id)) {
+                    m.put("required", true);
+                    m.put("requiredBy", req.application());
+                    m.put("ignored", ignored.stream().filter(r -> id.equals(r.get("module"))).map(r -> r.get("grantee") + " (" + r.get("effect") + ")").toList());
+                }
+            }
+        }
+        return view;
     }
 
     /** {@code module.access.changed}: told after a grant or a deny was written (the console drops its cached module answers). */

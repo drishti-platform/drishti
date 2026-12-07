@@ -80,7 +80,7 @@ vectors, id, loads).
 
 ## Step 2 · A connector names the lake
 
-**The YAML.** The market-data pack's connector `market-store` names the lake and its entries; nothing of the table is written here.
+**The YAML.** The market_data pack's connector `market-store` names the lake and its entries; nothing of the table is written here.
 
 ![Admin, Connectors: market-store, the connector that names the lake](img/t34/02-connector.jpg)
 

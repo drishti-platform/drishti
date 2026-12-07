@@ -182,9 +182,13 @@ public final class Distributions {
         List<String> listed = new ArrayList<>();
         for (JsonNode m : spec.path("modules")) {
             String mid = (m.isObject() ? m.path("id") : m).asText("").strip();
+            if (!mid.isEmpty() && m.isObject() && !m.path("enabled").asBoolean(true) && m.path("required").asBoolean(false)) {
+                throw new IllegalStateException("distribution " + id + " lists the module '" + mid + "' with required: true and enabled: false: "
+                        + "a required module is always in the application, so it cannot also be left out");
+            }
             if (!mid.isEmpty() && (!m.isObject() || m.path("enabled").asBoolean(true))) {
                 listed.add(mid);
-                if (!known.containsKey(mid) && m.path("required").asBoolean(true)) {
+                if (!known.containsKey(mid)) {                      // every listed module must be present; required: true only fixes it (always on, never removed)
                     throw new IllegalStateException("distribution " + id + " requires the module '" + mid + "', which is not among the modules "
                             + "this server booted (" + (homes.homes().isEmpty() ? "none" : String.join(", ", homes.homes().keySet()))
                             + ") and is not a shipped or installed .dmod");

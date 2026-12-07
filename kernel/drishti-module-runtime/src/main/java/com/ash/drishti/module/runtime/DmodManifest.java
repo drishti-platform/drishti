@@ -166,6 +166,9 @@ public record DmodManifest(int format, String id, String version, String title, 
         }
         String label = where + ": module.yaml";
         for (String k : m.keySet()) {
+            if ("required".equals(k)) {
+                throw new ModuleRefusedException("V1", label + ": `required` is set by the application that lists the module, not by the module");
+            }
             if (!FIELDS.contains(k)) {
                 throw new ModuleRefusedException("V1", label + ": unknown field `" + k + "`");
             }
@@ -242,6 +245,7 @@ public record DmodManifest(int format, String id, String version, String title, 
             throw new ModuleRefusedException("V1", label + ": `origin` is first-party or third-party (found " + origin + ")");
         }
         catalogueKeys(m, id, label);
+        feedsKey(m, label);
         Map<String, Object> rest = new LinkedHashMap<>();
         for (String k : List.of("compute", "python", "packs", "data", "functions", "lenses", "home", "feeds", "bi", "docs", "settings", "blotters",
                 "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli",
@@ -292,6 +296,85 @@ public record DmodManifest(int format, String id, String version, String title, 
                 }
             }
         }
+    }
+
+    private static final Pattern FEED_TIME = Pattern.compile("([01]\\d|2[0-3]):[0-5]\\d");
+
+    /**
+     * The module's one scheduled refresh of its computed kinds ({@code feeds.refresh}).
+     *
+     * @param at      the time of day, {@code HH:MM} (24-hour), in the site's business-date zone
+     * @param days    {@code daily} or {@code weekdays}
+     * @param kinds   the computed kinds it refreshes; empty means all the module's
+     * @param enabled false leaves the timer unarmed
+     */
+    public record FeedRefresh(String at, String days, List<String> kinds, boolean enabled) {
+        public FeedRefresh {
+            kinds = kinds == null ? List.of() : List.copyOf(kinds);
+        }
+    }
+
+    /** V1 for {@code feeds}: a map with only {@code refresh}, whose keys are {@code schedule {at, days}}, {@code kinds} and {@code enabled}. */
+    private static void feedsKey(Map<String, Object> m, String label) {
+        if (!m.containsKey("feeds")) {
+            return;
+        }
+        if (!(m.get("feeds") instanceof Map<?, ?> feeds)) {
+            throw new ModuleRefusedException("V1", label + ": `feeds` is a map with one entry, `refresh`");
+        }
+        for (Object k : feeds.keySet()) {
+            if (!"refresh".equals(String.valueOf(k))) {
+                throw new ModuleRefusedException("V1", label + ": `feeds` holds only `refresh` (found " + k + ")");
+            }
+        }
+        if (feeds.containsKey("refresh")) {
+            parseRefresh(feeds.get("refresh"), label);
+        }
+    }
+
+    private static FeedRefresh parseRefresh(Object raw, String label) {
+        if (!(raw instanceof Map<?, ?> r)) {
+            throw new ModuleRefusedException("V1", label + ": `feeds.refresh` is a map of schedule, kinds and enabled");
+        }
+        for (Object k : r.keySet()) {
+            if (!List.of("schedule", "kinds", "enabled").contains(String.valueOf(k))) {
+                throw new ModuleRefusedException("V1", label + ": `feeds.refresh` has schedule, kinds and enabled only (found " + k + ")");
+            }
+        }
+        if (!(r.get("schedule") instanceof Map<?, ?> sch)) {
+            throw new ModuleRefusedException("V1", label + ": `feeds.refresh.schedule` is { at: \"HH:MM\", days: daily | weekdays }");
+        }
+        for (Object k : sch.keySet()) {
+            if (!"at".equals(String.valueOf(k)) && !"days".equals(String.valueOf(k))) {
+                throw new ModuleRefusedException("V1", label + ": `feeds.refresh.schedule` has at and days only (found " + k + ")");
+            }
+        }
+        String at = str(sch.get("at"));
+        if (at == null || !FEED_TIME.matcher(at).matches()) {
+            throw new ModuleRefusedException("V1", label + ": `feeds.refresh.schedule.at` is a 24-hour time HH:MM, such as \"06:30\" (found " + sch.get("at") + ")");
+        }
+        String days = sch.containsKey("days") ? str(sch.get("days")) : "daily";
+        if (!"daily".equals(days) && !"weekdays".equals(days)) {
+            throw new ModuleRefusedException("V1", label + ": `feeds.refresh.schedule.days` is daily or weekdays (found " + sch.get("days") + ")");
+        }
+        List<String> kinds = List.of();
+        Object k = r.get("kinds");
+        if (r.containsKey("kinds") && !"all".equals(k)) {
+            if (!(k instanceof List<?> l) || l.isEmpty() || l.stream().anyMatch(x -> str(x) == null)) {
+                throw new ModuleRefusedException("V1", label + ": `feeds.refresh.kinds` is all or a non-empty list of kinds");
+            }
+            kinds = l.stream().map(DmodManifest::str).toList();
+        }
+        Object enabled = r.get("enabled");
+        if (r.containsKey("enabled") && !(enabled instanceof Boolean)) {
+            throw new ModuleRefusedException("V1", label + ": `feeds.refresh.enabled` is true or false (found " + enabled + ")");
+        }
+        return new FeedRefresh(at, days, kinds, !Boolean.FALSE.equals(enabled));
+    }
+
+    /** The module's scheduled refresh ({@code feeds.refresh}), or null when it declares none. */
+    public FeedRefresh feedRefresh() {
+        return sections.get("feeds") instanceof Map<?, ?> f && f.containsKey("refresh") ? parseRefresh(f.get("refresh"), label()) : null;
     }
 
     /** The landing target ({@code home:<id>}, {@code route:<id>} or {@code sutra:<kind>}), or null when the manifest declares none. */

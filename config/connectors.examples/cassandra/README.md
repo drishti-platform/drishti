@@ -69,7 +69,7 @@ CREATE TABLE "trading"."kind_days"   (… "generation" int, "buckets" int, "rows
 | File | Keyspace | Kinds |
 |---|---|---|
 | `risk-store.yaml` | `risk` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
-| `market-store.yaml` | `market` | twenty market-data kinds |
+| `market-store.yaml` | `market` | twenty market_data kinds |
 | `reference-store.yaml` | `reference` | `counterparty`, `book`, `desk`, `trader`, `csa`, `legal-entity` and six more, effective |
 | `credit-store.yaml` | `credit` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
 | `collateral-store.yaml` | `collateral` | `pledge-balance`, `call-notice`, `margin-model` |

@@ -180,7 +180,7 @@ left out), the measures' unit says USD, and the provenance names the rates and t
 #### Documents: paths, lists and grains
 
 An entity of the lake is a **document**: a bond keeps its whole source record (JSON) beside a few promoted columns, and that record holds
-nested parts. A bond of the market-data pack has `TERMS` (an object: `CURRENCY`, `COUPON_FREQUENCY`, `AMOUNT_ISSUED`, `SENIORITY`, ...),
+nested parts. A bond of the market_data pack has `TERMS` (an object: `CURRENCY`, `COUPON_FREQUENCY`, `AMOUNT_ISSUED`, `SENIORITY`, ...),
 `COUPONS` (a list: each coupon has `DATE` and `AMOUNT`) and `HISTORY` (a list: each point has `DATE` and `PRICE`). Every part of it can
 be pivoted.
 
@@ -235,9 +235,9 @@ An administrator sees, under the field list, the paths people typed most on that
 field to its `layout.<kind>.columns`) and **Add to dataset** (the BI dataset editor: a `path:` column). Both make the path a column read.
 `GET /api/v1/pivot/paths?source=bond` lists them.
 
-##### Worked examples on the market-data pack
+##### Worked examples on the market_data pack
 
-Each view below runs on the `bond` kind of the market-data pack. Each can be saved as a view, so it opens with `PIVOT @<you>/<name> <GO>`.
+Each view below runs on the `bond` kind of the market_data pack. Each can be saved as a view, so it opens with `PIVOT @<you>/<name> <GO>`.
 
 **1. Coupon amounts by rating and year: one row per coupon.** Rows `$.RATING`, columns `$.COUPONS[*].DATE` by year, values the sum of
 `$.COUPONS[*].AMOUNT`. The view reads every coupon of every bond, and a bond with no rating is the member *(blank)*.
@@ -730,7 +730,7 @@ The pivot engine end to end. Part A pivots bonds, their coupons and their price 
 
 ### Before you start
 
-- The server and console running with the market-data module on ([tutorial 1, Part A](../../tutorials/01-first-15-minutes.md#part-a--install-start-and-look-around)); `EXPORT bond <GO>` lists
+- The server and console running with the market_data module on ([tutorial 1, Part A](../../tutorials/01-first-15-minutes.md#part-a--install-start-and-look-around)); `EXPORT bond <GO>` lists
   the bonds.
 - A token for the command line in `DRISHTI_TOKEN` or a `--token-file` ([CLI_REFERENCE.md](../../guides/CLI_REFERENCE.md)).
 

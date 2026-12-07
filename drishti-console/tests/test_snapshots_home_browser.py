@@ -24,8 +24,10 @@ from test_workbench_browser import browser  # noqa: F401 - the fixture
 pytestmark = pytest.mark.pristine
 
 
-def test_the_home_pages_look_as_approved(stack, browser, request, tmp_path):  # noqa: F811 - the fixtures imported above
-    run_group("home", stack, browser, request, tmp_path)
+@pytest.mark.spread
+@pytest.mark.parametrize("width,theme", [(w, t) for w in (1366, 1920) for t in ("dark", "light")])   # one test per capture combination: each well under the 120 s limit
+def test_the_home_pages_look_as_approved(stack, browser, request, tmp_path, width, theme):  # noqa: F811 - the fixtures imported above
+    run_group("home", stack, browser, request, tmp_path, width, theme)
 
 
 # --- test tags (tools/test_tags.py) ---

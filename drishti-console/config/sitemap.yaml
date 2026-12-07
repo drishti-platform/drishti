@@ -209,6 +209,8 @@ help-sections:
 # Pages the menus do not list because they open from another page (the guard, tests/test_sitemap.py, holds each to a page of a menu):
 # the address and where it is reached from.
 in-context:
+  /modules: "the module switcher in the top bar and Home's setup card (the modules the person may use)"
+  /admin/modules/setup: "Home's setup card for an administrator (place modules in the module folder)"
   /: "the brand at the left of the top bar (Home)"
   /home: "the brand at the left of the top bar (Home): the person's Home, by role (the picker beside its title chooses another Home; an administrator may view as any)"
   /help/configuration: "Admin → Configuration (the reference) and Help → Operate"

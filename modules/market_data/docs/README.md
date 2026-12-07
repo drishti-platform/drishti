@@ -4,14 +4,14 @@
 # PROPRIETARY AND CONFIDENTIAL. See the LICENSE file in the root of this repository for the full terms.
 module: market_data
 title: Market data
-domain: market-data
+domain: market_data
 summary: Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds, shared by the domain application and Drishti Finance.
 packs: [market_data]
 distributions: [drishti.finance, drishti.all]
 required-by: [domain]
 ---
 
-# The market-data module
+# The market_data module
 
 A content module (no code): the `market_data` pack with its kinds, contracts, Sutras and guides, its pages (one Sutra page per
 function under `/m/market_data/`), the Drishti Market lens and its Help. The domain application and Drishti Finance both list it; the `domain`

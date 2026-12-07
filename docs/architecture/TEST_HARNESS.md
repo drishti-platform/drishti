@@ -240,6 +240,13 @@ Java module and of the modules that depend on it, every console or tools test fi
 to a changed path, every test of an area when the change is shared infrastructure or no test names it. Test sources are left out of the
 diff: their own key already reruns them. A stamped commit git does not know carries nothing over.
 
+**Resuming one part** (`--resume --parts X`): a part whose every test already passed at this commit prints `nothing left to run at this commit` and
+ends with exit code 0, whatever its kind (Java classes, pytest files, the anywhere and tools parts). The run's verdict is that of the parts it was
+asked to run and the gate; the parts it did not run are never counted, but the journal's still-red ones are named at the end
+(`parts not run here that are still red: ...`, `drill_journal.py red`). A full drill's verdict is unchanged. The Java parts that compile or
+package in their own copy (J25 and the containers part) share the one Maven repository and the gate's jars with the Java parts that only run
+Surefire, so admission (`drill_admit.java_clash`) never starts one of them while another Java part runs, and starts no Java part while one of them runs.
+
 **Pre-flight checks** (`tools/drillkit/drill_readiness.py`, before the gate and, for the built artefacts, after it; a dry run prints every
 verdict): pyarrow importable in the drill's Python (`PythonOnWorkersIT` skips green without it); every BOM the root pom imports (tools-bom and
 the like) in the drill's Maven repository, offline; at least 10% of the disk free (the packaged servers' `DRS-5218` guard) and the `*-m2` copies of
@@ -549,6 +556,8 @@ the drill's.
 - **The Java parts.** N-java, E-java, P-java, O-java and T-java each run their classes (`drill_parts.py java-runs`) in a copy of the committed
   tree made from the gate's build: the reactor's `target/` folders are copied (not the run folders), and Maven runs only
   `test-compile surefire:test` with `-Dmaven.compiler.useIncrementalCompilation=false`, so nothing is compiled again.
+  The Net* cluster tests take their three ports from the operating system (`NetNodes.PORTS`, bind port 0, once per JVM) and hold no lock between
+  forks: two forks, two lanes or a running stack never collide (`tools/test_no_fixed_test_ports.py` refuses a fixed bind in any Java test).
 - **No tracked file written.** At its end the drill lists every tracked file it changed and fails.
   `tools/drillkit/test_drill_staging.py` holds the reused gate's rules, `tools/drillkit/test_drill_parts.py` the parts' and the admission's.
 

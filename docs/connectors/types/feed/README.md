@@ -126,7 +126,7 @@ settings:
   stale-after: 4d
 ```
 
-A feed without the market-data pack is a named connector of your own (`plugin: feed`, `settings.feed`); its kinds need a pack mnemonic
+A feed without the market_data pack is a named connector of your own (`plugin: feed`, `settings.feed`); its kinds need a pack mnemonic
 before a user can type them. Two connectors with the same `feed` fetch independently. Without internet, point `url` at a
 [mirror](#running-without-internet-mirrors). There is no hand-written example file and no loader: the files come from the pack's
 templates (`drishti.py connector list`). Reading one:
@@ -201,7 +201,7 @@ A read never waits for the network and never fails: an id the connector does not
 answers *not held* and the router asks the next connector. Provenance is `source` = the connector, `generation` = `fetchedAt` in epoch
 milliseconds, `live: false`, `businessDate` = the observation date used.
 
-**Where a read goes.** The market-data pack routes `rate-fixing`, `fx-spot` and `ir-curve` to `market-store` (the Delta lake). The
+**Where a read goes.** The market_data pack routes `rate-fixing`, `fx-spot` and `ir-curve` to `market-store` (the Delta lake). The
 lake and the demo samples do not hold the feed ids, answer *not held*, and the feed answers. Three feed connectors serve
 `rate-fixing`; each answers *not held* for the others' ids. The feeds are not a `union`
 ([connector files](../../../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors)).

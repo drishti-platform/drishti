@@ -100,3 +100,10 @@ def _no_data_dir_from_an_earlier_test(monkeypatch):
         monkeypatch.setattr(lc, "_OVERRIDE", "")
         if hasattr(lc, "_table"):
             lc._table.cache_clear()
+
+
+import testlimits  # noqa: E402
+
+
+def pytest_configure(config):
+    testlimits.register(config)     # a test over its time limit fails with a stack dump (tools/testlimits.py)

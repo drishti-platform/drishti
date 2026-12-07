@@ -62,6 +62,7 @@ G20_TIER1_ALLOW: dict[str, str] = {
     "config/lakes/demo.yaml": "i9f: M2 Lake per-module tables / F2 planner",
     "docs/admin/TABLE_CATALOGUE.md": "i9f: M2 Lake per-module tables / F2 planner",
     "kernel/drishti-server/src/main/resources/capacity/**": "i9f: M2 Lake per-module tables / F2 planner",
+    "kernel/drishti-api/src/main/resources/com/ash/drishti/api/module-id-renames.properties": "i9f: the map of every retired hyphen module id to its underscore id names those ids; it goes with the map",
 }
 
 SKIP_DIRS = {"node_modules", "target", "__pycache__", ".pytest_cache", "vendor"}
@@ -277,7 +278,7 @@ def _words() -> dict:
 FOREIGN = re.compile("|".join(re.escape(w) for w in _words()["foreign"]["any_case"]), re.IGNORECASE)
 FOREIGN_EXEMPT_REASONS = {p: "verbatim copy of the Rachana v1.5.0 tag; the product's own docs, not the framework's" for p in (
     "docs/products/rachana/v1.5.0/docs/FRAGMENT_LIBRARIES.md", "docs/products/rachana/v1.5.0/docs/ROADMAP.md")}
-FOREIGN_EXEMPT_REASONS["drishti-console/web/static/vendor/drishti-elements/3.6.0/gallery/drishti_gallery-demos-shell.js"] = "verbatim vendored Elements v3.6.0 file"
+FOREIGN_EXEMPT_REASONS["vendor/drishti-elements/3.6.0/gallery/drishti_gallery-demos-shell.js"] = "verbatim vendored Elements v3.6.0 file"
 FOREIGN_EXEMPT = {*FOREIGN_EXEMPT_REASONS, "CHANGELOG.md", "RELEASE_NOTES.md", "tools/domain_boundary.py", "tools/test_domain_boundary.py",
                  "tools/domain_foreign_words.yaml",
                  "tools/docs/merge_log_N_I9E.txt"}   # history, as the change log: the merged headings that left with the domain applications

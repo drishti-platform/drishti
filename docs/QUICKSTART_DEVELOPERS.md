@@ -215,7 +215,7 @@ pack (built for Python 3.13) into `$DRISHTI_WHEELS` (`$DRISHTI_WHEELS`) first an
 | 3. The demo lake (from `data/testdata/`) | `py -3.13 tools\drishti.py lake demo --engine java` | `python3 tools/drishti.py lake demo --engine java` |
 | 4. Start the server and the console | `py -3.13 tools\drishti.py start all --demo` | `python3 tools/drishti.py start all --demo` |
 | ... see them, stop them | `py -3.13 tools\drishti.py status`, `py -3.13 tools\drishti.py stop all` | `python3 tools/drishti.py status`, `python3 tools/drishti.py stop all` |
-| 5. Use it | open `http://localhost:17480`, sign in as `drishti-dev-admin` / `drishti-dev-admin123` (the demo profile also made two demo users: `drishti-dev-analyst` / `drishti-dev-analyst123`, who sees reference data, market data and news, and `drishti-dev-market` / `drishti-dev-market123`, who sees only the market-data pack), type `ECON CAN` and press Enter | the same |
+| 5. Use it | open `http://localhost:17480`, sign in as `drishti-dev-admin` / `drishti-dev-admin123` (the demo profile also made two demo users: `drishti-dev-analyst` / `drishti-dev-analyst123`, who sees reference data, market data and news, and `drishti-dev-market` / `drishti-dev-market123`, who sees only the market_data pack), type `ECON CAN` and press Enter | the same |
 | ... or prove it on the command line | `py -3.13 tools\drishti.py doctor --acceptance` | `python3 tools/drishti.py doctor --acceptance` |
 
 **You should see** in step 2 `[  ok] libraries`, `drishti.python=<this Python>`, "Drishti is ready." and, as the last next step,
@@ -277,8 +277,8 @@ setting behind the argument is `DRISHTI_DISTRIBUTION` (both programs read it).
 ## 4. The repository map
 
 Two programs: the **server** (Java 21, Spring Boot, a Maven reactor) computes every number and lays out every screen; the **console**
-(Python, FastAPI and Jinja2) renders what the server sends, and the browser draws it. Domains are **modules**: the kernel plus the four stock modules, external-data, market-data, news-and-events and
-reference-data. The modules sit in subject folders (`kernel/`, `compute/`, `lake/`, `net/`, `plugins/`, `modules/`, `packaging/`, `testing/`, `drishti-sdk/`); the full map, module by module: [DEVELOPER_GUIDE.md › The repository](guides/DEVELOPER_GUIDE.md#1-the-repository).
+(Python, FastAPI and Jinja2) renders what the server sends, and the browser draws it. Domains are **modules**: the kernel plus the four stock modules, external_data, market_data, news_and_events and
+reference_data. The modules sit in subject folders (`kernel/`, `compute/`, `lake/`, `net/`, `plugins/`, `modules/`, `packaging/`, `testing/`, `drishti-sdk/`); the full map, module by module: [DEVELOPER_GUIDE.md › The repository](guides/DEVELOPER_GUIDE.md#1-the-repository).
 
 | Where | What |
 |---|---|
@@ -290,7 +290,7 @@ reference-data. The modules sit in subject folders (`kernel/`, `compute/`, `lake
 | `drishti-server` | the Spring Boot application: controllers, the core's configuration, the exec jar (`lib/*-exec.jar`) |
 | `drishti-app` | the assembly the release ships: the kernel and the plugins, no module (`-pl :drishti-app -am` builds the jar only; `build all` adds the modules and the engine JARs) |
 | `plugins/drishti-connectors`, `plugins/drishti-plugin-*` | the connectors: the built-in light ones (file, rest, feed, news, demo, yfinance) in one module, and a plugin each for delta, iceberg, jdbc, kafka, s3 and more ([DATA_GUIDE.md](guides/DATA_GUIDE.md)) |
-| `drishti-elements`, `drishti-console/web/static/vendor/drishti-elements/` | Drishti Elements, the JavaScript libraries every screen is made of (core, inputs, grid, chart, data, events, views, graph, tree, designer), and their WebJar ([ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)) |
+| `drishti-elements`, `vendor/drishti-elements/` | Drishti Elements, the JavaScript libraries every screen is made of (core, inputs, grid, chart, data, events, views, graph, tree, designer), and their WebJar ([ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)) |
 | `drishti-console/` | `run_drishti_web.py`, `core/` (one module per feature), `routes/`, `web/templates/`, `plugins/<module>/` (a module's console pages, help and static files), `config/` (`application.yaml`, `help.yaml`), `tests/` |
 | `modules/<module>/packs/<pack>/` | the packs (content, not code): each module's, including `core` (in `modules/reference_data/packs/core`) ([BUILD_GUIDE.md](guides/BUILD_GUIDE.md)); a pack's connector templates are its `pack.yaml` `connectors:` block |
 | `config/` (the rest) | `modules/`, `lenses/<module>/`, `lakes/`, `engines/`, `tables/`, `bi/`, `feeds/`: the site's switches and files ([CONFIGURATION.md](admin/CONFIGURATION.md)) |
@@ -346,7 +346,7 @@ a test, a guide and a screenshot together.
 
 1. **Branch** from `develop`: `git switch -c my-first-change origin/develop`.
 2. **Find the one home.** Search before writing: `git grep -n "the thing you change"` across `drishti-console/`, `config/` and `docs/`.
-   A screen is made of Elements: change the library (`drishti-console/web/static/vendor/drishti-elements/`, vendored from the Elements repository) or the page's template, never a
+   A screen is made of Elements: change the library (`vendor/drishti-elements/`, vendored from the Elements repository) or the page's template, never a
    one-off widget ([ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)). A pack change is YAML in its module's pack folder (`modules/<module>/packs/<pack>/`; `modules/reference_data/packs/core` for `core`) ([BUILD_GUIDE.md](guides/BUILD_GUIDE.md)).
    A Java change follows the recipes of [DEVELOPER_GUIDE.md › Recipes](guides/DEVELOPER_GUIDE.md#5-recipes) (a REST endpoint, a
    configuration property, a console page, a source plugin).

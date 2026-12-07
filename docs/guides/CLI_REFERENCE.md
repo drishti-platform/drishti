@@ -198,7 +198,7 @@ positional arguments:
     sutra       The Sutra tool: shape, design, lint, test, preview (Java) and
                 gen (one Sutra per group of JSON Lines)
     module      Modules: pack a folder into a reproducible .dmod, verify a
-                package and run the conformance checks C1-C17, inspect one;
+                package and run the conformance checks C1-C18, inspect one;
                 run one module alone (the server jar's own packer and
                 verifier)
     pack        Packs: generate from JSON Lines, check in CI, find missing
@@ -1272,8 +1272,7 @@ A reason is required for `add` and `remove` (exit 2, no call is made without one
 installation (`drishti.profile: production`, or `drishti.modules.four-eyes: on`) an add or a remove does not run: it is a proposal in the
 Approvals inbox (kind `module`), and the command prints its id and the command that decides it
 (`python3 tools/drishti.py approvals approve module <id>`, by a second administrator holding `modules:install`; never the person who
-proposed it). Where the server cannot yet add or remove a module while it runs, it answers `503 DRS-1032` *not available on this server yet
-(MM06)* and nothing changes; the file in the modules folder and a restart of each node stay the way to install, and `module list`,
+proposed it). On a cluster the server answers `409 DRS-1033` in words and changes nothing (cluster-wide add and remove come in a later release; `start cluster --app` is refused likewise). Where the server cannot add or remove a module while it runs, it answers `503 DRS-1032` *not available on this server (it has no module set service: no override store or no module node)* and nothing changes; the file in the modules folder and a restart of each node stay the way to install, and `module list`,
 `module list --available` and `module status` work either way. The API behind these commands is
 [API_REFERENCE.md "Admin → Modules"](API_REFERENCE.md#admin--modules-admin-modules2).
 
@@ -3618,8 +3617,12 @@ same bytes on every Python version and machine, so `make_testdata.py --check` pa
 | `tools/sdk_harness.py` | the SDK's start harness (`start-check`): boots an install with one module or none and checks what came up; shipped in `<home>/sdk/harness/` by `drishti.py build sdk`, so a module's author tests it with no framework source |
 | `tools/version.py` | the product version from its one home, `.mvn/maven.config`: `python3 tools/version.py` prints it (`<version>`), `--tag` the release tag (`v<version>`, an i-step written `i_<n>`), `--check <tag>` fails when a tag is not the version's; every tool that names the version reads it here |
 | `tools/code_cap.py` | the one line cap of a code file (`CODE_LINE_CAP`, 2,500): the Python guards import it and the Java `SourceFileSizeTest` reads it; a documentation page has its own cap |
+| `tools/console_boundary.py` | the console-boundary guard (CB1, eight rules): counts how far the console and the framework reach into each other, against `tools/console_boundary.baseline`, which only shrinks; `--write` lowers the baseline |
+| `tools/hostlibs.py` | the host libraries the installed modules declare (`python.host-requires` of `module.yaml`): does the node's one Python have them |
+| `tools/servicecred.py` | the console's service credential, for the tools that read the server's module-naming public answers |
+| `tools/testlimits.py` | the hard time limit on every Python test (60 s; browser tests 120 s) |
 | `tools/resolved.py` | where every pack, module and connector is, as the server's resolver says (`java -jar <server jar> resolve --json`, no server running): the tools and generators ask it, never a folder of their own; the answer is kept under `<data>/tmp/resolved/` until an input changes (the packs and modules folders, the switch files, the connectors, the override folders of `drishti.overrides.dir`) |
-| `tools/packgen/elements_range.py` | the Elements API range a module is built for (`>=<major>.<minor> <<major+1>` of the pinned Drishti Elements, the folder under `static/vendor/drishti-elements/`): the pack generators write it into a module's `elements:` |
+| `tools/packgen/elements_range.py` | the Elements API range a module is built for (`>=<major>.<minor> <<major+1>` of the pinned Drishti Elements, the folder under `vendor/drishti-elements/` at the repository root): the pack generators write it into a module's `elements:` |
 | `tools/duplicates.py` | the copy-paste detector (PMD CPD through `tools/cpd/pom.xml`, 100 tokens) over Java, JavaScript and Python, excluding tests, generated files, `static/vendor`, `render/1.2.0` and `web/embed`; fails if a language has more duplicated lines than `tools/cpd/baseline.txt` (the gate runs it); `--report [N]` lists the biggest groups, `--write` lowers the baseline, never raising it |
 | `tools/code_volume.py` | lines of Java main and test, console Python and console JavaScript per release tag from git; `--write` replaces the table in [BENCHMARK.md](../admin/BENCHMARK.md#9-code-volume-by-release) |
 | `tools/license_headers.py` | checks (exit `1` naming the files) or, with `--fix`, inserts the copyright header in every source file |
@@ -3723,7 +3726,7 @@ Run and debug the tools from PyCharm, and the Java `sutra` from IntelliJ IDEA: [
 You have JSON Lines: one file per kind (`ir-curve.jsonl`, `fx-spot.jsonl`), or a file mixing kinds with an envelope
 `{"kind": "...", "doc": {...}}`, or (as here) files named by day with `--kind`; every document has an id and a business date. Run on the
 quick-start server (the demo lakes, sign-in on, an administrator's token in `DRISHTI_TOKEN`) with the test data's interest-rate curves
-as a pack of its own. Its kind is `demo-curve`: a kind name is unique across the loaded packs, and [`ir-curve`](../contracts/packs/market_data.md#example-market-data-ir-curve) ([contract](../contracts/packs/market_data.md#crv-interest-rate-curve-ir-curve)) is market-data's.
+as a pack of its own. Its kind is `demo-curve`: a kind name is unique across the loaded packs, and [`ir-curve`](../contracts/packs/market_data.md#example-market_data-ir-curve) ([contract](../contracts/packs/market_data.md#crv-interest-rate-curve-ir-curve)) is market-data's.
 
 ```bash
 # 1. build the pack in the server's packs folder and put the documents in the files store the server reads (<data>/files)

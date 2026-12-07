@@ -87,14 +87,14 @@ development indicators loaded into a lake.
 
 ## 2. A request's journey
 
-![A request's journey in eight steps: the person types WDI WDI-CAN on the console; the console calls the kernel as the person; any node takes the call; placement forwards it to a node where external-data runs; the module checks access; the page asks for kinds, which bindings map to the development-store connector; the connector reads the worldlake Delta tables; the answer returns](docs/how-it-fits/request-journey.svg)
+![A request's journey in eight steps: the person types WDI WDI-CAN on the console; the console calls the kernel as the person; any node takes the call; placement forwards it to a node where external_data runs; the module checks access; the page asks for kinds, which bindings map to the development-store connector; the connector reads the worldlake Delta tables; the answer returns](docs/how-it-fits/request-journey.svg)
 
 1. **Person → console.** An analyst types `WDI WDI-CAN <GO>` on the console.
-2. **Console → kernel.** The console knows `WDI` belongs to external-data and is offered in this distribution and lens. It opens the page
+2. **Console → kernel.** The console knows `WDI` belongs to external_data and is offered in this distribution and lens. It opens the page
    `/world-development/development-profile/WDI-CAN` and calls its kernel entry node **as that person** (the kernel decides what the person may
    see, never the console).
 3. **Any node.** Any kernel node of the cluster may take the call; it need not be the one that serves it.
-4. **Placement.** If external-data is not placed on this node, the call is **forwarded once** to a node where it is placed and up. The answer's
+4. **Placement.** If external_data is not placed on this node, the call is **forwarded once** to a node where it is placed and up. The answer's
    `X-Drishti-Placement` header names the node that ran it. A node never serves a part it is not placed for.
 5. **Module.** The kernel checks that the module is on, the function is on and the person may use it, and writes the audit line.
 6. **Bindings.** The page asks for a **kind** (`development-profile`), never for a database. The kernel's bindings say which connector serves it.
@@ -266,8 +266,8 @@ build and one console build make all of them.
 
 | Distribution | For | Modules | Start |
 |---|---|---|---|
-| **Drishti Finance** | investment and research analysts, economists | external-data, news-and-events, market-data, reference-data | `python tools/drishti.py start all --distribution finance` |
-| **Drishti Public Sector** | public-sector analysts and economists | external-data, news-and-events | `python tools/drishti.py start all --distribution public-sector` |
+| **Drishti Finance** | investment and research analysts, economists | external_data, news_and_events, market_data, reference_data | `python tools/drishti.py start all --distribution finance` |
+| **Drishti Public Sector** | public-sector analysts and economists | external_data, news_and_events | `python tools/drishti.py start all --distribution public-sector` |
 | **Drishti Kernel** | a bare kernel to build an application on | none | `python tools/drishti.py start all --distribution kernel` |
 | **Drishti All** | developers, QA, demos; the default | every module | `python tools/drishti.py start all` |
 
@@ -294,7 +294,7 @@ docs: { title: Drishti Finance Help }
 ```
 
 What a distribution leaves out **does not exist in it**: not on the command line, in menus, Home, Help or the catalogue the AI reads.
-`WDI` typed in a distribution without external-data answers *DRS-4023 WDI is not in this distribution*.
+`WDI` typed in a distribution without external_data answers *DRS-4023 WDI is not in this distribution*.
 
 - **Choosing one**: `--distribution <name|path>` on `tools/drishti.py start all`, `start server` and `start console`, else
   `DRISHTI_DISTRIBUTION`, else `drishti.distribution`. On Windows: `py -3.13 tools\drishti.py start all --distribution finance`.
@@ -362,14 +362,14 @@ Every file the request touches, from start to answer:
 | 3 | `<home>/modules/external_data-1.0.0.dmod` | the package the modules folder holds; the server makes its module host from the packages at every start |
 | 4 | `META-INF/DMOD.MF` + `first-party.yaml` | the package is intact and is the product's own |
 | 5 | `config/modules/external_data.yaml` | `enabled: true` |
-| 6 | external-data's `module.yaml` | function `WDI`; the pack `world-development` |
-| 7 | external-data's `console/plugin.yaml` | the console's `wdi` page (path `/world-development/development-profile/{id}`, function `WDI`) |
-| 8 | external-data's `data/needs.yaml` | the kinds it reads, among them `development-profile` |
+| 6 | external_data's `module.yaml` | function `WDI`; the pack `world-development` |
+| 7 | external_data's `console/plugin.yaml` | the console's `wdi` page (path `/world-development/development-profile/{id}`, function `WDI`) |
+| 8 | external_data's `data/needs.yaml` | the kinds it reads, among them `development-profile` |
 | 9 | `packs/world-development/contracts/development-profile.contract.yaml` | the kind's key, cadence and `binding-hint` |
 | 10 | `config/bindings.yaml`, else the pack's `routes:` | `development-profile` → the connector `development-store` |
 | 11 | the pack's `connectors:` template, read in memory (no file is written; `config/connectors/development-store.yaml` would override it) | plugin `delta`, lake `worldlake` |
 | 12 | `config/lakes/worldlake.yaml` | format `delta`, root `<data folder>/delta/worldlake`, the tables |
-| 13 | `config/placement.yaml` | external-data is first-party: not named, so it runs on every node; named, only where placed (others forward) |
+| 13 | `config/placement.yaml` | external_data is first-party: not named, so it runs on every node; named, only where placed (others forward) |
 
 The answer goes back through the kernel to the console, which draws it; Explain on any figure shows how it was calculated.
 

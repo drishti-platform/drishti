@@ -189,6 +189,48 @@ class ModuleRuntimeTest {
         rt.close();
     }
 
+    /**
+     * i9f MM06 review U2, U3 and U4: a hot unload whose leak check runs later answers at once with the check pending (the caller runs it with
+     * no lock held); a leaked loader names the live thread that holds it; a JVM that ignores {@code System.gc()} gives no verdict (no strike);
+     * forgetting a module tells the host {@code module.removed} (placement forgets it).
+     */
+    @Test
+    void theLeakCheckRunsAfterTheUnloadAndNamesWhatHoldsTheLoader() throws Exception {
+        new TestModule("hello").install(tmp, modules());
+        List<String> events = new ArrayList<>();
+        ModuleRuntime rt = runtime(KernelFacts.ofKernel(), events);
+        rt.start(dirs(), id -> true);
+        ClassLoader held = rt.loaded("hello").orElseThrow().loader();
+        Thread holder = Thread.ofPlatform().daemon(true).name("left-behind").unstarted(() -> {
+            try {
+                Thread.sleep(60_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        holder.setContextClassLoader(held);
+        holder.start();
+        try {
+            long t0 = System.nanoTime();
+            ModuleRuntime.UnloadReport r = rt.unloadLater("hello");
+            assertThat(java.time.Duration.ofNanos(System.nanoTime() - t0)).as("no collection was asked under the runtime's monitor")
+                    .isLessThan(java.time.Duration.ofSeconds(5));
+            assertThat(r.leakFree()).as("not checked yet").isNull();
+            assertThat(r.pending()).isNotNull();
+            assertThat(r.steps()).anyMatch(s -> s.contains("runs after the change"));
+            held = null;
+            assertThat(r.pending().verdict(3)).as("a thread still holds it").isFalse();
+            assertThat(r.pending().words()).contains("held by thread 'left-behind' (its context class loader)");
+            assertThat(new LeakCheck("x", getClass().getClassLoader(), () -> true).verdict(3)).as("System.gc() disabled: not checked").isNull();
+        } finally {
+            holder.interrupt();
+            holder.join(10_000);
+        }
+        rt.forget("hello");
+        assertThat(events).contains("module.removed hello");
+        rt.close();
+    }
+
     @Test
     void loadAndUnloadManyTimesWithoutLeaking() {
         new TestModule("hello").install(tmp, modules());

@@ -12,8 +12,9 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 """The pinned Drishti Elements: an external component (github.com/drishti-platform/drishti-elements), vendored as its release tree under
-``web/static/vendor/drishti-elements/<version>/`` (docs/architecture/THIN_CONSOLE_DESIGN.md). The pin has one home: the name of the
-single folder there. Everything the console reads of Elements (the ten libraries, their sheets, the engines, the gallery, the two
+``<repository>/vendor/drishti-elements/<version>/`` (outside the console's folder: the Java build, the SDK typings and the console all read
+the same pin; docs/architecture/THIN_CONSOLE_DESIGN.md). The pin has one home: the name of the single folder there. The pages keep the
+address ``/static/vendor/drishti-elements/<version>/`` (``mount(app, static)`` serves the home at it). Everything the console reads of Elements (the ten libraries, their sheets, the engines, the gallery, the two
 tables) is read through this module, never from a path of its own.
 
 ``static_path(rel)`` maps a path under the console's static root as the pages name it (``elements/drishti-grid/drishti_grid.css``,
@@ -25,7 +26,11 @@ import re
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parent.parent / "web" / "static"
-VENDOR = STATIC / "vendor" / "drishti-elements"
+#: the pin's home, beside the framework's other vendored products (one place for the re-vendor); the console's only read of a path
+#: above its own folder for Elements (allow-listed in tools/console_boundary.baseline until the console artefact, CB8, copies it)
+VENDOR = Path(__file__).resolve().parents[2] / "vendor" / "drishti-elements"
+#: where the pages find it
+URL_BASE = "/static/vendor/drishti-elements"
 
 #: the ten libraries Drishti Elements holds (drishti-insight and the domain libraries are Drishti's own)
 LIBRARIES = ("drishti-core", "drishti-inputs", "drishti-grid", "drishti-chart", "drishti-data", "drishti-tree", "drishti-graph", "drishti-designer", "drishti-events", "drishti-views")
@@ -50,7 +55,7 @@ VERSION = _version()
 #: the release tree on disk
 ROOT = VENDOR / VERSION
 #: its address under the console (the template global ELEMENTS_DIR; a page adds BASE in front)
-URL = f"/static/vendor/drishti-elements/{VERSION}"
+URL = f"{URL_BASE}/{VERSION}"
 
 
 def is_elements(rel: str) -> bool:
@@ -68,3 +73,9 @@ def static_url(rel: str) -> str:
     """The address of a static path: Elements' inside the vendored tree, the console's under /static/."""
     rel = rel.lstrip("/")
     return f"{URL}/{rel}" if is_elements(rel) else f"/static/{rel}"
+
+
+def mount(app, static_factory) -> None:
+    """Serve the pin's home at ``/static/vendor/drishti-elements`` (before the console's own ``/static`` mount, so the address the pages
+    use does not change). ``static_factory(directory)`` builds the console's static handler (compression, cache) for a folder."""
+    app.mount(URL_BASE, static_factory(str(VENDOR)), name="static-elements")

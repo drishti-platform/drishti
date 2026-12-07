@@ -96,7 +96,7 @@
     <drishti.kernel.jar>${maven.multiModuleProjectDirectory}/kernel/drishti-server/target/drishti-server-${revision}-exec.jar</drishti.kernel.jar>
     <!-- empty: every package is installed; a,b: only the packages of those module ids -->
     <drishti.modules.ids></drishti.modules.ids>
-    <!-- the pinned Drishti Elements (an external component, vendored: drishti-console/web/static/vendor/drishti-elements/<version>/,
+    <!-- the pinned Drishti Elements (an external component, vendored: vendor/drishti-elements/<version>/,
          docs/architecture/THIN_CONSOLE_DESIGN.md); drishti-rachana reads its two tables from there; a guard holds it to the folder's name -->
     <drishti.elements.version>3.6.0</drishti.elements.version>
     <!-- G4 rehearsal: the pinned Rachana release (SPLIT_PLAN step 11). A tag. -->
@@ -172,6 +172,14 @@
          -Ddrishti.i9b.red=true runs ONLY them (the profile i9b-red-tests below) -->
     <drishti.surefire.excluded>timing,i9b-red</drishti.surefire.excluded>
     <drishti.surefire.groups></drishti.surefire.groups>
+    <!-- HUNG TESTS FAIL IN MINUTES (owner 2026-12-07; one infinite loop held a build slot 5 h 20 min). ONE place, here, for every module:
+         a test method, a lifecycle method (@BeforeAll...) and the default of any other testable run at most drishti.test.timeout.default
+         (JUnit 5 timeout.default, unit "m"); a test that legitimately needs longer says so with @Timeout and a reason comment (guarded by
+         TestTimeoutsGuardTest). A fork is killed after drishti.test.fork.timeout seconds in all (surefire forkedProcessTimeoutInSeconds, under
+         heavy.sh's 30 minute cap), and given drishti.test.fork.exit-timeout seconds to exit once its tests are done. -->
+    <drishti.test.timeout.default>5m</drishti.test.timeout.default>
+    <drishti.test.fork.timeout>1500</drishti.test.fork.timeout>
+    <drishti.test.fork.exit-timeout>30</drishti.test.fork.exit-timeout>
     <!-- extra JVM options for the test forks; surefire's argLine adds -Xmx${drishti.test.heap} and -Djava.io.tmpdir= after them -->
     <argLine></argLine>
     <!-- each test fork's heap (owner 2026-12-01, "heap should never go to 18 GB"): explicit and small, never the JVM's default of a quarter
@@ -343,6 +351,15 @@
         <configuration>
           <forkCount>${drishti.test.forks}</forkCount>
           <reuseForks>true</reuseForks>
+          <forkedProcessTimeoutInSeconds>${drishti.test.fork.timeout}</forkedProcessTimeoutInSeconds>
+          <forkedProcessExitTimeoutInSeconds>${drishti.test.fork.exit-timeout}</forkedProcessExitTimeoutInSeconds>
+          <properties>
+            <configurationParameters>
+              junit.jupiter.execution.timeout.default=${drishti.test.timeout.default}
+              junit.jupiter.execution.timeout.testable.method.default=${drishti.test.timeout.default}
+              junit.jupiter.execution.timeout.lifecycle.method.default=${drishti.test.timeout.default}
+            </configurationParameters>
+          </properties>
           <excludedGroups>${drishti.surefire.excluded}</excludedGroups>
           <groups>${drishti.surefire.groups}</groups>
           <!-- the test JVMs' temp folder is the module's target/tmp, never the system /tmp: DuckDB (60 MB), RocksDB and CatBoost unpack
@@ -367,8 +384,6 @@
                  test never depends on the folder the JVM was started in (guarded by TestPathsGuardTest); the names TestRoots reads
                  (com.ash.lake.tck.TestRoots, Drishti Lake's test kit) -->
             <lake.repo.root>${maven.multiModuleProjectDirectory}</lake.repo.root>
-            <!-- the fork's number: NetNodes moves a fork's cluster ports by it (-Ddrishti.net.it.per-fork=true) -->
-            <drishti.test.fork>${surefire.forkNumber}</drishti.test.fork>
             <lake.module.root>${project.basedir}</lake.module.root>
           </systemPropertyVariables>
         </configuration>

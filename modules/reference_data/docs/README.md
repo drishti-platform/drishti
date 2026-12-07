@@ -4,14 +4,14 @@
 # PROPRIETARY AND CONFIDENTIAL. See the LICENSE file in the root of this repository for the full terms.
 module: reference_data
 title: Reference data
-domain: reference-data
+domain: reference_data
 summary: The parties and organisation every domain builds on, and the GLEIF legal entities.
 packs: [core, gleif]
 distributions: [drishti.finance, drishti.all]
 required-by: [domain, source-systems]
 ---
 
-# The reference-data module
+# The reference_data module
 
 A content module (no code): the `core` pack (counterparties, groups, issuers, central counterparties, bank legal entities, books, desks, traders, holiday calendars and clearing accounts) and the `gleif` pack (the Legal Entity Identifier records), with their kinds, contracts, Sutras and guides. The kernel keeps no domain pack: the reference data every domain builds on is this module's, delivered and licensed as one unit; each pack is the switch (`gleif` is off by default).
 

@@ -33,7 +33,7 @@ In numbers: 68 fundamental, 0 engine input, 0 Drishti's own and 6 computed; 0 mo
 - [Funds and ETFs (`funds`)](#funds-and-etfs-funds)
 - [GDELT events (`gdelt-events`)](#gdelt-events-gdelt-events)
 - [GLEIF legal entities (`gleif`)](#gleif-legal-entities-gleif)
-- [Market data (`market_data`)](#market-data-market-data)
+- [Market data (`market_data`)](#market-data-market_data)
 - [National statistics (`national-statistics`)](#national-statistics-national-statistics)
 - [News and markets (`news-and-markets`)](#news-and-markets-news-and-markets)
 - [OECD (`oecd`)](#oecd-oecd)

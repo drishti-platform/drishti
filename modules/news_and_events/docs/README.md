@@ -4,14 +4,14 @@
 # PROPRIETARY AND CONFIDENTIAL. See the LICENSE file in the root of this repository for the full terms.
 module: news_and_events
 title: News and events
-domain: news-and-events
+domain: news_and_events
 summary: Official press releases, news and quotes by topic, and GDELT world events.
 packs: [news-and-markets, official-news, gdelt-events]
 distributions: [drishti.finance, drishti.public-sector, drishti.all]
 uses: [market_data]
 ---
 
-# The news-and-events module
+# The news_and_events module
 
 A content module (no code): the three news packs with their kinds, contracts, Sutras and guides, their pages (one Sutra page per
 function under `/m/news_and_events/`) and its Help. Each pack is filled daily by its refresh script (Help -> External data). It needs only the kernel; `market_data` is optional (quotes beside the news).

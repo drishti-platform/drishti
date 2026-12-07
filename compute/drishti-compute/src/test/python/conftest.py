@@ -21,3 +21,11 @@ SDK = os.path.normpath(os.path.join(HERE, "..", "..", "main", "python"))
 for p in (SDK, HERE):
     if p not in sys.path:
         sys.path.insert(0, p)
+
+
+sys.path.append(os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "..", "tools")))
+import testlimits  # noqa: E402
+
+
+def pytest_configure(config):
+    testlimits.register(config)     # a test over its time limit fails with a stack dump (tools/testlimits.py)

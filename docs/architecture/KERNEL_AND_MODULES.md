@@ -417,7 +417,7 @@ the registry (other kernel parts ask the registry). Every field:
 | Field | Required | Meaning |
 |---|---|---|
 | `format` | yes | manifest format, `1` |
-| `id` | yes | the module id, unique (`market_data`); also the folder, the class-loader name, the events prefix. **The id rule** (one rule, `ModuleIds` in the module runtime, used by the manifest, the `api.prefix`, the console and the tools): lower-case letters `a-z`, digits and underscores, starting with a letter or digit, at most 64 characters, with at least one letter. Hyphens are accepted until i9f retires them, so existing modules (`market_data`) keep loading |
+| `id` | yes | the module id, unique (`market_data`); also the folder, the class-loader name, the events prefix. **The id rule** (one rule, `ModuleIds` in the module runtime, used by the manifest, the module-set document and the `api.prefix`, and mirrored by the console and the tools, which a guard test compares): lower-case letters `a-z`, digits and underscores, starting with a letter or digit, at most 64 characters, with at least one letter. A hyphen is refused. A store written by an earlier release that still holds an old id (`market_data`) is read as the current one (`ModuleIdMap`, `module-id-renames.properties`) and written back in the new form the next time it is written; there is no migration step |
 | `version` | yes | semver of the module (`1.0.0`) |
 | `title`, `about` | yes | words for Admin, About, Help |
 | `domain` | yes | the domain it serves (`market_data`, `external_data`, `reference_data`) |
@@ -500,7 +500,9 @@ A module that brings its own data families adds its own packs the same way: `pac
 | Setting | Default | Meaning |
 |---|---|---|
 | `drishti.modules.home` (`DRISHTI_MODULES_HOME`) | `<drishti.home>/modules` | the modules folder, or a **comma-joined list** of absolute folders read in order (the framework's first, then an application's): one `<id>-<version>.dmod` file per module (files directly in it only); read by the module boot at start, read-only to the server. A relative entry in a list is refused; one id in two folders refuses both packages, naming both files |
-| `drishti.modules.added` | `<data>/modules/added` | the one modules folder the server may write; read after the list; it never has a first-party list. Nothing writes it yet |
+| `drishti.modules.added` | `<data>/modules/added` | the one modules folder the server may write; read after the list (also when `drishti.modules.home` is `none`); it never has a first-party list. A module added from a file is copied here, and deleted here when it is removed (section 4.10) |
+| `drishti.modules.notify-seconds` | `30` | an add or a remove waits at most this long for the readers of the module set to follow the swap; a late or failed one is named in the answer and in Health |
+| `drishti.modules.unload.grace-seconds` | `30` | a remove waits at most this long for the requests already inside the module's API; one still inside refuses the remove |
 | `drishti.engine-lib.path` (`DRISHTI_ENGINE_LIB_PATH`) | `<drishti.home>/lib/engines` | the engine folders, a list the same way; an engine JAR name in two folders, or an engine two JARs register, refuses both |
 | `drishti.modules.<id>.enabled` | `true` | the existing switch ([section 19.8](#198-the-backend)) |
 | `drishti.lib.path` | `${drishti.home}/lib/ext` | **the site's shared jars, Tomcat `lib/` style** (kept on an upgrade; `<home>/lib` holds Drishti's own jar): every jar there is loaded at start into one shared *lib* class loader (section 4.4); restart to pick up changes |
@@ -511,11 +513,11 @@ All folders live under the configurable data folder or the install folder (no ro
 module's folder. **Each folder has its own `first-party.yaml`, and it vouches only for the packages of that folder** (a list never vouches across
 folders; the added folder has none). The cluster digest is over the booted set, so it covers every folder.
 
-**A module is a file and a restart.** Copy the `.dmod` into the modules folder and restart the server: the boot **verifies before it
-unpacks** (section 4.3: hashes, the 15 checks, origin and exact kernel build), unpacks the package once into the cache (section 4.2.1)
-and loads it. Replace the file to change the version, take it out to remove the module; each takes effect at the next start. Nothing is
-deployed to a running server, nothing is copied from one node to another, and nothing unverified runs, except a development folder under
-`drishti.modules.dev`.
+**A module is a file, and the module set decides.** A `.dmod` in a modules folder is offered; the boot **verifies before it unpacks**
+(section 4.3: hashes, the 15 checks, origin and exact kernel build) and unpacks every offered package once into the cache (section 4.2.1).
+The module set (section 4.2) says which are installed; those load. A module is added to or removed from the running server with
+`module add` and `module remove` (or Admin → Modules), no restart (section 4.10); a restart installs exactly the same set. Nothing is
+copied from one node to another, and nothing unverified runs, except a development folder under `drishti.modules.dev`.
 
 ### 4.2 Discovery
 
@@ -552,14 +554,37 @@ listener that fails with a runtime exception or a `LinkageError` (a class of an 
 and `Swapped.notified()` completes with the names of the listeners that failed, so the caller can answer "swapped, but the registry did
 not refresh" instead of "done"; an error of the JVM itself (out of memory) is not caught (MK-G11) and completes `notified()` exceptionally; a listener may read the snapshot, never swap it (refused). The thread exists
 only while there is something to tell; a read is one volatile read. What a reader may assume: the value it took is whole and does not change
-under it; a later read may be newer, never older. At the start no distribution's list and no set document is read yet (the override store
-is a bean), so every offered package is installed and the start gives exactly what it always gave; the set the documents give is swapped in
-by the add and remove of a running node.
+under it; a later read may be newer, never older.
+
+**How a snapshot is built, and who swaps it.** One function builds every snapshot: `ModuleSetPlan.build` (`drishti-packs`), from the plan of
+the start (the modules folders in order, the added folder, the cache, the site's override folders, the distribution's base set) and the set
+documents of the moment. The start (`LaunchRoots`) builds with no document, because the override store is not there yet: the base set is
+the **distribution file's `modules:`** (the file `drishti.distribution` names, through `Distributions.file`: an explicit path, no second
+lookup), each listed module with the modules it requires; `modules: all`, or no distribution named, is every offered package, as always; an
+entry `required: true` is fixed (never removed). Every package the set does not hold is *available*: unpacked, never loaded, and named in
+the start report and Health with the words that add it (`available <id> <version>: offered, not in the module set; add it with python
+tools/drishti.py module add <id>`). There is no switch that installs every offered package under a named distribution: `modules: all` is
+the word for it. Once the override store is up and before any module is loaded, the server runs **one reconcile through the same code as
+a hot add** (`ModuleSets.reconcile`: build with the documents, swap when it differs, wait for the listeners, apply); with no document it
+changes nothing and builds nothing twice. So a module a document added is installed at a restart by the code that installed it live.
+The one caller of `swap` is the node's module set service (`ModuleSets`, section 4.10); a test may swap through the process's writer and
+restores the holder after itself.
 
 The settings `drishti.module.homes`, `drishti.module.dir.<id>` and the modules' lake files (`lake.lakes.files`) are served by a live
 property source over the holder, placed right after the launch roots: a placeholder or a property lookup sees a swap at its next read. The
 system properties a child process inherits are written by the start and by a listener after each swap, set and cleared (a removed module's
 `drishti.module.dir.<id>` goes).
+
+**The readers that keep derived state follow each swap** through named kernel listeners, registered in this order
+(`ModuleConfiguration.moduleSnapshotRegistry`): `child-process-settings` (the system properties), `access-registry` (the registry reads
+the modules again), `module-settings` (the list of modules with settings; an added module's retired setting names are checked before it
+stays), `engine-files` (an added module's engine files join the environment just above `application.yaml`; a removed module's values stay
+for a later add, as its stored settings do), `packs` (the pack reloader loads an added module's packs and unloads a removed one's, replacing
+the packs' property source and the pack registry whole; nothing is written to the administrator's overlay) and `engine-host` (an engine
+whose file came with a module is hosted and started when switched on; one whose file left is shut down, its JAR stays installed); then,
+once every singleton exists, each `ModuleSetFollower` of a capability above the module host, in order: `bi-folders` (the module BI and
+tables folders watched follow) and `live-tables` (an added module's blotters are declared, a removed one's released: their streams end).
+Each waits for a running reload at most `drishti.modules.notify-seconds`; one that fails or is late is named.
 
 A property **lookup** is live: `env.getProperty("drishti.module.dir.<id>")` and a placeholder resolved at the moment of use see the swap. A
 value **bound at the start** (`@Value`, `@ConfigurationProperties`, a placeholder resolved into a bean's field) is not: it keeps the start's
@@ -919,14 +944,21 @@ embed. What remains:
 
 - **Health**: one row per module: `LOADED`, `LOADED (degraded: 2 data needs unbound)`, `OFF (administrator)`, `REFUSED (reason)`, `TAINTED`.
 - **Admin → Modules**: the same with the full reason, the check that failed, and what to do.
-- **Words for people**: a typed function of a refused module answers *CRV is not available: the market-data module is not running (signature
+- **Words for people**: a typed function of a refused module answers *CRV is not available: the market_data module is not running (signature
   does not verify). Ask your administrator.* (administrators see the reason; others see *not available*).
 - **A loaded module that faults at run time** is `FAILED` (Health, Admin → Modules): the module call guard took a surface out after repeated
   errors of the Java runtime, and the surface comes back by itself after its cool-down ([MICROKERNEL.md](MICROKERNEL.md) section 3).
+- **A module added while the server runs that the start would refuse** (it does not boot, a requirement is not in the set, a retired setting
+  or retired module a site still sets, a `settings.production-off` setting on under the production profile) is refused before anything is
+  written: the add builds the set with its document by the start's own function and checks it first (`409 DRS-1036`, *Nothing was
+  changed*). **One that fails after its document was written** (a claim taken, its own start, any fault on the way) is taken back: the
+  module's row as it was before (its earlier document, its withdrawn row, or *no document*: an `unset` row the set reads as no row, never a
+  withdrawn row that would keep the id out), the snapshot rebuilt from it (the module unloaded through the gate if it loaded), the grants the
+  add wrote written off, and a file the add copied deleted only when its module is not installed after all. Nothing of it stays.
 - **Kernel keeps running**; a refused module never stops the kernel. A refused *required-by-distribution* module (section 6.2, `required:
   true`) makes Health `DEGRADED` for the whole instance.
 
-### 4.10 Restart versus hot load
+### 4.10 Adding and removing a module while the server runs
 
 | What | When a change counts |
 |---|---|
@@ -934,7 +966,93 @@ embed. What remains:
 | Settings of a module | hot where the schema marks a key `hot: true`; else *restart needed* |
 | Data bindings | hot (section 5.8) |
 | A module's lenses, functions and packs, and the pages, menus, words and Help that follow them | **at once** on a switch (the ledger; [SWITCHES.md](SWITCHES.md)) |
-| A module's code (Java, Python package, console context builders) | at the **next start**: a module is a file and a restart |
+| A module itself: its code (Java class loader and child context, routes, contributions), packs, engines, live tables, BI, console part, settings | **at once** on `module add` / `module remove` (below); a restart installs the same set |
+
+**The one path.** `POST /api/v1/admin/modules/add` and `/remove` (and `module add / remove`, Admin → Modules, an approved four-eyes
+proposal) check and audit in `ModuleSetCoordinator`, then ask the node's one module set service (`ModuleSets`, the `ModuleSetService`
+bean). It is the one caller of the snapshot's swap. One change at a time on a node: a second waits, bounded, then is refused in words, and a
+change reached from inside a change (a module's start code calling back) is refused. Each change writes the set document (the override
+store, scope `module`), then runs **the one path** (`ModuleSets.reconcile`; the start's reconcile, an add, a remove and a follower's
+reconcile in a cluster are this code):
+
+1. **Build** the whole next snapshot (`ModuleSetPlan.build`), with every package the node runs **pinned** to the content hash it runs: a
+   newer `.dmod` of another module dropped into a folder is listed as available and adopted at the next restart (or by a remove and an add
+   of that id), never half adopted by a change of some other module (a new entry, console part and packs over the old code).
+2. **Gate and drain** every module the build no longer holds (section below: in-flight work).
+3. **Swap** it in (a swap that lost to another writer is built again over the newer snapshot, twice at most).
+4. **Wait for the listeners** at most `drishti.modules.notify-seconds`; when a module leaves, the wait goes on up to that bound per listener
+   (each waits at most that long for its own lock), so nothing is unloaded while the packs or the engines still follow. A listener still
+   running past that: nothing is unloaded by this change (a remove is taken back). A late or failed listener is named in the answer and in
+   Health's `moduleSet` row, and told again before the next change (`ModuleSets.retryReaders`).
+5. **Cancel the leaving modules' work** (spec R4): the tasks of their executors are told to stop at once and given at most
+   `drishti.modules.unload.cancel-seconds` (60) in all; their Python runs are cancelled with their pool.
+6. **Apply**: bring the node's loaded modules to it (`ModuleNode.apply`, under a lock bounded like the change): unload hot what left, load
+   what came. The class loaders' **leak checks run after the change**, with no lock held (each may take seconds of collections).
+
+**Add.** By the id of an available package, or by the absolute path of a `.dmod` on the machine (copied into the added folder through a
+`.part` file; a file already in a modules folder stays where it is). The document names the package's content hash. The new module is
+verified against the loaded set (claims, requirements: `ModuleRuntime` verifies only what is new) and loaded: class loader, child context,
+routes, contributions; its packs, engines, live tables, BI folders and console part follow through the listeners (section 4.2). Who may use
+it at once: administrators only (switch ledger row `role:*` off) unless the add says `everyone` or roles; a module that has role rows
+already keeps them. **The rows are written before the document**, so before the module can serve; a node that stops between the two leaves
+rows for a module that is not installed, never an installed module with no row. They are written by the one writer of module access rows
+(`ModuleAccessRows`, the same as Admin → Modules → Access: the role must exist, a grant also grants what the module requires, a
+`module-grant` or `module-deny` audit line, `module.access.changed`). When the module has role rows already (an earlier install's, or
+the closed rows a taken-back add left), the add writes none and its answer says the rows were kept and where to change them. An add that
+does not load is taken back (section 4.9): every access row it wrote gets its earlier value back, the rows its grant wrote for the modules
+it requires included; a row it created (the ledger keeps a row once written) is written off, or, for the `role:*` row of a required module,
+to what `drishti.modules.entitlement.default` gave it.
+
+**A stop between the copy and the rows.** A file is copied into the added folder before any row is written. A node that stops right
+then finds, at its next start, a package nobody installed: with a named distribution it is listed as available, as a file an operator
+dropped into a folder is; with no distribution named, every offered package is in the set by itself, so it loads with no row and
+`drishti.modules.entitlement.default` decides who may use it (open when not set). That is the same as an operator copying the file by
+hand, and it is accepted: remove it, or set its access in Admin → Modules → Access.
+
+**Remove.** Refused in words, with nothing changed, when an installed module requires it (`required by X: remove that module first`) or
+when the distribution marks it `required: true`. Then the document is withdrawn and the one path runs. A remove that does not complete
+(work still inside, an engine job, readers that did not follow, a module that stays loaded, any fault) **is taken back**: the module's
+row as it was is written back and the node brought to it again, so store, snapshot and node agree. Done: a package in the added folder is
+deleted; one in an operator's or an application's folder stays and is listed as available.
+
+**In-flight work (every unload, of every path).** The module's **gate closes**: a new request to its API, and a new call of the kernel into
+it (the call guard's views, `run`), answers `404 DRS-1025` ("being removed"); only the change's own thread passes (the unload still calls
+the module's stop). Its **streams** (an answer of `text/event-stream`) end with the event `module-removed` (`{"module", "detail"}`) and
+complete. Then the **work already inside** runs to its end within `drishti.modules.unload.grace-seconds` (30): requests, the async
+answers they started (counted until they complete, not when the first dispatch returns) and the kernel's calls into it (the call guard is
+the one boundary every call crosses and counts them). None of its engines may be preparing a snapshot (checked with the gate closed, so
+none starts after: `wait for it to finish, or stop the engine in Admin -> Engines`). Nothing is cut off half way and nothing partial is
+published. Work still inside at the bound refuses the change (`1 request or call is still running in it after 30 s; nothing was removed`),
+every gate opens again and the module keeps serving. After the unload: the engines whose file left with the module are shut down with
+their schedule triggers cancelled, placement forgets the module (`module.removed`), and the gate filter answers `404 DRS-1025` for a
+mounted route of a module the registry no longer knows (it never passes without the entitlement check).
+
+**Class loaders.** An unloaded module's loader is collected when nothing in the JVM points at its classes (the leak check proves it). When
+it is not, the module is still functionally gone, the remove's answer and Health say its classes stay in memory until the node restarts
+(`restartRecommended`) and name the live threads that hold it (a thread of the module's class, or one whose context class loader it is;
+any other holder, a static, a cache or a registration of a shared library, is said to be one), and after three leaked loaders of one id a
+further hot load of it on that node is refused until a restart. On a JVM that ignores `System.gc()` (`-XX:+DisableExplicitGC`) the check
+cannot prove anything: it says *not checked* and counts no strike.
+
+**What an unload reaches, and what it does not.** Withdrawn: routes, contributions (connector extensions and feeds among them), the child
+context, the module's executors (cancelled, step 5), its Python pool and runs, its streams (closed with the event), its engines' files and
+schedule triggers, its packs, its placement, its class loader. **Not reached, said as it is:** an Arrow allocator a module opens itself
+(the Arrow classes are the kernel's, visible to a module): it does not pin the module's class loader, so the leak check is silent, and its
+memory stays until it is closed; a module closes what it opened in its own stop (its `DrishtiModule.stop` or its context's destroy
+methods, which the unload runs), and the kernel does not track it. An Arrow Flight stream is served by the kernel from the lake, never by a
+module, so a remove has none to close. **Engine JARs** are read from the server's engine `lib` folders at the
+start; a `.dmod` brings engine *files* (`engines/<id>.yaml`), and the engine host reads no engine JAR from a module (a JAR in a module's
+`java/` or `lib/` is module code, loaded by the module's own loader; none of the stock modules ships one), so an engine comes and goes with
+a module by its file (`EngineHost.filesChanged`) and its JAR stays installed. **Child processes:** the only child that is given the module folders
+(`drishti.module.homes`, `drishti.module.dir.<id>`) is the lake loader of the data inbox, one process per load, started with the snapshot
+of the moment it starts (`DrishtiLakeCatalog.childProcessSettings`, read from the holder); a load running across a swap finishes with the
+folders it started with, bounded by its load timeout, and the next load has the new ones. Python workers are given their own pool's
+folders, and a module's pool goes with the module; engine workers are given no module folder. No long-lived child needs restarting.
+
+**A start that cannot read the documents.** When the start's reconcile fails (the override store cannot be read, a build fault), the node
+does not fall back to every offered package: it loads only the distribution's `required: true` modules (a module an administrator removed
+must not run again because a read failed), Health's `moduleSet.startFailed` says why, and the reconcile is tried again every 30 s (20
+times at most) until it succeeds.
 
 **The development build:** the SDK's harness and the developer's IDE run the kernel with the modules folder holding the module's source
 folder (`drishti.modules.dev`), same loader, same checks except the hash list, a development mark in Health (section 8.5). There is no
@@ -1110,7 +1228,7 @@ The kernel reads `contract-format: 1`; a module declaring `contracts: ">=1 <2"` 
 ### 5.3 Data needs (`data/needs.yaml`)
 
 Each need: the kind, the contract version range, `use` (`read`, `write`, `live`), `required` (true / false), `any-of` groups, the
-functions and engines that depend on it, and its `demo` allowance. The market-data module's needs, abridged (the full file:
+functions and engines that depend on it, and its `demo` allowance. The market_data module's needs, abridged (the full file:
 `modules/market_data/data/needs.yaml`):
 
 | Kind | Contract | Use | Required | Notes |
@@ -1293,7 +1411,8 @@ first start. A packaging command for it is not built.
 
 ### 7.1 The command line
 
-A module is a file and a restart: the commands are file operations that need no running server.
+The file commands below need no running server; `module add`, `module remove`, `module status` and `module list --available` ask the
+running server (section 4.10).
 
 | Command | Does |
 |---|---|
@@ -1304,8 +1423,8 @@ A module is a file and a restart: the commands are file operations that need no 
 | `drishti.py module run <file>` | the developer's loop: the kernel with this module only on a free port (section 8.4) |
 | `drishti.py module visual` | adds a visual kind (an Elements extension) to a module folder |
 
-A module is installed by copying its file into the modules folder and removed by deleting it; the previous version is whatever file the
-operator keeps. The data bindings and the distribution file are edited as files (sections 5 and 6) and in Admin.
+A module is offered by copying its file into a modules folder and installed by the module set (the distribution's list, or `module add`
+on the running server); `module remove` takes it out without a restart. The previous version is whatever file the operator keeps. The data bindings and the distribution file are edited as files (sections 5 and 6) and in Admin.
 
 ### 7.1a The runtime lifecycle
 
@@ -1457,7 +1576,7 @@ Signing a package with a publisher key and a module repository are not built (se
 | 10 Bind data | customer data administrator | Admin → Data bindings | needs `BOUND` (section 5) |
 | 11 Upgrade or remove | customer administrators | replace or take out the file, restart | section 7.4 and section 12 |
 
-### 8.9 Worked example: the market-data module
+### 8.9 Worked example: the market_data module
 
 The files, all in `modules/market_data/` (laid out as inside the `.dmod`):
 
@@ -1500,7 +1619,7 @@ the same file): `content`, the `.dmod` content of section 3.2, and `build`, what
 content names (in `java/`, only jars already there are kept) and names anything else at the top in words, left out (an old build folder
 an older checkout keeps); a `content.yaml` `trim` or `copy` may leave out only what a module does not carry (a pack's `tests/`, `tools/`),
 never what a pack serves (`samples/`, the records a read falls back to when no lake is built, `sutras/`, `config/`, `contracts/`,
-`pack.yaml`): the packer refuses it, so an installed server answers what the source tree answers. The one exception is explicit: a `restricted:` list in `content.yaml` names single files the package may never carry, each with its `reason` (a licence; the external-data module lists the four IMF-derived samples of world-economy, internal demos only; the packer ships the samples' catalogue without those kinds' entries); the packer refuses an entry with no reason or naming no file, and a test asserts the package holds exactly the other files; the module's own jar goes into the package's `java/` by the name its manifest gives. The overrides view
+`pack.yaml`): the packer refuses it, so an installed server answers what the source tree answers. The one exception is explicit: a `restricted:` list in `content.yaml` names single files the package may never carry, each with its `reason` (a licence; the external_data module lists the four IMF-derived samples of world-economy, internal demos only; the packer ships the samples' catalogue without those kinds' entries); the packer refuses an entry with no reason or naming no file, and a test asserts the package holds exactly the other files; the module's own jar goes into the package's `java/` by the name its manifest gives. The overrides view
 (section 18.10) copies the same content names. A folder under `modules/` without a `module.yaml` is not a module: the resolvers skip it
 with a one-line note, and `drishti.py setup` lists such leftovers (it never deletes them). The resolver and every reader (the kernel's
 `PackResolver` and `ModuleManifests`, the tools through `resolve --json` and `tools/resolved.py`) find a module by
@@ -1884,7 +2003,7 @@ removal and asserts neither sees the other's data or a broken page.
 ### 12.10 What people see: the not-available page, 404
 
 - A module that is **switched off, refused or not installed**: **404**, with `Cache-Control: no-store`. Pages render the kernel's notice
-  page (in the kernel shell, so menus and the command line still work): *Not available: the market-data module is switched off; ask your
+  page (in the kernel shell, so menus and the command line still work): *Not available: the market_data module is switched off; ask your
   administrator* (off), or *There is no page at …* (unknown, so nothing reveals what other sites install), with *Go to Home* and *Search*.
   APIs answer an RFC 7807 problem: `DRS-1025`, *module off*, `module: market_data`.
 - There is no 410: a module is not removed while the server runs, so there is no "gone" to tell apart from "off".
@@ -2005,9 +2124,10 @@ file and kind of use with its word (`per-call`, `versioned`, `boot-only` with th
 build, and the swap guard asks every per-call and versioned reader after a swap. The list has a second tier too: every caller of a
 per-call function over the modules (`Distributions.homes`, `PackPaths.resolve` / `resolution` / `scan` / `moduleDirs`,
 `ModuleManifests.read`, `LaunchRoots.overrides`), because a per-call function's caller can still keep the answer of the start. Those that
-do (module and pack settings put into the environment, the pack registry's state, live table declarations, hosted engine files, the BI
-module folder watchers, the lifecycle's module packs, the overrides report) are listed `boot-only` with the words "MM06 makes it live": a swap
-does not reach them yet, and that list is the add and remove work. The guard also fails a `per-call` or `versioned` use whose answer is
+derive state at the start (module and pack settings in the environment, the pack registry, live table declarations, hosted engine files,
+the BI module folder watchers, the lifecycle's module packs) follow each swap through their named listener (section 4.2) and are listed
+`versioned`; the overrides report is asked per call. The only `boot-only` lines are a command line and two tools that name the keys
+without reading a value. The guard also fails a `per-call` or `versioned` use whose answer is
 kept in a field (an initializer or a `this.x =` assignment); an answer kept in a local a lambda captures is found in review.
 
 ### 18.2 Settings: one per concept
@@ -2375,7 +2495,7 @@ What the server and the console do with the model (the console's part: [section 
 | **The switch** | An entry of the switch ledger for the whole cluster (`POST /api/v1/admin/modules`, with a reason, audited; the core is always on). Switched off, a module's lenses, functions and packs go at once and its code unloads at the next start (Admin shows *restart needed*); switched on, the same in reverse. `drishti.modules.<module>.enabled` (`DRISHTI_MODULES_<MODULE>_ENABLED`) given at launch wins over the ledger. The site's file `config/modules/<module>.yaml` (`enabled:`) is read only: the server never writes it, and a hand edit under a ledger entry that says otherwise is not applied (audited as `module-file-edited`). A module is on when installed ∧ licensed ∧ enabled ∧ every module it requires is on. |
 | **Licence** | `config/access/licence.yaml` (customer, modules or `*`, limits, valid-from, valid-to) is read and decided, **unsigned**; without the file the installation runs the **development licence** (every module, no limits, no end), so nothing changes for an existing installation. Signature, grace and limits' enforcement are not built (section 19.7). |
 | **Loading** | A module is loaded into its own child Spring context (the kernel's is its parent; the one design, KERNEL_AND_MODULES.md section 4.4) only when it is on: off, none of its beans, engines, scheduled jobs or controllers exist. Its engines show *not installed: the module 'market_data' is off* on Admin → Engines; its API answers `404 DRS-1025` in words; its packs (by the manifest's list, else by the pack's `domain:`) and its connectors do not load. |
-| **Lenses** | A module's lens files are `config/lenses/<module>/<lens>.yaml` (market_data: market; external-data: world, markets), each with the modules it needs and the functions it bundles; `config/access/lenses.yaml` adds or replaces lenses. A lens whose modules are off is not offered. |
+| **Lenses** | A module's lens files are `config/lenses/<module>/<lens>.yaml` (market_data: market; external_data: world, markets), each with the modules it needs and the functions it bundles; `config/access/lenses.yaml` adds or replaces lenses. A lens whose modules are off is not offered. |
 | **Functions** | Each manifest lists its functions (the engines' words with the APIs behind them, and every command of its packs); a word no module declares is the core's. The mnemonic switches (Admin → Functions, kept in the switches ledger and gossiped) fold in: the ledger is the store of the installation-level switch, the registry decides (`functionOn` = its module on ∧ not switched off), and `CommandSwitches` asks the registry. A function that is off answers `404 DRS-1026` on its APIs. |
 | **Per person** | `lensesFor(subject)`, `allowed(subject, lens, action)` and `functionAllowed(subject, word)` take the person already; with no `roles.yaml` every offered lens and every function that is on is open to everyone (`403 DRS-1027` is the refusal for a grant that is denied). |
 | **Module permissions** | A module's action permissions: a role carries `permissions`, a list of the names `RoleDefinition.PERMISSIONS` knows (a module names its own, for example `<module>:<action>`). Configured roles and packs' roles list it (`permissions: [<module>:<action>]`); a role defined in Admin → Roles ticks it in its *Permissions* group (`PUT /api/v1/admin/role-definitions/{name}` `permissions`, kept as a row of `drishti_role_power` by its own name in both schema files: no schema change); every administrator holds every permission. `Entitlements.holds(person, permission)` asks; `requirePermission` answers `403` naming the permission. |
@@ -2457,12 +2577,12 @@ For investment and research analysts, economists, portfolio and fund analysts: "
 
 | Area | Commands | Module |
 |---|---|---|
-| Companies | USEQ, USEQS, SIC, FACT, FILING, EDGAR, HLD, PXH, IDX, ETF | external-data |
-| Funds | FUND, FUNDS, FND, HELD, TOP, TRACK, TRK, VIEW | external-data |
-| Economies | WRLD, ECON, MACRO, FCST, FISC, LABR, ELEC, SOCI, REGN, REGE, JUR, OFFC, PARTY, ECG | external-data |
-| Central banks and statistics | CBANK, CBNK, CBSER, SER, NSTAT, STCAN, OECD, OECDS, OECDP, MEAS, WDI, WDIS, WDEV, IND | external-data |
-| News and events | NEWS, NWMK, QUOTE, TOPIC, CO, ONEWS, PRESS, PREL, LIST, GDELT, GDLT | news-and-events |
-| Market data | MKT, CRV, IRV, FX, FXF, FXV, EQ, EQV, EQB, EQX, CMD, CMDC, CMDV, INF, INFC, BND, CDS, REPO, DIV, CORR, CORRC, CPV, FIX | market-data |
+| Companies | USEQ, USEQS, SIC, FACT, FILING, EDGAR, HLD, PXH, IDX, ETF | external_data |
+| Funds | FUND, FUNDS, FND, HELD, TOP, TRACK, TRK, VIEW | external_data |
+| Economies | WRLD, ECON, MACRO, FCST, FISC, LABR, ELEC, SOCI, REGN, REGE, JUR, OFFC, PARTY, ECG | external_data |
+| Central banks and statistics | CBANK, CBNK, CBSER, SER, NSTAT, STCAN, OECD, OECDS, OECDP, MEAS, WDI, WDIS, WDEV, IND | external_data |
+| News and events | NEWS, NWMK, QUOTE, TOPIC, CO, ONEWS, PRESS, PREL, LIST, GDELT, GDLT | news_and_events |
+| Market data | MKT, CRV, IRV, FX, FXF, FXV, EQ, EQV, EQB, EQX, CMD, CMDC, CMDV, INF, INFC, BND, CDS, REPO, DIV, CORR, CORRC, CPV, FIX | market_data |
 
 **Screens:** Home "Markets and economy" (indices, movers, central-bank decisions, news); company and fund pages; the world map and
 country pages; series charts; Pivot and BI over fundamentals and series; Admin → External data (the refresh scripts).
@@ -2529,7 +2649,7 @@ module with its menus), asked again when `/public/about`'s `stamps.installation`
 **The content modules.** Four `.dmod`s, each a folder in the `.dmod` layout (`module.yaml`, `console/plugin.yaml` with a Sutra page per
 function under `/m/<id>/`, `docs/` with a README, Help section, guides and tutorial, `data/needs.yaml`) plus `content.yaml`, the
 repository content the packer brings in when it packs (the packs without their connector templates, the lens, the tutorial), so
-every file keeps one home. `python3 tools/drishti.py module pack modules/<id>` writes `<id>-1.0.0.dmod`; `module verify --conformance` passes C1 to C17.
+every file keeps one home. `python3 tools/drishti.py module pack modules/<id>` writes `<id>-1.0.0.dmod`; `module verify --conformance` passes C1 to C18.
 
 | Module | Packs | Lens | In |
 |---|---|---|---|
@@ -2621,7 +2741,7 @@ engines and screens documents them in that application's own guides.
 | Side | What belongs | How to tell |
 |---|---|---|
 | **Core** | everything generic: entities, packs and the pack loader, Sutras and Rachana, Pivot, BI, tables and models, lakes, loaders and the data inbox, connectors, search, Explain, approvals and changes, collaboration, security, the cluster, Flight, AI, the console shell, the generic compute (Python workers, the vector store) | no module's name appears in it |
-| **Modules with code** | a module's compute, services and API, its console screens and assets | `modules/<id>/java/`; the market-data module's server part is `com.ash.drishti.marketdata` |
+| **Modules with code** | a module's compute, services and API, its console screens and assets | `modules/<id>/java/`; the market_data module's server part is `com.ash.drishti.marketdata` |
 | **Content modules** (no code of their own: `reference_data`, `external_data`, `news_and_events`) | the packs of public and reference data and the lenses | see [21.6](#216-the-content-modules-reference-data-external-data-and-news-and-events) |
 
 ### 21.2 The layout
@@ -2699,7 +2819,7 @@ module's file).
   its module's `META-INF/drishti/lenses.yaml`), each shown only while its function is on ([LENSES.md](LENSES.md)).
 - **Tests**: `test_module_boundaries.py` (no core file names a module).
 
-### 21.6 The content modules: reference-data, external-data and news-and-events
+### 21.6 The content modules: reference_data, external_data and news_and_events
 
 Three content modules (no code of their own) carry the data every domain reads; `market_data` is the fourth module (it has a small server part). A **pack is the switch** (Admin → Packs); the **module is the
 delivery and licensing unit**, with a licence feature of its own name. Lake folders and table names do not follow a module or a pack

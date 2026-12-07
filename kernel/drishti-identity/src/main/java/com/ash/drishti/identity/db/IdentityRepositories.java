@@ -38,6 +38,12 @@ public final class IdentityRepositories {
         List<SwitchLogEntity> findByScopeAndNameOrderByIdDesc(String scope, String name, Pageable page);
 
         boolean existsByScopeAndNameAndGranteeAndStampAndNode(String scope, String name, String grantee, long stamp, String node);
+
+        /** The log's rows of a module that carried a hyphen id follow the module to its current id (ModuleIdMap). */
+        @org.springframework.data.jpa.repository.Modifying
+        @org.springframework.data.jpa.repository.Query("update SwitchLogEntity l set l.name = :to where l.scope = :scope and l.name = :from")
+        int renameScopeName(@org.springframework.data.repository.query.Param("scope") String scope,
+                @org.springframework.data.repository.query.Param("from") String from, @org.springframework.data.repository.query.Param("to") String to);
     }
 
     /** The newest text of each Admin-edited document (connector overrides). */
@@ -50,6 +56,12 @@ public final class IdentityRepositories {
         List<OverrideLogEntity> findByScopeAndNameOrderByIdDesc(String scope, String name);
 
         boolean existsByScopeAndNameAndStampAndNode(String scope, String name, long stamp, String node);
+
+        /** The revision log's rows of a module that carried a hyphen id follow the module to its current id (ModuleIdMap). */
+        @org.springframework.data.jpa.repository.Modifying
+        @org.springframework.data.jpa.repository.Query("update OverrideLogEntity l set l.name = :to where l.scope = :scope and l.name = :from")
+        int renameScopeName(@org.springframework.data.repository.query.Param("scope") String scope,
+                @org.springframework.data.repository.query.Param("from") String from, @org.springframework.data.repository.query.Param("to") String to);
     }
 
     public interface EmbedApps extends JpaRepository<EmbedAppEntity, String> {}

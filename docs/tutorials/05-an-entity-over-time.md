@@ -173,7 +173,7 @@ history:
 ## Step 6 · Your own pack's `history:` block
 
 Every kind has history without any YAML. Its columns are then its key columns followed by every other top-level field, and its lists show
-as counts. The `history:` block in `pack.yaml` changes that per kind, beside `ingest:`, `form:` and `mnemonics:`. The market-data pack's block for the currency pair is:
+as counts. The `history:` block in `pack.yaml` changes that per kind, beside `ingest:`, `form:` and `mnemonics:`. The market_data pack's block for the currency pair is:
 
 ```yaml
 history:

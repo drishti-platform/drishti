@@ -317,7 +317,8 @@ resume_java() {   # lane, then the Maven arguments the lane uses: the -Dtest lis
   local lane=$1 list=${2:-} f="$LOGS/resume-$1.txt" n
   if [[ -n $list ]]; then
     local left; left=$(python3 "$JOURNAL_PY" java-done --root "$REPO" --lane "$lane" --list "$list")
-    n=$(( $(tr ',' '\n' <<< "$list" | grep -c .) - $(tr ',' '\n' <<< "$left" | grep -c .) ))
+    # grep -c prints 0 but exits 1 on an empty list: under run_part's set -e that ended a part whose classes had all passed with rc 1
+    n=$(( $(tr ',' '\n' <<< "$list" | grep -c . || true) - $(tr ',' '\n' <<< "$left" | grep -c . || true) ))
     JAVA_LIST_LEFT=$left
   else
     python3 "$JOURNAL_PY" java-done --root "$REPO" --lane "$lane" --out "$f" 2> "$LOGS/resume-$lane.n"; n=$(cat "$LOGS/resume-$lane.n"); rm -f "$LOGS/resume-$lane.n"
@@ -497,7 +498,7 @@ console_run() {   # console_files' run, its serial group and its re-runs (name, 
     (( src > rc )) && rc=$src
   fi
   tail -n 5 "$out"
-  (( rc == 5 && RESUME )) && rc=0   # exit 5: nothing left to run, everything passed before
+  (( rc == 5 && RESUME )) && { echo "drill: console $name: nothing left to run at this commit"; rc=0; }   # exit 5: everything passed before
   (( rc == 0 )) && return 0
   if (( rc != 1 )); then echo "drill: console $name stopped with exit $rc (124: the time limit; 2: interrupted; 3: internal error; 4: usage)" >&2; return 1; fi
   # the re-run's snapshot differences are kept beside the first run's (rerun/), never in a temporary folder the clean-up empties
@@ -572,7 +573,7 @@ run_tool_tests() {   # files and folders: one pytest-xdist session, the files lo
     uv run -q --with deltalake --with pyarrow --with pyyaml --with pytest --with pytest-xdist --with polars==2.1.0 --with numpy --with "moto[server]==5.2.3" \
     python -m pytest -q -rfE -p no:cacheprovider -p drill_timings -p drill_memory -n "$tools_workers" --dist loadfile --no-loadscope-reorder "${ordered[@]}" \
     2>&1 | grep -v '^{"at"' || rc=${PIPESTATUS[0]}
-  (( rc == 5 )) && [[ -n "${DRILL_RESUME_FILE:-}" ]] && rc=0   # nothing left to run: it passed before
+  (( rc == 5 )) && [[ -n "${DRILL_RESUME_FILE:-}" ]] && { echo "drill: $TOOLS_LANE: nothing left to run at this commit"; rc=0; }   # it passed before
   (( rc == 124 || rc == 137 )) && echo "drill: the tools' tests hit the lane's ${DRILL_TOOLS_LIMIT:-1800} s bound (exit $rc): the tests not named passed above did not finish" >&2
   # the seconds per file, longest first (the old per-file lines): the next drill orders the files by them (durations.json)
   python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["files"]; [print(f"drill: tools {f}: {v:.0f}s") for f, v in sorted(d.items(), key=lambda x: -x[1])[:15]]' \
@@ -611,12 +612,12 @@ run_tool_extra() {   # folders outside tools/ with an environment of their own (
     compute/*) timeout --kill-after=30 600 uv run -q --with pytest python -m pytest -q -p no:cacheprovider -p drill_timings "$@" || ex=$? ;;
     *) timeout --kill-after=30 600 uv run -q --with pytest --with boto3 --with pyarrow --with deltalake python -m pytest -q -p no:cacheprovider -p drill_timings "$@" || ex=$? ;;
   esac
-  (( ex == 5 )) && [[ -n "${DRILL_RESUME_FILE:-}" ]] && ex=0
+  (( ex == 5 )) && [[ -n "${DRILL_RESUME_FILE:-}" ]] && { echo "drill: ${DRILL_LANE:-tools}: nothing left to run at this commit"; ex=0; }
   (( ex == 0 ))
 }
 
 # A Java verify in a copy of the committed tree: its own target/ directories, so it can neither clean nor replace the jar the
-# console tests run from the working tree, and its own Drishti*net test ports. The copy lives outside the repository (beside it;
+# console tests run from the working tree, and its own Drishti*net test ports (each JVM asks the OS for three). The copy lives outside the repository (beside it;
 # DRISHTI_DRILL_COPY_DIR names another folder): inside it, tests that tell a moved table from its original place would see the
 # copy's paths start with the original's. A failed test runs once more (surefire's rerunFailingTestsCount: the console lanes
 # share the machine); one that passes the second time is listed as a flake here and in flakes.log, not hidden.
@@ -625,9 +626,9 @@ COPY_BASE="${DRISHTI_DRILL_COPY_DIR:-$(cd .. && pwd -P)/$(basename "$REPO")-dril
 # the only folder outside the repository the drill writes; it removes only its own copies there (named <lane>.<its pid>.*) and the
 # folder itself when empty, and refuses a DRISHTI_DRILL_COPY_DIR whose name does not hold "drill-copies"
 [[ "$(basename "$COPY_BASE")" == *drill-copies* ]] || { echo "drill: DRISHTI_DRILL_COPY_DIR=$COPY_BASE is not a copies folder (its name must hold \"drill-copies\")" >&2; exit 2; }
-copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ and config/ are checked; then Maven arguments
+copy_verify() {   # name, JDK, whether the copy's data/ and config/ are checked; then Maven arguments
   set -e
-  local name=$1 jdk=$2 ports=$3 check=$4; shift 4
+  local name=$1 jdk=$2 check=$3; shift 3
   mkdir -p "$COPY_BASE"
   local copy; copy=$(mktemp -d "$COPY_BASE/$name.$$.XXXXXX")
   trap "rm -rf '$copy'; rmdir '$COPY_BASE' 2>/dev/null || true" EXIT
@@ -681,11 +682,11 @@ copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ 
     local run
     for run in "${MVN_RUNS[@]}"; do
       eval "local -a words=($run)"
-      DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o test-compile "surefire:test@${COPY_EXEC:-default-test}" -Dmaven.compiler.useIncrementalCompilation=false \
+      JAVA_HOME="$jdk" ./mvnw -q -o test-compile "surefire:test@${COPY_EXEC:-default-test}" -Dmaven.compiler.useIncrementalCompilation=false \
         -Dspring-boot.build-info.skip=true --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "${words[@]}" "$@" ${DRILL_MVN_ARGS:-} || rc=$?
     done
   else
-    DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} || rc=$?
+    JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} || rc=$?
   fi
   # the cases the route-shape tests excused (EXPECTED-RED: a skipped test) and the ones that pass now (NOW GREEN: a cause to remove): in the lane's
   # log, never only in a file the copy's removal deletes (testing/drishti-modules-it RouteShapes.report)
@@ -721,10 +722,6 @@ copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ 
 # (drill_parts.py java-runs: the modules and the classes of the part, the gate's rule classes and the Testcontainers classes excluded) on
 # test ports of its own, Docker hidden (the container tests are the containers part's), the timing tests only in T-java. A class that passed
 # at this commit is not run again with --resume.
-part_ports() {
-  case $1 in N-java) echo 20783,20784,20785 ;; P-java) echo 20883,20884,20885 ;; O-java) echo 20983,20984,20985 ;; E-java) echo 21083,21084,21085 ;;
-    *) echo 21183,21184,21185 ;; esac
-}
 java_part() {
   local part=$1 forks exec=default-test skip=true runs=() line pl tests excl i=0 exf
   forks=$(python3 "$PARTS_PY" field "$part" workers)
@@ -750,8 +747,8 @@ java_part() {
     [[ -s $exf ]] && args+=(-Dsurefire.excludesFile="$exf")
     MVN_RUNS+=("$(printf '%q ' "${args[@]}")")
   done
-  (( ${#MVN_RUNS[@]} )) || { echo "drill: $part: nothing left to run"; return 0; }
-  COPY_FROM_GATE=1 COPY_EXEC=$exec copy_verify "$part" "$JAVA21_HOME" "$(part_ports "$part")" check
+  (( ${#MVN_RUNS[@]} )) || { echo "drill: $part: nothing left to run at this commit"; return 0; }
+  COPY_FROM_GATE=1 COPY_EXEC=$exec copy_verify "$part" "$JAVA21_HOME" check
 }
 docker_test_classes() {   # every test class that uses Testcontainers, as Maven's -Dtest list
   grep -rl --include='*Test.java' -e 'org.testcontainers' "$REPO" --exclude-dir=.claude --exclude-dir=target 2>/dev/null \
@@ -762,8 +759,8 @@ java21_docker() {   # every Testcontainers test: the copy is built at once, its 
   [[ -n "$classes" ]] || { echo "drill: java21-docker: no container tests found" >&2; return 1; }
   local wait=/dev/null   # the containers part is admitted as a filler: nothing to wait for
   JAVA_LIST_LEFT=$classes; resume_java java21-docker "$classes"; classes=$JAVA_LIST_LEFT
-  [[ -n "$classes" ]] || { echo "drill: java21-docker: every class passed before"; return 0; }
-  COPY_THEN_WAIT="$wait" copy_verify java21-docker "$JAVA21_HOME" 21783,21784,21785 none -Dtest="$classes" -Dsurefire.failIfNoSpecifiedTests=false
+  [[ -n "$classes" ]] || { echo "drill: java21-docker: nothing left to run at this commit (every class passed before)"; return 0; }
+  COPY_THEN_WAIT="$wait" copy_verify java21-docker "$JAVA21_HOME" none -Dtest="$classes" -Dsurefire.failIfNoSpecifiedTests=false
 }
 # The anywhere lane (TEST_HARNESS.md, "The release from another folder"): a release blocker. The gate's server jar and a git archive of HEAD
 # unpacked as an install folder, started with tools/drishti.py start server from a different working folder over a small Java-loaded lake: VaR, explain,
@@ -774,7 +771,7 @@ release_anywhere() {
   local rc=0
   DRILL_LANE=O-anywhere DRILL_RESUME_FILE="$LOGS/resume-O-anywhere.jsonl" PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}" \
     timeout --kill-after=60 2400 "$PY" -m pytest -q -rfE -p no:cacheprovider -p drill_timings "$ANYWHERE_TEST" || rc=$?
-  (( rc == 5 )) && { (( RESUME )) || [[ -s "$LOGS/resume-O-anywhere.jsonl" ]]; } && rc=0   # exit 5 = every test passed earlier (a resume, or a part shed and started again: part_resume wrote the journal snapshot)
+  (( rc == 5 )) && { (( RESUME )) || [[ -s "$LOGS/resume-O-anywhere.jsonl" ]]; } && { echo "drill: O-anywhere: nothing left to run at this commit"; rc=0; }   # exit 5 = every test passed earlier (a resume, or a part shed and started again: part_resume wrote the journal snapshot)
   return $rc   # three server starts of 100-140 s each beside the other lanes, the checks and a lake load
 }
 
@@ -825,8 +822,8 @@ java25_verify() {
   local tests; tests=$(java25_tests)
   export DOCKER_HOST=unix:///nonexistent/drill-java25 TESTCONTAINERS_RYUK_DISABLED=true
   JAVA_LIST_LEFT=$tests; resume_java java25 "$tests"; tests=$JAVA_LIST_LEFT
-  [[ -n "$tests" ]] || { echo "drill: java25: every class passed before"; return 0; }
-  copy_verify java25 "$JAVA25_HOME" 19783,19784,19785 none -Ddrishti.test.forks=2 -Ddrishti.timing.skip=true -Dtest="$tests" -Dsurefire.failIfNoSpecifiedTests=false
+  [[ -n "$tests" ]] || { echo "drill: java25: nothing left to run at this commit (every class passed before)"; return 0; }
+  copy_verify java25 "$JAVA25_HOME" none -Ddrishti.test.forks=2 -Ddrishti.timing.skip=true -Dtest="$tests" -Dsurefire.failIfNoSpecifiedTests=false
 }
 
 # ---- the parts (tools/drillkit/drill_parts.py; TEST_HARNESS.md, "Parts and admission") -----------------------------------------
@@ -1200,6 +1197,12 @@ else
   refreshed=$(git diff --name-only HEAD~1 HEAD -- drishti-console/tests/snapshots/ 2>/dev/null | cut -d/ -f4 | sort -u | tr '\n' ' ')
   [[ -n $refreshed ]] && echo "drill: visual snapshots refreshed in this commit: $refreshed"
   over_budget
+  # a --parts run's verdict is its own parts' (and the gate's): every other part still red in the journal is named, never counted
+  if [[ -n $ONLY_LANES ]]; then
+    others=$(python3 "$JOURNAL_PY" red --exclude "$parts_csv")
+    if [[ -n $others ]]; then echo "drill: parts not run here that are still red: $others (this run's verdict does not include them)"
+    else echo "drill: no part outside this run is red in the journal"; fi
+  fi
   config_unchanged || rc=1; data_unchanged || rc=1; tracked_unchanged || rc=1
   (( rc == 0 )) || { echo "drill: FAILED (logs in $LOGS/)" >&2; exit 1; }
   stage_done "parts: ${parts_csv:-none}" $t

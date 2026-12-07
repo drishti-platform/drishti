@@ -24,10 +24,13 @@ Under any other ``--dist`` (the other lane, the gate) the marks change nothing. 
 from __future__ import annotations
 
 import os
-import signal
+import sys
 from pathlib import Path
 
 import pytest
+
+sys.path.append(str(Path(__file__).resolve().parents[2] / "tools"))
+import testlimits  # noqa: E402
 
 MARKERS = (
     "spread: a small independent test; under --dist loadgroup it is a work unit of its own (TEST_HARNESS.md)",
@@ -51,42 +54,6 @@ def next_item():
 @pytest.hookimpl(tryfirst=True)
 def pytest_runtest_teardown(item, nextitem):
     _NEXT["item"] = nextitem
-
-
-#: a test that runs longer than this fails (a hang then costs the test, not the drill); the setup of a test (a session server starting) gets the
-#: longer limit. 0 turns the limit off. Linux/macOS: it is an alarm signal; on Windows the hooks do nothing.
-TEST_LIMIT_S = int(os.environ.get("DRISHTI_TEST_TIMEOUT_S", "600"))
-SETUP_LIMIT_S = int(os.environ.get("DRISHTI_SETUP_TIMEOUT_S", "900"))
-
-
-def _limited(item, seconds, what):
-    """Run until the block ends with an alarm of ``seconds`` that fails the test with a message saying where it stood."""
-    if not seconds or not hasattr(signal, "SIGALRM"):
-        yield
-        return
-
-    def fire(signum, frame):
-        raise pytest.fail.Exception(f"{item.nodeid}: its {what} ran over {seconds}s (DRISHTI_TEST_TIMEOUT_S / DRISHTI_SETUP_TIMEOUT_S): a wait that never ends")
-
-    old = signal.signal(signal.SIGALRM, fire)
-    signal.alarm(seconds)
-    try:
-        yield
-    finally:
-        signal.alarm(0)
-        signal.signal(signal.SIGALRM, old)
-
-
-class _Limits:
-    """The two hooks, registered by name in :func:`pytest_configure` (conftest.py has a ``pytest_runtest_setup`` of its own)."""
-
-    @pytest.hookimpl(hookwrapper=True)
-    def pytest_runtest_setup(self, item):
-        yield from _limited(item, SETUP_LIMIT_S, "set-up")
-
-    @pytest.hookimpl(hookwrapper=True)
-    def pytest_runtest_call(self, item):
-        yield from _limited(item, TEST_LIMIT_S, "run")
 
 
 def configure(config) -> None:
@@ -128,8 +95,7 @@ def pytest_collection_modifyitems(config, items):
 
 def pytest_configure(config):
     configure(config)
-    if not config.pluginmanager.has_plugin("drishti-test-limits"):
-        config.pluginmanager.register(_Limits(), "drishti-test-limits")
+    testlimits.register(config)      # the per-test time limits (tools/testlimits.py)
 
 
 def pytest_sessionfinish(session, exitstatus):

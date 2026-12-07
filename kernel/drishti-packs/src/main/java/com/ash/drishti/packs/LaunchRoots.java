@@ -303,30 +303,29 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
      * ({@code drishti.modules.added}, read after them; null for none). An empty list is no module.
      */
     public static Booted bootModules(List<Path> modulesHomes, Path added, Path data, boolean sources, List<Path> dirs, Path viewRoot, boolean sweep) {
-        com.ash.drishti.api.resolution.ModuleOverrides.activate(dirs, data);   // the same rule for every module of this process
+        return bootModules(new ModuleSetPlan.Plan(modulesHomes, modulesHomes.isEmpty() ? null : added, data, sources, dirs, viewRoot,
+                ModuleSetPlan.Base.ALL), sweep);
+    }
+
+    /**
+     * The start's module boot over a plan ({@link ModuleSetPlan#build} with no set document: the override store is not there yet), published as
+     * the process's first snapshot. The server's one reconcile, once the override store is up, builds again with the documents through the
+     * same function and swaps (the module set service).
+     */
+    public static Booted bootModules(ModuleSetPlan.Plan plan, boolean sweep) {
         LiveModuleProperties.listenOnce();                              // after each later swap: the child processes' settings follow
-        if (modulesHomes.isEmpty() || data == null) {
-            var none = com.ash.drishti.api.resolution.ModuleHomes.none();
-            mirrored(com.ash.drishti.module.runtime.ModuleSnapshots.process().publishBoot(null, none, null));
-            return new Booted(none, null, "Modules: none (" + MODULES + "=" + NONE + ")");
+        ModuleSetPlan.Next n = ModuleSetPlan.build(plan, null, sweep);
+        var snapshot = mirrored(com.ash.drishti.module.runtime.ModuleSnapshots.process().publishBoot(n.boot(), n.homes(), n.set()));
+        return new Booted(snapshot.homes(), n.overrides(), n.report());
+    }
+
+    /** What the overrides rule did after a later build (a swap of the module snapshot lays new views): Health reads it per call. */
+    public static void overrides(ConfigurableEnvironment env, com.ash.drishti.api.resolution.ModuleOverrides.Result o) {
+        synchronized (OVERRIDES) {
+            if (o != null) {
+                OVERRIDES.put(env, o);
+            }
         }
-        List<Path> sourceFolders = new ArrayList<>();
-        if (sources) {
-            modulesHomes.forEach(h -> sourceFolders.addAll(com.ash.drishti.api.resolution.ModuleHomes.folders(h)));
-        }
-        var booted = com.ash.drishti.module.runtime.ModuleBoot.boot(modulesHomes, added, com.ash.drishti.module.runtime.ModuleBoot.cacheRoot(data),
-                sweep && !sources, com.ash.drishti.module.runtime.KernelFacts.ofKernel(), sourceFolders);
-        // the set decides, the folders offer: at the start no distribution's list and no set document is read yet (the override store is
-        // a bean), so every offered package is installed, as always; MM06 swaps in the set the documents give
-        var set = com.ash.drishti.module.runtime.ModuleSnapshots.setOf(booted, null, null, null);
-        var r = com.ash.drishti.module.runtime.ModuleSnapshots.decide(booted, set);
-        List<com.ash.drishti.api.resolution.ModuleHomes.Home> viewed = new ArrayList<>();
-        r.homes().homes().values().forEach(h -> viewed.add(com.ash.drishti.api.resolution.ModuleOverrides.view(h, viewRoot)));
-        var snapshot = mirrored(com.ash.drishti.module.runtime.ModuleSnapshots.process().publishBoot(r,
-                com.ash.drishti.api.resolution.ModuleHomes.of(viewed), set));
-        var homes = snapshot.homes();
-        var o = com.ash.drishti.api.resolution.ModuleOverrides.viewsReport(modulesHomes, viewRoot, homes.homes().keySet());
-        return new Booted(homes, o, r.report() + (dirs.isEmpty() ? "" : "\n" + o.report()));
     }
 
     /**
@@ -376,10 +375,13 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
         }
         boolean sources = dev || com.ash.drishti.module.runtime.ModuleBoot.sourcesAsked(env.getProperty(com.ash.drishti.module.runtime.ModuleBoot.SOURCES_SETTING));
         Object addedValue = values.get(com.ash.drishti.module.runtime.ModuleBoot.ADDED_SETTING);
-        Booted b = bootModules(none ? List.of() : com.ash.drishti.module.runtime.ModuleBoot.parseFolders(modules.toString()),
-                none || addedValue == null ? null : Path.of(addedValue.toString()), data == null ? null : Path.of(data.toString()), sources,
+        // the added folder counts even with no modules folder (the Shell: a module is added from a file an operator placed, i9f MM06)
+        ModuleSetPlan.Plan plan = new ModuleSetPlan.Plan(none ? List.of() : com.ash.drishti.module.runtime.ModuleBoot.parseFolders(modules.toString()),
+                addedValue == null || data == null ? null : Path.of(addedValue.toString()), data == null ? null : Path.of(data.toString()), sources,
                 none ? List.of() : com.ash.drishti.api.resolution.ModuleOverrides.dirs(setting, homePath),
-                data == null ? null : Path.of(data.toString()).resolve("overrides").resolve("modules"), true);
+                data == null ? null : Path.of(data.toString()).resolve("overrides").resolve("modules"), ModuleSetPlan.base(distributionFile(env, values)));
+        ModuleSetPlan.remember(env, plan);
+        Booted b = bootModules(plan, true);
         synchronized (OVERRIDES) {
             if (b.overrides() != null) {
                 OVERRIDES.put(env, b.overrides());
@@ -401,6 +403,32 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
                 return null;
             }
         }, given, !none);
+    }
+
+    /**
+     * The distribution file the start names (the module set's base, i9f MM06): {@code --distribution} or {@code drishti.distribution} through
+     * {@code Distributions.file} in {@code drishti.distributions-dir} (else {@code <config>/distributions}); null when none is named (every
+     * offered package is installed, as always).
+     */
+    static Path distributionFile(ConfigurableEnvironment env, Map<String, Object> values) {
+        try {
+            if (!com.ash.drishti.packs.distribution.Distributions.named(env)) {
+                return null;
+            }
+            String dir = env.getProperty(com.ash.drishti.packs.distribution.Distributions.DIR);
+            Object config = values.get("drishti.config.dir");
+            Path folder = dir != null && !dir.isBlank() ? anchoredPath(dir.strip(), values.get(HOME))
+                    : config == null ? null : Path.of(config.toString()).resolve("distributions");
+            return folder == null ? null : com.ash.drishti.packs.distribution.Distributions.file(folder,
+                    com.ash.drishti.packs.distribution.Distributions.selected(env));
+        } catch (RuntimeException e) {                               // never swallowed: a start with the wrong module set is worse than no start
+            throw new IllegalStateException("the distribution the start names cannot be located, so the module set has no base: " + e.getMessage(), e);
+        }
+    }
+
+    private static Path anchoredPath(String p, Object home) {
+        Path x = Path.of(p);
+        return x.isAbsolute() || home == null ? x : Path.of(home.toString()).resolve(x).normalize();
     }
 
     /** Drishti Lake's setting for lake files beyond its folder ({@code lake.lakes.files}: comma separated files or folders, read in order). */

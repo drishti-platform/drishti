@@ -64,6 +64,7 @@ public final class ModuleWiring {
         this.audit = audit;
         this.env = env;
         this.dataDir = Path.of(env == null ? com.ash.drishti.api.Roots.data() : env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data())).toAbsolutePath().normalize();
+        ModuleFolders.upgrade(dataDir, k -> env == null ? System.getenv(k) : env.getProperty(k));   // folders of old module ids move once, or the start is refused
         this.guard = new ModuleCallGuard(ModuleCallGuard.Settings.of(env));
         this.bridge = new ModuleBridge(sources, engines, (id, p) -> folders.getOrDefault(id, Map.of()), budget, guard);
     }
@@ -127,6 +128,35 @@ public final class ModuleWiring {
     }
 
     private volatile Supplier<com.ash.drishti.server.lifecycle.PackReloader> packs = () -> null;
+    private volatile Supplier<com.ash.drishti.server.feeds.ModuleFeedRefresh> feedRefresh = () -> null;
+
+    /** The server's scheduler of module refreshes ({@code feeds.refresh}): a module that declares one arms its timer when it loads. */
+    public ModuleWiring feeds(Supplier<com.ash.drishti.server.feeds.ModuleFeedRefresh> refresh) {
+        this.feedRefresh = refresh;
+        return this;
+    }
+
+    /** Arms the module's refresh timer (feeds.refresh) on this server's scheduler; a disabled one is only listed. */
+    private void refresh(LoadedModule module) {
+        com.ash.drishti.server.feeds.ModuleFeedRefresh f = feedRefresh.get();
+        com.ash.drishti.module.runtime.DmodManifest.FeedRefresh r = module.manifest() == null ? null : module.manifest().feedRefresh();
+        if (f == null || r == null) {
+            return;
+        }
+        java.util.List<com.ash.drishti.server.feeds.ModuleFeedRefresh.Engine> engines = new java.util.ArrayList<>();
+        module.candidate().functionsFile().ifPresent(ff -> ff.rows("engines").forEach(row -> {
+            Object kind = row.get("kind");
+            if (kind != null) {
+                engines.add(new com.ash.drishti.server.feeds.ModuleFeedRefresh.Engine(String.valueOf(row.get("name")), String.valueOf(row.get("entry")), String.valueOf(kind)));
+            }
+        }));
+        List<String> kinds = r.kinds();
+        if (kinds.isEmpty()) {                       // all: the kinds the module's engines produce, never the inputs it provides
+            kinds = engines.stream().map(com.ash.drishti.server.feeds.ModuleFeedRefresh.Engine::kind).distinct().toList();
+        }
+        f.arm(new com.ash.drishti.server.feeds.ModuleFeedRefresh.Spec(module.id(), module.manifest().title() == null ? module.id() : module.manifest().title(),
+                r.at(), r.days(), kinds, r.enabled(), engines));
+    }
 
     /** The pack loader a site's content module's packs load through when it starts (its manifest's {@code packs: {list}}). */
     public ModuleWiring packs(Supplier<com.ash.drishti.server.lifecycle.PackReloader> reloader) {
@@ -241,7 +271,7 @@ public final class ModuleWiring {
         if (module.candidate() != null && module.candidate().dir() != null) {
             where.put("module-dir", module.candidate().dir().toAbsolutePath().toString());
         }
-        where.put("data-dir", dataDir.resolve("modules").resolve(module.id()).toString());
+        where.put("data-dir", ModuleFolders.folder(dataDir.resolve("modules"), module.id()).toString());
         folders.put(module.id(), Map.copyOf(where));
         int n = bridge.connect(module, contributions);
         if (module.manifest() != null && module.manifest().api() != null && module.manifest().api().prefix() != null) {
@@ -252,7 +282,7 @@ public final class ModuleWiring {
         List<DrishtiModule> started = new ArrayList<>();
         try {
             for (DrishtiModule m : ModuleBridge.found(module, DrishtiModule.class)) {
-                m.start(new KernelModuleContext(module.id(), router, audit, dataDir.resolve("modules").resolve(module.id()), env, kernel));
+                m.start(new KernelModuleContext(module.id(), router, audit, ModuleFolders.folder(dataDir.resolve("modules"), module.id()), env, kernel));
                 started.add(m);
             }
         } catch (RuntimeException | LinkageError e) {
@@ -263,6 +293,7 @@ public final class ModuleWiring {
         needs(module);
         packs(module);
         sections(module);
+        refresh(module);
         ModulePython py = python;
         if (py != null) {
             try {
@@ -299,6 +330,10 @@ public final class ModuleWiring {
             gate.withdrawNeeds(module.id());
         }
         folders.remove(module.id());
+        com.ash.drishti.server.feeds.ModuleFeedRefresh feeds = feedRefresh.get();
+        if (feeds != null) {
+            feeds.cancel(module.id());                        // gated, unloaded or switched off: its timer goes with it
+        }
         com.ash.drishti.rachana.DrishtiRachana.blocks().withdraw(module.id());
         reread();
         List<DrishtiModule> started = entries.remove(module.id());
@@ -311,6 +346,22 @@ public final class ModuleWiring {
         }
         guard.forget(module.id());
         bridge.disconnect(module.id());
+    }
+
+    /**
+     * The module is being removed and its requests have drained (i9f MM06, spec R4): its jobs (the tasks of its executors) are told to stop at
+     * once and given {@code bound} in all, and its Python runs are cancelled with its pool. Answers what was cancelled and what still ran at the
+     * bound, in words. Its streams were closed before the drain; its feeds (connector extensions) go with its contributions at the unload.
+     */
+    public List<String> cancelWork(String module, java.time.Duration bound) {
+        List<String> out = new ArrayList<>();
+        List<String> still = bridge.cancel(module, bound);
+        still.forEach(s -> out.add("still running after " + bound.toSeconds() + " s: " + s));
+        ModulePython py = python;
+        if (py != null && py.cancel(module)) {
+            out.add("its Python runs were cancelled with its pool " + com.ash.drishti.module.runtime.PythonPart.poolName(module));
+        }
+        return out;
     }
 
     /** The figures of the module's executors (name, kind, threads, active, queued, completed): what its card shows; none for a module not loaded. */

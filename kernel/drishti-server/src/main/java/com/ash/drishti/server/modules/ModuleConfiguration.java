@@ -40,46 +40,44 @@ public class ModuleConfiguration {
     private static final Logger LOG = LoggerFactory.getLogger(ModuleConfiguration.class);
 
     /**
-     * The modules as this server started: which were loaded (a switch changed since takes effect at the next start), and the {@code .dmod}
-     * packages the module node holds now ({@code live}: a package deployed after the start is loaded without one). Read against the module
-     * snapshot of the call (i9f MM05b): a module of the start that a swap took out of the snapshot is not loaded any more.
+     * Whether a module is loaded here, for the gate and the registry: the module node answers for every module it manages (its runtime, live:
+     * loaded, failed or placed on another node; i9f MM06 adds and removes them while the server runs); a module it does not manage (a built-in
+     * one, a source folder not loaded as code) is as the start's switch said (a switch changed since takes effect at the next start) while the
+     * registry still knows it.
      *
-     * @param atStart  id → whether it was loaded at this start
-     * @param live     whether the module node holds the module's package loaded now
-     * @param version  the snapshot version of the start (0: no snapshot; nothing is taken out)
-     * @param homeIds  the ids of the start's snapshot (a module of the start that is not among them, a built-in one, is never taken out)
+     * @param atStart   id → whether it was on at this start
+     * @param installed whether the registry knows the module now (a module removed from the set is not)
+     * @param node      the module node's answer for a module it manages ({@link ModuleNode#serving}); empty for one it does not
      */
-    public record Started(Map<String, Boolean> atStart, java.util.function.Predicate<String> live, long version, java.util.Set<String> homeIds) {
+    public record Started(Map<String, Boolean> atStart, java.util.function.Predicate<String> installed,
+            java.util.function.Function<String, java.util.Optional<Boolean>> node) {
 
         public Started {
             atStart = Map.copyOf(atStart);
-            live = live == null ? id -> false : live;
-            homeIds = homeIds == null ? java.util.Set.of() : java.util.Set.copyOf(homeIds);
-        }
-
-        public Started(Map<String, Boolean> loaded, java.util.function.Predicate<String> live) {
-            this(loaded, live, 0, null);
+            installed = installed == null ? id -> true : installed;
+            node = node == null ? id -> java.util.Optional.empty() : node;
         }
 
         public Started(Map<String, Boolean> loaded) {
-            this(loaded, null);
+            this(loaded, null, null);
         }
 
-        /** True when the module's code was loaded at this start and is still in the module snapshot, or its package is loaded on this node now. */
+        /** True when the module is served here now. */
         public boolean loaded(String id) {
-            return live.test(id) || Boolean.TRUE.equals(atStart.get(id)) && present(id, com.ash.drishti.api.resolution.ModuleHomes.snapshot().orElse(null));
+            return node.apply(id).orElseGet(() -> Boolean.TRUE.equals(atStart.get(id)) && installed.test(id));
         }
 
-        /** id → loaded at this start and still in the module snapshot now (one snapshot for the whole map). */
-        public Map<String, Boolean> loaded() {
-            com.ash.drishti.api.resolution.ModuleHomes.Snapshot s = com.ash.drishti.api.resolution.ModuleHomes.snapshot().orElse(null);
+        /** id → served here now, for every module of the start the registry still knows and every module the node manages. */
+        public Map<String, Boolean> loaded(java.util.Collection<String> managed) {
             Map<String, Boolean> out = new LinkedHashMap<>();
-            atStart.forEach((id, on) -> out.put(id, on && present(id, s)));
+            atStart.keySet().stream().filter(id -> node.apply(id).isPresent() || installed.test(id)).forEach(id -> out.put(id, loaded(id)));
+            managed.forEach(id -> out.putIfAbsent(id, loaded(id)));
             return java.util.Collections.unmodifiableMap(out);
         }
 
-        private boolean present(String id, com.ash.drishti.api.resolution.ModuleHomes.Snapshot s) {
-            return s == null || version == 0 || s.version() == version || !homeIds.contains(id) || s.homes().home(id).isPresent();
+        /** As {@link #loaded(java.util.Collection)} with no module of a node. */
+        public Map<String, Boolean> loaded() {
+            return loaded(java.util.List.of());
         }
     }
 
@@ -87,6 +85,8 @@ public class ModuleConfiguration {
     public AccessRegistry accessRegistry(Environment env) {
         EmbeddedAccessRegistry r = Modules.of(env);
         r.entitlementDefault(() -> env.getProperty("drishti.modules.entitlement.default"));       // a module with no role row: open or closed
+        r.documentedModules(ModuleConfiguration::documented);           // a module a set document installs, with no role row: administrators only
+        r.requiredModules(new RequiredModules(env, r)::ids);             // a module the application requires: entitled for everyone
         r.refresh();                                                  // the context's settings are all there now
         r.watch(Duration.ofSeconds(env.getProperty("drishti.modules.watch-seconds", Integer.class, 5)));
         r.warnings().forEach(w -> LOG.warn("access model: {}", w));
@@ -118,31 +118,84 @@ public class ModuleConfiguration {
         return l == null ? null : new ModuleSwitchLedger(Modules.of(env), l, audit.getIfAvailable());
     }
 
+    /** Whether a module is loaded here: the answer a Run now of a module's feed refresh needs. */
+    @Bean
+    public com.ash.drishti.server.feeds.ModuleFeedRefresh.ModuleOn moduleFeedModuleOn(ObjectProvider<ModuleNode> node) {
+        return module -> {
+            ModuleNode n = node.getIfAvailable();
+            return n == null || n.runtime() == null || n.runtime().loaded(module).isPresent();
+        };
+    }
+
     @Bean
     public Started modulesStarted(AccessRegistry registry, ObjectProvider<com.ash.drishti.server.modules.ModuleNode> node) {
         Map<String, Boolean> m = new LinkedHashMap<>();
         for (ModuleState s : registry.modules()) {
             m.put(s.id(), s.on());
         }
-        com.ash.drishti.api.resolution.ModuleHomes.Snapshot s = com.ash.drishti.api.resolution.ModuleHomes.snapshot().orElse(null);
-        return new Started(m, id -> {
+        return new Started(m, id -> registry.module(id).isPresent(), id -> {
             com.ash.drishti.server.modules.ModuleNode n = node.getIfAvailable();
-            return n != null && n.runtime() != null && n.runtime().loaded(id).isPresent();
-        }, s == null ? 0 : s.version(), s == null ? null : s.homes().homes().keySet());
+            return n == null ? java.util.Optional.empty() : n.serving(id);
+        });
     }
 
     /**
-     * The registry follows the module snapshot (i9f MM05b): after each swap it reads the modules again (its manifests come from the homes of
-     * the snapshot), so a module swapped in or out is known or forgotten at once; one listener, removed with the context.
+     * The readers that keep state derived from the module set follow each swap of the snapshot (i9f MM05b, MM06; KERNEL_AND_MODULES.md 4.2
+     * and 18.1), each a named listener, in this order (each guarded: one that fails is named in the swap's answer and the others still run):
+     * the access registry reads the modules again; the module settings' list; the engine files of the modules' (added ones join the
+     * environment, a removed one's values stay for a later add); the packs (an added module's load, a removed one's unload, through the pack
+     * reloader); the engines hosted for the module engine files; then, once every singleton exists, each {@link ModuleSetFollower} of a
+     * capability above the module host (the BI folders, the live tables), in order. All removed with the context.
      */
     @Bean
-    public org.springframework.beans.factory.DisposableBean moduleSnapshotRegistry(AccessRegistry registry) {
-        AutoCloseable l = com.ash.drishti.api.resolution.ModuleHomes.listen("access-registry", (before, after) -> {
+    public org.springframework.beans.factory.DisposableBean moduleSnapshotRegistry(AccessRegistry registry,
+            org.springframework.core.env.ConfigurableEnvironment env, ObjectProvider<com.ash.drishti.server.lifecycle.PackReloader> packs,
+            ObjectProvider<com.ash.drishti.enginehost.EngineHost> engines) {
+        Duration bound = Duration.ofSeconds(env.getProperty(ModuleSets.NOTIFY_SETTING, Long.class, 30L));
+        java.util.List<AutoCloseable> held = new java.util.ArrayList<>();
+        held.add(com.ash.drishti.api.resolution.ModuleHomes.listen("access-registry", (before, after) -> {
             if (registry instanceof com.ash.drishti.registry.EmbeddedAccessRegistry r) {
                 r.refresh();
             }
+        }));
+        held.add(com.ash.drishti.api.resolution.ModuleHomes.listen("module-settings",
+                (before, after) -> com.ash.drishti.packs.module.ModuleSettingsEnvironmentPostProcessor.follow(env)));
+        held.add(com.ash.drishti.api.resolution.ModuleHomes.listen("engine-files",
+                (before, after) -> com.ash.drishti.packs.EngineFileSources.apply(env, com.ash.drishti.packs.PackPaths.resolution(env))));
+        held.add(com.ash.drishti.api.resolution.ModuleHomes.listen("packs", (before, after) -> packs.ifAvailable(p -> {
+            var r = p.modulesChanged(com.ash.drishti.engine.source.SourceRegistry.SYSTEM, bound);
+            if (r.changed()) {
+                LOG.info("modules changed: packs loaded {}, unloaded {}", r.loaded(), r.unloaded());
+            }
+        })));
+        held.add(com.ash.drishti.api.resolution.ModuleHomes.listen("engine-host", (before, after) -> engines.ifAvailable(h -> {
+            try {
+                h.filesChanged(bound);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        })));
+        return () -> {
+            for (AutoCloseable c : held) {
+                c.close();
+            }
+        };
+    }
+
+    /** The followers of the capabilities above the module host, registered after the host's own once every singleton exists. */
+    @Bean
+    public org.springframework.beans.factory.SmartInitializingSingleton moduleSetFollowers(ObjectProvider<ModuleSetFollower> followers,
+            com.ash.drishti.common.Scope scope) {
+        return () -> followers.orderedStream().forEach(f -> {
+            AutoCloseable c = com.ash.drishti.api.resolution.ModuleHomes.listen(f.name(), (before, after) -> f.modulesChanged());
+            scope.hold(() -> {
+                try {
+                    c.close();
+                } catch (Exception e) {
+                    LOG.debug("closing the follower {}: {}", f.name(), e.toString());
+                }
+            });
         });
-        return l::close;
     }
 
     /**
@@ -150,18 +203,84 @@ public class ModuleConfiguration {
      * modules that are here. Before this every module counts as loaded; a module loaded or unloaded later calls {@code refresh()}.
      */
     @Bean
-    public org.springframework.beans.factory.SmartInitializingSingleton moduleEntitlementLoaded(AccessRegistry registry, Started started) {
-        return () -> registry.loaded(started::loaded);
+    public org.springframework.beans.factory.SmartInitializingSingleton moduleEntitlementLoaded(AccessRegistry registry, Started started,
+            ObjectProvider<ModuleNode> node) {
+        return () -> {
+            registry.loaded(started::loaded);
+            node.ifAvailable(n -> n.onApplied(() -> {                     // a module loaded or unloaded at run time (i9f MM06): read again
+                if (registry instanceof EmbeddedAccessRegistry r) {
+                    r.refresh();
+                }
+            }));
+        };
+    }
+
+    /**
+     * The module set service of this node (i9f MM06): adds and removes a module while the server runs; the one caller of the module snapshot's
+     * swap. The coordinator ({@code ModuleSetCoordinator}) checks, audits and asks it.
+     */
+    @Bean
+    public ModuleSets moduleSets(org.springframework.core.env.ConfigurableEnvironment env, ObjectProvider<ModuleNode> node,
+            ObjectProvider<com.ash.drishti.module.runtime.ModuleSetStore> store, ModuleTraffic traffic,
+            ObjectProvider<com.ash.drishti.enginehost.EngineHost> engines, ObjectProvider<ModuleAccessRows> access,
+            ObjectProvider<ModuleEvents> events) {
+        return new ModuleSets(env, node::getIfAvailable, store::getIfAvailable, traffic, engines::getIfAvailable, access::getIfAvailable,
+                events::getIfAvailable);
+    }
+
+    /** The modules a set document names (and a snapshot installs) now: the registry's fail-closed rule reads them. */
+    static java.util.Set<String> documented() {
+        return com.ash.drishti.api.resolution.ModuleHomes.snapshot().flatMap(com.ash.drishti.module.runtime.ModuleSnapshots::set).map(set -> {
+            java.util.Set<String> ids = new java.util.TreeSet<>();
+            java.util.List<String> all = new java.util.ArrayList<>(set.installed());
+            set.available().forEach(o -> all.add(o.id()));
+            for (String id : all) {
+                set.document(id).filter(d -> d.state() != com.ash.drishti.module.runtime.ModuleSetDocument.State.LEAVING).ifPresent(d -> ids.add(id));
+            }
+            return (java.util.Set<String>) ids;
+        }).orElse(java.util.Set.of());
+    }
+
+    /** The one writer of module access rows (MK-G10): Admin's Access tab and a hot add's entitlement, with one role check, closure and audit. */
+    @Bean
+    public ModuleAccessRows moduleAccessRows(AccessRegistry registry, ObjectProvider<com.ash.drishti.identity.SwitchLedger> ledger,
+            ObjectProvider<com.ash.drishti.identity.AuditLog> audit, ObjectProvider<com.ash.drishti.server.security.RoleCatalog> roles,
+            org.springframework.context.ApplicationEventPublisher events, Environment env) {
+        return new ModuleAccessRows(registry, ledger::getIfAvailable, audit.getIfAvailable(), roles::getIfAvailable, () -> events)
+                .required(new RequiredModules(env, registry))
+                .entitlementDefault(() -> env.getProperty("drishti.modules.entitlement.default"));
+    }
+
+    /** Health's module set row: the last add or remove, readers that were late, refusals, leaks and the packages available to add. */
+    @Bean
+    public com.ash.drishti.kernel.api.health.HealthFigures moduleSetHealth(ModuleSets sets) {
+        return new com.ash.drishti.kernel.api.health.HealthFigures() {
+            @Override
+            public String key() {
+                return "moduleSet";
+            }
+
+            @Override
+            public Object value() {
+                return sets.figures();
+            }
+        };
+    }
+
+    /** The requests inside each module's API and the gate a remove closes (i9f MM06). */
+    @Bean
+    public ModuleTraffic moduleTraffic() {
+        return new ModuleTraffic();
     }
 
     /** Just before the engine gate (4), after the caller is known: a module that is not loaded here says so, before its engines are asked. */
     @Bean
     public FilterRegistrationBean<ModuleGateFilter> moduleGateFilter(AccessRegistry registry, Started started, ObjectProvider<ModuleNode> node,
-            com.ash.drishti.server.security.Entitlements entitlements, ObjectProvider<com.ash.drishti.identity.AuditLog> audit) {
+            com.ash.drishti.server.security.Entitlements entitlements, ObjectProvider<com.ash.drishti.identity.AuditLog> audit, ModuleTraffic traffic) {
         FilterRegistrationBean<ModuleGateFilter> r = new FilterRegistrationBean<>(new ModuleGateFilter(registry, started::loaded, () -> {
             ModuleNode n = node.getIfAvailable();
             return n == null ? null : n.guard();
-        }, entitlements::subject, audit::getIfAvailable));
+        }, entitlements::subject, audit::getIfAvailable, traffic));
         r.addUrlPatterns("/api/*");
         r.setOrder(3);
         return r;

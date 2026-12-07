@@ -611,7 +611,7 @@ came from.
 | **The lakes** | one file per lake, `config/lakes/<lake>.yaml` (and `config/lakes/<module>/`), each with its root folder | `demo` at `<data>/delta/demo`; `worldlake`, `newslake`, `referencelake`, `capitalmarket`, `regulators` ship empty |
 | **The demo lake** | built by `lake demo` ([section 6](#6-build-the-demo-lake)); `DRISHTI_DELTA_ROOT` moves it | `<data>/delta/demo` |
 | **Packs** | `drishti.packs.enabled` in a settings file, or `DRISHTI_PACKS` (comma list; the word `default` stands for the default packs) | the packs of every module that is on: every shipped pack is on by default (an administrator switches one off in Admin → Artifacts); the list takes `-name` to switch a pack off and a pack that `includes` others brings them |
-| **Modules** | `config/modules/<module>.yaml` (`enabled: true/false`), or `DRISHTI_MODULES_<MODULE>_ENABLED` | market-data, reference-data, external-data and news-and-events on; the core is always loaded |
+| **Modules** | `config/modules/<module>.yaml` (`enabled: true/false`), or `DRISHTI_MODULES_<MODULE>_ENABLED` | market_data, reference_data, external_data and news_and_events on; the core is always loaded |
 | **Lenses** | `config/lenses/<module>/<lens>.yaml`; the lenses each person may open: `drishti.lenses` (`DRISHTI_LENSES`) | `default`: every lens of the modules that are on: market (market_data), markets and world (external_data). A lens named that cannot be offered is left out with an ERROR in the log and a red line on Admin → Health; the server still starts |
 | **Engines** | `config/engines/<engine>.yaml`, **Admin → Engines** | pivot, capacity and indicators on; query, the Python engine, the data inbox, Arrow Flight, the in-memory lake and OpenBLAS off |
 | **Connectors** | the modules' templates (a module's `connectors/` folder, or a pack's `connectors:` section): read only, never written by the server. A site changes one with an override file in `config/connectors/<name>.yaml` (`template: <name>` and only the keys it changes), or a `[connector.<name>]` section of the settings file | every connector of every module that is on, as its template says; none in `config/connectors/` |
@@ -1250,7 +1250,7 @@ $ curl -s -H "Authorization: Bearer $(cat <token file>)" http://<host>:18480/api
  "functions":{"off":[…]}}
 ```
 
-**You should see** the modules loaded (core, market-data, reference-data, external-data, news-and-events),
+**You should see** the modules loaded (core, market_data, reference_data, external_data, news_and_events),
 `off` empty, and the lenses this person may open. `GET /api/v1/admin/modules` (administrators) adds each module's switch, licence and whether a restart is
 needed ([OPERATIONS_GUIDE.md › Engines, modules and editions](guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions)).
 
@@ -1357,7 +1357,7 @@ A dry run contacts nothing and writes nothing: it says what a run would fetch an
 
 ### 9.11 Modules off and on
 
-Switch the market-data module off, restart, check that its pages are gone, then switch it back on.
+Switch the market_data module off, restart, check that its pages are gone, then switch it back on.
 
 **In YAML** (`config/modules/market_data.yaml`): `enabled: false`. **From the command line** instead:
 
@@ -1368,7 +1368,7 @@ curl -s -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: applic
 
 Or for one run only: `DRISHTI_MODULES_MARKET_DATA_ENABLED=false` in the server's environment. Restart the server.
 
-**You should see** `GET /api/v1/modules` list market-data under `off` with its reason; its commands (`CRV <GO>`) answering *not available to you: ask your
+**You should see** `GET /api/v1/modules` list market_data under `off` with its reason; its commands (`CRV <GO>`) answering *not available to you: ask your
 administrator (the module 'market_data' is not on here …)*; Home offering no Market lens; and the module's API answering `404 DRS-1025`, for example:
 
 ```text
@@ -1486,7 +1486,7 @@ Tick one column per operating system tested. *Expected* is what section 9 shows.
 | 4 | `lake check` | no error line | ☐ | ☐ | ☐ |
 | 5 | Server start | `Started DrishtiApplication`, no `ERROR` line | ☐ | ☐ | ☐ |
 | 6 | `/actuator/health`, console `/readyz` | `"status":"UP"`; `"server":"reachable"` | ☐ | ☐ | ☐ |
-| 7 | `/api/v1/modules` | the modules loaded (core, market-data, reference-data, external-data, news-and-events); `off` empty | ☐ | ☐ | ☐ |
+| 7 | `/api/v1/modules` | the modules loaded (core, market_data, reference_data, external_data, news_and_events); `off` empty | ☐ | ☐ | ☐ |
 | 8 | Sign in, change the password, make a token | Home opens; `doctor --token-file` green | ☐ | ☐ | ☐ |
 | 9 | Home through World and through Market | each lens's Home with its cards | ☐ | ☐ | ☐ |
 | 10 | Admin → Lakes | the demo lake's tables with rows and dates | ☐ | ☐ | ☐ |
@@ -1494,8 +1494,8 @@ Tick one column per operating system tested. *Expected* is what section 9 shows.
 | 13 | BI World economics | the report with live slicers | ☐ | ☐ | ☐ |
 | 14 | Create → Elements gallery, a Playground page | every component drawn; an edited cell redraws the visual | ☐ | ☐ | ☐ |
 | 15 | Admin → Data loads → Inbox and Feeds; `feed list`, `feed run gleif --dry-run` | the owner node; the feeds; `exit=0` | ☐ | ☐ | ☐ |
-| 16 | market-data off, restart | `off` lists market-data; its commands unavailable; `DRS-1025` | ☐ | ☐ | ☐ |
-| 17 | market-data on, restart | `CRV` answers again | ☐ | ☐ | ☐ |
+| 16 | market_data off, restart | `off` lists market_data; its commands unavailable; `DRS-1025` | ☐ | ☐ | ☐ |
+| 17 | market_data on, restart | `CRV` answers again | ☐ | ☐ | ☐ |
 | 18 | Phone width (390 px) | one column, no sideways scroll | ☐ | ☐ | ☐ |
 | 19 | Logs and `/actuator/prometheus` | no `ERROR`; `drishti_` metrics | ☐ | ☐ | ☐ |
 | 20 | Service start at boot, stop with drain | the process comes back after a reboot; a stop drains first | ☐ | ☐ | ☐ |

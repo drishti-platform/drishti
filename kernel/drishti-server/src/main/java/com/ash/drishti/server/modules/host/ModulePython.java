@@ -78,6 +78,20 @@ final class ModulePython {
         this.probe = probe;
     }
 
+    /**
+     * The module is being removed (spec R4): its pool is withdrawn now, so waiting runs fail in words and running ones are cancelled (their
+     * workers stop by process group), before its code is unloaded. True when it had a pool here.
+     */
+    boolean cancel(String module) {
+        ComputeService c = compute == null ? null : compute.get();
+        String pool = com.ash.drishti.module.runtime.PythonPart.poolName(module);
+        if (c == null || !c.hasPool(pool)) {
+            return false;
+        }
+        c.removeModulePool(pool);
+        return true;
+    }
+
     /** What the probe found on this node for the libraries a module declares (name to version, empty: not installed); empty when none. */
     Map<String, String> hostVersions(String module) {
         return versions.getOrDefault(module, Map.of());
@@ -121,7 +135,7 @@ final class ModulePython {
 
     /** The folder a module's wheels are unpacked into. */
     Path site(String module) {
-        return dataDir.resolve("compute").resolve("modules").resolve(module).resolve("site");
+        return ModuleFolders.folder(dataDir.resolve("compute").resolve("modules"), module).resolve("site");
     }
 
     /** Installs the module's Python, if it ships any and its compute part is placed here. Returns the pool's name, or empty. */

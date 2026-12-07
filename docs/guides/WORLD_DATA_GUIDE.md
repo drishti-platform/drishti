@@ -523,7 +523,7 @@ which runs the parallel loader in the server's jar, or drops files into the data
 | the command | `python3 tools/drishti.py feed run` (Linux, macOS), `py -3.13 tools\drishti.py feed run` (Windows) | what cron, systemd and Task Scheduler run |
 
 Every external source of the packs is pulled this way: each pack's source module in `tools/loaders/(external|news)/` (gleif, us-equities, funds,
-world-economy, news-and-markets, market-data) is a feed's pull, and the same module refreshes its pack's committed demo snapshot with
+world-economy, news-and-markets, market_data) is a feed's pull, and the same module refreshes its pack's committed demo snapshot with
 `feed run <feed> --snapshot` (section 3.4). There is one way to pull external data.
 
 **Where things are written**, all under the data folder (`DRISHTI_DATA_DIR`, else `./data`; never committed):
@@ -970,10 +970,10 @@ python3 -m pytest tools/loaders/common/tests/test_live.py --live -k gleif       
 | world-economy | `factbook` | CIA World Factbook, the factbook.json mirror at a pinned commit, `https://github.com/factbook/factbook.json` | public domain (mirror CC0 1.0) | committable |
 | news-and-markets | `quote` | Yahoo Finance quotes and daily history, through the yfinance connector, `https://finance.yahoo.com` | Yahoo terms: no redistribution | Yahoo prices: **internal only** |
 | news-and-markets | `news` | Google News RSS headlines, through the news connector, `https://news.google.com/rss` | headlines belong to their publishers | Google News: **internal only** |
-| market-data | `ecb-fx` | ECB euro reference FX rates, `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip` | ECB: free reuse with the source acknowledged | committable, with attribution |
-| market-data | `us-treasury` | US Treasury daily par yield curve, `https://home.treasury.gov/resource-center/data-chart-center/interest-rates` | public domain (US Government work) | committable |
-| market-data | `sofr` | SOFR, Federal Reserve Bank of New York, `https://markets.newyorkfed.org/api/rates/secured/sofr` | NY Fed terms of use: reuse with attribution | committable, with attribution |
-| market-data | `estr` | Euro short-term rate, ECB, `https://data-api.ecb.europa.eu/service/data/EST` | ECB: free reuse with the source acknowledged | committable, with attribution |
+| market_data | `ecb-fx` | ECB euro reference FX rates, `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip` | ECB: free reuse with the source acknowledged | committable, with attribution |
+| market_data | `us-treasury` | US Treasury daily par yield curve, `https://home.treasury.gov/resource-center/data-chart-center/interest-rates` | public domain (US Government work) | committable |
+| market_data | `sofr` | SOFR, Federal Reserve Bank of New York, `https://markets.newyorkfed.org/api/rates/secured/sofr` | NY Fed terms of use: reuse with attribution | committable, with attribution |
+| market_data | `estr` | Euro short-term rate, ECB, `https://data-api.ecb.europa.eu/service/data/EST` | ECB: free reuse with the source acknowledged | committable, with attribution |
 | us-equities | `wikidata` | Wikidata: company facts (headquarters, founded, website, LEI) and the date a member joined its index, `https://query.wikidata.org/sparql` | CC0 1.0 | committable |
 | us-equities | `trackers` | SEC Form N-PORT of SPY, QQQ, DIA and IWM: the S&P 500, Nasdaq-100, Dow and Russell 2000 members (read from the funds cache, no download) | public domain (US Government work) | committable |
 | us-equities | `nasdaq` | Nasdaq Trader symbol directory, `https://www.nasdaqtrader.com/dynamic/SymDir/` | public symbol directory files | committable |
@@ -1001,7 +1001,7 @@ python3 -m pytest tools/loaders/common/tests/test_live.py --live -k gleif       
 | gdelt-events | `gdelt` | GDELT 1.0 daily event files, `https://data.gdeltproject.org/events/` | GDELT terms: free for any use with a citation | redistributable, with attribution |
 
 A new pack built on external data adds its rows here and a section of its own in section 15 (the funds pack, SEC N-PORT and N-CEN, came
-this way). The market-data pack's committed samples and test data are synthetic: its official sources are optional and
+this way). The market_data pack's committed samples and test data are synthetic: its official sources are optional and
 always go to the data folder. Every other pack (core, compute-demo) holds synthetic data only, and has no external source.
 
 ### 19.12 A source's own options
@@ -1034,7 +1034,7 @@ A dry run, a run of one source and the options after `--` are shown in [section 
    it at the feed's lake for live data: [DATA_LAKE_GUIDE.md section 6](DATA_LAKE_GUIDE.md#6-pointing-drishti-at-a-lake)).
 
 **Checking.** Each feed runs its pack's own check on the build (`make.py --check` for us-equities, gleif and funds, the pack
-generator's `--check` for world-economy, the snapshot read back for news-and-markets, the document checks for market-data); a failed
+generator's `--check` for world-economy, the snapshot read back for news-and-markets, the document checks for market_data); a failed
 check fails the run. `python3 tools/drishti.py feed status` shows the last runs; `python3 tools/contracts.py check` compares every
 kind's data contract with the data, and in the console `USEQ <GO>`, `LEI <GO>`, `ECON <GO>`, `QUOTE <GO>` or `FX <GO>` lists the kind.
 
@@ -1591,7 +1591,7 @@ snapshot against what it derives. The guide is [WORLD_DATA_GUIDE.md](WORLD_DATA_
 
 #### The public-sector packs
 
-Six public-sector packs (four of the external-data module, two of news-and-events), each filled every day by its own feed into your own `worldlake` or `newslake`; nothing is
+Six public-sector packs (four of the external_data module, two of news_and_events), each filled every day by its own feed into your own `worldlake` or `newslake`; nothing is
 committed but a few sample documents (from the feeds' recorded fixtures). The guide is [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)
 (the default selection of each source, the licences, changing what is pulled); the worked example is
 [section 21](#21-worked-example-from-a-feed-to-a-screen).
@@ -1617,12 +1617,12 @@ run without the network fails in words and the lake keeps its latest date.
 ### 19.16 Not covered
 
 - **Region maps** (Natural Earth, public domain) come with Drishti Elements (its own map tool keeps its own download), not a pack.
-- **FRED** (the market-data pack's `fred-feed`) needs a personal API key and FRED's terms limit redistribution of some
+- **FRED** (the market_data pack's `fred-feed`) needs a personal API key and FRED's terms limit redistribution of some
   series; it is left to the live connector.
 
 ## 20. Public sector: government data and free news
 
-The **public sector** is government and official data, and free news, from public sources: packs of the **external-data** and **news-and-events** modules,
+The **public sector** is government and official data, and free news, from public sources: packs of the **external_data** and **news_and_events** modules,
 offered together by the `drishti.public-sector` distribution. Six packs, each filled every day by its own feed, show a country's development, a central bank's rates, a national statistic, an OECD
 member's cycle, the press releases of central banks, regulators and governments, and what the world's news said about a country yesterday.
 Every source's licence is recorded; what may not be redistributed is marked internal only.
@@ -2313,7 +2313,7 @@ Every kind's data contract and example, where its data comes from (an external s
 
 ## The central-banks pack
 
-**Policy rates and the market series around them**, a public-sector pack of the **external-data** module: FRED (the Federal
+**Policy rates and the market series around them**, a public-sector pack of the **external_data** module: FRED (the Federal
 Reserve Bank of St. Louis) for the Federal Reserve and US markets, the Bank of Canada's Valet API for Canada. The central-banks feed pulls
 them daily into the `worldlake` lake.
 
@@ -2335,7 +2335,7 @@ Every kind's data contract and example, where its data comes from (an external s
 
 ## The gdelt-events pack
 
-**What the world's news reported about each country**, from the GDELT Project's daily event files, a public-sector pack of the **news-and-events** module. The gdelt-events feed reads each day's file once (about 7 MB zipped, streamed,
+**What the world's news reported about each country**, from the GDELT Project's daily event files, a public-sector pack of the **news_and_events** module. The gdelt-events feed reads each day's file once (about 7 MB zipped, streamed,
 never kept), reduces it to per-country aggregates and loads them into the `newslake` lake.
 
 | Type | Shows |
@@ -2354,7 +2354,7 @@ Every kind's data contract and example, where its data comes from (an external s
 
 ## The national-statistics pack
 
-**Statistics Canada's headline statistics** by vector from its Web Data Service, a public-sector pack of the **external-data** module. The national-statistics feed pulls them daily (after the 08:30 Eastern releases) into the `worldlake` lake.
+**Statistics Canada's headline statistics** by vector from its Web Data Service, a public-sector pack of the **external_data** module. The national-statistics feed pulls them daily (after the 08:30 Eastern releases) into the `worldlake` lake.
 
 | Type | Shows |
 |---|---|
@@ -2505,7 +2505,7 @@ Every kind's data contract and example, where its data comes from (an external s
 
 ## The oecd pack
 
-The **OECD members' business cycle, jobs, prices and growth** from the OECD Data Explorer's SDMX API, a public-sector pack of the **external-data**
+The **OECD members' business cycle, jobs, prices and growth** from the OECD Data Explorer's SDMX API, a public-sector pack of the **external_data**
 module. The oecd feed pulls them daily into the `worldlake` lake.
 
 | Type | Shows |
@@ -2525,7 +2525,7 @@ Every kind's data contract and example, where its data comes from (an external s
 ## The official-news pack
 
 **Free official news**: the press releases and notices of central banks, regulators and governments from their own RSS, Atom and API
-feeds, a public-sector pack of the **news-and-events** module. The official-news feed pulls them
+feeds, a public-sector pack of the **news_and_events** module. The official-news feed pulls them
 daily into the `newslake` lake; each release is a link to the original.
 
 | Type | Shows |
@@ -2547,7 +2547,7 @@ Every kind's data contract and example, where its data comes from (an external s
 
 ## The world-development pack
 
-World Bank **World Development Indicators** by country and year, a public-sector pack of the **external-data** module. The
+World Bank **World Development Indicators** by country and year, a public-sector pack of the **external_data** module. The
 world-development feed pulls them daily from the World Bank's API into the `worldlake` lake; nothing is read live and nothing large is
 committed.
 

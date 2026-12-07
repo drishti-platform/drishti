@@ -15,9 +15,9 @@
 """The module model in the console (docs/architecture/KERNEL_AND_MODULES.md, i9f module model): the word ``MODULE``, My modules, a module's
 command catalogue, and the landing addresses the server publishes (a Home by its id, ``/view/<kind>``, ``/m/<id>/<path>``).
 
-Only ``MODULE``, ``MODULE <id>`` and ``MODULE <id> COMMANDS`` are wired. ``MODULE <id> ON|OFF`` stores a preference nothing reads until the
-activation policy (MM11) is built, so the console says it is not available on this server yet and does not call the word. Nothing about a
-person is kept here: every answer is the server's, asked as the person."""
+``MODULE``, ``MODULE <id>``, ``MODULE <id> COMMANDS`` and ``MODULE <id> ON|OFF`` are the server's word (the person's own activation, MM11). A module
+that is not the person's (not entitled: ``403 DRS-1027``, or unknown) is told in the gate's one sentence; one that is the person's but not active
+opens My modules with its Activate bar. Nothing about a person is kept here: every answer is the server's, asked as the person."""
 from __future__ import annotations
 
 from urllib.parse import quote
@@ -35,6 +35,17 @@ WORD = "MODULE"
 NOT_ON_SERVER = "MODULE is not available on this server yet: it does not know the module word"
 
 
+def not_entitled(module: str) -> str:
+    """The sentence for a module (or its page) that is not the person's, in the words of the server's gate (``403 DRS-1027``): nothing says whether it exists."""
+    return f"{module} is not available to you: ask your administrator"
+
+
+def changes_state(typed: str) -> bool:
+    """Whether the typed word changes state: ``MODULE <id> ON`` or ``OFF`` (the only word of the command line that does; every other word reads)."""
+    parts = typed.replace("<GO>", "").replace("<go>", "").split()
+    return len(parts) >= 3 and parts[0].upper() == WORD and parts[-1].upper() in ("ON", "OFF")
+
+
 def _error(text: str) -> RedirectResponse:
     return RedirectResponse(f"/t?error={quote(text)}", status_code=303)
 
@@ -46,6 +57,11 @@ async def word_redirect(request: Request, typed: str) -> RedirectResponse:
         r = await request.app.state.backend.module_word(typed, ident(request))
     except BackendError as e:
         return _error(NOT_ON_SERVER if e.status in (404, 405) else e.detail)
+    return answer_redirect(request, r)
+
+
+def answer_redirect(request: Request, r: dict) -> RedirectResponse:
+    """Where the server's answer to the word says to go (also used by a Home that was refused: routes/role_home_routes.py)."""
     kind, module = r.get("kind"), r.get("module") or ""
     if kind == "refused":
         return _error(str(r.get("text") or ""))

@@ -42,6 +42,32 @@ public class DataFeedsConfiguration {
         return f;
     }
 
+    /**
+     * The modules' scheduled refreshes ({@code feeds.refresh}): one daemon thread, the site's business-date zone, the ledger of the feeds. A fire
+     * runs on the owner of the module's {@code feed} singleton among the nodes that hold the module
+     * ({@link com.ash.drishti.server.placement.PlacementService#ownsModuleFeed}); the recompute is the module's own engines' ({@link ModuleRecompute}).
+     */
+    @Bean(destroyMethod = "close")
+    public ModuleFeedRefresh moduleFeedRefresh(Environment env, DataFeeds feeds, ObjectProvider<com.ash.drishti.engine.time.BusinessDates> dates,
+            ObjectProvider<com.ash.drishti.server.placement.PlacementService> placement, ObjectProvider<ModuleFeedRefresh.ModuleOn> moduleOn,
+            ObjectProvider<com.ash.drishti.enginehost.EngineHost> hosted) {
+        java.util.concurrent.ScheduledExecutorService pool = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "module-feed-refresh");
+            t.setDaemon(true);
+            return t;
+        });
+        ModuleFeedRefresh r = new ModuleFeedRefresh(
+                Path.of(env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data())).resolve("datafeeds").resolve("ledger.jsonl"),
+                pool, java.time.Clock.systemUTC(),
+                () -> dates.getIfAvailable() == null ? java.time.ZoneId.systemDefault() : dates.getObject().zone(),
+                () -> dates.getIfAvailable() == null ? java.time.LocalDate.now(java.time.ZoneOffset.UTC) : dates.getObject().current(),
+                module -> placement.getIfAvailable() == null || placement.getObject().ownsModuleFeed(module),
+                module -> moduleOn.getIfAvailable() == null || moduleOn.getObject().test(module),
+                ModuleRecompute.of(() -> hosted.getIfAvailable()));
+        feeds.moduleRefresh(r);
+        return r;
+    }
+
     /** {@code /api/v1/admin/feeds}: administrators only. */
     @Bean
     public DataFeedsController dataFeedsController(DataFeeds feeds, Entitlements entitlements, ObjectProvider<AuditLog> audit) {

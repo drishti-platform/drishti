@@ -68,7 +68,21 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
     private final Entitlements entitlements;
     private final AuditLog audit;
     private final ApplicationEventPublisher events;
-    private final ConcurrentHashMap<String, Object> locks = new ConcurrentHashMap<>();
+    /** Striped: a person's changes are serialised by one of a fixed set of locks, so nothing is kept per person (G-BC S10). */
+    private final Object[] locks = stripes(64);
+
+    private static Object[] stripes(int n) {
+        Object[] a = new Object[n];
+        java.util.Arrays.setAll(a, i -> new Object());
+        return a;
+    }
+
+    /** The stripe of a person's lock. */
+    Object lockOf(String user) {
+        return locks[Math.floorMod(user.hashCode(), locks.length)];
+    }
+    private final Set<String> ignored = ConcurrentHashMap.newKeySet();
+    private volatile RequiredModules required;
 
     public ModuleActivation(AccessRegistry registry, PreferenceStore store, Environment env, Entitlements entitlements, AuditLog audit,
             ApplicationEventPublisher events) {
@@ -78,11 +92,34 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
         this.entitlements = entitlements;
         this.audit = audit;
         this.events = events;
+        this.required = new RequiredModules(env, registry);
     }
 
-    /** The module's policy: its own setting, else {@code drishti.modules.activation.default}, else on; a word that is not one of the three is ignored. */
+    /** The application's required modules (tests set a fixed list). */
+    void required(RequiredModules r) {
+        this.required = r;
+    }
+
+    /** The modules the application marks required, closed under requires. */
+    public RequiredModules required() {
+        return required;
+    }
+
+    /**
+     * The module's policy: {@code always} for a module the application requires (whatever its setting says; a different setting is ignored and
+     * said once in the log and on Health), else its own setting, else {@code drishti.modules.activation.default}, else on; a word that is not
+     * one of the three is ignored.
+     */
     public Policy policy(String id) {
-        Policy own = parse(env.getProperty("drishti.modules." + ModuleManifest.norm(id) + ".activation"));
+        Policy own = parse(env.getProperty("drishti.modules." + ModuleManifest.id(id) + ".activation"));
+        if (required.is(id)) {
+            String key = ModuleManifest.id(id);
+            if (own != null && own != Policy.ALWAYS && ignored.add(key)) {
+                org.slf4j.LoggerFactory.getLogger(ModuleActivation.class).warn("drishti.modules.{}.activation={} is ignored: {} is required by {}"
+                        + " and always on", key, own.name().toLowerCase(java.util.Locale.ROOT), key, required.application());
+            }
+            return Policy.ALWAYS;
+        }
         if (own != null) {
             return own;
         }
@@ -99,6 +136,11 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
             }
         }
         return null;
+    }
+
+    /** The settings of required modules that were ignored so far (module ids), for Health. */
+    public Set<String> ignoredSettings() {
+        return new java.util.TreeSet<>(ignored);
     }
 
     /** Whether people may switch modules for themselves here. */
@@ -145,7 +187,7 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
             grew = false;
             for (String id : new ArrayList<>(out)) {
                 for (String r : registry.manifest(id).map(m -> m.requires()).orElse(List.of())) {
-                    String need = ModuleManifest.norm(r);
+                    String need = ModuleManifest.id(r);
                     if (ids.contains(need) && out.add(need)) {
                         grew = true;
                     }
@@ -165,8 +207,16 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
      * and to the other workers. A person's changes are applied one at a time (read, change, write under the person's lock).
      */
     public void change(Principal p, List<String> ids, boolean turnOn) {
+        if (!turnOn) {
+            for (String id : ids) {
+                if (required.is(id)) {
+                    throw new com.ash.drishti.api.error.DrishtiException(com.ash.drishti.api.error.ErrorCode.BAD_REQUEST,
+                            registry.module(id).map(ModuleState::title).orElse(id) + " is part of " + required.application() + " and cannot be turned off.");
+                }
+            }
+        }
         String user = p.user();
-        synchronized (locks.computeIfAbsent(user, k -> new Object())) {
+        synchronized (lockOf(user)) {
             JsonNode old = document(user);
             Set<String> on = names(old, "on");
             Set<String> off = names(old, "off");
@@ -213,7 +263,7 @@ public final class ModuleActivation implements com.ash.drishti.kernel.api.module
     private static Set<String> names(JsonNode doc, String field) {
         Set<String> out = new HashSet<>();
         if (doc != null && doc.path(field).isArray()) {
-            doc.path(field).forEach(n -> out.add(ModuleManifest.norm(n.asText())));
+            doc.path(field).forEach(n -> out.add(ModuleManifest.id(n.asText())));
         }
         return out;
     }

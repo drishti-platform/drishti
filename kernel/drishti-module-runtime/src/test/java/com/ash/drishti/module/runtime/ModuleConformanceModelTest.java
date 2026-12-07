@@ -57,48 +57,95 @@ class ModuleConformanceModelTest {
     }
 
     @Test
-    void thereAreSeventeenChecksInOrder() {
+    void thereAreEighteenChecksInOrder() {
         assertThat(run(new TestModule("seven")).keySet()).containsExactly("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12",
-                "C13", "C14", "C15", "C16", "C17");
+                "C13", "C14", "C15", "C16", "C17", "C18");
+    }
+
+    // ---- C18
+
+    private static final String ENGINES = "format: 1\nengines:\n  - {name: Greet, entry: \"g.engines:Greet\", kind: greeting-%s, word: HELLO, reads: [], worked: \"Greet() = 1\", about: \"x\"}\n";
+
+    @Test
+    void aFeedRefreshMustNameKindsAnEngineOfThePackageProduces() {
+        TestModule ok = new TestModule("fr_ok");
+        ok.extraManifest = "feeds:\n  refresh:\n    schedule: {at: \"06:30\", days: weekdays}\n    kinds: [greeting-fr_ok]\n";
+        ok.extraFiles.put("functions.yaml", ENGINES.formatted("fr_ok"));
+        passes(run(ok).get("C18"));
+
+        TestModule all = new TestModule("fr_all");
+        all.extraManifest = "feeds:\n  refresh:\n    schedule: {at: \"06:30\"}\n";
+        all.extraFiles.put("functions.yaml", ENGINES.formatted("fr_all"));
+        passes(run(all).get("C18"));
+
+        passes(run(new TestModule("fr_none")).get("C18"));                         // no refresh: nothing to resolve
+    }
+
+    @Test
+    void aFeedRefreshThatCannotResolveFails() {
+        TestModule unknown = new TestModule("fr_unknown");
+        unknown.extraManifest = "feeds:\n  refresh:\n    schedule: {at: \"06:30\"}\n    kinds: [nothing]\n";
+        unknown.extraFiles.put("functions.yaml", ENGINES.formatted("fr_unknown"));
+        assertThat(run(unknown).get("C18").problems()).singleElement().asString().contains("names nothing", "does not provide");
+
+        TestModule other = new TestModule("fr_other");
+        other.extraManifest = "feeds:\n  refresh:\n    schedule: {at: \"06:30\"}\n    kinds: [price-profile]\n";
+        other.extraFiles.put("functions.yaml", ENGINES.formatted("fr_other"));
+        assertThat(run(other).get("C18").problems()).singleElement().asString().contains("price-profile");
+
+        TestModule noEngine = new TestModule("fr_noengine");
+        noEngine.extraManifest = "feeds:\n  refresh:\n    schedule: {at: \"06:30\"}\n";
+        assertThat(run(noEngine).get("C18").problems()).singleElement().asString().contains("no engine");
+    }
+
+    @Test
+    void aBadFeedsKeyIsRefusedAtTheRead() {
+        for (String bad : List.of("feeds:\n  refresh:\n    schedule: {at: \"6:30\"}\n", "feeds:\n  refresh:\n    schedule: {at: \"06:30\", days: monthly}\n",
+                "feeds:\n  pull: {}\n", "feeds:\n  refresh:\n    schedule: {at: \"06:30\"}\n    kinds: []\n",
+                "feeds:\n  refresh:\n    schedule: {at: \"06:30\"}\n    cron: x\n", "required: true\n")) {
+            TestModule m = new TestModule("fr_bad");
+            m.extraManifest = bad;
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> run(m)).hasMessageContaining(bad.startsWith("required") ? "set by the application" : "feeds");
+        }
     }
 
     // ---- C17
 
     @Test
     void aLandingMustResolveInsideThePackage() {
-        TestModule ok = new TestModule("land-home");
-        ok.extraManifest = "landing: \"home:land-home\"\nhome: {home: land-home, file: homes/land-home.home.yaml}\n";
-        ok.extraFiles.put("homes/land-home.home.yaml", "format: 1\n");
+        TestModule ok = new TestModule("land_home");
+        ok.extraManifest = "landing: \"home:land_home\"\nhome: {home: land_home, file: homes/land_home.home.yaml}\n";
+        ok.extraFiles.put("homes/land_home.home.yaml", "format: 1\n");
         passes(run(ok).get("C17"));
 
-        TestModule byFile = new TestModule("land-file");
-        byFile.extraManifest = "landing: \"home:land-file\"\n";
-        byFile.extraFiles.put("homes/land-file.home.yaml", "format: 1\n");
+        TestModule byFile = new TestModule("land_file");
+        byFile.extraManifest = "landing: \"home:land_file\"\n";
+        byFile.extraFiles.put("homes/land_file.home.yaml", "format: 1\n");
         passes(run(byFile).get("C17"));
 
-        TestModule route = new TestModule("land-route");
+        TestModule route = new TestModule("land_route");
         route.extraManifest = "landing: \"route:greet\"\n";                      // TestModule's plugin has the route greet
         passes(run(route).get("C17"));
 
-        TestModule sutra = new TestModule("land-sutra");
-        sutra.extraManifest = "landing: \"sutra:greeting-land-sutra\"\n";
+        TestModule sutra = new TestModule("land_sutra");
+        sutra.extraManifest = "landing: \"sutra:greeting-land_sutra\"\n";
         passes(run(sutra).get("C17"));
 
-        TestModule none = new TestModule("land-none");
+        TestModule none = new TestModule("land_none");
         passes(run(none).get("C17"));                                              // optional until the kernel API 1.0
     }
 
     @Test
     void aLandingThatPointsElsewhereFails() {
-        TestModule other = new TestModule("land-other");
+        TestModule other = new TestModule("land_other");
         other.extraManifest = "landing: \"home:geography\"\n";
         assertThat(run(other).get("C17").problems()).singleElement().asString().contains("no Home geography", "never into another module or the kernel");
 
-        TestModule route = new TestModule("land-noroute");
+        TestModule route = new TestModule("land_noroute");
         route.extraManifest = "landing: \"route:nowhere\"\n";
         assertThat(run(route).get("C17").problems()).singleElement().asString().contains("has no route nowhere");
 
-        TestModule sutra = new TestModule("land-nosutra");
+        TestModule sutra = new TestModule("land_nosutra");
         sutra.extraManifest = "landing: \"sutra:country\"\n";
         assertThat(run(sutra).get("C17").problems()).singleElement().asString().contains("provides no kind country");
     }
@@ -144,25 +191,25 @@ class ModuleConformanceModelTest {
 
     @Test
     void aRequiredModuleNobodyOffersIsAFailureThatNamesIt() {
-        TestModule base = new TestModule("base-mod");
+        TestModule base = new TestModule("base_mod");
         base.functions = "[]";
-        TestModule top = new TestModule("top-mod");
-        top.requires = "base-mod: \">=1.0\"";
+        TestModule top = new TestModule("top_mod");
+        top.requires = "base_mod: \">=1.0\"";
         Path baseDmod = build(base);
         Path topDmod = build(top);
         Map<String, ModuleConformance.Check> without = run(topDmod, List.of(), List.of());
         for (String id : List.of("C11", "C13", "C14")) {
             assertThat(without.get(id).status()).isEqualTo(ModuleConformance.Status.FAIL);
         }
-        assertThat(without.get("C11").problems()).singleElement().asString().contains("required module base-mod >=1.0 is not available", "no package of it was found",
+        assertThat(without.get("C11").problems()).singleElement().asString().contains("required module base_mod >=1.0 is not available", "no package of it was found",
                 "--with", "--modules-path");
-        assertThat(without.get("C13").problems()).singleElement().asString().startsWith("not run: required module base-mod");
+        assertThat(without.get("C13").problems()).singleElement().asString().startsWith("not run: required module base_mod");
 
         // the folder holding the package is on --modules-path: the same check passes
         Path folder = Files.exists(baseDmod) ? baseDmod.getParent() : tmp;
         Path offered = tmp.resolve("offered");
-        Dmod.write(offered.resolve("base-mod/readme.txt"), "x");
-        copy(baseDmod, offered.resolve("base-mod").resolve(baseDmod.getFileName()));
+        Dmod.write(offered.resolve("base_mod/readme.txt"), "x");
+        copy(baseDmod, offered.resolve("base_mod").resolve(baseDmod.getFileName()));
         Map<String, ModuleConformance.Check> with = run(topDmod, List.of(), List.of(offered));
         passes(with.get("C11"));
         passes(with.get("C13"));
@@ -172,29 +219,29 @@ class ModuleConformanceModelTest {
 
     @Test
     void aModulesPathFolderIsReadOneLevelDownAndInTargetDmod() {
-        TestModule base = new TestModule("deep-base");
+        TestModule base = new TestModule("deep_base");
         base.functions = "[]";
-        TestModule top = new TestModule("deep-top");
-        top.requires = "deep-base: \">=1.0\"";
+        TestModule top = new TestModule("deep_top");
+        top.requires = "deep_base: \">=1.0\"";
         Path baseDmod = build(base);
         Path topDmod = build(top);
         Path repo = tmp.resolve("repo/modules");
-        copy(baseDmod, repo.resolve("deep-base/target/dmod").resolve(baseDmod.getFileName()));
+        copy(baseDmod, repo.resolve("deep_base/target/dmod").resolve(baseDmod.getFileName()));
         passes(run(topDmod, List.of(), List.of(repo)).get("C11"));
         assertThat(run(topDmod, List.of(), List.of(tmp.resolve("no-such-folder"))).get("C11").status()).isEqualTo(ModuleConformance.Status.FAIL);
     }
 
     @Test
     void aRequiredModuleOfAnotherVersionIsNamedWithItsVersion() {
-        TestModule base = new TestModule("ver-base");
+        TestModule base = new TestModule("ver_base");
         base.version = "1.0.0";
-        TestModule top = new TestModule("ver-top");
-        top.requires = "ver-base: \">=2.0\"";
+        TestModule top = new TestModule("ver_top");
+        top.requires = "ver_base: \">=2.0\"";
         Path baseDmod = build(base);
         Path offered = tmp.resolve("offered2");
         copy(baseDmod, offered.resolve(baseDmod.getFileName()));
         assertThat(run(build(top), List.of(), List.of(offered)).get("C11").problems()).singleElement().asString()
-                .contains("ver-base >=2.0", "found only version 1.0.0");
+                .contains("ver_base >=2.0", "found only version 1.0.0");
     }
 
     private static void copy(Path from, Path to) {
@@ -234,7 +281,7 @@ class ModuleConformanceModelTest {
     // ---- C11: functions.yaml and worked lines
 
     private TestModule withCatalogue(String yaml) {
-        TestModule m = new TestModule("cat-mod");
+        TestModule m = new TestModule("cat_mod");
         m.functions = "functions.yaml";
         m.extraFiles.put("functions.yaml", yaml);
         m.spring = "test.cat_mod.FnConfig";
@@ -250,7 +297,7 @@ class ModuleConformanceModelTest {
                 public class FnConfig {
                     @Bean public FunctionProvider fns() {
                         return new FunctionProvider() {
-                            public String source() { return "the cat-mod module"; }
+                            public String source() { return "the cat_mod module"; }
                             public List<Provided> functions() {
                                 return List.of(new Provided("cm_share", 2, 2, "value, total", "a share", a -> {
                                     Object v = a.get(0);

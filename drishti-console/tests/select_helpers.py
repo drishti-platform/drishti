@@ -171,9 +171,9 @@ def install_playwright_shim():
     Locator._drishti_select = True
 
 
-#: the default wait of every Playwright action on a context a test opens (DRISHTI_BROWSER_DEFAULT_WAIT_MS): generous, as a lane runs up to
-#: 52 Chromium processes and the 30 s default of Playwright is too short for the heavy pages; navigations wait twice as long
-DEFAULT_WAIT_MS = int(os.environ.get("DRISHTI_BROWSER_DEFAULT_WAIT_MS", "60000"))
+#: the default wait of every Playwright action on a context a test opens (DRISHTI_BROWSER_DEFAULT_WAIT_MS): seconds, never minutes (owner
+#: 2026-12-07: a browser test is limited to 120 s in all, tools/testlimits.py); navigations wait one and a half times as long
+DEFAULT_WAIT_MS = int(os.environ.get("DRISHTI_BROWSER_DEFAULT_WAIT_MS", "20000"))
 
 
 def _live_url(url: str) -> bool:
@@ -274,7 +274,7 @@ def install_playwright_timeouts():
 
     def arm(ctx):
         ctx.set_default_timeout(DEFAULT_WAIT_MS)
-        ctx.set_default_navigation_timeout(2 * DEFAULT_WAIT_MS)
+        ctx.set_default_navigation_timeout(3 * DEFAULT_WAIT_MS // 2)
         engine = ctx.browser.browser_type.name if ctx.browser is not None else "webkit"
         if engine == "chromium":
             block_live_pages(ctx)
@@ -306,7 +306,7 @@ def install_playwright_timeouts():
 
     async def aarm(ctx):
         ctx.set_default_timeout(DEFAULT_WAIT_MS)
-        ctx.set_default_navigation_timeout(2 * DEFAULT_WAIT_MS)
+        ctx.set_default_navigation_timeout(3 * DEFAULT_WAIT_MS // 2)
         engine = ctx.browser.browser_type.name if ctx.browser is not None else "webkit"
         if engine == "chromium":
             await ablock_live_pages(ctx)

@@ -58,9 +58,20 @@ class Registry:
 
 
 def of(request_or_app) -> Registry:
-    """The registry this app draws with: the server's (its editions' answer), or one a test put on ``app.state.under_construction``."""
+    """The registry this app draws with: the server's (its editions' answer), or one a test put on ``app.state.under_construction``, and the
+    items the hosted modules register in their console part (``under-construction:`` of the part's plugin declaration: each item's ``id``, ``treatment``,
+    ``menus``, ``help``; a request draws those of the modules that are on for it, an app those of every hosted module)."""
     app = getattr(request_or_app, "app", request_or_app)
     reg = getattr(app.state, "under_construction", None)
     if reg is None:
         reg = getattr(getattr(app.state, "editions", None), "under_construction", None)
-    return reg if reg is not None else Registry([])
+    items = list(reg.items) if reg is not None else []
+    parts = getattr(app.state, "module_parts", None)
+    if parts is not None:
+        if hasattr(request_or_app, "app"):
+            from core import menus
+            shown = menus.shown_parts(request_or_app)
+        else:
+            shown = parts.ordered(None)
+        items += [dict(i, module=p.id) for p in shown for i in p.under_construction]
+    return Registry(items) if items else Registry([])

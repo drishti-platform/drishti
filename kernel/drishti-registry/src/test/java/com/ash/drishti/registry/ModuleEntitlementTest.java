@@ -117,6 +117,34 @@ class ModuleEntitlementTest {
     }
 
     @Test
+    void aRequiredModuleIsEntitledForEveryoneWhateverADenyOrTheClosedDefaultSays() throws IOException {
+        dflt = "closed";
+        rows.add(row("sample", "role:analyst", false));
+        EmbeddedAccessRegistry r = registry();
+        r.requiredModules(() -> Set.of("sample"));
+        for (Subject s : List.of(ANALYST, CONTRACTOR, BOTH, STRANGER, ADMIN)) {
+            assertThat(r.moduleAllowed(s, "sample")).as(s.user()).isTrue();
+        }
+        assertThat(r.moduleAllowed(ANALYST, "economy")).as("not required: closed still closes it").isFalse();
+        assertThat(r.modulesFor(STRANGER)).containsExactlyInAnyOrder("core", "sample");
+        assertThat(r.moduleAllowed(null, "sample")).isFalse();
+        r.requiredModules(Set::of);
+        assertThat(r.moduleAllowed(ANALYST, "sample")).as("no longer required: the deny counts").isFalse();
+    }
+
+    @Test
+    void anEveryoneOffLedgerRowOfARequiredModuleIsIgnoredAtRead() throws IOException {
+        EmbeddedAccessRegistry r = registry();
+        r.liveLedger(id -> "sample".equals(id) ? row("sample", SwitchSnapshot.EVERYONE, false) : null);
+        r.refresh();
+        assertThat(r.moduleOn("sample")).as("not required: the row switches it off").isFalse();
+        r.requiredModules(() -> Set.of("sample"));
+        assertThat(r.moduleOn("sample")).as("required: always active, the old row is ignored (G-BC S9)").isTrue();
+        r.requiredModules(Set::of);
+        assertThat(r.moduleOn("sample")).isFalse();
+    }
+
+    @Test
     void noRowAndClosedIsAdministratorsOnly() throws IOException {
         dflt = "closed";
         EmbeddedAccessRegistry r = registry();
@@ -329,5 +357,29 @@ class ModuleEntitlementTest {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    /**
+     * L5 of i9f MM07: a module a set document installs, with no role row, is for administrators only whatever the default says (a cluster node
+     * may load it before the access rows written with it arrive); once a row is there, the row decides.
+     */
+    @Test
+    void aModuleASetDocumentInstallsWithNoRoleRowIsAdministratorsOnlyUntilARowDecides() throws IOException {
+        EmbeddedAccessRegistry r = registry();
+        r.documentedModules(() -> Set.of("sample"));
+        assertThat(r.moduleAllowed(ANALYST, "sample")).as("no row yet: administrators only, though the default is open").isFalse();
+        assertThat(r.moduleAllowed(ADMIN, "sample")).isTrue();
+        assertThat(r.moduleAllowed(ANALYST, "economy")).as("a module no document installs: the default decides").isTrue();
+        synchronized (rows) {
+            rows.add(row("sample", "role:analyst", true));
+        }
+        r.refresh();
+        assertThat(r.moduleAllowed(ANALYST, "sample")).as("the row decides").isTrue();
+        assertThat(r.moduleAllowed(CONTRACTOR, "sample")).isFalse();
+        synchronized (rows) {
+            rows.add(row("sample", "role:*", true));
+        }
+        r.refresh();
+        assertThat(r.moduleAllowed(STRANGER, "sample")).as("everyone, by its row").isTrue();
     }
 }

@@ -22,7 +22,7 @@ Status: proposed, a write-only pass (nothing built or run on a server). Branch `
 
 1. The non-risk screens are already short Sutras of `use:` fragments. Of 1,494 panels in the 226 non-risk Sutras, 1,303 (87%) are
    `use:` of a Drishti UI-kit fragment (`config/ui-kit/fragments`, 17) or a pack fragment (`sutras/common`). 191 panels remain written in place.
-2. Most of the Sutras are generated (trading deal screens 130, market-data 18, core 10, politics 6, example packs).
+2. Most of the Sutras are generated (trading deal screens 130, market_data 18, core 10, politics 6, example packs).
    The generators (`tools/packgen/*`) already write fragment uses and a `doc:` block; converting a generated Sutra means changing its
    generator, so the conversions here are generator changes plus the regenerated files.
 3. The library fragments of Rachana (`core`, `finance`, i8 role-home) are typed, hermetic fragments (`arg.`, columns passed in `with:`,

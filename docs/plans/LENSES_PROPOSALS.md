@@ -354,7 +354,7 @@ The Risk lens beside the Oversight lens (section 5):
 
 **Decided:** Risk stays the engines' lens; governance goes to the separate Oversight lens. A lens is one person's focus: Risk's users
 compute and explain, Oversight's users approve and record (the same ground on which Trading was split from Risk). Risk shares the packs,
-engines, risk measure limits and what-ifs with **Trading** (section 2), but not Trading's "my" scoping; the market-data pack with
+engines, risk measure limits and what-ifs with **Trading** (section 2), but not Trading's "my" scoping; the market_data pack with
 **Market** (section 3), showing only `FX` (switch when a move looks like a data problem); nothing with **World**
 (section 4) beyond RL10.
 
@@ -975,7 +975,7 @@ two checks to the same list: one place that answers *what needs me now and what 
 
 | Lens | Shared with Market | Hidden in Market | When a Market user switches |
 |---|---|---|---|
-| Risk | the market-data pack (Risk loads it, its commands hidden there except `FX`) | trades, risk measure, exposure, limits | to see the risk measure a flagged curve touches, until ML1 brings the figure in |
+| Risk | the market_data pack (Risk loads it, its commands hidden there except `FX`) | trades, risk measure, exposure, limits | to see the risk measure a flagged curve touches, until ML1 brings the figure in |
 | Trading | the market data a trader reads | fixings, cubes, correlations, Quality | when a desk asks "is my P&L a data problem?" |
 | World | nothing: World's quotes are a public snapshot, not the bank's marks | — | for macro context of a move |
 | Oversight | the Quality checks as the market-data line of its data-trust card (RO13) | — | — |
@@ -1030,7 +1030,7 @@ The design rules and sizes of [section 1.3](#13-gaps-and-proposals) apply. Each 
 #### 4.3.1 WL1: FX and index levels
 
 **FX.** `drishti.py feed run market_data` already captures the **ECB euro reference rates** (twelve pairs, `USDCAD` as a cross through
-EUR, daily history; free reuse with the source acknowledged, [WORLD_DATA_GUIDE.md, market-data](../guides/WORLD_DATA_GUIDE.md#market-data)).
+EUR, daily history; free reuse with the source acknowledged, [WORLD_DATA_GUIDE.md, market-data](../guides/WORLD_DATA_GUIDE.md#market_data)).
 **Decided:** a small World kind (proposed `reference-rate`, in news-and-markets or world-economy) filled by the same parser into World's
 own lake folder, so World stays independent of the bank's market data; the tile reads **USD/CAD 1.3712 (ECB reference, 2026-09-30)**.
 
@@ -1177,7 +1177,7 @@ when the lens keeps its command:
 |---|---|---|---|
 | Risk | nothing loaded in common; a core counterparty links to its country's economy in the full product | `VAR`, `EXP` and every risk command | for the bank's exposure to a country or group, once country concentration exists (RO8, [section 5.3](#53-gaps-and-proposals)) |
 | Trading | nothing | trades and books | World is a trader's side window |
-| Market | nothing loaded; WL1 reuses the parser of the official FX and rates captured for market-data | the bank's market data | when a public rate differs from the bank's mark |
+| Market | nothing loaded; WL1 reuses the parser of the official FX and rates captured for market_data | the bank's market data | when a public rate differs from the bank's mark |
 
 **Context inside the bank's lenses.** **Decided:** a read-only World context panel on the counterparty page in Risk (its economy's growth
 and debt, its LEI group's parent, its latest filing), internal only: the Risk lens's RL10 ([section 1.3](#13-gaps-and-proposals)), not a
@@ -1824,7 +1824,7 @@ extended with one factor group at a time (5 more vectors a position, about 60 MB
 
 **What:** under the exact steps, the approximate overlay Σ sensitivity × the factor's move between the two dates, with its residual.
 **Data:** each factor's level by date: a **factor mapping** from market-data curve points to the factor dictionary
-(`IR/CURVE/USD/SOFR/10Y` ↔ `CRV-USD-SOFR` point `10Y`, the dictionary's `MARKET_DATA_REF`), read from the market-data pack
+(`IR/CURVE/USD/SOFR/10Y` ↔ `CRV-USD-SOFR` point `10Y`, the dictionary's `MARKET_DATA_REF`), read from the market_data pack
 ([D7](#669-d7-market-data-existing-read-for-explain-and-pricing)). **Size:** M.
 
 #### 6.3.5 Streaming patches of visible cells
@@ -2250,7 +2250,7 @@ temporary) are refused; `measure-limit` rows are read as `MEASURE VAR`.
 
 #### 6.6.9 D7 Market data: existing, read for explain and pricing
 
-The market-data pack's curves (`ir-curve`, `credit-curve`, `fx-spot`, `fx-forward-curve`, `inflation-curve`, `equity`, `dividend-curve`,
+The market_data pack's curves (`ir-curve`, `credit-curve`, `fx-spot`, `fx-forward-curve`, `inflation-curve`, `equity`, `dividend-curve`,
 `commodity-curve`, `repo-curve`) and vol surfaces. **Proposed:** the factor mapping from curve points to the factor dictionary (the
 dictionary's `MARKET_DATA_REF`), so the overlay reads each factor's move and QLRisk reads the same curves for pre-trade.
 
@@ -2790,7 +2790,7 @@ a day.
 
 #### 7.6.13 C10 valuation adjustment inputs: `credit-curve`, `ir-curve`, `valuation-adjustment-proxy-map`
 
-`credit-curve` (existing, market-data pack: points, spread, hazard, survival, recovery); `ir-curve` (the USD OIS curve for discounting).
+`credit-curve` (existing, market_data pack: points, spread, hazard, survival, recovery); `ir-curve` (the USD OIS curve for discounting).
 LGD = 1 − the curve's recovery. **`valuation-adjustment-proxy-map`** (proposed): `PROXY_ID` (`PXY-<rating>-<sector>-<region>`), `RATING_BAND`, `SECTOR`,
 `REGION`, `CURVE_ID` (a CDS index or a sector curve), `SPREAD_MULTIPLIER`, `APPROVED_BY`; small. Every counterparty with exposure resolves
 to a curve or a proxy, else its valuation adjustment is refused and named. BA-valuation-adjustment and SA-valuation-adjustment risk weights, correlations, R and m_valuation-adjustment are configuration

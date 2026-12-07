@@ -69,8 +69,8 @@ processes, and users only ever talk to the console:
 | **console** (FastAPI on uvicorn, Python): the web pages; it computes nothing itself | 17480 | `/healthz`, `/readyz` | none | `tools/drishti.py start console`, or `drishti-console/run_drishti_web.py` |
 
 Subjects come as **packs**. Thirteen ship in `modules/` and load by default: `core` (shared reference kinds) and `gleif` (legal entities) in
-reference-data, `market_data` (curves, surfaces, FX, fixings), `world-economy`, `world-development`, `national-statistics`, `oecd`,
-`central-banks`, `funds` and `us-equities` in external-data, and `news-and-markets`, `official-news` and `gdelt-events` in news-and-events. A
+reference_data, `market_data` (curves, surfaces, FX, fixings), `world-economy`, `world-development`, `national-statistics`, `oecd`,
+`central-banks`, `funds` and `us-equities` in external_data, and `news-and-markets`, `official-news` and `gdelt-events` in news_and_events. A
 pack loads the packs it builds on. Every field is written in UPPER_SNAKE (`CURVE_ID`, `TICKER`), as the source systems name them. The
 example packs live in `examples/packs/` and load only when you ask ([BUILD_GUIDE.md](BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which)).
 
@@ -840,9 +840,9 @@ and secrets and embedded applications declared in configuration; Python and Java
 - **Compute engines** (the pivot engine, the capacity, indicators, query and Python engines, the in-memory lake, the data inbox, Flight, OpenBLAS) are
   switched on or off per server in **Admin → Engines** (an entry of the switch ledger); the engine's file holds its settings:
   [ADMIN_GUIDE.md](ADMIN_GUIDE.md), the ledger itself in [SWITCHES.md](../architecture/SWITCHES.md).
-- **Modules.** Drishti runs as a core plus modules; four ship in `modules/`: **market-data**, **reference-data**,
-  **external-data** (the world-economy, public-sector, us-equities and funds packs: [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md))
-  and **news-and-events**. A module is
+- **Modules.** Drishti runs as a core plus modules; four ship in `modules/`: **market_data**, **reference_data**,
+  **external_data** (the world-economy, public-sector, us-equities and funds packs: [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md))
+  and **news_and_events**. A module is
   on when its jar is in the server, it is licensed (`config/access/licence.yaml`; none: the development licence, every module) and enabled
   (Admin → Modules or `POST /api/v1/admin/modules` record it in the switch ledger for the whole cluster, above the default in
   `config/modules/<module>.yaml`, which the server never writes; `drishti.modules.<module>.enabled` or `DRISHTI_MODULES_<MODULE>_ENABLED` given at launch
@@ -2521,7 +2521,7 @@ per table, so the demo lakes need nothing more.
 Drishti starts Lake's `lake maintain` from **Admin → Data loads → Lakes → Maintain** in the console and from `drishti.py lake maintain` in a
 terminal, cron or a container; both read and write `<data>/lakes/lake-maintenance.yaml` and keep the same history. An Iceberg table is maintained
 the same way (16.3). The examples use a small lake with two market tables built by `lake build` and one table another system published
-(`vendor/quotes`).
+(the table `quotes` of the `vendor` folder).
 
 ### 16.2 Maintain from the page or the command line
 

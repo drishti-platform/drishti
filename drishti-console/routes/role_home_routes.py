@@ -20,6 +20,9 @@ drawn here: the page hands the ViewModel to the Drishti Elements painter (drisht
 from __future__ import annotations
 
 import json
+import re
+
+from urllib.parse import quote
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -27,12 +30,16 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from core.backend import BackendError
 from core.csrf import BodyError, json_body
 from routes.common import ident, render
+from routes.module_word_routes import not_entitled
 
 router = APIRouter(include_in_schema=False)
 
 
 async def _send(request: Request, method: str, path: str, **kw):
     return await request.app.state.backend._send(method, path, ident(request), **kw)
+
+
+MODULE_ID = re.compile(r"^[a-z0-9][a-z0-9_]{0,63}$")    # the kernel's ModuleIds rule (one mirror: core/module_api._PREFIX)
 
 
 def _lens_home(request: Request, named: str = "") -> dict:
@@ -62,11 +69,31 @@ async def home_of(request: Request, home_id: str):
     return await _page(request, home_id)
 
 
+async def module_refusal(request: Request, module: str):
+    """A module's Home that the server did not give: when the id is a module, the person is told why in the server's own words (the word ``MODULE <id>``,
+    one source for them): a module that is yours but not active for you opens My modules with its Activate bar, one that is not yours (not entitled,
+    or unknown: the server says nothing more) is the gate's one sentence on the command line. None when the id is no module's, so the old redirect stays."""
+    from routes.module_word_routes import answer_redirect
+    if not MODULE_ID.match(module):      # a GET never builds a word from raw input: "market_data OFF" would be a state change (gate G-BC M1)
+        return None
+    try:
+        answer = await request.app.state.backend.module_word(f"MODULE {module}", ident(request))
+    except BackendError:
+        return None
+    if not isinstance(answer, dict) or answer.get("kind") not in ("refused", "landing") or (answer["kind"] == "landing" and not answer.get("bar")):
+        return None
+    if answer["kind"] == "refused":                           # not entitled, or no such module: told nothing more (the gate's words, DRS-1027)
+        return RedirectResponse(f"/t?error={quote(not_entitled(module))}", status_code=303)
+    return answer_redirect(request, answer)
+
+
 async def _page(request: Request, home_id: str = ""):
     try:
         got = await _send(request, "GET", "/homes/view", **_lens_home(request, home_id))
     except BackendError as e:
         if e.status in (403, 404):
+            if home_id and (said := await module_refusal(request, home_id)) is not None:
+                return said
             return RedirectResponse("/?home=none", status_code=303)   # the product's Home ("?home=none": "/" sends a signed-in person to /home)
         # the server refused the Home (a Sutra that does not compile, a table that failed): the page says why, never a blank 500
         return render(request, "role_home.html", home={"title": "Home"}, layout="calm", failure={"code": e.code, "detail": e.detail},

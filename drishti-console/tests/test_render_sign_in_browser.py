@@ -43,6 +43,7 @@ from pathlib import Path
 
 import pytest
 
+from core import elements_pin
 from core import render_dist as rd
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
@@ -63,6 +64,13 @@ USER = "pat"
 ENTITY = "CP-ALDERSHOT"                               # a counterparty of the shared lake (the reference_data module)
 APP = "intranet"
 LIB = CONSOLE / "web" / "static"            # a host that copied the renderer's version folder and the Elements release tree beside it (vendor/)
+
+
+def _lib_file(rel):
+    """The file of a path under the host's copy: Elements' from the pin's home, the rest from the console's static folder, or None."""
+    base = elements_pin.VENDOR if rel.startswith("vendor/drishti-elements/") else LIB
+    f = (base / (rel[len("vendor/drishti-elements/"):] if base is elements_pin.VENDOR else rel)).resolve()
+    return f if f.is_file() and base.resolve() in f.parents else None
 
 
 # ---- the stand-in identity provider -----------------------------------------------------------------------------------------------
@@ -184,8 +192,8 @@ class Host:
                     body, kind = (PAGE % {"lib": f"/lib/render/{rd.VERSION}/drishti-render.js", "console": CONSOLE_URL, "trade": ENTITY}).encode(), "text/html"
                 elif path == "/elements.html":
                     body, kind = (ELEMENT_PAGE % {"console": CONSOLE_URL, "trade": ENTITY}).encode(), "text/html"
-                elif path.startswith(("/lib/render/", "/lib/elements/", "/lib/vendor/drishti-elements/")) and (LIB / path[5:]).resolve().is_file() and LIB in (LIB / path[5:]).resolve().parents:
-                    f = (LIB / path[5:]).resolve()
+                elif path.startswith(("/lib/render/", "/lib/elements/", "/lib/vendor/drishti-elements/")) and _lib_file(path[5:]) is not None:
+                    f = _lib_file(path[5:])
                     body, kind = f.read_bytes(), {".js": "text/javascript", ".css": "text/css"}.get(f.suffix, "application/octet-stream")
                 else:
                     self.send_response(404)

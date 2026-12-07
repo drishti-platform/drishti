@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
+from collections.abc import MutableMapping
 
 WORD = "WHAT"                 # a reserved command word (routes/terminal_routes.py, the server's PackLoader.RESERVED_WORDS)
 HOME = "README.md"            # the Knowledge home, in docs/knowledge/
@@ -40,6 +41,38 @@ def anchor(term: str) -> str:
 
 def normal(text: str) -> str:
     return " ".join(str(text or "").lower().split())
+
+
+class KnowledgeMap(MutableMapping):
+    """The "What does this mean?" targets of the templates (``KNOWLEDGE.var``): the console's ``knowledge:`` of config/help.yaml, then every module's own
+    (``knowledge:`` of its Help file), read at each use so a module that comes or goes brings or takes its words."""
+
+    def __init__(self, base: dict | None = None):
+        self._base = dict(base or {})
+
+    def _all(self) -> dict:
+        from core import modules
+        return {**modules.help_map("knowledge"), **self._base}
+
+    def for_request(self, request) -> dict:
+        """The targets for one request: the modules that request draws only (``menus.shown_parts``), built per call, nothing kept per person."""
+        from core import menus, modules
+        return {**modules.help_map("knowledge", menus.shown_parts(request)), **self._base}
+
+    def __getitem__(self, key):
+        return self._all()[key]
+
+    def __setitem__(self, key, value):
+        self._base[key] = value
+
+    def __delitem__(self, key):
+        del self._base[key]
+
+    def __iter__(self):
+        return iter(self._all())
+
+    def __len__(self):
+        return len(self._all())
 
 
 @dataclass(frozen=True)

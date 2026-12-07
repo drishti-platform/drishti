@@ -3003,7 +3003,7 @@ tests check the masked Admin summary and the connection test; a Chromium test ch
 
 ## Core pack
 
-**The parties and the organisation every other pack builds on**, shipped by the **reference-data module**: counterparties (with their
+**The parties and the organisation every other pack builds on**, shipped by the **reference_data module**: counterparties (with their
 country of risk and UEN), counterparty groups, issuers, central counterparties, legal entities, books, desks, traders, holiday calendars and
 clearing accounts. Every page opens by its function word and an id:
 
@@ -3024,7 +3024,7 @@ Every kind's data contract and example, where its data comes from and how it rea
 
 ## Market data pack
 
-**Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds**, shipped by the **market-data module** (the
+**Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds**, shipped by the **market_data module** (the
 Market lens). Each kind is one function word:
 
 | Type | Shows |

@@ -18,21 +18,19 @@ package com.ash.drishti.module.runtime;
 import java.util.regex.Pattern;
 
 /**
- * The one rule for a module's id (and the first segment of its {@code api.prefix}): lower case {@code a-z}, digits, {@code _} and {@code -},
- * starting with a letter or digit, at most 64 characters, with at least one letter {@code [a-z]}. Every place that validates or parses a
- * module id uses this class.
- *
- * <p>i9f: hyphen retired; ids become [a-z0-9_] with at least one letter. Until then hyphens stay accepted, so modules with a hyphenated id
- * keep loading.
+ * The one rule for a module's id (and the first segment of its {@code api.prefix}): lower case {@code a-z}, digits and {@code _}, starting with a
+ * letter or digit, at most 64 characters, with at least one letter {@code [a-z]}. Every place that validates or parses a module id uses this class
+ * (the console and the tools mirror the character class; {@code tools/test_module_id_rule.py} compares them). A hyphen is refused (retired in
+ * i9f); a store of an earlier release that still holds a hyphen id is read through {@code com.ash.drishti.api.ModuleIdMap}.
  */
 public final class ModuleIds {
 
     /** The characters and length of an id; the letter rule is added by {@link #isValid}. */
-    public static final Pattern PATTERN = Pattern.compile("[a-z0-9][a-z0-9_-]{0,63}");
+    public static final Pattern PATTERN = Pattern.compile("[a-z0-9][a-z0-9_]{0,63}");
     /** A later segment of an {@code api.prefix}: the same characters. */
-    public static final Pattern SEGMENT = Pattern.compile("[a-z0-9_-]+");
+    public static final Pattern SEGMENT = Pattern.compile("[a-z0-9_]+");
     /** The words a refusal carries, one text for every place. */
-    public static final String MESSAGE = "lower-case letters, digits and underscores (dashes are accepted until i9f), starting with a letter or digit, "
+    public static final String MESSAGE = "lower-case letters, digits and underscores (no hyphens), starting with a letter or digit, "
             + "at most 64 characters, with at least one letter";
 
     private ModuleIds() {

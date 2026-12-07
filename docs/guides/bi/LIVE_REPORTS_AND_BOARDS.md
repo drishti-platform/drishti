@@ -656,7 +656,7 @@ Linked entities  (links, refs)
 source md-hub gen 29  layout Sutra ir-curve v1 + inference  built in 1.74 ms
 ```
 
-You should see the table form of the same page, asked with the ticker **on**: the source line names `md-hub` (the demo source of the market-data
+You should see the table form of the same page, asked with the ticker **on**: the source line names `md-hub` (the demo source of the market_data
 samples, which answers before the lake) and `gen 29`, the number of times this curve has ticked; `As of` is the sample's own date. Ask again a minute later
 with the page still open in the browser and the figures and the generation have moved; ask with no page open and they have not: the demo moves only the
 entities someone is watching (a live view, a live BI visual or a board tile subscribes to them; [DEMO_CONNECTOR.md](../../../docs/connectors/types/demo/README.md) section 7.1). With the

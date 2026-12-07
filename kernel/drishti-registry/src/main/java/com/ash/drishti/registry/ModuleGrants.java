@@ -72,7 +72,7 @@ public final class ModuleGrants {
             if (role.isEmpty()) {
                 continue;
             }
-            String id = ModuleManifest.norm(e.name());
+            String id = ModuleManifest.id(e.name());
             any.add(id);
             if ("*".equals(role)) {
                 if (e.on()) {

@@ -295,11 +295,11 @@ use its own kinds. A field's type and unit (money, rate) come from the kind's da
 
 ### 5.2 A stored kind: a table source
 
-The market-data pack's bonds: a stored kind read as a table; its text fields are the rows and columns, its numbers the
+The market_data pack's bonds: a stored kind read as a table; its text fields are the rows and columns, its numbers the
 measures. Any stored kind is pivoted the same way.
 
 - **Data contract:** [`bond`](../../contracts/packs/market_data.md#bnd-bond-security-master-bond) (BND), key `ISIN`; 15 fields, 15 required; the file [`bond.contract.yaml`](../../../modules/market_data/packs/market_data/contracts/bond.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market-data-bond) (files `data/testdata/market_data/bond/bond.*.jsonl.gz`).
+- **Example:** [a real record of the test data](../../contracts/packs/market_data.md#example-market_data-bond) (files `data/testdata/market_data/bond/bond.*.jsonl.gz`).
 <!-- guide-data:end -->
 
 ### 6. Presets

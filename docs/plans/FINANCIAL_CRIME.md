@@ -156,7 +156,7 @@ scenarios need **order lifecycle events with timestamps** and **intraday market 
 | `TRADE_ID` | the trade a fill became (joins `trade`) | `1000279` |
 
 `market-tick` (intraday): `INSTRUMENT_ID`, `VENUE`, `TIME`, `BID`, `ASK`, `BID_SIZE`, `ASK_SIZE`, `LAST`, `LAST_SIZE`, and the venue's
-`CLOSE` and auction flag. Daily closes already in the market-data pack suffice for the end-of-day checks of marking the close; the intraday
+`CLOSE` and auction flag. Daily closes already in the market_data pack suffice for the end-of-day checks of marking the close; the intraday
 scenarios need ticks. Price-sensitive events come from the news-and-markets pack (`news`) and the bank's own insider and restricted lists
 (`insider-list`: `INSTRUMENT_ID`, `PERSON_ID`, `FROM`, `TO`, `REASON`).
 
@@ -229,7 +229,7 @@ for one customer group into a case (section 11).
 
 ## 4. Trade surveillance and market abuse
 
-Inputs: `order-event`, `trade` (the trading systems records), `market-tick`, the market-data pack's closes, `news` and
+Inputs: `order-event`, `trade` (the trading systems records), `market-tick`, the market_data pack's closes, `news` and
 `insider-list`. Groups: trader, portfolio, beneficial owner, client.
 
 | Scenario | Method (default parameters, each a calibrated setting) | Evidence shown |

@@ -68,7 +68,7 @@ set trading_kinds, key "trade"                        bins kind, dates [20260917
 |---|---|---|
 | `trading-store.yaml` | `trading` | `trade` |
 | `risk-store.yaml` | `risk` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
-| `market-store.yaml` | `market` | twenty market-data kinds (curves, FX, vol surfaces, equities, commodities, `rate-fixing`, `bond`, …) |
+| `market-store.yaml` | `market` | twenty market_data kinds (curves, FX, vol surfaces, equities, commodities, `rate-fixing`, `bond`, …) |
 | `reference-store.yaml` | `reference` | `counterparty`, `book`, `desk`, `trader`, `csa`, `legal-entity` and six more, effective |
 | `credit-store.yaml` | `credit` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
 | `collateral-store.yaml` | `collateral` | `pledge-balance`, `call-notice`, `margin-model` |

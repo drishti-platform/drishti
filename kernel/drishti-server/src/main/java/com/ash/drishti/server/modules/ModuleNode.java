@@ -50,15 +50,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
 
 /**
- * This node's modules (KERNEL_AND_MODULES.md sections 4.1 and 4.2): the one {@link ModuleRuntime} of the server, loaded at start from the
- * modules the module boot accepted ({@link ModuleBoot#current}: the {@code .dmod} files beside the server, or under the development switch
- * their source folders). Nothing is deployed, upgraded or removed while the server runs: a module is a file and a restart. A node that
- * holds no part of a module keeps only its entry: placement forwards the module's requests to the node that does.
+ * This node's modules (KERNEL_AND_MODULES.md sections 4.1, 4.2 and 4.9): the one {@link ModuleRuntime} of the server, brought to the module
+ * snapshot by {@link #apply} (the start, and each add or remove of the module set service: one code), loading what the snapshot's boot
+ * result holds and unloading hot what it no longer holds. A node that holds no part of a module keeps only its entry: placement forwards the
+ * module's requests to the node that does.
  *
- * <p>The reads here are over the boot result: the entries (every module of the boot, on or off), what saved work needs, a console path's
- * module, the console folders, this node's status and its {@link #identity() identity} in the cluster's digest (each module's content
- * hash, origin, switch, parts placed here and problems, with {@link #modulesFingerprint() the boot's fingerprint}), which Admin → Modules
- * compares across the nodes.
+ * <p>The reads here are over the snapshot of the call: the entries (every module of the snapshot, on or off), what saved work needs, a
+ * console path's module, the console folders, this node's status and its {@link #identity() identity} in the cluster's digest (each module's
+ * content hash, origin, switch, parts placed here and problems, with {@link #modulesFingerprint() the snapshot's fingerprint}), which
+ * Admin → Modules compares across the nodes.
  */
 public final class ModuleNode implements AutoCloseable {
 
@@ -85,12 +85,18 @@ public final class ModuleNode implements AutoCloseable {
     private final Map<String, Entry> registry = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, Path> consoleDirs = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
-    private ModuleRuntime runtime;
-    /** The snapshot version this node started its modules from: a module missing from a later snapshot was swapped out. */
-    private volatile long startVersion = Long.MAX_VALUE;
+    private volatile ModuleRuntime runtime;
+    /** The modules read from source folders (the development switch). */
+    private final java.util.Set<String> development = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Leaked class loaders by module id on this node (the three-strike rule). */
+    private final Map<String, Integer> leaks = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile Predicate<String> siteSwitch = id -> true;
     private volatile Supplier<String> developmentRefusal = () -> null;
     private volatile boolean loadSources;
+    /** Told after each {@link #apply} (the access registry reads which modules are loaded again: a module is entitled only once loaded). */
+    private volatile Runnable applied = () -> { };
+    /** How long a change waits for this node's lock before it is refused in words (i9f MM06 fix 7: never an unbounded wait). */
+    private volatile java.time.Duration lockBound = java.time.Duration.ofSeconds(60);
 
     /**
      * @param facts   what this host is (the boot's facts, with its first-party list)
@@ -123,10 +129,105 @@ public final class ModuleNode implements AutoCloseable {
         return this;
     }
 
-    /** Tells placement of every module the boot accepted and loads those placed here. */
-    public ModuleNode start(ApplicationContext parent) {
-        lock.lock();
+    /** What runs after each {@link #apply} (the access registry's refresh); its fault is logged, never the apply's. */
+    public ModuleNode onApplied(Runnable r) {
+        this.applied = r == null ? () -> { } : r;
+        return this;
+    }
+
+    /** The bound of a wait for this node's lock (default 60 s). */
+    public ModuleNode lockBound(java.time.Duration bound) {
+        this.lockBound = bound == null || bound.isNegative() || bound.isZero() ? java.time.Duration.ofSeconds(60) : bound;
+        return this;
+    }
+
+    /**
+     * What one {@link #apply} did on this node.
+     *
+     * @param loaded   the modules it loaded
+     * @param unloaded the modules it unloaded (their routes, contributions, context and class loader gone)
+     * @param refused  module id to the words of a module that came and did not load here
+     * @param leaked   module id to the leak check's words, for a module whose class loader was not collected (memory held until a restart)
+     * @param pending  the leak checks of the unloads, not run yet: {@link #checkLeaks} runs them once no lock is held (fix U4)
+     */
+    public record Applied(List<String> loaded, List<String> unloaded, Map<String, String> refused, Map<String, String> leaked,
+            List<com.ash.drishti.module.runtime.LeakCheck> pending) {
+        public Applied {
+            loaded = List.copyOf(loaded);
+            unloaded = List.copyOf(unloaded);
+            refused = Map.copyOf(refused);
+            leaked = Map.copyOf(leaked);
+            pending = pending == null ? List.of() : List.copyOf(pending);
+        }
+
+        public Applied(List<String> loaded, List<String> unloaded, Map<String, String> refused, Map<String, String> leaked) {
+            this(loaded, unloaded, refused, leaked, List.of());
+        }
+    }
+
+    /**
+     * Runs the leak checks an {@link #apply} left (i9f MM06 fix U4), with no lock of the node or the module set held: each may take seconds
+     * of collections. A leak counts a strike ({@value #LEAK_STRIKES} refuse the id until a restart); a check that could not run (the JVM
+     * ignores {@code System.gc()}) counts none. Answers the applied result with the leaks filled in.
+     */
+    public Applied checkLeaks(Applied a) {
+        if (a == null || a.pending().isEmpty()) {
+            return a;
+        }
+        if (lock.isHeldByCurrentThread()) {
+            throw new IllegalStateException("the leak checks run with the module node's lock released");
+        }
+        Map<String, String> leaked = new TreeMap<>(a.leaked());
+        for (com.ash.drishti.module.runtime.LeakCheck c : a.pending()) {
+            Boolean free = c.verdict(30);
+            if (Boolean.FALSE.equals(free)) {
+                int n = leaks.merge(c.module(), 1, Integer::sum);
+                leaked.put(c.module(), c.words() + " (leak " + n + " of " + LEAK_STRIKES + " on this node: restart it to free the memory)");
+                LOG.warn("module {}: {}", c.module(), leaked.get(c.module()));
+            } else if (free == null) {
+                LOG.info("module {}: its class loader was not checked for a leak: this JVM ignores System.gc() (-XX:+DisableExplicitGC)", c.module());
+            }
+        }
+        return new Applied(a.loaded(), a.unloaded(), a.refused(), leaked, List.of());
+    }
+
+    private void lockBounded() {
         try {
+            if (!lock.tryLock(lockBound.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                throw new IllegalStateException("the module node of " + nodeIdOrLocal() + " was busy for " + lockBound.toSeconds()
+                        + " s with another change of its modules: nothing was changed by this one, try again");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted while waiting for the module node", e);
+        }
+    }
+
+    private String nodeIdOrLocal() {
+        try {
+            return placement == null ? "this node" : placement.self();
+        } catch (RuntimeException e) {
+            return "this node";
+        }
+    }
+
+    /** After this many leaked class loaders of one id, a further hot load of it on this node is refused (module model 2.4). */
+    public static final int LEAK_STRIKES = 3;
+
+    /** Tells placement of every module of the snapshot now and loads those placed here: {@link #open} then {@link #apply}. */
+    public ModuleNode start(ApplicationContext parent) {
+        open(parent);
+        apply(ModuleHomes.snapshot().orElse(null));
+        return this;
+    }
+
+    /** Makes this node's one module runtime (nothing is loaded yet: {@link #apply} loads). Idempotent. */
+    public ModuleNode open(ApplicationContext parent) {
+        lockBounded();
+        try {
+            if (runtime != null) {
+                return this;
+            }
             PlacementHost ph = new PlacementHost(placement);
             ModuleHost host = new ModuleHost() {
                 @Override
@@ -162,42 +263,9 @@ public final class ModuleNode implements AutoCloseable {
                 @Override
                 public void event(String name, String module) {
                     LOG.info("{}: {}", name, module);
+                    ph.event(name, module);                               // module.removed: placement forgets it (fix U2)
                 }
             };
-            ModuleHomes.Snapshot snapshot = ModuleHomes.snapshot().orElse(null);   // one value: the boot result and its homes of one moment
-            ModuleBoot.Result boot = snapshot == null ? null : snapshot.part(ModuleBoot.Result.class).orElse(null);
-            List<ModuleCandidate> candidates = new ArrayList<>();           // the modules to load
-            java.util.Set<String> development = new java.util.HashSet<>();  // the ones read from source folders
-            ModuleHomes homes = snapshot == null ? ModuleHomes.none() : snapshot.homes();
-            startVersion = snapshot == null ? 0 : snapshot.version();
-            if (boot != null) {
-                String refused = developmentRefusal.get();
-                for (ModuleBoot.Module m : boot.modules().values()) {
-                    boolean on = siteSwitch.test(m.id());
-                    ModuleCandidate c = m.candidate();
-                    registry.put(m.id(), entryOf(c, on ? State.ACTIVE : State.OFF));   // every module of the boot is known here
-                    homes.dir(m.id()).ifPresent(d -> consoleDirs.put(m.id(), d));
-                    if (m.origin() == ModuleHomes.Origin.DEVELOPMENT) {
-                        development.add(m.id());
-                        if (!loadSources) {
-                            continue;                                      // source mode: known (manifests, packs, console), not loaded as code
-                        }
-                        if (refused != null) {
-                            LOG.error("the module {} is a source folder (the development switch), which is refused: {}; only verified .dmod packages load",
-                                    m.id(), refused);
-                            continue;
-                        }
-                    } else if (on) {
-                        try {
-                            placement.declare(ModuleParts.of(c.manifest()));
-                        } catch (RuntimeException ex) {
-                            LOG.warn("module {}: its parts are not known to placement: {}", m.id(), ex.getMessage());
-                        }
-                    }
-                    candidates.add(c);
-                }
-                LOG.info("modules from the boot: {}", candidates.stream().map(c -> c.id() + " " + c.manifest().version()).toList());
-            }
             runtime = new ModuleRuntime(facts, parent, ModuleNode.class.getClassLoader(), host)
                     .development(c -> development.contains(c.id()))
                     .libraries(com.ash.drishti.common.SharedLib.get().any() ? com.ash.drishti.common.SharedLib.get().loader() : null);
@@ -212,11 +280,152 @@ public final class ModuleNode implements AutoCloseable {
                 });
             }
             placement.firstParty(id -> origin(id).map(FirstParty.Origin::firstParty).orElse(false));
-            runtime.start(new ModuleDiscovery.Found(List.copyOf(candidates), Map.of()), siteSwitch);
             return this;
         } finally {
             lock.unlock();
         }
+    }
+
+    /**
+     * Brings this node's loaded modules to a snapshot (i9f MM06; the start and every add or remove, one code): the modules the snapshot's boot
+     * result no longer holds are unloaded hot (dependants first: routes off, contributions withdrawn, context closed, class loader dropped and
+     * checked), forgotten and taken out of the listing; the modules it holds that are not loaded are verified against the loaded set and loaded
+     * (each placed here, switched on, its requirements loaded). A module whose loader leaked {@value #LEAK_STRIKES} times on this node is not
+     * loaded again until a restart. Null: no snapshot (nothing to load).
+     */
+    public Applied apply(ModuleHomes.Snapshot snapshot) {
+        return apply(snapshot, id -> true, true);
+    }
+
+    /**
+     * As {@link #apply(ModuleHomes.Snapshot)}, with two limits: {@code admit} says which modules of the snapshot may load (a start whose module
+     * set documents could not be read admits only the distribution's own, fix E3); {@code unload} false keeps every leaving module loaded
+     * (reported as refused: the readers of the change had not all followed, fix D4). The leak checks of the unloads are left in the answer's
+     * {@code pending} for {@link #checkLeaks}, run once no lock is held.
+     */
+    public Applied apply(ModuleHomes.Snapshot snapshot, Predicate<String> admit, boolean unload) {
+        lockBounded();
+        try {
+            if (runtime == null) {
+                throw new IllegalStateException("the module node is not open yet");
+            }
+            ModuleBoot.Result boot = snapshot == null ? null : snapshot.part(ModuleBoot.Result.class).orElse(null);
+            ModuleHomes homes = snapshot == null ? ModuleHomes.none() : snapshot.homes();
+            java.util.Set<String> want = boot == null ? java.util.Set.of() : boot.modules().keySet();
+            List<String> unloaded = new ArrayList<>();
+            Map<String, String> leaked = new TreeMap<>();
+            Map<String, String> refused = new TreeMap<>();
+            List<com.ash.drishti.module.runtime.LeakCheck> pending = new ArrayList<>();
+            List<String> leaving = new ArrayList<>(registry.keySet().stream().filter(id -> !want.contains(id)).sorted().toList());
+            if (!unload) {
+                leaving.stream().filter(id -> runtime.loaded(id).isPresent()).forEach(id -> refused.put(id, id
+                        + " stays loaded: the readers of this change had not all followed it, so nothing was unloaded under them"));
+                leaving.removeIf(id -> runtime.loaded(id).isPresent());
+            }
+            boolean progressed = true;
+            while (!leaving.isEmpty() && progressed) {                   // dependants first: a module another loaded one requires waits for it
+                progressed = false;
+                for (String id : List.copyOf(leaving)) {
+                    if (runtime.loaded(id).isPresent()) {
+                        ModuleRuntime.UnloadReport rep;
+                        try {
+                            rep = runtime.unloadLater(id);
+                        } catch (IllegalStateException required) {
+                            continue;
+                        }
+                        if (rep.pending() != null) {
+                            pending.add(rep.pending());                  // run by checkLeaks, with no lock held (fix U4)
+                        }
+                        unloaded.add(id);
+                    }
+                    runtime.forget(id);
+                    registry.remove(id);
+                    consoleDirs.remove(id);
+                    development.remove(id);
+                    leaving.remove(id);
+                    progressed = true;
+                }
+            }
+            leaving.forEach(id -> refused.put(id, id + " stays loaded: a loaded module requires it"));
+            List<String> before = List.copyOf(runtime.loadedIds());
+            if (boot != null) {
+                runtime.facts(boot.facts());                             // the first-party lists of the folders as this snapshot read them
+                String refusal = developmentRefusal.get();
+                List<ModuleCandidate> candidates = new ArrayList<>();
+                for (ModuleBoot.Module m : boot.modules().values()) {
+                    boolean on = siteSwitch.test(m.id());
+                    ModuleCandidate c = m.candidate();
+                    boolean fresh = !registry.containsKey(m.id());
+                    registry.put(m.id(), entryOf(c, on ? State.ACTIVE : State.OFF));   // every module of the snapshot is known here
+                    homes.dir(m.id()).ifPresent(d -> consoleDirs.put(m.id(), d));
+                    if (m.origin() == ModuleHomes.Origin.DEVELOPMENT) {
+                        development.add(m.id());
+                        if (!loadSources) {
+                            continue;                                      // source mode: known (manifests, packs, console), not loaded as code
+                        }
+                        if (refusal != null) {
+                            LOG.error("the module {} is a source folder (the development switch), which is refused: {}; only verified .dmod packages load",
+                                    m.id(), refusal);
+                            continue;
+                        }
+                    } else if (on && fresh) {
+                        try {
+                            placement.declare(ModuleParts.of(c.manifest()));
+                        } catch (RuntimeException ex) {
+                            LOG.warn("module {}: its parts are not known to placement: {}", m.id(), ex.getMessage());
+                        }
+                    }
+                    if (!admit.test(m.id()) && runtime.loaded(m.id()).isEmpty()) {
+                        refused.put(m.id(), m.id() + " is not loaded: the module set documents of this node could not be read, so only the"
+                                + " distribution's own modules load until they are (Health, moduleSet)");
+                        continue;
+                    }
+                    if (leaks.getOrDefault(m.id(), 0) >= LEAK_STRIKES && runtime.loaded(m.id()).isEmpty()) {
+                        refused.put(m.id(), m.id() + ": its class loader leaked " + LEAK_STRIKES + " times on " + placement.self()
+                                + "; restart " + placement.self() + ", then add it");
+                        continue;
+                    }
+                    candidates.add(c);
+                }
+                runtime.start(new ModuleDiscovery.Found(List.copyOf(candidates), Map.of()), siteSwitch);
+                LOG.info("modules of snapshot v{}: {}", snapshot.version(), candidates.stream().map(c -> c.id() + " " + c.manifest().version()).toList());
+            }
+            List<String> loaded = runtime.loadedIds().stream().filter(id -> !before.contains(id)).sorted().toList();
+            for (String id : want) {
+                if (!before.contains(id) && !loaded.contains(id)) {
+                    runtime.health(id).filter(h -> h.state() == ModuleHealth.State.REFUSED || h.state() == ModuleHealth.State.OFF)
+                            .ifPresent(h -> refused.putIfAbsent(id, h.reason() == null ? h.state().name().toLowerCase(Locale.ROOT) : h.reason()));
+                }
+            }
+            try {
+                applied.run();                                           // the registry sees what is loaded now: entitled only once loaded
+            } catch (RuntimeException e) {
+                LOG.warn("module node: the reader of the loaded modules failed after a change: {}", e.toString());
+            }
+            return new Applied(loaded, unloaded, refused, leaked, pending);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Whether this node serves a module it manages: loaded here (or failed, the guard answers), or placed on another node (forwarded); empty
+     * for a module this node does not manage (a built-in one, a source folder not loaded as code, one it never held).
+     */
+    public Optional<Boolean> serving(String id) {
+        ModuleRuntime rt = runtime;
+        if (rt == null || !registry.containsKey(id)) {
+            return Optional.empty();
+        }
+        return rt.health(id).map(h -> switch (h.state()) {
+            case LOADED, FAILED, NOT_PLACED -> true;
+            default -> false;
+        });
+    }
+
+    /** The leaks of this node by module (a removed module whose class loader was not collected): Health says restart recommended. */
+    public Map<String, Integer> leaks() {
+        return Map.copyOf(leaks);
     }
 
     /** This node's id (placement's: the cluster's node id, {@code local} on a single server). */
@@ -227,6 +436,17 @@ public final class ModuleNode implements AutoCloseable {
     /** The extension types a loaded module's beans are connected through (empty without the kernel's wiring). */
     public List<String> bridged() {
         return wiring == null ? List.of() : wiring.types();
+    }
+
+    /** Spec R4: a leaving module's jobs and Python runs are cancelled (cooperative at once, {@code bound} in all); in words. */
+    public List<String> cancelWork(String id, java.time.Duration bound) {
+        return wiring == null || runtime == null || runtime.loaded(id).isEmpty() ? List.of() : wiring.cancelWork(id, bound);
+    }
+
+    /** The modules loaded on this node now. */
+    public List<String> loadedIds() {
+        ModuleRuntime rt = runtime;
+        return rt == null ? List.of() : List.copyOf(rt.loadedIds());
     }
 
     /** The module call guard (docs/architecture/MICROKERNEL.md section 3), or null without the kernel's wiring. */
@@ -455,9 +675,6 @@ public final class ModuleNode implements AutoCloseable {
         java.util.Set<String> known = new java.util.HashSet<>();
         for (Entry e : entries()) {
             known.add(e.id());
-            if (snapshot != null && snapshot.version() > startVersion && homes.home(e.id()).isEmpty()) {
-                continue;                                                 // swapped out of the snapshot since this node started: not here
-            }
             ModuleHealth h = runtime == null ? null : runtime.health(e.id()).orElse(null);
             ModuleHomes.Home home = homes.home(e.id()).orElse(null);
             List<Digest.Problem> problems = new ArrayList<>();
@@ -496,7 +713,7 @@ public final class ModuleNode implements AutoCloseable {
             out.put(e.id(), new Digest.ModuleEntry(e.id(), e.version(), home == null ? null : home.contentHash(), origin, state,
                     parts.getOrDefault(e.id(), List.of()), problems, wiring == null ? Map.of() : wiring.hostLibraries(e.id())));
         }
-        for (ModuleHomes.Home h : homes.homes().values()) {               // installed by a swap, not loaded here yet (MM06 loads it): off
+        for (ModuleHomes.Home h : homes.homes().values()) {               // swapped in, not applied here yet (the add loads it next): off
             if (!known.contains(h.id()) && !out.containsKey(h.id())) {
                 out.put(h.id(), new Digest.ModuleEntry(h.id(), h.version(), h.contentHash(), h.origin() == ModuleHomes.Origin.DEVELOPMENT
                         ? "development" : h.origin().word(), "off", List.of(), List.of(), Map.of()));

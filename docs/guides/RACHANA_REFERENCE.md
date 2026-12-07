@@ -2208,12 +2208,12 @@ The Core format names, their definitions and what each prints: [formats.yaml](ht
 
 | Name | Definition | Example | Packs |
 |---|---|---|---|
-| `pct4` | × 100, 4 decimals, `%` | `0.040829` → `4.0829%` | core, market-data |
-| `price4` | 4 decimals | `0.040829` → `0.0408` (a price per unit, not scaled) | core, market-data |
-| `rate5` | 5 decimals, no grouping | `1.08345` → `1.08345` | core, market-data |
-| `pips1` | 1 decimal, `+` on positives | `12.34` → `+12.3` | core, market-data |
-| `df4` | 4 decimals | `0.991063` → `0.9911` | core, market-data |
-| `bp1` | 1 decimal, `+` on positives, ` bp` | `2.5` → `+2.5 bp`, `0` → `0.0 bp` (no scaling: give it basis points, not a fraction) | core, market-data |
+| `pct4` | × 100, 4 decimals, `%` | `0.040829` → `4.0829%` | core, market_data |
+| `price4` | 4 decimals | `0.040829` → `0.0408` (a price per unit, not scaled) | core, market_data |
+| `rate5` | 5 decimals, no grouping | `1.08345` → `1.08345` | core, market_data |
+| `pips1` | 1 decimal, `+` on positives | `12.34` → `+12.3` | core, market_data |
+| `df4` | 4 decimals | `0.991063` → `0.9911` | core, market_data |
+| `bp1` | 1 decimal, `+` on positives, ` bp` | `2.5` → `+2.5 bp`, `0` → `0.0 bp` (no scaling: give it basis points, not a fraction) | core, market_data |
 | `pc1` | 1 decimal, `%` (the value is already a percentage, no scaling) | `3.84` → `3.8%` | world-economy |
 | `pc2` | 2 decimals, `%` | `3.841` → `3.84%` | world-economy; **news-and-markets** defines its own `pc2` with a `+` on positives and a space (`1.2345` → `+1.23 %`), and with both packs enabled that one wins |
 
@@ -2223,7 +2223,7 @@ A format file has one `formats:` mapping. Keys of a format:
 
 The keys of a format (`type`, `decimals`, `grouping`, `sign`, `scale`, `suffix`, `pattern`): [Rachana, SPEC 2.10, format files](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables).
 
-A pack adds formats in `modules/<module>/packs/<pack>/config/formats.yaml`, as the market-data pack does:
+A pack adds formats in `modules/<module>/packs/<pack>/config/formats.yaml`, as the market_data pack does:
 
 ```yaml
 formats:

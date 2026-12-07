@@ -44,7 +44,7 @@ INDEXER_UNIT = "localsearch-3.service"
 HEAVY_LOCKS = "~/.cache/drishti-lanes/locks"
 IGNORED_JVMS = re.compile(r"jetbrains|idea|pycharm|intellij|/\.claude/", re.I)   # the owner's IDEs are not lane work
 STATIC = "drishti-console/web/static"
-VENDORED_DEV = (f"{STATIC}/vendor/drishti-elements", f"{STATIC}/render")
+VENDORED_DEV = ("vendor/drishti-elements", f"{STATIC}/render")
 
 
 def in_container(pid: int) -> bool:

@@ -139,8 +139,8 @@ public class HealthController {
     private final ObjectProvider<com.zaxxer.hikari.HikariDataSource> identityDataSource;
     private final com.ash.drishti.identity.IdentityProperties identity;
     private final com.ash.drishti.server.security.MaskCoverage masks;
-    /** What the module overrides rule did at this server's start (LaunchRoots), read once. */
-    private final com.ash.drishti.api.resolution.ModuleOverrides.Result moduleOverrides;
+    /** What the module overrides rule did for the module snapshot now (LaunchRoots: the start's, then each add or remove's), asked per call. */
+    private final org.springframework.core.env.ConfigurableEnvironment launchEnv;
     /** The module resources of this server's resolution, asked when the page is (a rebuild replaces it). */
     private final java.util.function.Supplier<com.ash.drishti.api.resolution.ModuleResources.Result> moduleResources;
     /** The AI layer's one switch ({@code drishti.ai.enabled}, off as shipped): Health says "AI: off" or "AI: on". */
@@ -162,6 +162,23 @@ public class HealthController {
         this.access = access;
     }
 
+    /** The switch ledger, for the rows a required module overrides; none in a test that makes the controller itself. */
+    private com.ash.drishti.identity.SwitchLedger switchLedger;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void switchLedger(com.ash.drishti.identity.SwitchLedger ledger) {
+        this.switchLedger = ledger;
+    }
+
+    /** G-BC M5: each deny or off row of the ledger that a {@code required: true} module overrides, in words (empty: none). */
+    List<Map<String, Object>> requiredOverrides() {
+        if (access == null || switchLedger == null || launchEnv == null) {
+            return List.of();
+        }
+        com.ash.drishti.server.modules.RequiredModules req = new com.ash.drishti.server.modules.RequiredModules(launchEnv, access);
+        return com.ash.drishti.server.modules.RequiredOverrides.of(switchLedger.entries(), req.ids(), req.application());
+    }
+
     public HealthController(SourceRegistry registry, SourceRouter router, PackRegistry packs, SutraRegistry sutras, LiveMetrics live,
             TopicHub hub, LiveStreamSlots slots, Entitlements entitlements, ObjectProvider<BuildProperties> build,
             org.springframework.core.env.Environment env, com.ash.drishti.server.loads.ExpectationService expectations, com.ash.drishti.server.connectors.ConnectorManager connectors,
@@ -171,7 +188,7 @@ public class HealthController {
         this.history = history;
         this.aiOn = Boolean.TRUE.equals(env.getProperty("drishti.ai.enabled", Boolean.class, false));
         this.masks = masks;
-        this.moduleOverrides = env instanceof org.springframework.core.env.ConfigurableEnvironment c ? com.ash.drishti.packs.LaunchRoots.overrides(c) : null;
+        this.launchEnv = env instanceof org.springframework.core.env.ConfigurableEnvironment c ? c : null;
         this.moduleResources = env == null ? com.ash.drishti.api.resolution.ModuleResources.Result::empty
                 : () -> com.ash.drishti.packs.PackPaths.resolution(env).resources();
         this.identityDataSource = identityDataSource;
@@ -327,6 +344,7 @@ public class HealthController {
         out.put("dataLate", dataLate.stream().map(d -> Map.of("pack", d.pack(), "kind", d.kind(), "businessDate", d.businessDate().toString(), "state", d.state(),
                 "by", d.by() + " " + d.zone(), "line", d.line())).toList());
         out.put("overrides", overrides);
+        out.put("requiredOverrides", requiredOverrides());              // rows a required module ignores (owner 2026-12-07): "ignored: part of <application>"
         out.put("moduleOverrides", moduleOverrides());                  // the site's overrides of module files (KERNEL_AND_MODULES.md 18.10)
         out.put("moduleResources", moduleResources());                  // names held by two layers (DRS-1044) and the upgrade report (18.3)
         out.put("connectors", connectors.healthSummary());
@@ -512,7 +530,7 @@ public class HealthController {
     }
 
     private Map<String, Object> moduleOverrides() {
-        var r = moduleOverrides;
+        var r = launchEnv == null ? null : com.ash.drishti.packs.LaunchRoots.overrides(launchEnv);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("dirs", r == null ? List.of() : r.dirs().stream().map(Object::toString).toList());
         out.put("view", r == null || r.view() == null ? null : r.view().toString());

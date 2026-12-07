@@ -15,7 +15,7 @@
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* Admin → Modules (templates/admin/modules.html; mock-ups docs/lenses/mockups/modules/2-admin-modules/a-tabs.html and admin-modules/C.html): the four tabs
    (Installed, Available, Access, Activity), the per-node summary strip, the per-module drawer and the honest "not available on this server yet" state of
-   the parts whose server side is not built, all drawn by drishti-modules over the panels the page carries. A click on a module opens its drawer (what it
+   a part the server does not answer, all drawn by drishti-modules over the panels the page carries. A click on a module opens its drawer (what it
    is, what each node has, the switch with its required reason); the filter chips set the matrix's own filter box (drishti-grid's console table); the copy
    buttons put the install commands on the clipboard. One page load answers everything: no polling. */
 (function () {
@@ -67,7 +67,7 @@
     root.querySelectorAll('[data-pending]').forEach(function (p) {
       var d = JSON.parse(p.getAttribute('data-pending') || '{}');
       if (p.getAttribute('data-pending-state') === 'error') { d.title = (d.title || 'This part') + ': the server did not answer'; d.needs = p.getAttribute('data-pending-detail'); }
-      p.appendChild(M.unavailableState(document, { title: d.title || 'Not available', work: d.work, needs: d.needs, endpoint: d.endpoint }));
+      p.appendChild(M.unavailableState(document, { title: d.title || 'Not available', needs: d.needs }));
     });
     var box = root.querySelector('[data-modules-tabs]');
     if (box) {

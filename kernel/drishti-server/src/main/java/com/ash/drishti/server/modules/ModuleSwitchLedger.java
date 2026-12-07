@@ -35,7 +35,7 @@ public final class ModuleSwitchLedger implements AutoCloseable {
     private final List<AutoCloseable> handles = new ArrayList<>();
 
     public ModuleSwitchLedger(EmbeddedAccessRegistry registry, SwitchLedger ledger, AuditLog audit) {
-        registry.liveLedger(id -> ledger.find(SwitchLedger.MODULE, ModuleManifest.norm(id)).map(ModuleSwitchLedger::entry).orElse(null));
+        registry.liveLedger(id -> ledger.find(SwitchLedger.MODULE, ModuleManifest.id(id)).map(ModuleSwitchLedger::entry).orElse(null));
         // the role rows (module:<id>:role:<role>) are the entitlement of a role to a module (i9f module model, section 3.1); the registry decides
         registry.liveGrants(() -> ledger.entries().stream().filter(e -> SwitchLedger.MODULE.equals(e.scope())
                 && e.grantee().startsWith(com.ash.drishti.registry.ModuleGrants.ROLE)).map(ModuleSwitchLedger::entry).toList());

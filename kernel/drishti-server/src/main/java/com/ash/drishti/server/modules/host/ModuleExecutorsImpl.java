@@ -158,6 +158,30 @@ public final class ModuleExecutorsImpl implements ModuleExecutors, AutoCloseable
         return closed;
     }
 
+    /**
+     * The module is being removed (i9f MM06, spec R4): no executor takes a new task, every running one is told to stop at once (interrupted:
+     * the cooperative cancel) and given {@code bound} in all to end. Answers the executors whose tasks still run at the bound (in words; the
+     * unload then goes on: a thread that ignores its interrupt is named by the leak check).
+     */
+    public List<String> cancel(java.time.Duration bound) {
+        closed = true;
+        List<Map.Entry<String, Entry>> all = new ArrayList<>(executors.entrySet());
+        all.forEach(e -> e.getValue().executor().shutdownNow());
+        long end = System.nanoTime() + bound.toNanos();
+        List<String> still = new ArrayList<>();
+        for (Map.Entry<String, Entry> e : all) {
+            try {
+                if (!e.getValue().executor().awaitTermination(Math.max(0, end - System.nanoTime()), TimeUnit.NANOSECONDS)) {
+                    still.add(module + "'s executor " + e.getKey() + " (" + e.getValue().figures().get().active() + " running)");
+                }
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                still.add(module + "'s executor " + e.getKey() + " (not waited for: interrupted)");
+            }
+        }
+        return still;
+    }
+
     /** The module stopped: every executor is shut down now, its running tasks interrupted; they have 5 s in all to end. */
     @Override
     public void close() {

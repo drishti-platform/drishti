@@ -948,9 +948,13 @@ embed. What remains:
   does not verify). Ask your administrator.* (administrators see the reason; others see *not available*).
 - **A loaded module that faults at run time** is `FAILED` (Health, Admin → Modules): the module call guard took a surface out after repeated
   errors of the Java runtime, and the surface comes back by itself after its cool-down ([MICROKERNEL.md](MICROKERNEL.md) section 3).
-- **A module added while the server runs that does not load here** (a claim taken, a requirement, a retired setting a site still sets, its
-  own start) is taken back at once: its set document is withdrawn, the snapshot rebuilt, a file the add copied deleted; the add answers
-  `409 DRS-1036` with the reason. Nothing of it stays.
+- **A module added while the server runs that the start would refuse** (it does not boot, a requirement is not in the set, a retired setting
+  or retired module a site still sets, a `settings.production-off` setting on under the production profile) is refused before anything is
+  written: the add builds the set with its document by the start's own function and checks it first (`409 DRS-1036`, *Nothing was
+  changed*). **One that fails after its document was written** (a claim taken, its own start, any fault on the way) is taken back: the
+  module's row as it was before (its earlier document, its withdrawn row, or *no document*: an `unset` row the set reads as no row, never a
+  withdrawn row that would keep the id out), the snapshot rebuilt from it (the module unloaded through the gate if it loaded), the grants the
+  add wrote written off, and a file the add copied deleted only when its module is not installed after all. Nothing of it stays.
 - **Kernel keeps running**; a refused module never stops the kernel. A refused *required-by-distribution* module (section 6.2, `required:
   true`) makes Health `DEGRADED` for the whole instance.
 
@@ -966,34 +970,79 @@ embed. What remains:
 
 **The one path.** `POST /api/v1/admin/modules/add` and `/remove` (and `module add / remove`, Admin → Modules, an approved four-eyes
 proposal) check and audit in `ModuleSetCoordinator`, then ask the node's one module set service (`ModuleSets`, the `ModuleSetService`
-bean). It is the one caller of the snapshot's swap. One change at a time on a node: a second waits, bounded, then is refused in words. Each
-change: write the set document (the override store, scope `module`), build the whole next snapshot (`ModuleSetPlan.build`), swap it in
-(a swap that lost to another writer is built again over the newer snapshot, twice at most), wait for the listeners at most
-`drishti.modules.notify-seconds` (a late or failed listener is named in the answer and in Health's `moduleSet` row), then bring the node's
-loaded modules to it (`ModuleNode.apply`): unload hot what left, load what came.
+bean). It is the one caller of the snapshot's swap. One change at a time on a node: a second waits, bounded, then is refused in words, and a
+change reached from inside a change (a module's start code calling back) is refused. Each change writes the set document (the override
+store, scope `module`), then runs **the one path** (`ModuleSets.reconcile`; the start's reconcile, an add, a remove and a follower's
+reconcile in a cluster are this code):
+
+1. **Build** the whole next snapshot (`ModuleSetPlan.build`), with every package the node runs **pinned** to the content hash it runs: a
+   newer `.dmod` of another module dropped into a folder is listed as available and adopted at the next restart (or by a remove and an add
+   of that id), never half adopted by a change of some other module (a new entry, console part and packs over the old code).
+2. **Gate and drain** every module the build no longer holds (section below: in-flight work).
+3. **Swap** it in (a swap that lost to another writer is built again over the newer snapshot, twice at most).
+4. **Wait for the listeners** at most `drishti.modules.notify-seconds`; when a module leaves, the wait goes on up to that bound per listener
+   (each waits at most that long for its own lock), so nothing is unloaded while the packs or the engines still follow. A listener still
+   running past that: nothing is unloaded by this change (a remove is taken back). A late or failed listener is named in the answer and in
+   Health's `moduleSet` row, and told again before the next change (`ModuleSets.retryReaders`).
+5. **Cancel the leaving modules' work** (spec R4): the tasks of their executors are told to stop at once and given at most
+   `drishti.modules.unload.cancel-seconds` (60) in all; their Python runs are cancelled with their pool.
+6. **Apply**: bring the node's loaded modules to it (`ModuleNode.apply`, under a lock bounded like the change): unload hot what left, load
+   what came. The class loaders' **leak checks run after the change**, with no lock held (each may take seconds of collections).
 
 **Add.** By the id of an available package, or by the absolute path of a `.dmod` on the machine (copied into the added folder through a
 `.part` file; a file already in a modules folder stays where it is). The document names the package's content hash. The new module is
 verified against the loaded set (claims, requirements: `ModuleRuntime` verifies only what is new) and loaded: class loader, child context,
 routes, contributions; its packs, engines, live tables, BI folders and console part follow through the listeners (section 4.2). Who may use
 it at once: administrators only (switch ledger row `role:*` off) unless the add says `everyone` or roles; a module that has role rows
-already keeps them. An add that does not load is taken back (section 4.9).
+already keeps them. **The rows are written before the document**, so before the module can serve; a node that stops between the two leaves
+rows for a module that is not installed, never an installed module with no row. They are written by the one writer of module access rows
+(`ModuleAccessRows`, the same as Admin → Modules → Access: the role must exist, a grant also grants what the module requires, a
+`module-grant` or `module-deny` audit line, `module.access.changed`). An add that does not load is taken back (section 4.9).
 
-**Remove.** Refused in words, with nothing changed, when an installed module requires it (`required by X: remove that module first`),
-when the distribution marks it `required: true`, or when one of its engines is running a job (preparing a snapshot: `wait for it to
-finish, or stop the engine in Admin -> Engines`). Then the module's **gate closes**: a new request to its API answers `404 DRS-1025`
-("being removed"). **In-flight work:** the requests already inside its API run to their end within `drishti.modules.unload.grace-seconds`
-(30); nothing is cut off half way and nothing partial is published. A request still inside at the bound refuses the remove (`N requests
-are still running in it after 30 s; nothing was removed`), the gate opens again and the module keeps serving. Drained: the document is
-withdrawn, the snapshot swapped, and the module unloaded hot (routes off, contributions withdrawn, context closed, class loader dropped
-and checked). A package in the added folder is deleted; one in an operator's or an application's folder stays and is listed as available.
+**Remove.** Refused in words, with nothing changed, when an installed module requires it (`required by X: remove that module first`) or
+when the distribution marks it `required: true`. Then the document is withdrawn and the one path runs. A remove that does not complete
+(work still inside, an engine job, readers that did not follow, a module that stays loaded, any fault) **is taken back**: the module's
+row as it was is written back and the node brought to it again, so store, snapshot and node agree. Done: a package in the added folder is
+deleted; one in an operator's or an application's folder stays and is listed as available.
+
+**In-flight work (every unload, of every path).** The module's **gate closes**: a new request to its API, and a new call of the kernel into
+it (the call guard's views, `run`), answers `404 DRS-1025` ("being removed"); only the change's own thread passes (the unload still calls
+the module's stop). Its **streams** (an answer of `text/event-stream`) end with the event `module-removed` (`{"module", "detail"}`) and
+complete. Then the **work already inside** runs to its end within `drishti.modules.unload.grace-seconds` (30): requests, the async
+answers they started (counted until they complete, not when the first dispatch returns) and the kernel's calls into it (the call guard is
+the one boundary every call crosses and counts them). None of its engines may be preparing a snapshot (checked with the gate closed, so
+none starts after: `wait for it to finish, or stop the engine in Admin -> Engines`). Nothing is cut off half way and nothing partial is
+published. Work still inside at the bound refuses the change (`1 request or call is still running in it after 30 s; nothing was removed`),
+every gate opens again and the module keeps serving. After the unload: the engines whose file left with the module are shut down with
+their schedule triggers cancelled, placement forgets the module (`module.removed`), and the gate filter answers `404 DRS-1025` for a
+mounted route of a module the registry no longer knows (it never passes without the entitlement check).
 
 **Class loaders.** An unloaded module's loader is collected when nothing in the JVM points at its classes (the leak check proves it). When
 it is not, the module is still functionally gone, the remove's answer and Health say its classes stay in memory until the node restarts
-(`restartRecommended`), and after three leaked loaders of one id a further hot load of it on that node is refused until a restart.
+(`restartRecommended`) and name the live threads that hold it (a thread of the module's class, or one whose context class loader it is;
+any other holder, a static, a cache or a registration of a shared library, is said to be one), and after three leaked loaders of one id a
+further hot load of it on that node is refused until a restart. On a JVM that ignores `System.gc()` (`-XX:+DisableExplicitGC`) the check
+cannot prove anything: it says *not checked* and counts no strike.
 
-**What does not follow a remove:** a long stream (SSE, live table) open on the module ends with the module; a child process started
-before the swap (a lake helper) keeps the `-D` values it was started with until it is started again.
+**What an unload reaches, and what it does not.** Withdrawn: routes, contributions (connector extensions and feeds among them), the child
+context, the module's executors (cancelled, step 5), its Python pool and runs, its streams (closed with the event), its engines' files and
+schedule triggers, its packs, its placement, its class loader. **Not reached, said as it is:** an Arrow allocator a module opens itself
+(the Arrow classes are the kernel's, visible to a module): it does not pin the module's class loader, so the leak check is silent, and its
+memory stays until it is closed; a module closes what it opened in its own stop (its `DrishtiModule.stop` or its context's destroy
+methods, which the unload runs), and the kernel does not track it. An Arrow Flight stream is served by the kernel from the lake, never by a
+module, so a remove has none to close. **Engine JARs** are read from the server's engine `lib` folders at the
+start; a `.dmod` brings engine *files* (`engines/<id>.yaml`), and the engine host reads no engine JAR from a module (a JAR in a module's
+`java/` or `lib/` is module code, loaded by the module's own loader; none of the stock modules ships one), so an engine comes and goes with
+a module by its file (`EngineHost.filesChanged`) and its JAR stays installed. **Child processes:** the only child that is given the module folders
+(`drishti.module.homes`, `drishti.module.dir.<id>`) is the lake loader of the data inbox, one process per load, started with the snapshot
+of the moment it starts (`DrishtiLakeCatalog.childProcessSettings`, read from the holder); a load running across a swap finishes with the
+folders it started with, bounded by its load timeout, and the next load has the new ones. Python workers are given their own pool's
+folders, and a module's pool goes with the module; engine workers are given no module folder. No long-lived child needs restarting.
+
+**A start that cannot read the documents.** When the start's reconcile fails (the override store cannot be read, a build fault), the node
+does not fall back to every offered package: it loads only the distribution's `required: true` modules (a module an administrator removed
+must not run again because a read failed), Health's `moduleSet.startFailed` says why, and the reconcile is tried again every 30 s (20
+times at most) until it succeeds.
 
 **The development build:** the SDK's harness and the developer's IDE run the kernel with the modules folder holding the module's source
 folder (`drishti.modules.dev`), same loader, same checks except the hash list, a development mark in Health (section 8.5). There is no

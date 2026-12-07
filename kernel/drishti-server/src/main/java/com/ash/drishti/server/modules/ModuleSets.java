@@ -18,8 +18,8 @@ package com.ash.drishti.server.modules;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.api.resolution.ModuleHomes;
-import com.ash.drishti.identity.SwitchLedger;
 import com.ash.drishti.kernel.api.ledger.StampedDocument;
+import com.ash.drishti.module.runtime.DmodManifest;
 import com.ash.drishti.module.runtime.ModuleBoot;
 import com.ash.drishti.module.runtime.ModuleSet;
 import com.ash.drishti.module.runtime.ModuleSetDocument;
@@ -28,7 +28,6 @@ import com.ash.drishti.module.runtime.ModuleSnapshots;
 import com.ash.drishti.packs.EngineFileSources;
 import com.ash.drishti.packs.LaunchRoots;
 import com.ash.drishti.packs.ModuleSetPlan;
-import com.ash.drishti.registry.ModuleGrants;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,6 +41,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -55,26 +55,37 @@ import org.springframework.core.env.ConfigurableEnvironment;
 /**
  * The module set service of one node (i9f MM06, KERNEL_AND_MODULES.md section 4.9; module model 2.2 and 2.3): a module is added to or removed
  * from the running installation, no restart. The ONE caller of the snapshot's swap: every change builds the whole next snapshot through
- * {@link ModuleSetPlan#build} (the start's own function) from the plan of the start and the set documents of the override store, swaps it
- * in, waits for the readers' listeners (bounded: {@code drishti.modules.notify-seconds}), then brings the node's loaded modules to it
- * ({@link ModuleNode#apply}). The start's one reconcile ({@link #reconcile}) is the same code, so a restart installs what a hot add installed.
+ * {@link ModuleSetPlan#build} (the start's own function) from the plan of the start and the set documents of the override store, with the
+ * packages the node runs pinned (a newer file of another module is not half adopted), then runs the one path of {@link #reconcile}: the
+ * modules the next snapshot no longer holds have their gate closed, their streams closed with a <em>module removed</em> event and their work
+ * drained (bounded: {@code drishti.modules.unload.grace-seconds}), the snapshot is swapped in, the readers' listeners are waited for (bounded:
+ * {@code drishti.modules.notify-seconds}; nothing is unloaded while one still runs), the leaving modules' jobs and Python runs are cancelled
+ * ({@code drishti.modules.unload.cancel-seconds}), then the node is brought to it ({@link ModuleNode#apply}). The start's reconcile, a hot
+ * add, a hot remove and (MM07) a follower's reconcile are this one code, so a restart installs what a hot add installed. The class loaders'
+ * leak checks run after the change, with no lock held.
  *
- * <p>One change at a time on a node: a second waits for the first, bounded, then is refused in words. A swap that lost to another writer is
- * built again over the newer snapshot (twice at most). Refusals, in words, with nothing changed: removing a module another installed module
- * requires, or a {@code required: true} module of the distribution; a module whose engine is preparing a snapshot (a job); requests still
- * inside the module's API when the grace ({@code drishti.modules.unload.grace-seconds}) is over. In-flight work: the remove closes the
- * module's gate first (new requests: {@code 404 DRS-1025}, "being removed"), the requests already inside finish within the grace, then the
- * module is unloaded; nothing is cut off half way. An add whose module does not load (claims, a requirement, a retired setting, its own
- * start) is taken back: the document is withdrawn, the snapshot rebuilt, a copied file deleted.
+ * <p>One change at a time on a node: a second waits for the first, bounded, then is refused in words; a change reached from inside a change
+ * (a module's start code calling back) is refused. Refusals, in words, with nothing changed: an add whose module would not boot, whose
+ * requirements are not in the set, or that the start would refuse (a retired setting or module, a production-off setting): checked before
+ * anything is written; removing a module another installed module requires, or a {@code required: true} module of the distribution; a
+ * module whose engine is preparing a snapshot; work still inside a leaving module at the grace. After the document is written, any fault
+ * takes the change back: the row that was there before is written back (never a withdrawn row in its place), the snapshot rebuilt, the
+ * entitlement rows the add opened written off, and a copied file deleted only when its module is not installed.
  */
-public final class ModuleSets implements ModuleSetService {
+public final class ModuleSets implements ModuleSetService, AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(ModuleSets.class);
 
     /** The bound of the listeners after a swap. */
     public static final String NOTIFY_SETTING = "drishti.modules.notify-seconds";
-    /** The grace of the requests inside a module being removed. */
+    /** The grace of the work inside a module being removed. */
     public static final String GRACE_SETTING = "drishti.modules.unload.grace-seconds";
+    /** The bound of the cooperative cancel of a leaving module's jobs (spec R4: 60 s). */
+    public static final String CANCEL_SETTING = "drishti.modules.unload.cancel-seconds";
+
+    /** A failed start reconcile is tried again this often, at most {@link #START_TRIES} times. */
+    static final Duration START_RETRY = Duration.ofSeconds(30);
+    static final int START_TRIES = 20;
 
     /**
      * What one reconcile did.
@@ -91,24 +102,41 @@ public final class ModuleSets implements ModuleSetService {
     public record Last(String what, long version, List<String> late, Map<String, String> refused, Map<String, String> leaked, String at) {
     }
 
+    /** The node results of one change, whose leak checks run once the change lock is released. */
+    private static final class Pending {
+        final List<ModuleNode.Applied> applied = new ArrayList<>();
+    }
+
+    private record Await(List<String> late, boolean followed) {
+    }
+
+    /** A row not stored: the document an add would write, for the build that checks it first (it wins over every stored row). */
+    private record Draft(String scope, String name, String document, boolean removed, long stamp, String node) implements StampedDocument {
+    }
+
     private final ConfigurableEnvironment env;
     private final Supplier<ModuleNode> node;
     private final Supplier<ModuleSetStore> store;
     private final ModuleTraffic traffic;
     private final Supplier<com.ash.drishti.enginehost.EngineHost> engines;
-    private final Supplier<SwitchLedger> ledger;
+    private final Supplier<ModuleAccessRows> access;
     private final Supplier<ModuleEvents> events;
     private final ReentrantLock lock = new ReentrantLock();
     private volatile Last last;
+    /** The listeners that failed at the last change (named): told again before the next one (fix D4). */
+    private volatile List<String> lateNames = List.of();
+    /** Why the start could not apply the module set documents (Health), or null. */
+    private volatile String startFailure;
+    private volatile Thread startRetry;
 
     public ModuleSets(ConfigurableEnvironment env, Supplier<ModuleNode> node, Supplier<ModuleSetStore> store, ModuleTraffic traffic,
-            Supplier<com.ash.drishti.enginehost.EngineHost> engines, Supplier<SwitchLedger> ledger, Supplier<ModuleEvents> events) {
+            Supplier<com.ash.drishti.enginehost.EngineHost> engines, Supplier<ModuleAccessRows> access, Supplier<ModuleEvents> events) {
         this.env = env;
         this.node = node;
         this.store = store;
         this.traffic = traffic;
         this.engines = engines == null ? () -> null : engines;
-        this.ledger = ledger == null ? () -> null : ledger;
+        this.access = access == null ? () -> null : access;
         this.events = events == null ? () -> null : events;
     }
 
@@ -122,53 +150,201 @@ public final class ModuleSets implements ModuleSetService {
         return last;
     }
 
-    // ---- the one path: build, swap, wait, apply -------------------------------------------------------------------------------------
+    // ---- the start ---------------------------------------------------------------------------------------------------------------
 
     /**
-     * Brings this node to the module set now: builds the next snapshot from the plan and the documents, swaps it in when it differs (one more
-     * try over a newer snapshot when another writer was first), waits for the listeners (bounded), then loads and unloads. At the start
-     * ({@code start}: before any module is loaded) a store with no set document changes nothing, so nothing is built twice.
+     * The start's one reconcile (once the override store is up). When it fails (the documents could not be read, a build fault) the node does
+     * not fall back to every offered package: it loads only the distribution's {@code required} modules (fail closed: a module an
+     * administrator removed must not run again because a read failed, fix E3), Health says why, and the reconcile is tried again every
+     * {@value #START_TRIES} times at most, {@link #START_RETRY} apart, until it succeeds.
      */
-    public Reconciled reconcile(String why, boolean start) {
-        locked(why);
+    public void start() {
         try {
-            return reconcileLocked(why, start);
-        } finally {
-            lock.unlock();
+            reconcile("the start", true);
+            startFailure = null;
+        } catch (RuntimeException | LinkageError e) {
+            startFailure = "the module set documents were not applied at the start (" + e + "): only the distribution's required modules are"
+                    + " loaded until they are; tried again every " + START_RETRY.toSeconds() + " s";
+            LOG.error("module set: {}", startFailure);
+            failClosed();
+            Thread t = Thread.ofPlatform().daemon(true).name("drishti-module-set-start").unstarted(this::retryStart);
+            startRetry = t;
+            t.start();
         }
     }
 
-    private Reconciled reconcileLocked(String why, boolean start) {
+    /** The fail-closed load of a start whose documents could not be applied: the distribution's required modules only. */
+    void failClosed() {
+        ModuleNode n = node.get();
+        if (n == null || n.runtime() == null) {
+            return;
+        }
+        ModuleSetPlan.Plan plan = ModuleSetPlan.plan(env);
+        java.util.Set<String> keep = plan == null ? java.util.Set.of() : java.util.Set.copyOf(plan.base().required());
+        ModuleNode.Applied a = n.apply(ModuleHomes.snapshot().orElse(null), keep::contains, true);
+        n.checkLeaks(a);
+    }
+
+    /** Why the start could not apply the module set documents, or null. */
+    public String startFailure() {
+        return startFailure;
+    }
+
+    private void retryStart() {
+        for (int i = 0; i < START_TRIES && startFailure != null; i++) {
+            try {
+                Thread.sleep(START_RETRY.toMillis());
+                reconcile("the start, again", false);
+                startFailure = null;
+                LOG.info("module set: the documents were applied after the start failed to");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (RuntimeException | LinkageError e) {
+                startFailure = "the module set documents were not applied at the start, nor at " + (i + 1) + " tries since (" + e + ")";
+                LOG.warn("module set: {}", startFailure);
+            }
+        }
+    }
+
+    @Override
+    public void close() {
+        Thread t = startRetry;
+        if (t != null) {
+            t.interrupt();
+        }
+    }
+
+    // ---- the one path: build, gate and drain, swap, wait, cancel, apply ---------------------------------------------------------------
+
+    /**
+     * Brings this node to the module set now: builds the next snapshot from the plan and the documents (the running packages pinned), and when
+     * it differs: closes the gate of each module it unloads and drains it, swaps it in (one more try over a newer snapshot when another writer
+     * was first), waits for the listeners, cancels the leaving modules' jobs, then loads and unloads. At the start ({@code start}: before any
+     * module is loaded) a store with no set document changes nothing, so nothing is built twice. MM07's follower path is this method.
+     */
+    public Reconciled reconcile(String why, boolean start) {
+        Pending p = new Pending();
+        locked(why);
+        Reconciled r;
+        try {
+            r = reconcileLocked(why, start, null, p);
+        } finally {
+            lock.unlock();
+            finish(p);
+        }
+        return withLeaks(r, p);
+    }
+
+    private Reconciled reconcileLocked(String why, boolean start, String changing, Pending p) {
         ModuleNode n = requireNode();
         ModuleSetPlan.Plan plan = ModuleSetPlan.plan(env);
         List<StampedDocument> rows = rows();
         ModuleSnapshots w = ModuleSnapshots.process();
         if (plan == null || start && rows.isEmpty()) {
             ModuleHomes.Snapshot s = w.current().orElse(null);
-            return record(why, new Reconciled(s == null ? 0 : s.version(), false, List.of(), n.apply(s)));
+            return record(why, new Reconciled(s == null ? 0 : s.version(), false, List.of(), applied(p, n.apply(s))));
         }
+        retellLate();
         for (int attempt = 0; ; attempt++) {
             ModuleHomes.Snapshot s = w.current().orElseThrow(() -> new DrishtiException(ErrorCode.MODULE_PART_UNAVAILABLE,
                     "this server holds no module snapshot: it did not boot modules"));
-            ModuleSetPlan.Next next = ModuleSetPlan.build(plan, rows, false);
+            ModuleSetPlan.Next next = ModuleSetPlan.build(plan, rows, false, pins(s, changing));
             if (same(s, next)) {
-                return record(why, new Reconciled(s.version(), false, List.of(), n.apply(s)));
+                return record(why, new Reconciled(s.version(), false, List.of(), applied(p, n.apply(s))));
             }
-            ModuleHomes.Swapped swapped;
+            java.util.Set<String> want = next.boot() == null ? java.util.Set.of() : next.boot().modules().keySet();
+            List<String> leaving = n.loadedIds().stream().filter(id -> !want.contains(id)).sorted().toList();
+            gate(why, leaving);                                      // fix D2: every unload of every path is gated and drained here
             try {
-                swapped = w.swap(s.version(), next.homes(), next.boot(), next.set());
-            } catch (ModuleHomes.SwapRefused lost) {
-                if (attempt >= 2) {
-                    throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, "the module set kept changing under this change (" + why + "): "
-                            + lost.getMessage() + "; nothing was changed by it, try again");
+                ModuleHomes.Swapped swapped;
+                try {
+                    swapped = w.swap(s.version(), next.homes(), next.boot(), next.set());
+                } catch (ModuleHomes.SwapRefused lost) {
+                    if (attempt >= 2) {
+                        throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, "the module set kept changing under this change (" + why + "): "
+                                + lost.getMessage() + "; nothing was changed by it, try again");
+                    }
+                    LOG.info("module set: {} lost to v{}; built again over it", why, lost.lostTo());
+                    continue;
                 }
-                LOG.info("module set: {} lost to v{}; built again over it", why, lost.lostTo());
-                continue;
+                LaunchRoots.overrides(env, next.overrides());
+                LOG.info("module set: {}: snapshot v{} -> v{}\n{}", why, s.version(), swapped.after().version(), next.report());
+                Await a = await(swapped.notified(), !leaving.isEmpty());
+                Duration cancel = Duration.ofSeconds(env.getProperty(CANCEL_SETTING, Long.class, 60L));
+                for (String id : leaving) {
+                    if (a.followed()) {
+                        n.cancelWork(id, cancel).forEach(words -> LOG.warn("module {}: {}", id, words));   // spec R4: jobs and Python runs
+                    }
+                }
+                return record(why, new Reconciled(swapped.after().version(), true, a.late(),
+                        applied(p, n.apply(swapped.after(), id -> true, a.followed()))));
+            } finally {
+                leaving.forEach(traffic::open);
             }
-            LaunchRoots.overrides(env, next.overrides());
-            LOG.info("module set: {}: snapshot v{} -> v{}\n{}", why, s.version(), swapped.after().version(), next.report());
-            List<String> late = await(swapped.notified());
-            return record(why, new Reconciled(swapped.after().version(), true, late, n.apply(swapped.after())));
+        }
+    }
+
+    /** The packages this node runs, pinned for the next build (fix E1), except the one being added or removed. */
+    private static Map<String, ModuleBoot.Module> pins(ModuleHomes.Snapshot s, String changing) {
+        Map<String, ModuleBoot.Module> out = new TreeMap<>(ModuleSnapshots.boot(s).map(ModuleBoot.Result::modules).orElse(Map.of()));
+        if (changing != null) {
+            out.remove(changing);
+        }
+        return out;
+    }
+
+    /**
+     * R3 and R4 for every module a change unloads: its gate closes (new requests and calls answer {@code 404 DRS-1025}), its streams end with
+     * a <em>module removed</em> event, the work already inside finishes within the grace, and none of its engines is preparing a snapshot.
+     * Refused in words with every gate open again and nothing changed when one of these does not hold.
+     */
+    private void gate(String why, List<String> leaving) {
+        if (leaving.isEmpty()) {
+            return;
+        }
+        Duration grace = Duration.ofSeconds(env.getProperty(GRACE_SETTING, Long.class, 30L));
+        leaving.forEach(traffic::close);
+        try {
+            for (String id : leaving) {
+                int closed = traffic.closeStreams(id, "the module '" + id + "' is being removed from this server");
+                if (closed > 0) {
+                    LOG.info("module {}: {} stream(s) closed with the module removed event", id, closed);
+                }
+            }
+            long end = System.nanoTime() + grace.toNanos();
+            for (String id : leaving) {
+                if (!traffic.drain(id, Duration.ofNanos(Math.max(0, end - System.nanoTime())))) {
+                    throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not removed (" + why + "): " + traffic.words(id)
+                            + " still running in it after " + grace.toSeconds() + " s; nothing was removed: try again when they have finished");
+                }
+            }
+            for (String id : leaving) {
+                refuseBusyEngine(id);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            leaving.forEach(traffic::open);
+            throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, why + " was refused: interrupted while the work inside finished");
+        } catch (RuntimeException e) {
+            leaving.forEach(traffic::open);
+            throw e;
+        }
+    }
+
+    /** A leaving module's engine that is preparing a snapshot (a job) refuses the change; checked with the gate closed, so none starts after. */
+    private void refuseBusyEngine(String id) {
+        com.ash.drishti.enginehost.EngineHost host = engines.get();
+        Optional<Path> dir = ModuleHomes.current().flatMap(h -> h.dir(id));
+        if (host == null || dir.isEmpty()) {
+            return;
+        }
+        for (String e : EngineFileSources.engines(dir.get())) {
+            List<Map<String, String>> busy = host.engine(e).map(com.ash.drishti.enginehost.HostedEngine::preparingNow).orElse(List.of());
+            if (!busy.isEmpty()) {
+                throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not removed: its engine " + e + " is running a job (preparing "
+                        + busy.get(0).get("snapshot") + " since " + busy.get(0).get("since") + "); wait for it to finish, or stop the engine in Admin -> Engines");
+            }
         }
     }
 
@@ -178,18 +354,77 @@ public final class ModuleSets implements ModuleSetService {
         return s.homes().equals(next.homes()) && Objects.equals(held, built);
     }
 
-    private List<String> await(CompletableFuture<List<String>> told) {
+    /**
+     * Waits for the listeners of a swap (fix D4). Within {@code drishti.modules.notify-seconds} they are on time; when a module leaves, the
+     * wait goes on up to the bound of every listener (each waits at most that long for its own lock), since nothing may be unloaded while
+     * the packs or the engines still follow; past that, {@code followed} is false and nothing is unloaded by this change.
+     */
+    private Await await(CompletableFuture<List<String>> told, boolean leaving) {
         long bound = env.getProperty(NOTIFY_SETTING, Long.class, 30L);
         try {
-            return told.get(bound, TimeUnit.SECONDS);
+            return followed(told.get(bound, TimeUnit.SECONDS));
         } catch (TimeoutException e) {
-            return List.of("(the readers did not all follow within " + bound + " s; they follow when they finish)");
+            if (!leaving) {
+                return new Await(List.of("(the readers did not all follow within " + bound + " s; they follow when they finish)"), true);
+            }
+            long more = bound * Math.max(1, ModuleSnapshots.process().holder().listeners().size());
+            try {
+                Await a = followed(told.get(more, TimeUnit.SECONDS));
+                List<String> late = new ArrayList<>(a.late());
+                late.add("(the readers followed only after more than " + bound + " s)");
+                return new Await(late, true);
+            } catch (TimeoutException again) {
+                return new Await(List.of("(the readers did not all follow within " + (bound + more) + " s: no module was unloaded under them)"), false);
+            } catch (ExecutionException x) {
+                return new Await(List.of("(the readers stopped: " + x.getCause() + ")"), true);
+            } catch (InterruptedException x) {
+                Thread.currentThread().interrupt();
+                return new Await(List.of("(interrupted while the readers followed: no module was unloaded)"), false);
+            }
         } catch (ExecutionException e) {
-            return List.of("(the readers stopped: " + e.getCause() + ")");
+            return new Await(List.of("(the readers stopped: " + e.getCause() + ")"), true);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return List.of("(interrupted while the readers followed)");
+            return new Await(List.of("(interrupted while the readers followed: no module was unloaded)"), false);
         }
+    }
+
+    private Await followed(List<String> failed) {
+        lateNames = List.copyOf(failed);
+        return new Await(failed, true);
+    }
+
+    /** The listeners that failed at the last change are told again over the snapshot now, before the next change (fix D4), bounded. */
+    private void retellLate() {
+        List<String> names = lateNames;
+        if (names.isEmpty()) {
+            return;
+        }
+        try {
+            List<String> still = ModuleSnapshots.process().holder().retell(names).get(env.getProperty(NOTIFY_SETTING, Long.class, 30L), TimeUnit.SECONDS);
+            LOG.info("module set: the readers {} were told again; {}", names, still.isEmpty() ? "all followed" : "these failed again: " + still);
+            lateNames = List.copyOf(still);
+        } catch (TimeoutException | ExecutionException e) {
+            LOG.warn("module set: the readers {} told again did not finish: {}", names, e.toString());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Tells the listeners that failed at the last change again now (Admin, a test); answers those that failed again. */
+    public List<String> retryReaders() {
+        locked("tell the readers again");
+        try {
+            retellLate();
+            return lateNames;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private static ModuleNode.Applied applied(Pending p, ModuleNode.Applied a) {
+        p.applied.add(a);
+        return a;
     }
 
     private Reconciled record(String why, Reconciled r) {
@@ -200,54 +435,198 @@ public final class ModuleSets implements ModuleSetService {
         return r;
     }
 
+    /** Runs the leak checks of a change once its lock is released (fix U4) and records what leaked. */
+    private Map<String, String> finish(Pending p) {
+        ModuleNode n = node.get();
+        Map<String, String> leaked = new TreeMap<>();
+        if (n == null) {
+            return leaked;
+        }
+        for (ModuleNode.Applied a : p.applied) {
+            leaked.putAll(n.checkLeaks(a).leaked());
+        }
+        p.applied.clear();
+        p.applied.add(new ModuleNode.Applied(List.of(), List.of(), Map.of(), leaked));
+        Last l = last;
+        if (l != null && !leaked.isEmpty()) {
+            Map<String, String> all = new TreeMap<>(l.leaked());
+            all.putAll(leaked);
+            last = new Last(l.what(), l.version(), l.late(), l.refused(), all, l.at());
+        }
+        return leaked;
+    }
+
+    private static Map<String, String> leaks(Pending p) {
+        return p.applied.isEmpty() ? Map.of() : p.applied.get(p.applied.size() - 1).leaked();
+    }
+
+    private static Reconciled withLeaks(Reconciled r, Pending p) {
+        Map<String, String> leaked = new TreeMap<>(r.applied().leaked());
+        leaked.putAll(leaks(p));
+        ModuleNode.Applied a = r.applied();
+        return new Reconciled(r.version(), r.swapped(), r.late(), new ModuleNode.Applied(a.loaded(), a.unloaded(), a.refused(), leaked));
+    }
+
     // ---- add ---------------------------------------------------------------------------------------------------------------------
 
     @Override
     public Outcome add(Add r, String actor) {
         String id = r.module() == null ? null : r.module().strip().toLowerCase(Locale.ROOT);
+        Pending p = new Pending();
         locked("add " + id);
-        Path placed = null;
+        Outcome o;
         try {
-            ModuleSetStore st = requireStore();
+            o = addLocked(r, id, actor, p);
+        } finally {
+            lock.unlock();
+            finish(p);
+        }
+        return o;
+    }
+
+    private Outcome addLocked(Add r, String id, String actor, Pending p) {
+        Path placed = null;
+        boolean wrote = false;
+        StampedDocument before = null;
+        List<ModuleAccessRows.Written> opened = List.of();
+        ModuleSetStore st = null;
+        try {
+            st = requireStore();
             ModuleSetPlan.Plan plan = requirePlan();
             if (r.file() != null && !r.file().isBlank()) {
                 placed = place(plan, Path.of(r.file().strip()));            // A2: a file outside the folders is copied into the added folder
             }
-            ModuleSet now = ModuleHomes.snapshot().flatMap(ModuleSnapshots::set).orElse(null);
+            ModuleHomes.Snapshot s = ModuleHomes.snapshot().orElse(null);
+            ModuleSet now = s == null ? null : ModuleSnapshots.set(s).orElse(null);
             if (now != null && now.state(id) == ModuleSet.Status.INSTALLED) {
                 throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " is already installed; remove it first to add another build");
             }
             // the package: available to the set, or (no distribution named: every offered package is installed) the one the folders now offer
-            ModuleSetPlan.Next preview = ModuleSetPlan.build(plan, rows(), false);
+            List<StampedDocument> rows = rows();
+            ModuleSetPlan.Next preview = ModuleSetPlan.build(plan, rows, false, pins(s, id));
             ModuleSet.Offered pkg = preview.set() == null ? null : preview.set().available().stream().filter(o -> o.id().equals(id)).findFirst()
                     .or(() -> preview.set().packageOf(id)).orElse(null);
             if (pkg == null) {
                 throw new DrishtiException(ErrorCode.MODULE_OFF, "no module folder of this server offers a package of '" + id + "'"
                         + (preview.boot() != null && preview.boot().refused().containsKey(id) ? ": " + preview.boot().refused().get(id) : ""));
             }
-            st.put(new ModuleSetDocument(id, pkg.version(), pkg.contentHash(), "", ModuleSetDocument.State.ACTIVE, r.entitle(), r.reason(), actor),
-                    r.reason(), actor);
-            Reconciled done = reconcileLocked("add " + id, false);
-            String refused = done.applied().refused().get(id);
-            if (refused == null) {
-                refused = retired(id);
+            ModuleSetDocument doc = new ModuleSetDocument(id, pkg.version(), pkg.contentHash(), "", ModuleSetDocument.State.ACTIVE, r.entitle(), r.reason(), actor);
+            // E2: what the start would refuse is refused before anything is written, by the start's own build of the set with this document
+            List<StampedDocument> withDoc = new ArrayList<>(rows);
+            withDoc.add(new Draft(StampedDocument.MODULE_SCOPE, id, doc.toJson(), false, Long.MAX_VALUE, "~"));
+            ModuleSetPlan.Next dry = ModuleSetPlan.build(plan, withDoc, false, pins(s, id));
+            List<String> requires = precheck(id, dry);
+            // S1: who may use it is written before it can serve (owner decision 1: administrators only unless the add says otherwise)
+            ModuleAccessRows rowsWriter = access.get();
+            if (rowsWriter != null && rowsWriter.available()) {
+                opened = rowsWriter.entitleAdded(id, r.entitle(), r.reason(), actor, requires);
             }
-            if (refused != null) {                                       // taken back: nothing of it stays
-                st.remove(id, "the add was refused: " + refused, actor);
-                reconcileLocked("take back the add of " + id, false);
+            before = st.row(id).orElse(null);
+            st.put(doc, r.reason(), actor);
+            wrote = true;
+            Reconciled done = reconcileLocked("add " + id, false, id, p);
+            String refused = done.applied().refused().get(id);
+            if (refused != null) {
                 throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not added: " + refused);
             }
-            entitle(id, r.entitle(), r.reason(), actor);
             tell(id);
-            String state = node.get().runtime().loaded(id).isPresent() ? "loaded" : node.get().serving(id).orElse(false) ? "placed elsewhere" : "off here";
-            return new Outcome("add", id, pkg.version(), "active", id + " " + pkg.version() + " is installed (" + state + " on " + node.get().nodeId()
+            ModuleNode n = node.get();
+            String state = n.runtime().loaded(id).isPresent() ? "loaded" : n.serving(id).orElse(false) ? "placed elsewhere" : "off here";
+            return new Outcome("add", id, pkg.version(), "active", id + " " + pkg.version() + " is installed (" + state + " on " + n.nodeId()
                     + ", snapshot v" + done.version() + ")" + late(done));
-        } catch (RuntimeException e) {
-            deleteQuietly(placed);                                       // not added: a file this add copied goes with it
+        } catch (RuntimeException | Error e) {
+            takeBackAdd(id, st, wrote, before, opened, placed, actor, p, e);
             throw e;
-        } finally {
-            lock.unlock();
         }
+    }
+
+    /**
+     * Fix R1 to R3: an add that failed after its first write leaves nothing: the module's row as it was (its earlier document, its withdrawn
+     * row, or "no document"), the snapshot rebuilt from it (the module unloaded through the gate when it loaded), the grants the add wrote
+     * written off, and a file it copied deleted only when the module is not installed after all. A fault of the take-back itself is logged and
+     * kept for Health; the add's own refusal is what the caller hears.
+     */
+    private void takeBackAdd(String id, ModuleSetStore st, boolean wrote, StampedDocument before, List<ModuleAccessRows.Written> opened, Path placed,
+            String actor, Pending p, Throwable why) {
+        String words = "the add was refused: " + (why.getMessage() == null ? why.toString() : why.getMessage());
+        // a file this add copied is moved aside first: with no distribution named, a package in a folder is in the set by itself, so the
+        // rebuild must not see it; a loaded module runs from its unpacked folder, never from the file
+        Path aside = placed == null ? null : moveAside(placed);
+        if (wrote || aside != null) {
+            try {
+                if (wrote) {
+                    st.restore(id, before, words, actor);
+                }
+                reconcileLocked("take back the add of " + id, false, null, p);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.error("module set: the add of {} could not be taken back cleanly: {}", id, e.toString());
+                last = new Last("take back the add of " + id, last == null ? 0 : last.version(), List.of("(the take-back failed: " + e + ")"),
+                        Map.of(id, words), Map.of(), Instant.now().toString());
+            }
+        }
+        boolean installed = ModuleHomes.snapshot().flatMap(ModuleSnapshots::set).map(x -> x.state(id) == ModuleSet.Status.INSTALLED).orElse(false);
+        ModuleNode n = node.get();
+        boolean loaded = n != null && n.runtime() != null && n.runtime().loaded(id).isPresent();
+        if (!opened.isEmpty() && !loaded && !installed) {
+            try {
+                access.get().takeBack(id, opened, words, actor);
+            } catch (RuntimeException e) {
+                LOG.error("module set: the grants the add of {} wrote could not be written off: {}", id, e.toString());
+            }
+        }
+        if (aside != null) {
+            if (loaded || installed) {
+                moveBack(aside, placed);                                 // fix R2: the package of a module still loaded is never deleted
+            } else {
+                deleteQuietly(aside);                                    // not added: a file this add copied goes with it
+            }
+        }
+    }
+
+    /** Moves a copied package aside (a name that is not a package), or null when it is not there. */
+    private static Path moveAside(Path placed) {
+        Path aside = placed.resolveSibling(placed.getFileName() + ".taken-back");
+        try {
+            return Files.exists(placed) ? Files.move(placed, aside, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE) : null;
+        } catch (IOException e) {
+            LOG.warn("module set: {} could not be moved aside: {}", placed, e.toString());
+            return null;
+        }
+    }
+
+    private static void moveBack(Path aside, Path placed) {
+        try {
+            Files.move(aside, placed, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) {
+            LOG.error("module set: {} could not be put back as {}: {}", aside, placed, e.toString());
+        }
+    }
+
+    /**
+     * What the start refuses, for the module of an add, from the build of the set with its document: it boots (a package that verifies,
+     * named after its manifest), what it requires is in the set, and no retired setting, retired module or production-off setting of its
+     * manifest is set by the site. Answers the ids it requires (its grants follow them).
+     */
+    private List<String> precheck(String id, ModuleSetPlan.Next dry) {
+        ModuleBoot.Module m = dry.boot() == null ? null : dry.boot().module(id).orElse(null);
+        List<String> problems = dry.set() == null ? List.of() : dry.set().problems().stream().filter(x -> x.startsWith("`" + id + "`")).toList();
+        if (m == null) {
+            String why = dry.boot() != null && dry.boot().refused().containsKey(id) ? dry.boot().refused().get(id)
+                    : problems.isEmpty() ? "it is not in the module set this add would make" : String.join(" ", problems);
+            throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not added: " + why + " Nothing was changed.");
+        }
+        if (!problems.isEmpty()) {
+            throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not added: " + String.join(" ", problems) + " Nothing was changed.");
+        }
+        Path dir = dry.homes().dir(id).orElse(m.dir());
+        List<String> lines = new ArrayList<>(com.ash.drishti.packs.module.ModuleSettingsEnvironmentPostProcessor.refusalsOf(env, dir));
+        lines.addAll(com.ash.drishti.server.profile.ProductionProfile.moduleRefusals(env,
+                com.ash.drishti.packs.module.ModuleSettingsEnvironmentPostProcessor.productionOff(dir)));
+        if (!lines.isEmpty()) {
+            throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not added: the start would refuse it: " + String.join("; ", lines)
+                    + ". Nothing was changed.");
+        }
+        return m.manifest().requires().stream().filter(q -> !q.optional()).map(DmodManifest.Requirement::id).toList();
     }
 
     /** Copies a {@code .dmod} named by path into the added folder (through a {@code .part} file), unless a module folder holds it already. */
@@ -281,98 +660,65 @@ public final class ModuleSets implements ModuleSetService {
         }
     }
 
-    /** A retired setting name a site still sets for the module (the start refuses those; an add is refused the same): the words, or null. */
-    private String retired(String id) {
-        Optional<Path> dir = ModuleHomes.current().flatMap(h -> h.dir(id));
-        if (dir.isEmpty()) {
-            return null;
-        }
-        List<String> lines = com.ash.drishti.packs.module.ModuleSettingsEnvironmentPostProcessor.retired(env, dir.get());
-        return lines.isEmpty() ? null : String.join("; ", lines);
-    }
-
-    /**
-     * Who may use the module at once (owner decision 1: administrators only unless the add says otherwise), as rows of the switch ledger,
-     * only when the module has no role row yet: {@code admins} is {@code role:*} off, {@code everyone} {@code role:*} on, roles one row each.
-     */
-    private void entitle(String id, String entitle, String reason, String actor) {
-        SwitchLedger l = ledger.get();
-        if (l == null) {
-            return;
-        }
-        boolean rows = l.entries().stream().anyMatch(e -> SwitchLedger.MODULE.equals(e.scope()) && id.equals(e.name()) && e.grantee() != null
-                && e.grantee().startsWith(ModuleGrants.ROLE));
-        if (rows) {
-            return;
-        }
-        String who = entitle == null || entitle.isBlank() ? "admins" : entitle.strip();
-        List<SwitchLedger.Change> changes = new ArrayList<>();
-        switch (who) {
-            case "admins" -> changes.add(new SwitchLedger.Change(SwitchLedger.MODULE, id, ModuleGrants.grantee("*"), false));
-            case "everyone" -> changes.add(new SwitchLedger.Change(SwitchLedger.MODULE, id, ModuleGrants.grantee("*"), true));
-            default -> {
-                for (String role : who.split(",")) {
-                    if (!role.isBlank()) {
-                        changes.add(new SwitchLedger.Change(SwitchLedger.MODULE, id, ModuleGrants.grantee(role.strip()), true));
-                    }
-                }
-            }
-        }
-        l.set(changes, reason == null || reason.isBlank() ? "module add" : reason, actor);
-    }
-
     // ---- remove ------------------------------------------------------------------------------------------------------------------
 
     @Override
     public Outcome remove(Remove r, String actor) {
         String id = r.module() == null ? "" : r.module().strip().toLowerCase(Locale.ROOT);
+        Pending p = new Pending();
         locked("remove " + id);
+        Outcome o;
+        Map<String, String> leaked;
         try {
-            ModuleSetStore st = requireStore();
-            ModuleSetPlan.Plan plan = requirePlan();
-            ModuleHomes.Snapshot s = ModuleHomes.snapshot().orElse(null);
-            ModuleSet set = s == null ? null : ModuleSnapshots.set(s).orElse(null);
-            ModuleBoot.Result boot = s == null ? null : ModuleSnapshots.boot(s).orElse(null);
-            if (set == null || set.state(id) != ModuleSet.Status.INSTALLED || boot == null || boot.module(id).isEmpty()) {
-                throw new DrishtiException(ErrorCode.MODULE_OFF, "no module '" + id + "' is installed here");
-            }
-            refuseRemoval(id, plan, boot);
-            ModuleBoot.Module m = boot.module(id).orElseThrow();
-            Duration grace = Duration.ofSeconds(env.getProperty(GRACE_SETTING, Long.class, 30L));
-            traffic.close(id);                                           // R3: new requests answer 404 DRS-1025, being removed
-            try {
-                if (!traffic.drain(id, grace)) {                         // R4: the requests already inside finish within the grace
-                    int inside = traffic.inside(id);
-                    throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not removed: " + inside + (inside == 1 ? " request is" : " requests are")
-                            + " still running in it after " + grace.toSeconds() + " s; nothing was removed: try again when they have finished");
-                }
-                st.remove(id, r.reason(), actor);
-                Reconciled done = reconcileLocked("remove " + id, false);   // R5: swapped out, then unloaded hot
-                if (node.get().runtime().loaded(id).isPresent()) {
-                    throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " left the module set but stays loaded here: "
-                            + done.applied().refused().getOrDefault(id, "see Health"));
-                }
-                if (m.file() != null && plan.added() != null && m.file().toAbsolutePath().normalize().getParent()
-                        .equals(plan.added().toAbsolutePath().normalize())) {
-                    deleteQuietly(m.file());                             // R6: a package in the added folder goes; one in an operator's folder stays (available)
-                }
-                tell(id);
-                String leak = done.applied().leaked().get(id);
-                return new Outcome("remove", id, m.version(), "removed", id + " " + m.version() + " is removed (snapshot v" + done.version() + ")"
-                        + (leak == null ? "" : "; its classes stay in memory until " + node.get().nodeId() + " restarts: " + leak) + late(done));
-            } finally {
-                traffic.open(id);
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not removed: interrupted while its requests finished");
+            o = removeLocked(r, id, actor, p);
         } finally {
             lock.unlock();
+            leaked = finish(p);
+        }
+        String leak = leaked.get(id);
+        return leak == null ? o : new Outcome(o.action(), o.module(), o.version(), o.state(), o.message() + "; its classes stay in memory until "
+                + node.get().nodeId() + " restarts: " + leak);
+    }
+
+    private Outcome removeLocked(Remove r, String id, String actor, Pending p) {
+        ModuleSetStore st = requireStore();
+        ModuleSetPlan.Plan plan = requirePlan();
+        ModuleHomes.Snapshot s = ModuleHomes.snapshot().orElse(null);
+        ModuleSet set = s == null ? null : ModuleSnapshots.set(s).orElse(null);
+        ModuleBoot.Result boot = s == null ? null : ModuleSnapshots.boot(s).orElse(null);
+        if (set == null || set.state(id) != ModuleSet.Status.INSTALLED || boot == null || boot.module(id).isEmpty()) {
+            throw new DrishtiException(ErrorCode.MODULE_OFF, "no module '" + id + "' is installed here");
+        }
+        refuseRemoval(id, plan, boot);
+        ModuleBoot.Module m = boot.module(id).orElseThrow();
+        StampedDocument before = st.row(id).orElse(null);
+        st.remove(id, r.reason(), actor);
+        try {
+            Reconciled done = reconcileLocked("remove " + id, false, id, p);   // R3 to R5: gated, drained, swapped out, unloaded hot
+            if (node.get().runtime().loaded(id).isPresent()) {
+                throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not removed: it stays loaded here ("
+                        + done.applied().refused().getOrDefault(id, "see Health") + "); its row was written back");
+            }
+            if (m.file() != null && plan.added() != null && m.file().toAbsolutePath().normalize().getParent()
+                    .equals(plan.added().toAbsolutePath().normalize())) {
+                deleteQuietly(m.file());                             // R6: a package in the added folder goes; one in an operator's folder stays (available)
+            }
+            tell(id);
+            return new Outcome("remove", id, m.version(), "removed", id + " " + m.version() + " is removed (snapshot v" + done.version() + ")" + late(done));
+        } catch (RuntimeException | Error e) {
+            // fix R4, the way back: the row as it was, and the node brought to it again (a module unloaded half way is loaded again)
+            try {
+                st.restore(id, before, "the remove was refused: " + e.getMessage(), actor);
+                reconcileLocked("take back the remove of " + id, false, null, p);
+            } catch (RuntimeException | LinkageError x) {
+                LOG.error("module set: the remove of {} could not be taken back cleanly: {}", id, x.toString());
+            }
+            throw e;
         }
     }
 
-    /** R1: what keeps the module in, in words: the distribution fixes it, an installed module requires it, one of its engines runs a job. */
-    private void refuseRemoval(String id, ModuleSetPlan.Plan plan, ModuleBoot.Result boot) {
+    /** R1: what keeps the module in, in words: the distribution fixes it, or an installed module requires it. */
+    private static void refuseRemoval(String id, ModuleSetPlan.Plan plan, ModuleBoot.Result boot) {
         if (plan.base().required().contains(id)) {
             throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " is required by the distribution " + plan.base().name()
                     + " (required: true): it cannot be removed");
@@ -383,22 +729,15 @@ public final class ModuleSets implements ModuleSetService {
             throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " is required by " + String.join(", ", by) + ": remove "
                     + (by.size() == 1 ? "that module" : "those modules") + " first");
         }
-        com.ash.drishti.enginehost.EngineHost host = engines.get();
-        Optional<Path> dir = ModuleHomes.current().flatMap(h -> h.dir(id));
-        if (host != null && dir.isPresent()) {
-            for (String e : EngineFileSources.engines(dir.get())) {
-                List<Map<String, String>> busy = host.engine(e).map(com.ash.drishti.enginehost.HostedEngine::preparingNow).orElse(List.of());
-                if (!busy.isEmpty()) {
-                    throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, id + " was not removed: its engine " + e + " is running a job (preparing "
-                            + busy.get(0).get("snapshot") + " since " + busy.get(0).get("since") + "); wait for it to finish, or stop the engine in Admin -> Engines");
-                }
-            }
-        }
     }
 
     // ---- helpers -----------------------------------------------------------------------------------------------------------------
 
     private void locked(String what) {
+        if (lock.isHeldByCurrentThread()) {                              // a module's start code reached back here: never a half-applied change
+            throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, "a change of the module set is under way on this thread; " + what
+                    + " was not started (a module's own code cannot change the module set)");
+        }
         try {
             if (!lock.tryLock(env.getProperty(GRACE_SETTING, Long.class, 30L) + env.getProperty(NOTIFY_SETTING, Long.class, 30L), TimeUnit.SECONDS)) {
                 throw new DrishtiException(ErrorCode.LIFECYCLE_REFUSED, "another change of the module set is running on this node; " + what
@@ -461,11 +800,14 @@ public final class ModuleSets implements ModuleSetService {
         }
     }
 
-    /** Health's row of the module set service: the last change, its late readers, refusals and leaks. */
+    /** Health's row of the module set service: the last change, its late readers, refusals and leaks, and a start that failed closed. */
     public Map<String, Object> figures() {
         Map<String, Object> m = new LinkedHashMap<>();
         Last l = last;
         m.put("available", available());
+        if (startFailure != null) {
+            m.put("startFailed", startFailure);
+        }
         if (l != null) {
             m.put("last", l.what());
             m.put("version", l.version());

@@ -62,6 +62,42 @@ public final class ModuleSetStore {
         return store.set(StampedDocument.MODULE_SCOPE, id, "", true, reason, actor);
     }
 
+    /**
+     * The text of a withdrawn row that withdraws the module's document itself rather than the module (i9f MM06 fix R3): the set reads such a
+     * row as no row at all, so the base decides again. The ledger never deletes a row; this is how a change is taken back to "no document".
+     */
+    public static final String UNSET = "unset";
+
+    /** True for a row that says "no document" ({@link #UNSET}). */
+    public static boolean unset(StampedDocument row) {
+        return row != null && row.removed() && UNSET.equals(row.document());
+    }
+
+    /** The newest row of a module now held (withdrawn and unset rows included), or empty when it has none. */
+    public java.util.Optional<StampedDocument> row(String id) {
+        StampedDocument best = null;
+        for (StampedDocument d : rows()) {
+            if (id.equals(d.name()) && (best == null || d.newerThan(best))) {
+                best = d;
+            }
+        }
+        return java.util.Optional.ofNullable(best);
+    }
+
+    /**
+     * Writes back the row a module had before a change (a take-back, fix R3): its document, its withdrawn row, or, when it had none, an
+     * {@link #UNSET unset} row, never a withdrawn one that would keep the id out for ever.
+     */
+    public StampedDocument restore(String id, StampedDocument before, String reason, String actor) {
+        if (!ModuleIds.isValid(id)) {
+            throw new IllegalArgumentException("the module id `" + id + "` is not valid: " + ModuleIds.MESSAGE);
+        }
+        if (before == null) {
+            return store.set(StampedDocument.MODULE_SCOPE, id, UNSET, true, reason, actor);
+        }
+        return store.set(StampedDocument.MODULE_SCOPE, id, before.document(), before.removed(), reason, actor);
+    }
+
     /** The set of the rows now held, over a distribution (null: none named). */
     public ModuleSet set(java.util.Collection<String> distributionModules, java.util.Collection<String> requiredIds,
             java.util.Collection<ModuleSet.Offered> packagesOffered) {

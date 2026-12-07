@@ -192,8 +192,16 @@ public class ModuleConfiguration {
      * modules that are here. Before this every module counts as loaded; a module loaded or unloaded later calls {@code refresh()}.
      */
     @Bean
-    public org.springframework.beans.factory.SmartInitializingSingleton moduleEntitlementLoaded(AccessRegistry registry, Started started) {
-        return () -> registry.loaded(started::loaded);
+    public org.springframework.beans.factory.SmartInitializingSingleton moduleEntitlementLoaded(AccessRegistry registry, Started started,
+            ObjectProvider<ModuleNode> node) {
+        return () -> {
+            registry.loaded(started::loaded);
+            node.ifAvailable(n -> n.onApplied(() -> {                     // a module loaded or unloaded at run time (i9f MM06): read again
+                if (registry instanceof EmbeddedAccessRegistry r) {
+                    r.refresh();
+                }
+            }));
+        };
     }
 
     /**
@@ -203,10 +211,18 @@ public class ModuleConfiguration {
     @Bean
     public ModuleSets moduleSets(org.springframework.core.env.ConfigurableEnvironment env, ObjectProvider<ModuleNode> node,
             ObjectProvider<com.ash.drishti.module.runtime.ModuleSetStore> store, ModuleTraffic traffic,
-            ObjectProvider<com.ash.drishti.enginehost.EngineHost> engines, ObjectProvider<com.ash.drishti.identity.SwitchLedger> ledger,
+            ObjectProvider<com.ash.drishti.enginehost.EngineHost> engines, ObjectProvider<ModuleAccessRows> access,
             ObjectProvider<ModuleEvents> events) {
-        return new ModuleSets(env, node::getIfAvailable, store::getIfAvailable, traffic, engines::getIfAvailable, ledger::getIfAvailable,
+        return new ModuleSets(env, node::getIfAvailable, store::getIfAvailable, traffic, engines::getIfAvailable, access::getIfAvailable,
                 events::getIfAvailable);
+    }
+
+    /** The one writer of module access rows (MK-G10): Admin's Access tab and a hot add's entitlement, with one role check, closure and audit. */
+    @Bean
+    public ModuleAccessRows moduleAccessRows(AccessRegistry registry, ObjectProvider<com.ash.drishti.identity.SwitchLedger> ledger,
+            ObjectProvider<com.ash.drishti.identity.AuditLog> audit, ObjectProvider<com.ash.drishti.server.security.RoleCatalog> roles,
+            org.springframework.context.ApplicationEventPublisher events) {
+        return new ModuleAccessRows(registry, ledger::getIfAvailable, audit.getIfAvailable(), roles::getIfAvailable, () -> events);
     }
 
     /** Health's module set row: the last add or remove, readers that were late, refusals, leaks and the packages available to add. */

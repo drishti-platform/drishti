@@ -133,6 +133,17 @@ public final class ModuleSetPlan {
      * server's start.
      */
     public static Next build(Plan p, Collection<? extends StampedDocument> documents, boolean sweep) {
+        return build(p, documents, sweep, Map.of());
+    }
+
+    /**
+     * As above, with the packages the running node holds pinned (i9f MM06 fix E1): each id of {@code pinned} keeps the package it runs (its
+     * boot module of the snapshot this build replaces) even when the folders now offer another file of it (a newer {@code .dmod} dropped in,
+     * the old one deleted): the newer one is noted as available and adopted at the next restart, or by a remove and an add of that id. So a
+     * hot change of one module never half-adopts another's newer package (new entry, console and packs over the old code). The id being
+     * added or removed is never pinned. The set still decides membership: a pinned id the set leaves is not kept.
+     */
+    public static Next build(Plan p, Collection<? extends StampedDocument> documents, boolean sweep, Map<String, ModuleBoot.Module> pinned) {
         ModuleOverrides.activate(p.overrideDirs(), p.data());             // the same rule for every module of this process
         if (p.none() || p.homes().isEmpty() && !ModuleBoot.hasPackages(p.added())) {
             ModuleHomes none = ModuleHomes.none();
@@ -143,8 +154,9 @@ public final class ModuleSetPlan {
             p.homes().forEach(h -> sourceFolders.addAll(ModuleHomes.folders(h)));
         }
         boolean docs = documents != null && !documents.isEmpty();
-        ModuleBoot.Result booted = ModuleBoot.boot(p.homes(), p.added(), ModuleBoot.cacheRoot(p.data()), sweep && !p.sources(), KernelFacts.ofKernel(),
-                sourceFolders, docs ? ModuleSnapshots.chosen(documents) : null);
+        java.util.function.Function<String, String> chosen = docs ? ModuleSnapshots.chosen(documents) : null;
+        ModuleBoot.Result booted = pin(ModuleBoot.boot(p.homes(), p.added(), ModuleBoot.cacheRoot(p.data()), sweep && !p.sources(), KernelFacts.ofKernel(),
+                sourceFolders, chosen), pinned, chosen);
         List<String> base = p.base().modules() == null ? null : withRequired(p.base().modules(), ModuleSnapshots.offered(booted));
         ModuleSet set = ModuleSnapshots.setOf(booted, base, p.base().required(), docs ? documents : null);
         ModuleBoot.Result r = ModuleSnapshots.decide(booted, set);
@@ -157,6 +169,41 @@ public final class ModuleSetPlan {
                 + set.problems().stream().map(x -> "\n  module set: " + x).reduce("", String::concat)
                 + (p.overrideDirs().isEmpty() ? "" : "\n" + o.report());
         return new Next(r, homes, set, o, report);
+    }
+
+    /** The boot with each pinned id on the package it runs (its unpacked folder still there); a different package of it is available. */
+    static ModuleBoot.Result pin(ModuleBoot.Result booted, Map<String, ModuleBoot.Module> pinned, java.util.function.Function<String, String> chosen) {
+        if (pinned == null || pinned.isEmpty()) {
+            return booted;
+        }
+        Map<String, ModuleBoot.Module> modules = new java.util.TreeMap<>(booted.modules());
+        Map<String, String> refused = new java.util.LinkedHashMap<>(booted.refused());
+        List<ModuleSet.Offered> available = new ArrayList<>(booted.available());
+        List<String> notes = new ArrayList<>(booted.notes());
+        boolean changed = false;
+        for (Map.Entry<String, ModuleBoot.Module> e : pinned.entrySet()) {
+            String id = e.getKey();
+            ModuleBoot.Module held = e.getValue();
+            ModuleBoot.Module now = modules.get(id);
+            String named = chosen == null ? null : chosen.apply(id);
+            if (held == null || held.dir() == null || !Files.isDirectory(held.dir()) || now != null && java.util.Objects.equals(now.contentHash(), held.contentHash())
+                    || named != null && !named.equals(held.contentHash())) {
+                continue;                                                 // a document naming another package decides, never the pin
+            }
+            if (now != null) {
+                available.removeIf(o -> o.id().equals(id) && java.util.Objects.equals(o.contentHash(), held.contentHash()));
+                available.add(ModuleSet.Offered.of(now.manifest(), now.contentHash()));
+                notes.add(id + ": the folders now offer " + now.version() + "; " + held.version() + " keeps running until the next restart (or a remove"
+                        + " and an add of " + id + ")");
+            } else {
+                available.removeIf(o -> o.id().equals(id) && java.util.Objects.equals(o.contentHash(), held.contentHash()));
+                refused.remove(id);
+                notes.add(id + ": its package is no longer offered as it was; " + held.version() + " keeps running until the next restart");
+            }
+            modules.put(id, held);
+            changed = true;
+        }
+        return changed ? new ModuleBoot.Result(modules, refused, booted.leftovers(), notes, booted.firstParty(), booted.facts(), available) : booted;
     }
 
     /** The listed ids and, after each, every module it requires (from the packages offered), each once. */

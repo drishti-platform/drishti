@@ -42,7 +42,11 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 public final class ModuleRuntime implements AutoCloseable {
 
     /** What an unload did: each step's line, the failures (retried at the next unload) and the leak check's verdict (null when not hot). */
-    public record UnloadReport(String module, List<String> steps, List<String> failures, Boolean leakFree) {
+    public record UnloadReport(String module, List<String> steps, List<String> failures, Boolean leakFree, LeakCheck pending) {
+
+        public UnloadReport(String module, List<String> steps, List<String> failures, Boolean leakFree) {
+            this(module, steps, failures, leakFree, null);
+        }
     }
 
     private static final Logger LOG = LoggerFactory.getLogger(ModuleRuntime.class);
@@ -102,9 +106,10 @@ public final class ModuleRuntime implements AutoCloseable {
         if (loaded.containsKey(id)) {
             throw new IllegalStateException(id + " is loaded; unload it first");
         }
-        health.remove(id);
-        known.remove(id);
-        origins.remove(id);
+        boolean knew = health.remove(id) != null | known.remove(id) != null | origins.remove(id) != null;
+        if (knew) {
+            step(new ArrayList<>(), () -> host.event("module.removed", id));   // placement forgets it (i9f MM06 fix U2)
+        }
     }
 
     /** The site's shared lib loader ({@code drishti.lib.path}, default {@code <home>/lib/ext}): every module sees its jars after the kernel's, before its own (null: none). */
@@ -303,6 +308,18 @@ public final class ModuleRuntime implements AutoCloseable {
      * Refused while another loaded module requires it.
      */
     public synchronized UnloadReport unload(String id, boolean hot) {
+        return unload(id, hot, false);
+    }
+
+    /**
+     * A hot unload whose leak check is not run here (i9f MM06 fix U4): the report's {@code pending} check is run by the caller once it holds
+     * no lock ({@link LeakCheck#verdict}), since it may take seconds; {@code leakFree} is null until then.
+     */
+    public synchronized UnloadReport unloadLater(String id) {
+        return unload(id, true, true);
+    }
+
+    private UnloadReport unload(String id, boolean hot, boolean later) {
         if (!loaded.containsKey(id)) {
             throw new IllegalArgumentException(id + " is not loaded");
         }
@@ -319,14 +336,19 @@ public final class ModuleRuntime implements AutoCloseable {
         // 7 server (in its own frame, so nothing here holds the loader during the leak check)
         LeakCheck check = stopServerPart(id, hot, failures);
         Boolean leakFree = null;
+        LeakCheck pending = null;
         if (check == null) {
             steps.add("7 stopped" + (hot ? "" : ": a class loader, if any, kept until the next restart"));
+        } else if (later) {
+            pending = check;
+            steps.add("7 stopped: context closed, class loader dropped (the leak check runs after the change)");
         } else {
-            leakFree = check.collected(30);
-            if (!leakFree) {
+            leakFree = check.verdict(30);
+            if (Boolean.FALSE.equals(leakFree)) {
                 failures.add(check.words());
             }
-            steps.add("7 stopped: context closed, class loader dropped (" + (leakFree ? "leak-free" : "LEAK") + ")");
+            steps.add("7 stopped: context closed, class loader dropped (" + (leakFree == null ? "not checked: System.gc() is disabled here"
+                    : leakFree ? "leak-free" : "LEAK") + ")");
         }
         // 9 record
         failures.addAll(contributions.withdraw(id, 9));
@@ -334,7 +356,7 @@ public final class ModuleRuntime implements AutoCloseable {
         step(failures, () -> host.event("module.stopped", id));
         steps.add("8 recorded");
         LOG.info("module {} off: {}", id, failures.isEmpty() ? "clean" : failures);
-        return new UnloadReport(id, List.copyOf(steps), List.copyOf(failures), leakFree);
+        return new UnloadReport(id, List.copyOf(steps), List.copyOf(failures), leakFree, pending);
     }
 
     /** Steps 1-6 of an unload, under the module's own loader (in their own frame, so nothing holds the loader during the leak check). */

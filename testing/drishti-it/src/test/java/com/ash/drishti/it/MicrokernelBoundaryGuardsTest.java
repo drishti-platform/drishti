@@ -90,7 +90,7 @@ class MicrokernelBoundaryGuardsTest {
                     && !origin.equals("com.ash.drishti.identity.SwitchLedger") && !origin.equals("com.ash.drishti.identity.OverrideStore")
                     && !origin.endsWith("AdminController")
                     && !origin.equals("com.ash.drishti.server.modules.OverrideModuleLedger")      // the one writer of the module set documents (scope module), behind ModuleSetStore; its callers are Admin
-                    && !origin.equals("com.ash.drishti.server.modules.ModuleSets")      // an add's entitlement rows (module scope, role grantees: owner decision 1), behind ModuleSetCoordinator; its callers are Admin
+                    && !origin.equals("com.ash.drishti.server.modules.ModuleAccessRows")      // the one writer of module access rows (role check, grant closure, audit, AccessChanged): ModuleAdminController's Access tab and a hot add behind ModuleSetCoordinator; its callers are Admin
                     && !origin.equals("com.ash.drishti.server.settings.SettingProposals")      // the four-eyes service behind Admin -> Configuration's controller
                     && !(origin.equals("com.ash.drishti.server.switches.SwitchSync") && call.getName().equals("merge"));   // gossip: correct for ever
         });

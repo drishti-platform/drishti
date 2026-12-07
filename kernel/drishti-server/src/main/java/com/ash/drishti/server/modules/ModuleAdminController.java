@@ -230,28 +230,11 @@ public class ModuleAdminController {
      * door asks nothing new: the doors read the registry, which the ledger tells.
      */
     private Map<String, Object> access(Change c, String id, String reason, SwitchLedger l, Principal p) {
-        String grantee = c.grantee().strip();
-        String role = grantee.startsWith(com.ash.drishti.registry.ModuleGrants.ROLE) ? grantee.substring(com.ash.drishti.registry.ModuleGrants.ROLE.length()).strip() : "";
-        if (role.isEmpty()) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the grantee is role:<role> or role:* (everyone)");
-        }
-        RoleCatalog known = roleCatalog;
-        if (!"*".equals(role) && known != null && !known.get().contains(role)) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "no role '" + role + "' is defined here (Admin -> Roles)");
-        }
-        List<String> ids = c.enabled() ? registry.grantClosure(id) : List.of(id);
-        List<SwitchLedger.Change> rows = new ArrayList<>();
-        for (String m : ids) {
-            rows.add(new SwitchLedger.Change(SwitchLedger.MODULE, ModuleManifest.norm(m), com.ash.drishti.registry.ModuleGrants.grantee(role), c.enabled()));
-        }
-        l.set(rows, reason, p.user());
-        String verb = c.enabled() ? "module-grant" : "module-deny";
-        String also = ids.size() > 1 ? " | with what it requires: " + String.join(", ", ids.subList(1, ids.size())) : "";
-        audit.record(p.user(), verb, "module/" + id, "role:" + role + " | " + reason + also);
-        ApplicationEventPublisher ev = events;
-        if (ev != null) {
-            ev.publishEvent(new AccessChanged(id, "role:" + role, c.enabled()));
-        }
+        // the one writer of module access rows (MK-G10): the role check, the grant closure, the audit line and module.access.changed
+        ModuleAccessRows.Written w = new ModuleAccessRows(registry, () -> l, audit, () -> roleCatalog, () -> events)
+                .write(id, c.grantee(), c.enabled(), reason, p.user(), List.of());
+        String role = w.role();
+        List<String> ids = w.ids();
         List<String> dependents = c.enabled() ? List.of() : registry.modules().stream().map(ModuleState::id)
                 .filter(m -> registry.manifest(m).map(x -> x.requires().stream().anyMatch(r -> ModuleManifest.norm(r).equals(id))).orElse(false)).toList();
         Map<String, Object> out = new LinkedHashMap<>(state(registry.module(id).orElseThrow()));

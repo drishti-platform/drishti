@@ -186,5 +186,8 @@
     <!-- the API reference (the parent's profile api-docs): ShardedMeasure, what a measure brings to the sharding machinery -->
     <drishti.apidocs.skip>false</drishti.apidocs.skip>
     <drishti.apidocs.packages>com.ash.drishti.server.shard</drishti.apidocs.packages>
+    <!-- LiveTablesAdapterTest's million-record budget: its timing execution (the parent's timing-budget-tests) runs here, alone, after the
+         parallel forks; inside them the budget measured the lane's load (5 to 12 s for the same first page across lanes) -->
+    <drishti.timing.skip>false</drishti.timing.skip>
   </properties>
 </project>

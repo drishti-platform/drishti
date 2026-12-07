@@ -64,7 +64,7 @@ public class ModuleHostConfiguration {
 
     @Bean(destroyMethod = "close")
     public ModuleNode moduleNode(PlacementService placement, ApplicationContext ctx, Environment env,
-            ObjectProvider<com.ash.drishti.server.net.NetService> net) {
+            ObjectProvider<com.ash.drishti.server.net.NetService> net, ObjectProvider<ModuleTraffic> traffic) {
         ApiMounts mounts = new ApiMounts(() -> ctx.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class), () -> {
             Collection<Object> out = new ArrayList<>(ctx.getBeansOfType(RequestMappingHandlerAdapter.class).values());
             out.addAll(ctx.getBeansOfType(HandlerExceptionResolver.class).values());
@@ -100,7 +100,10 @@ public class ModuleHostConfiguration {
         // the kernel facts of the start's snapshot; each later apply verifies with the facts of its own snapshot (ModuleNode.apply)
         KernelFacts facts = com.ash.drishti.module.runtime.ModuleBoot.current().map(com.ash.drishti.module.runtime.ModuleBoot.Result::facts)
                 .orElseGet(KernelFacts::ofKernel);
+        wiring.guard().count(traffic.getIfAvailable());               // every call into a module is counted, so a remove drains it (i9f MM06 fix D1)
+        long bound = env.getProperty(ModuleSets.GRACE_SETTING, Long.class, 30L) + env.getProperty(ModuleSets.NOTIFY_SETTING, Long.class, 30L);
         return new ModuleNode(facts, placement, mounts, wiring)
+                .lockBound(java.time.Duration.ofSeconds(bound))
                 .development(com.ash.drishti.packs.LaunchRoots.devAsked(env),
                         () -> com.ash.drishti.packs.LaunchRoots.devRefusal(env, net.getIfAvailable() != null && net.getIfAvailable().running()))
                 .siteSwitch(id -> ctx.getBeanProvider(com.ash.drishti.registry.AccessRegistry.class).getIfAvailable() == null
@@ -128,17 +131,10 @@ public class ModuleHostConfiguration {
             // apply); with no set document it changes nothing and loads the start's snapshot
             ModuleNode node = e.getApplicationContext().getBean(ModuleNode.class).open(e.getApplicationContext());
             ModuleSets sets = e.getApplicationContext().getBeanProvider(ModuleSets.class).getIfAvailable();
-            boolean applied = false;
             if (sets != null) {
-                try {
-                    sets.reconcile("the start", true);
-                    applied = true;
-                } catch (RuntimeException ex) {                          // the documents could not be applied: the start's set loads, Health says why
-                    LoggerFactory.getLogger(ModuleHostConfiguration.class).error("the module set documents were not applied at the start: {}", ex.toString());
-                }
-            }
-            if (!applied) {
-                node.apply(com.ash.drishti.api.resolution.ModuleHomes.snapshot().orElse(null));
+                sets.start();                                            // a failed reconcile fails closed (required modules only) and retries
+            } else {
+                node.checkLeaks(node.apply(com.ash.drishti.api.resolution.ModuleHomes.snapshot().orElse(null)));
             }
             // the cluster's digest carries what this node booted (content hash per module, the fingerprint): Admin -> Modules compares
             e.getApplicationContext().getBeanProvider(com.ash.drishti.server.net.DigestService.class)

@@ -101,6 +101,10 @@ public final class PlacementGuardFilter extends OncePerRequestFilter {
         }
         String part = m.part();
         PlacementService.Route r = placement.route(m.module(), part);
+        if (!r.here() && r.node() == null && module(req).isEmpty()) {     // it left between the looks (placement forgot a removed module)
+            chain.doFilter(req, res);
+            return;
+        }
         if (r.here()) {
             res.setHeader(HEADER, placement.self());
             chain.doFilter(req, res);

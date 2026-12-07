@@ -45,11 +45,15 @@ class ModuleSetPlanTest {
             String reason, Instant at) implements StampedDocument {}
 
     private void pack(Path folder, String id, String requires) {
-        Path src = tmp.resolve("src").resolve(id);
+        pack(folder, id, requires, "1.0.0");
+    }
+
+    private void pack(Path folder, String id, String requires, String version) {
+        Path src = tmp.resolve("src").resolve(id + "-" + version);
         Dmod.write(src.resolve("module.yaml"), """
                 format: 1
                 id: %s
-                version: 1.0.0
+                version: %s
                 title: Test %s
                 about: A module built in tests
                 domain: testing
@@ -61,8 +65,8 @@ class ModuleSetPlanTest {
                 plugin-api: ">=2.0"
                 elements: ">=2.4 <3"
                 requires: {%s}
-                """.formatted(id, id, id, requires == null ? "" : requires + ": \">=1.0\""));
-        Dmod.pack(src, folder.resolve(Dmod.fileName(id, "1.0.0")));
+                """.formatted(id, version, id, id, requires == null ? "" : requires + ": \">=1.0\""));
+        Dmod.pack(src, folder.resolve(Dmod.fileName(id, version)));
     }
 
     private Path distribution(String modules) throws Exception {
@@ -128,6 +132,36 @@ class ModuleSetPlanTest {
         Row gone = new Row(StampedDocument.MODULE_SCOPE, "gamma", "", true, 2, 2, "local", "ana", "tidy", Instant.EPOCH);
         assertThat(ModuleSetPlan.build(p, List.of(doc, gone), false).boot().modules().keySet()).as("a withdrawn row takes it out again")
                 .containsExactly("alpha");
+    }
+
+    /**
+     * Review E1 and R3: a newer file of a running module dropped into a folder is not half adopted by a change of another module (the build
+     * pins the package the node runs; the newer one is available and adopted at the next restart); and an "unset" row (a take-back to no
+     * document) is read as no row at all, never as a withdrawn one that keeps the id out.
+     */
+    @Test
+    void aRunningPackageIsPinnedAndAnUnsetRowIsNoRow() throws Exception {
+        Path fw = Files.createDirectories(tmp.resolve("fw/modules"));
+        pack(fw, "alpha", null);
+        pack(fw, "gamma", null);
+        ModuleSetPlan.Plan p = plan(fw, ModuleSetPlan.Base.ALL);
+        ModuleSetPlan.Next start = ModuleSetPlan.build(p, null, true);
+        com.ash.drishti.module.runtime.ModuleBoot.Module running = start.boot().module("alpha").orElseThrow();
+        Files.delete(fw.resolve(Dmod.fileName("alpha", "1.0.0")));
+        pack(fw, "alpha", null, "1.1.0");                                   // an operator drops a newer build in
+        ModuleSetPlan.Next pinned = ModuleSetPlan.build(p, null, false, java.util.Map.of("alpha", running));
+        assertThat(pinned.boot().module("alpha").orElseThrow().version()).as("the running package stays").isEqualTo("1.0.0");
+        assertThat(pinned.homes().home("alpha").orElseThrow().version()).isEqualTo("1.0.0");
+        assertThat(pinned.set().available()).extracting(ModuleSet.Offered::version).contains("1.1.0");
+        assertThat(pinned.boot().notes()).anyMatch(n -> n.contains("1.0.0 keeps running until the next restart"));
+        assertThat(ModuleSetPlan.build(p, null, false).boot().module("alpha").orElseThrow().version()).as("a restart adopts it").isEqualTo("1.1.0");
+
+        Row removed = new Row(StampedDocument.MODULE_SCOPE, "gamma", "", true, 1, 1, "local", "ana", "tidy", Instant.EPOCH);
+        Row unset = new Row(StampedDocument.MODULE_SCOPE, "gamma", com.ash.drishti.module.runtime.ModuleSetStore.UNSET, true, 2, 2, "local", "ana",
+                "taken back", Instant.EPOCH);
+        assertThat(ModuleSetPlan.build(p, List.of(removed), false).boot().modules()).as("a withdrawn row keeps it out").doesNotContainKey("gamma");
+        assertThat(ModuleSetPlan.build(p, List.of(removed, unset), false).boot().modules()).as("an unset row is no row: the base decides again")
+                .containsKey("gamma");
     }
 
     @Test

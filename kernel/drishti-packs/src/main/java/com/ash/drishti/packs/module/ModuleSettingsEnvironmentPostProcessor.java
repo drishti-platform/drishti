@@ -115,6 +115,58 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
         return out;
     }
 
+    /**
+     * What the start refuses for one module that a hot add must refuse the same, before anything is written (i9f MM06 fix E2): the retired
+     * setting names a site still sets ({@link #retired}), and the retired module ids its manifest declares that a site still switches. The
+     * production-off settings are {@link #productionOff(Path)}'s, checked by the server's production profile. Empty: nothing refused.
+     */
+    public static List<String> refusalsOf(ConfigurableEnvironment env, Path moduleDir) {
+        List<String> out = new ArrayList<>(retired(env, moduleDir));
+        JsonNode m = manifest(moduleDir);
+        if (m != null) {
+            Map<String, String> declared = RetiredModules.declared(m);
+            if (!declared.isEmpty()) {
+                String modulesDir = env.getProperty("drishti.modules.dir");
+                RetiredNames.Check check = RetiredNames.in(env, List.of(moduleDir));
+                List<String> lines = RetiredModules.lines(com.ash.drishti.api.Roots.anchored(modulesDir == null || modulesDir.isBlank()
+                        ? com.ash.drishti.api.Roots.config("modules") : modulesDir.strip()), check::whereSet, declared);
+                lines.stream().filter(l -> declared.keySet().stream().anyMatch(l::contains)).forEach(out::add);
+            }
+        }
+        return out;
+    }
+
+    /** One module's {@code settings.production-off} ({@code {key, why}} by key); empty without a manifest. */
+    public static Map<String, String> productionOff(Path moduleDir) {
+        Map<String, String> out = new LinkedHashMap<>();
+        JsonNode m = manifest(moduleDir);
+        if (m != null) {
+            productionOff(m, out);
+        }
+        return out;
+    }
+
+    private static JsonNode manifest(Path moduleDir) {
+        Path f = moduleDir == null ? null : moduleDir.resolve(DmodManifest.FILE);
+        if (f == null || !Files.isRegularFile(f)) {
+            return null;
+        }
+        try {
+            return YAML.readTree(java.nio.file.Files.readAllBytes(f));
+        } catch (IOException e) {
+            throw new IllegalStateException("the module manifest " + f + " cannot be read: " + e.getMessage(), e);
+        }
+    }
+
+    private static void productionOff(JsonNode m, Map<String, String> out) {
+        for (JsonNode r : m.path("settings").path("production-off")) {
+            String key = r.path("key").asText("").strip();
+            if (!key.isEmpty()) {
+                out.putIfAbsent(key, r.path("why").asText("").strip());
+            }
+        }
+    }
+
     /** The settings schema of every module whose manifest declares one, by module id (the module boot's modules, then the packaged ones). */
     public static Map<String, ModuleSettingsSchema> schemas(org.springframework.core.env.Environment env) {
         Map<String, ModuleSettingsSchema> out = new LinkedHashMap<>();
@@ -145,12 +197,7 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
     public static Map<String, String> productionOff(org.springframework.core.env.Environment env) {
         Map<String, String> out = new LinkedHashMap<>();
         for (JsonNode m : manifests(env)) {
-            for (JsonNode r : m.path("settings").path("production-off")) {
-                String key = r.path("key").asText("").strip();
-                if (!key.isEmpty()) {
-                    out.putIfAbsent(key, r.path("why").asText("").strip());
-                }
-            }
+            productionOff(m, out);
         }
         return out;
     }

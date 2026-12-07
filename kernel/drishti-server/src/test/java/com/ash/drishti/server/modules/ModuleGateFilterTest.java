@@ -94,6 +94,31 @@ class ModuleGateFilterTest {
         }
     }
 
+    /**
+     * Review S2: between a swap and the unload the registry has forgotten a module whose routes are still mounted (the call guard owns its
+     * prefix): its API answers {@code 404 DRS-1025}, never passes without the entitlement check.
+     */
+    @Test
+    void aMountedRouteOfAModuleTheRegistryForgotFailsClosed() throws Exception {
+        AccessRegistry registry = mock(AccessRegistry.class);
+        when(registry.moduleOfApi(anyString())).thenReturn(Optional.empty());
+        when(registry.functionOfApi(anyString())).thenReturn(Optional.empty());
+        when(registry.module(anyString())).thenReturn(Optional.empty());
+        ModuleCallGuard guard = new ModuleCallGuard(ModuleCallGuard.Settings.defaults());
+        try {
+            guard.routes("ghost", "/api/v1/ghost");
+            ModuleGateFilter f = new ModuleGateFilter(registry, id -> true, () -> guard, SUBJECT, () -> null);
+            int[] calls = {0};
+            MockHttpServletResponse r = run(f, "/api/v1/ghost/data", (rq, rs) -> calls[0]++);
+            assertThat(r.getStatus()).isEqualTo(404);
+            assertThat(r.getContentAsString()).contains("\"code\":\"DRS-1025\"", "ghost");
+            assertThat(calls[0]).as("the module's route was not reached").isZero();
+            assertThat(run(f, "/api/v1/elsewhere/x", (rq, rs) -> ((MockHttpServletResponse) rs).setStatus(204)).getStatus()).isEqualTo(204);
+        } finally {
+            guard.close();
+        }
+    }
+
     private static MockHttpServletResponse run(ModuleGateFilter f, String path, jakarta.servlet.FilterChain chain) throws Exception {
         MockHttpServletRequest req = new MockHttpServletRequest("GET", path);
         req.setRequestURI(path);

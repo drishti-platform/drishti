@@ -93,6 +93,10 @@ public final class ModuleNode implements AutoCloseable {
     private volatile Predicate<String> siteSwitch = id -> true;
     private volatile Supplier<String> developmentRefusal = () -> null;
     private volatile boolean loadSources;
+    /** Told after each {@link #apply} (the access registry reads which modules are loaded again: a module is entitled only once loaded). */
+    private volatile Runnable applied = () -> { };
+    /** How long a change waits for this node's lock before it is refused in words (i9f MM06 fix 7: never an unbounded wait). */
+    private volatile java.time.Duration lockBound = java.time.Duration.ofSeconds(60);
 
     /**
      * @param facts   what this host is (the boot's facts, with its first-party list)
@@ -125,6 +129,18 @@ public final class ModuleNode implements AutoCloseable {
         return this;
     }
 
+    /** What runs after each {@link #apply} (the access registry's refresh); its fault is logged, never the apply's. */
+    public ModuleNode onApplied(Runnable r) {
+        this.applied = r == null ? () -> { } : r;
+        return this;
+    }
+
+    /** The bound of a wait for this node's lock (default 60 s). */
+    public ModuleNode lockBound(java.time.Duration bound) {
+        this.lockBound = bound == null || bound.isNegative() || bound.isZero() ? java.time.Duration.ofSeconds(60) : bound;
+        return this;
+    }
+
     /**
      * What one {@link #apply} did on this node.
      *
@@ -132,13 +148,66 @@ public final class ModuleNode implements AutoCloseable {
      * @param unloaded the modules it unloaded (their routes, contributions, context and class loader gone)
      * @param refused  module id to the words of a module that came and did not load here
      * @param leaked   module id to the leak check's words, for a module whose class loader was not collected (memory held until a restart)
+     * @param pending  the leak checks of the unloads, not run yet: {@link #checkLeaks} runs them once no lock is held (fix U4)
      */
-    public record Applied(List<String> loaded, List<String> unloaded, Map<String, String> refused, Map<String, String> leaked) {
+    public record Applied(List<String> loaded, List<String> unloaded, Map<String, String> refused, Map<String, String> leaked,
+            List<com.ash.drishti.module.runtime.LeakCheck> pending) {
         public Applied {
             loaded = List.copyOf(loaded);
             unloaded = List.copyOf(unloaded);
             refused = Map.copyOf(refused);
             leaked = Map.copyOf(leaked);
+            pending = pending == null ? List.of() : List.copyOf(pending);
+        }
+
+        public Applied(List<String> loaded, List<String> unloaded, Map<String, String> refused, Map<String, String> leaked) {
+            this(loaded, unloaded, refused, leaked, List.of());
+        }
+    }
+
+    /**
+     * Runs the leak checks an {@link #apply} left (i9f MM06 fix U4), with no lock of the node or the module set held: each may take seconds
+     * of collections. A leak counts a strike ({@value #LEAK_STRIKES} refuse the id until a restart); a check that could not run (the JVM
+     * ignores {@code System.gc()}) counts none. Answers the applied result with the leaks filled in.
+     */
+    public Applied checkLeaks(Applied a) {
+        if (a == null || a.pending().isEmpty()) {
+            return a;
+        }
+        if (lock.isHeldByCurrentThread()) {
+            throw new IllegalStateException("the leak checks run with the module node's lock released");
+        }
+        Map<String, String> leaked = new TreeMap<>(a.leaked());
+        for (com.ash.drishti.module.runtime.LeakCheck c : a.pending()) {
+            Boolean free = c.verdict(30);
+            if (Boolean.FALSE.equals(free)) {
+                int n = leaks.merge(c.module(), 1, Integer::sum);
+                leaked.put(c.module(), c.words() + " (leak " + n + " of " + LEAK_STRIKES + " on this node: restart it to free the memory)");
+                LOG.warn("module {}: {}", c.module(), leaked.get(c.module()));
+            } else if (free == null) {
+                LOG.info("module {}: its class loader was not checked for a leak: this JVM ignores System.gc() (-XX:+DisableExplicitGC)", c.module());
+            }
+        }
+        return new Applied(a.loaded(), a.unloaded(), a.refused(), leaked, List.of());
+    }
+
+    private void lockBounded() {
+        try {
+            if (!lock.tryLock(lockBound.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                throw new IllegalStateException("the module node of " + nodeIdOrLocal() + " was busy for " + lockBound.toSeconds()
+                        + " s with another change of its modules: nothing was changed by this one, try again");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted while waiting for the module node", e);
+        }
+    }
+
+    private String nodeIdOrLocal() {
+        try {
+            return placement == null ? "this node" : placement.self();
+        } catch (RuntimeException e) {
+            return "this node";
         }
     }
 
@@ -154,7 +223,7 @@ public final class ModuleNode implements AutoCloseable {
 
     /** Makes this node's one module runtime (nothing is loaded yet: {@link #apply} loads). Idempotent. */
     public ModuleNode open(ApplicationContext parent) {
-        lock.lock();
+        lockBounded();
         try {
             if (runtime != null) {
                 return this;
@@ -194,6 +263,7 @@ public final class ModuleNode implements AutoCloseable {
                 @Override
                 public void event(String name, String module) {
                     LOG.info("{}: {}", name, module);
+                    ph.event(name, module);                               // module.removed: placement forgets it (fix U2)
                 }
             };
             runtime = new ModuleRuntime(facts, parent, ModuleNode.class.getClassLoader(), host)
@@ -224,7 +294,17 @@ public final class ModuleNode implements AutoCloseable {
      * loaded again until a restart. Null: no snapshot (nothing to load).
      */
     public Applied apply(ModuleHomes.Snapshot snapshot) {
-        lock.lock();
+        return apply(snapshot, id -> true, true);
+    }
+
+    /**
+     * As {@link #apply(ModuleHomes.Snapshot)}, with two limits: {@code admit} says which modules of the snapshot may load (a start whose module
+     * set documents could not be read admits only the distribution's own, fix E3); {@code unload} false keeps every leaving module loaded
+     * (reported as refused: the readers of the change had not all followed, fix D4). The leak checks of the unloads are left in the answer's
+     * {@code pending} for {@link #checkLeaks}, run once no lock is held.
+     */
+    public Applied apply(ModuleHomes.Snapshot snapshot, Predicate<String> admit, boolean unload) {
+        lockBounded();
         try {
             if (runtime == null) {
                 throw new IllegalStateException("the module node is not open yet");
@@ -235,7 +315,13 @@ public final class ModuleNode implements AutoCloseable {
             List<String> unloaded = new ArrayList<>();
             Map<String, String> leaked = new TreeMap<>();
             Map<String, String> refused = new TreeMap<>();
+            List<com.ash.drishti.module.runtime.LeakCheck> pending = new ArrayList<>();
             List<String> leaving = new ArrayList<>(registry.keySet().stream().filter(id -> !want.contains(id)).sorted().toList());
+            if (!unload) {
+                leaving.stream().filter(id -> runtime.loaded(id).isPresent()).forEach(id -> refused.put(id, id
+                        + " stays loaded: the readers of this change had not all followed it, so nothing was unloaded under them"));
+                leaving.removeIf(id -> runtime.loaded(id).isPresent());
+            }
             boolean progressed = true;
             while (!leaving.isEmpty() && progressed) {                   // dependants first: a module another loaded one requires waits for it
                 progressed = false;
@@ -243,13 +329,12 @@ public final class ModuleNode implements AutoCloseable {
                     if (runtime.loaded(id).isPresent()) {
                         ModuleRuntime.UnloadReport rep;
                         try {
-                            rep = runtime.unload(id, true);
+                            rep = runtime.unloadLater(id);
                         } catch (IllegalStateException required) {
                             continue;
                         }
-                        if (Boolean.FALSE.equals(rep.leakFree())) {
-                            int n = leaks.merge(id, 1, Integer::sum);
-                            leaked.put(id, String.join("; ", rep.failures()) + " (leak " + n + " of " + LEAK_STRIKES + " on this node: restart it to free the memory)");
+                        if (rep.pending() != null) {
+                            pending.add(rep.pending());                  // run by checkLeaks, with no lock held (fix U4)
                         }
                         unloaded.add(id);
                     }
@@ -290,6 +375,11 @@ public final class ModuleNode implements AutoCloseable {
                             LOG.warn("module {}: its parts are not known to placement: {}", m.id(), ex.getMessage());
                         }
                     }
+                    if (!admit.test(m.id()) && runtime.loaded(m.id()).isEmpty()) {
+                        refused.put(m.id(), m.id() + " is not loaded: the module set documents of this node could not be read, so only the"
+                                + " distribution's own modules load until they are (Health, moduleSet)");
+                        continue;
+                    }
                     if (leaks.getOrDefault(m.id(), 0) >= LEAK_STRIKES && runtime.loaded(m.id()).isEmpty()) {
                         refused.put(m.id(), m.id() + ": its class loader leaked " + LEAK_STRIKES + " times on " + placement.self()
                                 + "; restart " + placement.self() + ", then add it");
@@ -307,7 +397,12 @@ public final class ModuleNode implements AutoCloseable {
                             .ifPresent(h -> refused.putIfAbsent(id, h.reason() == null ? h.state().name().toLowerCase(Locale.ROOT) : h.reason()));
                 }
             }
-            return new Applied(loaded, unloaded, refused, leaked);
+            try {
+                applied.run();                                           // the registry sees what is loaded now: entitled only once loaded
+            } catch (RuntimeException e) {
+                LOG.warn("module node: the reader of the loaded modules failed after a change: {}", e.toString());
+            }
+            return new Applied(loaded, unloaded, refused, leaked, pending);
         } finally {
             lock.unlock();
         }
@@ -341,6 +436,17 @@ public final class ModuleNode implements AutoCloseable {
     /** The extension types a loaded module's beans are connected through (empty without the kernel's wiring). */
     public List<String> bridged() {
         return wiring == null ? List.of() : wiring.types();
+    }
+
+    /** Spec R4: a leaving module's jobs and Python runs are cancelled (cooperative at once, {@code bound} in all); in words. */
+    public List<String> cancelWork(String id, java.time.Duration bound) {
+        return wiring == null || runtime == null || runtime.loaded(id).isEmpty() ? List.of() : wiring.cancelWork(id, bound);
+    }
+
+    /** The modules loaded on this node now. */
+    public List<String> loadedIds() {
+        ModuleRuntime rt = runtime;
+        return rt == null ? List.of() : List.copyOf(rt.loadedIds());
     }
 
     /** The module call guard (docs/architecture/MICROKERNEL.md section 3), or null without the kernel's wiring. */

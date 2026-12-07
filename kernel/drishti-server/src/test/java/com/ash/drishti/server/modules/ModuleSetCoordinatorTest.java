@@ -295,4 +295,20 @@ class ModuleSetCoordinatorTest {
         assertThat((Map<String, Object>) install.get("runtime")).containsEntry("available", false);
         assertThat(String.valueOf(((Map<String, Object>) install.get("runtime")).get("says"))).contains("not available on this server (it has no module set service");
     }
+    /**
+     * The console's recorded Admin → Modules answer ({@code drishti-console/tests/answers/admin-modules.json}) says what the server's own
+     * {@link ModuleSetView} says on a server whose node runs the module set service (MM06): never the stale "not available yet (MM06)".
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theRecordedAdminAnswerSaysWhatTheServerSays() throws IOException {
+        runtime = true;
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("modules", new ArrayList<>());
+        answer.put("install", new LinkedHashMap<String, Object>());
+        Map<String, Object> runtimeNow = (Map<String, Object>) ((Map<String, Object>) ModuleSetView.extend(answer, c, true).get("install")).get("runtime");
+        Path recorded = Path.of(com.ash.lake.tck.TestRoots.repo(), "drishti-console", "tests", "answers", "admin-modules.json");
+        Map<String, Object> file = new com.fasterxml.jackson.databind.ObjectMapper().readValue(Files.readString(recorded, StandardCharsets.UTF_8), Map.class);
+        assertThat(((Map<String, Object>) file.get("install")).get("runtime")).isEqualTo(runtimeNow);
+    }
 }

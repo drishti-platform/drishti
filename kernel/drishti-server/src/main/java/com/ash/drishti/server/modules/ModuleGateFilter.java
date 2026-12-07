@@ -117,10 +117,17 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
                     + "new requests are refused while the requests already inside finish", "module", module.get()));
             return;
         }
+        boolean held = false;
         try {
             pass(req, res, chain, path);
+            if (req.isAsyncStarted()) {                                  // an async or streamed answer: counted until it completes (fix D1)
+                traffic.holdUntilComplete(module.get(), req.getAsyncContext());
+                held = true;
+            }
         } finally {
-            traffic.exit(module.get());
+            if (!held) {
+                traffic.exit(module.get());
+            }
         }
     }
 
@@ -135,7 +142,8 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
         if (f.isPresent() && !res.isCommitted()) {
             res.reset();
             ModuleCallGuard.Fault x = f.get();
-            problem(res, new Refusal(x.status(), x.code(), x.status() == 503 ? "module failed" : "module fault", x.words(), "module", owner.get()));
+            problem(res, new Refusal(x.status(), x.code(), x.status() == 503 ? "module failed" : x.status() == 404 ? "module off" : "module fault",
+                    x.words(), "module", owner.get()));
         }
     }
 
@@ -163,6 +171,11 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
             return Optional.of(off(module.get()));
         }
         Optional<String> failedModule = guard.get() == null ? Optional.empty() : guard.get().moduleOfPath(path);
+        if (module.isEmpty() && failedModule.isPresent() && registry.module(failedModule.get()).isEmpty()) {
+            // fix S2: routes still mounted for a module the registry no longer knows (between a swap and its unload): fail closed, never
+            // pass without the entitlement check
+            return Optional.of(off(failedModule.get()));
+        }
         if (failedModule.isPresent()) {
             Optional<Refusal> f = failed(failedModule.get());
             if (f.isPresent()) {

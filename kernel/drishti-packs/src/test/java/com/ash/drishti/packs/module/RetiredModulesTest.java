@@ -67,4 +67,16 @@ class RetiredModulesTest {
     void theKernelRetiresOnlyTheStockModulesIds() {
         assertThat(RetiredModules.RETIRED.keySet()).containsExactlyInAnyOrder("economy", "capitalmarkets", "capital-markets");
     }
+
+    @Test
+    void aSettingUnderAnOldHyphenIdIsRefusedNamingTheOldAndTheNewKey(@TempDir Path dir) throws Exception {
+        var lines = RetiredModules.lines(dir, k -> "drishti.modules.market-data.enabled".equals(k) || "drishti.modules.market-data.activation".equals(k)
+                ? "environment" : null);
+        assertThat(lines).hasSize(2);
+        assertThat(lines.get(0)).contains("drishti.modules.market-data.enabled").contains("drishti.modules.market_data.");
+        assertThat(lines.get(1)).contains("drishti.modules.market-data.activation").contains("market_data");
+        Files.writeString(dir.resolve("market-data.yaml"), "enabled: false\n");
+        assertThat(RetiredModules.lines(dir, k -> null)).hasSize(1);
+        assertThat(RetiredModules.lines(dir, k -> "drishti.modules.market_data.enabled".equals(k) ? "environment" : null)).hasSize(1);
+    }
 }

@@ -54,26 +54,6 @@ class ModuleIdMapTest {
     }
 
     @Test
-    void theFolderOfAnOldIdIsMovedToTheNewIdOnce(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
-        java.nio.file.Path old = java.nio.file.Files.createDirectories(tmp.resolve("market-data"));
-        java.nio.file.Files.writeString(old.resolve("state.json"), "{}");
-        java.nio.file.Path now = ModuleIdMap.folder(tmp, "market_data");
-        assertThat(now).isEqualTo(tmp.resolve("market_data"));
-        assertThat(now.resolve("state.json")).exists();
-        assertThat(old).doesNotExist();
-        assertThat(ModuleIdMap.folder(tmp, "market_data")).as("a second call changes nothing").isEqualTo(now);
-        assertThat(ModuleIdMap.folder(tmp, "geography")).as("nothing is created").isEqualTo(tmp.resolve("geography")).doesNotExist();
-    }
-
-    @Test
-    void anExistingNewFolderIsNeverOverwritten(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
-        java.nio.file.Files.createDirectories(tmp.resolve("market-data"));
-        java.nio.file.Files.createDirectories(tmp.resolve("market_data"));
-        ModuleIdMap.folder(tmp, "market_data");
-        assertThat(tmp.resolve("market-data")).as("both stay: the operator decides").exists();
-    }
-
-    @Test
     void aNameIsMappedOnlyInTheModuleScope() {
         assertThat(ModuleIdMap.name("module", "market-data")).isEqualTo("market_data");
         assertThat(ModuleIdMap.name("connector", "market-data")).isEqualTo("market-data");

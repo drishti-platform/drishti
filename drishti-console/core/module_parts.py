@@ -465,8 +465,8 @@ class ModuleParts:
         """SHA-256 of every file of Drishti Elements and of the vendored libraries the console serves: a module carries none of them."""
         if self._kernel_hashes is None:
             out = set()
-            for sub in ("elements", "vendor"):
-                root = self.web / "static" / sub
+            from core import elements_pin
+            for root in (self.web / "static" / "elements", self.web / "static" / "vendor", elements_pin.ROOT):     # Elements' release tree is the pin's (CB10)
                 for f in root.rglob("*") if root.is_dir() else []:
                     if f.is_file() and f.suffix in (".js", ".mjs", ".css", ".woff2", ".woff", ".ttf"):
                         out.add(hashlib.sha256(f.read_bytes()).hexdigest())

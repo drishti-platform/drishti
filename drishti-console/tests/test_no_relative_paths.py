@@ -215,7 +215,7 @@ OS_LOCATION = _re.compile(
 MACHINE_SUFFIXES = (".md", ".py", ".sh", ".ps1", ".cmd", ".bat", ".xml", ".code-workspace", ".yaml", ".yml", ".ini", ".env", ".args", ".properties",
                     ".toml", ".cfg", ".txt")
 #: history and vendored or generated content: not scanned
-MACHINE_SKIP = _re.compile(r"(^|/)(CHANGELOG|RELEASE_NOTES)\.md$|/vendor/|^data/|^lib/|/testdata/|^docs/products/|/web/static/|/src/test/|(^|/)tests?/|"
+MACHINE_SKIP = _re.compile(r"(^|/)(CHANGELOG|RELEASE_NOTES)\.md$|(^|/)vendor/|^data/|^lib/|/testdata/|^docs/products/|/web/static/|/src/test/|(^|/)tests?/|"
                            r"(^|/)(test_[^/]*|conftest)\.py$|\.d\.ts$")
 #: file -> why the machine path there is genuine (a documented default anchored to a named root, or another tool's own text); a file not listed fails
 MACHINE_ALLOWED: dict[str, str] = {

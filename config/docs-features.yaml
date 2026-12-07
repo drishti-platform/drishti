@@ -60,5 +60,6 @@ references:
   - guides/RACHANA_REFERENCE.md
   - guides/WORLD_DATA_GUIDE.md          # folds into the world data guide (W1) when it is written
   - guides/API_REFERENCE.md
+  - guides/UI_KIT_FRAGMENTS.md           # generated (tools/docs/ui_kit_catalogue.py)
   - guides/IDE_GUIDE.md             # IntelliJ IDEA, PyCharm and VS Code: the one home of every IDE step
   - architecture/VIEWMODEL.md        # the embed developer's contract; listed in Help (the frozen renderers name its path)

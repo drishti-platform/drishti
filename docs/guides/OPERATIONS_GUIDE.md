@@ -2521,7 +2521,7 @@ per table, so the demo lakes need nothing more.
 Drishti starts Lake's `lake maintain` from **Admin → Data loads → Lakes → Maintain** in the console and from `drishti.py lake maintain` in a
 terminal, cron or a container; both read and write `<data>/lakes/lake-maintenance.yaml` and keep the same history. An Iceberg table is maintained
 the same way (16.3). The examples use a small lake with two market tables built by `lake build` and one table another system published
-(`vendor/quotes`).
+(the table `quotes` of the `vendor` folder).
 
 ### 16.2 Maintain from the page or the command line
 

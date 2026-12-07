@@ -46,7 +46,7 @@ class ModuleApprovalsTest {
     @Test
     void aProposalIsDecidedByTheSecondAdministratorThroughTheQueue() throws Exception {
         Path folder = Files.createDirectories(dir.resolve("m"));
-        ModuleSetCoordinatorTest.dmod(folder, "banking", "1.0.0");
+        ModuleSetCoordinatorTest.dmod(folder, "acme", "1.0.0");
         List<String> ran = new java.util.ArrayList<>();
         ModuleSetService svc = new ModuleSetService() {
             @Override public boolean available() { return true; }
@@ -58,10 +58,10 @@ class ModuleApprovalsTest {
                 Clock.systemUTC());
         ModuleApprovals q = new ModuleApprovals(c, p -> p.roles().contains("admin"));
 
-        String id = c.add(new ModuleSetService.Add("banking", null, null, "needed", null), "ana").proposal().id();
+        String id = c.add(new ModuleSetService.Add("acme", null, null, "needed", null), "ana").proposal().id();
         assertThat(q.items(ANA, 10)).singleElement().satisfies(i -> {
             assertThat(i.kind()).isEqualTo("module");
-            assertThat(i.title()).isEqualTo("Add banking 1.0.0");
+            assertThat(i.title()).isEqualTo("Add acme 1.0.0");
             assertThat(i.mine()).isTrue();
             assertThat(i.mayDecide()).as("never the maker").isFalse();
             assertThat(i.mayWithdraw()).isTrue();
@@ -72,7 +72,7 @@ class ModuleApprovalsTest {
         assertThat(q.detail(id, RUI).diff()).containsEntry("format", "fields");
         assertThatThrownBy(() -> q.decide(id, "approve", "", Map.of(), ANA)).hasMessageContaining("second administrator");
         assertThat(q.decide(id, "approve", "ok", Map.of(), RUI).status()).isEqualTo("approved");
-        assertThat(ran).containsExactly("add banking");
+        assertThat(ran).containsExactly("add acme");
         assertThat(ApprovalSource.actions(q.items(RUI, 10).get(0))).isEmpty();
     }
 }

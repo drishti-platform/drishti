@@ -1163,7 +1163,7 @@ def pop_app(argv: list[str]) -> tuple[list[str], str | None]:
         if argv[i] == "--app" or argv[i].startswith("--app="):
             if argv[i] == "--app":
                 if i + 1 >= len(argv):
-                    raise settingsfile.SettingsError("--app needs the application's name (banking, genomics)")
+                    raise settingsfile.SettingsError("--app needs the application's name (acme, beta)")
                 value, i = argv[i + 1], i + 2
             else:
                 value, i = argv[i].split("=", 1)[1], i + 1

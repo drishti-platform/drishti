@@ -79,7 +79,7 @@ class ModuleSetCoordinatorTest {
         folder = Files.createDirectories(dir.resolve("modules"));
         install("core", true);
         install("geography", true);
-        dmod(folder, "banking", "1.0.0", "geography");
+        dmod(folder, "acme", "1.0.0", "geography");
         dmod(folder, "geography", "1.0.0");                       // installed: not offered
         c = new ModuleSetCoordinator(() -> installed, id -> requires.getOrDefault(id, List.of()), () -> List.of(folder),
                 () -> runtime ? fake : ModuleSetService.UNAVAILABLE, () -> fourEyes, (u, a, t, d) -> audit.add(u + " " + a + " " + t + " " + d),
@@ -115,7 +115,7 @@ class ModuleSetCoordinatorTest {
 
     @Test
     void theAvailableListIsThePackagesTheSetDoesNotName() {
-        assertThat(c.available()).extracting(ModuleSetCoordinator.Available::id).containsExactly("banking");
+        assertThat(c.available()).extracting(ModuleSetCoordinator.Available::id).containsExactly("acme");
         ModuleSetCoordinator.Available a = c.available().get(0);
         assertThat(a.version()).isEqualTo("1.0.0");
         assertThat(a.requires()).containsExactly("geography");
@@ -137,9 +137,9 @@ class ModuleSetCoordinatorTest {
     @Test
     void anAddNeedsAReasonAndOneOfModuleOrFile() {
         runtime = true;
-        assertThatThrownBy(() -> c.add(add("banking", " "), "ana")).hasMessageContaining("needs a reason");
+        assertThatThrownBy(() -> c.add(add("acme", " "), "ana")).hasMessageContaining("needs a reason");
         assertThatThrownBy(() -> c.add(add(null, "why"), "ana")).hasMessageContaining("one of the two");
-        assertThatThrownBy(() -> c.add(new ModuleSetService.Add("banking", folder.resolve("banking-1.0.0.dmod").toString(), null, "why", null), "ana"))
+        assertThatThrownBy(() -> c.add(new ModuleSetService.Add("acme", folder.resolve("acme-1.0.0.dmod").toString(), null, "why", null), "ana"))
                 .hasMessageContaining("one of the two");
         assertThatThrownBy(() -> c.add(new ModuleSetService.Add(null, "relative/x.dmod", null, "why", null), "ana")).hasMessageContaining("absolute");
         assertThatThrownBy(() -> c.add(new ModuleSetService.Add(null, dir.resolve("x.zip").toString(), null, "why", null), "ana"))
@@ -171,7 +171,7 @@ class ModuleSetCoordinatorTest {
     @Test
     void withNoRuntimeBehindItAnAddIsRefusedInWordsAndNothingChanges() {
         runtime = false;
-        assertThatThrownBy(() -> c.add(add("banking", "the desk needs it"), "ana")).isInstanceOfSatisfying(DrishtiException.class,
+        assertThatThrownBy(() -> c.add(add("acme", "the desk needs it"), "ana")).isInstanceOfSatisfying(DrishtiException.class,
                 e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.MODULE_PART_UNAVAILABLE)).hasMessageContaining("not available on this server yet (MM06)");
         assertThatThrownBy(() -> c.remove(new ModuleSetService.Remove("geography", "tidy"), "ana"))
                 .hasMessageContaining("not available on this server yet (MM06)");
@@ -183,39 +183,39 @@ class ModuleSetCoordinatorTest {
     void withNoRuntimeFourEyesDoesNotQueueAProposalThatCouldNeverRun() {
         fourEyes = true;
         runtime = false;
-        assertThatThrownBy(() -> c.add(add("banking", "the desk needs it"), "ana")).hasMessageContaining("not available on this server yet (MM06)");
+        assertThatThrownBy(() -> c.add(add("acme", "the desk needs it"), "ana")).hasMessageContaining("not available on this server yet (MM06)");
         assertThat(c.proposals()).isEmpty();
     }
 
     @Test
     void aRuntimeAddAndRemoveAnswerWhatItDidAndAreAudited() {
         runtime = true;
-        ModuleSetCoordinator.Result r = c.add(new ModuleSetService.Add("banking", null, "risk,ops", "the desk needs it", null), "ana");
+        ModuleSetCoordinator.Result r = c.add(new ModuleSetService.Add("acme", null, "risk,ops", "the desk needs it", null), "ana");
         assertThat(r.mode()).isEqualTo("applied");
         assertThat(r.state()).isEqualTo("active");
-        assertThat(calls).containsExactly("add banking by ana entitle risk,ops");
-        assertThat(audit).anyMatch(a -> a.startsWith("ana module-add module/banking active | the desk needs it"));
+        assertThat(calls).containsExactly("add acme by ana entitle risk,ops");
+        assertThat(audit).anyMatch(a -> a.startsWith("ana module-add module/acme active | the desk needs it"));
 
-        install("banking", true);
-        requires.put("banking", List.of("geography"));
-        assertThat(c.remove(new ModuleSetService.Remove("banking", "left the desk"), "ana").state()).isEqualTo("leaving");
-        assertThat(calls).contains("remove banking by ana");
-        assertThat(audit).anyMatch(a -> a.contains("module-remove module/banking leaving"));
+        install("acme", true);
+        requires.put("acme", List.of("geography"));
+        assertThat(c.remove(new ModuleSetService.Remove("acme", "left the desk"), "ana").state()).isEqualTo("leaving");
+        assertThat(calls).contains("remove acme by ana");
+        assertThat(audit).anyMatch(a -> a.contains("module-remove module/acme leaving"));
     }
 
     @Test
     void aRemoveRefusesTheCoreWhatIsRequiredAndWhatIsNotThere() {
         runtime = true;
-        install("banking", true);
-        requires.put("banking", List.of("geography"));
+        install("acme", true);
+        requires.put("acme", List.of("geography"));
         assertThatThrownBy(() -> c.remove(new ModuleSetService.Remove("core", "x"), "ana")).hasMessageContaining("always on");
         assertThatThrownBy(() -> c.remove(new ModuleSetService.Remove("geography", "x"), "ana")).isInstanceOfSatisfying(DrishtiException.class,
-                e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.LIFECYCLE_REFUSED)).hasMessageContaining("required by banking");
+                e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.LIFECYCLE_REFUSED)).hasMessageContaining("required by acme");
         assertThatThrownBy(() -> c.remove(new ModuleSetService.Remove("nosuch", "x"), "ana")).isInstanceOfSatisfying(DrishtiException.class,
                 e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.MODULE_OFF));
-        assertThatThrownBy(() -> c.remove(new ModuleSetService.Remove("banking", ""), "ana")).hasMessageContaining("needs a reason");
-        assertThat(c.removal("geography")).containsEntry("removable", false).containsEntry("requiredBy", List.of("banking"));
-        assertThat(c.removal("banking")).containsEntry("removable", true);
+        assertThatThrownBy(() -> c.remove(new ModuleSetService.Remove("acme", ""), "ana")).hasMessageContaining("needs a reason");
+        assertThat(c.removal("geography")).containsEntry("removable", false).containsEntry("requiredBy", List.of("acme"));
+        assertThat(c.removal("acme")).containsEntry("removable", true);
         assertThat(c.removal("core")).containsEntry("required", true);
         assertThat(calls).isEmpty();
     }
@@ -224,13 +224,13 @@ class ModuleSetCoordinatorTest {
     void onProductionAnAddIsAProposalASecondAdministratorDecides() {
         fourEyes = true;
         runtime = true;
-        ModuleSetCoordinator.Result r = c.add(add("banking", "the desk needs it"), "ana");
+        ModuleSetCoordinator.Result r = c.add(add("acme", "the desk needs it"), "ana");
         assertThat(r.mode()).isEqualTo("proposed");
         assertThat(calls).as("nothing runs before the second administrator").isEmpty();
         Proposal p = r.proposal();
         assertThat(p.pending()).isTrue();
         assertThat(c.proposals()).hasSize(1);
-        assertThatThrownBy(() -> c.add(add("banking", "again"), "ana")).isInstanceOfSatisfying(DrishtiException.class,
+        assertThatThrownBy(() -> c.add(add("acme", "again"), "ana")).isInstanceOfSatisfying(DrishtiException.class,
                 e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.PROPOSAL_CONFLICT));
 
         assertThatThrownBy(() -> c.decide(p.id(), true, "", "ana")).isInstanceOfSatisfying(DrishtiException.class,
@@ -239,8 +239,8 @@ class ModuleSetCoordinatorTest {
         Proposal done = c.decide(p.id(), true, "ok", "rui");
         assertThat(done.state()).isEqualTo("approved");
         assertThat(done.decidedBy()).isEqualTo("rui");
-        assertThat(calls).containsExactly("add banking by ana entitle admins");
-        assertThat(audit).anyMatch(a -> a.contains("module-proposed")).anyMatch(a -> a.startsWith("rui module-approved module/banking"));
+        assertThat(calls).containsExactly("add acme by ana entitle admins");
+        assertThat(audit).anyMatch(a -> a.contains("module-proposed")).anyMatch(a -> a.startsWith("rui module-approved module/acme"));
         assertThatThrownBy(() -> c.decide(p.id(), true, "", "rui")).hasMessageContaining("already approved");
     }
 
@@ -248,7 +248,7 @@ class ModuleSetCoordinatorTest {
     void anApprovalThatTheRuntimeRefusesLeavesTheProposalWaiting() {
         fourEyes = true;
         runtime = true;
-        Proposal p = c.add(add("banking", "why"), "ana").proposal();
+        Proposal p = c.add(add("acme", "why"), "ana").proposal();
         runtime = false;                                              // the runtime went away between the proposal and the approval
         assertThatThrownBy(() -> c.decide(p.id(), true, "", "rui")).hasMessageContaining("not available on this server yet (MM06)");
         assertThat(c.proposal(p.id()).pending()).isTrue();
@@ -258,10 +258,10 @@ class ModuleSetCoordinatorTest {
     void aRejectionAndAWithdrawalNeedNoRuntimeAndDoNothing() {
         fourEyes = true;
         runtime = true;
-        Proposal p = c.add(add("banking", "why"), "ana").proposal();
+        Proposal p = c.add(add("acme", "why"), "ana").proposal();
         assertThat(c.decide(p.id(), false, "not this quarter", "rui").state()).isEqualTo("rejected");
-        install("banking", true);
-        Proposal q = c.remove(new ModuleSetService.Remove("banking", "gone"), "ana").proposal();
+        install("acme", true);
+        Proposal q = c.remove(new ModuleSetService.Remove("acme", "gone"), "ana").proposal();
         assertThatThrownBy(() -> c.withdraw(q.id(), "rui")).hasMessageContaining("only its proposer");
         assertThat(c.withdraw(q.id(), "ana").state()).isEqualTo("withdrawn");
         assertThat(calls).isEmpty();
@@ -270,7 +270,7 @@ class ModuleSetCoordinatorTest {
     @Test
     void theAnswerIsTheDocumentedContract() {
         runtime = true;
-        Map<String, Object> m = c.add(add("banking", "why"), "ana").toMap();
+        Map<String, Object> m = c.add(add("acme", "why"), "ana").toMap();
         assertThat(m.keySet()).containsExactly("contract", "action", "module", "version", "mode", "state", "message", "proposal");
         assertThat(m).containsEntry("contract", "admin-modules/2").containsEntry("mode", "applied");
     }

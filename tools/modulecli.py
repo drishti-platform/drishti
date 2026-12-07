@@ -274,8 +274,8 @@ def register(cli, sub, add, srv, js) -> None:
     p.add_argument("--available", action="store_true", help="ask the server (an administrator) for the packages in its module folders that the module set does not name")
     ex = "exit: 0 done, 1 the server said no (its words are printed), 2 usage"
     p = add(sub, "add", wrap(cmd_add), "module add: add an available package (an id) or a .dmod on the server's machine to the installation", [srv],
-            "examples:\n  drishti.py module list --available\n  drishti.py module add banking --reason \"the desk opens in March\"\n"
-            "  drishti.py module add /opt/drishti/staging/banking-1.2.0.dmod --reason \"new build\" --entitle risk,ops\n"
+            "examples:\n  drishti.py module list --available\n  drishti.py module add acme --reason \"the desk opens in March\"\n"
+            "  drishti.py module add /opt/drishti/staging/acme-1.2.0.dmod --reason \"new build\" --entitle risk,ops\n"
             "Needs an administrator holding modules:install. The default entitlement is admins only until roles are granted. On a production installation\n"
             "the add is a proposal in the Approvals inbox (kind module) that a second administrator approves.\n" + ex)
     p.add_argument("target", metavar="ID|FILE", help="the id of an available package (module list --available), or the path of a .dmod on the machine the server runs on")
@@ -283,12 +283,12 @@ def register(cli, sub, add, srv, js) -> None:
     p.add_argument("--entitle", help="who may use it at once: admins (default), everyone, or roles separated by commas")
     p.add_argument("--go-without", action="append", metavar="NODE", help="a node the cluster rollout need not wait for (repeatable)")
     p = add(sub, "remove", wrap(cmd_remove), "module remove: remove a module from the installation", [srv],
-            "examples:\n  drishti.py module remove banking --reason \"the desk closed\"\n"
+            "examples:\n  drishti.py module remove acme --reason \"the desk closed\"\n"
             "Refused for the core and for a module another installed module requires. Data, bindings and saved work stay.\n" + ex)
     p.add_argument("module", metavar="ID", help="the module's id")
     p.add_argument("--reason", help="why (required; kept in the audit log)")
     p = add(sub, "status", wrap(cmd_status), "module status: each module's state on every node, the problems and the proposals waiting", [srv],
-            "examples:\n  drishti.py module status\n  drishti.py module status banking --json\n" + ex)
+            "examples:\n  drishti.py module status\n  drishti.py module status acme --json\n" + ex)
     p.add_argument("module", metavar="ID", nargs="?", help="one module (default: all)")
     p = add(sub, "run", wrap(cmd_run), "module run: the kernel with this module only, on a free port (the developer's loop)", [],
             "examples:\n  drishti.py module run dist/greeter-0.1.0.dmod\n  drishti.py module run dist/greeter-0.1.0.dmod --port 18600 --dir target/run\n"

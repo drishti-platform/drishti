@@ -30,39 +30,39 @@ def envs(tmp_path, monkeypatch):
     folder = tmp_path / "envs"
     folder.mkdir()
     (folder / "base.ini").write_text("drishti.data.dir=/d\nserver.port=1\n", encoding="utf-8")
-    (folder / "banking.ini").write_text("[banking]\ndrishti.modules.home=/fw/modules,/app/modules\nserver.port=2\n", encoding="utf-8")
+    (folder / "acme.ini").write_text("[acme]\ndrishti.modules.home=/fw/modules,/app/modules\nserver.port=2\n", encoding="utf-8")
     (folder / "secrets.ini").write_text("[db.store]\npassword=x\n", encoding="utf-8")
     monkeypatch.setenv("DRISHTI_ENVS", str(folder))
     return folder
 
 
 def test_layers_in_order(envs):
-    assert [f.name for f in sl.layered("banking")] == ["base.ini", "banking.ini", "secrets.ini"]
+    assert [f.name for f in sl.layered("acme")] == ["base.ini", "acme.ini", "secrets.ini"]
     assert [f.name for f in sl.layered()] == ["base.ini", "secrets.ini"]
-    keys = settingsfile.read_all(sl.named("banking"))
+    keys = settingsfile.read_all(sl.named("acme"))
     assert keys["server.port"] == "2" and keys["drishti.modules.home"] == "/fw/modules,/app/modules" and keys["db.store.password"] == "x"
 
 
 def test_secrets_optional_but_base_and_app_required(envs):
     (envs / "secrets.ini").unlink()
-    assert [f.name for f in sl.layered("banking")] == ["base.ini", "banking.ini"]
-    with pytest.raises(sl.LayerError, match=r"genomics\.ini is missing.*tools/app\.py install"):
-        sl.layered("genomics")
+    assert [f.name for f in sl.layered("acme")] == ["base.ini", "acme.ini"]
+    with pytest.raises(sl.LayerError, match=r"beta\.ini is missing.*tools/app\.py install"):
+        sl.layered("beta")
     (envs / "base.ini").unlink()
     with pytest.raises(sl.LayerError, match=r"base\.ini is missing"):
-        sl.layered("banking")
+        sl.layered("acme")
 
 
 def test_unset_or_relative_envs_refused(monkeypatch):
     monkeypatch.delenv("DRISHTI_ENVS", raising=False)
     with pytest.raises(sl.LayerError, match="DRISHTI_ENVS is not set"):
-        sl.layered("banking")
+        sl.layered("acme")
     monkeypatch.setenv("DRISHTI_ENVS", "relative/dir")
     with pytest.raises(sl.LayerError, match="not an absolute path"):
         sl.layered()
 
 
-@pytest.mark.parametrize("name", ["base", "secrets", "dev", "Banking", "_", "_a", "1", ""])
+@pytest.mark.parametrize("name", ["base", "secrets", "dev", "Acme", "_", "_a", "1", ""])
 def test_bad_app_names_refused(name):
     with pytest.raises(sl.LayerError):
         sl.check_app(name)
@@ -70,7 +70,7 @@ def test_bad_app_names_refused(name):
 
 def test_underscore_ids_are_application_ids(envs):
     """An application id is a module id (ModuleIds.PATTERN): underscores and digits are allowed, a letter is required."""
-    for name in ("asset_management", "banking", "risk-2", "a_b", "x1"):
+    for name in ("asset_management", "acme", "risk-2", "a_b", "x1"):
         assert sl.check_app(name) == name
     (envs / "asset_management.ini").write_text("[asset_management]\ndrishti.distribution=/d.yaml\n", encoding="utf-8")
     assert [f.name for f in sl.layered("asset_management")] == ["base.ini", "asset_management.ini", "secrets.ini"]
@@ -85,34 +85,34 @@ def test_app_keys_name_the_engine_setting_the_server_reads():
 
 def test_write_app_writes_only_its_own_file(envs):
     before = {f.name: f.read_text(encoding="utf-8") for f in envs.iterdir()}
-    target = sl.write_app("genomics", {"drishti.modules.home": "/fw/m,/g/m", "drishti.distribution": "/g/d.yaml"}, modules=["genomics"])
-    assert target == envs / "genomics.ini"
+    target = sl.write_app("beta", {"drishti.modules.home": "/fw/m,/g/m", "drishti.distribution": "/g/d.yaml"}, modules=["beta"])
+    assert target == envs / "beta.ini"
     assert settingsfile.read(target)["drishti.modules.home"] == "/fw/m,/g/m"
-    assert {f.name: f.read_text(encoding="utf-8") for f in envs.iterdir() if f.name != "genomics.ini"} == before
+    assert {f.name: f.read_text(encoding="utf-8") for f in envs.iterdir() if f.name != "beta.ini"} == before
     assert not list(envs.glob(".*.tmp"))
 
 
 def test_write_app_refusals(envs):
     with pytest.raises(sl.LayerError, match="only its own settings file"):
-        sl.write_app("banking", {"drishti.distribution": "/d.yaml"}, modules=["genomics"])
+        sl.write_app("acme", {"drishti.distribution": "/d.yaml"}, modules=["beta"])
     for key, home in (("drishti.data.dir", "base.ini"), ("server.port", "base.ini"), ("drishti.profile", "base.ini"), ("db.store.password", "secrets.ini")):
         with pytest.raises(sl.LayerError, match=home):
-            sl.write_app("banking", {key: "/x"})
+            sl.write_app("acme", {key: "/x"})
     with pytest.raises(sl.LayerError, match="absolute"):
-        sl.write_app("banking", {"drishti.engine-lib.path": "rel/engines"})
+        sl.write_app("acme", {"drishti.engine-lib.path": "rel/engines"})
     with pytest.raises(sl.LayerError, match="reserved"):
         sl.write_app("secrets", {})
-    assert (envs / "banking.ini").read_text(encoding="utf-8").startswith("[banking]")   # the refused writes left the file as it was
+    assert (envs / "acme.ini").read_text(encoding="utf-8").startswith("[acme]")   # the refused writes left the file as it was
 
 
 def test_app_problems(envs):
-    (envs / "banking.ini").write_text("drishti.data.dir=/x\ndrishti.distribution=/d\n", encoding="utf-8")
-    assert sl.app_problems(envs / "banking.ini") == [f"{envs / 'banking.ini'}: drishti.data.dir does not belong in an application file; put it in base.ini"]
+    (envs / "acme.ini").write_text("drishti.data.dir=/x\ndrishti.distribution=/d\n", encoding="utf-8")
+    assert sl.app_problems(envs / "acme.ini") == [f"{envs / 'acme.ini'}: drishti.data.dir does not belong in an application file; put it in base.ini"]
 
 
 def test_pop_app_only_before_the_command():
-    assert drishti.pop_app(["--app", "banking", "start", "server"]) == (["start", "server"], "banking")
-    assert drishti.pop_app(["--profile", "demo", "--app=banking", "doctor"]) == (["--profile", "demo", "doctor"], "banking")
+    assert drishti.pop_app(["--app", "acme", "start", "server"]) == (["start", "server"], "acme")
+    assert drishti.pop_app(["--profile", "demo", "--app=acme", "doctor"]) == (["--profile", "demo", "doctor"], "acme")
     assert drishti.pop_app(["start", "server", "--app", "x"]) == (["start", "server", "--app", "x"], None)
     with pytest.raises(settingsfile.SettingsError):
         drishti.pop_app(["--app"])
@@ -120,9 +120,9 @@ def test_pop_app_only_before_the_command():
 
 def test_main_refuses_in_words(envs, capsys):
     javacmd.set_settings(None)
-    assert drishti.main(["--app", "genomics", "doctor"]) == 2
-    assert "genomics.ini is missing" in capsys.readouterr().err
-    assert drishti.main(["--app", "banking", "--settings", str(envs / "base.ini"), "doctor"]) == 2
+    assert drishti.main(["--app", "beta", "doctor"]) == 2
+    assert "beta.ini is missing" in capsys.readouterr().err
+    assert drishti.main(["--app", "acme", "--settings", str(envs / "base.ini"), "doctor"]) == 2
     assert "use one" in capsys.readouterr().err
     javacmd.set_settings(None)
 
@@ -166,19 +166,19 @@ def test_no_drift_from_the_sdk_rule(sdk_layers):
 def test_layer_order_agrees_with_the_sdk_for_one_application(sdk_layers, tmp_path):
     folder = tmp_path / "envs"
     folder.mkdir()
-    for name in ("base.ini", "banking.ini", "secrets.ini"):
+    for name in ("base.ini", "acme.ini", "secrets.ini"):
         (folder / name).write_text("", encoding="utf-8")
-    assert [f.name for f in sl.layered("banking", folder)] == [f.name for f in sdk_layers.layered(folder)] == ["base.ini", "banking.ini", "secrets.ini"]
+    assert [f.name for f in sl.layered("acme", folder)] == [f.name for f in sdk_layers.layered(folder)] == ["base.ini", "acme.ini", "secrets.ini"]
 
 
 def test_the_listed_w35_exceptions_are_still_true(sdk_layers, tmp_path):
     """An exception that no longer holds must leave W35_EXCEPTIONS: the list is the whole of the difference, no more and no less."""
     folder = tmp_path / "envs"
     folder.mkdir()
-    for name in ("base.ini", "console.ini", "banking.ini", "genomics.ini", "secrets.ini"):
+    for name in ("base.ini", "console.ini", "acme.ini", "beta.ini", "secrets.ini"):
         (folder / name).write_text("", encoding="utf-8")
-    assert [f.name for f in sdk_layers.layered(folder)] == ["base.ini", "console.ini", "banking.ini", "genomics.ini", "secrets.ini"]
-    assert [f.name for f in sl.layered("banking", folder)] == ["base.ini", "banking.ini", "secrets.ini"]                    # one app per process
+    assert [f.name for f in sdk_layers.layered(folder)] == ["base.ini", "console.ini", "acme.ini", "beta.ini", "secrets.ini"]
+    assert [f.name for f in sl.layered("acme", folder)] == ["base.ini", "acme.ini", "secrets.ini"]                    # one app per process
     assert hasattr(sl, "APP_KEYS") and not hasattr(sdk_layers, "APP_KEYS")                                                    # the carve-out
     assert not sdk_layers._ID.match("asset_management") and sl._ID.match("asset_management")                                 # the id class
     assert set(W35_EXCEPTIONS) == {"one application per process", "carve-out", "application id"}

@@ -15,7 +15,7 @@
 """The layered settings of one install and one application (the module model, section 8.2): ``base.ini``, then ``<app>.ini``, then ``secrets.ini``,
 all from the folder the environment variable ``DRISHTI_ENVS`` names (an absolute folder; no default).
 
-``python tools/drishti.py --app banking start server`` reads ``base.ini,banking.ini,secrets.ini``; with no application the list is ``base.ini,secrets.ini``
+``python tools/drishti.py --app acme start server`` reads ``base.ini,acme.ini,secrets.ini``; with no application the list is ``base.ini,secrets.ini``
 (the Shell). ``base.ini`` and the named ``<app>.ini`` must exist (a missing one is refused in words naming the file and the command that makes it);
 ``secrets.ini`` is optional, as in the Python SDK. **An application writes only its own file**: :func:`write_app` refuses a reserved or malformed
 name, a key that belongs to the install (``base.ini``) or is a secret (``secrets.ini``), and a file of another application.
@@ -80,7 +80,7 @@ def check_app(app: str) -> str:
     if app in RESERVED:
         raise LayerError(f"--app {app}: {app} is a reserved name ({', '.join(sorted(RESERVED))}); name the application after its module id")
     if not _ID.match(app or ""):
-        raise LayerError(f"--app {app}: not an application id (a module id: lower case letters, digits, - and _, at least one letter, e.g. banking)")
+        raise LayerError(f"--app {app}: not an application id (a module id: lower case letters, digits, - and _, at least one letter, e.g. acme)")
     return app
 
 

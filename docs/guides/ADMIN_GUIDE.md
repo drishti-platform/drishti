@@ -1534,9 +1534,9 @@ offers *Remove*. The same four actions are commands:
 
 ```bash
 python3 tools/drishti.py module list --available
-python3 tools/drishti.py module add banking --reason "the desk opens in March" --entitle risk,ops
-python3 tools/drishti.py module remove banking --reason "the desk closed"
-python3 tools/drishti.py module status banking
+python3 tools/drishti.py module add acme --reason "the desk opens in March" --entitle risk,ops
+python3 tools/drishti.py module remove acme --reason "the desk closed"
+python3 tools/drishti.py module status acme
 ```
 
 - **Who.** An administrator who holds the permission **`modules:install`** (Admin → Roles → Permissions). Every administrator holds it; a

@@ -93,12 +93,12 @@ class ModuleSetCli(unittest.TestCase):
         Api.calls, Api.answer, Api.refuse = [], {}, None
 
     def test_add_by_id_posts_the_id_the_reason_and_the_entitlement(self):
-        Api.answer = {"action": "add", "module": "banking", "mode": "applied", "state": "active", "message": "banking is added"}
-        rc, out = run("add", "banking", "--reason", "the desk opens", "--entitle", "risk,ops", "--go-without", "drishti-c")
+        Api.answer = {"action": "add", "module": "acme", "mode": "applied", "state": "active", "message": "acme is added"}
+        rc, out = run("add", "acme", "--reason", "the desk opens", "--entitle", "risk,ops", "--go-without", "drishti-c")
         self.assertEqual(0, rc)
-        self.assertEqual([("POST", "/api/v1/admin/modules/add", {"reason": "the desk opens", "module": "banking", "entitle": "risk,ops",
+        self.assertEqual([("POST", "/api/v1/admin/modules/add", {"reason": "the desk opens", "module": "acme", "entitle": "risk,ops",
                                                                  "goWithout": ["drishti-c"]})], Api.calls)
-        self.assertIn("add banking: active; banking is added", out)
+        self.assertIn("add acme: active; acme is added", out)
 
     def test_add_a_file_sends_its_absolute_path_never_its_bytes(self):
         f = Path(os.environ.get("TMPDIR", "/tmp")) / "mm08-cli-test.dmod"
@@ -117,7 +117,7 @@ class ModuleSetCli(unittest.TestCase):
         self.assertEqual([], Api.calls)
 
     def test_a_reason_is_required_before_any_call(self):
-        for argv in (("add", "banking"), ("remove", "banking"), ("add", "banking", "--reason", "  ")):
+        for argv in (("add", "acme"), ("remove", "acme"), ("add", "acme", "--reason", "  ")):
             with self.assertRaises(CliError) as e:
                 run(*argv)
             self.assertEqual(2, e.exception.code)
@@ -125,25 +125,25 @@ class ModuleSetCli(unittest.TestCase):
         self.assertEqual([], Api.calls)
 
     def test_a_proposal_is_told_as_waiting_for_a_second_administrator(self):
-        Api.answer = {"action": "remove", "module": "banking", "mode": "proposed", "state": "pending", "proposal": {"id": "mod-1a2b"}}
-        rc, out = run("remove", "banking", "--reason", "closed")
-        self.assertEqual(("POST", "/api/v1/admin/modules/remove", {"module": "banking", "reason": "closed"}), Api.calls[0])
+        Api.answer = {"action": "remove", "module": "acme", "mode": "proposed", "state": "pending", "proposal": {"id": "mod-1a2b"}}
+        rc, out = run("remove", "acme", "--reason", "closed")
+        self.assertEqual(("POST", "/api/v1/admin/modules/remove", {"module": "acme", "reason": "closed"}), Api.calls[0])
         self.assertIn("proposed (mod-1a2b)", out)
         self.assertIn("approvals approve module mod-1a2b", out)
 
     def test_the_server_refusing_is_not_turned_into_success(self):
         Api.refuse = "the server said 503 DRS-1032: adding a module while the server runs is not available on this server yet (MM06)"
         with self.assertRaises(CliError) as e:
-            run("add", "banking", "--reason", "x")
+            run("add", "acme", "--reason", "x")
         self.assertIn("not available on this server yet (MM06)", str(e.exception))
 
     def test_status_asks_for_one_module_and_prints_a_node_column_each(self):
         Api.answer = {"nodes": [{"id": "a"}, {"id": "b"}], "install": {"runtime": {"says": "not available on this server yet (MM06)"}},
-                      "modules": [{"id": "banking", "version": "1.0", "on": True, "cells": [{"node": "a", "state": "loaded"}, {"node": "b", "state": "absent"}]}],
+                      "modules": [{"id": "acme", "version": "1.0", "on": True, "cells": [{"node": "a", "state": "loaded"}, {"node": "b", "state": "absent"}]}],
                       "problems": [], "pending": [{"id": "mod-1", "action": "add", "module": "esg", "proposedBy": "ana", "reason": "why"}]}
-        rc, out = run("status", "banking")
-        self.assertEqual(("GET", "/api/v1/admin/modules/status?module=banking", None), Api.calls[0])
-        self.assertIn("banking", out)
+        rc, out = run("status", "acme")
+        self.assertEqual(("GET", "/api/v1/admin/modules/status?module=acme", None), Api.calls[0])
+        self.assertIn("acme", out)
         self.assertIn("loaded", out)
         self.assertIn("absent", out)
         self.assertIn("waiting for a second administrator: add esg (mod-1)", out)

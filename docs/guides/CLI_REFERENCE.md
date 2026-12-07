@@ -1253,11 +1253,11 @@ A module is a file an operator puts into a module folder; the **module set** say
 python3 tools/drishti.py module list                           # the .dmod files of the modules folder: module, version, size, hash
 python3 tools/drishti.py module list --loaded --json           # the server's own list (an administrator): loaded or on, and why not
 python3 tools/drishti.py module list --available               # the packages in the server's module folders that the set does not name
-python3 tools/drishti.py module add banking --reason "the desk opens in March"
-python3 tools/drishti.py module add /opt/drishti/staging/banking-1.2.0.dmod --reason "new build" --entitle risk,ops
-python3 tools/drishti.py module remove banking --reason "the desk closed"
+python3 tools/drishti.py module add acme --reason "the desk opens in March"
+python3 tools/drishti.py module add /opt/drishti/staging/acme-1.2.0.dmod --reason "new build" --entitle risk,ops
+python3 tools/drishti.py module remove acme --reason "the desk closed"
 python3 tools/drishti.py module status                         # every module: its state on every node, the problems, the proposals waiting
-python3 tools/drishti.py module status banking --json
+python3 tools/drishti.py module status acme --json
 python3 tools/drishti.py module run dist/greeter-1.0.0.dmod    # the kernel's thin jar with this module only, on a free port
 ```
 
@@ -2585,12 +2585,12 @@ printed command is pasteable: the running interpreter (`py -3.13` on Windows), q
 `Drishti is NOT ready: N to fix (above).`. The tools' `--server` default follows the files too (`console.backend.url`, else a profile's `server.port`).
 
 **Settings layering and an application (`--app`).** `--app NAME` goes before the command and names the layered settings of one application
-on this install: `python tools/drishti.py --app banking start server` reads, from the folder the environment variable `DRISHTI_ENVS` names
+on this install: `python tools/drishti.py --app acme start server` reads, from the folder the environment variable `DRISHTI_ENVS` names
 (an absolute folder; there is no default), `base.ini` (the install's own settings: framework folder, data folder, ports, Python, database),
-then `banking.ini` (the application's: its distribution, its module and engine folders, its own settings), then `secrets.ini` (secrets only,
+then `acme.ini` (the application's: its distribution, its module and engine folders, its own settings), then `secrets.ini` (secrets only,
 optional); a later file wins, and a `--profile` file comes after them. With no `--app` and no `--settings` nothing changes (the `dev.ini` rule
 above). `--app` and `--settings` both name files, so they are refused together. Refusals say what is wrong: `DRISHTI_ENVS is not set`, `base.ini
-is missing` (copy `config/settings.examples/base.ini` there), `banking.ini is missing ... Fix: run python tools/app.py install in the banking
+is missing` (copy `config/settings.examples/base.ini` there), `acme.ini is missing ... Fix: run python tools/app.py install in the acme
 folder`, and a name that is reserved (`base`, `console`, `secrets`, `dev`, `prod`, `test`) or not a module id. **An application writes only its own
 file**: its installer (`tools/app.py install` in its folder) writes `<settings folder>/<app>.ini`, with the whole `drishti.modules.home` list
 (the framework's folder, then its own), `drishti.engine-lib.path` (the engine folders, a list the same way) and `drishti.distribution`, as absolute paths. It never writes `base.ini`,

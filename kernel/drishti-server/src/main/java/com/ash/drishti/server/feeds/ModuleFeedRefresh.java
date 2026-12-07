@@ -15,7 +15,6 @@
  */
 package com.ash.drishti.server.feeds;
 
-import com.ash.drishti.module.runtime.DmodManifest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

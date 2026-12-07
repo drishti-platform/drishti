@@ -82,6 +82,7 @@ public final class SwitchLedger {
     public record Entry(String scope, String name, String grantee, boolean on, String reason, String actor, long stamp, String node, Instant at) {
 
         public Entry {
+            name = com.ash.drishti.api.ModuleIdMap.name(scope, name);                       // a module row that still names a hyphen id (before i9f) reads as the new id
             grantee = grantee == null || grantee.isBlank() ? EVERYONE : grantee;
             reason = reason == null ? "" : reason;
             actor = actor == null ? "" : actor;
@@ -93,7 +94,7 @@ public final class SwitchLedger {
         }
 
         public static String key(String scope, String name, String grantee) {
-            return scope + ":" + name + ":" + (grantee == null || grantee.isBlank() ? EVERYONE : grantee);
+            return scope + ":" + com.ash.drishti.api.ModuleIdMap.name(scope, name) + ":" + (grantee == null || grantee.isBlank() ? EVERYONE : grantee);
         }
 
         /** The merge rule: the higher stamp wins; at the same stamp the greater node id, so every node picks the same entry. */
@@ -106,6 +107,7 @@ public final class SwitchLedger {
     public record Change(String scope, String name, String grantee, boolean on) {
 
         public Change {
+            name = com.ash.drishti.api.ModuleIdMap.name(scope, name);
             grantee = grantee == null || grantee.isBlank() ? EVERYONE : grantee;
         }
 
@@ -183,12 +185,50 @@ public final class SwitchLedger {
 
     private Map<String, Entry> read() {
         Map<String, Entry> m = new TreeMap<>();
+        List<SwitchEntity> renamed = new ArrayList<>();
         for (SwitchEntity e : tx.execute(s -> rows.findAll())) {
             Entry x = new Entry(e.scope, e.name, e.grantee, e.enabled, e.reason, e.actor, e.stamp, e.node, e.updatedAt);
-            m.put(x.key(), x);
+            if (!x.name().equals(e.name)) {
+                renamed.add(e);
+            }
+            if (x.newerThan(m.get(x.key())) || !m.containsKey(x.key())) {            // an old and a new row of one module: the newer wins
+                m.put(x.key(), x);
+            }
             observe(x.stamp());
         }
+        if (!renamed.isEmpty()) {
+            writeRenamed(renamed, m);
+        }
         return m;
+    }
+
+    /**
+     * The one-time write-back of module rows that still named a hyphen id: the row moves to the current id (the old row goes, the winner of the
+     * two is kept) and the log's names follow. No schema change, no migration step: it runs when the ledger reads such a row, once.
+     */
+    private void writeRenamed(List<SwitchEntity> renamed, Map<String, Entry> now) {
+        tx.executeWithoutResult(s -> {
+            for (SwitchEntity old : renamed) {
+                String newName = com.ash.drishti.api.ModuleIdMap.name(old.scope, old.name);
+                rows.deleteById(old.id);
+                Entry win = now.get(Entry.key(old.scope, newName, old.grantee));
+                if (win != null) {
+                    SwitchEntity e = rows.findById(win.key()).orElseGet(SwitchEntity::new);
+                    e.id = win.key();
+                    e.scope = win.scope();
+                    e.name = win.name();
+                    e.grantee = win.grantee();
+                    e.enabled = win.on();
+                    e.reason = win.reason();
+                    e.actor = win.actor();
+                    e.stamp = win.stamp();
+                    e.node = win.node();
+                    e.updatedAt = win.at();
+                    rows.save(e);
+                }
+                log.renameScopeName(old.scope, old.name, newName);
+            }
+        });
     }
 
     private void install(Map<String, Entry> m) {

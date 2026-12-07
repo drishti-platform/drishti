@@ -23,7 +23,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** A module pool is named from the module id (ModuleIds: letters, digits, - and _), so the name accepts the underscore. */
+/** A module pool is named from the module id (the "m-" prefix, then the module id: letters, digits and _), so the name accepts the underscore. */
 @Tag("kernel")
 class PoolSettingsNameTest {
 

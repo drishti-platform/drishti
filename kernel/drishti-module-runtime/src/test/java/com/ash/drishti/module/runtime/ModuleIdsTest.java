@@ -27,9 +27,8 @@ import org.junit.jupiter.api.Test;
 class ModuleIdsTest {
 
     @Test
-    void theRuleAcceptsUnderscoresAndStillHyphens() {
+    void theRuleAcceptsUnderscores() {
         assertThat(ModuleIds.isValid("energy_markets")).isTrue();
-        assertThat(ModuleIds.isValid("energy-markets")).isTrue();
         assertThat(ModuleIds.isValid("a1")).isTrue();
         assertThat(ModuleIds.isValid("1a")).isTrue();
         assertThat(ModuleIds.isValid("a".repeat(64))).isTrue();
@@ -45,22 +44,37 @@ class ModuleIdsTest {
         assertThat(ModuleIds.isValid("")).isFalse();
         assertThat(ModuleIds.isValid(null)).isFalse();
         assertThat(ModuleIds.isValid("a b")).isFalse();
+        assertThat(ModuleIds.isValid("energy-markets")).as("a hyphen is retired").isFalse();
+        assertThat(ModuleIds.isValid("a-b")).isFalse();
     }
 
     @Test
     void anApiPrefixUsesTheSameCharacters() {
         assertThat(ModuleIds.isValidPrefix("energy_markets")).isTrue();
-        assertThat(ModuleIds.isValidPrefix("energy_markets/v_1-x")).isTrue();
+        assertThat(ModuleIds.isValidPrefix("energy_markets/v_1")).isTrue();
         assertThat(ModuleIds.isValidPrefix("energy_markets/")).isFalse();
         assertThat(ModuleIds.isValidPrefix("_x")).isFalse();
+        assertThat(ModuleIds.isValidPrefix("energy-markets")).isFalse();
+        assertThat(ModuleIds.isValidPrefix("energy_markets/v-1")).isFalse();
     }
 
     @Test
     void aManifestWithAnUnderscoreIdIsRead() {
         DmodManifest m = DmodManifest.read(new ByteArrayInputStream(yaml("energy_markets").getBytes(StandardCharsets.UTF_8)), "test");
         assertThat(m.id()).isEqualTo("energy_markets");
-        assertThat(DmodManifest.read(new ByteArrayInputStream(yaml("energy-markets").getBytes(StandardCharsets.UTF_8)), "test").id())
-                .isEqualTo("energy-markets");
+    }
+
+    @Test
+    void aManifestWithAHyphenIdIsRefused() {
+        assertThatThrownBy(() -> DmodManifest.read(new ByteArrayInputStream(yaml("energy-markets").getBytes(StandardCharsets.UTF_8)), "test"))
+                .isInstanceOf(ModuleRefusedException.class).hasMessageContaining(ModuleIds.MESSAGE);
+    }
+
+    @Test
+    void theOneRuleIsTheApiClassAndTheCharacterClassHasNoHyphen() {
+        assertThat(ModuleIds.PATTERN).isSameAs(com.ash.drishti.api.ModuleIdRule.PATTERN);
+        assertThat(ModuleIds.PATTERN.pattern()).doesNotContain("-");
+        assertThat(ModuleIds.SEGMENT.pattern()).doesNotContain("-");
     }
 
     @Test

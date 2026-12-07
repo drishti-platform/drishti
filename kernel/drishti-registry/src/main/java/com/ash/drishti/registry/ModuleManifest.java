@@ -186,9 +186,12 @@ public record ModuleManifest(String id, String domain, String title, String abou
         return List.copyOf(out);
     }
 
-    /** A module id as every switch and registry compares it: stripped, lower case. */
+    /**
+     * A module id as every switch and registry compares it: stripped, lower case, and the current id when it is an old hyphen id of before i9f
+     * ({@link com.ash.drishti.api.ModuleIdMap}), so a stored row, a preference or a command that still names it finds the module.
+     */
     public static String norm(String s) {
-        return s == null ? "" : s.strip().toLowerCase(Locale.ROOT);
+        return s == null ? "" : com.ash.drishti.api.ModuleIdMap.current(s.strip().toLowerCase(Locale.ROOT));
     }
 
     static String str(Object o) {

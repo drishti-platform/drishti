@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.api.resolution;
 
+import com.ash.drishti.api.ModuleIdMap;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -73,6 +74,7 @@ public record SwitchSnapshot(String node, String where, List<Entry> entries, Lis
     public record Entry(String scope, String name, String grantee, Boolean on, String reason, String actor, long stamp, String origin, Instant at) {
 
         public Entry {
+            name = ModuleIdMap.name(scope, name);                                           // a module row of before i9f names a hyphen id: the current id
             grantee = grantee == null || grantee.isBlank() ? EVERYONE : grantee;
             reason = reason == null ? "" : reason;
             actor = actor == null ? "" : actor;

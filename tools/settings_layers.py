@@ -47,8 +47,8 @@ FORBIDDEN_IN_APP: tuple[str, ...] = (
 #: (the one exception to the forbidden list: an application owns its module and engine folders, section 8.3)
 APP_KEYS = ("drishti.distribution", "drishti.modules.home", "drishti.engine-lib.path")
 
-#: an application id is a module id: the character class of ``ModuleIds.PATTERN`` (``[a-z0-9][a-z0-9_-]{0,63}``) with at least one letter
-_ID = re.compile(r"^(?=.*[a-z])[a-z0-9][a-z0-9_-]{0,63}$")
+#: an application id is a module id: the character class of ``ModuleIds.PATTERN`` (``[a-z0-9][a-z0-9_]{0,63}``) with at least one letter
+_ID = re.compile(r"^(?=.*[a-z])[a-z0-9][a-z0-9_]{0,63}$")
 _SECRET_WORDS = frozenset({"secret", "secrets", "password", "passwd", "passphrase", "token", "key", "credential", "credentials", "apikey"})
 _KNOWN_SECRETS = frozenset({"drishti.security.secret", "drishti.security.metrics-token", "spring.mail.password", "spring.datasource.password",
                             "drishti.identity.database-password", "drishti.identity.seed-password", "drishti.http.proxy.password"})

@@ -216,7 +216,7 @@ def placeholder_default(raw: str) -> str | None:
     reads as ``<data>``, the data folder (``<config>``, ``<home>``, ``<modules>`` likewise: the launch roots, never a working-directory path);
     ``${drishti.module.dir.banking:}``, a module's folder as the module boot gave it, as ``<module:banking>``."""
     text = _SPRING_REF.sub("<data>", raw)
-    text = re.sub(r"\$\{drishti\.module\.dir\.([a-z0-9][a-z0-9-]*):?\}", r"<module:\1>", text)
+    text = re.sub(r"\$\{drishti\.module\.dir\.([a-z0-9][a-z0-9_]*):?\}", r"<module:\1>", text)
     prev = None
     while prev != text:
         prev = text

@@ -70,10 +70,12 @@ def test_bad_app_names_refused(name):
 
 def test_underscore_ids_are_application_ids(envs):
     """An application id is a module id (ModuleIds.PATTERN): underscores and digits are allowed, a letter is required."""
-    for name in ("asset_management", "acme", "risk-2", "a_b", "x1"):
+    for name in ("asset_management", "acme", "risk_2", "a_b", "x1"):
         assert sl.check_app(name) == name
     (envs / "asset_management.ini").write_text("[asset_management]\ndrishti.distribution=/d.yaml\n", encoding="utf-8")
     assert [f.name for f in sl.layered("asset_management")] == ["base.ini", "asset_management.ini", "secrets.ini"]
+    with pytest.raises(sl.LayerError):                  # a hyphen is retired (i9f)
+        sl.check_app("asset-management")
 
 
 def test_app_keys_name_the_engine_setting_the_server_reads():

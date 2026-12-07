@@ -69,7 +69,7 @@ public record PoolSettings(String name, String type, List<String> engines, Strin
     }
 
     public PoolSettings {
-        if (name == null || !name.matches("[a-z][a-z0-9_-]{0,62}"   /* the ModuleIds character class (letters, digits, - and _): a module pool is named from the module id */)) {
+        if (name == null || !name.matches("[a-z][a-z0-9_-]{0,62}"   /* a module pool is named "m-" + the module id (letters, digits, _): the hyphen here is the prefix, not part of an id */)) {
             throw new IllegalArgumentException("a pool name is lower case letters, digits, hyphens and underscores, not '" + name + "'");
         }
         type = type == null ? "python" : type;

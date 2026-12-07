@@ -695,8 +695,8 @@ public final class BiReportService {
         if (prefix.isEmpty()) {
             return r;
         }
-        List<com.ash.drishti.server.bi.engine.ArrowIpcWriter.Column> cols = r.columns().stream()
-                .map(c -> c.name().startsWith(prefix) ? new com.ash.drishti.server.bi.engine.ArrowIpcWriter.Column(c.name().substring(prefix.length()), c.kind(), c.values()) : c).toList();
+        List<com.ash.drishti.server.data.ArrowIpcWriter.Column> cols = r.columns().stream()
+                .map(c -> c.name().startsWith(prefix) ? new com.ash.drishti.server.data.ArrowIpcWriter.Column(c.name().substring(prefix.length()), c.kind(), c.values()) : c).toList();
         QueryService.Meta m = r.meta();
         List<String> masked = m.masked().stream().map(x -> x.startsWith(prefix) ? x.substring(prefix.length()) : x).toList();
         return new QueryService.Result(cols, r.rows(), new QueryService.Meta(m.layer(), m.rollup(), m.rows(), m.millis(), m.cached(), m.dates(), m.tables(), masked, m.warnings(), m.sql(),

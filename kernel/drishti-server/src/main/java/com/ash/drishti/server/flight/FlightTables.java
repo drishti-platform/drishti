@@ -16,7 +16,7 @@
 package com.ash.drishti.server.flight;
 
 import com.ash.drishti.compute.arrow.ArrowTable;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.LinkedHashMap;

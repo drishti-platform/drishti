@@ -412,6 +412,7 @@ drishti:
       - /api/v1/pivot/rows
       - /api/v1/pivot/export
       - /api/v1/pivot/inline             # rows the caller already holds (a chart of a table's shown rows), aggregated by the engine
+      - /api/v1/pivot/blocks             # the grid's server rows (sort, filter, group, window) answered by the engine as the caller: reads, writes nothing
       - /api/v1/calc/stats/*             # one risk statistic over the numbers in the body (hhi, kupiec...): computes, writes nothing
       - /api/v1/explain                  # Explain any number with a body (a pivot cell's view): computed as the caller, written nowhere
       - /api/v1/tables/editor/check      # the table and model editors (bi/TABLES_AND_MODELS.md section 11): checks, previews and proposals that store nothing
@@ -430,6 +431,7 @@ drishti:
       - /api/v1/changes/preview          # write-back's review sheet: what a change would do, written nowhere
       - /api/v1/forms/check              # a form's draft checked as people type: issues, computed defaults, hints and typed values; writes nothing
       - /api/v1/rdp/tables/*/query       # a live table's page (the Data Protocol's query): reads as the caller, writes nothing
+      - /api/v1/rdp/tables/*/detail      # a chart's level of detail (m4, bins) of a table as the caller: reads, writes nothing
       - /api/v1/rdp/changes              # a live table's changes with a filter or a window in the body: a stream as the caller
       - /api/v1/rdp/changes/*/window     # a windowed stream's rows, kept in memory for the caller's own stream
       - /api/v1/bi/datasets/*/query     # Rupaka phase 2: a dataset query (fields, measures, filters in the body), masked and row-ruled, changes nothing

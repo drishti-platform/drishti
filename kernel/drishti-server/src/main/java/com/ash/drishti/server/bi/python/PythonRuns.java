@@ -24,7 +24,7 @@ import com.ash.drishti.compute.ComputeService;
 import com.ash.drishti.compute.PoolSettings;
 import com.ash.drishti.compute.env.LockFile;
 import com.ash.drishti.identity.AuditLog;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.report.BiReportProperties;
 import com.ash.drishti.server.bi.transform.TransformProperties;
 import com.ash.drishti.server.bi.transform.TransformRunner;

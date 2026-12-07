@@ -15,7 +15,7 @@
  */
 package com.ash.drishti.server.bi.report;
 
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.engine.QueryService;
 import java.util.ArrayList;
 import java.util.Arrays;

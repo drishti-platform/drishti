@@ -17,7 +17,7 @@ package com.ash.drishti.server.bi.sql;
 
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.engine.DuckDbEngine;
 import com.ash.drishti.server.bi.mq.ModelFields;
 import com.ash.drishti.server.bi.mq.ModelQuery;

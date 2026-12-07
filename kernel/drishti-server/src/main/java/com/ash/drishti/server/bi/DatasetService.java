@@ -27,7 +27,7 @@ import com.ash.drishti.packs.PackRegistry;
 import com.ash.drishti.server.bi.dataset.Dataset;
 import com.ash.drishti.server.bi.dataset.DatasetParser;
 import com.ash.drishti.server.security.UserAttributes;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.engine.Layers;
 import com.ash.drishti.server.bi.engine.QueryProperties;
 import com.ash.drishti.server.bi.engine.QueryRequest;
@@ -410,7 +410,7 @@ public final class DatasetService {
         com.ash.drishti.api.SqlTarget target = plugin.sqlTarget().orElseThrow(() -> new DrishtiException(ErrorCode.LAYER_DATASET_SOURCE,
                 "connector '" + connector + "' has no SQL target: a connector query runs in DuckDB or PostgreSQL connectors"));
         long t0 = System.nanoTime();
-        List<com.ash.drishti.server.bi.engine.ArrowIpcWriter.Column> cols;
+        List<com.ash.drishti.server.data.ArrowIpcWriter.Column> cols;
         try {
             cols = target.with(c -> {
                 try (java.sql.PreparedStatement ps = c.prepareStatement(sql)) {

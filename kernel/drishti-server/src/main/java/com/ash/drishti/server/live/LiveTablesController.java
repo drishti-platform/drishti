@@ -16,6 +16,9 @@
 package com.ash.drishti.server.live;
 
 import com.ash.drishti.kernel.api.security.Principal;
+import com.ash.drishti.server.live.api.ArrowFrameEncoder;
+import com.ash.drishti.server.live.api.FrameEncoder;
+import com.ash.drishti.server.live.api.JsonFrameEncoder;
 import com.ash.rachana.data.ProtocolError;
 import com.ash.rachana.data.ProtocolHost;
 import com.ash.rachana.data.Subscription;
@@ -42,7 +45,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter;
 
 /**
  * The Data Protocol mount of Drishti's live tables (LIVE_TABLES 4 and 11 step 1): Rachana's {@link ProtocolHost} over {@link LiveTables}
@@ -50,7 +53,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * {@code GET /} and {@code /tables}, {@code GET /tables/{name}} (the schema for this reader: masks, {@code write}, {@code live}),
  * {@code GET /tables/{name}/rows} and {@code POST /tables/{name}/query} (a page; a FORM's search is a query with a filter on its kind's
  * table), {@code POST /tables/{name}/write} (an edit, checked by the guard and handed to the write-back as the person),
- * {@code GET|POST /changes} (the minimal SSE stream; a windowed one starts with {@code subd}) and {@code POST /changes/{sub}/window}
+ * {@code GET|POST /changes} (the minimal SSE stream, or Arrow frames by {@code Accept}; a windowed one starts with {@code subd}) and {@code POST /changes/{sub}/window}
  * (only the stream's own caller). A bare mnemonic's table ({@code kind-<kind>}) is declared from its contract on first use; a search
  * ({@code GET /searches?q=}: a FORM's result, the search page's) is opened as a query on a table ({@link FormResults}). A bare mnemonic's
  * table answer and a search's carry {@code asOfNotices} (the sources answering from an earlier date). A source's failure answers the
@@ -69,6 +72,22 @@ public class LiveTablesController {
     private final Map<String, Open> streams = new ConcurrentHashMap<>();
 
     private record Open(Subscription sub, String user) {}
+
+    /** A stream quiet this long is sent a heartbeat (PROTOCOL 8.2; the Rachana reference host's interval), on either form. */
+    static final long HEARTBEAT_MS = 15_000;
+    /** One daemon thread for every stream's heartbeat check (a check is a clock read; a beat is one tiny write). */
+    private static final java.util.concurrent.ScheduledExecutorService HEARTBEATS =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "rdp-heartbeat");
+                t.setDaemon(true);
+                return t;
+            });
+    private long heartbeatMs = HEARTBEAT_MS;
+
+    /** A shorter quiet time (tests). */
+    void heartbeatMs(long ms) {
+        this.heartbeatMs = ms;
+    }
 
     private final FormResults forms;
 
@@ -198,8 +217,12 @@ public class LiveTablesController {
         return ResponseEntity.ok(forms.answer(q, asOf, principal));
     }
 
-    /** The changes of a table: the minimal SSE form (PROTOCOL 8.2, 16). */
-    @RequestMapping(path = "/changes", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    /**
+     * The changes of a table: the minimal SSE form (PROTOCOL 8.2, 16), or, for a reader whose {@code Accept} ranks
+     * {@code application/vnd.apache.arrow.stream} first, the same changes as Arrow frames ({@link ArrowFrameEncoder}). One path for both:
+     * the subscription (filter, conflation, window, masks) is the same; only the last step, the {@link FrameEncoder}, differs.
+     */
+    @RequestMapping(path = "/changes", produces = {MediaType.TEXT_EVENT_STREAM_VALUE, ArrowFrameEncoder.MEDIA_TYPE})
     public Object changes(@RequestParam(required = false) String table, @RequestParam(required = false) String after,
             @RequestParam(required = false) Long everyMs, @RequestBody(required = false) Map<String, Object> body,
             @RequestAttribute(Principal.ATTRIBUTE) Principal principal, HttpServletRequest request) {
@@ -213,17 +236,27 @@ public class LiveTablesController {
             window = ProtocolHost.keys(w.get("keys"));
             top = Boolean.TRUE.equals(w.get("top"));
         }
-        SseEmitter emitter = new SseEmitter(0L);
-        ReentrantLock sending = new ReentrantLock();
+        com.ash.rachana.table.LiveTableSpec spec = name == null ? null : DrishtiLiveTables.spec(tables, name);
+        FrameEncoder encoder = arrowFirst(request.getHeader("Accept")) ? new ArrowFrameEncoder(json, name, spec == null ? List.of() : spec.key())
+                : new JsonFrameEncoder(json);
+        ResponseBodyEmitter emitter = new ResponseBodyEmitter(0L);
+        Stream stream = new Stream(emitter, encoder);
         String id = window == null ? null : UUID.randomUUID().toString();
         Subscription sub;
         try {
-            sub = host.subscribe(name, new TableProvider.Subscribe(from, b.get("filter"), every, window, top), f -> send(emitter, sending, f), principal);
+            sub = host.subscribe(name, new TableProvider.Subscribe(from, b.get("filter"), every, window, top), stream::send, principal);
         } catch (ProtocolError e) {
+            stream.close();
             return ResponseEntity.status(e.status()).contentType(MediaType.APPLICATION_JSON).body(explained(e.status(), e.body()));
         }
+        java.util.concurrent.atomic.AtomicReference<java.util.concurrent.ScheduledFuture<?>> beat = new java.util.concurrent.atomic.AtomicReference<>();
         Runnable done = () -> {
+            java.util.concurrent.ScheduledFuture<?> beating = beat.getAndSet(null);
+            if (beating != null) {
+                beating.cancel(false);
+            }
             sub.close();
+            stream.close();
             if (id != null) {
                 streams.remove(id);
             }
@@ -231,34 +264,138 @@ public class LiveTablesController {
         emitter.onCompletion(done);
         emitter.onTimeout(done);
         emitter.onError(e -> done.run());
+        ResponseEntity<ResponseBodyEmitter> answer = ResponseEntity.ok().contentType(MediaType.parseMediaType(encoder.mediaType()))
+                .body(emitter);
         if (!sub.recovered()) {
-            send(emitter, sending, host.changes(name, "-:0", principal).get(0));   // the gap frame at the table's position
+            stream.send(host.changes(name, "-:0", principal).get(0));   // the gap frame at the table's position
             emitter.complete();
-            return emitter;
+            return answer;
         }
+        long quiet = heartbeatMs;
+        beat.set(HEARTBEATS.scheduleWithFixedDelay(() -> {
+            try {
+                stream.beatIfQuiet(quiet);
+            } catch (RuntimeException e) {
+                done.run();                                           // the reader has gone
+            }
+        }, Math.max(1, quiet / 3), Math.max(1, quiet / 3), java.util.concurrent.TimeUnit.MILLISECONDS));
         if (id != null) {
             streams.put(id, new Open(sub, principal.user()));
             Map<String, Object> subd = new LinkedHashMap<>();
             subd.put("t", "subd");
             subd.put("sub", id);
             subd.put("table", name);
-            send(emitter, sending, subd);
+            stream.send(subd);
         }
-        return emitter;
+        return answer;
     }
 
-    private void send(SseEmitter emitter, ReentrantLock sending, Map<String, Object> f) {
-        sending.lock();
+    /**
+     * Whether a reader's {@code Accept} ranks the Arrow stream above the event stream: it names {@link ArrowFrameEncoder#MEDIA_TYPE}
+     * itself with a quality above zero, and above {@code text/event-stream} (by quality, then by order). A wildcard, no header or a header
+     * that does not parse is the JSON form: JSON stays the default.
+     */
+    static boolean arrowFirst(String accept) {
+        if (accept == null || accept.isBlank()) {
+            return false;
+        }
+        List<MediaType> types;
         try {
-            SseEmitter.SseEventBuilder e = SseEmitter.event().name(String.valueOf(f.get("t"))).data(f, MediaType.APPLICATION_JSON);
-            if (f.get("epoch") != null) {
-                e.id(f.get("epoch") + ":" + f.get("seq"));
+            types = MediaType.parseMediaTypes(accept);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        int a = -1;
+        int s = -1;
+        for (int i = 0; i < types.size(); i++) {
+            MediaType t = types.get(i);
+            if (a < 0 && t.isCompatibleWith(ARROW) && !t.isWildcardType() && !t.isWildcardSubtype()) {
+                a = i;
+            } else if (s < 0 && t.isCompatibleWith(MediaType.TEXT_EVENT_STREAM) && !t.isWildcardType() && !t.isWildcardSubtype()) {
+                s = i;
             }
-            emitter.send(e);
-        } catch (IOException | IllegalStateException e) {
-            throw new IllegalStateException("the reader has gone", e);
-        } finally {
-            sending.unlock();
+        }
+        if (a < 0 || types.get(a).getQualityValue() <= 0) {
+            return false;
+        }
+        double qa = types.get(a).getQualityValue();
+        double qs = s < 0 ? -1 : types.get(s).getQualityValue();
+        return qa > qs || qa == qs && a < s;
+    }
+
+    private static final MediaType ARROW = MediaType.parseMediaType(ArrowFrameEncoder.MEDIA_TYPE);
+
+    /**
+     * One reader's stream: its encoder, each change written whole under one lock (frames of two changes never interleave) and handed to
+     * the emitter as one chunk. After {@link #close} nothing more is sent and the encoder has let go of its buffers.
+     */
+    private static final class Stream extends java.io.OutputStream {
+        private final ResponseBodyEmitter emitter;
+        private final FrameEncoder encoder;
+        private final ReentrantLock lock = new ReentrantLock();
+        private boolean closed;
+        private volatile long wrote = System.nanoTime();
+
+        Stream(ResponseBodyEmitter emitter, FrameEncoder encoder) {
+            this.emitter = emitter;
+            this.encoder = encoder;
+        }
+
+        void send(Map<String, Object> f) {
+            lock.lock();
+            try {
+                if (closed) {
+                    throw new IllegalStateException("the stream has ended");
+                }
+                encoder.write(f, this);
+                wrote = System.nanoTime();
+            } catch (IOException | IllegalStateException e) {
+                throw new IllegalStateException("the reader has gone", e);
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        /** A heartbeat when nothing has been written for {@code quietMs}; nothing after {@link #close}. */
+        void beatIfQuiet(long quietMs) {
+            if (System.nanoTime() - wrote < quietMs * 1_000_000L) {
+                return;
+            }
+            lock.lock();
+            try {
+                if (closed) {
+                    return;
+                }
+                encoder.heartbeat(this);
+                wrote = System.nanoTime();
+            } catch (IOException | IllegalStateException e) {
+                throw new IllegalStateException("the reader has gone", e);
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        @Override
+        public void write(byte[] bytes, int off, int len) throws IOException {
+            emitter.send(java.util.Arrays.copyOfRange(bytes, off, off + len), MediaType.APPLICATION_OCTET_STREAM);
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            write(new byte[] {(byte) b}, 0, 1);
+        }
+
+        @Override
+        public void close() {
+            lock.lock();
+            try {
+                if (!closed) {
+                    closed = true;
+                    encoder.close();
+                }
+            } finally {
+                lock.unlock();
+            }
         }
     }
 

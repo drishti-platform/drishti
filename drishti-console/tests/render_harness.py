@@ -363,11 +363,12 @@ def _static(path: str):
     """(bytes, content type) of a file under web/static, read once per run (the files do not change under a test run)."""
     if path in _STATIC:
         return _STATIC[path]
-    f = (WEB / "static" / path[len("/static/"):]).resolve()
+    home = _pin.VENDOR if path.startswith(_pin.URL_BASE + "/") else WEB / "static"   # Elements' release tree is vendored beside the console (<repository>/vendor/), served at /static/vendor/drishti-elements/
+    f = (_pin.VENDOR / path[len(_pin.URL_BASE) + 1:] if home == _pin.VENDOR else WEB / "static" / path[len("/static/"):]).resolve()
     if not f.is_file() and f.parent.name in ("js", "css") and not f.name.startswith("drishti_"):
         f = f.with_name("drishti_" + (f.name[len("drishti-"):] if f.name.startswith("drishti-") else f.name))   # an old name, as CompressedStatic answers it
     got = None
-    if f.is_file() and (WEB / "static") in f.parents:
+    if f.is_file() and home in f.parents:
         ctype = {".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2"}.get(f.suffix) or mimetypes.guess_type(f.name)[0] or "application/octet-stream"
         got = (f.read_bytes(), ctype)
     _STATIC[path] = got

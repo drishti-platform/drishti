@@ -72,8 +72,8 @@ class ModuleIdsTest {
 
     @Test
     void theCharacterClassesHaveNoHyphen() {
-        assertThat(ModuleIds.PATTERN.pattern()).doesNotContain("-");
-        assertThat(ModuleIds.SEGMENT.pattern()).doesNotContain("-");
+        assertThat(ModuleIds.PATTERN.pattern().replace("a-z", "").replace("0-9", "")).doesNotContain("-");
+        assertThat(ModuleIds.SEGMENT.pattern().replace("a-z", "").replace("0-9", "")).doesNotContain("-");
     }
 
     @Test

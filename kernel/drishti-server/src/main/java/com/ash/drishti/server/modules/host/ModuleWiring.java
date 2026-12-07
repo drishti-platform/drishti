@@ -241,7 +241,7 @@ public final class ModuleWiring {
         if (module.candidate() != null && module.candidate().dir() != null) {
             where.put("module-dir", module.candidate().dir().toAbsolutePath().toString());
         }
-        where.put("data-dir", dataDir.resolve("modules").resolve(module.id()).toString());
+        where.put("data-dir", com.ash.drishti.api.ModuleIdMap.folder(dataDir.resolve("modules"), module.id()).toString());
         folders.put(module.id(), Map.copyOf(where));
         int n = bridge.connect(module, contributions);
         if (module.manifest() != null && module.manifest().api() != null && module.manifest().api().prefix() != null) {
@@ -252,7 +252,7 @@ public final class ModuleWiring {
         List<DrishtiModule> started = new ArrayList<>();
         try {
             for (DrishtiModule m : ModuleBridge.found(module, DrishtiModule.class)) {
-                m.start(new KernelModuleContext(module.id(), router, audit, dataDir.resolve("modules").resolve(module.id()), env, kernel));
+                m.start(new KernelModuleContext(module.id(), router, audit, com.ash.drishti.api.ModuleIdMap.folder(dataDir.resolve("modules"), module.id()), env, kernel));
                 started.add(m);
             }
         } catch (RuntimeException | LinkageError e) {

@@ -135,7 +135,7 @@ final class ModulePython {
 
     /** The folder a module's wheels are unpacked into. */
     Path site(String module) {
-        return dataDir.resolve("compute").resolve("modules").resolve(module).resolve("site");
+        return com.ash.drishti.api.ModuleIdMap.folder(dataDir.resolve("compute").resolve("modules"), module).resolve("site");
     }
 
     /** Installs the module's Python, if it ships any and its compute part is placed here. Returns the pool's name, or empty. */

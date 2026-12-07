@@ -28,7 +28,7 @@ import path from 'node:path';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CONSOLE = path.resolve(HERE, '..', '..');
-const VENDOR = path.join(CONSOLE, 'web', 'static', 'vendor', 'drishti-elements');
+const VENDOR = path.resolve(CONSOLE, '..', 'vendor', 'drishti-elements');
 const ELEMENTS = readdirSync(VENDOR).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((v) => path.join(VENDOR, v));
 const ARROW = ELEMENTS.map((d) => path.join(d, 'vendor', 'apache-arrow', '21.1.0', 'Arrow.es2015.min.js')).find(existsSync);
 const Arrow = createRequire(import.meta.url)(ARROW);

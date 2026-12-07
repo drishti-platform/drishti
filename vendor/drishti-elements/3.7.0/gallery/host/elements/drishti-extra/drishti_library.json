@@ -1,0 +1,17 @@
+{
+  "name": "drishti-extra",
+  "summary": "A host's own library, the gallery's example: a status pill, added to the host's registry point 'extra.badge'",
+  "entry": "src/drishti_index.js",
+  "requires": [
+    "drishti-kernel"
+  ],
+  "provides": {
+    "extra.badge": [
+      "status-pill"
+    ]
+  },
+  "css": [],
+  "budget": {
+    "js": 6000
+  }
+}

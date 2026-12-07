@@ -1,0 +1,51 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* the file drop (drishti_file-drop.js) */
+/* drishti-switch: an on/off switch, its track and words in one button; on, the accent */
+/* the button (drishti_button.js): the variants; a page's own classes on it (cls) give it a look of its own when the variant is bare */
+.di-button.di-btn-plain, .di-button.di-btn-primary { font: inherit; padding: 5px 11px; border: 1px solid var(--d-border); border-radius: 7px; background: transparent; color: var(--d-ink); cursor: pointer; white-space: nowrap; }
+.di-button.di-btn-plain:hover { background: var(--d-surface-2); }
+.di-button.di-btn-plain[aria-pressed="true"] { background: var(--d-accent-tint); color: var(--d-accent); }
+.di-button.di-btn-primary { background: var(--d-fill); border-color: var(--d-fill); color: var(--d-on-fill); }
+.di-button.di-btn-link { font: inherit; padding: 0; border: 0; background: transparent; color: var(--d-link); text-decoration: underline; cursor: pointer; }
+.di-button.di-btn-bare { font: inherit; }
+.di-button:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
+.di-button[disabled] { opacity: .55; cursor: not-allowed; }
+.di-button-group { display: inline-flex; align-items: center; }
+.di-switch { display: inline-flex; align-items: center; gap: var(--d-sp-4, 4px); }
+.di-switch .di-switch-btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--d-border); background: var(--d-surface, transparent); color: var(--d-ink); border-radius: var(--d-radius); padding: 4px 10px; font: inherit; cursor: pointer; }
+.di-switch .di-switch-track { width: 30px; height: 16px; border-radius: 9px; background: var(--d-border); position: relative; display: inline-block; flex: none; }
+.di-switch .di-switch-track::after { content: ""; position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--d-ink); top: 2px; left: 2px; transition: left .12s; }
+.di-switch.di-on .di-switch-btn { border-color: var(--d-accent); }
+.di-switch.di-on .di-switch-track { background: var(--d-accent); }
+.di-switch.di-on .di-switch-track::after { left: 16px; background: var(--d-surface, #fff); }
+.di-switch .di-switch-btn:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
+.di-switch.di-disabled .di-switch-btn { opacity: .55; cursor: not-allowed; }
+.di-switch .di-switch-q { display: inline-flex; width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--d-muted); color: var(--d-muted); font-size: 10px; align-items: center; justify-content: center; cursor: help; }
+.di-file-drop .di-drop-zone { border: 1.5px dashed var(--d-border); border-radius: var(--d-radius); padding: var(--d-sp-16); text-align: center; color: var(--d-muted); cursor: pointer; }
+.di-file-drop .di-drop-zone b { color: var(--d-ink); }
+.di-file-drop .di-drop-zone:hover, .di-file-drop .di-drop-zone.di-over, .di-file-drop .di-drop-zone:focus-visible { border-color: var(--d-accent); }
+.di-file-drop .di-drop-zone.di-disabled { opacity: .55; cursor: not-allowed; }
+.di-file-drop .di-drop-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-8); }
+.di-file-drop .di-drop-name { font-weight: 600; word-break: break-all; }
+.di-file-drop .di-drop-said { color: var(--d-muted); }
+.di-file-drop .di-drop-bar { flex-basis: 100%; height: 6px; border-radius: 3px; background: var(--d-border); overflow: hidden; }
+.di-file-drop .di-drop-bar i { display: block; height: 100%; width: var(--di-progress, 0%); background: var(--d-accent); }
+.di-file-drop .di-drop-file[hidden], .di-file-drop .di-drop-zone[hidden] { display: none; }
+
+/* print and PDF: a form as filled in, its pickers' popups and buttons left off */
+@media print { .di-combo-pop, .di-pop, .di-btn { display: none; } }
+

@@ -21,7 +21,7 @@
 A **view** is what Drishti draws for one record or one page: a title, a strip of figures and panels, built by the server from a Sutra and the reader's own data. Since
 language level 1.4 a Sutra can say what a whole page says, not only its panels: the arguments the page takes, what it asks of the host's chrome (title, breadcrumb,
 banners, tools), groups repeated per element, documents, dialogs and drawers, a button on every row and links to other pages. This guide is how those constructs work in
-Drishti and what Drishti answers for each. Writing the constructs is the Rachana guide [Writing whole pages](../products/rachana/v1.5.0/docs/PAGES_AT_LEVEL_1_4.md);
+Drishti and what Drishti answers for each. Writing the constructs is the Rachana guide [Writing whole pages](../products/rachana/v1.6.1/docs/PAGES_AT_LEVEL_1_4.md);
 the Sutra file format, matching and the panel kinds are [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md); generated screens are the [GenUI guide](GENUI_GUIDE.md).
 
 ## 1. One way to build a view
@@ -208,8 +208,8 @@ notice, and a view of an earlier day says it is historical.
 
 | For | Read |
 |---|---|
-| writing the constructs (every key, with examples) | the Rachana guide [Writing whole pages](../products/rachana/v1.5.0/docs/PAGES_AT_LEVEL_1_4.md) and its specification [LEVEL-1.4](../products/rachana/v1.5.0/spec/1/LEVEL-1.4.md) |
+| writing the constructs (every key, with examples) | the Rachana guide [Writing whole pages](../products/rachana/v1.6.1/docs/PAGES_AT_LEVEL_1_4.md) and its specification [LEVEL-1.4](../products/rachana/v1.6.1/spec/1/LEVEL-1.4.md) |
 | the Sutra file, matching, panel kinds, libraries | [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md) |
 | the routes and the ViewModel | [API_REFERENCE.md section 2.2](API_REFERENCE.md#22-views) and [VIEWMODEL.md](../architecture/VIEWMODEL.md) |
-| how the painter draws a page, the shell and the table tools | the Drishti Elements guide [VIEWS.md](../products/elements/v3.6.0/docs/VIEWS.md) |
+| how the painter draws a page, the shell and the table tools | the Drishti Elements guide [VIEWS.md](../products/elements/v3.7.0/docs/VIEWS.md) |
 | generated screens and what a model may write | [GENUI_GUIDE.md section 10](GENUI_GUIDE.md#10-links-and-what-a-generated-screen-may-contain) |

@@ -77,8 +77,9 @@ def test_every_file_has_the_licence_and_stays_under_the_cap():
 def test_every_kind_of_the_grammar_is_drawn_by_the_painter():
     """Every panel kind the console's macros draw has a painter in Drishti Elements' drishti-views (the one way to draw a ViewModel in the
     browser); facets, the old renderer's kind that no server sends, is gone (I7B_DUPLICATES DD-11)."""
-    views = elements_pin.ROOT / "elements" / "drishti-views" / "src"
-    text = "\n".join(p.read_text(encoding="utf-8") for p in views.glob("*.js"))
+    # drishti-views is a pack of drishti-views-spec, -core and -kinds (3.7.0): the kinds are defined in the libraries that make it up
+    text = "\n".join(p.read_text(encoding="utf-8") for lib in ("drishti-views-core", "drishti-views-kinds")
+                     for p in (elements_pin.ROOT / "elements" / lib / "src").glob("*.js"))
     drawn = set(re.findall(r"defineKind\('([a-z-]+)'", text))
     drawn |= set(re.findall(r"'([a-z]+)'", re.search(r"CHART_KINDS = Object\.freeze\(\[(.*?)\]\)", text, re.S).group(1)))
     macro = set(re.findall(r"p\.kind (?:==|in) \[?'([a-z]+)'", (rd.WEB / "templates/_macros/panels.html").read_text(encoding="utf-8")))

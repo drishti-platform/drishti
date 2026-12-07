@@ -1,0 +1,27 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* filter bar */
+.di-fb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--d-border); border-radius: 10px; background: var(--d-surface-2); }
+.di-fb-label { font-size: 0.82em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--d-faint); font-weight: 700; }
+.di-fb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.di-fb-chip { border-color: color-mix(in srgb, var(--d-accent) 50%, var(--d-border)); }
+.di-fb-edit { cursor: pointer; }
+.di-fb-quick { width: 200px; }
+.di-fb-editor { display: flex; flex-direction: column; gap: 6px; min-width: 260px; }
+.di-fb-editor-head { font-weight: 650; }
+.di-fb-cond { display: flex; gap: 6px; align-items: center; }
+.di-fb-cond .di-field { min-width: 0; flex: 1; }
+

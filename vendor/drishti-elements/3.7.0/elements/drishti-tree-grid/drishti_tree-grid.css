@@ -1,0 +1,28 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* the tree grid's marks (drishti-grid draws the rows) */
+.dt .dg-cell.dt-hit { box-shadow: inset 3px 0 var(--d-link); }
+.dt .dg-cell.dt-moved { font-style: italic; }
+.dt .dg-cell.dt-rowsel { box-shadow: inset 3px 0 var(--d-accent); }
+.dt-tag { margin-left: 6px; font-size: 0.85em; color: var(--d-link); }
+.dt-tag.dt-shared { color: var(--d-accent); }
+.dt-wait { color: var(--d-faint); }
+.dt-wait.dt-failed { color: var(--d-bad); }
+.dt-barcell { display: inline-flex; align-items: center; gap: 6px; }
+.dt-bar { display: inline-block; width: 64px; height: 7px; border-radius: 4px; background: var(--d-border); overflow: hidden; }
+.dt-bar i { display: block; height: 100%; }
+.dt-editing .dt-view [data-r], .dt-editing .dt-box { cursor: grab; }
+

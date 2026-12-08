@@ -36,8 +36,8 @@ final class HomeFiles {
     static HomeDefinition read(Path homeFile) throws IOException {
         Map<String, Object> h = yaml(homeFile);
         String name = text(h, "home", homeFile);
-        if (!name.matches("[a-z][a-z0-9-]{1,63}")) {
-            throw new IOException(homeFile + ": home is a name of a-z, 0-9 and -");
+        if (!name.matches("[a-z][a-z0-9_-]{1,63}")) {
+            throw new IOException(homeFile + ": home is a name of a-z, 0-9, _ and -: a Home is named like its module (market_data)");
         }
         Path dir = homeFile.getParent();
         String arrange = h.getOrDefault("arrange", "allow").toString();

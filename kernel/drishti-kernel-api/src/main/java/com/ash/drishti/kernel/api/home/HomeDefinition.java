@@ -57,9 +57,9 @@ public record HomeDefinition(String name, String title, String description, List
         return template != null;
     }
 
-    /** The Sutra's name: what the person's arrangement is kept under. */
+    /** The Sutra's name: what the person's arrangement is kept under. A Home is named like its module (market_data); a Sutra's name is kebab-case. */
     public String sutraName() {
-        return "home-" + name;
+        return "home-" + name.replace('_', '-');
     }
 
     /**

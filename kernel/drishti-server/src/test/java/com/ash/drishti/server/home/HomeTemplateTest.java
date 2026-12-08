@@ -59,7 +59,7 @@ class HomeTemplateTest {
                 List.of(empty.toString()), false, null, null, null, null, null, null, null, null), com.ash.drishti.rachana.LiveCompiler.current())) {
             for (String layout : d.layouts().keySet()) {
                 HomeTemplate.Built all = HomeTemplate.build(d, layout, c.panels(), t -> true, m -> true);
-                assertEquals("home-" + home, r.check(HomeComposer.stripData(all.sutraText())).name(), home + " " + layout);
+                assertEquals("home-" + home.replace('_', '-'), r.check(HomeComposer.stripData(all.sutraText())).name(), home + " " + layout);
                 @SuppressWarnings("unchecked")
                 Map<String, Map<String, Object>> at = (Map<String, Map<String, Object>>) all.hints().get("place");
                 assertTrue(at.get("exceptions").get("open") instanceof String, "rows open their command (place.open, filled by the composer)");

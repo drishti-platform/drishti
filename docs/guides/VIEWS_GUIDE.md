@@ -211,5 +211,5 @@ notice, and a view of an earlier day says it is historical.
 | writing the constructs (every key, with examples) | the Rachana guide [Writing whole pages](../products/rachana/v1.6.1/docs/PAGES_AT_LEVEL_1_4.md) and its specification [LEVEL-1.4](../products/rachana/v1.6.1/spec/1/LEVEL-1.4.md) |
 | the Sutra file, matching, panel kinds, libraries | [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md) |
 | the routes and the ViewModel | [API_REFERENCE.md section 2.2](API_REFERENCE.md#22-views) and [VIEWMODEL.md](../architecture/VIEWMODEL.md) |
-| how the painter draws a page, the shell and the table tools | the Drishti Elements guide [VIEWS.md](../products/elements/v3.7.1/docs/VIEWS.md) |
+| how the painter draws a page, the shell and the table tools | the Drishti Elements guide [VIEWS.md](../products/elements/v3.8.0/docs/VIEWS.md) |
 | generated screens and what a model may write | [GENUI_GUIDE.md section 10](GENUI_GUIDE.md#10-links-and-what-a-generated-screen-may-contain) |

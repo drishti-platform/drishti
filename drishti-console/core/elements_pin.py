@@ -60,7 +60,9 @@ URL = f"{URL_BASE}/{VERSION}"
 
 def is_elements(rel: str) -> bool:
     """Whether a static path (relative to the static root, no leading slash) names a file of Drishti Elements."""
-    return bool(_OURS.match(rel.lstrip("/")))
+    rel = rel.lstrip("/")
+    lib = re.match(r"elements/(drishti-[a-z0-9-]+)/", rel)       # a library of the pinned tree, whatever its name (53 at 3.8.0: the painter's parts, the lazy ones); Drishti's own are beside, in static/
+    return bool(_OURS.match(rel)) or bool(lib and (ROOT / "elements" / lib.group(1)).is_dir())
 
 
 def static_path(rel: str) -> Path:

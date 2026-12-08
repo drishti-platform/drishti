@@ -102,6 +102,24 @@ def test_the_playground_names_no_made_up_entity_and_shows_the_lens():
     assert "/render/demo/start" in js
 
 
+def test_every_vendored_elements_library_and_part_is_served_by_the_embed_route(backend):
+    """The embed v2 route (LIBRARY_FILE) serves every library of the pinned Elements tree, and every part and sheet beside its bundle, among them the
+    lazy drishti-grid-server (3.8.0): a library added by a pin needs no change of the route."""
+    from core import elements_pin
+    embed = make_client(backend)
+    libs = sorted(d for d in (elements_pin.ROOT / "elements").iterdir() if d.is_dir() and d.name.startswith("drishti-"))
+    assert "drishti-grid-server" in [d.name for d in libs]
+    missing = []
+    for d in libs:
+        files = [f for f in d.iterdir() if f.is_file() and f.suffix in (".js", ".css")] + list((d / "src").glob("drishti_*.js"))
+        assert files, d.name
+        for f in files:
+            rel = f.relative_to(d).as_posix()
+            if embed.get(f"/embed/v2/elements/{d.name}/{rel}").status_code != 200:
+                missing.append(f"{d.name}/{rel}")
+    assert not missing, f"not served by the embed v2 route: {missing}"
+
+
 def test_one_renderer_version_is_served_and_the_retired_ones_say_so(backend, client):
     """One page renderer (Jinja); the client-side renderer draws embeds and Explain: the one Elements version (Drishti's host part in m/, every panel
     drawn by Elements' painter, drishti-views) and nothing beside it: every earlier version is gone (410, no redirect)."""

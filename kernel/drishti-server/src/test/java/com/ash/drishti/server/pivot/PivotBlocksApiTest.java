@@ -272,6 +272,11 @@ class PivotBlocksApiTest {
         call(post("/api/v1/pivot/blocks"), req("startRow", 0, "endRow", 99_999), 400, null);
         call(post("/api/v1/pivot/blocks"), req("pivotMode", true), 400, null);
         call(post("/api/v1/pivot/blocks"), req("rowGroupCols", List.of("productType"), "valueCols", List.of(Map.of("colId", "x", "aggFunc", "wat"))), 400, null);
+        // the engine has no first or last (no order a group's rows keep): said so, and a list filter is answered (it holds no row of a text column)
+        call(post("/api/v1/pivot/blocks"), req("rowGroupCols", List.of("productType"), "valueCols", List.of(Map.of("colId", "x", "aggFunc", "first"))), 400, null);
+        call(post("/api/v1/pivot/blocks"), req("filterModel", Map.of("productType", Map.of("type", "wat"))), 400, null);
+        assertThat(blocks(req("startRow", 0, "endRow", 3, "filterModel", Map.of("productType", Map.of("type", "list", "op", "has", "value", "IRS")))).path("rowCount").asLong())
+                .isGreaterThan(0);
     }
 
     @Test

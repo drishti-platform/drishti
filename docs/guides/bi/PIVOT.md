@@ -371,6 +371,15 @@ level. The answer says what it did: "18 cells · 6 sets (4 from the cache) · 1 
 **Names on the rows.** A source can name its members: it shows an entity's name where the row field is an id, and the row's tooltip
 keeps the id. Keys, paths, filters and figures use the id. A member with no name shows its id. In the answer, a named row has a `name` next to its `value`.
 
+**The Rows view.** The **Rows view** chip shows the source's rows instead of the pivot, grouped by the Rows well, on the grid's server row
+model: a level is asked of the server (`POST /api/pivot/blocks`, the server's `/api/v1/pivot/blocks`) a block at a time, opening a group asks
+for that group's level only, a sort or filter is asked of the server for the open levels, and a level of at most 2,000 rows is read whole
+and sorted on the page. A block comes as Arrow where the server can write it and as JSON where it cannot (a group level that carries
+members). Tick rows by clicking them; **Select all rows** is kept as "all except these rows", so rows not yet on the page count
+(`all except 2 (58 rows)`); **Hide ticked rows** takes ticked rows off the screen only. Values are the pivot's `sum`, `avg`, `min`, `max`,
+`count`, `count_distinct` and `median` figures; there is no `first` or `last` (a group has no order). The pivot's own column axis,
+totals, compare and Explain stay in the pivot.
+
 ### 6. Top N, Others and sorting
 
 A level may show its top N members by a measure and one **Others** member: "Others (3 of 5)". Others' figures are computed from **its own
@@ -514,6 +523,7 @@ The answer has `rows` and `columns` in display order (each with `key`, `kind` no
 | `GET /api/v1/pivot/sources` | the sources you may pivot |
 | `GET /api/v1/pivot/catalogue?source=&date=` | a source's fields, measures, functions, dates, masked count; for the pickers each field's `group` (hierarchy, field, measure), `folder`, `hidden` (More fields), `hierarchy` and `functions` (those valid for it), each measure's `folder` and `perCell`, the source's `hierarchies` (`{id, title, levels: [{field, label}], columns}`) and `showAs` (the forms the engine computes) |
 | `POST /api/v1/pivot/query` | a view (or `{"view": "owner/name"}`) → its answer |
+| `POST /api/v1/pivot/blocks` | the grid's server-side block request `{source, date, startRow, endRow, sortModel, filterModel, rowGroupCols, groupKeys, valueCols}` (at most 5,000 rows a block): a group level's members with their figures, or the rows under a path; JSON, or Arrow with `Accept: application/vnd.apache.arrow.stream`; filter types `text`, `number`, `date`, `set`, `list`, `blank` |
 | `POST /api/v1/pivot/estimate` | the scan estimate; nothing read |
 | `POST /api/v1/pivot/expand` | `{view, axis, path, by}`: the view with that node open; only its children computed |
 | `POST /api/v1/pivot/compare` | `{view, otherDate}`: both answers and the differences per cell |

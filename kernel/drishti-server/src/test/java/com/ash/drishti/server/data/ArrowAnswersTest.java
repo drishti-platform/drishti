@@ -185,6 +185,8 @@ class ArrowAnswersTest {
         Map<String, Object> withNull = new LinkedHashMap<>();
         withNull.put("a", null);
         assertThat(ArrowAnswers.encode(Map.of("rows", List.of(withNull, Map.of("b", 1L))), "records", "rows")).isEmpty();
+        // a block's group level that carries members as objects (BlockForm's __members) goes as JSON, the grid reads either
+        assertThat(ArrowAnswers.encode(Map.of("rows", List.of(Map.of("desk", "FX", "childCount", 2L, "__members", Map.of("trades", 2L)))), "records", "rows")).isEmpty();
         assertThat(ArrowAnswers.encode(Map.of("series", List.of(1L), "scenarioDates", List.of("a", "b")), "arrays", "series,scenarioDates")).isEmpty();
     }
 

@@ -65,6 +65,20 @@ class ColumnFiltersTest {
     }
 
     @Test
+    void listFiltersReadAListCellAsItsItems() {
+        List<String> tags = List.of("fx", "swap");
+        assertThat(pass(tags, Map.of("type", "list", "op", "has", "value", "fx"))).isTrue();
+        assertThat(pass(tags, Map.of("type", "list", "op", "has", "value", "rates"))).isFalse();
+        assertThat(pass(tags, Map.of("type", "list", "op", "anyOf", "values", List.of("rates", "swap")))).isTrue();
+        assertThat(pass(tags, Map.of("type", "list", "op", "allOf", "values", List.of("fx", "swap")))).isTrue();
+        assertThat(pass(tags, Map.of("type", "list", "op", "allOf", "values", List.of("fx", "rates")))).isFalse();
+        assertThat(pass("[\"fx\", \"\", \"swap\"]", Map.of("type", "list", "op", "has", "value", "swap"))).isTrue();    // text holding a JSON array
+        assertThat(pass("fx", Map.of("type", "list", "op", "has", "value", "fx"))).isTrue();                          // one value is a list of one
+        assertThat(pass(null, Map.of("type", "list", "op", "has", "value", "fx"))).isFalse();
+        assertThat(pass(tags, Map.of("type", "list", "op", "anyOf", "values", List.of()))).isTrue();                    // nothing chosen holds everything
+    }
+
+    @Test
     void quickFilterNeedsEveryWordAndKeepsQuotedPhrases() {
         assertThat(ColumnFilters.words("Desk \"new york\" fx")).containsExactly("desk", "new york", "fx");
         var t = ColumnFilters.of(null, "desk \"new york\"").test(List.of("a", "b"));

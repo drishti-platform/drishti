@@ -64,6 +64,63 @@ def test_top_bar_controls_never_overlap(browser, console_url, width):
     assert not problems, "\n".join(problems)
 
 
+@pytest.fixture(scope="module")
+def lens_consoles():
+    """One console per lens of the recorded installation answer (the subject lenses: their bar carries the module switcher and the lens's own
+    menus, the widest the bar gets), each on a free port over the stand-in server."""
+    import threading
+    import time
+
+    import uvicorn
+
+    import server_answers
+    from conftest import CONSOLE
+    from core.app import create_app
+    from core.config import load_settings
+    from test_live_tabs_browser import TickingBackend, _free_port
+
+    out, servers = {}, []
+    for name in ("market", "world"):
+        app = create_app(load_settings(CONSOLE / "config"))
+        app.state.backend = TickingBackend()
+        server_answers.follow(app, {"product": f"Drishti {name.title()}", "edition": {"name": name, "title": f"Drishti {name.title()}"}})
+        port = _free_port()
+        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", timeout_graceful_shutdown=2))
+        threading.Thread(target=server.run, daemon=True).start()
+        deadline = time.monotonic() + 15
+        while not server.started and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert server.started, f"the {name} console did not start"
+        servers.append(server)
+        out[name] = f"http://127.0.0.1:{port}"
+    yield out
+    for server in servers:
+        server.should_exit = True
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_top_bar_controls_never_overlap_on_a_lens(browser, lens_consoles, width):
+    """A subject lens's bar (brand, module switcher, command line, business date, the lens's menus, tools): the business date never runs over
+    the Views and Domains buttons at 1280 and 1600 px; the bar gives way at the brand's name, then the command line."""
+    ctx = browser.new_context(viewport={"width": width, "height": 800})
+    page = ctx.new_page()
+    problems = []
+    try:
+        for name, url in lens_consoles.items():
+            page.goto(url + "/t", wait_until="load")
+            page.wait_for_timeout(400)
+            s = page.evaluate(BOXES)
+            for i, a in enumerate(s["boxes"]):
+                for b in s["boxes"][i + 1:]:
+                    if _clash(a, b):
+                        problems.append(f"{name} @ {width}: '{a[0]}' overlaps '{b[0]}'")
+            if s["sw"] > s["vw"] + 1:
+                problems.append(f"{name} @ {width}: page scrolls sideways ({s['sw']} in {s['vw']})")
+    finally:
+        ctx.close()
+    assert not problems, "\n".join(problems)
+
+
 @pytest.mark.parametrize("url", ["/t", "/v/trade/IRS-48213", "/bi/catalogue"])
 def test_a_top_bar_menu_stays_open_until_the_person_closes_it(browser, console_url, url):
     """A menu opened with a click stays open (a page's own refresh, a live tick or a stray click handler must not close it)."""

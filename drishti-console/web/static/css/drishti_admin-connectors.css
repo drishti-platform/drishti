@@ -17,7 +17,9 @@
    diff lines carry a + or - so they read without colour. */
 .conn-name .mono { font-weight: 600; }
 .conn-kinds { max-width: 16rem; overflow-wrap: anywhere; white-space: normal; }
-.conn-health { display: block; max-width: 18rem; overflow-wrap: anywhere; font-size: var(--d-fs-13_6); }
+/* The Status column has one width whatever the status text says ("running", "not reachable", a health hint), so the other columns never move with it. */
+[data-list] .conn-status { width: 14rem; min-width: 14rem; max-width: 14rem; overflow-wrap: anywhere; }
+.conn-health { display: block; max-width: 100%; overflow-wrap: anywhere; font-size: var(--d-fs-13_6); }
 [data-list] th, [data-list] td { white-space: normal; }
 [data-list] td.conn-used { max-width: 14rem; }
 .conn-problem { font-size: var(--d-fs-13_6); max-width: 22rem; white-space: normal; }

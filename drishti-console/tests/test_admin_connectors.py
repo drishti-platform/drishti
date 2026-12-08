@@ -15,6 +15,9 @@
 """Admin → Connectors in the console: the page lists the connectors with origin, status and who uses them, the menus link to it, and the
 same-origin calls reach the server (get, save with a version, delete, test, enable, reset, history, render, parse) with JSON bodies only;
 a version travels as If-Match and confirm=true only when the caller sent it."""
+import re
+from pathlib import Path
+
 from core.backend import BackendError
 
 LIST = {
@@ -183,6 +186,16 @@ def test_the_list_page_counts_superseded_files(client, backend, monkeypatch):
     with_connectors(backend, monkeypatch, [])
     html = client.get("/admin/connectors").text
     assert "Template updates" not in html and "template-updates" not in html
+
+
+def test_the_status_column_has_one_width_so_the_other_columns_never_move_with_the_status_text(client, backend, monkeypatch):
+    with_connectors(backend, monkeypatch, [])
+    page = client.get("/admin/connectors").text
+    assert page.count('class="conn-status"') == 1 + len(LIST["connectors"])    # the header and one cell per row carry the class
+    css = (Path(__file__).resolve().parent.parent / "web" / "static" / "css" / "drishti_admin-connectors.css").read_text(encoding="utf-8")
+    rule = css.split("[data-list] .conn-status {")[1].split("}")[0]
+    width = re.search(r"\bwidth:\s*([\d.]+rem)", rule)
+    assert width and f"min-width: {width.group(1)}" in rule and f"max-width: {width.group(1)}" in rule, rule
 
 
 # --- test tags (tools/test_tags.py) ---

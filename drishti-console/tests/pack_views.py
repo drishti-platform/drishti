@@ -85,13 +85,18 @@ def drawable() -> tuple[str, ...]:
 def test_id(rel: str) -> str:
     """A short test id: pack/sutra name."""
     parts = Path(rel).parts
-    pack = parts[2] if parts[:2] == ("config", "packs") else "examples"
+    pack = parts[3] if len(parts) > 3 and parts[0] == "modules" and parts[2] == "packs" else "examples"
     return f"{pack}/{Path(rel).name.removesuffix('.sutra.yaml')}"
 
 
 def every_pack() -> dict[str, str]:
     """The server's environment that turns every shipped pack on: the default list and the packs a module or the kernel leaves off by
-    default (gleif, us-equities, funds: they read lakes built first), so each pack's own blocks are there when its Sutras are bound."""
+    default (gleif, us-equities, funds: they read lakes built first), so each pack's own blocks are there when its Sutras are bound.
+    The stock modules must be built (``python tools/drishti.py build modules``: their packages and modules/first-party.yaml): a server over
+    unbuilt module folders loads no module, so no pack but the kernel's, and every Sutra of another pack is refused with DRS-2048 (no block)."""
+    import testenv
+    if not (ROOT / "modules" / "first-party.yaml").is_file():
+        testenv.missing("the stock modules are not built: python tools/drishti.py build modules")
     return {"DRISHTI_PACKS": ",".join(["default"] + sorted(pack_dirs()))}
 
 

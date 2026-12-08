@@ -88,7 +88,7 @@ def module_zip(folder: Path) -> bytes:
     elements/ and docs/ of its folder."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
-        for part in ("module.yaml", "console", "elements", "docs"):
+        for part in ("module.yaml", "console", "elements", "docs", "examples"):
             p = folder / part
             files = [p] if p.is_file() else sorted(f for f in p.rglob("*") if f.is_file()) if p.is_dir() else []
             for f in files:

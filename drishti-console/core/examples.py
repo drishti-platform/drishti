@@ -35,29 +35,50 @@ class Example:
     yaml: str
     json: str
     readme: str
+    directory: Path | None = None       # the folder it was read from (its note is a section of the README.md there)
 
 
 class Examples:
-    """Reads the examples directory on demand (the files are small); safe for concurrent reads."""
+    """Reads the examples directories on demand (the files are small); safe for concurrent reads. ``directory`` is the framework's gallery;
+    ``more()`` lists the others: the ``examples/rachana`` folder of each module the console hosts (module layout), each with its own
+    README.md notes. The framework's gallery wins a name two folders share."""
 
-    def __init__(self, directory: Path, default: str = ""):
+    def __init__(self, directory: Path, default: str = "", more=None):
         self.directory = directory
         self.default = default
+        self.more = more or (lambda: [])
+
+    def directories(self) -> list[Path]:
+        return [self.directory] + [Path(d) for d in self.more() if Path(d) != self.directory]
+
+    def _homes(self) -> dict[str, Path]:
+        """Name -> the folder that holds it complete (its two files and its note)."""
+        out: dict[str, Path] = {}
+        for d in self.directories():
+            if not d.is_dir():
+                continue
+            notes = self._notes_of(d)
+            for p in sorted(d.glob("*.sutra.yaml")):
+                name = p.name[: -len(".sutra.yaml")]
+                if _NAME.match(name) and name not in out and (d / f"{name}.json").is_file() and name in notes:
+                    out[name] = d
+        return out
 
     def names(self) -> list[str]:
         """Every example with all three files, the default first, the rest alphabetically."""
-        if not self.directory.is_dir():
-            return []
-        found = sorted(p.name[: -len(".sutra.yaml")] for p in self.directory.glob("*.sutra.yaml")
-                       if _NAME.match(p.name[: -len(".sutra.yaml")]) and self._complete(p.name[: -len(".sutra.yaml")]))
-        return sorted(found, key=lambda n: (n != self.default, n))
-
-    def _complete(self, name: str) -> bool:
-        return all((self.directory / f"{name}{ext}").is_file() for ext in (".sutra.yaml", ".json")) and name in self.notes()
+        return sorted(self._homes(), key=lambda n: (n != self.default, n))
 
     def notes(self) -> dict[str, str]:
         """Every example's note: its section of README.md, its ``##`` heading raised to the note's one ``#`` heading."""
-        gallery = self.directory / "README.md"
+        out: dict[str, str] = {}
+        for d in self.directories():
+            for k, v in self._notes_of(d).items():
+                out.setdefault(k, v)
+        return out
+
+    @staticmethod
+    def _notes_of(directory: Path) -> dict[str, str]:
+        gallery = directory / "README.md"
         text = gallery.read_text(encoding="utf-8") if gallery.is_file() else ""
         marks = list(_MARK.finditer(text))
         out = {}
@@ -68,14 +89,16 @@ class Examples:
 
     def get(self, name: str | None) -> Example | None:
         """The named example, or None: names are checked against the files present, never joined into a path first."""
-        if not name or not _NAME.match(name) or name not in self.names():
+        homes = self._homes()
+        if not name or not _NAME.match(name) or name not in homes:
             return None
-        text = lambda ext: (self.directory / f"{name}{ext}").read_text(encoding="utf-8")  # noqa: E731
-        readme = self.notes()[name]
+        d = homes[name]
+        text = lambda ext: (d / f"{name}{ext}").read_text(encoding="utf-8")  # noqa: E731
+        readme = self._notes_of(d)[name]
         heading = next((ln[2:].strip() for ln in readme.splitlines() if ln.startswith("# ")), name)
         yaml_text = text(".sutra.yaml")
         kind = _KIND.search(yaml_text)
-        return Example(name, heading, kind.group(1) if kind else "", yaml_text, text(".json"), readme)
+        return Example(name, heading, kind.group(1) if kind else "", yaml_text, text(".json"), readme, d)
 
     def all(self) -> list[Example]:
         return [e for e in (self.get(n) for n in self.names()) if e]

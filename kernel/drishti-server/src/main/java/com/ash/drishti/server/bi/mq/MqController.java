@@ -20,7 +20,7 @@ import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.server.bi.BiAccess;
 import com.ash.drishti.server.bi.BiService;
 import com.ash.drishti.server.bi.DatasetController;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.engine.BiLiveProperties;
 import com.ash.drishti.server.bi.layer.DatasetDef;
 import com.ash.drishti.server.bi.layer.PackDatasets;

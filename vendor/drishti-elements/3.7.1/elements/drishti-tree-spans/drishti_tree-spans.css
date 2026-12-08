@@ -1,0 +1,62 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* Spans (drishti_spans-view.js): a treegrid of names beside one shared time axis; tokens only, heights and positions through CSSOM. */
+.ds { font-family: var(--d-font-sans); font-size: 12.5px; color: var(--d-ink); border: 1px solid var(--d-border); border-radius: var(--d-radius, 10px); background: var(--d-surface); overflow: hidden; }
+.ds[data-density="comfortable"] { font-size: 13.5px; }
+.ds[data-density="terminal"] { font-family: var(--d-font-mono); font-size: 11.5px; border-radius: 3px; }
+.ds *, .ds *::before, .ds *::after { box-sizing: border-box; }
+.ds button { font: inherit; color: inherit; }
+.ds :focus-visible { outline: 2px solid var(--d-accent); outline-offset: -2px; }
+.ds-tb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border-bottom: 1px solid var(--d-border); background: var(--d-surface-2); }
+.ds-scroll { height: var(--ds-height, 360px); overflow: auto; position: relative; background: var(--d-surface); }
+.ds-head { display: flex; position: sticky; top: 0; z-index: 3; height: 26px; background: var(--d-surface-2); border-bottom: 1px solid var(--d-border); min-width: min-content; }
+.ds-hname { flex: 0 0 calc(var(--ds-name, 260px) + var(--ds-cols, 0) * 92px); display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--ds-cols, 0), 92px); align-items: center; border-inline-end: 1px solid var(--d-border); color: var(--d-muted); font-weight: 600; }
+.ds-hn, .ds-hm { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-hm { text-align: end; }
+.ds-haxis { flex: 1 1 auto; min-width: 240px; position: relative; overflow: hidden; }
+.ds-axis { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: block; }
+.ds-tl { fill: var(--d-muted); font-size: 11px; }
+.ds-cuttext { fill: var(--d-accent); font-size: 10.5px; font-weight: 600; }
+.ds-rows { display: flex; min-width: min-content; }
+.ds-names { position: relative; flex: 0 0 calc(var(--ds-name, 260px) + var(--ds-cols, 0) * 92px); border-inline-end: 1px solid var(--d-border); background: var(--d-surface); }
+.ds-plotbox { position: relative; flex: 1 1 auto; min-width: 240px; }
+.ds-plot { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: block; cursor: crosshair; }   /* out of flow: the box's width is the axis' width, never the other way */
+.ds-row { position: absolute; inset-inline: 0; height: var(--ds-row, 24px); display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--ds-cols, 0), 92px); align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--d-border) 55%, transparent); cursor: default; }
+.ds-row:hover { background: var(--d-highlight); }
+.ds-row.ds-on { background: var(--d-accent-tint); }
+.ds-cell { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ds-nm { display: flex; align-items: center; gap: 4px; }
+.ds-tog { width: 14px; flex: 0 0 14px; color: var(--d-muted); cursor: pointer; text-align: center; }
+.ds-lab { overflow: hidden; text-overflow: ellipsis; }
+.ds-kind { color: var(--d-faint); font-size: 0.9em; margin-inline-start: 4px; }
+.ds-fig { text-align: end; font-variant-numeric: tabular-nums; }
+.ds-tick { stroke: var(--d-border); stroke-width: 1; }
+.ds-sel { fill: var(--d-accent-tint); }
+.ds-bar { fill: var(--d-link); stroke: color-mix(in srgb, var(--d-ink) 25%, transparent); stroke-width: 0.5; cursor: pointer; }
+.ds-t-good .ds-bar { fill: var(--d-ok); } .ds-t-warn .ds-bar { fill: var(--d-warn); } .ds-t-bad .ds-bar { fill: var(--d-bad); } .ds-t-muted .ds-bar { fill: var(--d-faint); }
+.ds-grow .ds-bar { stroke-dasharray: 4 2; stroke: var(--d-ink); stroke-width: 1; fill-opacity: 0.7; }
+.ds-on .ds-bar { stroke: var(--d-ink); stroke-width: 2; }
+.ds-clip { fill: none; stroke: var(--d-ink); stroke-width: 1.5; }
+.ds-mk { fill: var(--d-accent); stroke: var(--d-surface); stroke-width: 1; }
+.ds-mk.ds-t-bad { fill: var(--d-bad); } .ds-mk.ds-t-warn { fill: var(--d-warn); } .ds-mk.ds-t-good { fill: var(--d-ok); }
+.ds-link { fill: none; stroke: var(--d-muted); stroke-width: 1.2; stroke-dasharray: 3 2; }
+.ds-cut { stroke: var(--d-accent); stroke-width: 1.5; }
+.ds-status { margin: 0; padding: 4px 10px; color: var(--d-muted); min-height: 1.6em; border-top: 1px solid var(--d-border); }
+.ds-alt { border-top: 1px solid var(--d-border); padding: 4px 10px; }
+.ds-alt summary { cursor: pointer; color: var(--d-link); padding: 3px 0; }
+.ds-table { border-collapse: collapse; width: 100%; margin-top: 6px; }
+.ds-table th, .ds-table td { border: 1px solid var(--d-border); padding: 2px 6px; text-align: start; }
+.ds-table td.dt-n { text-align: end; font-variant-numeric: tabular-nums; }

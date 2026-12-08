@@ -1,0 +1,51 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* the outline (drishti_tree-outline.js): a tree grid in a narrow panel; marks after a node's label; the detail under it */
+.dt-outline { display: block; min-width: 0; }
+.dt-outline .dt-shell { border-radius: 6px; }
+.dt-oline { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.dt-oname { font-family: var(--d-font-mono); font-weight: 600; }
+.dt-mark { font-size: 0.9em; color: var(--d-muted); }
+.dt-mark.dt-badge { border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; font-size: 0.82em; font-weight: 600; }
+.dt-mark.dt-mono { font-family: var(--d-font-mono); }
+.dt-mark.dt-clip { max-width: 18em; overflow: hidden; text-overflow: ellipsis; }
+.dt-obtn { display: inline-flex; align-items: baseline; gap: 6px; background: none; border: 0; padding: 0 2px; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 3px; min-width: 0; }
+.dt-obtn:hover { background: var(--d-highlight, var(--d-surface-2)); }
+.dt-oline-text { display: inline-flex; align-items: baseline; gap: 6px; }
+a.dt-mark { text-decoration: underline; }
+.dt-oact { background: none; border: 1px solid var(--d-border); border-radius: 4px; color: var(--d-muted); font: inherit; font-size: 0.85em; padding: 0 6px; cursor: pointer; }
+.dt-oact:hover:not(:disabled) { color: var(--d-ink); }
+.dt-oact:disabled { opacity: .5; cursor: not-allowed; }
+.dt-tone-accent { color: var(--d-accent); }
+.dt-tone-link { color: var(--d-link); }
+.dt-tone-good { color: var(--d-ok); }
+.dt-tone-warn { color: var(--d-warn); }
+.dt-tone-bad { color: var(--d-bad); }
+.dt-detail { margin-top: 6px; padding: 5px 9px; border-left: 3px solid var(--d-accent); background: var(--d-surface); color: var(--d-ink); font-size: 0.95em; overflow-wrap: anywhere; }
+.dt-detail .dt-line { margin: 2px 0; }
+.dt-oname.dt-plain { font-family: inherit; font-weight: 500; }
+.dt-oicon { color: var(--d-muted); }
+.dt-mark.dt-odetail { font-size: 0.85em; }
+/* a designer's outline: the picked rows, the moves' drop marks */
+.dt-outline .dg-row.dt-picked > .dg-cell { background: var(--d-accent-tint); }
+.dt-outline-tree.dt-dragging, .dt-outline-tree.dt-dragging * { cursor: grabbing; user-select: none; }
+.dt-outline .dg-row.dt-drop-before > .dg-cell { box-shadow: inset 0 2px 0 var(--d-accent); }
+.dt-outline .dg-row.dt-drop-after > .dg-cell { box-shadow: inset 0 -2px 0 var(--d-accent); }
+.dt-outline .dg-row.dt-drop-inside > .dg-cell { background: var(--d-surface-2); box-shadow: inset 0 0 0 1px var(--d-accent); }
+
+@media (max-width: 760px) { .dt-body { grid-template-columns: minmax(0, 1fr); } .dt-side { border-left: 0; border-top: 1px solid var(--d-border); } }
+@media (pointer: coarse) { .dt-obtn, .dt-oact { min-height: 44px; min-width: 44px; } }
+

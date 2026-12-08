@@ -99,6 +99,20 @@ def test_a_pack_no_configuration_names_is_a_domain_of_its_own_and_is_laid_out():
     assert datamap.build(server, {}, {}, [])["domains"][0]["title"] == "Trading", "no configuration at all: one domain per pack"
 
 
+def test_a_pack_guide_resolves_through_the_help_of_its_module():
+    """A module's help page that names its pack (``pack:`` in its help file; slug ``module-<id>-<n>``) is the pack's guide link."""
+    from types import SimpleNamespace as NS
+
+    server = {"state": "ready", "packs": [{"name": "acme", "title": "Acme widgets"}],
+              "kinds": [{"kind": "widget", "pack": "acme", "label": "Widget", "count": 2, "computed": False}], "joins": []}
+    lib = NS(guides={"module-acme-1": NS(slug="module-acme-1", title="Acme guide", pack="acme", packs=()),
+                     "module-other-1": NS(slug="module-other-1", title="Other", pack="other", packs=())}, by_file={}, moved={})
+    kind = datamap.build(server, {}, {}, [], lib=lib)["kinds"][0]
+    assert {"label": "Acme guide", "href": "/help/module-acme-1"}.items() <= next(l for l in kind["links"] if l["href"] == "/help/module-acme-1").items()
+    bare = datamap.build(server, {}, {}, [], lib=NS(guides={}, by_file={}, moved={}))["kinds"][0]
+    assert not any(l["href"].startswith("/help/module-") for l in bare["links"])
+
+
 def test_one_edge_per_pair_of_joined_kinds_the_same_every_time(client, shipped):
     a = client.get("/datamap/data").json()
     b = client.get("/datamap/data").json()

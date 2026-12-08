@@ -449,7 +449,8 @@ version, the edit gate and the write path are in [Live results and blotters](USE
 | `GET` | `/rdp/tables/{name}` | the schema for the caller: columns (masked ones marked; `ref: {kind}` on a column whose values name a kind the caller may open), key, `rowVersion`, `view`, `live`, `write` (what they may change, with the rules) or `readOnly` (why not), the profile (`kind`, `links`), `tray`, `excludes` |
 | `POST` | `/rdp/tables/{name}/query` | a page: `columns`, `filter` (a filter tree), `sort`, `limit` (at most 5,000), `offset`, `group`; `{columns, values, total, version}` |
 | `POST` | `/rdp/tables/{name}/write` | `{id, op, key, basedOn, set, from, reason}`; `{change, state, message}`; `403 rdp.write.forbidden` read-only (with why, audited), `409 rdp.write.conflict` a stale version, `422 rdp.write.invalid` a field rule |
-| `GET`, `POST` | `/rdp/changes` | server-sent events of a table: `msg` (a patch) and `gap`; `table`, `after`, `filter`, `window` |
+| `POST` | `/rdp/tables/{name}/detail` | a chart's level of detail of the table: `{form: m4\|bins, x, y?, from?, to?, buckets?, bins?, filterModel?, quickFilter?, date?}` → at most four points per pixel column (`m4`) or one count per bin (`bins`), computed on the server after rights and masks. See [23.2](#232-server-rows-for-an-elements-grid-and-chart-level-of-detail) |
+| `GET`, `POST` | `/rdp/changes` | server-sent events of a table: `msg` (a patch) and `gap`; `table`, `after`, `filter`, `window`. With `Accept: application/vnd.apache.arrow.stream` (ranked above `text/event-stream`) the same changes as Arrow frames: `u32` length (little-endian), `u8` type (1 schema, 2 upsert, 3 delete-keys, 4 heartbeat, 5 reset, 6 event as JSON), body; a batch body is a `u32` header length, a JSON header (`id` = the SSE `id:`, `op`, `part`, `parts`, and on part 0 the change without its rows) and one Arrow IPC message read against the last schema of its slot (`rows` or `keys`); masks as `<name>$masked` columns. A stream quiet for 15 s gets a heartbeat (`: hb` on the SSE form, an empty type-4 frame on the Arrow form). JSON stays the default |
 | `POST` | `/rdp/changes/{sub}/window` | the rows a windowed stream sends: `{keys, top}`; the stream's owner only |
 | `GET` | `/rdp/searches` | a search as a query on a table (a FORM's result, the search page's): `q`; `{table, query, live, page, search}`, on the caller's business date |
 | `GET` | `/rdp/kinds/{word}` | the table of a kind (`CRV <GO>`): `word` is its mnemonic or name; its module's declaration, else the default made from its contract |
@@ -1102,7 +1103,7 @@ Every change is audited (`pack-upload-checked`, `pack-deployed`, `pack-rolled-ba
 | `GET` | `/admin/modules/available` | the packages in the module folders that the module set does not name: `{contract, folders[], available[{id, version, title, file, fileName, bytes, sha256, short, requires[], addable, problem}]}`. A package that does not read has `id: null`, `addable: false` and the reason in `problem`. Admin; never a token |
 | `POST` | `/admin/modules/add` | adds a package: `{"module": "acme" or "file": "/abs/path/acme-1.2.0.dmod", "reason": "...", "entitle": "admins\|everyone\|role,role", "goWithout": ["node"]}` (exactly one of `module` and `file`; `entitle` default `admins`). Answers `{contract, action, module, version, mode: applied\|proposed, state, message, proposal}`. Needs the permission `modules:install`; on a production installation `mode` is `proposed`. See [Admin → Modules](#admin--modules-admin-modules2). Never a token |
 | `POST` | `/admin/modules/remove` | removes a module: `{"module": "acme", "reason": "..."}`; same answer and rules as add. `400` for the core, `409 DRS-1036` for a module another installed module requires. Never a token |
-| `GET` | `/admin/modules/access` | the Access tab: `{roles[], modules[{id, entitled[], denied[], everyone, rows, policy, dependents[]}]}`: per module the roles granted and denied by the ledger's role rows, whether everyone is granted, whether any role row exists (without one `drishti.modules.entitlement.default` decides), the activation policy (`always`, `on`, `off`) and the modules that require it. The writes are `POST /admin/modules` with a `grantee` ([ADMIN_GUIDE.md section 22.1](ADMIN_GUIDE.md#222-who-may-use-a-module-grant-deny-the-default)). Admin |
+| `GET` | `/admin/modules/access` | the Access tab: `{roles[], modules[{id, entitled[], denied[], everyone, rows, policy, dependents[]}]}`: per module the roles granted and denied by the ledger's role rows, whether everyone is granted, whether any role row exists (without one `drishti.modules.entitlement.default` decides), the activation policy (`always`, `on`, `off`) and the modules that require it. The writes are `POST /admin/modules` with a `grantee` ([ADMIN_GUIDE.md section 22.2](ADMIN_GUIDE.md#222-who-may-use-a-module-grant-deny-the-default)). Admin |
 | `GET` | `/admin/modules/{id}/settings` | the settings a module's manifest describes (`settings:`, read as `drishti.module.<id>.*`): `{module, prefix, settings[{key, type, group, meaning, was, source, value}], deprecated[]}`, `source` saying where each value comes from (the module's key, the old key read for one release, or the default); a module that declares none is `404`. Admin |
 | `GET` | `/modules` | What the console draws for the caller ([KERNEL_AND_MODULES.md section 8](../architecture/KERNEL_AND_MODULES.md)): `modules` (loaded: `{id, title, domain}`), `off` (not loaded: `{id, title, domain, reason}`), `lenses` open to the caller (`{id, title, modules, functions, home}`) and `functions.off`: every function the caller may not use, `{word, module, reason, text}` (`text`: *MEASURE is not available to you: ask your administrator*). Anyone signed in. |
 | `POST` | `/modules/word` | the `MODULE` word of the command line: `{text}` answers `{kind, module, address, text, data, bar}` for what the person may see of the modules (list, one module, its commands); `DRS-1001` when the text is not the MODULE word. Reads, writes nothing; a token may call it |
@@ -2347,6 +2348,7 @@ made from its own members; masks apply before aggregation. Every view run and ex
 | `GET /api/v1/pivot/catalogue?source=&date=` | the source's `fields` (name, type), `measures` (a provider's own), `functions` (the built-ins), `date`, `dates`, `version`, `masked`, `notes`, `limits` |
 | `POST /api/v1/pivot/query` | body: a view (or `{"view": {...}}`, or `{"view": "owner/name"}`); answer: `rows` and `columns` in display order, `cells` keyed `rowKey|colKey`, `measures`, `computed`, `cellCount`, `provenance` |
 | `POST /api/v1/pivot/decompose` | `{source, measure, split, path: [{field, value}], date, filters, options, top}`: one split of a decomposition tree: `node`, `children` (each `value` and `component`), `additive`, `sumStandalone`, `diversification`; figures from the pivot engine for that slice |
+| `POST /api/v1/pivot/blocks` | the grid's server-side block request (Elements `ServerRef`): `{source, date?, startRow, endRow, sortModel, filterModel, quickFilter, rowGroupCols, groupKeys, valueCols}` → `{rows, rowCount, kind: group\|leaf, level, totals?}`; JSON, or Arrow with `Accept: application/vnd.apache.arrow.stream`; audited `pivot.blocks`. See [23.2](#232-server-rows-for-an-elements-grid-and-chart-level-of-detail) |
 | `POST /api/v1/pivot/estimate` | `{rows, bytes, columns, ofColumns, seconds, how, confirm, words}`; nothing read |
 | `POST /api/v1/pivot/expand` | `{view, axis: rows, path: [[dim, value], ...], by}`: the view with that node open (only its children computed; the rest from the cache) |
 | `POST /api/v1/pivot/compare` | `{view, otherDate}`: `{answer, other, diff}` (per cell: `delta` per measure, or `status` new or gone) |
@@ -2414,6 +2416,53 @@ curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' localh
 ```
 
 Refusals: `DRS-5710` to `DRS-5716` ([the error code table](#error-code-table)).
+
+### 23.2 Server rows for an Elements grid and chart level of detail
+
+The contract Elements' `server` row model (`ServerRowModel`, `serverSideSource(url)`) and its charts meet. The server computes and the
+page draws: no figure is added up in the browser. Rights and masks apply before any grouping, sorting, paging or binning, exactly as on
+`POST /api/v1/pivot/query`; a masked column is never a group, a value, a filter, a sort or an axis (`403 DRS-5705` / `403`).
+
+**`POST /api/v1/pivot/blocks`** (the pivot engine's `QueryForm` named `blocks`). Request, field for field Elements' `BlockRequest`
+with the table named:
+
+| Field | Meaning |
+|---|---|
+| `source` | the table or cube (required); `date`, `asOf`, `options`, `exact` as on the pivot query |
+| `startRow`, `endRow` | the block, `endRow` exclusive; at most 5,000 rows a block |
+| `rowGroupCols`, `groupKeys` | the row groups, outermost first (a field, or `field:group` for a date grouping), and the members of the level asked for (its parents' values; `[]` for the top). `groupKeys` shorter than `rowGroupCols` asks a **group level**; as long (or no grouping) asks the **rows** under the path |
+| `valueCols` | `[{colId, aggFunc}]`, `aggFunc` one of `sum avg min max count count_distinct median` (default `sum`) |
+| `sortModel` | `[{colId, sort: asc\|desc}]`: blanks last, numbers as numbers, text in natural order |
+| `filterModel`, `quickFilter` | Elements' filter model per column: `text` (`contains notContains equals notEquals startsWith endsWith`), `number` and `date` (`equals notEquals lt lte gt gte between`), `set` (`values` kept or `excluded`), `blank`; a quick filter keeps rows holding every word |
+
+Answer: `{kind, level, startRow, rowCount, rows, ...}` with `rowCount` exact for the level after the filters.
+
+* **Group level**: each row is `{[groupCol]: member, __label, childCount, [colId]: figure}` computed by the engine **for that member**
+  (a distinct count, a median or a percentile is the engine's own figure, never a sum of the children); `totals` is the level's own figure
+  with the filters applied; `exactness`, `notes`, `provenance` and `asOfNotices` as on the pivot query. Filters on a dimension (a set,
+  or text, number, date, blank resolved to the members that pass) apply before aggregation; a filter on a value column or `childCount`
+  keeps the members whose figure passes; a sort is by the group column, `childCount` or a value column. At most 20,000 members a level
+  (`DRS-5702` past it).
+* **Leaf rows**: each row is `{column: value}` of the columns the caller may see. With no sort and no filter the page is the engine's
+  drill (`offset`, `limit`); with either, a bounded pass over the drill keeps only the first `endRow` rows in the order asked, and
+  refuses in words past `drishti.pivot.blocks.max-scan-rows` (default 2,000,000, `DRS-5702`) rather than cut an answer short.
+* Not answered here, refused in words (`400 DRS-5701`): `pivotMode`/`pivotCols` (a pivot's column axis is a pivot view) and `treeData`.
+* **Arrow**: with `Accept: application/vnd.apache.arrow.stream` the block's `rows` are the record batch and the rest of the answer rides in
+  the schema's `drishti.answer` metadata ([Arrow answers](DATA_GUIDE.md)); a block that cannot be written as Arrow is sent as JSON.
+
+**`POST /api/v1/rdp/tables/{name}/detail`** (the live tables' `DetailForm` port; the module that holds the table answers: the lake's
+Data view for a stored kind, else the pivot engine). Request `{form, x, y, from, to, buckets, bins, filterModel, quickFilter, date}`:
+`x` a number or a date or date-time column (read as epoch milliseconds, `xType: "time"`); `from`/`to` default to the data's range
+(two passes over the rows); `buckets` the chart's pixel columns (default 800, at most 5,000); `bins` default 20, at most 1,000.
+
+| `form` | Answer |
+|---|---|
+| `m4` | `{points: [[x, y], ...], pointCount, buckets, rows, outside, nulls, from, to, xType}`: per pixel column the first, last, lowest and highest point in x order (at most `4 * buckets`), so the line drawn from them is the line drawn from every row |
+| `bins` | `{edges: [n+1], counts: [n], bins, rows, outside, nulls, from, to, xType}`: equal-width counts, the last bin closed at `to` |
+
+`rows` counts the rows drawn, `outside` the rows beyond `from`/`to`, `nulls` the rows with no usable number. More than
+`drishti.live.detail.max-rows` rows (default 5,000,000) is refused in words, never cut short. Audited `live.detail` (and `data.detail` on
+the lake's read), never with values.
 
 ## 24. Embedding views in another web application
 

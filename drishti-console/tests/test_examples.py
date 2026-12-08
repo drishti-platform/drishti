@@ -78,6 +78,24 @@ def test_names_are_a_whitelist_of_files_present(tmp_path):
     assert Examples(tmp_path).names() == [] and Examples(tmp_path / "missing").names() == []
 
 
+def test_the_examples_of_each_hosted_module_join_the_gallery_with_their_own_notes(tmp_path):
+    """A module's ``examples/rachana`` folder is served beside the framework's: the same three files, a note of its own README.md; one without a
+    note is not served; the framework's gallery wins a name both hold."""
+    mod, bare = tmp_path / "mod", tmp_path / "bare"
+    for d, names in ((mod, ("acme-view", "all-panels-showcase")), (bare, ("no-note",))):
+        d.mkdir()
+        for n in names:
+            (d / f"{n}.sutra.yaml").write_text("match: { kind: widget }\n", encoding="utf-8")
+            (d / f"{n}.json").write_text("{}", encoding="utf-8")
+    (mod / "README.md").write_text("<!-- example: acme-view -->\n## Acme view\n\nA module's note.\n\n<!-- example: all-panels-showcase -->\n## Other\n", encoding="utf-8")
+    ex = Examples(EXAMPLES, "all-panels-showcase", more=lambda: [mod, bare, tmp_path / "missing"])
+    assert "acme-view" in ex.names() and "no-note" not in ex.names() and ex.names()[0] == "all-panels-showcase"
+    got = ex.get("acme-view")
+    assert got.title == "Acme view" and got.directory == mod and got.kind == "widget"
+    assert ex.get("all-panels-showcase").directory == EXAMPLES
+    assert ex.get("no-note") is None
+
+
 def test_example_route_serves_names_and_nothing_else(client):
     ok = client.get("/studio/example/pivot-row-groups")
     assert ok.status_code == 200 and ok.json()["kind"] == "portfolio" and "by: [DESK, BOOK, FAMILY]" in ok.json()["yaml"]

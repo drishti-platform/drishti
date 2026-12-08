@@ -51,6 +51,56 @@ menus:
 home:
   cards: [USEQ AAPL, FUND SPY, ECON CAN, NEWS rates]
 
+# The words of the risk applications a console may have installed beside this distribution (the Banking plugin's, whose module this
+# repository does not hold): off, so a Finance server shows no VaR, exposure, FRTB, SIMM or playground word whatever a console adds.
+commands:
+  words:
+    VAR: "off"
+    PVAR: "off"
+    SMAT: "off"
+    SWIN: "off"
+    PREDEAL: "off"
+    EXP: "off"
+    FRSA: "off"
+    SIMM: "off"
+    MCUBE: "off"
+    SENS: "off"
+    RFAC: "off"
+    PLAY: "off"
+    CCUBE: "off"
+    SCN: "off"
+    STR: "off"
+    FRTB: "off"
+    PNL: "off"
+    TVAL: "off"
+    POS: "off"
+    PORT: "off"
+    PNLV: "off"
+    SPV: "off"
+    FXS: "off"
+    SSET: "off"
+    VLIM: "off"
+    DPNL: "off"
+    PNLH: "off"
+    VRES: "off"
+    VOFF: "off"
+    VOFS: "off"
+    SSPNL: "off"
+    AGR: "off"
+    CSA: "off"
+    NSET: "off"
+    LIM: "off"
+    CVA: "off"
+    SACCR: "off"
+    COLL: "off"
+    MC: "off"
+    XRUN: "off"
+    XPATH: "off"
+    XOFC: "off"
+    NSMTM: "off"
+    CPMTM: "off"
+    TRD: "off"
+
 features: { internal-only-data: off }      # IMF data and US equity prices stay internal-only, as today
 
 docs: { title: Drishti Finance Help }

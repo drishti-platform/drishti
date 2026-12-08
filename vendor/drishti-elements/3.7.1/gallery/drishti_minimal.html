@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!--
+  Drishti Elements
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY.
+
+  This file is the proprietary property of Ashutosh Sinha.
+  Copying, use, modification or distribution of this file, via any medium,
+  is not permitted except with the express prior written permission of the
+  copyright holder.
+
+  See the LICENSE file in the root of this repository.
+
+  The minimal page of one library: drishti_minimal.html?lib=<library name> loads the kernel and that library, and nothing else, so the
+  files the page asks for are exactly the library's closure (the browser test compares them with the manifest). ?lib=drishti-kernel is the
+  kernel alone. What happened is left on window.__minimal for the test. Nothing inline: it runs under a strict CSP.
+-->
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drishti Elements · minimal page</title>
+</head>
+<body>
+<main id="minimal" data-state="loading"><p>Loading…</p></main>
+<script src="drishti_minimal.js"></script>
+</body>
+</html>

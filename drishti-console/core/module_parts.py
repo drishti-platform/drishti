@@ -258,6 +258,34 @@ def _yaml(f: Path) -> dict:
         return {}
 
 
+def hub_problems(hub) -> list[str]:
+    """Why a module's Help file ``hub:`` is not usable (empty: it is). ``hub: {position: <number> | {before: <tile id>} | {after: <tile id>},
+    most-used: [{slug: <page>, label: <chip text>, position: <place in the row>}]}``: where the module's tiles stand on the Help hub (a number counts the tiles the person sees from 0;
+    default: at the end) and the pages its people find under "Most used"."""
+    if hub is None:
+        return []
+    if not isinstance(hub, dict):
+        return ["help file hub: a map with position and/or most-used, got " + repr(hub)]
+    out = [f"help file hub: unknown key {k!r} (position, most-used)" for k in hub if k not in ("position", "most-used")]
+    pos = hub.get("position")
+    if "position" in hub:
+        if isinstance(pos, dict):
+            if len(pos) != 1 or next(iter(pos)) not in ("before", "after") or not isinstance(next(iter(pos.values())), str) or not next(iter(pos.values())):
+                out.append("help file hub position: {before: <tile id>} or {after: <tile id>}, got " + repr(pos))
+        elif isinstance(pos, bool) or not isinstance(pos, int) or pos < 0:
+            out.append("help file hub position: a whole number from 0, {before: <tile id>} or {after: <tile id>}, got " + repr(pos))
+    if "most-used" in hub:
+        mu = hub["most-used"]
+        if not isinstance(mu, list):
+            out.append("help file hub most-used: a list of {slug, label}, got " + repr(mu))
+        else:
+            for m in mu:
+                if not isinstance(m, dict) or not isinstance(m.get("slug"), str) or not m["slug"] or not isinstance(m.get("label", ""), str) \
+                        or (("position" in m) and (isinstance(m["position"], bool) or not isinstance(m["position"], int) or m["position"] < 0)):
+                    out.append("help file hub most-used: each entry has a slug (the page), an optional label and an optional position (a whole number from 0 in the row), got " + repr(m))
+    return out
+
+
 def _help(module: str, title: str, folder: Path, manifest: dict) -> dict:
     """The module's Help (``docs.help`` of its manifest): a section head per ``sections:`` entry and its pages, each read from the module's
     ``docs/`` folder (a ``file:`` relative to the Help file), tagged with the module (so they go when it goes). Its ``contextual:`` (F1: screen to
@@ -280,12 +308,13 @@ def _help(module: str, title: str, folder: Path, manifest: dict) -> dict:
             if folder.resolve() not in f.parents or not f.is_file():
                 continue
             guides.append({"slug": f"{sid}-{i + 1}", "doc": str(f), "title": str(p.get("title") or f.stem), "domain": module,
-                           "icon": "puzzle", "summary": str(p.get("summary") or ""), "pack": str(p.get("pack") or "")})
+                           "icon": "puzzle", "summary": str(p.get("summary") or ""), "pack": str(p.get("pack") or ""),
+                           "engine": str(p.get("engine") or "")})   # an engine that runs nowhere greys (administrator) or leaves out the page
         if not guides:
             continue                                            # pages the package does not carry (a module run from its sources)
         heads.append({"id": sid, "name": str(s.get("title") or title), "icon": "puzzle", "blurb": f"The {title} module", "domain": module})
         pages.append({"id": sid, "groups": [{"title": str(s.get("title") or title), "guides": guides}]})
-    return {"help-sections": heads, "sections": pages,
+    return {"help-sections": heads, "sections": pages, "hub": dict(data["hub"]) if isinstance(data.get("hub"), dict) else {}, "hub-problems": hub_problems(data.get("hub")),
             **{k: {str(a): str(b) for a, b in data[k].items()} for k in ("contextual", "knowledge") if isinstance(data.get(k), dict)}}   # F1 and What does this mean? targets (core/modules.py help_map)
 
 
@@ -420,12 +449,13 @@ class ModuleParts:
     def _read(self, mid: str, folder: Path, source: str, parts: dict, refused: dict) -> None:
         manifest = _yaml(folder / "module.yaml")
         plugin = _yaml(folder / str(((manifest.get("console") or {}).get("plugin")) or "console/plugin.yaml"))
-        problems = self.check(mid, folder, plugin) + self._alias_clashes(mid, plugin, parts)
+        title = str(manifest.get("title") or plugin.get("title") or mid)
+        help_ = _help(mid, title, folder, manifest)
+        problems = self.check(mid, folder, plugin) + self._alias_clashes(mid, plugin, parts) + help_.pop("hub-problems", [])
         if problems:
             refused[mid] = problems
             LOG.warning("module parts: %s refused: %s", mid, "; ".join(problems))
             return
-        title = str(manifest.get("title") or plugin.get("title") or mid)
         menus = tuple(dict(x, module=mid) for x in plugin.get("menus") or [] if isinstance(x, dict) and x.get("label"))
         cards = tuple(dict(x, module=mid) for x in (plugin.get("home") or {}).get("cards") or [] if isinstance(x, dict) and x.get("title"))
         lenses = tuple(str(x) for x in plugin.get("lenses") or [])
@@ -438,7 +468,7 @@ class ModuleParts:
                        "icon": str(x.get("icon") or "puzzle"), "desc": str(x.get("desc") or ""), "module": mid}
                       for x in plugin.get("admin-pages") or [] if isinstance(x, dict) and x.get("id"))
         parts[mid] = Part(mid, str(manifest.get("version") or ""), title, folder, _routes(mid, plugin.get("routes")), menus, cards, lenses,
-                          _help(mid, title, folder, manifest), source, api=module_api.parse(mid, plugin.get("api")), hooks=module_hooks.parse(mid, plugin), visuals=visuals,
+                          help_, source, api=module_api.parse(mid, plugin.get("api")), hooks=module_hooks.parse(mid, plugin), visuals=visuals,
                           presets=dict(presets) if isinstance(presets, dict) else {}, in_context=in_context, admin_pages=admin,
                           under_construction=tuple(dict(x) for x in plugin.get("under-construction") or [] if isinstance(x, dict) and x.get("id")))
 

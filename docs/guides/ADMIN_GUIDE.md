@@ -929,7 +929,7 @@ with the core pack it extends). The market-data lake must be built (`lake demo` 
 
 | Area | Put first | Left to the other menus (still there) |
 |---|---|---|
-| **Commands** | the pack's: `CRV`, `REPO`, `IRV`, `CPV`, `FIX`, `INF`, `INFC`; `FX`, `FXF`, `FXV`; `CDS`, `BND`; `EQ`, `EQX`, `DIV`, `EQV`, `CMD`, `CMDC`, `CMDV`; `CORR`, `CORRC`, `EQB`; the words `BI`, `FORM`, `FUNC`, `WHAT`, `DATAMAP`, `DATA` | core's own (`CAL`, `ISS` …); `RUPAKA` |
+| **Commands** | the pack's: `CRV`, `REPO`, `IRV`, `CPV`, `FIX`, `INF`, `INFC`; `FX`, `FXF`, `FXV`; `CDS`, `BND`; `EQ`, `EQX`, `DIV`, `EQV`, `CMD`, `CMDC`, `CMDV`; `CORR`; the words `BI`, `FORM`, `FUNC`, `WHAT`, `DATAMAP`, `DATA` | core's own (`CAL`, `ISS` …); `RUPAKA` |
 | **Menus** | Views (Terminal, Search, Forms, Functions, Data map, Export data, Reports, Workspaces, Monitors, Alerts), Markets, BI, Admin, Help | Build |
 
 **Its Home** is the market-data Home (`market_data`, `config/homes/market_data/`, role `market-data-reader`): the lens file names it with `home: { home: market_data }`.

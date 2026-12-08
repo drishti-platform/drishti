@@ -24,7 +24,7 @@ import com.ash.drishti.bicompute.formula.FormulaFunction;
 import com.ash.drishti.bicompute.sql.GroupingSetsCompiler;
 import com.ash.drishti.bicompute.sql.TabularSource;
 import com.ash.drishti.server.bi.dataset.Dataset;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.engine.QueryRequest;
 import com.ash.drishti.server.bi.engine.QueryService;
 import com.ash.drishti.server.bi.engine.SqlCompiler;

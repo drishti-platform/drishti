@@ -415,14 +415,19 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
             if (!com.ash.drishti.packs.distribution.Distributions.named(env)) {
                 return null;
             }
-            String dir = env.getProperty(com.ash.drishti.packs.distribution.Distributions.DIR);
+            String dir;
+            try {
+                dir = env.getProperty(com.ash.drishti.packs.distribution.Distributions.DIR);
+            } catch (IllegalArgumentException unpublished) {        // its default names ${drishti.config.dir}, which this very processor publishes: here the roots' own value is the answer
+                dir = null;
+            }
             Object config = values.get("drishti.config.dir");
             Path folder = dir != null && !dir.isBlank() ? anchoredPath(dir.strip(), values.get(HOME))
                     : config == null ? null : Path.of(config.toString()).resolve("distributions");
             return folder == null ? null : com.ash.drishti.packs.distribution.Distributions.file(folder,
                     com.ash.drishti.packs.distribution.Distributions.selected(env));
-        } catch (RuntimeException e) {
-            return null;                                              // the start says what is wrong later, in the distribution's own words
+        } catch (RuntimeException e) {                               // never swallowed: a start with the wrong module set is worse than no start
+            throw new IllegalStateException("the distribution the start names cannot be located, so the module set has no base: " + e.getMessage(), e);
         }
     }
 

@@ -13,7 +13,6 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 #}
-{# The module model's library (drishti-modules, Drishti Elements 3.7.0). Until the console pins 3.7.0 the library is served from static/js/drishti_modules.js (a copy of the library built in Drishti Elements 3.7.0)
-   and takes the 3.6.0 core's helpers as its kernel (drishti_modules-boot.js); both go when the pin moves. #}
-<script src="{{ BASE }}/static/js/drishti_modules-boot.js?v={{ ASSET_V }}"></script>
-<script src="{{ BASE }}/static/js/drishti_modules.js?v={{ ASSET_V }}"></script>
+{# The module model's library (drishti-modules, Drishti Elements 3.7.1): its kernel, then the library, from the pinned tree. #}
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-kernel/drishti_kernel.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-modules/drishti_modules.js?v={{ ASSET_V }}"></script>

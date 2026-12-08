@@ -1356,7 +1356,7 @@ class FakeBackend:
                             "<script>alert(1)</script>\n\n[Packs](../../../docs/guides/BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which) [web](https://example.com) [bad](javascript:alert(1))\n"}
 
     async def pack_overview(self, name, ident=None):
-        if name.upper() not in ("MKT", "MARKET-DATA"):
+        if name.upper() not in ("MKT", "MARKET_DATA", "MARKET-DATA"):
             raise BackendError(400, "DRS-5001", f"no pack '{name}' is switched on")
         return {"name": "market_data", "code": "MKT", "title": "Market data", "description": "Curves and surfaces.", "version": "1.0.0",
                 "extends": ["core"], "kinds": [

@@ -17,7 +17,6 @@ package com.ash.drishti.registry;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -41,7 +40,8 @@ public record Licence(String customer, Set<String> modules, Map<String, Object> 
 
     public Licence {
         customer = customer == null ? "" : customer.strip();
-        modules = modules == null ? Set.of() : Set.copyOf(new LinkedHashSet<>(modules));
+        // a licence file written before the underscore ids names a module by its old hyphen id: the same feature (G-BC S6)
+        modules = modules == null ? Set.of() : modules.stream().map(com.ash.drishti.api.ModuleIdMap::current).collect(java.util.stream.Collectors.toUnmodifiableSet());
         limits = limits == null ? Map.of() : Map.copyOf(new LinkedHashMap<>(limits));
         source = source == null ? "" : source;
     }

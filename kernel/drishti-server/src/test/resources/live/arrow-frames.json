@@ -1,0 +1,98 @@
+[ {
+  "t" : "subd",
+  "sub" : "s1",
+  "table" : "trade"
+}, {
+  "t" : "msg",
+  "topic" : "rdp.trade",
+  "stream" : "rdp.trade",
+  "epoch" : "e1",
+  "seq" : 1,
+  "kind" : "rows",
+  "data" : {
+    "table" : "trade",
+    "reset" : [ {
+      "ID" : "T1",
+      "LEG" : 0,
+      "BOOK" : "RATES",
+      "QTY" : 10.5,
+      "BIG" : 9007199254740993,
+      "LIVE" : true,
+      "TRADER" : {
+        "$masked" : true
+      },
+      "TAGS" : [ "a", "b" ]
+    }, {
+      "ID" : "T2",
+      "LEG" : 1,
+      "BOOK" : null,
+      "QTY" : -2.25,
+      "BIG" : 7,
+      "LIVE" : false,
+      "TRADER" : {
+        "$masked" : true,
+        "reason" : "no-entitlement"
+      },
+      "TAGS" : null
+    } ]
+  }
+}, {
+  "t" : "msg",
+  "topic" : "rdp.trade",
+  "stream" : "rdp.trade",
+  "epoch" : "e1",
+  "seq" : 2,
+  "kind" : "rows",
+  "data" : {
+    "table" : "trade",
+    "update" : [ {
+      "ID" : "T1",
+      "LEG" : 0,
+      "BOOK" : "CREDIT",
+      "QTY" : 11.0,
+      "BIG" : 1,
+      "LIVE" : true,
+      "TRADER" : {
+        "$masked" : true
+      },
+      "TAGS" : [ ]
+    } ]
+  }
+}, {
+  "t" : "msg",
+  "topic" : "rdp.trade",
+  "stream" : "rdp.trade",
+  "epoch" : "e1",
+  "seq" : 3,
+  "kind" : "rows",
+  "data" : {
+    "table" : "trade",
+    "remove" : [ [ "T2", 1 ] ]
+  }
+}, {
+  "t" : "msg",
+  "epoch" : "e1",
+  "seq" : 5,
+  "first" : 4,
+  "data" : {
+    "table" : "trade",
+    "remove" : [ [ "T9", 0 ] ],
+    "add" : [ {
+      "ID" : "T3",
+      "LEG" : 2,
+      "BOOK" : "FX",
+      "QTY" : 1.0,
+      "BIG" : 3,
+      "LIVE" : null,
+      "TRADER" : {
+        "$masked" : true
+      },
+      "TAGS" : [ "c" ]
+    } ]
+  }
+}, {
+  "t" : "gap",
+  "epoch" : "e1",
+  "seq" : 5,
+  "recoverable" : false
+} ]

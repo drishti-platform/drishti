@@ -32,20 +32,20 @@ class ModuleHomesTest {
 
     @Test
     void homesAreKeyedAndOrderedById() {
-        ModuleHomes h = ModuleHomes.of(List.of(home("trading", A), home("banking", B)));
+        ModuleHomes h = ModuleHomes.of(List.of(home("trading", A), home("alpha", B)));
 
-        assertThat(h.homes().keySet()).containsExactly("banking", "trading");
+        assertThat(h.homes().keySet()).containsExactly("alpha", "trading");
         assertThat(h.dir("trading")).contains(Path.of("/cache/trading").toAbsolutePath());
         assertThat(h.home("absent")).isEmpty();
-        assertThat(h.home("banking").orElseThrow().contentHash16()).isEqualTo("b".repeat(16));
+        assertThat(h.home("alpha").orElseThrow().contentHash16()).isEqualTo("b".repeat(16));
     }
 
     @Test
     void theFingerprintFollowsIdentityNotFolders() {
-        ModuleHomes one = ModuleHomes.of(List.of(home("banking", A)));
-        ModuleHomes elsewhere = ModuleHomes.of(List.of(new ModuleHomes.Home("banking", "1.0.0", Path.of("/other/node"), A,
+        ModuleHomes one = ModuleHomes.of(List.of(home("alpha", A)));
+        ModuleHomes elsewhere = ModuleHomes.of(List.of(new ModuleHomes.Home("alpha", "1.0.0", Path.of("/other/node"), A,
                 ModuleHomes.Origin.FIRST_PARTY)));
-        ModuleHomes changed = ModuleHomes.of(List.of(home("banking", B)));
+        ModuleHomes changed = ModuleHomes.of(List.of(home("alpha", B)));
 
         assertThat(elsewhere.fingerprint()).isEqualTo(one.fingerprint());
         assertThat(changed.fingerprint()).isNotEqualTo(one.fingerprint());
@@ -67,12 +67,12 @@ class ModuleHomesTest {
 
     @Test
     void publishedIsCurrent() {
-        ModuleHomes h = ModuleHomes.of(List.of(home("banking", A)));
+        ModuleHomes h = ModuleHomes.of(List.of(home("alpha", A)));
 
         ModuleHomes.Holder holder = new ModuleHomes.Holder();
         assertThat(holder.writer().publish(h).after().homes()).isSameAs(h);
         assertThat(holder.snapshot().map(ModuleHomes.Snapshot::homes)).containsSame(h);
-        assertThat(h.dirProperties()).containsOnlyKeys("drishti.module.dir.banking");
+        assertThat(h.dirProperties()).containsOnlyKeys("drishti.module.dir.alpha");
     }
 
     /** A module's class (defined by a loader that is not the kernel's nor an ancestor) may read the snapshot but never listen to it. */
@@ -138,7 +138,7 @@ class ModuleHomesTest {
         };
         ModuleHomes.Holder holder = new ModuleHomes.Holder();
         ModuleHomes.Holder.Writer w = holder.writer();
-        w.publish(ModuleHomes.of(List.of(home("banking", A))));
+        w.publish(ModuleHomes.of(List.of(home("alpha", A))));
         @SuppressWarnings("unchecked")
         java.util.function.Consumer<Object> fromModule = (java.util.function.Consumer<Object>) module.loadClass(name).getDeclaredConstructor().newInstance();
         assertThatThrownBy(() -> fromModule.accept(w)).isInstanceOf(IllegalStateException.class).hasMessageContaining("only the kernel");
@@ -176,10 +176,10 @@ class ModuleHomesTest {
     /** The vector {@code tools/test_resolved.py} checks its own fingerprint of a modules folder against: one formula, two languages. */
     @Test
     void theFingerprintIsTheSha256OfTheIdentityLines() {
-        ModuleHomes h = ModuleHomes.of(List.of(home("banking", A),
+        ModuleHomes h = ModuleHomes.of(List.of(home("alpha", A),
                 new ModuleHomes.Home("sample", "0.1.0", Path.of("/src/sample").toAbsolutePath(), null, ModuleHomes.Origin.DEVELOPMENT)));
 
-        assertThat(h.fingerprint()).isEqualTo("b44aeeb14e6c267e690058cf3357984fa312c56b1bb4e882696374b2a2ed94b5");
+        assertThat(h.fingerprint()).isEqualTo("47b4af47ce5daf9163c8fdb2609c4fa7723803b6331bfb6304f8b70789b6c6b6");
     }
 
     /** A colon is not allowed in a Windows file name, so the odd-characters folder carries a semicolon there instead. */
@@ -187,14 +187,14 @@ class ModuleHomesTest {
 
     @Test
     void theValueTravelsAsOneSettingWhateverItsFolders() {
-        ModuleHomes h = ModuleHomes.of(List.of(home("banking", A), new ModuleHomes.Home("sample", "0.1.0",
+        ModuleHomes h = ModuleHomes.of(List.of(home("alpha", A), new ModuleHomes.Home("sample", "0.1.0",
                 Path.of(WINDOWS ? "/src/a folder, with; odd%chars/sample" : "/src/a folder, with: odd%chars/sample").toAbsolutePath(), null, ModuleHomes.Origin.DEVELOPMENT)));
 
         assertThat(ModuleHomes.fromProperty(h.toProperty())).isEqualTo(h);
         assertThat(ModuleHomes.fromProperty("")).isEqualTo(ModuleHomes.none());
         assertThat(ModuleHomes.of(k -> ModuleHomes.PROPERTY.equals(k) ? h.toProperty() : null)).contains(h);
         assertThat(ModuleHomes.of(k -> null)).isEmpty();
-        assertThatThrownBy(() -> ModuleHomes.fromProperty("banking:1.0.0")).hasMessageContaining("is not <id>:<version>");
+        assertThatThrownBy(() -> ModuleHomes.fromProperty("alpha:1.0.0")).hasMessageContaining("is not <id>:<version>");
     }
 
     @Test
@@ -222,7 +222,7 @@ class ModuleHomesTest {
         java.util.Map<String, String> p = java.util.Map.of("drishti.data.dir", tmp.toString());
 
         assertThat(ModuleHomes.resolve(p::get).homes()).as("a folder of modules is not read here").isEmpty();
-        ModuleHomes booted = ModuleHomes.of(List.of(home("banking", A)));
+        ModuleHomes booted = ModuleHomes.of(List.of(home("alpha", A)));
         assertThat(ModuleHomes.resolve(k -> ModuleHomes.PROPERTY.equals(k) ? booted.toProperty() : p.get(k))).as("a boot's value wins")
                 .isEqualTo(booted);
     }

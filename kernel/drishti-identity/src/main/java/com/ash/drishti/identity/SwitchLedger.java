@@ -197,7 +197,13 @@ public final class SwitchLedger {
             observe(x.stamp());
         }
         if (!renamed.isEmpty()) {
-            writeRenamed(renamed, m);
+            try {
+                writeRenamed(renamed, m);
+            } catch (RuntimeException conflict) {
+                // nodes started together on a shared database all write back at once: one transaction wins and the rest lose on the primary
+                // key. The winner wrote what this node would have; what was read above is already the renamed view (G-BC S4)
+                org.slf4j.LoggerFactory.getLogger(SwitchLedger.class).info("switches: the write-back of renamed module rows was done by another node ({})", conflict.toString());
+            }
         }
         return m;
     }

@@ -63,7 +63,7 @@ public final class RequiredModules {
     public Set<String> ids() {
         Set<String> out = new LinkedHashSet<>();
         for (String id : listed.get()) {
-            add(ModuleManifest.norm(id), out);
+            add(ModuleManifest.id(id), out);
         }
         return out;
     }
@@ -73,12 +73,12 @@ public final class RequiredModules {
             return;
         }
         for (String r : new ArrayList<>(registry.manifest(id).map(m -> m.requires()).orElse(java.util.List.of()))) {
-            add(ModuleManifest.norm(r), out);
+            add(ModuleManifest.id(r), out);
         }
     }
 
     public boolean is(String id) {
-        return ids().contains(ModuleManifest.norm(id));
+        return ids().contains(ModuleManifest.id(id));
     }
 
     /** The application's name for the words ("this application" when it has none). */

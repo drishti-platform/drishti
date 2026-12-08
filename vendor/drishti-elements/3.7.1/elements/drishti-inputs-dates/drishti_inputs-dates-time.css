@@ -1,0 +1,23 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* times, dates with times, a money amount's currency, rows of checkboxes, a live form, steps */
+.di-time-pop .di-listbox { max-height: 16rem; overflow: auto; min-width: 7rem; }
+.di-time .di-field, .di-time .di-control { min-width: 6.5rem; }
+.di-datetime-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+.di-datetime-row .di-datetime-date { flex: 1 1 10rem; }
+.di-datetime-row .di-datetime-time { flex: 0 1 7.5rem; }
+.di-zone, .di-unit { color: var(--d-muted); font-size: 0.9em; white-space: nowrap; align-self: center; }
+.di-adorned { padding-right: 8px; }

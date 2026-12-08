@@ -703,11 +703,13 @@ def create_app(settings: Settings) -> FastAPI:
         templates.env.globals["KNOWLEDGE"] = KnowledgeMap(yaml.safe_load((console_dir / "config" / "help.yaml").read_text(encoding="utf-8")).get("knowledge") or {})
     except (OSError, yaml.YAMLError):
         templates.env.globals["KNOWLEDGE"] = KnowledgeMap()
+    templates.env.globals["knowledge_of"] = templates.env.globals["KNOWLEDGE"].for_request     # the person's own targets (the modules their request draws)
     from core.examples import Examples
 
     examples_dir = Path(settings.get("studio.examples_dir", "../docs/guides/examples"))
     app.state.examples = Examples(examples_dir if examples_dir.is_absolute() else (console_dir / examples_dir).resolve(),
-                                  str(settings.get("ui.studio_example", "") or ""))
+                                  str(settings.get("ui.studio_example", "") or ""),
+                                  more=lambda: [p.folder / "examples" / "rachana" for p in app.state.module_parts.ordered(_modules_on.module_on)])
 
     # the builder's upload limits: the server's (its installation answer, step S6), read per request (core/builder.py Limits.of)
     app.state.pack_upload_limit = int(settings.get("packs.deploy_max_mb", 50)) * 1048576       # Admin → Packs → Deploy archive; the server refuses the same way

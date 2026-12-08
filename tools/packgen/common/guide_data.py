@@ -378,13 +378,15 @@ def story(pack_dir: Path) -> tuple[str, str] | None:
         return None
     old = f"{pack_dir.resolve().relative_to(ROOT).as_posix()}/guides/{pack_dir.name}.md"
     rows = (_load(MOVED.read_text(encoding="utf-8")) or {}).get("moved") or []
-    tail = f"/{pack_dir.name}/guides/{pack_dir.name}.md"      # the row is under the pack's folder when the guide was merged (its module's or the kernel's then)
-    to = next((r.get("to") for r in rows if isinstance(r, dict) and r.get("to") and (r.get("from") == old or str(r.get("from")).endswith(tail))), None)
+    # the row is under the pack's folder when the guide was merged (its module's or the kernel's then), spelled as the reference tag spelled it
+    # (hyphen) or as the id is now (underscore)
+    tails = tuple(f"/{n}/guides/{n}.md" for n in dict.fromkeys((pack_dir.name, pack_dir.name.replace("_", "-"))))
+    to = next((r.get("to") for r in rows if isinstance(r, dict) and r.get("to") and (r.get("from") == old or str(r.get("from")).endswith(tails))), None)
     if not to or not (ROOT / to).is_file():
         return None
     title = str((_load((pack_dir / "pack.yaml").read_text(encoding="utf-8")) or {}).get("title") or "").lower() \
         if (pack_dir / "pack.yaml").is_file() else ""
-    names = [f"{pack_dir.name} pack"] + ([f"{title} pack"] if title else [])
+    names = [f"{pack_dir.name} pack", f"{pack_dir.name.replace('_', ' ').replace('-', ' ')} pack"] + ([f"{title} pack"] if title else [])
     for line in (ROOT / to).read_text(encoding="utf-8").splitlines():
         if line.startswith("## ") and any(n in line[3:].lower() for n in names):
             return to, _slug(line[3:])

@@ -42,8 +42,6 @@ kinds:
 - rate-fixing
 - bond
 - correlation-matrix
-- correlation-result
-- equity-beta
 commands:
   CRV: ir-curve
   REPO: repo-curve
@@ -65,8 +63,6 @@ commands:
   FIX: rate-fixing
   BND: bond
   CORR: correlation-matrix
-  CORRC: correlation-result
-  EQB: equity-beta
   MKT: pack overview
 depends-on:
   packs:
@@ -655,39 +651,6 @@ Fields, from 3 sample documents:
 
 Links: `EQUITY_IDS` → `equity`, `FX_IDS` → `fx-spot`.
 
-### `correlation-result`
-
-**Correlations of a factor set (computed from price history)** · mnemonic `CORRC`.
-
-**Id:** set by its connector (no samples ship).
-
-No samples ship: documents are read live from its connector.
-
-### `equity-beta`
-
-**An equity's beta against its index (computed from price history)** · mnemonic `EQB`.
-
-**Id:** set by its connector (no samples ship).
-
-No samples ship: documents are read live from its connector. The fields its screens show:
-
-| Field | Shown as |
-|---|---|
-| `ALPHA` | Alpha (a daily log return) |
-| `AVAILABLE` | Returns |
-| `BETA` | Beta |
-| `CORRELATION` | Correlation |
-| `EQUITY` | Equity |
-| `FROM` | From |
-| `INDEX` | Index |
-| `INDEX_VOLATILITY` | Index volatility (annualised) |
-| `R_SQUARED` | R squared |
-| `TO` | To |
-| `VOLATILITY` | Volatility (annualised) |
-| `WINDOW` | Window (0: every return) |
-
-Links: `CORRELATION` → `correlation-matrix`, `EQUITY` → `equity`.
-
 ## Screens and commands
 
 | Command | Kind | Opens |
@@ -712,8 +675,6 @@ Links: `CORRELATION` → `correlation-matrix`, `EQUITY` → `equity`.
 | `FIX` | `rate-fixing` | Rate index fixings |
 | `BND` | `bond` | Bond (security master) |
 | `CORR` | `correlation-matrix` | Correlation matrix |
-| `CORRC` | `correlation-result` | Correlations of a factor set (computed from price history) |
-| `EQB` | `equity-beta` | An equity's beta against its index (computed from price history) |
 | `MKT` | — | The pack's overview: its kinds, how many each holds, an example of each |
 
 Examples:
@@ -725,9 +686,6 @@ Examples:
 | `EQ EQ-NVTK` | Equity · price history, identifiers |
 | `CDS CDS-SOLARIS` | Credit curve · spreads, hazard rates |
 | `CMDC CMDC-WTI` | WTI futures curve · backwardation |
-| `CORR CORR-EU-EQ` | European equities · correlations computed from the factors' price history (window and estimator on the page) |
-| `CORRC CORR-G10FX~estimator=ledoit-wolf` | The computed kind itself: G10 FX correlations, Ledoit-Wolf shrinkage |
-| `EQB EQ-NVTK` | Novatek's beta against the Nasdaq-100, computed from both price histories |
 
 Screens (Sutras):
 
@@ -738,10 +696,9 @@ Screens (Sutras):
 | `commodity-curve` | `commodity-curve` | Futures settlement prices by delivery month. |
 | `commodity-vol-surface` | `commodity-vol-surface` | Implied vols by delivery month and moneyness. |
 | `commodity` | `commodity` | A traded commodity with its benchmark, unit and venue. |
-| `correlation-matrix` | `correlation-matrix` | A factor set's pairwise correlations, computed when the page opens from the factors' price history, for a window and an estimator. |
+| `correlation-matrix` | `correlation-matrix` | A set of factors whose pairwise correlations basket, quanto and spread products use. |
 | `credit-curve` | `credit-curve` | CDS par spreads by tenor, recovery and implied default probabilities. |
 | `dividend-curve` | `dividend-curve` | Expected dividends by year (implied from dividend futures and forwards). |
-| `equity-beta` | `equity-beta` | An equity's beta, alpha, correlation and R squared against its index, computed from both price histories when asked. |
 | `equity-index` | `equity-index` | Index level with its largest constituents. |
 | `equity-vol-surface` | `equity-vol-surface` | Implied vols by expiry and moneyness. |
 | `equity` | `equity` | A listed stock: price, dividends, sector and identifiers. |
@@ -818,8 +775,6 @@ Every kind of the pack has a data contract: a YAML file beside the pack (`module
 | `FIX` | `rate-fixing` | fundamental | `INDEX_ID` | One row per rate index fixings per business date, keyed by INDEX_ID. | [FIX: Rate index fixings](../../../../docs/contracts/packs/market_data.md#fix-rate-index-fixings-rate-fixing) (`contracts/rate-fixing.contract.yaml`) | [example](../../../../docs/contracts/packs/market_data.md#example-market_data-rate-fixing) |
 | `BND` | `bond` | fundamental | `ISIN` | One row per bond (security master) per business date, keyed by ISIN. | [BND: Bond (security master)](../../../../docs/contracts/packs/market_data.md#bnd-bond-security-master-bond) (`contracts/bond.contract.yaml`) | [example](../../../../docs/contracts/packs/market_data.md#example-market_data-bond) |
 | `CORR` | `correlation-matrix` | fundamental | `MATRIX_ID` | One row per correlation matrix per business date, keyed by MATRIX_ID. | [CORR: Correlation matrix](../../../../docs/contracts/packs/market_data.md#corr-correlation-matrix-correlation-matrix) (`contracts/correlation-matrix.contract.yaml`) | [example](../../../../docs/contracts/packs/market_data.md#example-market_data-correlation-matrix) |
-| `CORRC` | `correlation-result` | computed | — | One answer per question (the correlation set asked for, its window and estimator, and the business date), computed when asked. | [CORRC: Correlations of a factor set (computed from price history)](../../../../docs/contracts/packs/market_data.md#corrc-correlations-of-a-factor-set-computed-from-price-history-correlation-result) (`contracts/correlation-result.contract.yaml`) | — (computed when asked) |
-| `EQB` | `equity-beta` | computed | — | One answer per question (the equity asked for, its window and the business date), computed when asked. | [EQB: An equity's beta against its index (computed from price history)](../../../../docs/contracts/packs/market_data.md#eqb-an-equitys-beta-against-its-index-computed-from-price-history-equity-beta) (`contracts/equity-beta.contract.yaml`) | — (computed when asked) |
 
 *Class*: **fundamental** data is delivered by a source system and stored; **input** is stored data an engine reads; **computed** is worked out by Drishti when asked and never stored by a source; **drishti-owned** is kept by Drishti itself.
 
@@ -849,8 +804,6 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | `FIX` | `rate-fixing` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/); official public data optional: SOFR, Federal Reserve Bank of New York (NY Fed terms of use: reuse with attribution); Euro short-term rate (ECB) (ECB: free reuse with the source acknowledged) (`drishti.py feed run market_data`, to the data folder; read live by the feed connectors, off as shipped) | `data/testdata/market_data/rate-fixing/` → `lake demo` → connector `market-store` |
 | `BND` | `bond` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/market_data/bond/` → `lake demo` → connector `market-store` |
 | `CORR` | `correlation-matrix` | synthetic: `python3 tools/testdata/make_testdata.py` (and `make_data.py (tools/packgen)` for samples/) | `data/testdata/market_data/correlation-matrix/` → `lake demo` → connector `market-store` |
-| `CORRC` | `correlation-result` | computed by Drishti: the reactive connector correlation-engine (a Java engine an application brings: CorrelationEngine) | nothing to load: computed from its inputs when asked |
-| `EQB` | `equity-beta` | computed by Drishti: the reactive connector equity-analytics (a Java engine an application brings: BetaEngine) | nothing to load: computed from its inputs when asked |
 
 ### External sources
 

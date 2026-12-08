@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import server_answers
 import html
+import json
 import re
 
 import pytest
@@ -294,6 +295,47 @@ def test_inside_a_lens_the_sutra_keeps_its_design_link(backend, monkeypatch):
 
 
 # ---- people with their own roles (test_shell_model.py) ------------------------------------------------------------------------------
+
+
+def test_a_distribution_names_its_domains_menu(backend, monkeypatch):
+    """``menus: domain:`` of a distribution names the one top menu of its modules' domains (a Risk distribution draws 'Risk', not 'Domains')."""
+    real = server_answers._recorded
+
+    def with_domain(name):
+        doc = json.loads(real(name))
+        if name == "finance":
+            doc["distribution"]["filter"]["menus"]["domain"] = "Banking risk"
+        return json.dumps(doc)
+
+    monkeypatch.setattr(server_answers, "_recorded", with_domain)
+    app = _app(backend, monkeypatch)
+    server_answers.follow(app, {"product": "Drishti Finance", "edition": {"name": "drishti.finance", "title": "Drishti Finance"}, "lenses": []})
+    html = _client(app).get("/t").text
+    nav = html[html.index('class="tbar-menus"'):html.index('class="tbar-tools"')]
+    assert "Banking risk" in nav and ">Domains<" not in nav
+
+
+def test_a_lens_gives_its_distributions_domains_menu_name_and_placeholder():
+    """A lens (the Risk lens is a default one) asks the distribution it works inside: ``menus: domain:`` is not lost."""
+    from core.edition import Edition
+    dist = Edition("drishti.risk", {"menus": {"domain": "Risk"}})
+    lens = Edition("risk", {"menus": {"top": ["views"]}}, lens=True, outer=dist)
+    assert lens.domains_label == "Risk"
+    assert Edition("trading", {}, lens=True, outer=None).domains_label is None
+
+
+def test_a_module_help_page_carries_its_engine():
+    """``engine:`` of a module's Help page (its help file) reaches the guide, so Help greys or leaves out a page of an engine that runs nowhere."""
+    import tempfile
+    from pathlib import Path
+    from core.module_parts import _help
+    with tempfile.TemporaryDirectory() as d:
+        folder = Path(d)
+        (folder / "docs").mkdir()
+        (folder / "docs" / "simm.md").write_text("# SIMM\n", encoding="utf-8")
+        (folder / "help.yaml").write_text("sections:\n  - id: m\n    title: M\n    pages:\n      - {file: docs/simm.md, title: SIMM, engine: simm}\n", encoding="utf-8")
+        got = _help("m", "M", folder, {"docs": {"help": "help.yaml"}})
+    assert got["sections"][0]["groups"][0]["guides"][0]["engine"] == "simm"
 
 
 def _people(app, monkeypatch, roles: dict):

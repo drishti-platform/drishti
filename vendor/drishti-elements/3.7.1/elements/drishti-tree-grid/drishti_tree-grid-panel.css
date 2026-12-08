@@ -1,0 +1,26 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* a table tree (drishti_tree-panel.js): a server's tree table as the tree grid or the org chart; the server's table hidden, printed */
+.dt-tp { margin: 0 0 6px; }
+.dt-tp-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 0 6px; }
+.dt-tp .dt-search { width: 200px; max-width: 100%; }
+.dt-tp-view { position: relative; min-width: 0; }
+.dt-tp[data-mode="org"] .dt-tp-view { overflow: auto; max-height: 560px; border: 1px solid var(--d-border); border-radius: var(--d-radius, 10px); background: var(--d-bg-2); }
+.dt-tp-org { padding: 4px; }
+.dt-tp .dg-row.dt-tp-hl .dg-cell { background: var(--d-highlight); }
+.dt-tp-foot { display: flex; flex-direction: column; gap: 2px; padding: 4px 2px 0; color: var(--d-muted); font-family: var(--d-font-mono); font-size: 0.95em; }
+@media print { .dt-tp { display: none; } .dt-tp-src[hidden] { display: block !important; } }
+

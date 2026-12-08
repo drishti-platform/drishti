@@ -340,7 +340,7 @@ and where your administrator turned self-service off there are no switches.
 | `MODULE` | My modules |
 | `MODULE geography` | the module's landing page (its Home, its page or its kind's page); a module that is yours but not active for you opens My modules with that card marked |
 | `MODULE geography COMMANDS` | its commands: words, command-line group, API, calc functions, engines and tools, each with an example |
-| `MODULE geography ON` / `OFF` | puts the module in or out of your Drishti (the same as its switch) and comes back to My modules with one sentence |
+| `MODULE geography ON` / `OFF` | puts the module in or out of your Drishti (the same as its switch) and comes back to My modules with one sentence; opened as an address it shows the command and runs only when you press Confirm (typed in the command bar it runs at once) |
 
 A module that is off, that you may not use or that does not exist gets one answer, *There is no module "x" for you*, so nothing is revealed.
 
@@ -1543,7 +1543,7 @@ as the signed-in person:
 | `GET` | `/api/v1/rdp/tables/{name}` | the schema for this reader: columns (masked ones marked), key, `rowVersion`, `view`, `live` (`up` or `paused` with why), `write` (the columns they may change, with their rules) or `readOnly` (why not), the profile (`kind`, `links`), `tray`, `excludes` (the trading systems switched off that feed the kind) |
 | `POST` | `/api/v1/rdp/tables/{name}/query` | a page: `{columns?, filter?, sort?, limit?, offset?, group?}`; `{columns, values, total, version}` |
 | `POST` | `/api/v1/rdp/tables/{name}/write` | a change: `{id, op: update, key, basedOn, set, from?, reason?}`; `{change, state, message}` (`held` while it waits for four eyes); `403 rdp.write.forbidden` read-only (why), `409 rdp.write.conflict` stale (who changed it), `422 rdp.write.invalid` a field rule |
-| `GET`, `POST` | `/api/v1/rdp/changes` | server-sent events of a table (`table`, `after`, `filter`, `window`): `msg` frames with a patch (`reset`, `remove`, `update`, `add`, `total`, `top`), `gap` when the reader must read again |
+| `GET`, `POST` | `/api/v1/rdp/changes` | server-sent events of a table (`table`, `after`, `filter`, `window`): `msg` frames with a patch (`reset`, `remove`, `update`, `add`, `total`, `top`), `gap` when the reader must read again; with `Accept: application/vnd.apache.arrow.stream` the same changes as Arrow frames (API_REFERENCE) |
 | `POST` | `/api/v1/rdp/changes/{sub}/window` | the rows a windowed stream sends: `{keys, top}`; only its own reader |
 | `GET` | `/api/v1/rdp/searches?q=` | a search as a query on a table (FORM, the search page), on the person's business date: `{table, query, live, page, search, asOfNotices}` |
 | `GET` | `/api/v1/rdp/kinds/{word}` | the table of a kind by its mnemonic or name (`CRV <GO>`): `{table, asOfNotices}` |

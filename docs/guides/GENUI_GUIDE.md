@@ -23,7 +23,7 @@
 the ordinary pipeline. This guide is the one home of GenUI on Drishti: how to turn it on, how to use it, what it refuses and why, and how to run
 it. The routes are in [API_REFERENCE.md section 41](API_REFERENCE.md#41-genui-for-outside-agents-apiv1genui); the outside-agent kit (the
 Rachana plugin for sajhamcpserver, its two backends) is in the
-[Rachana GenUI guide](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/tools/sajha/docs/GENUI_GUIDE.md) (section 5a, the Drishti backend).
+[Rachana GenUI guide](https://github.com/drishti-platform/drishti-rachana/blob/v1.6.1/tools/sajha/docs/GENUI_GUIDE.md) (section 5a, the Drishti backend).
 
 ## Contents
 

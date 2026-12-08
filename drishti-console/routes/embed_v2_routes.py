@@ -62,7 +62,7 @@ BASE = "/embed/v2"
 ELEMENTS = {"2.4.0": rd.VERSION, rd.VERSION: rd.VERSION}   # the embed elements by their API version -> the renderer version that carries its drishti-elements.js (2.4.0, the element API the renderer carries, so the alias "2" is the current one; earlier ones: 410)
 # The Elements libraries the current renderer imports from beside the console's static root (/embed/v2/elements/<library>/src/<module>.js): and the parts of a library (drishti_chart-report.js)
 # the painter (drishti-views) and what it draws with
-LIBRARY_FILE = re.compile(r"drishti-(core|grid|chart|data|graph|tree|inputs|events|views)/(src/drishti_[a-z0-9-]+\.js|drishti_[a-z]+(?:-[a-z]+)?\.(css|js))")
+LIBRARY_FILE = re.compile(r"drishti-[a-z0-9]+(?:-[a-z0-9]+)*/(src/drishti_[a-z0-9_-]+\.js|drishti_[a-z0-9_-]+\.(css|js))")   # a library and its parts (drishti-events-core, drishti-views-spec, ...: the painter imports them by folder)
 # What the renderer loads from beside itself (its folder is /embed/v2/render/<v>/, so /embed/v2/ stands for the console's /static/)
 SCRIPTS = {"pivot-engine", "colfilter", "tables", "tree-rows", "drill", "zoom", "multiselect", "controls", "geomap",
            "table-chart", "table-chart-engine", "table-chart-sources"}

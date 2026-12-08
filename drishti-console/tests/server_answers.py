@@ -69,7 +69,11 @@ def follow(app, about: dict) -> bool:
     name = str(((about or {}).get("edition") or {}).get("name") or "")
     short = name[len("drishti."):] if name.startswith("drishti.") else "all"     # only a distribution says what exists; a lens's name is none
     changed = eds.learn(about)
-    doc = bootstrap(short if (ANSWERS / f"bootstrap-{short}.json").is_file() else "all", (about or {}).get("lenses") or [])
+    try:                                                  # asked of _recorded: an application's tests replace it with one that also reads their own recordings
+        _recorded(short)
+    except OSError:
+        short = "all"
+    doc = bootstrap(short, (about or {}).get("lenses") or [])
     return eds.follow(doc) or changed
 
 
@@ -88,7 +92,7 @@ def module_zip(folder: Path) -> bytes:
     elements/ and docs/ of its folder."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
-        for part in ("module.yaml", "console", "elements", "docs"):
+        for part in ("module.yaml", "console", "elements", "docs", "examples"):
             p = folder / part
             files = [p] if p.is_file() else sorted(f for f in p.rglob("*") if f.is_file()) if p.is_dir() else []
             for f in files:

@@ -47,8 +47,7 @@ Most market data is not one number but a shape:
 - a **fixing** is the published value of an index on a day (SOFR, SONIA, €STR), which decides what floating legs pay.
 
 Drishti does not price with this data; it shows it, links it to what uses it (a bond to its issuer and benchmark curve, an equity to
-its index, volatility surface and dividends) and computes a few analytics from price histories when asked: **correlations** between
-factors and an equity's **beta** against its index.
+its index, volatility surface and dividends).
 
 ### How the market data data connects
 
@@ -65,7 +64,6 @@ fx-spot         FX FX-<pair>  ──► fx-forward-curve FXF FXF-<pair>  ──�
 Equity
 equity          EQ EQ-<ticker>  ISSUER ─► issuer ISS   EQUITY_INDEX ─► equity-index EQX EQX-<index>
                                 EQUITY_VOL_SURFACE ─► EQV EQV-<ticker>   DIVIDEND_CURVE ─► DIV DIV-<ticker>
-equity-beta     EQB EQ-<ticker>[~window=N]     computed: beta, alpha, correlation, R² against EQUITY_INDEX
 
 Credit
 credit-curve    CDS CDS-<name>  ISSUER ─► issuer ISS   ◄── counterparty.CREDIT_CURVE
@@ -76,7 +74,6 @@ commodity       CMD CMD-<name>  ──► commodity-curve CMDC CMDC-<name>, comm
 
 Correlations
 correlation-matrix  CORR CORR-<set>   EQUITY_IDS ─► equity, FX_IDS ─► fx-spot    (the set's factors)
-correlation-result  CORR CORR-<set>[~window=N~estimator=pearson | ledoit-wolf]   computed from the factors' daily closes
 ```
 
 The links are the market_data pack's contract link columns (`modules/market_data/packs/market_data/contracts/*.contract.yaml`). Every curve and
@@ -96,8 +93,6 @@ synthetic but shaped like the real thing.
 | `FIX FIX-SOFR <GO>` | SOFR, administered by the New York Fed: 3.9060% on 2026-10-26 on 1,696 billion of volume; 3.9074% on 2026-10-23 |
 | `FX FX-EURUSD <GO>` | EUR/USD mid 1.17400 (bid 1.17395, ask 1.17405), up 0.92% on the day; 30-day range 1.14318 to 1.17661 |
 | `CDS CDS-BUND <GO>` | the Federal Republic of Germany: 5-year spread 9.0 bp, recovery 25%, a one-year default probability of 0.07% |
-| `CORR CORR-EU-EQ <GO>` | four European equities, computed from their closes: average correlation 0.10 (Pearson, 29 daily returns from 2026-09-14), lowest −0.16, highest 0.38 |
-| `EQ EQ-NVTK <GO>`, its Beta panel, or `EQB EQ-NVTK <GO>` | Novatek against its index EQX-NDX: beta −0.07 (−0.0725), correlation −0.03, R² 0.00 over 29 daily returns; alpha −0.0881% a day, volatility 26.72% against the index's 12.27% |
 
 **Reading them together.** SOFR fixed at 3.906% while the OIS curve's 10-year point is 3.80% and the 2s10s slope is positive: the
 curve prices overnight rates a little lower over the next years (2-year below 10-year below today's fixing). The Bund's 9 bp spread is what the market charges to
@@ -105,9 +100,6 @@ insure against Germany's default: 0.07% a year.
 
 **What the data hasn't told you.** Two things a quick look misses:
 
-- **Beta near zero is not a hedge signal here.** The demo's prices are independent synthetic walks, so measured betas and correlations
-  are near zero. A beta is only as good as the prices behind it, which is why Drishti computes it from the closes rather than storing
-  one.
 - **Dates that move with the business date.** `FX FX-EURUSD` settles on **2026-10-28**, two business days after 2026-10-26: when the
   demo's dates are moved to today, an FX spot's value date and an IR curve's pillar maturities move with them. A stale field inside a fresh record is what a field-by-field compare
   (`Compare` on the page) finds and a summary report does not.
@@ -121,8 +113,6 @@ insure against Germany's default: 0.07% a year.
 | What did SOFR fix at? | `FIX FIX-SOFR <GO>` | the latest fixing and its history |
 | How expensive is EUR/USD optionality? | `FXV FXV-EURUSD <GO>` | at-the-money vols by expiry, risk reversals and butterflies |
 | How risky does the market think this issuer is? | `CDS CDS-BUND <GO>` | spreads by tenor, recovery, implied default probability |
-| Do these factors move together? | `CORR CORR-EU-EQ <GO>` | every pair's correlation from the closes, with the window and estimator |
-| How much does this share move with its index? | `EQ EQ-NVTK <GO>`, its Beta panel | beta, correlation and R² from daily returns (`EQB EQ-NVTK <GO>` is the computed kind itself) |
 | What curve does this bond price off? | `BND BND-DEBUND064772 <GO>` | its issuer, coupon, maturity and benchmark curve |
 
 ### Market data: common confusions
@@ -131,17 +121,9 @@ insure against Germany's default: 0.07% a year.
 index actually printed on a past day. A forward is not a forecast: it follows from today's rates.
 
 **Implied and historical volatility.** Implied volatility is read from option prices (what the market charges); historical
-volatility is measured from past returns. A surface holds implied volatilities; `PXH` and `EQB` compute historical ones.
+volatility is measured from past returns. A surface holds implied volatilities; `PXH` computes historical ones.
 
-**Correlation is not beta.** Correlation says how closely two returns move together (from -1 to 1). Beta says how much one moves for a
-1% move in the other, so it also depends on their volatilities. A share can be highly correlated with its index and still have a beta
-below 1.
-
-**Correlations depend on the window.** The same two factors can show 0.8 over a calm year and 0.3 over a month of stress. Drishti says
-which window and estimator it used; Ledoit-Wolf shrinks noisy estimates towards zero.
-
-**Stored or computed?** Curves, surfaces, fixings and prices are fundamental, as delivered. Correlations (`CORR`) and beta (`EQB`) are
-computed from the closes when asked, so they always describe the prices on the page.
+**Stored or computed?** Curves, surfaces, fixings and prices are fundamental, as delivered.
 
 **Drishti shows market data, it does not price with it.** A curve or a surface is shown as delivered; a valuation that uses it is the
 work of whatever system owns the valuation.
@@ -286,7 +268,7 @@ Every kind falls into one of two classes, and the class tells you how far to tru
 | Class | What it is | Who writes it | Examples |
 |---|---|---|---|
 | **Fundamental** | data as its owner delivers it: masters, terms, market and public data | source systems, through their packs | counterparties, legal entities, curves, GLEIF records, economies |
-| **Computed** | worked out when asked, never stored | Drishti | ownership groups, country groups, SIC sectors, correlations, beta |
+| **Computed** | worked out when asked, never stored | Drishti | ownership groups, country groups, SIC sectors |
 
 The rule behind it: **keep fundamental data as it is, compute everything that can be derived from it, and never store a computed
 figure** (except as a capture someone asked for). A stored copy of a computed figure drifts away from its inputs; a computed one
@@ -306,7 +288,7 @@ master and market_data systems  ──►  lake: Delta tables per kind and     �
                                      connector (data/testdata in the demo)
                                                                                  │
                                                                                  ▼
-                                     Drishti's engines (Java; Python    ──►  computed kinds       LEIG, LEIC, SIC, ECG, CORRC, EQB
+                                     Drishti's engines (Java; Python    ──►  computed kinds       LEIG, LEIC, SIC, ECG
                                      for what-ifs), when asked                       (a capture keeps one)
 public sources (World Bank, IMF, ──►  one refresh script per pack     ──►  fundamental kinds   ECON, FCST, LEI, USEQ, NEWS ...
 GLEIF, SEC EDGAR, ECB ...)            writes data/testdata, then the lake
@@ -327,8 +309,7 @@ has an id (an LEI, an ISIN, a ticker). A computed kind's id is what you asked fo
 
 ### Data and contracts: a worked example on the demo data
 
-**The classes, counted.** The shipped packs hold 74 data contracts: **68** fundamental kinds and **6** computed (`LEIG`, `LEIC`, `SIC`, `ECG`,
-`CORRC`, `EQB`). `drishti.py contract list` names every command's contract.
+**The classes, counted.** The shipped packs hold 72 data contracts: **68** fundamental kinds and **4** computed (`LEIG`, `LEIC`, `SIC`, `ECG`). `drishti.py contract list` names every command's contract.
 
 **One contract, read.** `drishti.py contract show legal-entity` (`modules/reference_data/packs/core/contracts/legal-entity.contract.yaml`):
 
@@ -368,7 +349,7 @@ ids that the contracts declare as links.
 ### Data and contracts: common confusions
 
 **Stored or computed?** If a figure can be derived from data Drishti already has, it is computed (an ownership group, a country's entities, a
-correlation). If it is a fact someone else owns (a rating, a curve point, a GDP), it is stored as delivered. Where a page
+sector's companies). If it is a fact someone else owns (a rating, a curve point, a GDP), it is stored as delivered. Where a page
 says *(computed)* in its title, the number did not exist until you opened it.
 
 **Computed is not cached forever.** A computed page is shared by every reader for a business date and rebuilt when the lake loads.
@@ -387,7 +368,7 @@ internal use only. The External data page says which is which.
 
 <!-- glossary:start (generated by tools/knowledge.py from docs/knowledge/glossary.yaml: edit that file, not this section) -->
 
-44 terms. Type `WHAT <term>` on the command line to open any of them (`WHAT kind`).
+43 terms. Type `WHAT <term>` on the command line to open any of them (`WHAT kind`).
 
 | Term | Meaning | See it in Drishti |
 |---|---|---|
@@ -417,8 +398,7 @@ internal use only. The External data page says which is which.
 | <a id="term-equity"></a>**Equity** | A share with its price, issuer, index, volatility surface and dividend curve. | `EQ EQ-CSCA <GO>` |
 | <a id="term-equity-index"></a>**Equity index** | A basket of shares published as one level (S&P 500, Nasdaq-100, Euro Stoxx 50 ...). | `EQX EQX-SPX <GO>` |
 | <a id="term-bond"></a>**Bond** | A debt security with its issuer, coupon, maturity and benchmark curve. | `BND BND-DEBUND064772 <GO>` |
-| <a id="term-correlation"></a>**Correlation** | How closely two factors' daily returns move together, from -1 to 1. Drishti computes a set's correlations from price history when asked. | `CORR CORR-EU-EQ <GO>` |
-| <a id="term-beta"></a>**Beta** | How much an equity moves for a 1% move in its index, from the regression of daily returns. Computed from the closes when asked. | `EQB EQ-NVTK <GO>` |
+| <a id="term-correlation"></a>**Correlation** | How closely two factors' daily returns move together, from -1 to 1. A correlation set names its factors and the correlations between them. | `CORR CORR-EU-EQ <GO>` |
 | <a id="term-holiday-calendar"></a>**Holiday calendar** | The days a market or currency is closed (TARGET2, USNY ...), which decide payment and fixing dates. | `CAL CAL-EUTA <GO>` |
 | <a id="term-pack"></a>**Pack** | A folder that teaches Drishti one domain: its kinds, commands, links, screens, connectors and contracts (trading, counterparties-pack, markets-pack ...). | `FUNC <GO>` |
 | <a id="term-kind"></a>**Kind** | One type of record (record, grouping, economy) with its key and fields. Every command opens a kind. | `FUNC <GO>` |
@@ -440,8 +420,8 @@ internal use only. The External data page says which is which.
 
 ## 5. Where to go deeper
 
-- [Groupings and analytics guide](../guides/bi/GROUPINGS_AND_ANALYTICS.md): sections 2 and 3 (LEIG and LEIC), 6 and 8 (CORR, PXH and
-  beta) with worked numbers, and the computed groupings.
+- [Groupings and analytics guide](../guides/bi/GROUPINGS_AND_ANALYTICS.md): sections 2 and 3 (LEIG and LEIC) and 7 (PXH)
+  with worked numbers, and the computed groupings.
 - [External data](../guides/WORLD_DATA_GUIDE.md): every external source (ECB, US Treasury, NY Fed, Yahoo Finance, GLEIF ...), its
   licence and refresh script.
 - [Data contracts](../contracts/README.md): the rules every contract shares, and [every command's contract](../contracts/packs/README.md).

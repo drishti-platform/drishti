@@ -74,9 +74,3 @@ needs:
 - kind: correlation-matrix
   contract: '>=1.0 <2'
   required: false
-- kind: correlation-result
-  contract: '>=1.0 <2'
-  required: false
-- kind: equity-beta
-  contract: '>=1.0 <2'
-  required: false

@@ -243,6 +243,22 @@ public final class PlacementService {
         return election.owner(name).filter(self()::equals).isPresent();
     }
 
+    /**
+     * Whether this node runs the module's scheduled refresh ({@code <module>.feed}): the first live node by name among the nodes the module is
+     * placed on (any of its parts), so a module placed on a subset is never left without a runner by a node that does not hold it. A module
+     * placement does not know (or places nowhere) falls back to every live node; always true on a single node.
+     */
+    public boolean ownsModuleFeed(String module) {
+        if (singleNode.getAsBoolean()) {
+            return true;
+        }
+        java.util.Set<String> holders = new java.util.HashSet<>();
+        matrix().parts().stream().filter(p -> p.module().equals(module)).forEach(p -> holders.addAll(p.placed()));
+        String name = module + ".feed";
+        election.candidates(name, nodes.get().stream().filter(NodeView::up).map(NodeView::id).filter(n -> holders.isEmpty() || holders.contains(n)).toList());
+        return election.owner(name).filter(self()::equals).isPresent();
+    }
+
     public PlacementResolver.Matrix matrix() {
         return PlacementResolver.resolve(withDefaults(current), modules(), nodes.get(), election);
     }

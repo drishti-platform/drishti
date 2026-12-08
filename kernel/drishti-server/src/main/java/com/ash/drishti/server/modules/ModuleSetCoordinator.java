@@ -179,9 +179,20 @@ public final class ModuleSetCoordinator {
                 new ModuleSetProposals(Path.of(env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data()), "modules", "proposals.json")),
                 Clock.systemUTC(), () -> {
                     com.ash.drishti.server.net.DigestService d = digests.getIfAvailable();
-                    return d == null ? 1 : (int) d.table().nodes().stream().filter(n -> n.member().state() != com.ash.drishti.net.member.MemberState.LEFT).count();
+                    if (d == null) {
+                        return 1;
+                    }
+                    int live = (int) d.table().nodes().stream().filter(n -> n.member().state() != com.ash.drishti.net.member.MemberState.LEFT).count();
+                    // a cluster is decided by the configuration (seeds, saved members), not by who is up now: a node whose peer left
+                    // gracefully is still one of a cluster (a rolling restart of two nodes)
+                    return members(live, d.configuredAsCluster());
                 });
         this.required = new RequiredModules(env, registry);
+        try {
+            this.distribution = com.ash.drishti.packs.ModuleSetPlan.plan((org.springframework.core.env.ConfigurableEnvironment) env).base().name();
+        } catch (RuntimeException e) {
+            this.distribution = null;
+        }
     }
 
     /** The application's required modules (null: none known, as in a test that builds this alone). */
@@ -192,17 +203,42 @@ public final class ModuleSetCoordinator {
         return Math.max(1, members.getAsInt());
     }
 
-    /** The words that refuse a run-time add or remove on a cluster (409 {@code DRS-1033}); shown by the CLI and Admin → Modules. */
+    /** The members to count: a node configured into a cluster is never alone, however many of its peers have left. */
+    static int members(int live, boolean configuredAsCluster) {
+        return configuredAsCluster ? Math.max(2, live) : live;
+    }
+
+    /** The distribution file this server started with (null: none named). */
+    private volatile String distribution;
+
+    /** For tests: names the distribution file the words point to. */
+    public ModuleSetCoordinator distribution(String file) {
+        this.distribution = file;
+        return this;
+    }
+
+    /** The cluster words for this server: with a distribution named, a placed package is only available until the file lists it. */
+    public String clusterWords() {
+        return clusterWords(clusterMembers(), distribution);
+    }
+
     public static String clusterWords(int members) {
+        return clusterWords(members, null);
+    }
+
+    /** The words that refuse a run-time add or remove on a cluster (409 {@code DRS-1033}); shown by the CLI and Admin → Modules. */
+    public static String clusterWords(int members, String distribution) {
         return "this server is one of " + members + " in a cluster, and a module is not added or removed on a cluster while it runs: every node "
                 + "must load the same set, and adding or removing a module on all nodes at once comes in a later release. Nothing was changed. "
-                + "Copy the module's file into the modules folder of every node (or remove it from every node) and restart the nodes one at a time";
+                + "Copy the module's file into the modules folder of every node (or remove it from every node) and restart the nodes one at a time"
+                + (distribution == null ? "" : ". A placed package is only available to the set: list it under modules: in " + distribution
+                        + " on every node as well, otherwise the restart does not add it");
     }
 
     private void requireSingleNode(String what) {
         int n = clusterMembers();
         if (n > 1) {
-            throw new DrishtiException(ErrorCode.MODULE_SET_CLUSTER, what + " while the server runs: " + clusterWords(n));
+            throw new DrishtiException(ErrorCode.MODULE_SET_CLUSTER, what + " while the server runs: " + clusterWords(n, distribution));
         }
     }
 

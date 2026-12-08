@@ -41,8 +41,6 @@ One section per command of the pack: the shape of its data, how it is stored and
 | [FIX](#fix-rate-index-fixings-rate-fixing) | `rate-fixing` | fundamental | active | 7 | 7 |
 | [BND](#bnd-bond-security-master-bond) | `bond` | fundamental | active | 15 | 6 |
 | [CORR](#corr-correlation-matrix-correlation-matrix) | `correlation-matrix` | fundamental | active | 5 | 4 |
-| [CORRC](#corrc-correlations-of-a-factor-set-computed-from-price-history-correlation-result) | `correlation-result` | computed | active | 14 | 0 |
-| [EQB](#eqb-an-equitys-beta-against-its-index-computed-from-price-history-equity-beta) | `equity-beta` | computed | active | 12 | 0 |
 
 ## CRV: Interest rate curve (`ir-curve`)
 
@@ -841,7 +839,7 @@ A listed stock: price, dividends, sector and identifiers.
 **Notes**
 
 - Dated by the lake's business_date partition: `drishti.py lake build` writes each test-data file's day into it; the documents carry no date field of their own.
-- BETA is not kept on the record: the computed kind equity-beta (EQB) works it out from the equity's and its index's price histories (docs/guides/bi/README.md, section 17).
+- BETA is not kept on the record: an application that computes it from the equity's and its index's price histories brings its own kind.
 
 **To review (5)**
 
@@ -2041,7 +2039,7 @@ A real record, the most complete of the first rows (the one with the most non-em
 
 ## CORR: Correlation matrix (`correlation-matrix`)
 
-A correlation set: the factors whose pairwise correlations basket, quanto and spread products use. The set keeps its definition only; the correlations are the computed kind correlation-result (CORRC), worked out from the factors' price history when asked.
+A correlation set: the factors whose pairwise correlations basket, quanto and spread products use. The set keeps its definition only; the correlations are not kept on the record (an application that computes them from the factors' price history brings its own kind).
 
 |  |  |
 |---|---|
@@ -2078,7 +2076,7 @@ A correlation set: the factors whose pairwise correlations basket, quanto and sp
 **Notes**
 
 - Dated by the lake's business_date partition: `drishti.py lake build` writes each test-data file's day into it; the documents carry no date field of their own.
-- AVERAGE, PAIRS, WINDOW and ESTIMATOR are not kept on the record: the correlations are computed (correlation-result, docs/guides/bi/README.md, section 15).
+- AVERAGE, PAIRS, WINDOW and ESTIMATOR are not kept on the record: an application that computes the correlations brings its own kind.
 
 **To review (4)**
 
@@ -2111,108 +2109,3 @@ A real record, the most complete of the first rows (the one with the most non-em
   "FX_IDS": []
 }
 ```
-
-## CORRC: Correlations of a factor set (computed from price history) (`correlation-result`)
-
-The pairwise correlations of a correlation set's factors, computed when asked from their daily closes in the lake (log returns over a window, Pearson or Ledoit-Wolf) by the server's Java engine, as the person asking; never stored.
-
-|  |  |
-|---|---|
-| Contract | [correlation-result.contract.yaml](../../../modules/market_data/packs/market_data/contracts/correlation-result.contract.yaml) · version 1.0 |
-| Class | computed |
-| Status | active |
-| Source | computed by Drishti: the reactive connector correlation-engine (a Java engine an application brings: CorrelationEngine) |
-| Grain | One answer per question (the correlation set asked for, its window and estimator, and the business date), computed when asked. |
-| Key | — |
-| Id pattern | — |
-| Dated by | `on request` |
-| Cadence | on change (due: computed on request and again when the correlation sets, equities or FX spots load (data-version trigger)) |
-| Binding hint | computed by Drishti, never bound; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
-
-**Fields**
-
-| Field | Type | Presence | Unit | Description | Example or values | Link |
-|---|---|---|---|---|---|---|
-| `MATRIX_ID` | id | required |  | The correlation set asked for (the id; parameters ride on it as CORR-EU-EQ~window=20~estimator=ledoit-wolf) | `CORR-EU-EQ` |  |
-| `NAME` | text | required |  | The set's name |  |  |
-| `FACTORS` | id list | required |  | The factors' market-data ids, equities first (EQUITY_IDS, then FX_IDS) |  |  |
-| `ESTIMATOR` | text | required |  | The estimator used (parameter estimator, default pearson) | `pearson`, `ledoit-wolf` |  |
-| `WINDOW` | integer | required |  | The daily log returns used (parameter window; 0, the default, or a window longer than the history uses every return) |  |  |
-| `AVAILABLE` | integer | required |  | The returns the factors' common dates allow (the dates every factor has, less one) |  |  |
-| `FROM` | date | required |  | The first close of the window |  |  |
-| `TO` | date | required |  | The last close of the window |  |  |
-| `AVERAGE` | rate | required |  | The mean of the pairwise correlations |  |  |
-| `MIN_RHO` | rate | required |  | The lowest pairwise correlation |  |  |
-| `MAX_RHO` | rate | required |  | The highest pairwise correlation |  |  |
-| `SHRINKAGE` | rate | optional |  | Ledoit-Wolf only, the shrinkage intensity toward no correlation (0 none, 1 all the way) |  |  |
-| `PAIRS` | record list | required |  | Nested: see nested PAIRS[] |  |  |
-| `FACTOR_STATS` | record list | required |  | Nested: see nested FACTOR_STATS[] |  |  |
-
-**Nested `PAIRS[]`**
-
-| Field | Type | Presence | Unit | Description | Example or values | Link |
-|---|---|---|---|---|---|---|
-| `A` | id | required |  | The first factor |  |  |
-| `B` | id | required |  | The second factor |  |  |
-| `RHO` | rate | required |  | Their correlation, to four decimals |  |  |
-
-**Nested `FACTOR_STATS[]`**
-
-| Field | Type | Presence | Unit | Description | Example or values | Link |
-|---|---|---|---|---|---|---|
-| `FACTOR` | id | required |  | — |  |  |
-| `LAST` | amount | required |  | The last close of the window |  |  |
-| `RETURN` | rate | required |  | The simple return over the window (a fraction) |  |  |
-| `VOLATILITY` | rate | required |  | The standard deviation of the daily log returns times the square root of 252 (a fraction) |  |  |
-
-**Validation**
-
-- required: fields `AVERAGE`, `PAIRS`, `WINDOW`
-
-**Notes**
-
-- No stored key: an answer's id is the question asked, the id of the correlation set (correlation-matrix) it reads.
-- Errors are said in words (an engine refusal): no such set, fewer than two factors, a factor without price history, fewer than three common dates, a price of zero or less, a factor that did not move over the window, an estimator other than pearson or ledoit-wolf.
-
-## EQB: An equity's beta against its index (computed from price history) (`equity-beta`)
-
-An equity's beta, alpha, correlation and R squared against its index (EQUITY_INDEX), the regression of their daily log returns over a window, computed when asked from both price histories by the server's Java engine, as the person asking; never stored. It replaces the security master's stored BETA (retired).
-
-|  |  |
-|---|---|
-| Contract | [equity-beta.contract.yaml](../../../modules/market_data/packs/market_data/contracts/equity-beta.contract.yaml) · version 1.0 |
-| Class | computed |
-| Status | active |
-| Source | computed by Drishti: the reactive connector equity-analytics (a Java engine an application brings: BetaEngine) |
-| Grain | One answer per question (the equity asked for, its window and the business date), computed when asked. |
-| Key | — |
-| Id pattern | — |
-| Dated by | `on request` |
-| Cadence | on change (due: computed on request and again when the equities or indices load (data-version trigger)) |
-| Binding hint | computed by Drishti, never bound; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
-
-**Fields**
-
-| Field | Type | Presence | Unit | Description | Example or values | Link |
-|---|---|---|---|---|---|---|
-| `EQUITY` | id | required |  | The equity asked for (the id; the window rides on it as EQ-NVTK~window=20) | `EQ-NVTK` |  |
-| `INDEX` | id | required |  | The index it is measured against (the equity's EQUITY_INDEX) |  |  |
-| `WINDOW` | integer | required |  | The daily returns used (parameter window; 0, the default, or a window longer than the history uses every return) |  |  |
-| `AVAILABLE` | integer | required |  | The returns the two histories' common dates allow |  |  |
-| `FROM` | date | required |  | — |  |  |
-| `TO` | date | required |  | — |  |  |
-| `BETA` | rate | required |  | cov(r, r_index) / var(r_index) of the daily log returns |  |  |
-| `ALPHA` | rate | required |  | The regression's intercept, a daily log return |  |  |
-| `CORRELATION` | rate | required |  | — |  |  |
-| `R_SQUARED` | rate | required |  | — |  |  |
-| `VOLATILITY` | rate | required |  | The equity's sample standard deviation of the daily log returns x sqrt(252), a fraction |  |  |
-| `INDEX_VOLATILITY` | rate | required |  | The index's, the same way |  |  |
-
-**Validation**
-
-- required: fields `BETA`, `INDEX`, `WINDOW`
-
-**Notes**
-
-- No stored key: an answer's id is the question asked, the id of the equity it reads.
-- Errors are said in words (an engine refusal): no such equity, an equity that names no index, an index without price history, fewer than three common dates, an index that did not move over the window.

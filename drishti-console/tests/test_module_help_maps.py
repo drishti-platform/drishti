@@ -18,7 +18,8 @@ from __future__ import annotations
 
 from conftest import create_app, load_settings, CONSOLE
 from core import modules
-from module_api_fake import host, module_folder
+from fastapi.testclient import TestClient
+from module_api_fake import host, module_folder, WEB as WEB_DIR
 
 PLUGIN = "format: 2\nmodule: demo\ntitle: Demo\n"
 HELP = """sections:
@@ -32,6 +33,12 @@ knowledge:
 contextual:
   demo-screen: module-demo-1
   demo-gone: no-such-page
+hub:
+  position: 2
+  most-used:
+  - slug: module-demo-1
+    label: Demo Guide
+    position: 0
 """
 
 
@@ -62,3 +69,102 @@ def test_the_knowledge_map_keeps_the_consoles_own_word_and_takes_assignment(back
     assert know.get("x-kind") == "knowledge-world#term-gdp" and "x-kind" in know
     del know["x-kind"]
     assert know.get("x-kind") is None
+
+
+def test_what_does_this_mean_holds_only_the_modules_of_the_persons_request(backend, monkeypatch, tmp_path):
+    from core import menus
+    app = create_app(load_settings(CONSOLE / "config"))
+    app.state.backend = backend
+    host(app, monkeypatch, tmp_path, _module(tmp_path))
+    everyone = list(app.state.module_parts.snapshot.parts.values())
+    assert [p.id for p in everyone] == ["demo"]
+    know = app.state.templates.env.globals["knowledge_of"]
+    monkeypatch.setattr(menus, "shown_parts", lambda request: [])                   # a person for whom the module is off
+    assert "demo-screen" not in know(object())
+    monkeypatch.setattr(menus, "shown_parts", lambda request: everyone)             # a person who has it
+    assert know(object())["demo-screen"] == "knowledge-demo-page#term-x"
+
+def _hosted_client(backend, monkeypatch, tmp_path, help_text=None):
+    from core import menus
+    app = create_app(load_settings(CONSOLE / "config"))
+    app.state.backend = backend
+    folder = _module(tmp_path)
+    if help_text:
+        (folder / "docs" / "help.yaml").write_text(help_text, encoding="utf-8")
+    host(app, monkeypatch, tmp_path, folder)
+    everyone = list(app.state.module_parts.snapshot.parts.values())
+    return app, TestClient(app), everyone, menus
+
+
+def test_the_hub_keys_place_the_modules_tile_and_add_its_most_used_pages(backend, monkeypatch, tmp_path):
+    app, client, everyone, menus = _hosted_client(backend, monkeypatch, tmp_path)
+    monkeypatch.setattr(menus, "shown_parts", lambda request: everyone)
+    page = client.get("/help").text
+    tiles = [t.split('"')[0] for t in page.split('href="/help/section/')[1:]]
+    assert tiles.index("module-demo") == 2, tiles                                       # position: 2, not appended at the end
+    row = page.split("data-help-most>")[1].split("</div>")[0]
+    assert row.index("Demo Guide") < row.index("User guide")                              # most-used: in the Most used row, at its position (0: first)
+
+
+def test_a_module_the_person_does_not_have_places_nothing_and_adds_nothing(backend, monkeypatch, tmp_path):
+    app, client, everyone, menus = _hosted_client(backend, monkeypatch, tmp_path)
+    monkeypatch.setattr(menus, "shown_parts", lambda request: [])
+    page = client.get("/help").text
+    assert "Demo Guide" not in page and "hub-chip\" href=\"/help/module-demo-1" not in page
+    assert modules.help_hub([]) == {} and modules.help_hub(everyone)["demo"]["position"] == 2
+
+
+def test_a_position_names_a_tile_before_or_after(backend, monkeypatch, tmp_path):
+    from routes.help_routes import _place
+    tiles = [{"id": i} for i in ("a", "b", "m", "c")]
+    doms = {"m": "mod"}
+    assert [t["id"] for t in _place(tiles, {"mod": {"position": {"before": "a"}}}, doms)] == ["m", "a", "b", "c"]
+    assert [t["id"] for t in _place(tiles, {"mod": {"position": {"after": "b"}}}, doms)] == ["a", "b", "m", "c"]
+    assert [t["id"] for t in _place(tiles, {"mod": {"position": {"after": "gone"}}}, doms)] == ["a", "b", "c", "m"]
+    assert [t["id"] for t in _place(tiles, {"mod": {"position": 0}}, doms)] == ["m", "a", "b", "c"]
+    assert [t["id"] for t in _place(tiles, {"mod": {}}, doms)] == ["a", "b", "m", "c"]
+
+
+def test_a_bad_hub_shape_is_refused_with_words():
+    from core.module_parts import hub_problems
+    assert hub_problems(None) == [] and hub_problems({"position": 3, "most-used": [{"slug": "x"}]}) == []
+    assert hub_problems({"position": {"after": "x"}}) == []
+    for bad in ("top", {"position": -1}, {"position": "first"}, {"position": {"before": 1}}, {"position": {"left": "a"}}, {"most-used": "x"},
+                {"most-used": [{"title": "no slug"}]}, {"most-used": [{"slug": "x", "position": -1}]}, {"order": 1}):
+        problems = hub_problems(bad)
+        assert problems and all(p.startswith("help file hub") for p in problems), (bad, problems)
+
+
+def test_a_module_with_a_bad_hub_is_not_hosted(backend, monkeypatch, tmp_path):
+    from module_api_fake import module_folder
+    from core.module_parts import ModuleParts, Snapshot
+    folder = _module(tmp_path)
+    (folder / "docs" / "help.yaml").write_text(HELP.replace("position: 2", "position: first"), encoding="utf-8")
+    found, refused = {}, {}
+    ModuleParts(tmp_path / "parts", WEB_DIR, 1e9)._read("demo", folder, "server", found, refused)
+    assert "demo" not in found and any("help file hub position" in p for p in refused["demo"]), refused
+
+
+def test_f1_holds_only_the_modules_of_the_persons_request(backend, monkeypatch, tmp_path):
+    app, client, everyone, menus = _hosted_client(backend, monkeypatch, tmp_path)
+    monkeypatch.setattr(menus, "shown_parts", lambda request: [])
+    assert client.get("/help/context/demo-screen", follow_redirects=False).headers["location"] != "/help/module-demo-1"
+    monkeypatch.setattr(menus, "shown_parts", lambda request: everyone)
+    assert client.get("/help/context/demo-screen", follow_redirects=False).headers["location"] == "/help/module-demo-1"
+    monkeypatch.setattr(menus, "shown_parts", lambda request: [])                     # the library is shared: nothing of the first person stayed in it
+    assert client.get("/help/context/demo-screen", follow_redirects=False).headers["location"] != "/help/module-demo-1"
+    lib = app.state.__dict__.get("library")
+    assert "demo-screen" not in (getattr(lib, "contextual", None) or {})
+
+
+def test_the_datamap_never_reads_the_whole_knowledge_set(backend, monkeypatch, tmp_path):
+    import inspect
+    from routes import datamap_routes
+    src = inspect.getsource(datamap_routes)
+    assert 'globals.get("KNOWLEDGE")' not in src and "knowledge_of" in src
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

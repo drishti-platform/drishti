@@ -114,6 +114,7 @@ gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/home/HomeContro
 delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/kernelapi/OperationController.java	gate in a called service: prove in the i10 matrix test
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/layout/LayoutController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/lifecycle/LifecycleController.java	
+delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/live/LiveDetailController.java	gate in the forms (the Data view's checks, the engine's viewer): LiveDetailApiTest proves masks
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/live/LiveTablesController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/loads/LoadController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/loads/PackDataController.java	
@@ -132,6 +133,7 @@ none	kernel/drishti-server/src/main/java/com/ash/drishti/server/node/LauncherSto
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/node/NodeController.java	
 delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/notify/NotifyController.java	gate in a called service: prove in the i10 matrix test
 delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/pivot/PivotCommentsController.java	gate in a called service: prove in the i10 matrix test
+delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/pivot/PivotBlocksController.java	gate in the engine and BlockForm: PivotBlocksApiTest proves masks, row rules are the provider's
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/pivot/PivotController.java	
 delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/pivot/PivotFunctionsController.java	gate in a called service: prove in the i10 matrix test
 delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/pivot/PivotLiveController.java	gate in a called service: prove in the i10 matrix test

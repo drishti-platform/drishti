@@ -19,7 +19,7 @@
 
 Every command (mnemonic) of every pack has a data contract: a YAML file beside its pack (`modules/<module>/packs/<pack>/contracts/<kind>.contract.yaml`, checked against `tools/contracts.schema.json`) and a section of its pack's page here. The shared rules are in [the contracts README](../README.md); the computed measures that replace the retiring kinds have their own contracts there.
 
-74 contracts, 270 points still to review. Check them with `drishti.py contract check`; draft a new one with `drishti.py contract bootstrap KIND --write`.
+72 contracts, 270 points still to review. Check them with `drishti.py contract check`; draft a new one with `drishti.py contract bootstrap KIND --write`.
 
 | Command | Kind | Pack | Class | Status | Replaced by | To review |
 |---|---|---|---|---|---|---|
@@ -64,8 +64,6 @@ Every command (mnemonic) of every pack has a data contract: a YAML file beside i
 | `FIX` | `rate-fixing` | [market_data](market_data.md#fix-rate-index-fixings-rate-fixing) | fundamental | active |  | 7 |
 | `BND` | `bond` | [market_data](market_data.md#bnd-bond-security-master-bond) | fundamental | active |  | 6 |
 | `CORR` | `correlation-matrix` | [market_data](market_data.md#corr-correlation-matrix-correlation-matrix) | fundamental | active |  | 4 |
-| `CORRC` | `correlation-result` | [market_data](market_data.md#corrc-correlations-of-a-factor-set-computed-from-price-history-correlation-result) | computed | active |  | 0 |
-| `EQB` | `equity-beta` | [market_data](market_data.md#eqb-an-equitys-beta-against-its-index-computed-from-price-history-equity-beta) | computed | active |  | 0 |
 | `NSTAT` | `statistics-series` | [national-statistics](national-statistics.md#nstat-national-statistic-statistics-series) | fundamental | active |  | 0 |
 | `TOPIC` | `news-topic` | [news-and-markets](news-and-markets.md#topic-news-topic-news-topic) | fundamental | active |  | 6 |
 | `NEWS` | `news` | [news-and-markets](news-and-markets.md#news-headlines-news) | fundamental | active |  | 3 |

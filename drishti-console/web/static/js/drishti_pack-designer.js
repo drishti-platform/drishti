@@ -142,7 +142,7 @@
   function choices() {
     var cur = S.kind && S.cfg[S.kind] ? S.cfg[S.kind] : null, ks = Object.keys(S.cfg).filter(function (k) { return !(S.analysis && S.analysis.kinds[k] && S.analysis.kinds[k].parent); }), one = ks.length <= 1;
     var pairs = function (pick) { return ks.map(function (k) { return S.cfg[k][pick] ? (one ? '' : k + '=') + (Array.isArray(S.cfg[k][pick]) ? S.cfg[k][pick].join(',') : S.cfg[k][pick]) : null; }).filter(Boolean); };
-    var r = { name: (field('name').value || 'my-pack').trim(), version: field('version').value.trim() || '1.0.0', title: field('title').value.trim(), kind: field('kind').value.trim(),
+    var r = { name: (field('name').value || 'my_pack').trim(), version: field('version').value.trim() || '1.0.0', title: field('title').value.trim(), kind: field('kind').value.trim(),
       kindPrefix: field('kindPrefix').value.trim(), filesRoot: field('filesRoot').value.trim(), connector: field('connector').value.trim(), load: S.load !== false };
     if (cur) {
       r.match = one ? pairs('match').join('') : ks.filter(function (k) { return S.cfg[k].match.length; }).map(function (k) { return k + '=' + S.cfg[k].match.join(','); }).join(';');

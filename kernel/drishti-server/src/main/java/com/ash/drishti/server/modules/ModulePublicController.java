@@ -138,7 +138,7 @@ public class ModulePublicController {
     }
 
     /**
-     * An active module version's console part as a zip ({@code module.yaml}, {@code console/}, {@code elements/}, {@code docs/}, {@code examples/}): the
+     * An active module version's console part as a zip ({@code module.yaml}, {@code console/}, {@code elements/}, {@code docs/}, {@code guides/}, {@code examples/}): the
      * console reads it declaratively and runs nothing of it. 404 when the module is off, unknown or not that version.
      */
     @GetMapping("/public/modules/console/{id}/{version}")
@@ -149,7 +149,7 @@ public class ModulePublicController {
         }
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(bytes)) {
-            for (String part : List.of("module.yaml", "console", "elements", "docs", "examples")) {
+            for (String part : List.of("module.yaml", "console", "elements", "docs", "guides", "examples")) {
                 java.nio.file.Path p = dir.resolve(part);
                 if (!java.nio.file.Files.exists(p)) {
                     continue;

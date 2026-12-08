@@ -72,6 +72,7 @@ def test_the_old_url_redirects_to_the_designer(browser, designer):
     ctx.close()
 
 
+@pytest.mark.slow_test(seconds=300, reason="three real jobs on a cold JVM: read and draft, then the module pack, its Sutra lint and tests and its conformance checks (85 s measured)")
 def test_files_in_combinations_a_live_screen_that_follows_the_yaml_a_module_downloaded(browser, designer, tmp_path):
     base = str(designer)
     files = pdui_data.make(tmp_path / "pdui")     # the browser uploads the files: they live in the test's own folder, never under the checkout
@@ -107,7 +108,7 @@ def test_files_in_combinations_a_live_screen_that_follows_the_yaml_a_module_down
 
         # 3 Source: the file connector, proposed to Admin -> Data bindings when the module is installed
         page.click("[data-go=source]")
-        page.fill("[data-f=name]", "pdui-trades")
+        page.fill("[data-f=name]", "pdui_trades")             # a module id: lower-case letters, digits and underscore, no hyphen
 
         # 4 Design: the Sutras with their counts, one's YAML beside its live screen, re-rendered as the YAML is edited
         page.click("[data-go=design]")

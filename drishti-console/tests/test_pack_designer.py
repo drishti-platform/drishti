@@ -54,8 +54,8 @@ def test_a_workspace_is_the_users_own_and_files_are_counted(tmp_path):
 
 def test_a_request_is_checked_and_a_job_needs_files(tmp_path):
     w = ws(tmp_path)
-    r = w.request_for({"name": "my-bank", "kind": "trade", "kindPrefix": "my-", "match": "A,B", "key": "ID", "edits": {"s": "sutra: s\n"}})
-    assert r["name"] == "my-bank" and r["match"] == "A,B" and r["version"] == "1.0.0" and r["edits"] == {"s": "sutra: s\n"} and r["minDocs"] == 1
+    r = w.request_for({"name": "my_bank", "kind": "trade", "kindPrefix": "my-", "match": "A,B", "key": "ID", "edits": {"s": "sutra: s\n"}})
+    assert r["name"] == "my_bank" and r["match"] == "A,B" and r["version"] == "1.0.0" and r["edits"] == {"s": "sutra: s\n"} and r["minDocs"] == 1
     for bad in ({"name": "Bad Name"}, {"name": "ok", "version": "1.0"}, {"name": "ok", "kind": "a b"}, {"name": "ok", "kindPrefix": "A_"}):
         with pytest.raises(PD.DesignerError):
             w.request_for(bad)

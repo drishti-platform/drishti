@@ -84,13 +84,14 @@ def test_files_go_up_one_by_one_and_a_path_that_is_not_a_data_file_is_refused(cl
 
 def test_analyse_starts_a_job_from_valid_choices_only(client, author, jobs):
     wid = make(client)
-    r = client.post(f"/build/pack/api/ws/{wid}/analyse", json={"name": "my-bank", "kind": "trade", "key": "ID"})
+    r = client.post(f"/build/pack/api/ws/{wid}/analyse", json={"name": "my_bank", "kind": "trade", "key": "ID"})
     assert r.status_code == 202 and r.json() == {"id": wid}
-    assert jobs[-1][0] == "analyse" and jobs[-1][1]["name"] == "my-bank"
+    assert jobs[-1][0] == "analyse" and jobs[-1][1]["name"] == "my_bank"
     n = len(jobs)
     assert client.post(f"/build/pack/api/ws/{wid}/analyse", json={"name": "Bad Name"}).status_code == 400
+    assert client.post(f"/build/pack/api/ws/{wid}/analyse", json={"name": "my-bank"}).status_code == 400        # a module's id has no hyphen (the server refuses it: the page must not offer it)
     assert client.post(f"/build/pack/api/ws/{wid}/analyse", json=[1]).status_code == 400
-    assert client.post(f"/build/pack/api/ws/no-such-ws/analyse", json={"name": "my-bank"}).status_code == 404
+    assert client.post(f"/build/pack/api/ws/no-such-ws/analyse", json={"name": "my_bank"}).status_code == 404
     assert len(jobs) == n
 
 
@@ -104,15 +105,15 @@ def test_analyse_finalize_and_map_need_the_author_power(client, backend, monkeyp
     wid = make(client)
     wid_holder.clear()
     for step in ("analyse", "finalize", "map"):
-        assert client.post(f"/build/pack/api/ws/{wid}/{step}", json={"name": "my-bank"}).status_code == 403, step
+        assert client.post(f"/build/pack/api/ws/{wid}/{step}", json={"name": "my_bank"}).status_code == 403, step
     assert jobs == []
 
 
 def test_finalize_needs_the_analysis_first_then_starts_the_job(client, author, jobs):
     wid = make(client)
-    assert client.post(f"/build/pack/api/ws/{wid}/finalize", json={"name": "my-bank"}).status_code == 409
+    assert client.post(f"/build/pack/api/ws/{wid}/finalize", json={"name": "my_bank"}).status_code == 409
     analysed(client, wid)
-    r = client.post(f"/build/pack/api/ws/{wid}/finalize", json={"name": "my-bank", "edits": {"s1": "sutra: s1\n"}})
+    r = client.post(f"/build/pack/api/ws/{wid}/finalize", json={"name": "my_bank", "edits": {"s1": "sutra: s1\n"}})
     assert r.status_code == 202 and jobs[-1][0] == "finalize" and jobs[-1][1]["edits"] == {"s1": "sutra: s1\n"}
     assert client.post(f"/build/pack/api/ws/{wid}/finalize", json={"name": "my-bank", "mode": "source", "sourceFor": "trade", "system": "ENDUR"}).status_code == 409      # the field map comes first
     assert client.post(f"/build/pack/api/ws/{wid}/finalize", json={"name": "Bad Name"}).status_code == 400
@@ -150,8 +151,8 @@ def test_install_is_the_download_and_the_binding_proposal_refuses_what_is_not_re
     assert client.post(f"/build/pack/api/ws/no-such-ws/deploy/binding", json={}).status_code == 404
     d = folder(client, wid)
     (d / "dist").mkdir()
-    (d / "dist" / "my-bank-1.0.0.dmod").write_bytes(b"PK\x03\x04")
-    (d / "result.json").write_text(json.dumps({"dmod": "my-bank-1.0.0.dmod", "name": "my-bank", "version": "1.0.0"}))
+    (d / "dist" / "my_bank-1.0.0.dmod").write_bytes(b"PK\x03\x04")
+    (d / "result.json").write_text(json.dumps({"dmod": "my_bank-1.0.0.dmod", "name": "my_bank", "version": "1.0.0"}))
     assert client.get(f"/build/pack/api/ws/{wid}/dmod").content == b"PK\x03\x04"                      # the package: the one way to install it
     calls = []
 

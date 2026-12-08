@@ -144,7 +144,7 @@
   }
   function names() {
     var n = D.field('name').value.trim();
-    if (!/^[a-z0-9][a-z0-9-]*$/.test(n)) { D.say('Give the pack a name (lower-case letters, digits and "-") in step 3 first.', true); D.show('source'); D.field('name').focus(); return null; }
+    if (!/^(?=.*[a-z])[a-z0-9][a-z0-9_]{0,63}$/.test(n)) { D.say('Give the pack a name (lower-case letters, digits and "_", no hyphen) in step 3 first.', true); D.show('source'); D.field('name').focus(); return null; }
     return n;
   }
   $('[data-finalize]').addEventListener('click', function () {

@@ -33,7 +33,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ID_RE = re.compile(r"[0-9a-f]{16}")
-NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
+NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]*")                       # a source pack's name (pack new --source-for): letters, digits and "-"
+MODULE_NAME_RE = re.compile(r"(?=.*[a-z])[a-z0-9][a-z0-9_]{0,63}")   # a module's id (ModuleIds): letters, digits and "_", no hyphen
 VERSION_RE = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?")
 ACCEPT = (".jsonl", ".jsonl.gz", ".ndjson", ".ndjson.gz", ".json", ".json.gz")
 # the settings of a job that become command-line options of `pack new`: option -> (request key, a pattern the value must match)
@@ -172,8 +173,11 @@ class Workspaces:
         """The job's request from the page's choices, each value checked."""
         r: dict = {}
         name = str(body.get("name") or "").strip()
-        if not NAME_RE.fullmatch(name):
-            raise DesignerError(400, "the pack name is lower-case letters, digits and '-'")
+        if body.get("mode") == "source":
+            if not NAME_RE.fullmatch(name):
+                raise DesignerError(400, "the pack name is lower-case letters, digits and '-'")
+        elif not MODULE_NAME_RE.fullmatch(name):
+            raise DesignerError(400, "the module's name is its id: lower-case letters, digits and '_' (no hyphen), at least one letter")
         r["name"] = name
         version = str(body.get("version") or "1.0.0")
         if not VERSION_RE.fullmatch(version):

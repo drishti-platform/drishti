@@ -113,7 +113,7 @@ def build_parser(add_help: bool = True) -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter,
                                 epilog=__doc__.split("\n\n", 1)[1], add_help=add_help)
     p.add_argument("inputs", type=pathlib.Path, nargs="+", help="files (.jsonl, .jsonl.gz, .ndjson, .json arrays) and/or folders of them")
-    p.add_argument("--name", help="pack (and module) name: lower-case letters, digits and '-' (required, except with pack new --source-for: source-<system>)")
+    p.add_argument("--name", help="pack (and module) name: lower-case letters, digits, '-' and '_' (a module's id has no hyphen; required, except with pack new --source-for: source-<system>)")
     p.add_argument("--title", help="title (default: the name)")
     p.add_argument("--description", help="description")
     p.add_argument("--version", default="1.0.0", help="version (default 1.0.0)")
@@ -358,8 +358,8 @@ def run(opts, say=print, an: Analysis | None = None) -> int:
     """Generates the pack described by the parsed options; 0 when its lint and test pass."""
     import yaml  # PyYAML
 
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", opts.name):
-        raise SystemExit("pack_from_jsonl: --name is lower-case letters, digits and '-'")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", opts.name):      # a pack's name; a module's id (the designer's module mode) has "_" and no hyphen
+        raise SystemExit("pack_from_jsonl: --name is lower-case letters, digits, '-' and '_'")
     out = (opts.out or ROOT / "config" / "packs" / (getattr(opts, "pack_domain", None) or "core") / opts.name).resolve()
     if out.exists() and any(out.iterdir()):
         if not opts.force:

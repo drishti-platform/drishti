@@ -12,21 +12,33 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 """The Pivot's Rows view in a real browser against the lane's real server (POST /api/v1/pivot/blocks behind the console's /api/pivot/blocks, the
-core pack's shipped counterparties: 18 rows): a group opens lazily with one request for its level, a sort is asked of the server (a group level is
+core pack's counterparties as the lane's lake holds them: the newest day of data/testdata/core/counterparty up to the lane's business day, 24 rows): a group opens lazily with one request for its level, a sort is asked of the server (a group level is
 sorted only by its dimension, childCount or a value column), select-all then two ticked rows reads "all except 2" with the rows not loaded counted,
 a leaf block comes as Arrow and a group level as JSON, and a page that is told Arrow is not wanted gets the same rows as JSON."""
+import gzip
 import json
 from collections import Counter
 from urllib.parse import quote
 
 import pytest
 
-from resolved import pack_dir  # the core pack's folder, wherever its module holds it
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
-from wb_live import lane_stack
+import lane_profile
+from wb_live import ROOT, lane_stack
 
 SOURCE = "counterparty"
-ROWS = [json.loads(line) for line in pack_dir("core").joinpath("samples", "counterparty.jsonl").read_text().splitlines() if line.strip()]
+
+
+def _lake_rows() -> list:
+    """The counterparties the lane's server reads: its lake is built from the core pack's test data, the newest day up to the lane's business day
+    (not the pack's small sample file, which the lake does not hold)."""
+    days = sorted(f for f in (ROOT / "data" / "testdata" / "core" / "counterparty").glob("counterparty.*.jsonl.gz")
+                  if f.name.split(".")[1] <= lane_profile.AS_OF)
+    with gzip.open(days[-1], "rt", encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+ROWS = _lake_rows()
 SECTORS = sorted({r["SECTOR"] for r in ROWS})
 BIG = Counter(r["SECTOR"] for r in ROWS).most_common(1)[0][0]            # the sector with the most counterparties
 N_BIG = sum(1 for r in ROWS if r["SECTOR"] == BIG)

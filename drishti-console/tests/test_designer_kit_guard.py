@@ -183,7 +183,7 @@ def test_the_kit_is_where_the_designers_live():
     kit = elements_pin.static_path("elements/drishti-designer/src")   # in the vendored Drishti Elements
     for name in ("drishti_layout-canvas.js", "drishti_palette.js", "drishti_inspector.js", "drishti_yaml-pane.js", "drishti_shell.js"):
         assert (kit / name).is_file(), name
-    assert elements_pin.static_path("elements/drishti-tree/src/drishti_tree-outline.js").is_file()   # the one outline; the kit re-exports it
+    assert elements_pin.static_path("elements/drishti-tree-core/src/drishti_tree-outline.js").is_file()   # the one outline; the kit re-exports it
     assert not (kit / "drishti_outline.js").exists()                                                       # never a second one beside it
     for page in ("build/design.html", "build/tables.html", "bi/design.html"):
         assert '{% include "_designer_kit.html" %}' in (WEB / "templates" / page).read_text(encoding="utf-8"), page

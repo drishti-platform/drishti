@@ -43,9 +43,9 @@ cd "$I9F_APP2_HOME" || exit 2
 # The second application (its own copy of the one install): module build + unit tests + .dmod pack (C1-C14), the start test WITHOUT JAVA_TOOL_OPTIONS, then tests/it (its own Maven
 # project, outside the root pom: H2SamplePanelEquivalenceTest + H2FixturePanelEquivalenceTest, own lake fixture; needs the built .dmod and the SDK in the home copy), then the rest.
 export DRISHTI_FRAMEWORK=$I9F_FW_HOME_APP2 DRISHTI_HOME=$I9F_FW_HOME_APP2 DRISHTI_LOCAL_MAVEN_REPO=$I9F_APP2_M2; unset JAVA_TOOL_OPTIONS
-mkdir -p "$I9F_APP2_STATE/app" "$I9F_APP2_STATE/envs"; export DRISHTI_ENGINES_BUILD="$DRISHTI_ENGINES_HOME/java/engine-genomics-workbench/target" DRISHTI_APP_HOME=$I9F_APP2_STATE/app DRISHTI_ENVS=$I9F_APP2_STATE/envs   # tests/tools/test_app_start.py skips without DRISHTI_ENGINES_BUILD
+mkdir -p "$I9F_APP2_STATE/app" "$I9F_APP2_STATE/envs"; export DRISHTI_ENGINES_BUILD="$I9F_APP2_ENGINE_BUILD" DRISHTI_APP_HOME=$I9F_APP2_STATE/app DRISHTI_ENVS=$I9F_APP2_STATE/envs   # tests/tools/test_app_start.py skips without DRISHTI_ENGINES_BUILD
 leg app2-build timeout "$I9F_APP2_TIMEOUT" python3 tools/fw.py mvn -Dmaven.repo.local.tail="$DRILL_FW_M2" clean verify   # the SDK repository has no engine kit (engine-api): read it from the framework repository as a tail || exit 1
-leg app2-install python3 tools/app.py install --app-home "$I9F_APP2_STATE/app" --envs "$I9F_APP2_STATE/envs" --engines-build "$DRISHTI_ENGINES_HOME/java/engine-genomics-workbench/target" || exit 1   # the engine jar sits in the engines build folder, not its root
+leg app2-install python3 tools/app.py install --app-home "$I9F_APP2_STATE/app" --envs "$I9F_APP2_STATE/envs" --engines-build "$I9F_APP2_ENGINE_BUILD" || exit 1   # the engine jar sits in the engines build folder, not its root
 leg app2-start timeout 5m "$DRISHTI_PYTHON" -m pytest -q -p no:cacheprovider -rfEs tests/test_start.py || exit 1
 REV=$(sed -n 's/.*-Drevision=\([^ ]*\).*/\1/p' .mvn/maven.config | head -1)
 leg app2-it timeout "$I9F_APP2_TIMEOUT" mvn -f tests/it/pom.xml -s "$DRISHTI_FRAMEWORK/sdk/settings.xml" -Drevision="$REV" -Ddrishti.framework="$DRISHTI_FRAMEWORK" -Ddrishti.python="$DRISHTI_PYTHON" -Dmaven.repo.local="$I9F_APP2_M2" -Dmaven.repo.local.tail="$DRILL_FW_M2" clean verify || exit 1   # the QA_GUIDE line; no heap setting

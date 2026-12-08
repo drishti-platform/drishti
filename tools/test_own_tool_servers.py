@@ -50,8 +50,8 @@ OWN = {
 CEILING = 5
 
 _STARTS = {"server", "all", "node", "cluster"}
-#: calls that name a start without making one: the launcher's parser (launchcli.add_options) and a command's words (procs.command)
-_NOT_A_START = {"add_options", "command"}
+#: calls that name a start without making one: the launcher's parser (launchcli.add_options), a command's words (procs.command) and the two pure readers of the --app option (drishti.pop_app, drishti.start_cluster_with_app: argv in, an answer out, nothing started)
+_NOT_A_START = {"add_options", "command", "pop_app", "start_cluster_with_app"}
 
 
 def _strings(call: ast.Call) -> list[str]:

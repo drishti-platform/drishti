@@ -55,9 +55,9 @@ FAMILIES: dict[str, list[str]] = {
         "web/modules/commands.html", "web/modules/mine.html", "web/terminal/home.html", "web/terminal/impact.html", "web/terminal/pack.html", "web/terminal/pivot.html",
         "web/terminal/search.html",
     ],
-    "state-pages": [  # 12
+    "state-pages": [  # 13
         "web/admin/forbidden.html", "web/bi/denied.html", "web/bi/soon.html", "web/confirm_post.html", "web/explain.html",
-        "web/module_unavailable.html", "web/needs_data.html", "web/terminal/missing.html", "web/terminal/not_known_yet.html",
+        "web/module_unavailable.html", "web/needs_data.html", "web/terminal/confirm.html", "web/terminal/missing.html", "web/terminal/not_known_yet.html",
         "web/terminal/notfound.html", "web/terminal/share_denied.html", "web/terminal/source_off.html",
     ],
     "admin": [  # 48

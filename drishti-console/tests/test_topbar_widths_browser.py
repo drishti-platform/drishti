@@ -49,7 +49,7 @@ def test_top_bar_controls_never_overlap(browser, console_url, width):
     try:
         for url in PAGES:
             page.goto(console_url + url, wait_until="load")
-            page.wait_for_timeout(400)
+            page.evaluate("(o) => window.Drishti.settled(o)", {"quiet": 100, "timeout": 10000})   # the top bar drawn: the page's settled signal, not a pause
             s = page.evaluate(BOXES)
             bx = s["boxes"]
             assert len(bx) >= 6, f"{url} @ {width}: the top bar did not draw ({len(bx)} controls)"
@@ -108,7 +108,7 @@ def test_top_bar_controls_never_overlap_on_a_lens(browser, lens_consoles, width)
     try:
         for name, url in lens_consoles.items():
             page.goto(url + "/t", wait_until="load")
-            page.wait_for_timeout(400)
+            page.evaluate("(o) => window.Drishti.settled(o)", {"quiet": 100, "timeout": 10000})   # the top bar drawn: the page's settled signal, not a pause
             s = page.evaluate(BOXES)
             for i, a in enumerate(s["boxes"]):
                 for b in s["boxes"][i + 1:]:
@@ -129,7 +129,7 @@ def test_a_top_bar_menu_stays_open_until_the_person_closes_it(browser, console_u
         page.goto(console_url + url, wait_until="load")
         btn = page.locator('.tbar-menu-btn[data-bs-toggle="dropdown"]').first
         btn.click()
-        page.wait_for_timeout(3000)
+        page.evaluate("(o) => window.Drishti.settled(o)", {"quiet": 1500, "timeout": 10000})   # the page quiet for 1.5 s (its own refresh and live ticks have run): the settled signal
         assert btn.get_attribute("aria-expanded") == "true", "the menu closed by itself"
         assert page.locator(".tbar .dropdown-menu.show").count() == 1
     finally:

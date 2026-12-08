@@ -279,7 +279,7 @@ def test_console_templates_put_every_console_url_under_base():
 def test_the_page_names_its_base_once():
     base = (CONSOLE / "web" / "templates" / "base.html").read_text(encoding="utf-8")
     assert base.count('<meta name="drishti-base" content="{{ BASE }}">') == 1
-    helper = elements_pin.static_path("elements/drishti-core/src/drishti_base.js").read_text(encoding="utf-8")   # drishti-core's, vendored
+    helper = elements_pin.static_path("elements/drishti-kernel/src/drishti_base.js").read_text(encoding="utf-8")   # drishti-kernel's (3.8.0 moved it out of drishti-core), vendored
     assert "root.drishti_url = url" in helper and 'meta[name="drishti-base"]' in helper
 
 

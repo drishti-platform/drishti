@@ -64,7 +64,8 @@ END = "<!-- guide-data:end -->"
 def contracts() -> dict[str, dict]:
     """kind -> its contract (with ``_pack``)."""
     out = {}
-    for f in (f for d in pack_dirs(CONTRACTS).values() for f in sorted(d.glob("contracts/*.contract.yaml"))):
+    packs = pack_dirs(None if CONTRACTS == ROOT / "config" / "packs" else CONTRACTS)     # this checkout's own packs (its modules too): the resolver's repository; another folder is read as a site of packs
+    for f in (f for d in packs.values() for f in sorted(d.glob("contracts/*.contract.yaml"))):
         doc = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
         if doc.get("kind"):
             doc["_pack"] = f.parts[-3]

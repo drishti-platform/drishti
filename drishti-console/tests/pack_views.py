@@ -22,21 +22,66 @@ from __future__ import annotations
 
 import functools
 import json
+import os
 import re
 from pathlib import Path
 
-from resolved import pack_dir, pack_dirs
+from resolved import pack_dir, pack_dirs, repository
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
+#: the modules the server of these tests loads (an application's distribution has fewer than the framework's folder holds; the packs of the
+#: others cannot bind there): APP_TEST_SERVED_MODULES, comma-separated; unset, every module's packs
+SERVED_ENV = "APP_TEST_SERVED_MODULES"
+
+
+def served_modules() -> set[str] | None:
+    names = {n.strip() for n in (os.environ.get(SERVED_ENV) or "").split(",") if n.strip()}
+    return names or None
+
+
+def _module_of(pack: str) -> str | None:
+    found = repository().packs.find(pack)
+    return found.module if found is not None else None
+
+
 def pack_sutras() -> list[tuple[str, Path]]:
+    served = served_modules()
     out = []
     for name, d in pack_dirs().items():
+        if served is not None and _module_of(name) not in served:
+            continue
         out += [(name, f) for f in sorted(d.glob("sutras/**/*.sutra.yaml"))]
     for f in sorted((ROOT / "docs" / "guides" / "examples").glob("*.sutra.yaml")):
         out.append(("examples", f))
     return out
+
+
+_EQUALS = re.compile(r"\b([A-Z][A-Z0-9_]*)\s*==\s*'([^']*)'")
+
+
+def _borrowed(pack: str, kind: str, text: str) -> tuple[str, dict] | None:
+    """A pack that owns no sample of the kind (a source system's pack: Calypso, Murex, Endur) draws on the first row of the kind's sample, in
+    its own module's other packs and then in the rest, that holds every ``FIELD == 'value'`` its Sutra's rule names (its SOURCE_SYSTEM,
+    PRODUCT_TYPE); a Sutra naming none borrows nothing."""
+    wanted = _EQUALS.findall(text)
+    if not wanted:
+        return None
+    mine = _module_of(pack)
+    others = sorted((n for n in pack_dirs() if n != pack), key=lambda n: (_module_of(n) != mine, n))
+    for n in others:
+        rows = pack_dir(n) / "samples" / f"{kind}.jsonl"
+        if not rows.is_file():
+            continue
+        with rows.open(encoding="utf-8") as fh:
+            for line in fh:
+                if line.strip():
+                    row = json.loads(line)
+                    if all(str(row.get(k)) == v for k, v in wanted):
+                        ident = next((str(v) for k, v in row.items() if k.endswith("_ID") and v), "SAMPLE")
+                        return ident, row
+    return None
 
 
 def sample(pack: str, sutra: Path, kind: str, text: str) -> tuple[str, dict] | None:
@@ -45,7 +90,7 @@ def sample(pack: str, sutra: Path, kind: str, text: str) -> tuple[str, dict] | N
         return ("SAMPLE", json.loads(doc.read_text(encoding="utf-8"))) if doc.exists() else None
     samples = pack_dir(pack) / "samples" / f"{kind}.jsonl"
     if not samples.exists():
-        return None
+        return _borrowed(pack, kind, text)
     m = re.search(r'"/v/[^/]+/([^"]+)"', text)
     want = m.group(1) if m else None
     first = None
@@ -72,20 +117,16 @@ def drawable() -> tuple[str, ...]:
     on every worker, so it depends on the files only."""
     out = []
     for pack, f in pack_sutras():
-        if pack == "examples":
-            ok = f.with_name(f.name.replace(".sutra.yaml", ".json")).exists()
-        else:
-            s = pack_dir(pack) / "samples" / f"{_kind(f.read_text(encoding='utf-8'))}.jsonl"
-            ok = s.exists() and s.stat().st_size > 0
-        if ok:
+        text = f.read_text(encoding="utf-8")
+        if sample(pack, f, _kind(text), text) is not None:
             out.append(str(f.relative_to(ROOT)))
     return tuple(out)
 
 
 def test_id(rel: str) -> str:
-    """A short test id: pack/sutra name."""
+    """A short test id: pack/sutra name (the pack is the folder after ``packs``: ``config/packs/<pack>`` or ``modules/<id>/packs/<pack>``)."""
     parts = Path(rel).parts
-    pack = parts[2] if parts[:2] == ("config", "packs") else "examples"
+    pack = parts[parts.index("packs") + 1] if "packs" in parts[:-1] else "examples"
     return f"{pack}/{Path(rel).name.removesuffix('.sutra.yaml')}"
 
 

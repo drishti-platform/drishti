@@ -240,12 +240,13 @@ def scan(inputs, progress=None) -> dict:
 # ---- the kinds and their contracts ----------------------------------------------------------------------------------------------------
 
 def contracts() -> dict[str, pathlib.Path]:
-    """kind -> its contract file, from every pack the one resolver reads (the site's, the modules', the kernel's)."""
+    """kind -> its contract file, from every pack the one resolver reads (the site's, the modules', the kernel's) for THIS process's settings
+    (``resolved.current()``: its modules folders and distribution, so an application's modules installed beside the framework offer their kinds)."""
     if str(ROOT / "tools") not in sys.path:
         sys.path.insert(0, str(ROOT / "tools"))
-    from resolved import pack_dirs
+    from resolved import current
     out: dict[str, pathlib.Path] = {}
-    for f in sorted(f for d in pack_dirs().values() for f in d.glob("contracts/*.contract.yaml")):
+    for f in sorted(f for p in current().packs.values() for f in p.folder.glob("contracts/*.contract.yaml")):
         out.setdefault(f.name[: -len(".contract.yaml")], f)
     return out
 
@@ -256,7 +257,7 @@ def contract(kind: str) -> dict:
     if f is None:
         raise SystemExit(f"no contract for the kind '{kind}' in the installed packs (config/packs/**/contracts/{kind}.contract.yaml)")
     c = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
-    c["_file"] = str(f.relative_to(ROOT))
+    c["_file"] = str(f.relative_to(ROOT)) if f.is_relative_to(ROOT) else str(f)      # a module installed outside the checkout: its own path
     c["_pack"] = f.parent.parent.name
     return c
 

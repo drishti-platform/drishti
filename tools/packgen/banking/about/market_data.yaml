@@ -15,10 +15,10 @@
 # About this page: the market_data pack's intro (the README, the About card read it).
 about: 1
 intro:
-  generator: tools/packgen/banking/make_docs.py
+  generator: make_docs.py (tools/packgen)
   refresh: drishti.py feed run market_data
   sources:
-  - name: Synthetic sample data (tools/packgen/banking)
+  - name: Synthetic sample data (tools/packgen)
     licence: Proprietary (part of Drishti); fictitious names and figures
     internal-only: false
     used-for: every document in samples/ and the demo lake

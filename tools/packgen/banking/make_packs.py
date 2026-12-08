@@ -206,7 +206,7 @@ def manifest(name: str) -> dict:
     specs = {k.kind: k for k in T.KINDS + [T.TRADE]}
     fields = {f: {"kind": kind, "label": label} for f, (kind, label) in T.graph_fields().items() if kind in kinds}
     # the domain each pack serves (docs/architecture/KERNEL_AND_MODULES.md): the core pack is the core's, the others the banking module's
-    m = {"pack": name, "domain": "core" if name == "core" else "banking", "version": "1.0.0", "code": CODES[name], "title": p["title"], "description": p["description"], "extends": p["requires"],
+    m = {"pack": name, "domain": name if name in ("core", "market_data") else "banking", "version": "1.0.0", "code": CODES[name], "title": p["title"], "description": p["description"], "extends": p["requires"],
          **({"includes": ["endur", "calypso", "murex", "ici", "swapone", "wss"]} if name == "trading" else {}),   # switching trading on switches its source-system packs on (PackLoader.expand)
          "kinds": kinds, "sutras": "sutras", "formats": "config/formats.yaml",
          **({"semantics": "config/semantics.yaml"} if name == "core" else {}),
@@ -363,9 +363,14 @@ def kept(name: str) -> str:
     return "\n" + text + "\n"
 
 
+def held() -> list[str]:
+    """The packs this repository holds (the stock modules'): the Banking application's packs are written by its own copy of this generator."""
+    return [n for n in layout.PACKS if pack_dir(n).is_dir()]
+
+
 def files() -> dict[Path, str]:
     out = {}
-    for name in layout.PACKS:
+    for name in held():
         form = packlake.lake_form(manifest(name), partitions=PARTITIONS)
         if name == "trading":     # the per-system trade connectors are the source modules' (modules/source-<system>/connectors/); their lake entries stay
             for cname in TRADE_SYSTEMS:
@@ -399,7 +404,7 @@ def files() -> dict[Path, str]:
 
 def orphans(want: dict[Path, str]) -> list[Path]:
     """Snippet files under modules/<module>/packs/<pack>/python/ that no longer have a source (renamed or removed)."""
-    return sorted(f for name in layout.PACKS for f in (pack_dir(name) / "python").glob("*.py") if f not in want)
+    return sorted(f for name in held() for f in (pack_dir(name) / "python").glob("*.py") if f not in want)
 
 
 def main() -> None:
@@ -411,14 +416,14 @@ def main() -> None:
         if stale:
             raise SystemExit(f"pack manifests out of date; run make_packs.py: {stale[:5]}")
         snippets = sum(len(v) for v in calc_snippets.SNIPPETS.values())
-        print(f"{len(layout.PACKS)} pack manifests up to date ({snippets} Calc snippets)")
+        print(f"{len(held())} pack manifests up to date ({snippets} Calc snippets)")
         return
     for f in orphans(want):
         f.unlink()
     for f, t in want.items():
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(t, encoding="utf-8")
-    print(f"wrote {len(layout.PACKS)} pack manifests: {', '.join(layout.PACKS)}")
+    print(f"wrote {len(held())} pack manifests: {', '.join(held())}")
 
 
 if __name__ == "__main__":

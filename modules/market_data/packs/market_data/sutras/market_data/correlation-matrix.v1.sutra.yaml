@@ -30,7 +30,7 @@ doc:
     - "/v/correlation-matrix/CORR-EU-EQ"
     - "CORR CORR-EU-EQ"
   category: "Market data"
-  tags: ["correlation-matrix", "market-data"]
+  tags: ["correlation-matrix", "market_data"]
   use-when: "You have one correlation matrix (its id, or a link from another screen) and want to read it in full: A set of factors whose pairwise correlations basket, quanto and spread products use."
   avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
   data:

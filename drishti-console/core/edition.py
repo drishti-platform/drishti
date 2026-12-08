@@ -259,6 +259,11 @@ class Edition:
         return first + [i for i in ids if i not in first]
 
     @property
+    def domains_label(self) -> str | None:
+        """The one name of the Domains menu the distribution gives (``menus: domain:``), whatever number of domains its modules bring."""
+        return (self._get("menus.domain") or None) if self.active else None
+
+    @property
     def placeholder(self) -> str | None:
         return (self._get("menus.placeholder") or None) if self.active else None
 

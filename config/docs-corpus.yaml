@@ -406,8 +406,8 @@ files:
   - {path: 'tools/mrloader/docs/trade-valuation.md', class: delete, lane: B}
   - {path: 'tools/mrloader/docs/var-limit.md', class: delete, lane: B}
   - {path: 'tools/mrloader/samples/README.md', class: merge, lane: A}
-  - {path: 'vendor/drishti-elements/3.6.0/CHANGELOG.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.6.0/README.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.6.0/vendor/VENDOR.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.6.0/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.6.0/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.7.0/CHANGELOG.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.7.0/README.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.7.0/vendor/VENDOR.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.7.0/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.7.0/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}

@@ -2582,7 +2582,7 @@ For investment and research analysts, economists, portfolio and fund analysts: "
 | Economies | WRLD, ECON, MACRO, FCST, FISC, LABR, ELEC, SOCI, REGN, REGE, JUR, OFFC, PARTY, ECG | external_data |
 | Central banks and statistics | CBANK, CBNK, CBSER, SER, NSTAT, STCAN, OECD, OECDS, OECDP, MEAS, WDI, WDIS, WDEV, IND | external_data |
 | News and events | NEWS, NWMK, QUOTE, TOPIC, CO, ONEWS, PRESS, PREL, LIST, GDELT, GDLT | news_and_events |
-| Market data | MKT, CRV, IRV, FX, FXF, FXV, EQ, EQV, EQB, EQX, CMD, CMDC, CMDV, INF, INFC, BND, CDS, REPO, DIV, CORR, CORRC, CPV, FIX | market_data |
+| Market data | MKT, CRV, IRV, FX, FXF, FXV, EQ, EQV, EQX, CMD, CMDC, CMDV, INF, INFC, BND, CDS, REPO, DIV, CORR, CPV, FIX | market_data |
 
 **Screens:** Home "Markets and economy" (indices, movers, central-bank decisions, news); company and fund pages; the world map and
 country pages; series charts; Pivot and BI over fundamentals and series; Admin → External data (the refresh scripts).
@@ -2653,7 +2653,7 @@ every file keeps one home. `python3 tools/drishti.py module pack modules/<id>` w
 
 | Module | Packs | Lens | In |
 |---|---|---|---|
-| `market_data` | market-data (MKT, CRV, REPO, IRV, CPV, FIX, INF, INFC, FX, FXF, FXV, CDS, BND, EQ, EQX, DIV, EQV, CMD, CMDC, CMDV, CORR, CORRC, EQB) | Market | Finance, All |
+| `market_data` | market-data (MKT, CRV, REPO, IRV, CPV, FIX, INF, INFC, FX, FXF, FXV, CDS, BND, EQ, EQX, DIV, EQV, CMD, CMDC, CMDV, CORR) | Market | Finance, All |
 | `external_data` | world-economy, world-development, central-banks, national-statistics, oecd, funds, us-equities | World, Markets | Finance, Public sector, All |
 | `news_and_events` | news-and-markets, official-news, gdelt-events | World | Finance, Public sector, All |
 

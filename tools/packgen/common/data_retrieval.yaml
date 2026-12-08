@@ -168,8 +168,6 @@ generators:
 
 # The guide that explains each engine (by the connector named in a computed kind's contract).
 engines:
-  correlation-engine: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"
-  equity-analytics: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"
   gleif-groupings: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"
   us-equities-groupings: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"
   macro-groupings: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"

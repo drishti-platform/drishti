@@ -76,21 +76,3 @@ def region(c: Ctx):
     view(c, "country-group", "ECG-SAS", "07-ecg-region.jpg")
 
 
-@shot("08-corr-pearson.jpg")
-def corr(c: Ctx):
-    view(c, "correlation-matrix", "CORR-EU-EQ", "08-corr-pearson.jpg")
-
-
-@shot("10-equity-beta.jpg")
-def equity_beta(c: Ctx):
-    go(c, "/v/equity/EQ-NVTK", settle=2000)
-    c.page.wait_for_timeout(3000)                                  # the Beta panel fills when the engine answers
-    c.save("10-equity-beta.jpg")
-
-
-@shot("09-corr-ledoit-wolf.jpg")
-def corr_lw(c: Ctx):
-    go(c, "/v/correlation-matrix/CORR-EU-EQ?ctl.estimator=ledoit-wolf", settle=2000)   # the control set, as a click leaves it in the address
-    c.until("document.body.innerText.indexOf('ledoit-wolf, 29 daily returns') >= 0", 60)   # the panels asked again and answered
-    c.page.wait_for_timeout(800)
-    c.save("09-corr-ledoit-wolf.jpg")

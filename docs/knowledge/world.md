@@ -394,7 +394,7 @@ opened; the stored group pages were retired.
   sources and the refresh script.
 - [The worked example: from a feed to a screen](../guides/WORLD_DATA_GUIDE.md#21-worked-example-from-a-feed-to-a-screen), with a company, a fund and an entity in 21.5.
 - [The us-equities pack's guide](../guides/WORLD_DATA_GUIDE.md#the-us-equities-pack) and [the gleif pack's guide](../guides/WORLD_DATA_GUIDE.md#the-gleif-pack).
-- [Groupings and analytics guide](../guides/bi/GROUPINGS_AND_ANALYTICS.md): section 4 (SIC), section 5 (ECG) and section 7 (USEQ, FACT
+- [Groupings and analytics guide](../guides/bi/GROUPINGS_AND_ANALYTICS.md): section 4 (SIC), section 5 (ECG) and section 6 (USEQ, FACT
   and IDX) with worked numbers.
 - [External data](../guides/WORLD_DATA_GUIDE.md): SEC EDGAR, N-PORT, N-CEN, Wikidata, GLEIF, World Bank, IMF, UNDP and the CIA Factbook,
   their licences and refresh scripts.

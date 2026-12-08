@@ -49,7 +49,7 @@ inflation, commodities, bonds and correlations"
 
 | Need | Status | Where |
 |---|---|---|
-| Rates (`CRV`, `REPO`, `IRV`, `CPV`, `FIX`, `INF`, `INFC`); FX (`FX`, `FXF`, `FXV`); credit and bonds (`CDS`, `BND`); equities and commodities (`EQ`, `EQX`, `DIV`, `EQV`, `CMD`, `CMDC`, `CMDV`); correlations computed from history (`CORR`, `CORRC`, `EQB`) | **Built** | `market.yaml` `commands.allow`; [market_data README](../../modules/market_data/packs/market_data/README.md) |
+| Rates (`CRV`, `REPO`, `IRV`, `CPV`, `FIX`, `INF`, `INFC`); FX (`FX`, `FXF`, `FXV`); credit and bonds (`CDS`, `BND`); equities and commodities (`EQ`, `EQX`, `DIV`, `EQV`, `CMD`, `CMDC`, `CMDV`); correlation sets (`CORR`) | **Built** | `market.yaml` `commands.allow`; [market_data README](../../modules/market_data/packs/market_data/README.md) |
 | Holiday calendars and issuers (`CAL`, `ISS`) | **Loaded, hidden** (the checks use calendars). **Decided:** show them in Market | ADMIN_GUIDE.md section 16.3 |
 | An item's history; query by form | **Built** (the pack's `history:` block) | [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time) |
 | Biggest moves in σ of each item's own history; a curve against a week ago | **Built** (per pillar and decomposed: not built) | section 1.2.1 |

@@ -163,15 +163,10 @@ terms:
     meaning: "A debt security with its issuer, coupon, maturity and benchmark curve."
     command: BND BND-DEBUND064772
   - term: Correlation
-    synonyms: [corr, correlation matrix, rho, corrc]
+    synonyms: [corr, correlation matrix, rho]
     domain: data
-    meaning: "How closely two factors' daily returns move together, from -1 to 1. Drishti computes a set's correlations from price history when asked."
+    meaning: "How closely two factors' daily returns move together, from -1 to 1. A correlation set names its factors and the correlations between them."
     command: CORR CORR-EU-EQ
-  - term: Beta
-    synonyms: [eqb, equity beta]
-    domain: data
-    meaning: "How much an equity moves for a 1% move in its index, from the regression of daily returns. Computed from the closes when asked."
-    command: EQB EQ-NVTK
   - term: Holiday calendar
     synonyms: [cal, calendar, business day calendar]
     domain: data

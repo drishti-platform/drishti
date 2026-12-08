@@ -60,7 +60,7 @@ Contents:
 
 Two packs have guides of their own: the funds and ETFs pack ([WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md): FUND, HELD, TRACK, the look-through,
 the contracts of `fund`, [`fund-holder`](../contracts/packs/funds.md#example-funds-fund-holder) ([contract](../contracts/packs/funds.md#held-funds-holding-a-company-fund-holder)) and [`index-funds`](../contracts/packs/funds.md#example-funds-index-funds) ([contract](../contracts/packs/funds.md#track-funds-tracking-an-index-index-funds)), sources, licences and the refresh script) and the computed groupings and analytics
-(LEIG, LEIC, SIC, ECG, CORR, EQB, the USEQ ratios, PXH: [README.md](bi/README.md)).
+(LEIG, LEIC, SIC, ECG, the USEQ ratios, PXH: [README.md](bi/README.md)).
 
 ## 1. What a pack is
 
@@ -4254,7 +4254,7 @@ this table is the map. Every shipped pack is on by default, less any a module's 
 |---|---|---|---|---|---|---|
 | `core` | reference_data | `CORE` | none | `CPTY` `GRP` `ISS` `CCP` `LE` `BOOK` `DESK` `TRDR` `CAL` `CLR` | `CPTY <id> <GO>` | [core](../../modules/reference_data/packs/core/README.md) |
 | `gleif` | reference_data | `GLEIF` | none | `LEI` `LEIG` `LEIR` `LEIC` `LEIM` | `LEIG ALL` | [gleif](../../modules/reference_data/packs/gleif/README.md) |
-| `market_data` | market_data | `MKT` | `core` | `CRV` `REPO` `FX` `FXF` `FXV` `IRV` `CPV` `EQ` `EQX` `DIV` `EQV` `CDS` `INF` `INFC` `CMD` `CMDC` `CMDV` `FIX` `BND` `CORR` `CORRC` `EQB` | `FX <id> <GO>` | [market_data](../../modules/market_data/packs/market_data/README.md) |
+| `market_data` | market_data | `MKT` | `core` | `CRV` `REPO` `FX` `FXF` `FXV` `IRV` `CPV` `EQ` `EQX` `DIV` `EQV` `CDS` `INF` `INFC` `CMD` `CMDC` `CMDV` `FIX` `BND` `CORR` | `FX <id> <GO>` | [market_data](../../modules/market_data/packs/market_data/README.md) |
 | `world-economy` | external_data | `WRLD` | none | `ECON` `MACRO` `FCST` `LABR` `FISC` `ECG` `REGE` `JUR` `PARTY` `OFFC` `ELEC` `REGN` `SOCI` (real public data; the IMF part is for internal demonstrations only) | `ECON ECON-IND` | [world-economy](../../modules/external_data/packs/world-economy/README.md) |
 | `world-development` | external_data | `WDEV` | none | `WDI` `WDIS` | `WDI <id> <GO>` | [world-development](../../modules/external_data/packs/world-development/README.md) |
 | `central-banks` | external_data | `CBNK` | none | `CBANK` `CBSER` | `CBANK <id> <GO>` | [central-banks](../../modules/external_data/packs/central-banks/README.md) |

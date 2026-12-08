@@ -35,7 +35,7 @@ class ModuleLayoutTest {
 
     @Test
     void theOneListReads() {
-        assertThat(ModuleLayout.CONTENT).contains("module.yaml", "packs", "console", "docs", "java");
+        assertThat(ModuleLayout.CONTENT).contains("module.yaml", "packs", "console", "docs", "examples", "java");   // examples: the console part serves them, so the packer takes them
         assertThat(ModuleLayout.BUILD).contains("pom.xml", "target", "tools", "content.yaml");
         assertThat(ModuleLayout.CONTENT).doesNotContainAnyElementsOf(ModuleLayout.BUILD);
     }

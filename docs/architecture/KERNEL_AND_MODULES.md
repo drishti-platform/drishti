@@ -381,6 +381,7 @@ may publish only events under its own id (`<module>.*`).
 ├── data/                             its needs (needs.yaml) and its test data (testdata/)
 ├── docs/                             guides/, tutorials/, img/, help pages, knowledge/, contracts/, guide_data.yaml, README.md
 ├── guides/                           its guides and tutorials as documents of their own
+├── examples/                         its worked examples (examples/<name>/, served by the console part: Studio, the workbench, the designs)
 ├── connectors/                       connector templates (never a credential)
 ├── mappings/                         its source-to-kind mappings
 ├── blotters/                         its live result-set declarations

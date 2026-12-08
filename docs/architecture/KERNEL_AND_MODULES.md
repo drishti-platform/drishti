@@ -934,7 +934,7 @@ prefix.
   whom the module is on and their lens uses it (today's `_module_asset_refused`, unchanged). The `drishti_` prefix stays (section 9.7).
 - **Elements**: the module's `elements/<lib>/` is added to the Elements manifest with `module: <id>`; the loader's existing refusal applies;
   the module's Elements API range is checked against the console's train, and copies of Elements or vendored libraries are refused (section 11).
-- **Help merge**: `console/help.yaml` heads and pages (today's `help-sections:` / `sections:`) merge into Help; the guides and tutorials
+- **Help merge**: a page's `engine:` greys it (administrator) or leaves it out while the engine runs on no node; `console/help.yaml` heads and pages (today's `help-sections:` / `sections:`) merge into Help; the guides and tutorials
   are read from the module's `docs/` folder; the docs register gains the module's `docs.features` rows, so the docs gates check a module's
   docs like the kernel's.
 - **Sitemap and menus**: module menu entries carry `requires: module:<id>` as today; lens files from `lenses/` replace

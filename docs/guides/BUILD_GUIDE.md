@@ -2177,7 +2177,7 @@ The designer's limits (`builder.pack_designer_*`) are in [CONFIGURATION.md](../a
 
 ### 8.9 A source for an existing kind
 
-The designer's second mode. A file from a source system that is not yet in Drishti is, most of the time, not a new kind: it is another
+The designer's second mode. The kinds offered, and their contracts, come from the packs this server process's settings read, so an application's modules beside the framework offer theirs. A file from a source system that is not yet in Drishti is, most of the time, not a new kind: it is another
 source of a kind that exists (`economy`, say). After the files are read (step 1), the page asks what they are: **A new kind** (steps 2 to 6 above) or
 **A source for an existing kind**, with the kinds whose fields overlap the file's fields suggested first. For a source the steps are
 Data, **Map**, **Layout**, Finalize and Deploy.

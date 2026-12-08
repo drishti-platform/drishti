@@ -534,7 +534,7 @@ console. Everything is declared in `console/plugin.yaml` (`format: 2`):
 | `in-context:` | pages that open from another page and have no menu entry of their own (the sitemap guard holds each to a page of a menu): address → where it is reached from | `/m/greet/board: "the Greet board tab of Admin"` |
 | `admin-pages:` | Admin tabs after the kernel's, for an administrator only: `id`, `label`, `route:` (a route of the module) or `href:`, `icon`, `desc`; `ADMIN <id>` opens it, and a distribution's `admin.pages` filter applies as to any Admin page | `{id: greet-board, label: Greet board, route: board}` |
 
-Help comes from `docs/help.yaml` (`sections:` with `pages:` of `file:` relative to it; one Help section each, `/help/section/module-<id>`).
+Help comes from `docs/help.yaml` (`sections:` with `pages:` of `file:` relative to it; one Help section each, `/help/section/module-<id>`). A page may carry `engine:`: the page is greyed for an administrator, and left out for everyone else, while that engine runs nowhere.
 
 The Help file's other keys (all optional):
 

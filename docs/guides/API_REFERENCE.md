@@ -1178,7 +1178,7 @@ The contract of Admin → Modules and of `module add / remove / status / list --
 {
   "contract": "admin-modules/2",
   "self": "drishti-main", "kernel": "2.9.11.i9", "counts": {"modules": 10, "…": 0},
-  "fingerprint": {"…": "…"}, "nodes": [{"id": "drishti-main", "…": "…"}],
+  "fingerprint": {"…": "…"}, "nodes": [{"id": "drishti-main", "…": "…", "hostLibraries": {}}],   // hostLibraries: per node, the host libraries of its modules ({module: {library: version, ready, refusal}}; KERNEL_AND_MODULES.md section 4.2.2)
   "modules": [{
     "id": "acme", "title": "Acme", "installed": true, "enabled": true, "on": true, "loaded": true, "version": "2.9.11.i9",
     "state": "loaded", "cells": [{"node": "drishti-main", "state": "loaded", "differs": false}], "problems": [],

@@ -1037,7 +1037,7 @@ cp modules/market_data/lenses/market.yaml config/lenses/market_data/my-team.yaml
 
 | Key | What it does |
 |---|---|
-| `edition`, `title`, `description` | the lens's name (the file's), the product title shown in About, the top bar and the Domains menu, and its one line |
+| `edition`, `title`, `description` | the lens's name (the file's), the product title shown in About, the top bar and the Domains menu, and its one line; the Domains menu is named as the distribution's `menus: domain:` names it, in every lens of that distribution |
 | `menus.top` | the top menus it puts first, by id, in order; the others follow (a subject menu it names is drawn too where the distribution names no list) |
 | `menus.<menu>` | the items it puts first per menu (`views`, `bi`, `build`, `admin`, `help`, `footer`, or a module's menu), by the ids in `drishti-console/config/sitemap.yaml` and the modules' manifests (`console.menus`); nothing is left out |
 | `menus.placeholder` | the command line's placeholder |
@@ -1565,7 +1565,8 @@ a Drishti Public Sector console and a Drishti Finance console ([DEPLOYMENT_AND_Q
 `brand:` (`product`, `tagline`, `headline`, `headline_second` and `headline_second_accent` (the landing page's second line, blank for none), `owner`, `copyright`, `notice`, `logo`, `favicon`, `about`, `support`), `theme:` (`tokens`: one of the
 console's themes, `mode`, `density`), `modules:` (module ids: each module's own manifest under `modules/<id>/`), `lenses:`, `menus:`, `home:` and
 `docs: { title }`; start with `--distribution acme`. A distribution names modules; it never contains code, connectors or credentials,
-and it cannot widen the licence.
+and it cannot widen the licence. Its `commands: words:` map switches command words off whoever installs them (`VAR: "off"`), which is how a distribution
+keeps the words of an application plugin that a console may add beside it out of sight: `drishti.finance` switches off the 46 Banking risk words (VAR, EXP, FRTB, SIMM and the rest) and keeps `CORRC` and `EQB`.
 
 **Admin → White label** (mock-up A, side by side): every distribution file as a card, the running one first, each with its brand, theme,
 modules (and whether each is loaded on this server), lenses, menus, Home cards, Help title and the command that starts it. Read only:

@@ -17,24 +17,20 @@
 
 <!-- TODO(release lead): everything marked TODO below is a draft that waits for work still landing on i9f/develop. Remove each marker when the line is true, and this comment with the last one.
   TODO-1 release date, and the tag name `v2.9.11.i_9f`.
-  TODO-2 Rachana 1.6.1 pin: pom.xml `drishti.rachana.version` is 1.5.0 today; the KindStream delete version (`rowVersion` value) and the resume-equals-uninterrupted assertion land with it.
-  TODO-3 Elements 3.7.0 re-vendor: pom.xml `drishti.elements.version` is 3.6.0 today; the `drishti-modules` copy and shim are removed with it.
-  TODO-4 Elements server work (grid server rows, level of detail) and the Arrow delta frame with heartbeat: write "What changes for users" lines when merged; state the two reds' outcome (ArrowFrameEncoderTest paths, the million-page timing).
-  TODO-5 Banking parity (application repository `drishti-banking` branch i9f/banking-parity) and the Banking release it pins; Genomics on this candidate.
-  TODO-6 GenUI sample 1.2.1 re-pin.
+  TODO-5 the Banking release that pins this one (Banking's parity pass is on i9f/develop); Genomics on this candidate.
   TODO-7 Known issues: re-read after the pre-drill review and the drill; delete every line a fix has closed.
   TODO-8 the COMPATIBILITY row (below) goes into the index repository's platform.yaml, with the real tags.
   COMPATIBILITY row, draft (platform.yaml `releases:`; COMPATIBILITY.md is generated from it by make_compatibility.py):
     i9f:
       status: pending            # released + date at the tag
-      note: "Drishti i9f: the module model (add and remove on a running server, entitlement, per-person activation, underscore ids); Rachana 1.6.1, Elements 3.7.0; Lake 0.9.4, Drishti Engine 0.1.3 unchanged"
+      note: "Drishti i9f: the module model (add and remove on a running server, entitlement, per-person activation, underscore ids); Rachana 1.6.1, Elements 3.8.0; Lake 0.9.4, Drishti Engine 0.1.3 unchanged"
       tools: v1.1.0-ide3
-      rachana: v1.6.1            # TODO-2
+      rachana: v1.6.1
       lake: v0.9.4
-      elements: v3.7.0           # TODO-3
+      elements: v3.8.0           # D3: the Elements version
       engine: v0.1.3
       drishti: v2.9.11.i_9f
-      genui: v1.2.1              # TODO-6
+      genui: v1.2.1
 -->
 
 Release date: TODO-1.
@@ -42,7 +38,7 @@ Release date: TODO-1.
 *The module model.* A module is added to and removed from a running single server with one command or one click, a role is granted or denied it in one place, and each person decides
 which of the modules they may use are in their own Drishti. Module ids are now underscore ids (`market_data`), and an installation that ran the hyphen ids keeps its data.
 
-Pins of this release (TODO-2, TODO-3, TODO-6: the pins marked here are not yet the ones in `pom.xml`): Rachana 1.6.1 (language level 1.4), Drishti Elements 3.7.0, Lake 0.9.4,
+Pins of this release: Rachana 1.6.1 (language level 1.4), Drishti Elements 3.8.0 <!-- D3: the Elements version -->, Lake 0.9.4,
 Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Tools 1.1.0, GenUI sample 1.2.1. Applications built on this release: Drishti Genomics and Drishti Banking (TODO-5).
 
 ## What changes for users
@@ -54,7 +50,10 @@ Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Tools 1.1.0, Gen
 - **Admin → Modules** has four tabs (Installed, Available, Access, Activity). Available lists the packages the module folders hold beyond the installed set, each with Add; the Installed
   tab has Remove; Access grants and denies roles. `/admin/modules/setup` is the first-run page of an installation with no module.
 - **The BI catalogue** has a Module filter (hidden while one module contributes), and lists nothing of a module you may not open.
-- TODO-4: Elements 3.7.0 grid and charts, server rows and Arrow delta.
+- **The pivot workbench** draws its rows from the server (the server row model). <!-- D3 -->
+- **A distribution's lens** shows the distribution's Domains menu name, and a module's Help pages that need an engine are greyed for an administrator and left out for others while the engine runs nowhere.
+- **Drishti Finance** shows none of the 46 Banking risk words (VAR, EXP, FRTB, SIMM and the rest) a console with a risk plugin would add; CORRC and EQB stay.
+- **Embedded views** go live: any library or part of the Elements tree is served under `/embed/v2/elements/`.
 
 ## What changes for operators
 
@@ -84,6 +83,8 @@ Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Tools 1.1.0, Gen
 - **Module ids** are `[a-z0-9][a-z0-9_]{0,63}` with at least one letter; the SDK archetype refuses an `artifactId` that is not an id, so name a hyphenated project with underscores.
 - **Format 2 console plugins** declare aliases, query parameters and hooks; a module registers unbuilt work with `under-construction:` and carries its own `knowledge:` and `contextual:` help maps.
 - **Elements** is vendored at `vendor/drishti-elements/<version>/` (it moved out of the console's folder).
+- **Module layout**: `examples/` is part of a module's packed content; a module's Help page may carry `engine:`; `GET /api/v1/admin/modules` carries `hostLibraries` per node; the pack designer reads kinds' contracts through the settings resolver, so an application's modules offer theirs; a var test server seeds the system baskets.
+- **Arrow delta frame and server rows**: `GET|POST /api/v1/rdp/changes` answers Arrow frames on `Accept: application/vnd.apache.arrow.stream`, `POST /api/v1/pivot/blocks` answers the grid's block requests and `POST /api/v1/rdp/tables/{name}/detail` a chart's level of detail ([API_REFERENCE.md](docs/guides/API_REFERENCE.md)).
 - **The kernel's capability packages no longer reach upward** (the guard's baseline is empty): a new cross-package call goes through a port.
 
 ## Fixes
@@ -99,10 +100,9 @@ Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Tools 1.1.0, Gen
 - **Adding or removing a module on a cluster is not available** (`409 DRS-1033`); a cluster installs by file and restart, node by node. Placement, drift and routing are as before.
 - **The feed refresh recomputes on the data-version event** of the module's computed kinds; a per-kind Python recompute is not separate yet. A required module's ignored `activation` setting is logged, not yet shown on Health.
 - **`--go-without NODE`** of `module add` is accepted and has no effect.
-- **Banking** (TODO-5): the Banking application's console tests and parity with the previous release are not finished on this candidate; a site that runs banking stays on `v2.9.11.i_9d` until the Banking release that follows.
+- **Banking** (TODO-5): Banking's parity pass is on this candidate; a site that runs banking stays on `v2.9.11.i_9d` until the Banking release that pins this one.
 - **Develop reds being closed** (TODO-7, from the lead's 2026-12-07 evening lists): the Banking module not on at start in the application's test server; `SutraCliTest` (two) with `RCH-2048` for pack-qualified fragments;
   the domain-boundary guard's G20 ceiling (1863 against 1861); the 360 px top bar of the Views panel; about twenty approved-screenshot diffs; the docs corpus rules.
-- **The Elements 3.7.0 re-vendor and the Rachana 1.6.1 pin** are not in this build yet (TODO-2, TODO-3); until they land the console draws with Elements 3.6.0 and Rachana 1.5.0.
 
 ## Upgrade steps from i9e
 

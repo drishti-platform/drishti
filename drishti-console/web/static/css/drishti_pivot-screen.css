@@ -117,3 +117,9 @@
 .pv-cm.resolved { color: var(--d-muted); }
 .pv-cm .pv-btn { padding: var(--d-sp-2) var(--d-sp-8); font-size: var(--d-fs-11_5); margin-top: var(--d-sp-3); }
 .pv-chip { max-width: 100%; }
+
+/* the Rows view (drishti_pivot-rows.js): the source's rows on the server row model, under the same card as the pivot's grid */
+.pv-rowsview[hidden] { display: none; }
+.pv-rowsbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-8); padding: var(--d-sp-4) 0 var(--d-sp-8); }
+.pv-rowsbar [data-pvr-state] { font-variant-numeric: tabular-nums; min-width: 9ch; }
+.pv-rowsview .dg-cell.pvr-picked { background: color-mix(in srgb, var(--d-accent) 12%, transparent); }

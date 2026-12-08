@@ -1,0 +1,2754 @@
+<!--
+  Drishti Elements
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY.
+
+  This file is the proprietary property of Ashutosh Sinha.
+  Copying, use, modification or distribution of this file, via any medium,
+  is not permitted except with the express prior written permission of the
+  copyright holder.
+
+  See the LICENSE file in the root of this repository.
+-->
+
+# drishti-grid-model
+
+The grid without a look: columns, the client-side and server-side row models, tree data, the pivot and its answer, the wells model, selection, virtual scrolling, keyboard navigation, the editing model, CSV and Excel export. It draws nothing and runs in Node and in a worker
+
+Bundle `elements/drishti-grid-model/drishti_grid_model.js`, global `Drishti.elements.grid_model`, declarations `elements/drishti-grid-model/drishti-grid-model.d.ts`; layer 2, stability stable, since 3.7.0, bundle 178,824 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+
+| | |
+|---|---|
+| Requires | [`drishti-kernel`](drishti-kernel.md), [`drishti-keys`](drishti-keys.md), [`drishti-values`](drishti-values.md) |
+| Provides | `grid.rowModel`: `client`, `server` |
+
+## drishti_columns.js
+
+### `ADDITIVE_FUNCS`
+
+Aggregation functions the browser computes from members (never from other totals).
+
+### `normalizeColumn(def, index)`
+
+A column definition with every default filled in.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `def` | `ColumnDef` |  |
+| `[index]` | `number` |  |
+
+Returns `Object`.
+
+### `flexWidths(list, available)`
+
+The widths of the columns when some have a flex share: the fixed ones keep theirs, the rest of `available` is shared by flex within each column's minWidth and maxWidth (a column that hits its limit gives its surplus or shortfall to the others).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `list` | `Array&lt;{col: Object, width: number}&gt;` | the shown columns with their widths |
+| `available` | `number` | px |
+
+Returns `number[]`: the widths, in order.
+
+### `restrictedWords(col, what)`
+
+What a restricted column is refused, in words: "Cannot sort by Notional: it is restricted for you (no entitlement to this desk)." The reason words are the host's (registerMaskReasons); a reason it did not register, or none, leaves the plain sentence.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `col` | `Object` | a normalized column |
+| `what` | `('sort'\|'filter'\|'group'\|'pivot'\|'value')` |  |
+
+Returns `string`.
+
+### `getValue(row, col)`
+
+A column's value in a row.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `row` | `Object` |  |
+| `col` | `Object` | a normalized column |
+
+Returns `*`.
+
+### `formatValue(v, col, row)`
+
+A value as the column shows it; a nested list or record as words (plain values joined, records counted, a record as JSON).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `v` | `*` |  |
+| `col` | `Object` | a normalized column |
+| `[row]` | `Object` |  |
+
+Returns `string`.
+
+### `nestedText(v)`
+
+A nested value in one cell (a curve's points, a trade's legs): a list of plain values joined; a list of records counted (the record opens them whole); a record as JSON. Never "[object Object]". Every place that writes a nested value as one line of text uses this (the grid's cells, a live list's list columns, the record panel's plain lists, a chart of a list's rows).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `v` | `Object\|Array` |  |
+
+Returns `string`.
+
+### class `ColumnModel`
+
+The columns of a grid: their order, widths, pinning and visibility, and the field list.
+
+#### `new ColumnModel(defs)`
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `defs` | `ColumnDef[]` |  |
+
+#### `ColumnModel.setColumns(defs)`
+
+Replaces every column.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `defs` | `ColumnDef[]` |  |
+
+Returns `void`.
+
+#### `ColumnModel.all()`
+
+Every column, in order (hidden ones too).
+
+Returns `Object[]`.
+
+#### `ColumnModel.get(id)`
+
+A column by id.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+
+Returns `?Object`.
+
+#### `ColumnModel.visible()`
+
+The shown columns in display order: pinned left, the middle, pinned right.
+
+Returns `Object[]`.
+
+#### `ColumnModel.layout()`
+
+Where each part of the shown columns sits: the pinned ones and the middle, each column's left edge within its part, and widths.
+
+Returns `{left: Object[], center: Object[], right: Object[], centerOffsets: Float64Array, centerWidth: number, leftWidth: number, rightWidth: number}`.
+
+#### `ColumnModel.setWidth(id, width)`
+
+Sets a column's width, within its least and most.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+| `width` | `number` | px |
+
+Returns `number`: the width set.
+
+#### `ColumnModel.setVisible(id, shown)`
+
+Shows or hides a column.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+| `shown` | `boolean` |  |
+
+Returns `void`.
+
+#### `ColumnModel.pin(id, side)`
+
+Pins a column left or right, or unpins it (null).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+| `side` | `('left'\|'right'\|null)` |  |
+
+Returns `void`.
+
+#### `ColumnModel.move(id, to)`
+
+Moves a column to a place in the order of all columns.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+| `to` | `number` | the new index |
+
+Returns `void`.
+
+#### `ColumnModel.fields(search)`
+
+The field list a person picks from to build a view: every column with what it can be used for, filtered by words (all of them, in the header, the id or the description; case and accents ignored), grouped columns kept together.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[search]` | `string` |  |
+
+Returns `Array&lt;{id: string, header: string, type: string, group: ?string, rowGroup: boolean, pivot: boolean, value: boolean, additive: boolean, description: string}&gt;`.
+
+#### `ColumnModel.getState()`
+
+The columns' state, to keep and give back (widths, order, pinning, visibility).
+
+Returns `Array&lt;{id: string, width: number, pinned: ?string, hidden: boolean}&gt;`.
+
+#### `ColumnModel.setState(state)`
+
+Gives back a kept state (columns it does not name keep theirs, after the named ones).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `state` | `Array&lt;{id: string, width: number, pinned: ?string, hidden: boolean}&gt;` |  |
+
+Returns `void`.
+
+## drishti_aggregate.js
+
+### `AGG_FUNCS`
+
+The functions by name.
+
+### `aggFunc(name)`
+
+A function by its name (the server's: sum, count, count_distinct, avg ...), or a registered one; null when the browser does not compute it.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` |  |
+
+Returns `?AggFunc`.
+
+### `registerAggFunc(name, fn, o)`
+
+Registers a host's own aggregation for client-side rows (the AG Grid-style adapter's aggFuncs): it is given every member's value of a cell or total and answers the figure; the state is the list of values, so a total is still made from its own members, never from other cells' figures. A built-in name cannot be replaced. The name must be a plain word (it goes into a measure's text, name(FIELD)).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` |  |
+| `fn` | `function(Array&lt;*&gt;): *` | the figure of the members' values |
+| `[o]` | `{label: string, numeric: boolean}` |  |
+
+Returns `AggFunc`.
+
+### `unregisterAggFunc(name)`
+
+Forgets a registered aggregation (a grid that registered it is gone).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` |  |
+
+Returns `boolean`: whether it was registered.
+
+### `aggregate(values, func)`
+
+The aggregate of some values by a function (a one-off: a selection's figure, a group's, a chart's category). The mask is never summed: a masked member makes every numeric aggregation (sum, min, max, avg) masked, and a distinct count counts all masks as one value.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `values` | `Iterable&lt;*&gt;` |  |
+| `func` | `string` |  |
+
+Returns `*`.
+
+### `isMaskedValue(v)`
+
+Whether a value is the Data Protocol's mask ({"$masked": true}): a value the reader may not see.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `v` | `*` |  |
+
+Returns `boolean`.
+
+## drishti_aggregate.js
+
+### `parseMeasure(measure)`
+
+A measure's text read: func(field), or count() for the members; null when it is not that simple form (var(99, 1d), ratio(...)).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `measure` | `string` | for example "sum(NOTIONAL_USD)" |
+
+Returns `?{func: string, field: ?string}`.
+
+### `isServerMeasure(measure, column)`
+
+Whether a measure must be asked of the server for every cell and total: the browser does not compute its function, or its field is marked non-additive (VaR, ES, a ratio: their totals are never sums of the parts).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `measure` | `string` |  |
+| `[column]` | `function(string): ?Object` | a field's column ({additive}) |
+
+Returns `boolean`.
+
+## drishti_pivot.js
+
+### `SEP`
+
+The unit separator joining a path's values in a key.
+
+### `BLANK`
+
+A blank member's text, as the server writes it.
+
+### `memberText(v)`
+
+A value as a member: text; null, missing and empty text are "(blank)"; whole numbers without ".0" (the server's and the console's).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `v` | `*` |  |
+
+Returns `string`.
+
+### `valueLabel(v)`
+
+A value's label (its as, else the measure's text).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `v` | `PivotValue` |  |
+
+Returns `string`.
+
+### `normalizeView(view)`
+
+A view with every default filled in, checked: rows and columns do not repeat a dimension, at least one value.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `view` | `PivotView` |  |
+
+Returns `PivotView`.
+
+### `serverRequest(view, o)`
+
+The body of a server pivot request (POST /api/pivot/query on the console): {view} in the server's PivotView shape. Only the server's fields go (valueFilters are the browser's).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `view` | `PivotView` |  |
+| `[o]` | `{only: string[]}` | only: the labels of the values to ask (the non-additive ones a local pivot left) |
+
+Returns `{view: Object}`.
+
+### `memberFilters(model)`
+
+Translates a grid filter model into the server's member filters ({in, notIn} per dimension); a filter the server cannot take (text contains, number ranges) is listed in `unsupported`, in words, never dropped silently.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `model` | `Object&lt;string, Object&gt;` | column id to a grid filter |
+
+Returns `{filters: Object&lt;string, {in: string[], notIn: string[]}&gt;, unsupported: string[]}`.
+
+### class `PivotState`
+
+The open state of a pivot's nodes, rows and columns: which members are expanded (by path), what level every node is opened to, and the change of either; toView() puts it in a view. A collapsed column group shows only its total.
+
+#### `new PivotState(view)`
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[view]` | `{expanded: Array, expandTo: Object}` | the state a view holds |
+
+#### `PivotState.isOpen(axis, path)`
+
+Whether a node is open.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `axis` | `('rows'\|'columns')` |  |
+| `path` | `string[]` | the node's member values from the top |
+
+Returns `boolean`.
+
+#### `PivotState.toggle(axis, pairs, open, by)`
+
+Opens or closes a node.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `axis` | `('rows'\|'columns')` |  |
+| `pairs` | `Array&lt;Array&lt;string&gt;&gt;` | the node's path as (dimension, value) pairs |
+| `[open]` | `boolean` | default: the other state |
+| `[by]` | `string` | expand by this dimension (expand by..., per member) |
+
+Returns `boolean`: the new state.
+
+#### `PivotState.expandToLevel(axis, level)`
+
+Opens every node of an axis down to a level (1: only level one shown), forgetting single opens and closes on that axis.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `axis` | `('rows'\|'columns')` |  |
+| `level` | `number` |  |
+
+Returns `void`.
+
+#### `PivotState.toView(known)`
+
+The state in a view's terms (expanded, expandTo). A node closed below expandTo has no server form: the view opens to level one and names the open nodes it knows (from an answer's entries).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[known]` | `{rows: Array, columns: Array}` | the entries of the last answer, to name the nodes expandTo opened |
+
+Returns `{expanded: Array, expandTo: {rows: number, columns: number}}`.
+
+### `pivotLocal(records, view, o)`
+
+A pivot of rows the page holds, answered in the server's shape.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `records` | `Object[]` | the rows |
+| `view` | `PivotView` |  |
+| `[o]` | `Object` |  |
+| `[o.value]` | `function(Object, string): *` | a record's value of a field (default: record[field]) |
+| `[o.column]` | `function(string): ?Object` | a field's column, for its additive flag |
+| `[o.state]` | `PivotState` | the open state (default: the view's) |
+
+Returns `Object} {measures, rowDimensions, columnDimensions, rows, columns, cells, pending, computedBy: 'browser', notes`.
+
+## drishti_pivot-answer.js
+
+### `pivotApplyUpdates(answer, updates)`
+
+Changes a local pivot's figures for rows that changed (pivotLocal's answer, in place): each changed row's old values out of every cell it is in, its new ones in, by difference: exact for sums, counts and averages. The other cases (a row moved to another member, a min or max, top N, value filters) answer false: compute the pivot again. Non-additive measures are untouched: ask the server again.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `answer` | `Object` | pivotLocal's answer |
+| `updates` | `Array&lt;{old: Object, value: Object}&gt;` | each changed row before and after |
+
+Returns `{applied: boolean, cells: string[]}`: applied false: compute again; cells: the keys of the cells whose figures changed.
+
+### `mergeAnswer(local, server)`
+
+Puts a server answer's figures into a local answer's pending cells, matched by coordinates; the cells the server did not answer keep their note. Returns how many figures came in.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `local` | `Object` | pivotLocal's answer (changed in place) |
+| `server` | `Object` | the server's answer to serverRequest(view, {only: the pending labels}) |
+
+Returns `number`.
+
+### `applyValueFilters(answer, valueFilters)`
+
+Hides the rows of a server answer whose members fail a value filter (with their children); the totals still include them and the answer's notes say so.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `answer` | `Object` | a server answer (changed in place) |
+| `valueFilters` | `Array&lt;{dim: string, by: string, op: string, value: *, valueTo: *}&gt;` |  |
+
+Returns `number`: how many rows were hidden.
+
+### `resultColumns(answer, o)`
+
+The grid's columns of a pivot answer: the row heading column, then one column per (column entry, value): a column member's figures, a collapsed group's total, the grand total; each with its heading path (the members from the top, then the value's label).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `answer` | `Object` |  |
+| `[o]` | `{hideTotals: boolean}` | hideTotals: leave out the subtotal and grand total columns |
+
+Returns `Array&lt;{id: string, colKey: string, measure: string, headerPath: string[], kind: string, depth: number, server: boolean}&gt;`.
+
+### `cellValue(answer, rowKey, colKey, measure)`
+
+A cell's figure in an answer.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `answer` | `Object` |  |
+| `rowKey` | `string` |  |
+| `colKey` | `string` |  |
+| `measure` | `string` | the value's label |
+
+Returns `{value: *, note: ?string, members: number}`.
+
+### `measureText(v, m)`
+
+A server answer's figure as the pivot shows it, by the answer's own measure fields (it formats, never computes): a text answer (string_agg, the mode of names) as its text; percentages for a pct show-as; whole numbers for a rank, an ntile bucket and a measure whose unit is count; bn and m for large figures; two decimals otherwise. A grid takes it as its pivotFormat (answerFormat).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `v` | `*` |  |
+| `[m]` | `{id: string, unit: ?string, showAs: ?string}` | the answer's measure |
+
+Returns `string`.
+
+### `answerFormat(m)`
+
+The format of an answer's measure for GridOptions.pivotFormat: measureText bound to the measure.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `m` | `{id: string, unit: ?string, showAs: ?string}` |  |
+
+Returns `function(*): string`.
+
+### `answerScales(answer)`
+
+Each measure's one unit over an answer (one number format per column: "74.63 m" beside "0.84 m"): drishti-core's columnScale of every cell's figure of the measure. A count, a percentage, a rank and a text answer keep their own forms (no scale).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `answer` | `Object` | the server's answer ({measures, cells}) |
+
+Returns `Object&lt;string, {unit: string, size: number}&gt;`: measure label to its scale.
+
+## drishti_wells.js
+
+### `WELLS`
+
+The wells, in the ribbon's order.
+
+### `VALUE_FUNCS`
+
+The aggregations a value can take in the browser (a non-additive column's value is the server's measure).
+
+### `FUNC_LABELS`
+
+The functions in plain words, as the value pickers say them; a name not here reads as itself.
+
+### `FUNC_ARGS`
+
+The functions that take an argument after the field, and what it is: wavg a weight field, percentile a quantile.
+
+### `funcLabel(name)`
+
+A function's label in plain words.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` |  |
+
+Returns `string`.
+
+### class `WellsModel`
+
+The wells of a pivot.
+
+#### `new WellsModel(columns, initial)`
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `columns` | `import('./drishti_columns.js').ColumnModel` |  |
+| `[initial]` | `{rows: string[], columns: string[], values: WellValue[], filters: Array&lt;{colId: string, filter: Object}&gt;}` |  |
+
+#### `WellsModel.setHierarchies(list)`
+
+The source's hierarchies (the server's catalogue: {id, title, levels: [{field, label}]}); levels the grid has no column for are left out.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `list` | `Array&lt;Object&gt;` |  |
+
+Returns `void`.
+
+#### `WellsModel.hierarchyOf(colId)`
+
+The hierarchy a field is a level of, or null.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `colId` | `string` |  |
+
+Returns `?Hierarchy`.
+
+#### `WellsModel.segments(well)`
+
+Rows or Columns as the line draws them: consecutive levels of one hierarchy as one item, each other field as its own.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `well` | `('rows'\|'columns')` |  |
+
+Returns `Array&lt;{hierarchy: ?Hierarchy, ids: string[], index: number}&gt;`: index: the first field's place in the well.
+
+#### `WellsModel.stepHierarchy(well, id, dir)`
+
+The level stepper of a hierarchy in a well: down (+1) adds its next level after its deepest one there (the first level when it is not there yet), up (−1) takes its deepest level away.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `well` | `('rows'\|'columns')` |  |
+| `id` | `string` | the hierarchy |
+| `dir` | `number` | +1 or −1 |
+
+Returns `{ok: boolean, why: ?string}`.
+
+#### `WellsModel.setHierarchyLevels(well, id, levels)`
+
+Puts exactly these levels of a hierarchy in a well (in the hierarchy's order), where its first level was (else at the end).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `well` | `('rows'\|'columns')` |  |
+| `id` | `string` | the hierarchy |
+| `levels` | `string[]` | level field ids |
+
+Returns `void`.
+
+#### `WellsModel.funcs()`
+
+The aggregations a value may take: the browser's (VALUE_FUNCS), then the server's own (GridOptions.serverFuncs).
+
+Returns `Array&lt;{name: string, label: string, server: boolean}&gt;`.
+
+#### `WellsModel.funcsFor(colId)`
+
+The functions a value of a field may take, in plain words: the column's own list (funcs, the server's catalogue says which are valid for the field) or else the grid's (funcs()) by its type; a function that would mislead is shown off with the reason (a rate is never summed, a text is counted). A measure computed per cell (VaR, ES: a column with a server measure that is not additive) takes none.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `colId` | `string` |  |
+
+Returns `Array&lt;{name: string, label: string, server: boolean, disabled: boolean, why: ?string, arg: ?Object}&gt;`.
+
+#### `WellsModel.funcLabel(name)`
+
+An aggregation's label (Sum, Median), or its name when it is not known.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` |  |
+
+Returns `string`.
+
+#### `WellsModel.fieldList(search)`
+
+The field list, searched (ColumnModel.fields), each field with the wells it is in and its hierarchy.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[search]` | `string` |  |
+
+Returns `Array&lt;Object&gt;`.
+
+#### `WellsModel.has(well, colId)`
+
+Whether a field is in a well.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `well` | `string` |  |
+| `colId` | `string` |  |
+
+Returns `boolean`.
+
+#### `WellsModel.canDrop(colId, well)`
+
+Whether a field may be dropped in a well, and if not, why (in words).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `colId` | `string` |  |
+| `well` | `string` |  |
+
+Returns `{ok: boolean, why: ?string}`.
+
+#### `WellsModel.drop(colId, well, index, value)`
+
+Drops a field in a well at a place (moving it from Rows to Columns or back; a field may be a value and a filter as well, and a value several times with different functions).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `colId` | `string` |  |
+| `well` | `string` |  |
+| `[index]` | `number` | the place (default: the end) |
+| `[value]` | `{aggFunc: string, args: Array}` | a value's function and arguments (default: the column's) |
+
+Returns `void`.
+
+#### `WellsModel.remove(well, which)`
+
+Takes a field out of a well (a value by its place, since a field may be a value twice).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `well` | `string` |  |
+| `which` | `(string\|number)` | the field, or a value's index |
+
+Returns `void`.
+
+#### `WellsModel.reorder(well, from, to)`
+
+Moves an item within its well.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `well` | `string` |  |
+| `from` | `number` |  |
+| `to` | `number` |  |
+
+Returns `void`.
+
+#### `WellsModel.setAggregation(index, func, args)`
+
+Sets a value's function (and its arguments: wavg's weight field, percentile's q). A value computed per cell by the server (VaR, ES) keeps its measure whatever is asked, and says so; a function that is not valid for the field is refused with the reason.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `index` | `number` | the value's place |
+| `func` | `string` |  |
+| `[args]` | `Array&lt;(string\|number)&gt;` |  |
+
+Returns `{ok: boolean, why: ?string}`.
+
+#### `WellsModel.setFormula(index, formula, label)`
+
+Makes a value a custom formula (Rachana, or a custom function's call: wret(RET, W)); the server checks it when it answers.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `index` | `number` |  |
+| `formula` | `string` |  |
+| `[label]` | `string` |  |
+
+Returns `{ok: boolean, why: ?string}`.
+
+#### `WellsModel.setShowAs(index, showAs)`
+
+Shows a value as (the server's show-as: pct-grand, pct-row, pct-column, pct-parent-row, rank, ntile:4, diff:1:&lt;dim&gt;, pct-change:1:&lt;dim&gt;), or as its figure (null).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `index` | `number` |  |
+| `showAs` | `?string` |  |
+
+Returns `void`.
+
+#### `WellsModel.setFilter(colId, filter)`
+
+Sets a filter field's member filter ({type: 'set', values} or {type: 'set', excluded}).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `colId` | `string` |  |
+| `filter` | `?Object` |  |
+
+Returns `void`.
+
+#### `WellsModel.getState()`
+
+The wells' state, to keep and give back.
+
+Returns `{rows: string[], columns: string[], values: WellValue[], filters: Array&lt;{colId: string, filter: Object}&gt;}`.
+
+#### `WellsModel.setState(s)`
+
+Gives back a kept state.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `s` | `{rows: string[], columns: string[], values: WellValue[], filters: Array}` |  |
+
+Returns `void`.
+
+#### `WellsModel.measureOf(v)`
+
+A value's measure text: the column's own server measure when it has one, a custom formula as written, else func(field[, args]).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `v` | `WellValue` |  |
+
+Returns `string`.
+
+#### `WellsModel.labelOf(v)`
+
+A value's label when it has none of its own: the field's header, with its function in words unless a sum (PV, PV (median), PV (weighted average by NOTIONAL), PV (percentile 0.95)); a custom formula its text; a server measure its header.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `v` | `WellValue` |  |
+
+Returns `string`.
+
+#### `WellsModel.toView(extra)`
+
+The pivot view the wells make (with the member filters of the Filters well and of any filter given).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[extra]` | `Object` | more of the view (expanded, sort, top, subtotals, valueFilters, source) |
+
+Returns `import('./drishti_pivot.js').PivotView`.
+
+## drishti_row-model.js
+
+### `ROW_MODEL_CAPABILITIES`
+
+The capabilities every model states, in order.
+
+### `ROW_MODEL_METHODS`
+
+The methods every model has.
+
+### `rowModelProblems(model)`
+
+What a model lacks of the contract.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `model` | `Object` |  |
+
+Returns `string[]`: words, empty when the model keeps the contract.
+
+### `registerRowModel(name, spec)`
+
+Registers a row model under a name (a second registration of the name replaces the first).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` |  |
+| `spec` | `{create: function(Object, Object): Object, match: function(Object): boolean, priority: number, title: string}` | create(options, columns) makes the model; match(options) says this model is the one for those options (default: never, the option rowModel must name it); priority orders matches (higher first, default 0) |
+
+Returns `void`.
+
+### `unregisterRowModel(name)`
+
+Removes a registered model.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` |  |
+
+Returns `boolean`: whether it was registered.
+
+### `rowModelNames()`
+
+The registered models' names, highest priority first.
+
+Returns `string[]`.
+
+### `rowModelFor(o, columns)`
+
+A grid's row model from its options: the one the option rowModel names ('client' plain rows, 'columnar' columns, 'server', 'window', or 'auto': autoRowModel decides), else the highest-priority registered model whose match(options) is true (server-side rows when there is a datasource, columnar rows when that model is loaded and the rows are not a tree, else plain rows). The model carries `choice` {requested, name, reason}.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `o` | `Object` | the grid's options (GridOptions) |
+| `columns` | `import('./drishti_columns.js').ColumnModel` |  |
+
+Returns `Object`: a row model.
+
+### `autoRowModel(o)`
+
+What the option rowModel 'auto' picks for these options, and why (the choice is visible: the grid model's rowModelChoice). Server rows when there is a datasource, plain rows when there are few rows or the text columns are mostly unique or the rows are a tree, columnar rows otherwise (and plain rows when the columnar model is not loaded).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `o` | `Object` | the grid's options |
+
+Returns `{name: string, reason: string}`.
+
+### `AUTO_ROWS`
+
+Rows under which the option rowModel 'auto' keeps plain rows (a grid's option autoRows changes it).
+
+### `AUTO_UNIQUE`
+
+The distinct share of a text column's values (in the first 1000 rows) above which the column is "mostly unique"; when more than half the text columns are, dictionary encoding repays little.
+
+## drishti_client-rows.js
+
+### class `ClientRowModel`
+
+The client-side row model.
+
+#### `new ClientRowModel(o)`
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `o` | `{columns: import('./drishti_columns.js').ColumnModel, rows: Object[], getRowId: function(Object, number): string, clientAggregation: boolean, treeData: boolean, getDataPath: function(Object): string[], groupDefaultExpanded: number}` | clientAggregation false: no group figure is computed here, every one is left for the server (the console's policy); treeData: the rows make a tree by their paths (drishti_tree-data.js); groupDefaultExpanded: open groups and tree nodes down to this level |
+
+#### `ClientRowModel.init()`
+
+A model that holds its rows another way (the columnar model) sets what it needs here, before the first refresh.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `o` | `Object` | the options as given |
+
+Returns `void`.
+
+#### `ClientRowModel.rowOf(i)`
+
+The row's data as the grid sees it: the object itself here (a view over column vectors in the columnar model).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `i` | `number` | the row's number in the data |
+
+Returns `Object`.
+
+#### `ClientRowModel.rowTest()`
+
+The filter and the quick filter as one test of a row.
+
+Returns `?function(Object): boolean`: null when every row passes.
+
+#### `ClientRowModel.matching()`
+
+The numbers of the rows that pass the filters, in the data's order.
+
+Returns `Uint32Array`.
+
+#### `ClientRowModel.ensureRange()`
+
+The rows of a range are in (they all are): the contract's ensureRange.
+
+Returns `Promise&lt;void&gt;`.
+
+#### `ClientRowModel.setGrouping(s)`
+
+Groups by the columns of a grouping state (the contract's setGrouping; the client model has no values or pivot of its own).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `s` | `{rowGroupCols: string[]}` |  |
+
+Returns `void`.
+
+#### `ClientRowModel.setRows(rows)`
+
+Replaces every row.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `rows` | `Object[]` |  |
+
+Returns `void`.
+
+#### `ClientRowModel.changesOf(before, after)`
+
+A row's changed cells: column id to the old and new value and the way a number moved (for a cell's flash).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `before` | `Object` |  |
+| `after` | `Object` |  |
+
+Returns `Object&lt;string, {old: *, value: *, dir: ?string}&gt;`.
+
+#### `ClientRowModel.applyTransaction(t)`
+
+Adds, updates (by id) and removes (by id) rows. Updates alone are applied in place: a row whose sort or filter values changed is taken out of the order and merged back where it now belongs (ties keep the rows' order, so the order is stable), and the figures of its groups follow by difference (sums and counts) or from their members (the others); adds and removes refresh the whole view.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `t` | `{add: Object[], update: Object[], remove: Array&lt;(Object\|string)&gt;}` |  |
+
+Returns `{added: number, updated: number, removed: number, changes: Array&lt;{id: string, cells: Object}&gt;, staleGroups: string[][]}`.
+
+#### `ClientRowModel.setGroupServerValues(path, values)`
+
+Puts the server's figures of a group in (its non-additive columns: VaR, ES): they are no longer waiting.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `path` | `string[]` | the group's members from the top |
+| `values` | `Object&lt;string, *&gt;` | column id to the server's figure |
+
+Returns `boolean`: whether the group exists.
+
+#### `ClientRowModel.serverGroupColumns()`
+
+The groups and the columns whose figures the server gives (non-additive, or every one when clientAggregation is off).
+
+Returns `Array&lt;{path: string[], columns: string[]}&gt;`.
+
+#### `ClientRowModel.setSortModel(m)`
+
+Sorts by a sort model.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `m` | `Array&lt;{colId: string, sort: string}&gt;` |  |
+
+Returns `void`.
+
+#### `ClientRowModel.setFilterModel(m)`
+
+Filters by a filter model (column id to its filter).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `m` | `Object&lt;string, Object&gt;` |  |
+
+Returns `void`.
+
+#### `ClientRowModel.setQuickFilter(q)`
+
+Filters by words across the shown columns.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `q` | `string` |  |
+
+Returns `void`.
+
+#### `ClientRowModel.setGroupBy(colIds)`
+
+Groups rows by columns (outermost first); [] for none.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `colIds` | `string[]` |  |
+
+Returns `void`.
+
+#### `ClientRowModel.setExpanded(path, open)`
+
+Opens or closes a group.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `path` | `string[]` | its members from the top |
+| `[open]` | `boolean` | default: the other state |
+
+Returns `void`.
+
+#### `ClientRowModel.isExpanded(path)`
+
+Whether a group is open.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `path` | `string[]` |  |
+
+Returns `boolean`.
+
+#### `ClientRowModel.expandToLevel(level)`
+
+Opens every group down to a level (0: all closed; Infinity: all open).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `level` | `number` |  |
+
+Returns `void`.
+
+#### `ClientRowModel.refresh(reason)`
+
+Filters, sorts, groups and flattens again.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[reason]` | `string` |  |
+
+Returns `void`.
+
+#### `ClientRowModel.rowCount()`
+
+How many rows are displayed (groups and the rows of open groups).
+
+Returns `number`.
+
+#### `ClientRowModel.filteredCount()`
+
+How many data rows pass the filters.
+
+Returns `number`.
+
+#### `ClientRowModel.rowAt(i)`
+
+The row at a display index.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `i` | `number` |  |
+
+Returns `?DisplayRow`.
+
+#### `ClientRowModel.indexOfId(id)`
+
+The display index of a row id (-1 when it is filtered out or in a closed group).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+
+Returns `number`.
+
+#### `ClientRowModel.getRowById(id)`
+
+A row's data by its id.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+
+Returns `?Object`.
+
+#### `ClientRowModel.filteredRows()`
+
+The rows passing the filters, in order (for export and selection of all).
+
+Returns `Object[]`.
+
+#### `ClientRowModel.rowsForServer()`
+
+The rows that pass the filters, as plain objects of their own fields: what a host's function (the server's pivot) is handed.
+
+Returns `Object[]`.
+
+#### `ClientRowModel.members(colId, limit)`
+
+The distinct members of a column among all rows (for a member filter's list), sorted, blanks last, with counts.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `colId` | `string` |  |
+| `[limit=10000]` | `number` |  |
+
+Returns `Array&lt;{value: *, text: string, count: number}&gt;`.
+
+## drishti_server-rows.js
+
+### class `ServerRowModel`
+
+The server-side row model.
+
+#### `new ServerRowModel(o)`
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `o` | `{datasource: Datasource, blockSize: number, maxBlocks: number, getRowId: function(Object, number, string[]): string, treeData: boolean, isServerSideGroup: function(Object): boolean, getServerSideGroupKey: function(Object): string, groupDefaultExpanded: number}` | blockSize default 100; maxBlocks default 50 (5,000 rows held); treeData: the server answers a tree one level at a time, isServerSideGroup(row) says a row is a node that opens, getServerSideGroupKey(row) its key at its level (the tree column shows it); groupDefaultExpanded: nodes (or row groups) open down to this level as they load (-1: all; default 0) |
+
+#### `ServerRowModel.indexOfId(id)`
+
+The display index of a row id among the rows held now (-1 when it is not loaded, filtered out or in a closed group; the source is not asked).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+
+Returns `number`.
+
+#### `ServerRowModel.setSortModel(m)`
+
+Sorts by a sort model: what is in flight is aborted, the blocks asked again.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `m` | `Array` |  |
+
+Returns `void`.
+
+#### `ServerRowModel.setFilterModel(m)`
+
+Filters by a filter model: what is in flight is aborted, the blocks asked again.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `m` | `Object` |  |
+
+Returns `void`.
+
+#### `ServerRowModel.setQuickFilter(q)`
+
+Filters by words (the server decides where it looks).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `q` | `string` |  |
+
+Returns `void`.
+
+#### `ServerRowModel.setGrouping(s)`
+
+Sets the row groups, values and pivot the requests carry.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `s` | `{rowGroupCols: string[], valueCols: Array, pivotCols: string[], pivotMode: boolean}` |  |
+
+Returns `void`.
+
+#### `ServerRowModel.setExpanded(keys, open)`
+
+Opens or closes a group row (its level loads when it comes into view).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `keys` | `string[]` | the group's members from the top |
+| `[open]` | `boolean` |  |
+
+Returns `void`.
+
+#### `ServerRowModel.expandToLevel(level)`
+
+Opens every group or tree node down to a level as it loads (0: all closed; 99 or Infinity: all), forgetting single opens and closes. A level is asked of the server only when its rows come into view.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `level` | `number` |  |
+
+Returns `void`.
+
+#### `ServerRowModel.refresh(o)`
+
+Drops cached blocks and asks again: every level, or one level and those under it.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[o]` | `{keys: string[], purge: boolean}` | keys: the level; purge default true (forget the row count too) |
+
+Returns `void`.
+
+#### `ServerRowModel.invalidateBlock(keys, block)`
+
+Forgets one block (its rows are asked again when they are in view); the row count is kept.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `keys` | `string[]` | the level's group keys ([] for the top) |
+| `block` | `number` |  |
+
+Returns `boolean`: whether the block was held.
+
+#### `ServerRowModel.purge()`
+
+Forgets everything held (blocks, counts, open groups' levels kept open) and aborts what is in flight: the next draw asks again.
+
+Returns `void`.
+
+#### `ServerRowModel.dataChanged(notice)`
+
+A server's "data changed" notice (drishti-data's live feed): {purge: true} forgets everything; {keys} a level (and those under it); {keys, blocks} only those blocks; {rows: [ids]} the blocks holding those rows. The rows on screen are asked again at the next draw.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `notice` | `{purge: boolean, keys: string[], blocks: number[], rows: string[]}` |  |
+
+Returns `string`: what was done: purge, level, blocks, rows or nothing.
+
+#### `ServerRowModel.childKeys(lv, r)`
+
+The keys of the node or group a loaded row opens, or null when it opens nothing (a leaf).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `lv` | `Level` | the row's level |
+| `r` | `Object` | the row |
+
+Returns `?string[]`.
+
+#### `ServerRowModel.rowCount()`
+
+How many rows are displayed (an estimate while a level's count is not known).
+
+Returns `number`.
+
+#### `ServerRowModel.rowAt(i)`
+
+The row at a display index: the data when its block is in, else a placeholder ({loading: true}); asks for the block.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `i` | `number` |  |
+
+Returns `?Object} {kind: 'group'\|'leaf'\|'loading', id, depth, row, keys, expanded, loading`: ; tree data adds tree: true, treeKey (the row's key at its level) and path (a node's keys from the top); a node is a group that is also a row (its id is the row's).
+
+#### `ServerRowModel.ensureRange(first, last)`
+
+Asks for the blocks of a range of display rows (a renderer calls it with the viewport's rows).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `first` | `number` |  |
+| `last` | `number` | inclusive |
+
+Returns `Promise&lt;void&gt;`: when those blocks are in (or failed).
+
+#### `ServerRowModel.ensureBlock(levelKey, block)`
+
+Loads one block of a level (once; a block in flight is shared).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `levelKey` | `string` | the level's group keys joined |
+| `block` | `number` |  |
+
+Returns `Promise&lt;void&gt;`.
+
+#### `ServerRowModel.cacheStats()`
+
+How many blocks are held, and how many are being asked for.
+
+Returns `{blocks: number, inFlight: number}`.
+
+### `memoryDatasource(rows, o)`
+
+A data source over rows held in memory (tests, demos, and a page that wants the server-side model's paging over local data): sorts, filters and groups as a server would, with an optional delay. With getDataPath it answers tree data a level at a time, as a server would: a request with treeData and groupKeys [k1..kn] gets the children of that node, each the row whose path ends there (or, for a node no row names, {[keyField]: key}) with treeGroup (it has children), treeKey (its key) and childCount; use isServerSideGroup: (r) =&gt; r.treeGroup and getServerSideGroupKey: (r) =&gt; r.treeKey.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `rows` | `Object[]` |  |
+| `[o]` | `{delay: number, columns: import('./drishti_columns.js').ColumnModel, getDataPath: function(Object): string[], keyField: string}` |  |
+
+Returns `Datasource & {calls: BlockRequest[]}`.
+
+## drishti_viewport.js
+
+### `MAX_SCROLL_HEIGHT`
+
+The tallest scrolled height used (px); Firefox's limit is near 17.9 million.
+
+### `columnAt(offsets, x)`
+
+The first index whose left edge is past x (binary search of the edges, offsets[0] = 0, offsets[n] = the total).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `offsets` | `(Float64Array\|number[])` | n + 1 edges |
+| `x` | `number` |  |
+
+Returns `number`: the column holding x.
+
+### class `Viewport`
+
+The scroll arithmetic of a grid's body.
+
+#### `new Viewport(o)`
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[o]` | `{rowHeight: number, height: number, width: number, overscanRows: number, overscanColumns: number, maxScrollHeight: number}` | rowHeight default 28 (the design's densities pass theirs), overscan: rows and columns drawn beyond the view (default 6 and 2) |
+
+#### `Viewport.setExtra(index, px)`
+
+Makes a row taller than the rest by px (a list cell expanded in place); 0 gives it the usual height back. Virtual scrolling stays exact: the rows' tops, the scrolled height and the rows in view all count the extra.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `index` | `number` |  |
+| `px` | `number` |  |
+
+Returns `boolean`: whether anything changed.
+
+#### `Viewport.clearExtras()`
+
+Every row has the usual height again.
+
+Returns `boolean`: whether any was taller.
+
+#### `Viewport.extra(index)`
+
+The px a row is taller than the usual height.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `index` | `number` |  |
+
+Returns `number`.
+
+#### `Viewport.heightOf(index)`
+
+The height of a row (px).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `index` | `number` |  |
+
+Returns `number`.
+
+#### `Viewport.rowTop(index)`
+
+The real top of a row (px from the first row's top).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `index` | `number` |  |
+
+Returns `number`.
+
+#### `Viewport.indexAt(y)`
+
+The row holding a real offset (px from the first row's top), clamped to the rows.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `y` | `number` |  |
+
+Returns `number`.
+
+#### `Viewport.resize(width, height)`
+
+Sets the size of the view (px).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `width` | `number` |  |
+| `height` | `number` |  |
+
+Returns `void`.
+
+#### `Viewport.setRowCount(n)`
+
+Sets how many rows there are.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `n` | `number` |  |
+
+Returns `void`.
+
+#### `Viewport.contentHeight()`
+
+The real height of every row (px).
+
+Returns `number`.
+
+#### `Viewport.scrollHeight()`
+
+The height the scroller is given (the real one, capped).
+
+Returns `number`.
+
+#### `Viewport.maxScrollTop()`
+
+The largest scroll position.
+
+Returns `number`: px.
+
+#### `Viewport.scrollTo(top, left)`
+
+Scrolls (clamped).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `top` | `number` |  |
+| `[left]` | `number` |  |
+
+Returns `void`.
+
+#### `Viewport.rows()`
+
+The rows to draw now: first to last (inclusive, overscan included), and where the first goes (px from the scroller's top).
+
+Returns `{first: number, last: number, offset: number, firstVisible: number, lastVisible: number}`.
+
+#### `Viewport.scrollToRow(index)`
+
+The scrollTop that shows a row (the least scroll that brings it into view; null when it is in view already).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `index` | `number` |  |
+
+Returns `?number`.
+
+#### `Viewport.columns(offsets, pinnedWidth)`
+
+The middle columns to draw for the scroll position, given their edges (ColumnModel.layout().centerOffsets) and the room the pinned columns take.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `offsets` | `(Float64Array\|number[])` |  |
+| `[pinnedWidth=0]` | `number` |  |
+
+Returns `{first: number, last: number}`: inclusive; last &lt; first when there are none.
+
+## drishti_selection.js
+
+### class `SelectionModel`
+
+Rows and cell ranges selected.
+
+#### `new SelectionModel(o)`
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[o]` | `{mode: ('single'\|'multiple'\|'none')}` | row selection mode (default multiple) |
+
+#### `SelectionModel.clickRow(index, idAt, mods)`
+
+A click on a row: alone it selects only that row; ctrl toggles it; shift selects the run from the anchor.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `index` | `number` | the display index |
+| `idAt` | `function(number): ?string` | the id of a display index (null for a group or a placeholder) |
+| `[mods]` | `{ctrl: boolean, shift: boolean}` |  |
+
+Returns `void`.
+
+#### `SelectionModel.selectAll(ids)`
+
+Selects every given id (the filtered rows'), or clears.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[ids]` | `Iterable&lt;string&gt;` | none: clear |
+
+Returns `void`.
+
+#### `SelectionModel.isSelected(id)`
+
+Whether a row is selected.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+
+Returns `boolean`.
+
+#### `SelectionModel.selectedIds()`
+
+The selected ids, in the order they were selected.
+
+Returns `string[]`.
+
+#### `SelectionModel.startRange(row, col, mods)`
+
+Starts a cell range at a cell (ctrl: as another range, else replacing).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `row` | `number` |  |
+| `col` | `number` |  |
+| `[mods]` | `{ctrl: boolean}` |  |
+
+Returns `void`.
+
+#### `SelectionModel.extendRange(row, col)`
+
+Stretches the last range from its anchor to a cell (a drag, or Shift+click, or Shift+arrows).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `row` | `number` |  |
+| `col` | `number` |  |
+
+Returns `void`.
+
+#### `SelectionModel.clearRanges()`
+
+Forgets every range.
+
+Returns `void`.
+
+#### `SelectionModel.inRange(row, col)`
+
+Whether a cell is in a range.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `row` | `number` |  |
+| `col` | `number` |  |
+
+Returns `boolean`.
+
+### `rangeStats(ranges, valueAt, columnAt)`
+
+The figures of the selected cells for the status line: how many cells, how many numbers, and their sum, average, min and max. When a number comes from a non-additive column (VaR, ES, a ratio) the sum and average are not given (null) and `warning` says why, in words.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `ranges` | `CellRange[]` |  |
+| `valueAt` | `function(number, number): *` | the raw value at (display row, shown column) |
+| `columnAt` | `function(number): {header: string, additive: boolean}` | the shown column at an index |
+
+Returns `{cells: number, count: number, sum: ?number, avg: ?number, min: ?number, max: ?number, nonAdditive: string[], warning: ?string}`.
+
+### `toTsv(grid)`
+
+Cells as TSV, Excel's paste format: rows by line, cells by tab; a cell with a tab, a line break or a quote is quoted ("" for a quote).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `grid` | `Array&lt;Array&lt;*&gt;&gt;` | rows of cells (already the text to copy) |
+
+Returns `string`.
+
+### `rangeCells(ranges, textAt, o)`
+
+The cells of the ranges as rows of text (each range's rows under the previous), for a copy.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `ranges` | `CellRange[]` |  |
+| `textAt` | `function(number, number): string` | the copied text at (display row, shown column): raw by default for numbers |
+| `[o]` | `{headers: function(number): string}` | headers: a first line of the columns' headings |
+
+Returns `Array&lt;Array&lt;string&gt;&gt;`.
+
+## drishti_export.js
+
+### `crc32(b)`
+
+CRC-32 of bytes (the zip's checksum).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `b` | `Uint8Array` |  |
+
+Returns `number`.
+
+### `zipStore(files)`
+
+A zip archive of files, stored (no compression).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `files` | `Array&lt;{name: string, data: (Uint8Array\|string)}&gt;` |  |
+
+Returns `Uint8Array`.
+
+### `excelFormat(c)`
+
+A column's Excel number format: from its named format (decimals, grouping, a sign always, a percentage), or its options.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `c` | `{type: string, format: *}` |  |
+
+Returns `?string`: null: General.
+
+### `toXlsx(t, o)`
+
+The table as an Excel workbook (.xlsx bytes).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `t` | `ExportTable` |  |
+| `[o]` | `{sheetName: string, title: string}` | sheetName default "Data" |
+
+Returns `Uint8Array`.
+
+```js
+const bytes = toXlsx(table); new Blob([bytes], {type: XLSX_TYPE})
+```
+
+### `XLSX_TYPE`
+
+The media type of an .xlsx file.
+
+## drishti_keyboard.js
+
+### class `GridNavigator`
+
+The focused cell and the keys' meaning.
+
+#### `new GridNavigator(grid)`
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `grid` | `{rowCount: function(): number, columnCount: function(): number, pageSize: function(): number, isGroup: function(number): boolean, isExpanded: function(number): boolean, explain: boolean}` |  |
+
+#### `GridNavigator.setFocus(row, col)`
+
+Puts the focus on a cell (clamped), or nowhere (null).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `row` | `?number` |  |
+| `[col]` | `number` |  |
+
+Returns `?{row: number, col: number}`.
+
+#### `GridNavigator.handleKey(e)`
+
+What a key does.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `e` | `{key: string, ctrlKey: boolean, metaKey: boolean, shiftKey: boolean, altKey: boolean}` |  |
+
+Returns `KeyResult`.
+
+#### `static GridNavigator.help()`
+
+The keys as words for a help line ("Arrows: move · Shift+Arrows: select a range · ..."), the same in every layout.
+
+Returns `Array&lt;{keys: string, does: string}&gt;`.
+
+### `keyLabel(e)`
+
+The name of a key press as the help line writes it (drishti-core's keyName).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `e` | `KeyboardEvent` |  |
+
+Returns `string`.
+
+## drishti_grid.js
+
+### class `GridModel`
+
+The grid model.
+
+#### `new GridModel(o)`
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `o` | `GridOptions` |  |
+
+#### `GridModel.rowCount()`
+
+How many rows are shown (groups and pivot rows included).
+
+Returns `number`.
+
+#### `GridModel.rowAt(i)`
+
+The row at a display index: a leaf or group of the row model, or a pivot entry ({kind: 'pivot', entry}).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `i` | `number` |  |
+
+Returns `?Object`.
+
+#### `GridModel.shownColumns()`
+
+The shown columns: in grid mode the visible columns (pinned first); in pivot mode the row heading column, then the pivot's result columns (one per column member, total and value).
+
+Returns `Object[]`.
+
+#### `GridModel.cellValue(r, c)`
+
+A cell's raw value (a group's figure; a pivot cell's figure).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r` | `number` | display row |
+| `c` | `number` | shown column |
+
+Returns `*`.
+
+#### `GridModel.cellText(r, c)`
+
+A cell's text as shown (formatted; a group's first cell its member and count; a pending figure "…").
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r` | `number` |  |
+| `c` | `number` |  |
+
+Returns `string`.
+
+#### `GridModel.setSortModel(model)`
+
+Sorts by a sort model.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `model` | `Array&lt;{colId: string, sort: string}&gt;` |  |
+
+Returns `void`.
+
+#### `GridModel.allowed(what, list, idOf)`
+
+What a restricted column is refused: the entries of a sort, filter or group request that name one are dropped, and one `refused` event says so in words ({what, columns, words}); a call that names nothing restricted passes unchanged.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `what` | `('sort'\|'filter'\|'group')` |  |
+| `list` | `Array` | the request's entries |
+| `idOf` | `function(*): string` | the entry's column id |
+
+Returns `Array`: the entries left.
+
+#### `GridModel.refuse(what, cols)`
+
+A restricted column asked to sort, filter or group: refused, in words, on the `refused` event (the view says it).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `what` | `('sort'\|'filter'\|'group')` |  |
+| `cols` | `Object\|Object[]` | the normalized column or columns |
+
+Returns `void`.
+
+#### `GridModel.toggleSort(colId, multi)`
+
+A header click: none, ascending, descending (Shift: adds to the sort).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `colId` | `string` |  |
+| `[multi]` | `boolean` |  |
+
+Returns `Array&lt;{colId: string, sort: string}&gt;`: the new model.
+
+#### `GridModel.setFilterModel(model)`
+
+Filters by a filter model.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `model` | `Object&lt;string, Object&gt;` |  |
+
+Returns `void`.
+
+#### `GridModel.setQuickFilter(q)`
+
+Filters by words across the shown columns.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `q` | `string` |  |
+
+Returns `void`.
+
+#### `GridModel.followFilters(bus, o)`
+
+Follows a filter bar (drishti-inputs) or any page part that emits the filter model on a bus under the topic 'ui.filter.&lt;channel&gt;': each payload's filters on this grid's columns (by id or field) become its filter model, and its quick filter the grid's; filters on fields this grid has not are left out.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `bus` | `EventBus` | drishti-core's bus (the page's shared bus, or the filter bar's) |
+| `[o]` | `{channel: string, source: string}` | channel default 'default' (the filter channel's name, not the topic); source: follow only the bar of this id |
+
+Returns `function(): void`: stops following.
+
+#### `GridModel.setRowGroups(colIds)`
+
+Groups rows (grid mode).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `colIds` | `string[]` |  |
+
+Returns `void`.
+
+#### `GridModel.toggleRow(r, open)`
+
+Opens or closes the group at a display row (a row group or a pivot row).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r` | `number` |  |
+| `[open]` | `boolean` |  |
+
+Returns `Promise&lt;void&gt;`.
+
+#### `GridModel.idAt(r)`
+
+The id of a display row: a leaf's id, a pivot row's (pivot:&lt;kind&gt;:&lt;key&gt;, so the rows of a pivot may be selected too); null for a group, a pivot's heading line or a placeholder.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r` | `number` |  |
+
+Returns `?string`.
+
+#### `GridModel.detailEnabled()`
+
+Whether the grid has master-detail rows (GridOptions.detail).
+
+Returns `boolean`.
+
+#### `GridModel.key(e)`
+
+A key press on the grid: moves the focus, changes the selection and runs the action the layout needs no part in layout does (copy text to the clipboard, start an edit, show an Explain).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `e` | `KeyboardEvent` |  |
+
+Returns `{handled: boolean, action: ?string, focus: ?Object, copy: ?string}`.
+
+#### `GridModel.selectAll()`
+
+Selects every row that passes the filters (client-side), or clears.
+
+Returns `void`.
+
+#### `GridModel.copy(o)`
+
+The selected cells as TSV (the ranges, else the focused cell): numbers raw, so Excel reads them as numbers.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[o]` | `{headers: boolean}` |  |
+
+Returns `string`.
+
+#### `GridModel.rangeStats()`
+
+The figures of the selected range for the status line (count, sum, average, min, max; a non-additive column warns instead of summing).
+
+Returns `Object`.
+
+#### `GridModel.cellContext(r, c)`
+
+A cell's context for Explain: the row (or a pivot cell's coordinates), the column or measure, the value, and whether the figure is additive.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r` | `number` |  |
+| `c` | `number` |  |
+
+Returns `?Object`.
+
+#### `GridModel.explain(r, c)`
+
+Explains a cell through the grid's Explain hook (rejects when the grid has none).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r` | `number` |  |
+| `c` | `number` |  |
+
+Returns `Promise&lt;*&gt;`.
+
+#### `GridModel.on(name, fn)`
+
+Listens to a typed event (GRID_EVENTS) or to changed.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` |  |
+| `fn` | `function(Object, string): void` |  |
+
+Returns `function(): void`: stops listening.
+
+#### `GridModel.setEventTarget(el)`
+
+The element the grid's events are dispatched on as DOM CustomEvents (drishti:cell-clicked ...): the web component's host.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `el` | `?EventTarget` |  |
+
+Returns `void`.
+
+#### `GridModel.cellClicked(r, c, mods)`
+
+A click on a cell (a layout calls it): focus, the range, the row's selection, and cellClicked.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r` | `number` |  |
+| `c` | `number` |  |
+| `[mods]` | `{ctrl: boolean, shift: boolean}` |  |
+
+Returns `void`.
+
+#### `GridModel.cellDoubleClicked(r, c)`
+
+A double click on a cell: cellDoubleClicked (a layout starts an edit or opens a group).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r` | `number` |  |
+| `c` | `number` |  |
+
+Returns `void`.
+
+#### `GridModel.setCellValue(r, c, value)`
+
+An edit: a leaf's value of an editable column set, validated, as an edit transaction (rows updated by id, cellValueChanged and editTransaction told, kept for undo); the write-back hook, when there is one, hears it.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r` | `number` |  |
+| `c` | `number` |  |
+| `value` | `*` |  |
+
+Returns `boolean`: whether the value was set (false: the cell may not be edited, or the value is not valid).
+
+#### `GridModel.applyTransaction(tx)`
+
+Adds, updates and removes rows by id now (rows in the page); rowDataUpdated tells what changed.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `tx` | `{add: Object[], update: Object[], remove: string[]}` |  |
+
+Returns `{added: number, updated: number, removed: number, changes: Array}`.
+
+#### `GridModel.applyTransactionAsync(tx)`
+
+Queues a transaction with the others of the next few milliseconds (a live feed's thousands of updates a second, one refresh).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `tx` | `{add: Object[], update: Object[], remove: string[]}` |  |
+
+Returns `Promise&lt;Object&gt;`: the batch's result.
+
+#### `GridModel.flushTransactions()`
+
+Applies the queued transactions now.
+
+Returns `?Object`.
+
+#### `GridModel.flashOf(rowId, colId)`
+
+A cell's flash after a live change: up, down or null.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `rowId` | `string` |  |
+| `colId` | `string` |  |
+
+Returns `?string`.
+
+#### `GridModel.connectLive(feed)`
+
+Connects a live feed (drishti_live.js: Server-Sent Events, a WebSocket, or drishti-data's live sources).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `feed` | `{subscribe: function(function(Object): void): function(): void}` |  |
+
+Returns `function(): void`: disconnects.
+
+### `createGridModel(o)`
+
+A new grid model.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `o` | `GridOptions` |  |
+
+Returns `GridModel`.
+
+```js
+const g = createGridModel({columns: [{field: 'DESK'}, {field: 'PNL', type: 'number', format: 'amount0'}], rows: data});
+```
+
+## drishti_grid-model-base.js
+
+### `LAYOUTS`
+
+The layouts a grid is drawn in (the visual shell; the model is the same).
+
+### `DENSITIES`
+
+The densities, with their row heights in px.
+
+### `placeGrandRow(answer, where)`
+
+Puts a pivot answer's grand total row where a view asks (its pivotOptions' grandTotalRow): 'top', 'bottom', or 'none' (left out); anything else keeps the answer's own place (with the subtotals: below them at the bottom, above them at the top).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `answer` | `?Object` | a pivot answer (its rows changed in place) |
+| `[where]` | `('top'\|'bottom'\|'none')` |  |
+
+Returns `void`.
+
+### class `GridModelBase`
+
+The pivot, the export and the kept state of a grid model; GridModel adds the rest (rows, columns, selection, keys, editing).
+
+#### `GridModelBase.setPivotMode(on)`
+
+Turns pivot mode on or off; on, the wells' view is computed (or asked).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `on` | `boolean` |  |
+
+Returns `Promise&lt;void&gt;`.
+
+#### `GridModelBase.setPivotOptions(extra)`
+
+Sets the view's other parts (sort per level, top N, subtotals above or below, value filters, source, provider options).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `extra` | `Object` |  |
+
+Returns `Promise&lt;void&gt;`.
+
+#### `GridModelBase.pivotView()`
+
+The pivot view now: the wells, the grid's member filters, the open state and the options.
+
+Returns `Object`.
+
+#### `GridModelBase.runPivot()`
+
+Computes the pivot: in the browser for client-side rows (the non-additive measures then asked of the server, when serverPivot is given), else asked of the server. A value filter is applied either way.
+
+Returns `Promise&lt;void&gt;`.
+
+#### `GridModelBase.showAnswer(answer, o)`
+
+Shows a pivot answer the host fetched itself (a progressive answer's first, approximate one; a live patch; an answer a page holds), in the server's PivotAnswer shape. A request in flight is left alone when `o.keepAsking` (a progressive answer's exact one follows). With `o.patched` only figures moved: they flash, the open state and the columns stay.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `answer` | `Object` |  |
+| `[o]` | `{patched: boolean, keepAsking: boolean}` |  |
+
+Returns `void`.
+
+#### `GridModelBase.setOpenState(view)`
+
+Sets the pivot's open state from a view (its expanded nodes and expandTo), without computing: a saved view given back.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `view` | `{expanded: Array, expandTo: Object}` |  |
+
+Returns `void`.
+
+#### `GridModelBase.togglePivotNode(axis, path, open)`
+
+Opens or closes a pivot row or column group, and computes again.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `axis` | `('rows'\|'columns')` |  |
+| `path` | `Array&lt;Array&lt;string&gt;&gt;` | the node's (dimension, value) pairs |
+| `[open]` | `boolean` |  |
+
+Returns `Promise&lt;void&gt;`.
+
+#### `GridModelBase.expandPivotTo(axis, level)`
+
+Opens every pivot node of an axis to a level.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `axis` | `('rows'\|'columns')` |  |
+| `level` | `number` |  |
+
+Returns `Promise&lt;void&gt;`.
+
+#### `GridModelBase.dataChanged(notice)`
+
+A server's "data changed" notice: server-side rows are asked again (all, a level, blocks, or the blocks holding some rows); a server pivot is computed again.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `notice` | `{purge: boolean, keys: string[], blocks: number[], rows: string[]}` |  |
+
+Returns `string`: what was done.
+
+#### `GridModelBase.applyPivotUpdates(pairs)`
+
+Changes the local pivot's figures for changed rows by difference (false: compute it again).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `pairs` | `Array&lt;{old: Object, value: Object}&gt;` |  |
+
+Returns `boolean`.
+
+#### `GridModelBase.refreshServerMeasures()`
+
+Asks the server again for the pivot's non-additive measures (every cell), and puts the figures in.
+
+Returns `Promise&lt;number&gt;`: how many figures came in.
+
+#### `GridModelBase.toTable()`
+
+The grid as shown, as a table to export: shown columns; in grid mode every filtered row (or the groups and their rows), in pivot mode the pivot's rows, with outline levels.
+
+Returns `import('./drishti_export.js').ExportTable`.
+
+#### `GridModelBase.exportCsv(o)`
+
+CSV text of the grid as shown.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[o]` | `{formatted: boolean}` |  |
+
+Returns `string`.
+
+#### `GridModelBase.exportXlsx(o)`
+
+An Excel workbook of the grid as shown.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `[o]` | `{sheetName: string}` |  |
+
+Returns `Uint8Array`.
+
+#### `GridModelBase.setDensity(d)`
+
+Sets the density (the row height follows).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `d` | `('comfortable'\|'compact'\|'terminal')` |  |
+
+Returns `void`.
+
+#### `GridModelBase.setLayout(l)`
+
+Sets the layout's name (the shell draws it; nothing in the model changes).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `l` | `('wells'\|'panel'\|'terminal')` |  |
+
+Returns `void`.
+
+#### `GridModelBase.getState()`
+
+Everything a person set, to keep with a view or a link: columns, sort, filters, wells, pivot mode and open state, layout, density.
+
+Returns `Object`.
+
+#### `GridModelBase.setState(s)`
+
+Gives back a kept state.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `s` | `Object` |  |
+
+Returns `Promise&lt;void&gt;`.
+
+#### `GridModelBase.headWidth()`
+
+The pivot's row-header column wide enough for its labels (indented by depth), 220 px at least and 460 at most: full row labels (POS-BOOK-RATES-3~CORP-BOND-ALLY-4.25-2031), a longer one ends with … and its full path in its tooltip.
+
+Returns `number`: px.
+
+## drishti_grid-live.js
+
+### `GRID_EVENTS`
+
+Every event a grid emits, by name.
+
+### `domEventName(name)`
+
+The DOM name of a grid event: "drishti:" and the name in kebab case (cellClicked: drishti:cell-clicked).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` |  |
+
+Returns `string`.
+
+### class `GridLive`
+
+The live side of a grid model: its events, transactions, batching, flashes, the feed and the server's totals.
+
+#### `new GridLive(grid, o)`
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `grid` | `Object` | the GridModel |
+| `[o]` | `{asyncWaitMs: number, flashMs: number, serverDebounceMs: number, now: function(): number}` | asyncWaitMs default 50; flashMs default 1000 (how long a change is a flash); serverDebounceMs default 250 (updates gathered before the server is asked again) |
+
+#### `GridLive.emit(name, detail)`
+
+Emits a typed event on the bus and, when there is one, on the grid's element.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` | one of GRID_EVENTS |
+| `[detail]` | `Object` |  |
+
+Returns `void`.
+
+#### `GridLive.apply(tx)`
+
+Applies a transaction now and tells everyone (rowDataUpdated, with every changed cell).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `tx` | `{add: Object[], update: Object[], remove: string[]}` |  |
+
+Returns `{added: number, updated: number, removed: number, changes: RowChange[]}`.
+
+#### `GridLive.applyAsync(tx)`
+
+Queues a transaction to apply with the others that arrive within asyncWaitMs (one refresh for many updates; a row's last update wins; adds and removes keep their order).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `tx` | `{add: Object[], update: Object[], remove: string[]}` |  |
+
+Returns `Promise&lt;Object&gt;`: the batch's result, when applied.
+
+#### `GridLive.flush()`
+
+Applies the queued transactions now as one.
+
+Returns `?Object`: the batch's result (null when nothing was queued).
+
+#### `GridLive.flashOf(rowId, colId)`
+
+A cell's flash: up or down while the change is younger than flashMs, else null.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `rowId` | `string` |  |
+| `colId` | `string` |  |
+
+Returns `?string`.
+
+#### `GridLive.askServer()`
+
+Asks the server now for the non-additive figures that went stale (group totals through serverGroupTotals; a pivot's through serverPivot).
+
+Returns `Promise&lt;void&gt;`.
+
+#### `GridLive.connect(feed)`
+
+Connects a live feed (drishti_live.js): transactions are batched into the rows in the page, dataChanged notices refresh server-side rows, a rows message replaces every row.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `feed` | `{subscribe: function(function(Object): void): function(): void}` |  |
+
+Returns `function(): void`: disconnects.
+
+## drishti_grid-edit.js
+
+### `EDITORS`
+
+The editors a column may name; a column without one gets its type's. 'code' is a formula: drishti-inputs' one-line CodeEditor (the column's codeMode, default Rachana, and its complete hook) when that library is on the page, else text.
+
+### `editorOf(col)`
+
+A column's editor: its editor, else checkbox for a boolean, date for a date, number for a number, select when it has options, text.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `col` | `Object` | a normalized column |
+
+Returns `string`.
+
+### `parseCellText(col, text, o)`
+
+Text read as a column's value: {value} or {error} in words.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `col` | `Object` |  |
+| `text` | `string` |  |
+| `[o]` | `{locale: string}` |  |
+
+Returns `{value: *, error: ?string}`.
+
+### `validateCell(col, v, row)`
+
+A value's problem in words for a column, or null: required, min, max, maxLength, options, and the column's validate(value, row) (which answers a message, true or null for fine, false for "is not valid").
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `col` | `Object` |  |
+| `v` | `*` |  |
+| `row` | `Object` | the row as it would be |
+
+Returns `?string`.
+
+### `parseTsv(text)`
+
+Tab-separated text (what Excel and the grid copy) as rows of cells: quoted cells may hold tabs, new lines and doubled quotes; a final line break is not an empty row.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `text` | `string` |  |
+
+Returns `string[][]`.
+
+### class `GridEditing`
+
+The editing of a grid model: what may change, transactions, undo and redo, paste, write-back and four eyes.
+
+#### `new GridEditing(grid, o)`
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `grid` | `Object` | the GridModel |
+| `[o]` | `{writeBack: function(EditTransaction): Promise&lt;{status: string, proposalId: string, message: string}&gt;, fourEyes: boolean, locale: string, undoLimit: number}` | writeBack: the server hears each transaction (applied, refused, or proposed); fourEyes: every transaction is a proposal until resolveProposal; undoLimit default 100 |
+
+#### `GridEditing.setMark(rowId, colId, mark, note)`
+
+A cell's mark and its words (a live edit's states); a cell with a pending mark is not edited again until it is cleared.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `rowId` | `string` |  |
+| `colId` | `string` |  |
+| `mark` | `?string` | sending, queued, held, applied, staged, invalid (null clears) |
+| `[note]` | `string` |  |
+
+Returns `void`.
+
+#### `GridEditing.noteOf(rowId, colId)`
+
+A cell's words for its mark, or null.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `rowId` | `string` |  |
+| `colId` | `string` |  |
+
+Returns `?string`.
+
+#### `GridEditing.canEdit(r, c)`
+
+Whether a shown cell may be edited.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `r` | `number` |  |
+| `c` | `number` |  |
+
+Returns `boolean`.
+
+#### `GridEditing.markOf(rowId, colId)`
+
+A cell's mark: edited (changed here), proposed (waiting for a second person), or null.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `rowId` | `string` |  |
+| `colId` | `string` |  |
+
+Returns `?string`.
+
+#### `GridEditing.plan(cells)`
+
+The edits of shown cells as a transaction's cells, validated: {edits, problems}.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `cells` | `Array&lt;{r: number, c: number, value: *}&gt;` |  |
+
+Returns `{edits: CellEdit[], problems: Array&lt;{r: number, c: number, message: string}&gt;}`.
+
+#### `GridEditing.commit(cells, source)`
+
+Applies cell edits as one transaction (validated first: any problem refuses them all), tells the write-back hook.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `cells` | `Array&lt;{r: number, c: number, value: *}&gt;` |  |
+| `[source='edit']` | `string` |  |
+
+Returns `Promise&lt;EditTransaction&gt;`: rejects with .problems when a cell is not valid, or the server's refusal.
+
+#### `GridEditing.apply(edits, source)`
+
+Applies prepared edits (by row and column id) as one transaction.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `edits` | `CellEdit[]` |  |
+| `source` | `string` |  |
+
+Returns `Promise&lt;EditTransaction&gt;`.
+
+#### `GridEditing.undo()`
+
+Takes the last transaction back (a new transaction, source undo).
+
+Returns `Promise&lt;?EditTransaction&gt;`.
+
+#### `GridEditing.redo()`
+
+Does the last undone transaction again.
+
+Returns `Promise&lt;?EditTransaction&gt;`.
+
+#### `GridEditing.history()`
+
+Whether there is something to undo and to redo.
+
+Returns `{undo: number, redo: number}`.
+
+#### `GridEditing.resolveProposal(proposalId, decision)`
+
+A four-eyes proposal decided: approved keeps the values (marked edited), rejected puts the old ones back.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `proposalId` | `string` |  |
+| `decision` | `('approved'\|'rejected')` |  |
+
+Returns `boolean`: whether there was such a proposal.
+
+#### `GridEditing.paste(text, at)`
+
+Pasted text (tab-separated) from a cell down and right; one value over a larger range fills it. Cells that cannot be edited are skipped; values that do not read or are not valid are left out and listed. One transaction.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `text` | `string` |  |
+| `at` | `{r: number, c: number, r2: number, c2: number}` | the focus or the range (r2, c2: its far corner) |
+
+Returns `Promise&lt;{transaction: ?EditTransaction, pasted: number, skipped: number, problems: Array&lt;{r: number, c: number, message: string}&gt;}&gt;`.
+
+#### `GridEditing.clear(range)`
+
+Empties the editable cells of a range (Delete); a required cell is left as it is and listed.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `range` | `{r1: number, c1: number, r2: number, c2: number}` |  |
+
+Returns `Promise&lt;{transaction: ?EditTransaction, problems: Array}&gt;`.
+
+## Types of drishti-grid-model
+
+### `DisplayRow` : `Object`
+
+A row as the grid sees it at a display index.
+
+| Name | Type | Meaning |
+|---|---|---|
+| `kind` | `('leaf'\|'group')` |  |
+| `id` | `string` | the row's id (a group's: "group:" and its path) |
+| `depth` | `number` | 0 for a row without groups; a group's level from 0; a leaf under groups: the number of groups |
+| `row` | `?Object` | the data (leaves) |
+| `[index]` | `number` | the row's number in the data |
+| `[field]` | `string` | a group's column |
+| `[value]` | `*` | a group's member |
+| `[path]` | `string[]` | a group's members from the top |
+| `[count]` | `number` | a group's rows |
+| `[expanded]` | `boolean` |  |
+| `[aggregates]` | `Object&lt;string, *&gt;` | a group's figures by column id |
+| `[pendingServer]` | `string[]` | a group's non-additive columns, left for the server |
+
+### `ColumnDef` : `Object`
+
+| Name | Type | Meaning |
+|---|---|---|
+| `[id]` | `string` | the column's id (default: field) |
+| `[field]` | `string` | the row's property |
+| `[header]` | `string` | the heading (default: the field) |
+| `[type='text']` | `('text'\|'number'\|'date'\|'boolean')` |  |
+| `[format]` | `(string\|Object\|function(*, Object): string)` | a named format (amount0, pct2, compact, dmy), number options, or a function |
+| `[valueGetter]` | `function(Object): *` | the value from the row (default: row[field]) |
+| `[comparator]` | `function(*, *): number` | the order of two values |
+| `[width=120]` | `number` |  |
+| `[minWidth=40]` | `number` |  |
+| `[maxWidth]` | `number` |  |
+| `[pinned]` | `('left'\|'right'\|null)` |  |
+| `[hidden=false]` | `boolean` |  |
+| `[sortable=true]` | `boolean` |  |
+| `[filterable=true]` | `boolean` |  |
+| `[resizable=true]` | `boolean` |  |
+| `[editable=false]` | `boolean` | a person may change its values (setCellValue) |
+| `[editor]` | `('text'\|'number'\|'date'\|'select'\|'checkbox'\|'code')` | the cell editor (default: by type); 'code' is a one-line formula |
+| `[codeMode='rachana']` | `string` | the code editor's mode (rachana, yaml, python, text) for editor 'code' |
+| `[complete]` | `function(Object): (Array\|Promise&lt;Array&gt;)` | the code editor's completion hook for editor 'code' (drishti-inputs' CodeEditor) |
+| `[aggFunc]` | `string` | the aggregation of a value column (sum, count, min, max, avg, first, last, distinct, or a server measure) |
+| `[additive]` | `boolean` | whether its figures may be summed: false for VaR, ES, ratios (a total is asked of the server); default: true for numbers |
+| `[aggregate]` | `string` | 'server': the same as additive false |
+| `[measure]` | `string` | the server's measure text when it is not func(field) (var(99, 1d)) |
+| `[enableRowGroup]` | `boolean` | may be a row group (default: text and date columns) |
+| `[enablePivot]` | `boolean` | may be a column pivot (default: text and date columns) |
+| `[enableValue]` | `boolean` | may be a value (default: numbers) |
+| `[group]` | `string` | a heading above several columns |
+| `[description]` | `string` | words for the field list |
+| `[role]` | `('field'\|'measure')` | the field pickers' group: a field to group or filter by, or a measure (default: a column with a server measure that cannot group rows is a measure) |
+| `[folder]` | `string` | its display folder in the pickers and the Fields pane (VaR, Contribution, Limits) |
+| `[listHidden=false]` | `boolean` | listed under "More fields" (a hierarchy's level column, the long tail), still usable |
+| `[funcs]` | `string[]` | the functions valid for a value of it (the server's catalogue: sum, count, count_distinct, avg, wavg, min, max, median, percentile, var_samp, stddev_samp, a custom function's name); default: the grid's by its type |
+| `[perCell]` | `boolean` | its figure is computed per cell by the server (VaR, ES): it takes no function |
+| `[unit]` | `string` | money, rate, pct, count: a rate or a percentage is never summed |
+| `[cellClass]` | `(string\|function(*, Object): (string\|string[]))` | classes on a row's cell (letters, digits, - and _ only; others are dropped): a name, or a function of the value and the row |
+| `[cellStyle]` | `(Object\|function(*, Object): Object)` | a row's cell's style, limited to colour, background, font weight and style, text alignment and decoration (anything else is dropped): an object, or a function of the value and the row |
+| `[link]` | `(string\|function(Object): string)` | a leaf's text as a link: an address with {FIELD} replaced by the row's value (encoded), or a function of the row (only http, https, mailto and relative addresses are drawn as links; others stay text); opens in the same page |
+| `[chips]` | `Object&lt;string, string&gt;` | a leaf's text as a chip, its tone by value ({OPEN: 'good', LATE: 'bad'}: good, warn, bad or info) |
+| `[flex]` | `number` | a share of the width the other columns leave (a column with flex 2 takes twice what flex 1 takes), within its minWidth and maxWidth; the grid's own width follows its element. A person who drags its edge gives it a width of its own. |
+| `[wrap=false]` | `boolean` | its text wraps and the row grows to fit it (measured as rows are drawn; a long table stays virtual) |
+| `[restricted=false]` | `(boolean\|string)` | the reader may not see this column (true, or the reason word the host registered): it is never sorted, filtered, grouped, pivoted or summed, and a try is refused in words (restrictedWords); its cells are the restricted chip |
+| `[system=false]` | `boolean` | a column the grid adds (the AG Grid-style adapter's group column): never in the field list |
+| `[cellRenderer]` | `function({value: *, text: string, row: Object, doc: Document}): (Node\|string\|null)` | a leaf's cell content drawn by the host (a link, a button); null keeps the formatted text. Copy, export and sort still use the value and its text. |
+
+### `ExportTable` : `import('../../drishti-core/src/drishti_files.js').ExportTable`
+
+### `CellEdit` : `Object`
+
+One cell's change.
+
+| Name | Type | Meaning |
+|---|---|---|
+| `rowId` | `string` |  |
+| `colId` | `string` |  |
+| `field` | `string` |  |
+| `old` | `*` |  |
+| `value` | `*` |  |
+
+### `EditTransaction` : `Object`
+
+An edit transaction.
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | `number` |  |
+| `source` | `('edit'\|'paste'\|'clear'\|'undo'\|'redo'\|'api')` |  |
+| `edits` | `CellEdit[]` |  |
+| `status` | `('applied'\|'proposed'\|'refused'\|'pending')` |  |
+| `proposalId` | `?string` | the four-eyes proposal, when one was made |
+
+### `RowChange` : `Object`
+
+A row's update as the grid tells it: the row's id and each changed cell's old and new value and direction.
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+| `cells` | `Object&lt;string, {old: *, value: *, dir: ?string}&gt;` |  |
+
+### `GridOptions` : `Object`
+
+| Name | Type | Meaning |
+|---|---|---|
+| `columns` | `import('./drishti_columns.js').ColumnDef[]` |  |
+| `[rows]` | `Object[]` | client-side rows |
+| `[datasource]` | `import('./drishti_server-rows.js').Datasource` | server-side rows (instead of rows) |
+| `[getRowId]` | `function(Object, number): string` |  |
+| `[layout='wells']` | `('wells'\|'panel'\|'terminal')` |  |
+| `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` |  |
+| `[serverPivot]` | `function({view: Object}, AbortSignal, Object[]): Promise&lt;Object&gt;` | asks a server pivot (the body of the host's pivot query; the third argument: the rows in the page, for an inline pivot); needed for a pivot of server-side rows, for the non-additive totals of a local pivot, and for every pivot when clientAggregation is false |
+| `[clientAggregation=true]` | `boolean` | false: the browser computes no figure (a server's policy): group figures and every pivot are the server's |
+| `[explain]` | `function(Object): Promise&lt;*&gt;` | the Explain hook: given a cell's context, the explanation (a layout shows it) |
+| `[rowSelection='multiple']` | `('single'\|'multiple'\|'none')` |  |
+| `[blockSize]` | `number` | server-side rows per request |
+| `[serverGroupTotals]` | `function({groupBy: string[], groups: Array&lt;{path: string[], columns: string[]}&gt;}): Promise&lt;Array&lt;{path: string[], values: Object}&gt;&gt;` | the server's figures of row groups for their non-additive columns (VaR, ES), asked when grouping and again after updates (debounced) |
+| `[live]` | `{asyncWaitMs: number, flashMs: number, serverDebounceMs: number}` | the live data's timings (drishti_grid-live.js) |
+| `[editing]` | `{writeBack: function(Object): Promise&lt;Object&gt;, fourEyes: boolean, undoLimit: number}` | cell editing (drishti_grid-edit.js): the server's write-back hook (each edit transaction; it answers applied, refused or proposed), four eyes |
+| `[locale]` | `string` | how typed and pasted numbers are read (de-DE: 1.250,5) |
+| `[serverFuncs]` | `Array&lt;(string\|{name: string, label: string})&gt;` | aggregations only the server computes (median, var_samp, stddev_samp), offered in the wells and menus beside the browser's; a value with one is always asked of the server |
+| `[valueFuncs]` | `string[]` | the browser's aggregations offered in the wells and menus (default: every one of VALUE_FUNCS; a server pivot offers those its server knows) |
+| `[pivotFormat]` | `function(Object): ?(string\|Object\|function(*, Object): string)` | a pivot measure's format, given the answer's measure ({label, id, kind, unit, showAs}); default: its value column's |
+| `[detail]` | `{render: function(Object, Document): (Node\|string), height: number, isMaster: function(Object): boolean}` | master-detail rows: a leaf row opens a detail panel under it (render: the row and the document to the panel's content; height in pixels, default 160; isMaster: which rows have one, default all); the twisty in the first cell, Alt+Down opens and Alt+Up closes the focused row's; a sort, a filter or a new answer closes them |
+| `[decorateCell]` | `function(Object): ?{cls: string, title: string, style: Object&lt;string, string&gt;, before: Node, content: Node, after: (string\|Node)}` | a host's marks on a cell, given its context (cellContext with value and text): classes (a comment, a change since a date), a hover note, colours (color, background-color, font-weight, font-style: a conditional format), a node before the figure (an icon), a node in its place (a link holding the same text), and a node or words after it (a sparkline, a delta); it shows, it never changes a figure |
+| `[treeData=false]` | `boolean` | the rows make a tree by their paths (getDataPath): nodes open and close, a node no row names carries its figures as a group (the server's when clientAggregation is false); the first shown column holds the node's key. With a datasource, the server answers the tree a level at a time (isServerSideGroup, getServerSideGroupKey) |
+| `[getDataPath]` | `function(Object): string[]` | a row's path from the top (tree data) |
+| `[isServerSideGroup]` | `function(Object): boolean` | tree data on server-side rows (treeData with a datasource): whether a row the server sent is a node that opens; opening it asks the server for its level with groupKeys = the node's path |
+| `[getServerSideGroupKey]` | `function(Object): string` | tree data on server-side rows: a row's key at its level (the tree column shows it; a node's path is its ancestors' keys and this one) |
+| `[groupDefaultExpanded=0]` | `number` | groups and tree nodes open down to this level (-1: all) |
+
+### `KeyResult` : `Object`
+
+| Name | Type | Meaning |
+|---|---|---|
+| `focus` | `?{row: number, col: number}` | the new focus (null: unchanged) |
+| `action` | `?string` | what the layout does: select-row, toggle-row, select-all, extend-range, copy, edit, open, expand, collapse, expand-all, collapse-all, explain, clear, null |
+| `handled` | `boolean` | whether the key was the grid's (the layout then prevents the browser's default) |
+
+### `PivotValue` : `Object`
+
+| Name | Type | Meaning |
+|---|---|---|
+| `measure` | `string` | the function's text: sum(NOTIONAL), count(), var(99, 1d) |
+| `[as]` | `string` | its label (default: the text) |
+
+### `PivotView` : `Object`
+
+| Name | Type | Meaning |
+|---|---|---|
+| `[source]` | `string` | the server's source (a local pivot does not need it) |
+| `rows` | `string[]` | row dimensions, outermost first |
+| `columns` | `string[]` | column dimensions |
+| `values` | `PivotValue[]` |  |
+| `[filters]` | `Object&lt;string, {in: string[], notIn: string[]}&gt;` | member filters |
+| `[expanded]` | `Array&lt;{axis: string, path: Array&lt;Array&lt;string&gt;&gt;, by: ?string}&gt;` | the open nodes |
+| `[expandTo]` | `{rows: number, columns: number}` | every node open down to this level (1: level one only) |
+| `[sort]` | `Object&lt;string, {by: string, desc: boolean}&gt;` | per dimension: by "label" or a measure's label |
+| `[top]` | `Object&lt;string, {n: number, by: string}&gt;` | per dimension: its top n, the rest in Others |
+| `[subtotals='below']` | `('below'\|'above')` |  |
+| `[valueFilters]` | `Array&lt;{dim: string, by: string, op: string, value: *, valueTo: *}&gt;` | keep a level's members whose figure passes |
+| `[options]` | `Object&lt;string, string&gt;` | the server provider's options |
+
+### `CellRange` : `Object`
+
+| Name | Type | Meaning |
+|---|---|---|
+| `r1` | `number` | first display row (inclusive) |
+| `r2` | `number` | last display row (inclusive) |
+| `c1` | `number` | first shown column |
+| `c2` | `number` | last shown column |
+
+### `BlockRequest` : `Object`
+
+| Name | Type | Meaning |
+|---|---|---|
+| `startRow` | `number` | the first row, inclusive |
+| `endRow` | `number` | the last, exclusive |
+| `sortModel` | `Array&lt;{colId: string, sort: string}&gt;` |  |
+| `filterModel` | `Object&lt;string, Object&gt;` |  |
+| `quickFilter` | `string` |  |
+| `rowGroupCols` | `string[]` | the row group columns, outermost first |
+| `groupKeys` | `string[]` | the members of the level asked for (its parents' values); [] for the top |
+| `valueCols` | `Array&lt;{colId: string, aggFunc: string}&gt;` |  |
+| `pivotCols` | `string[]` |  |
+| `pivotMode` | `boolean` |  |
+| `[treeData]` | `boolean` | tree data: groupKeys is the path of the node whose children are asked ([] for the top) |
+| `[signal]` | `AbortSignal` |  |
+
+### `BlockAnswer` : `Object`
+
+| Name | Type | Meaning |
+|---|---|---|
+| `rows` | `Object[]` | the rows of the block (a group level's rows are its members: {[groupCol]: value, childCount, ...figures}) |
+| `[rowCount]` | `number` | how many rows the level has, when known (else the model grows as blocks come back short) |
+
+### `Datasource` : `Object`
+
+A data source: the one function the model calls.
+
+| Name | Type | Meaning |
+|---|---|---|
+| `getRows` | `function(BlockRequest): Promise&lt;BlockAnswer&gt;` |  |
+
+### `TreeNode` : `Object`
+
+A tree node.
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | `number` |  |
+| `path` | `string[]` | the keys from the top |
+| `depth` | `number` | path length less one |
+| `row` | `number` | the row number it carries, or -1 for a node no row names |
+| `children` | `TreeNode[]` |  |
+| `aggregates` | `Object&lt;string, *&gt;` | a node without a row: its figures by column id |
+| `serverCols` | `string[]` | the columns whose figures are the server's |
+| `pendingServer` | `string[]` | those still waiting |
+
+### `WellValue` : `Object`
+
+| Name | Type | Meaning |
+|---|---|---|
+| `colId` | `string` |  |
+| `aggFunc` | `string` | its function (custom: a formula) |
+| `[args]` | `Array&lt;(string\|number)&gt;` | the function's arguments after the field (wavg: the weight field's id; percentile: q) |
+| `[formula]` | `string` | a custom formula (Rachana, or a custom function's call), the measure's text as written |
+| `[as]` | `string` | its label |
+| `[showAs]` | `string` | how the server shows it (pct-grand, rank, diff:1:MONTH) |
+
+### `Hierarchy` : `Object`
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | `string` | MGMT |
+| `title` | `string` | Management |
+| `levels` | `Array&lt;{id: string, label: string}&gt;` | its level fields, top first (MGMT.DIVISION, MGMT.DESK, MGMT.BOOK) |

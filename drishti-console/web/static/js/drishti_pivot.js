@@ -948,6 +948,7 @@
     },
     reopen: function (date) { var v = viewBody(); if (v) { v.date = date; open(v.source, date, v); } },
     savedView: function () { return state.savedView; },
+    members: function (field) { return membersOf(field, {}); },     // a field's members as the engine counts them (the Rows view's set filters)
     mode: function () { return state.grid ? (state.grid.model.layout === "panel" ? "panes" : state.mode) : null; },
     grid: function () { return $("[data-pv-grid]"); },
     gridApi: function () { return state.grid; },        // drishti-grid's Grid (its model: the rows and texts as drawn)

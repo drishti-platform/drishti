@@ -69,9 +69,9 @@ public final class ColumnFilters {
                     continue;
                 }
                 String type = f.get("type") == null ? "text" : String.valueOf(f.get("type"));
-                if (!List.of("text", "number", "date", "set", "blank").contains(type)) {
+                if (!List.of("text", "number", "date", "set", "blank", "list").contains(type)) {
                     throw new DrishtiException(ErrorCode.PIVOT_BAD_VIEW, "the filter on " + e.getKey() + " has type '" + type
-                            + "': use text, number, date, set or blank");
+                            + "': use text, number, date, set, list or blank");
                 }
                 items.add(new Item(String.valueOf(e.getKey()), type, f.get("op") == null ? null : String.valueOf(f.get("op")), f.get("value"),
                         f.get("valueTo"), f.get("values") instanceof List<?> l ? (List<Object>) l : null,
@@ -167,6 +167,31 @@ public final class ColumnFilters {
         }
     }
 
+    /** The items of a list cell (a list, or text holding a JSON array, or one value), as text: blank items left out (as {@code listValues} in Elements). */
+    private static List<String> listValues(Object v) {
+        List<?> items;
+        if (v == null) {
+            return List.of();
+        } else if (v instanceof java.util.Collection<?> c) {
+            items = List.copyOf(c);
+        } else if (v instanceof String s && s.strip().startsWith("[")) {
+            try {
+                items = new com.fasterxml.jackson.databind.ObjectMapper().readValue(s, List.class);
+            } catch (java.io.IOException e) {
+                items = List.of(s);
+            }
+        } else {
+            items = List.of(v);
+        }
+        List<String> out = new ArrayList<>();
+        for (Object x : items) {
+            if (x != null && !String.valueOf(x).isBlank()) {
+                out.add(x instanceof Map<?, ?> || x instanceof List<?> ? new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(x).toString() : String.valueOf(x));
+            }
+        }
+        return out;
+    }
+
     private static String dateText(Object v) {
         if (v == null) {
             return "";
@@ -191,6 +216,20 @@ public final class ColumnFilters {
                     return f.excluded().stream().noneMatch(x -> x == null ? key == null : key != null && String.valueOf(x).equals(key));
                 }
                 return true;
+            }
+            case "list": {
+                List<String> want = f.values() != null ? f.values().stream().map(String::valueOf).toList()
+                        : f.value() == null || String.valueOf(f.value()).isEmpty() ? List.of() : List.of(String.valueOf(f.value()));
+                if (want.isEmpty()) {
+                    return true;
+                }
+                List<String> have = listValues(v);
+                switch (op == null ? "has" : op) {
+                    case "allOf": return have.containsAll(want);
+                    case "anyOf": return want.stream().anyMatch(have::contains);
+                    case "has": return have.contains(want.get(0));
+                    default: throw new DrishtiException(ErrorCode.PIVOT_BAD_VIEW, "no list filter '" + op + "' on " + f.column());
+                }
             }
             case "number":
             case "date": {

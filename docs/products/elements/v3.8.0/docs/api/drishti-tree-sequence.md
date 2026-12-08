@@ -1,0 +1,142 @@
+<!--
+  Drishti Elements
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY.
+
+  This file is the proprietary property of Ashutosh Sinha.
+  Copying, use, modification or distribution of this file, via any medium,
+  is not permitted except with the express prior written permission of the
+  copyright holder.
+
+  See the LICENSE file in the root of this repository.
+-->
+
+# drishti-tree-sequence
+
+Sequence diagrams: participants, lifelines, events, statuses
+
+Bundle `elements/drishti-tree-sequence/drishti_tree_sequence.js`, global `Drishti.elements.tree_sequence`, declarations `elements/drishti-tree-sequence/drishti-tree-sequence.d.ts`; layer 5, stability stable, since 3.7.0, bundle 41,702 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+
+| | |
+|---|---|
+| Requires | [`drishti-kernel`](drishti-kernel.md), [`drishti-values`](drishti-values.md), [`drishti-visual`](drishti-visual.md), [`drishti-tree-core`](drishti-tree-core.md), [`drishti-tree-spans`](drishti-tree-spans.md) |
+| Provides | `tree.part`: `sequence` |
+| Custom elements | `<drishti-sequence>` |
+
+## drishti_sequence.js
+
+### `SEQUENCE_PART`
+
+The part's name.
+
+### `SEQUENCE_EVENTS`
+
+The events a Sequence emits.
+
+### `SEQUENCE_LINES`
+
+Line styles of a status (line style and glyph, never colour alone).
+
+### `SEQUENCE_ENDS`
+
+Arrow ends of a status.
+
+### `SEQUENCE_ELEMENT`
+
+The custom element's tag.
+
+### `install(root)`
+
+Defines &lt;drishti-sequence&gt; in a page (a part has no install hook: this runs when the part loads in a window).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `root` | `Window` |  |
+
+Returns `void`.
+
+## Types of drishti-tree-sequence
+
+### `SequenceLifeline` : `Object`
+
+One lifeline as laid out.
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | `string` | the participant's id, or "group:&lt;name&gt;" for a folded group |
+| `x` | `number` | its centre in pixels |
+| `label` | `string` |  |
+| `folded` | `boolean` | a group drawn as one lifeline |
+| `group` | `?string` | the group the participant is in |
+| `badge` | `number` | events inside a folded group (between its own members) |
+
+### `SequenceRow` : `Object`
+
+One event row as laid out.
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+| `y` | `number` | top of its row in pixels |
+| `fromX` | `number` |  |
+| `toX` | `number` |  |
+| `self` | `boolean` | an arrow on its own lifeline |
+| `line` | `string` | 'solid', 'dashed' or 'dotted' |
+| `end` | `string` | 'arrow', 'cross' or 'none' |
+| `glyph` | `string` | the arrow head of the kind ('arrow', 'open', 'dot', 'square', 'none') |
+| `tone` | `?string` |  |
+| `label` | `*` | a text or a restricted value |
+| `critical` | `boolean` |  |
+| `selected` | `boolean` |  |
+| `broken` | `boolean` | the time axis was pushed down here to keep two events apart |
+
+### `SequenceParticipant` : `Object`
+
+One participant (a lifeline). Order given is left to right; absent, derived from the events in first-seen order.
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+| `label` | `string` |  |
+| `[group]` | `string` | participants with the same group fold into one lifeline when `groups: 'folded'` |
+
+### `SequenceEvent` : `Object`
+
+One event (an arrow between two lifelines, or a self event when `to` is absent or equals `from`).
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | `string` |  |
+| `from` | `string` | participant id |
+| `[to]` | `string` |  |
+| `at` | `number` | time (epoch ms) or an ordinal; ties keep input order |
+| `[kind]` | `string` | a host word, a key of `kinds` |
+| `label` | `string` | may be a restricted value |
+| `[status]` | `string` | a host word, a key of `statuses` |
+| `[tone]` | `string` | a SPAN_TONES member |
+| `[link]` | `string` |  |
+| `[values]` | `Object&lt;string, *&gt;` |  |
+
+### `SequenceOptions` : `Object`
+
+The options of `new Sequence(host, options)` (contract C2 of the wave-2 specs; lane T builds it, drishti-views' `sequence` kind calls it). Host words (kinds, statuses, tones) are data: the library holds no domain vocabulary.
+
+| Name | Type | Meaning |
+|---|---|---|
+| `[participants]` | `SequenceParticipant[]` |  |
+| `events` | `SequenceEvent[]` |  |
+| `[axis]` | `'time'\|'ordinal'` | default 'ordinal' (equal steps in `at` order) |
+| `[kinds]` | `Object&lt;string, {label: string, glyph?: 'arrow'\|'open'\|'dot'\|'square'\|'none'}&gt;` | default one kind, arrow |
+| `[statuses]` | `Object&lt;string, {label: string, tone?: string, line?: 'solid'\|'dashed'\|'dotted', end?: 'arrow'\|'cross'\|'none'}&gt;` |  |
+| `[critical]` | `string[]` | event ids drawn emphasised and listed first in the table alternative |
+| `[groups]` | `'open'\|'folded'` |  |
+| `[now]` | `function(): number` |  |
+| `[unit]` | `string` |  |
+| `[density]` | `string` |  |
+| `[live]` | `{throttleMs: number}` | default 200 |
+| `[height]` | `number` | the view's height in pixels (default 420) |
+| `[label]` | `string` | the name of the list for a screen reader (default "Sequence diagram") |
+| `[formatTime]` | `function(number): string` | a time as text (default: the unit, an ISO time for epoch milliseconds, else the number) |

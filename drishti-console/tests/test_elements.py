@@ -48,7 +48,7 @@ def test_the_bundles_are_current(capsys, tmp_path):
     (root / "vendor" / "drishti-elements").symlink_to(elements_pin.VENDOR, target_is_directory=True)
     shutil.copytree(ELEMENTS, root / "elements")
     shutil.copytree(ELEMENTS.parent / "css", root / "css")
-    tool = elements_pin.ROOT / "tools" / "elements"      # the release tree ships build.py with the manifest reader it imports (3.7.1): the build needs the vendored tree alone
+    tool = elements_pin.ROOT / "tools" / "elements"      # the release tree ships build.py with the manifest reader it imports (3.8.0): the build needs the vendored tree alone
     build = _tool("drishti_elements_build", (tool / "build.py"))
     rc = build.main(["--root", str(root), "--elements", str(elements_pin.ROOT / "elements"), "--manifest", str(root / "elements" / "drishti_elements.json"), "--header", str(ROOT / "config" / "license-header.txt")])
     assert rc == 0, capsys.readouterr()

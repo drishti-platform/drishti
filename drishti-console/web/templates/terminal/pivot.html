@@ -50,6 +50,7 @@
     <label class="pv-chip">Date <drishti-select data-pv-date label="Business date"></drishti-select></label>
     <label class="pv-chip">Compare <drishti-select data-pv-compare label="Compare with a date"><option value="">off</option></drishti-select></label>
     <label class="pv-chip">Subtotals <drishti-select data-pv-subtotals label="Subtotals"><option value="below">below</option><option value="above">above</option></drishti-select></label>
+    <button type="button" class="pv-chip" data-pv-rows-toggle aria-pressed="false" title="The source's rows, grouped by the Rows well, read from the server a block at a time (a group opens when you open it)">Rows view</button>
     <button type="button" class="pv-chip" data-pv-chart title="Chart the selection (G)">Chart <kbd>G</kbd></button>
     <button type="button" class="pv-chip" data-pv-export-open title="Export (X)" aria-expanded="false">Export <kbd>X</kbd></button>
     <button type="button" class="pv-chip" data-pv-save title="Save the view (private until shared)">Save view</button>
@@ -78,6 +79,16 @@
     <section class="pv-card pv-gridcard" aria-labelledby="pvGridTitle">
       <h2 id="pvGridTitle" class="pv-gridtitle"><span data-pv-grid-title>Pivot</span></h2>
       <div class="pv-grid" data-pv-grid></div>
+      <div class="pv-rowsview" data-pv-rowsview hidden>
+        <div class="pv-rowsbar" role="toolbar" aria-label="Rows view selection">
+          <label class="pv-chip"><input type="checkbox" data-pvr-all> Select all rows</label>
+          <span class="pv-sub" data-pvr-state role="status" aria-live="polite">none selected</span>
+          <button type="button" class="pv-btn" data-pvr-hide disabled title="Takes the rows you ticked off this screen (they stay in the source)">Hide ticked rows</button>
+          <button type="button" class="pv-btn" data-pvr-clear disabled>Clear selection</button>
+          <span class="pv-sub" data-pvr-wire role="status"></span>
+        </div>
+        <div class="pv-grid" data-pvr-grid></div>
+      </div>
       <p class="pv-keys"><kbd>R</kbd><kbd>C</kbd><kbd>V</kbd><kbd>F</kbd> Rows, Columns, Values, Filters · <kbd>Shift</kbd>+<kbd>V</kbd> views · <kbd>Alt</kbd>+<kbd>↑</kbd><kbd>↓</kbd> a level up or down · <kbd>\</kbd> Customize (panes) · <kbd>→</kbd> <kbd>←</kbd> open, close a row · <kbd>Shift</kbd>+<kbd>→</kbd> all below · <kbd>1</kbd>–<kbd>9</kbd> to level · <kbd>E</kbd> explain · <kbd>Shift</kbd>+<kbd>E</kbd> expand by… · <kbd>G</kbd> chart · <kbd>X</kbd> export · <kbd>L</kbd> live · <kbd>M</kbd> comment</p>
       <div class="pv-paths">
         <label class="pv-chip">Path <input class="pv-input mono" data-pv-path placeholder="$.HISTORY[0].MID" aria-label="A path read from each document, added to Rows"></label>
@@ -164,4 +175,4 @@
   </section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid/drishti_grid.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot-switches.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot-functions.js?v={{ ASSET_V }}"></script>{% for src in screen_parts('pivot', 'js', lens=lens) %}<script src="{{ BASE }}/static/{{ src }}?v={{ ASSET_V }}"></script>{% endfor %}{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid/drishti_grid.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot-rows.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot-switches.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_pivot-functions.js?v={{ ASSET_V }}"></script>{% for src in screen_parts('pivot', 'js', lens=lens) %}<script src="{{ BASE }}/static/{{ src }}?v={{ ASSET_V }}"></script>{% endfor %}{% endblock %}

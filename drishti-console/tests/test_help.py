@@ -363,17 +363,20 @@ def test_the_elements_api_reference_is_one_page_per_library_under_an_index():
     from core.guides import Library
     console = _P(__file__).resolve().parents[1]
     lib = Library(console, console / "config" / "help.yaml", console.parent / "docs", [])
-    doc = (console.parent / "docs" / lib.guides["elements-api"].path.relative_to(console.parent / "docs")).read_text(encoding="utf-8")
-    libraries = re.findall(r"^## (drishti-[a-z]+)\s*$", doc, re.M)
-    assert libraries, "the API reference has a section per library"
+    api = lib.guides["elements-api"].path                                   # the index: one table row per library, a page of docs/api/ each
+    libraries = re.findall(r"^\| \[(drishti-[a-z-]+)\]\(api/\1\.md\)", api.read_text(encoding="utf-8"), re.M)
+    assert libraries, "the API index lists a page per library"
     index = lib.render("elements-api")["html"]
-    kids = {c.section: c for c in lib.guides.values() if c.parent == "elements-api"}
-    assert set(kids) == set(libraries), "one help page for each library section of the API reference, no more"
+    kids = {c.path.stem: c for c in lib.guides.values() if c.parent == "elements-api"}
+    assert set(kids) == set(libraries), "one help page for each library of the API index, no more"
+    assert {p.stem for p in (api.parent / "api").glob("*.md")} == set(libraries), "every page of docs/api/ is listed in the index"
     for name in libraries:
         assert f'href="/help/{kids[name].slug}"' in index, f"the index links {name}"
         page = lib.render(kids[name].slug)
-        assert page["html"] and name in lib.guides[kids[name].slug].section
-    symbols = re.findall(r"^#### `([A-Za-z_][\w]*)", doc, re.M)
+        assert page["html"] and name in page["text"]
+    symbols = set()
+    for name in libraries:
+        symbols.update(re.findall(r"^#### `([A-Za-z_][\w]*)", (api.parent / "api" / f"{name}.md").read_text(encoding="utf-8"), re.M))
     covered = " ".join(lib.render(c.slug)["text"] for c in kids.values())
     assert all(sym in covered for sym in symbols), "every public symbol is on a library page (and so in the Help search)"
 
@@ -446,7 +449,7 @@ def test_every_split_document_is_on_its_pages_once_and_its_targets_resolve():
         heads = _scan(lines)
         covered = []
         beside = [o for o in lib.guides.values() if o.path == g.path and not o.parent and o.slug != slug and o.section and o.section != INTRO]
-        for page in (g, *g.children, *beside):
+        for page in (g, *[c for c in g.children if c.path == g.path], *beside):   # a child with a document of its own (the API pages) is whole
             span = _span(lines, heads, page.section, page.until)
             assert span, f"{page.slug}: heading not found: {page.section!r} until {page.until!r}"
             covered += list(range(span[2], span[3]))

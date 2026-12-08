@@ -142,6 +142,19 @@ async def export(request: Request):
     return Response(content=content, headers=keep)
 
 
+@router.post("/api/pivot/blocks")
+async def blocks(request: Request):
+    """The Rows view's server rows (the grid's block request: ``POST /api/v1/pivot/blocks``) as the person, in the form the page asked for: the
+    Accept header goes on, so an Arrow stream comes back as Arrow and anything else as JSON; the answer is passed through as it came."""
+    accept = request.headers.get("accept") or "application/json"
+    try:
+        content, headers = await request.app.state.backend.pivot("POST", "/blocks", ident(request), body=await _body(request), raw=True,
+                                                                  headers={"Accept": accept})
+    except BackendError as e:
+        return _problem(e)
+    return Response(content=content, headers={"Content-Type": headers.get("content-type", "application/json"), "Cache-Control": "no-store"})
+
+
 @router.post("/api/pivot/{action}")
 async def post(request: Request, action: str):
     if action not in ("query", "estimate", "expand", "compare", "rows", "inline", "views", "promote", "whatif", "functions", "live"):   # Why did it move: the one Explain (/api/explain, kind pivot)

@@ -26,7 +26,7 @@ import org.springframework.core.env.MutablePropertySources;
 
 /**
  * A module's own {@code engines/<id>.yaml} wins over the same file on the class path (the Risk engine jar's): it joins just above that shipped copy,
- * and Admin, Engines names it "shipped copy (module banking)". A file that is only on the class path stays below everything.
+ * and Admin, Engines names it "shipped copy (module sample)". A file that is only on the class path stays below everything.
  */
 @Tag("kernel")
 class ModuleEngineFilePlacementTest {
@@ -44,7 +44,7 @@ class ModuleEngineFilePlacementTest {
     @Test
     void theModulesOwnFileWinsOverTheClassPathsCopyOfTheSameEngine() {
         MutablePropertySources s = server();
-        MapPropertySource own = new MapPropertySource(EngineSwitches.moduleCopy("banking", "var.yaml"), Map.of("drishti.var.confidence", "0.99"));
+        MapPropertySource own = new MapPropertySource(EngineSwitches.moduleCopy("sample", "var.yaml"), Map.of("drishti.var.confidence", "0.99"));
         ModuleWiring.place(s, own, "var.yaml", true);
         assertThat(s.get(own.getName())).isSameAs(own);
         assertThat(s.precedenceOf(own)).isLessThan(s.precedenceOf(s.get("Config resource 'class path resource [engines/var.yaml]' via location 'optional:classpath:engines/var.yaml'")));
@@ -62,7 +62,7 @@ class ModuleEngineFilePlacementTest {
     @Test
     void aFileOnlyTheClassPathHasStaysBelowEverything() {
         MutablePropertySources s = server();
-        MapPropertySource jar = new MapPropertySource(EngineSwitches.moduleCopy("banking", "other.yaml"), Map.of("x", "1"));
+        MapPropertySource jar = new MapPropertySource(EngineSwitches.moduleCopy("sample", "other.yaml"), Map.of("x", "1"));
         ModuleWiring.place(s, jar, "other.yaml", false);
         assertThat(s.precedenceOf(jar)).isEqualTo(s.size() - 1);
     }

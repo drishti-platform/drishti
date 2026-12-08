@@ -36,7 +36,7 @@ import org.springframework.http.ResponseEntity;
  * the very answer the JSON call gives, cell for cell. Three shapes of table:
  * <ul>
  *   <li>{@code rows}: a list of lists, named by the answer's {@code columns} (a BI answer: {@code {columns: [{name, type}], rows: [[..]]}});</li>
- *   <li>{@code records}: a list of objects, one column per key (a VaR contribution table); a key some objects leave out is listed in
+ *   <li>{@code records}: a list of objects, one column per key (a contribution table); a key some objects leave out is listed in
  *       {@code absent}, so the rebuilt object leaves it out too;</li>
  *   <li>{@code arrays}: parallel lists of the same length (a P&amp;L path's values and its dates).</li>
  * </ul>

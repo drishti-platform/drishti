@@ -39,7 +39,7 @@ class BiFolderModuleWatchTest {
 
     @Test
     void aFileAddedToAModulesBiFolderIsPickedUp() throws Exception {
-        Path module = Files.createDirectories(dir.resolve("modules/banking/bi"));
+        Path module = Files.createDirectories(dir.resolve("modules/sample/bi"));
         Path site = Files.createDirectories(dir.resolve("site/bi"));
         Path tables = Files.createDirectories(dir.resolve("site/tables"));
         java.util.function.Function<String, List<Located>> scan = kind -> {
@@ -47,7 +47,7 @@ class BiFolderModuleWatchTest {
             if ("bi".equals(kind)) {
                 try (Stream<Path> s = Files.walk(module)) {
                     s.filter(f -> f.getFileName().toString().endsWith(".report.yaml")).sorted().forEach(f ->
-                            out.add(new Located("bi", f.getFileName().toString(), PackResolver.Layer.MODULE, "banking", f, module.relativize(f).toString())));
+                            out.add(new Located("bi", f.getFileName().toString(), PackResolver.Layer.MODULE, "sample", f, module.relativize(f).toString())));
                 } catch (java.io.IOException e) {
                     throw new java.io.UncheckedIOException(e);
                 }
@@ -66,7 +66,7 @@ class BiFolderModuleWatchTest {
                 Thread.sleep(100);
             }
             assertThat(folder.item("file:report:desk")).as("the module's report, seen by the watcher").isPresent();
-            assertThat(folder.moduleOf("file:report:desk")).as("the module that holds the file").isEqualTo("banking");
+            assertThat(folder.moduleOf("file:report:desk")).as("the module that holds the file").isEqualTo("sample");
             assertThat(folder.moduleOf("file:report:nobody")).isEmpty();
         }
     }

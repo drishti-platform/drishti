@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import settings_layers as sl  # noqa: E402
 
 RULE = ROOT / "kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/ModuleIds.java"
-SAMPLES_OK = ["a", "a1", "1a", "energy_markets", "x" * 64, "trading_systems", "a_b_c1"]
+SAMPLES_OK = ["a", "a1", "1a", "energy_markets", "x" * 64, "data_feeds", "a_b_c1"]
 SAMPLES_BAD = ["", "123", "_x", "-x", "Geo", "x" * 65, "a b", "energy-markets", "a-b", "external-data", "a.b"]
 
 

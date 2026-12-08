@@ -26,7 +26,7 @@ from core.config import load_settings
 
 
 def _item(i, kind, title, board=False):
-    module = "banking" if kind in ("model", "dataset") else "kernel"          # the module that contributes the item (the server's `module`)
+    module = "analytics" if kind in ("model", "dataset") else "kernel"          # the module that contributes the item (the server's `module`)
     return {"module": module, "id": f"bi-{kind}-{i}", "workspace": "rates", "workspaceName": "Rates Desk", "personal": False, "kind": kind, "title": title,
             "description": f"A synthetic {kind}", "owner": "ann", "endorsement": "certified" if i == 0 else "none", "tags": ["sample"], "status": "published",
             "publishedVersion": 1, "publishedAt": "2026-10-01T09:00:00Z", "views": 10 - i, "favourite": False, "shipped": False, "_board": board}
@@ -34,7 +34,7 @@ def _item(i, kind, title, board=False):
 
 ITEMS = ([_item(i, "report", f"Desk P&L {i}") for i in range(3)] + [_item(9, "report", "Risk board", board=True), _item(0, "board", "Rates board")]
          + [_item(0, "model", "Trades model"), _item(0, "dataset", "Trades, the basics"), _item(1, "dataset", "Rates curve")]
-         + [_item(0, "python", "VaR transform"), _item(0, "notebook", "Desk notebook")])
+         + [_item(0, "python", "Returns transform"), _item(0, "notebook", "Desk notebook")])
 
 
 class CatalogueBackend(BiBackend):
@@ -132,7 +132,7 @@ pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getat
 
 def test_the_module_filter_is_passed_on_and_each_item_carries_its_module(bi):
     client, backend = bi
-    d = client.get("/bi/api/catalogue-tabs", params={"kind": "all", "module": "banking"}).json()
-    assert sorted(i["title"] for i in d["items"]) == ["Rates curve", "Trades model", "Trades, the basics"] and {i["module"] for i in d["items"]} == {"banking"}
-    assert d["facets"]["module"] == {"banking": 3, "kernel": 7}
-    assert [c[3] for c in backend.bi_calls if c[1] == "/catalogue"][0]["module"] == "banking"
+    d = client.get("/bi/api/catalogue-tabs", params={"kind": "all", "module": "analytics"}).json()
+    assert sorted(i["title"] for i in d["items"]) == ["Rates curve", "Trades model", "Trades, the basics"] and {i["module"] for i in d["items"]} == {"analytics"}
+    assert d["facets"]["module"] == {"analytics": 3, "kernel": 7}
+    assert [c[3] for c in backend.bi_calls if c[1] == "/catalogue"][0]["module"] == "analytics"

@@ -47,7 +47,7 @@ import org.springframework.stereotype.Component;
  * <ul>
  *   <li>A <b>group level</b> ({@code groupKeys} shorter than {@code rowGroupCols}) is one engine query of the level's column under its
  *       parents' keys: each member's row carries {@code {[groupCol]: member, childCount, [colId]: figure}} computed by the engine for
- *       that member, so a non-additive figure (a distinct count, a median, a VaR) is the engine's own, never a sum of children. Set
+ *       that member, so a non-additive figure (a distinct count, a median, a percentile) is the engine's own, never a sum of children. Set
  *       filters and text, number and date filters on a dimension apply before aggregation (a filter that is not a set is resolved to the
  *       members that pass, one small engine query); a filter on a value column keeps the members whose figure passes; {@code totals}
  *       is the level's figure with the filters applied.</li>

@@ -37,7 +37,7 @@ hub:
   position: 2
   most-used:
   - slug: module-demo-1
-    label: Demo VaR
+    label: Demo Guide
     position: 0
 """
 
@@ -103,14 +103,14 @@ def test_the_hub_keys_place_the_modules_tile_and_add_its_most_used_pages(backend
     tiles = [t.split('"')[0] for t in page.split('href="/help/section/')[1:]]
     assert tiles.index("module-demo") == 2, tiles                                       # position: 2, not appended at the end
     row = page.split("data-help-most>")[1].split("</div>")[0]
-    assert row.index("Demo VaR") < row.index("User guide")                              # most-used: in the Most used row, at its position (0: first)
+    assert row.index("Demo Guide") < row.index("User guide")                              # most-used: in the Most used row, at its position (0: first)
 
 
 def test_a_module_the_person_does_not_have_places_nothing_and_adds_nothing(backend, monkeypatch, tmp_path):
     app, client, everyone, menus = _hosted_client(backend, monkeypatch, tmp_path)
     monkeypatch.setattr(menus, "shown_parts", lambda request: [])
     page = client.get("/help").text
-    assert "Demo VaR" not in page and "hub-chip\" href=\"/help/module-demo-1" not in page
+    assert "Demo Guide" not in page and "hub-chip\" href=\"/help/module-demo-1" not in page
     assert modules.help_hub([]) == {} and modules.help_hub(everyone)["demo"]["position"] == 2
 
 

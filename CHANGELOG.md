@@ -17,7 +17,8 @@
 
 ## 2.9.11.i9f (unreleased)
 
-- **Final fixes (Banking's parity pass)**: a lens edition answers the distribution's `menus: domain:` name; a module Help page may carry `engine:` (greyed or left out when the engine runs nowhere); the module layout's `content:` takes `examples/` (the packer no longer drops a module's examples); the Finance distribution switches the risk applications' words off (`commands.words`), so a console with a risk plugin shows no VaR for a Finance server; the recorded bootstrap answers and `admin-modules.json` (with `hostLibraries`) are re-recorded.
+- **Final fixes (Banking's parity pass)**: a lens edition answers the distribution's `menus: domain:` name; a module Help page may carry `engine:` (greyed or left out when the engine runs nowhere); the module layout's `content:` takes `examples/` (the packer no longer drops a module's examples); the Finance distribution switches 46 Banking risk words off (`commands: words:`; CORRC and EQB stay), so a console with a risk plugin shows no VaR for a Finance server; the recorded bootstrap answers and `admin-modules.json` (with `hostLibraries`) are re-recorded.
+- **Embedded views, the pack designer and the test harness**: `/embed/v2/elements/<library>/` serves any library or part of the pinned Elements tree (the route's pattern named nine names, so the painter's parts answered 404 and no embedded view went live); the pack designer, for a source of an existing kind, reads the kinds' contracts through the process's settings resolver (an application's modules beside the framework offer theirs); a var server of its own, in tests, seeds the application's system baskets.
 - **Pins: Rachana 1.6.1 and Drishti Elements 3.7.1** (tags `v1.6.1`, `v3.7.1`): the pom, CI (`RACHANA_TAG`), the product document copies (`docs/products/rachana/v1.6.1`, `.../elements/v3.7.1`), Help and the links, the vendored Elements tree (`vendor/drishti-elements/3.7.0`, built by `tools/elements/cli.py dist` from the tag: Trusted Types clean ECharts, 53 libraries with the old names kept as packs), `render/3.7.0` and the insight bundle rebuilt. The module model's library comes from the pinned tree (`drishti-kernel`, `drishti-modules` and its sheet); the console's copy of `drishti-modules`, its kernel shim and its sheet are gone.
 - **Pin: Drishti Elements 3.8.0** (tag `v3.8.0`, 85e6231; replaces 3.7.1): the vendored tree with the lazy library `drishti-grid-server` (render 3.8.0 and the insight bundle rebuilt), the product document copies with `docs/api/` (one page per library, 63) and one Help entry per library under the API index (the per-library headings of API.md no longer exist), module ranges `>=3.8 <4`, every library of the pinned tree served by the embed v2 route and `elements_pin.static_path`.
 - **Pivot: the Rows view on the server row model.** A chip of the Pivot shows the source's rows grouped by the Rows well on `rowModel: 'server-blocks'` over `/api/pivot/blocks` (the console's relay of `/api/v1/pivot/blocks`, Accept passed on, Arrow or JSON): lazy groups, server sort and filter, select-all as "all except N", hide ticked rows by the model's transaction. `ColumnFilters` answers filter type `list` (has, anyOf, allOf); `first` and `last` stay refused (the engine has no order of a group).
@@ -26,19 +27,83 @@
 
 - **Two manifest keys**: a module's `feeds.refresh` (`schedule {at, days}`, `kinds`, `enabled`; V1 at the read, conformance C18 *Feed refresh resolves*) arms one timer per active module; each run leaves a ledger row, the scheduled run fires only on the node that owns the singleton `<module>.feed`, Run now runs on the local node, and a switched-off module is refused. `required: true` in the application manifest (`config/distributions/<app>.yaml`) makes a module entitled for everyone and always active: deny rows and switch-off are refused, `entitlement.default=closed` does not close it; a module's own `module.yaml` may not set `required` (V1); `required: true` with `enabled: false` is refused (R2). Carry-in: real per-kind Python recompute for a module feed refresh; Health saying once that an `activation` setting for a required module is ignored (R4).
 
-- **BI catalogue: module filter**: each `/bi/catalogue` item carries `module` (the module whose BI or tables folder holds its file; `kernel` for the core, the site,
-  an upload and items made in BI), the answer's `facets` count it, `?module=` filters by it, and an item of a module the person may not open is not listed (additive).
-  The console's catalogue draws a Module filter from it, hidden while one module contributes.
+**The module model.**
 
-- **Module seams for docs**: a module contributes its guide-data spec (`docs/guide_data.yaml`, read by `tools/docs/guide_data.py` through the resolver's module list, generated and checked beside the framework's) and its contract pages feed the data map's contract links (`core/datamap.py`, through the hosted parts' `docs/`); the module seam list is DEVELOPER_GUIDE 1.6e and KERNEL_AND_MODULES 4.7.
-- **Lane profile**: `prepare(work, lake)` no longer overwrites its `lake` parameter, so the shared lake's connectors and its own lakes (worldlake, newslake) are applied to the lane's server.
-- **Docs**: the conformance suite is C1-C15 everywhere (C15 row added); the module folder tree of KERNEL_AND_MODULES 3.2 is generated from `module-layout.yaml` (`describe:` map, `tools/docs/module_layout_tree.py`, checked by `docs generate --check`); DEVELOPER_GUIDE 1.6 gains the SDK without the source, an application's settings file and modules folder, the third-party and first-party procedures and Python modules today.
-- **Module add and remove: the CLI and the admin API (MM08)**: `module add ID|FILE`, `module remove ID`, `module status [ID]` and `module list --available`;
-  `POST /api/v1/admin/modules/add` and `/remove`, `GET /api/v1/admin/modules/available` and `/status`; the Admin → Modules answer is contract `admin-modules/2`
-  (per module `required`, `requiredBy`, `removable`, `removeNote`; at the top `available`, `pending`, and `install.mayInstall`, `fourEyes`, `runtime`). The named
-  permission `modules:install` (Admin → Roles); on a production installation (`drishti.modules.four-eyes: auto|on|off`) an add or remove is a proposal in
-  the Approvals inbox (kind `module`) that a second administrator decides. Both go through one `ModuleSetService`; until the node runtime (MM06) stands
-  behind it every add and remove answers `503 DRS-1032` *not available on this server yet (MM06)*, changes nothing and queues nothing.
+- **Modules are added and removed while a single server runs (MM05, MM06, MM08)**: `module add ID|FILE`, `module remove ID`, `module status [ID]` and `module list --available`;
+  `POST /api/v1/admin/modules/add` and `/remove`, `GET /api/v1/admin/modules/available` and `/status`. The installed set is the distribution's list plus the administrators'
+  documents (the override store, scope `module`); the running server holds it as one immutable snapshot that every reader follows (`ModuleSets`, one reconcile path for the start,
+  an add and a remove). A remove closes the module's gate (`404 DRS-1025`), lets the work already inside finish (`drishti.modules.unload.grace-seconds`, 30), cancels its jobs
+  (`drishti.modules.unload.cancel-seconds`, 60), unloads it and checks that its class loader is collected; a change that cannot complete is taken back. The Admin → Modules answer
+  is contract `admin-modules/2` (per module `required`, `requiredBy`, `removable`, `removeNote`; at the top `available`, `pending` and `install`). The named permission
+  `modules:install` (Admin → Roles) governs it, and on a production installation (`drishti.modules.four-eyes: auto|on|off`) an add or a remove is a proposal in the Approvals inbox
+  (kind `module`) that a second administrator decides. A module added to a running server is for administrators only until roles are granted (`--entitle`). The settings are
+  `drishti.modules.added` (the one folder the server writes), `drishti.modules.notify-seconds`, the two unload bounds and `drishti.modules.four-eyes`.
+- **A cluster does not take a run-time add or remove**: `module add`, `module remove` and the approval of one answer `409 DRS-1033` in words and change nothing, and
+  `start cluster --app` is refused in words; install on a cluster is the file on every node and a restart, node by node. A single server is unchanged. `--go-without NODE` of `module add` is accepted and has no effect.
+- **Who may use a module (MM10)**: the registry decides in one place (`AccessRegistry.moduleAllowed`) from the switch ledger's role rows (`on` grants, `off` denies, a deny wins,
+  `role:*` is everyone, administrators are exempt from a deny) and `drishti.modules.entitlement.default` (`open`, or `closed` for administrators only); every door asks it. A person
+  who is not entitled gets `403 DRS-1027` and is shown nothing of the module; the module-naming public answers need the console's service identity or a session; a module a set
+  document installs with no role row is for administrators only. The Admin → Modules Access tab (`GET /api/v1/admin/modules/access`) grants and denies roles with a reason.
+- **Which modules a person has (MM11)**: a person's Drishti is the modules they are entitled to that are also active for them, closed under `requires`. The policy is
+  `drishti.modules.<id>.activation` (`always`, `on`, `off`) over `drishti.modules.activation.default`, and `drishti.modules.user-activation=false` turns self-service off; the person's
+  choices are the preference document `modules/activation`, which replicates between the cluster's nodes. `GET /api/v1/modules` carries `mine`, `PUT /api/v1/modules/mine/{id}` and the
+  word `MODULE <id> ON|OFF` switch, `DELETE /api/v1/admin/modules/activation/{user}` resets one person. The menus, type-ahead, search, lens links, Home, Help's index and the GenUI
+  tool lists read the active set; APIs, typed words and addresses of an entitled module still answer. Audited (`module-activate`, `module-deactivate`, `module-activation-reset`)
+  with a live-feed event that names only the person.
+- **Landing, the word `MODULE`, the switcher and My modules (MM12, MM14)**: a module's `landing:` is resolved at load and published in `GET /api/v1/modules`; `MODULE`, `MODULE <id>`
+  and `MODULE <id> COMMANDS` (`GET /api/v1/modules/{id}/commands`) work on the command line; the top bar has a module switcher; a page that is not the person's says *<id> is not
+  available to you: ask your administrator*. Admin → Modules has four tabs (Installed, Available with Add, Access, Activity), Remove on a module's row and a first-run page
+  (`/admin/modules/setup`: Place, Add, Grant, Check) drawn from the server's answers.
+- **Python host libraries (MM09)**: `python.host-requires` names libraries the node's own Python must have; the kernel checks them at every start on each node where the module's
+  compute part is placed, refuses the module on that node with the exact `pip install` command (printed, never run), carries the versions in the digest and Admin → Modules, and
+  prints a row per module in `drishti.py doctor` and `setup`. A module that declares host libraries gets the node Python's site-packages after its own, and `python.pool.threads`
+  (default 1) caps the threads of native libraries in its workers.
+- **Two manifest keys**: `feeds.refresh` in `module.yaml` (`schedule {at, days}`, `kinds`, `enabled`; V1 at the read, conformance C18 *Feed refresh resolves*) arms one timer per
+  active module on the server's scheduler; each run leaves a feed-ledger row, the scheduled run fires only on the node that owns the singleton `<module>.feed`, Run now runs on
+  the local node, and a switched-off module is refused. `required: true` in the application's `modules:` entry (`config/distributions/<app>.yaml`) makes a module fixed: always
+  installed, never removed or switched off, active for everyone (a different `activation` setting is ignored and logged once) and entitled for everyone (a deny of it is refused);
+  `required` in `module.yaml` is refused (V1), every listed module must be present, and `required: true` with `enabled: false` stops the start.
+- **Module manifest and folders (MM01 to MM04)**: new manifest keys `landing`, `family`, `standalone`, `language`, `data.sources`, `python.host-requires`, `python.pool.threads`, and the
+  file form of `functions` (`functions.yaml`, sections `functions`, `pivot-words`, `cli`, `api`, `calc`, `engines`, `tools`). Conformance is C1 to C18: C16 *Leaves nothing behind*, C17
+  *Landing resolves*, C18 *Feed refresh resolves*, `--modules-path` and `--with` for the modules a package requires, and C11 worked lines from `functions.yaml`. `drishti.modules.home` and
+  `drishti.engine-lib.path` take lists of folders; the first-party list is kept per folder. `--app <name>` layers the settings (`base.ini`, `<app>.ini`, `secrets.ini` from `DRISHTI_ENVS`)
+  and an application writes only its own file.
+- **Module ids are underscore ids**: one rule, `[a-z0-9][a-z0-9_]{0,63}` with at least one letter, in `ModuleIds` and mirrored by the console and the tools; a hyphen is refused. The framework's
+  four stock modules are `market_data`, `external_data`, `reference_data` and `news_and_events`; Banking's trading-system module is `trading_systems`. A store of an earlier release is read through `ModuleIdMap`
+  (`module-id-renames.properties`, 32 ids): the switch ledger and its log, the module-set documents, `proposals.json` and the activation preferences read an old id as the new one and
+  write the new form back, and a module's data folders under `<data>/modules` and `<data>/compute/modules` move to the new id once. There is no migration step. What the server does not
+  rewrite is listed in RELEASE_NOTES (upgrade steps). The SDK archetype refuses an `artifactId` that is not a module id.
+
+**Console and capabilities.**
+
+- **BI catalogue: module filter**: each `/bi/catalogue` item carries `module` (the module whose BI or tables folder holds its file; `kernel` for the core, the site, an upload and items made in
+  BI), the answer's `facets` count it, `?module=` filters by it, and an item of a module the person may not open is neither listed nor fetched. The console's catalogue draws a Module filter
+  from it, hidden while one module contributes (additive).
+- **Format 2 console plugins declare more (W12)**: `alias:`, declared query parameters in the page context and declared hooks (words, console commands, figure explainers, phone pages,
+  connector actions, type-ahead, retired links, Build types); the scenario matrix's CSV and JSON Lines are made by the server.
+- **A module registers its unbuilt work**: `under-construction:` in the console part's `plugin.yaml`, drawn with the server's registry while the module is on; the sitemap lists `/modules`
+  and `/admin/modules/setup` as in-context pages. A module's Help file carries its own `knowledge:` (*What does this mean?*) and `contextual:` (F1) maps, read while the module is hosted;
+  `tools/knowledge.py --dir` writes a module's Knowledge glossary.
+- **Module seams for docs**: a module contributes its guide-data spec (`docs/guide_data.yaml`, read by `tools/docs/guide_data.py` through the resolver's module list, generated and checked beside the
+  framework's) and its contract pages feed the data map's contract links (`core/datamap.py`, through the hosted parts' `docs/`).
+- **Per-kind link targets**: `drishti.links.kinds.<kind>` overrides `drishti.links.entity` for one kind (http or https only; validated at start and on a live change).
+- **`data load` on a framework-only install** loads the demo data of the installed modules (the stock samples, and a module's own `data/demo/rows.py`) into every store.
+- **Elements moves out of the console's folder (CB1, CB10)**: the pinned Drishti Elements release tree is vendored at `vendor/drishti-elements/<version>/`; the console boundary guard runs with
+  today's baseline.
+- **The kernel's capability packages no longer reach upward (W02 to W04)**: ports replace the upward references (`net.PeerSearch`, `net.ReportKinds`, `security.BearerScheme`, `live.SearchSummary`,
+  `reports.SearchExport`, `design.DesignCheck`, `deploy.PackPart`, `net.TlsSummary`); the capability-dependency guard's baseline is empty; the kernel API 1.0 freeze is recorded.
+- **Lane profile**: `prepare(work, lake)` no longer overwrites its `lake` parameter, so the shared lake's connectors and its own lakes (worldlake, newslake) are applied to the lane's server;
+  an application names its lane's last business date with `APP_TEST_LANE_AS_OF` and opts out of the fixture trade pack with `APP_TEST_LANE_OWN_TRADES`.
+
+**Tests and the drill.**
+
+- **Test speed**: free OS-assigned ports for the Drishti\*net clusters (the fixed-ports variable is gone from `drill.sh`, `drill-i9b.env`, `testenv.py` and the pom), no cross-fork cluster lock, the
+  Net group 906 s to 359 s wall on the same machine; a JUnit default timeout of 5 minutes and a fork limit of 25 minutes in the parent pom; Python tests have a hard per-test limit (browser 120 s,
+  other 60 s) and twelve tests that legitimately run longer carry `slow_test(seconds, reason)`.
+- **Drill tooling (W25)**: the pre-flight refuses foreign JVMs and held heavy slots and cleans `data/tmp/<part>`; window sizing for 20 threads and 5 JVMs; a part resumed with nothing left ends green;
+  building Java parts never overlap other Java parts.
+- **Docs**: the module chapters (KERNEL_AND_MODULES, ADMIN_GUIDE, DEVELOPER_GUIDE, CLI_REFERENCE) describe the module model as built: ids, `feeds.refresh`, application-level `required`, entitlement,
+  activation, hot add and remove on a single server, Python host libraries, modules on a cluster, and the upgrade from hyphen ids.
 - **Server rows and chart level of detail for Elements**: `POST /api/v1/pivot/blocks` answers the grid's server-side block request (`ServerRef`: sort, filter, group levels, rows under a path, windows of any block) from the pivot engine, JSON or Arrow, with rights and masks applied before anything is grouped or paged; `POST /api/v1/rdp/tables/{name}/detail` answers `m4` (at most four points per pixel column) and `bins` for a chart, through the new `live.api.DetailForm` port (the lake's Data view and the pivot engine answer). `ArrowIpcWriter` and `ArrowAnswers` moved from `bi.engine` to `data`; the pivot engine's `pivot.api.QueryForm` finds a request kind by name. See API_REFERENCE 23.2.
 - **Arrow deltas on the live channel**: `GET|POST /api/v1/rdp/changes` with `Accept: application/vnd.apache.arrow.stream` answers the same changes as length-prefixed Arrow frames (schema, upsert, delete-keys, heartbeat, reset, event), each batch carrying the SSE sequence token so `after=` resumes on either form; a schema is sent once and again only when a batch needs another; masks are `<name>$masked` columns; rows of different fields go in different batches, so a field never sent is never read as null. JSON stays the default; one path chooses the `FrameEncoder` by `Accept`. A stream quiet for 15 s is sent a heartbeat on either form (the SSE comment `: hb`, PROTOCOL 8.2; the Arrow form's empty type-4 frame). Tests read both forms back to the same changes and the same table (conflation on and off, version races, a resume in the middle); the golden frames are read by Arrow JS in the console's Node tests.
 - **Admin → Modules on the real service (MM14 finish, MM12)**: the Available tab lists the packages the module folders hold beyond the set, each with Add (a reason,
@@ -46,16 +111,10 @@
   in its words (a cluster's refusal `DRS-1033`, a proposal on a production installation). The Shell's setup page reads Add, Grant and Check from the server;
   `core/module_pending.py` is gone (a server older than a part says so in the one sentence). A Home or module page that is not the person's says
   "<id> is not available to you: ask your administrator" (the gate's `DRS-1027` words, nothing about whether it exists); one that is theirs but not active
-  opens My modules with its Activate bar. The BI catalogue has no per-module filter: its items carry no module yet.
+  opens My modules with its Activate bar.
 
 ## 2.9.11.i9e (2026-12-06)
 
-- **Per-person module activation (i9f MM11)**: a person's Drishti is the modules they are entitled to that are also active for them. The policy is
-  `drishti.modules.<id>.activation` (`always`, `on`, `off`) over `drishti.modules.activation.default`, and `drishti.modules.user-activation=false` turns
-  self-service off; the person's choices are the preference document `modules/activation`. `GET /api/v1/modules` carries `mine`,
-  `PUT /api/v1/modules/mine/{id}` and the word `MODULE <id> ON|OFF` switch, `DELETE /api/v1/admin/modules/activation/{user}` resets one person. The
-  menus, type-ahead, search, lens links, Home, Help's index and the GenUI tool lists read the active set; APIs, typed words and addresses of an entitled
-  module still answer. Audited (`module-activate`, `module-deactivate`) with an event that names only the person.
 - **IDE launchers name no folder of a machine**: every Python launcher calls `tools/ide_launch.py`, which reads the settings folder from the environment variable `DRISHTI_ENVS` and stops with one line when it is unset, relative or without `dev.ini`; the servers start from PyCharm (VS Code, the terminal) through it with a debug port, and IntelliJ IDEA attaches (**Drishti: debug server**, Remote JVM Debug); the allow-list entries of `run-configs/` in the machine-path guard are gone.
 - **A module declares its command-line groups; the `.dmod` carries them (gate C5)**: `cli: [cli/xcli.py]` in `module.yaml` lists files that define
   `register(groups, srv, ctx)`; `cli/` joins the one module layout (packed, never overridden), the verifier refuses a declared file the package does

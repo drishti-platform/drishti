@@ -700,7 +700,7 @@ anyway. Load the library by an exact version with its integrity hash (chapter 10
 | `/static/render/<version>/…` | Drishti Render on the console's own origin (the console's pages, same-origin hosts) | as `/static/` |
 | `/embed/v2/render/<version>/…` | the same files for other origins, with CORS for the registered origins; a partial version (`2`, `2.0`) answers `302` to the exact one | `immutable`, one year |
 | `/embed/v2/elements/<2, 2.4, 2.4.0, 2.2, 2.2.0>/drishti-elements.js` | Elements 2.x by its own version: a `302` to the renderer that carries it (the renderer's version is the Elements version, 2.4.0; `2` answers the newest) | 60 s |
-| `/embed/v2/elements/<library>/…` | the Elements libraries the current renderer imports (drishti-core, -grid, -chart, -data, -renderer), allow-listed | revalidated |
+| `/embed/v2/elements/<library>/…` | any Elements library or part of the current tree (the renderer's imports: `drishti-core`, `-grid`, `-chart`, `-data`, `-renderer`, and the painter's parts such as `drishti-kernel`, `drishti-views-spec`, `drishti-events-core`) | revalidated |
 
 Served renderer version: the current one only (the renderer, like every Elements library, carries the one Elements version). The data routes the library calls (the ViewModel, About, panels, a pivot's rows, the live channel and resolve) are listed in [API_REFERENCE.md](API_REFERENCE.md).
 

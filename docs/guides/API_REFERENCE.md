@@ -1168,7 +1168,7 @@ Admin → Packs → Registry from a script ([BUILD_GUIDE.md](BUILD_GUIDE.md) pub
 #### Admin → Modules (`admin-modules/2`)
 
 The contract of Admin → Modules and of `module add / remove / status / list --available`
-([CLI_REFERENCE.md](CLI_REFERENCE.md), [ADMIN_GUIDE.md section 22.2](ADMIN_GUIDE.md), design in
+([CLI_REFERENCE.md](CLI_REFERENCE.md), [ADMIN_GUIDE.md section 22.4](ADMIN_GUIDE.md#224-adding-and-removing-a-module), design in
 [KERNEL_AND_MODULES.md section 4.2.2](../architecture/KERNEL_AND_MODULES.md)). Administrators only, never a token. `admin-modules/2` is
 `admin-modules/1` with the fields below added; a field is removed or renamed only with a new number.
 
@@ -1178,7 +1178,7 @@ The contract of Admin → Modules and of `module add / remove / status / list --
 {
   "contract": "admin-modules/2",
   "self": "drishti-main", "kernel": "2.9.11.i9", "counts": {"modules": 10, "…": 0},
-  "fingerprint": {"…": "…"}, "nodes": [{"id": "drishti-main", "…": "…"}],
+  "fingerprint": {"…": "…"}, "nodes": [{"id": "drishti-main", "…": "…", "hostLibraries": {}}],   // hostLibraries: per node, the host libraries of its modules ({module: {library: version, ready, refusal}}; KERNEL_AND_MODULES.md section 4.2.2)
   "modules": [{
     "id": "acme", "title": "Acme", "installed": true, "enabled": true, "on": true, "loaded": true, "version": "2.9.11.i9",
     "state": "loaded", "cells": [{"node": "drishti-main", "state": "loaded", "differs": false}], "problems": [],

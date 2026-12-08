@@ -1037,7 +1037,7 @@ cp modules/market_data/lenses/market.yaml config/lenses/market_data/my-team.yaml
 
 | Key | What it does |
 |---|---|
-| `edition`, `title`, `description` | the lens's name (the file's), the product title shown in About, the top bar and the Domains menu, and its one line |
+| `edition`, `title`, `description` | the lens's name (the file's), the product title shown in About, the top bar and the Domains menu, and its one line; the Domains menu is named as the distribution's `menus: domain:` names it, in every lens of that distribution |
 | `menus.top` | the top menus it puts first, by id, in order; the others follow (a subject menu it names is drawn too where the distribution names no list) |
 | `menus.<menu>` | the items it puts first per menu (`views`, `bi`, `build`, `admin`, `help`, `footer`, or a module's menu), by the ids in `drishti-console/config/sitemap.yaml` and the modules' manifests (`console.menus`); nothing is left out |
 | `menus.placeholder` | the command line's placeholder |
@@ -1348,7 +1348,9 @@ Drishti runs as a core plus **modules**. Four ship in `modules/`: **market_data*
 packs, and the World and Markets lenses) and **news_and_events** (the news-and-markets, official-news and gdelt-events packs). An application built on the framework brings modules of its own (see that application's guide). A pack is the switch, a module the unit
 you license and install (KERNEL_AND_MODULES.md section 21.9).
 A switch file or a setting that names a module id no module has **stops the server from starting**, with one
-line naming the file or key; correct it and the start succeeds. Nothing is translated for you. A
+line naming the file or key; correct it and the start succeeds. Nothing in your own files is translated for you. A module id is lower-case letters, digits and underscores
+(`[a-z0-9][a-z0-9_]{0,63}`, at least one letter); ids that carried hyphens in earlier releases are mapped in the server's own stores, and what you rename yourself is listed in
+[KERNEL_AND_MODULES.md section 7.4](../architecture/KERNEL_AND_MODULES.md#74-upgrade-and-rollback). A
 module is **on** when it is installed, licensed and enabled, and every module it needs is on; the core is always on. A module that is off
 offers none of its lenses, functions, packs or engines (its engines show *not installed* on Admin → Engines), and its API answers
 `404 DRS-1025`; a function that is off answers `404 DRS-1026`. The switch is an entry of the switch ledger for the whole cluster (Admin → Modules, `POST /api/v1/admin/modules`, with a reason,
@@ -1369,11 +1371,13 @@ folder, every piece of data under the data folder):
 | `<home>/lib/ext/` | `drishti.lib.path` (`DRISHTI_LIB_PATH`) | the site's jars every connector and module may use: JDBC drivers, connector plugins, a company's own libraries; kept on an upgrade | at the next restart |
 | `<home>/lib/` | none | Drishti's own server jar, shipped with a release | replaced on an upgrade |
 
-**A module is a file and a restart.** At start the server reads the `.dmod` files of the modules folder: each is verified (its hash list,
+**A module is a file.** At start the server reads the `.dmod` files of the modules folder: each is verified (its hash list,
 the kernel's API ranges, the allowance and licence checks), unpacked once into `<data folder>/cache/modules/<id>/<version>-<hash>/` and
 loaded; a file that fails a check is refused in words (Health says which and why) and the rest start. Install a module by copying its
-file into the folder and restarting; upgrade by replacing the file (one package per module id: two versions of one module are refused);
-remove it by taking the file out and restarting. Nothing is deployed to a running server and nothing is copied from one node to another.
+file into the folder and restarting, or, on a **single server**, by copying it in and adding it to the running server (section 22.4: no restart);
+upgrade by replacing the file (one package per module id: two versions of one module are refused) and restarting; remove it with `module remove`
+(section 22.4) or by taking the file out and restarting. On a cluster nothing is added or removed while the servers run, and nothing is
+copied from one node to another: the same file goes into every node's folder, one node restarted after the other ([CLUSTER_GUIDE.md section 1.10](CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster)).
 A module is placed like any other (`config/placement.yaml`; on a single node, its parts on `local`). **Production loads only verified
 `.dmod` packages**; the development switch (`drishti.modules.dev`) reads the module source folders of the modules folder instead, loads
 them unverified, and is for a developer's own server: it is refused in a cluster and under the `prod` or `production` profile, and Health
@@ -1398,12 +1402,12 @@ A module that is on is open to everyone unless you say otherwise. To limit it, g
 "enabled": true, "grantee": "role:analyst", "reason": "the desk needs it"}` grants the role `analyst` (and the modules it requires); `"enabled": false` **denies** the role, and a
 deny wins over the person's other roles; `"grantee": "role:*"` grants everyone (or, off, withdraws that grant). **Administrators are exempt from a deny**: they have every module that is on. A role cannot go back to "not
 set": grant it again to flip the row. The role must exist (Admin → Roles). A module with no role row follows `drishti.modules.entitlement.default` (`open`, or `closed` for administrators only); a module added
-while the server runs starts as administrators only. Each change is audited (`module-grant`, `module-deny`) with its reason and reaches the other nodes at the next gossip. A person who is not entitled is
+while the server runs starts as administrators only. Each change is audited (`module-grant`, `module-deny`) with its reason and reaches the other nodes at the next gossip. A module the application marks `required: true` is entitled for everyone and cannot be denied. A person who is not entitled is
 refused with `403 DRS-1027` and is shown nothing of the module. See [KERNEL_AND_MODULES.md section 19.3.1](../architecture/KERNEL_AND_MODULES.md#1931-who-is-entitled-to-a-module).
 
 ### 22.3 What people see: the activation policy
 
-Entitlement (section 22.1) decides what a person **may** open; activation decides what is **listed** for them. A person's modules are those they are
+Entitlement (section 22.2) decides what a person **may** open; activation decides what is **listed** for them. A person's modules are those they are
 entitled to that are also *active* for them: in the menus, the type-ahead, search, the switcher, Home, Help's index and the GenUI tool lists. Nothing
 about activation blocks anything: an API, a typed word, a direct address, a token, a schedule or a shared link of an entitled module answers whether
 or not the person has it active (a person who tidies their menu never breaks a saved dashboard). A module the person is not entitled to is never
@@ -1411,16 +1415,58 @@ listed and always refused.
 
 | Setting | Meaning |
 |---|---|
-| `drishti.modules.<id>.activation` | `always`: active for everyone entitled, nobody can turn it off; `on`: active unless the person turns it off; `off`: inactive until the person turns it on |
+| `drishti.modules.<id>.activation` | `always`: active for everyone entitled, nobody can turn it off (a module the application marks `required: true` is always `always`; a different setting for it is ignored and the log says so once); `on`: active unless the person turns it off; `off`: inactive until the person turns it on |
 | `drishti.modules.activation.default` | the policy of a module with no setting of its own: `on` (default, a concrete application) or `off` (the Shell, where people compose their own Drishti) |
 | `drishti.modules.user-activation` | `false` turns self-service off: everything a person is entitled to is active, and *My modules* shows no switches |
 
 The settings are read when asked, so a change reaches everyone at once, including people who never touched a switch. A person's own choices are one
 preference document (`modules/activation`: the modules they turned `on` and `off`), kept only where it differs from the policy and replicated with the
 other preferences between the cluster's nodes. What a person has active is closed under requires: turning a module on turns on what it needs, and a
-module another active module needs cannot be turned off. To give one person's choices back to the policy, an administrator calls
+module another active module needs cannot be turned off. A person changes their own set in the switcher or *My modules*, with `MODULE <id> ON|OFF` or with `PUT /api/v1/modules/mine/{id}`. To give one person's choices back to the policy, an administrator calls
 `DELETE /api/v1/admin/modules/activation/{user}`. Each change is audited (`module-activate`, `module-deactivate` by the person; `module-activation-reset`
 by the administrator) and the other workers drop that person's cached answer.
+
+### 22.4 Adding and removing a module
+
+A module is a package (`<id>-<version>.dmod`) in a module folder. The **module set** names the packages that are part of this installation;
+a package in a folder that the set does not name is *available*. Admin → Modules lists what is available and offers *Add*; every row
+offers *Remove*. The same four actions are commands:
+
+```bash
+python3 tools/drishti.py module list --available
+python3 tools/drishti.py module add acme --reason "the desk opens in March" --entitle risk,ops
+python3 tools/drishti.py module remove acme --reason "the desk closed"
+python3 tools/drishti.py module status acme
+```
+
+- **Who.** An administrator who holds the permission **`modules:install`** (Admin → Roles → Permissions). Every administrator holds it; a
+  site that wants fewer people to change the module set gives the permission to a named role and takes it from ordinary administrators.
+  A personal API token never adds or removes a module.
+- **Reason.** Every add and remove needs one; it is kept in the audit log with who asked and who approved.
+- **What may be added.** A package in a module folder (by its id), or a `.dmod` that an operator placed on the machine the server runs on (by
+  its path). Nothing is uploaded through the browser or the API. A package that does not read, one already installed, or one whose
+  `requires` are not installed is refused in words; add what it requires first.
+- **Who sees it.** A module added to a running installation is visible to administrators only until they grant roles
+  (`--entitle admins`, the default); `--entitle everyone` or `--entitle risk,ops` says otherwise at the add.
+- **What may be removed.** Not the core, and not a module that another installed module requires (the words name them: remove those
+  first). A removed module's data, bindings, saved work and state folder stay for a later add.
+- **Four eyes on production.** With `drishti.profile: production` (or `drishti.modules.four-eyes: on`) an add or a remove is a proposal in
+  the Approvals inbox (kind **module**). A second administrator holding `modules:install` approves or rejects it (a rejection needs a
+  reason); the person who proposed it can only withdraw it (`DRS-2007`). Approving is what runs it. `four-eyes: off` turns this off
+  (development); `auto` (the default) follows the profile.
+- **On a cluster.** A server that is one of several members refuses every add, remove and approval with `409 DRS-1033` in words and changes nothing; the CLI
+  prints them and Admin → Modules shows them in its Install card. Put the file in every node's module folder (or take it out) and restart the nodes one at a
+  time ([CLUSTER_GUIDE.md section 1.10](CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster)). A single server is not affected. `--go-without NODE` of `module add` is
+  accepted and has no effect.
+- **What an add and a remove do.** An add verifies the package against the modules already loaded and loads it (class loader, routes, packs, engines, console part) with
+  no restart. A remove closes the module's gate, lets the work already inside finish (30 s), then unloads it; a remove that cannot complete is taken back and the module keeps
+  serving. The order and the bounds are [KERNEL_AND_MODULES.md section 4.10](../architecture/KERNEL_AND_MODULES.md#410-adding-and-removing-a-module-while-the-server-runs).
+- **When the server cannot do it while it runs.** Adding and removing on a running server needs the module runtime of the node (and, in a
+  cluster, its rollout). A server without it answers `503 DRS-1032`, *not available on this server (it has no module set service: no override store or no module node)*: nothing is changed, no
+  proposal is queued, the audit log records nothing as done. Then a module is installed as a file in the module folder of every node and a
+  restart, as in section 22.1; `module list --available`, `module status` and the page's lists work on every server.
+
+The data behind the page and the commands is `admin-modules/2` ([API_REFERENCE.md](API_REFERENCE.md#admin--modules-admin-modules2)).
 
 ## 23. Data bindings
 
@@ -1519,7 +1565,8 @@ a Drishti Public Sector console and a Drishti Finance console ([DEPLOYMENT_AND_Q
 `brand:` (`product`, `tagline`, `headline`, `headline_second` and `headline_second_accent` (the landing page's second line, blank for none), `owner`, `copyright`, `notice`, `logo`, `favicon`, `about`, `support`), `theme:` (`tokens`: one of the
 console's themes, `mode`, `density`), `modules:` (module ids: each module's own manifest under `modules/<id>/`), `lenses:`, `menus:`, `home:` and
 `docs: { title }`; start with `--distribution acme`. A distribution names modules; it never contains code, connectors or credentials,
-and it cannot widen the licence.
+and it cannot widen the licence. Its `commands: words:` map switches command words off whoever installs them (`VAR: "off"`), which is how a distribution
+keeps the words of an application plugin that a console may add beside it out of sight: `drishti.finance` switches off the 46 Banking risk words (VAR, EXP, FRTB, SIMM and the rest) and keeps `CORRC` and `EQB`.
 
 **Admin → White label** (mock-up A, side by side): every distribution file as a card, the running one first, each with its brand, theme,
 modules (and whether each is loaded on this server), lenses, menus, Home cards, Help title and the command that starts it. Read only:
@@ -1541,8 +1588,8 @@ between nodes, with a **Copy fix command** button (the install commands with tha
 module and one column per node, each cell the short content hash that node booted, red when it differs from the majority (or *stale* or *refused*). The filter
 box and the chips (all, problems, off, development) narrow the rows; the table sorts and pages like every console table, and on a phone it scrolls inside
 its card. A click on a module shows its detail below: version, origin, content hash, file, the switch (section 22) and where it was set, the parts placed on
-each node, and its problems. A module whose code the server took out after repeated faults of the Java runtime shows a red cell and a problem of kind `failed` with the time of the next trial; the other modules are untouched, and the surface comes back after the cool-down ([OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions), codes `DRS-1039` and `DRS-1050`). **Install or upgrade** lists the commands and the modules folder; nothing deploys from the browser: a module is a file and a
-restart (section 22.1; on a cluster, [CLUSTER_GUIDE.md section 1.10](CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster)). **Saved work that needs a
+each node, and its problems. A module whose code the server took out after repeated faults of the Java runtime shows a red cell and a problem of kind `failed` with the time of the next trial; the other modules are untouched, and the surface comes back after the cool-down ([OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions), codes `DRS-1039` and `DRS-1050`). **Install or upgrade** lists the commands and the modules folder; nothing is uploaded through the browser: a module is a file you place in the modules folder, then add (section 22.4) on a single server,
+or restart on, node by node, on a cluster (section 22.1; [CLUSTER_GUIDE.md section 1.10](CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster)). **Saved work that needs a
 module that is not installed** lists the saved items (Build's kinds) kept while the module they use is off or gone. The page is for administrators; the
 data is `GET /api/v1/admin/modules` (contract `admin-modules/2`, [API_REFERENCE.md](API_REFERENCE.md#admin--modules-admin-modules2), [KERNEL_AND_MODULES.md section 4.2.2](../architecture/KERNEL_AND_MODULES.md)).
 
@@ -1551,13 +1598,13 @@ data is `GET /api/v1/admin/modules` (contract `admin-modules/2`, [API_REFERENCE.
 | Tab | What it holds | State |
 |---|---|---|
 | **Installed** | the tiles, the *Nodes disagree* banner, the nodes × modules matrix, the install commands and the saved work that needs a module | built |
-| **Available** | packages found in the module folders that are not part of the set (title, family, version, origin, needs, data sources, landing) | waits for add and remove on a running install (MM05, MM06); the tab says *Not available on this server yet* and names the endpoint it will read, `GET /api/v1/admin/modules/available` |
+| **Available** | packages found in the module folders that are not part of the set (title, version, file, needs, and whether each can be added or why not), each row with **Add** | built: it reads `GET /api/v1/admin/modules/available`; **Add** and each module's **Remove from the set** are the actions of section 22.4. On a cluster they answer `409 DRS-1033` in words |
 | **Access** | modules × roles: the role each module is granted or denied to, Everyone on or off, and each module's activation policy | built: it reads `GET /api/v1/admin/modules/access`; on a server that does not have it the tab says *Not available on this server yet* |
 | **Activity** | the module events of the audit log, newest first: who switched what and why | built (it reads the audit log) |
 
-**Access.** Each module is a row; the columns are its activation policy (section 22.2), **Everyone**, and one per role. A cell says `granted`, `denied` or `-` (no row for that
-role); a module with no row at all says *no rows: the default decides* (`drishti.modules.entitlement.default`, section 22.1). Click a cell to open the small form under the table: **Grant**
-or **Deny** for a role, **Everyone on** or **Everyone off** for the last column, and a **reason**, which is required. *Apply* sends it to the same Admin API as section 22.1
+**Access.** Each module is a row; the columns are its activation policy (section 22.3), **Everyone**, and one per role. A cell says `granted`, `denied` or `-` (no row for that
+role); a module with no row at all says *no rows: the default decides* (`drishti.modules.entitlement.default`, section 22.2). Click a cell to open the small form under the table: **Grant**
+or **Deny** for a role, **Everyone on** or **Everyone off** for the last column, and a **reason**, which is required. *Apply* sends it to the same Admin API as section 22.2
 (`POST /api/v1/admin/modules` with a `grantee`; the page has no second one). A grant also grants the modules the module requires, and those rows turn to `granted` too. A deny names the
 modules that require this one once it is applied (they keep their own entitlement; this one stops for that role). Administrators are not affected by a deny. Every change appears at once in
 **Activity** as `module-grant` or `module-deny` with its reason. Open consoles learn of it through the live feed (the `modules` event, below), so a person's menus and lists follow at once.
@@ -1571,11 +1618,11 @@ The **node strip** shows each node with the first characters of its module finge
 its **drawer** beside the page: version, origin, content hash, file, where the switch comes from, the parts placed and the problems, and a form to
 switch the module on or off **for everyone** with a required reason (kept in the audit log; the switch is an entry of the switch ledger, as in section 22).
 The address `?tab=activity` and `?module=trading` open a tab or a drawer directly. `Admin → Modules → setup` (`/admin/modules/setup`) is the first-run page of an installation with no module: *Place* (copy the
-`.dmod` files into the modules folder; the commands are shown) is built; *Add*, *Grant* and *Check* wait for MM05 to MM06 and MM10 and say so.
+`.dmod` files into the modules folder; the commands are shown), *Add* (the packages the folders hold beyond the set), *Grant* (the Access tab) and *Check* (what each role is given).
 
 **The Shell's first run.** An installation with no module placed or loaded (the framework as shipped) opens an empty Home. An administrator sees *No module
 is installed yet*, a button to the setup page and a checklist (Place, Add, Grant, Check); a person sees *Nothing is available to you yet* and a link to My modules.
-The checklist items whose server side is not built are marked *Not available on this server yet* and are not links.
+A step whose server side the server does not answer is marked *Not available on this server yet* and is not a link.
 
 A module that is switched off answers `404` on its pages and API (*Not available*); a module whose file was taken out is unknown (`404`).
 Alert rules that use either show *paused · needs module X*; nothing saved is deleted, and the module back, it works again.
@@ -1583,48 +1630,10 @@ Alert rules that use either show *paused · needs module X*; nothing saved is de
 **What the console shows of a module.** Its console part (its pages under `/m/<id>/`, menu entries, Home cards, command words, Help
 section, AI tools; [DEVELOPER_GUIDE.md section 1.7](DEVELOPER_GUIDE.md#17a-a-modules-console-part)) appears on every console within
 `modules.parts_refresh_seconds` (5) of the server's start, and goes when the module is
-switched off or its file taken out and the server restarted: an open page of it is frozen under the notice, Build's lists and Forms' saved searches keep saved Sutras, reports, dashboards, baskets and searches
+switched off, removed with `module remove` (section 22.4) or its file taken out and the server restarted: an open page of it is frozen under the notice, Build's lists and Forms' saved searches keep saved Sutras, reports, dashboards, baskets and searches
 that use it with a *needs module X* chip (not openable until it is back). A part that carries its own copy of Drishti Elements or of a
 vendored library, code, or a template that reaches past the kernel's layouts is refused (not shown anywhere); `GET /api/modules/hosted`
 lists what the console hosts, what is gone and what it refused, with the reasons.
-
-### 25.1 Adding and removing a module
-
-A module is a package (`<id>-<version>.dmod`) in a module folder. The **module set** names the packages that are part of this installation;
-a package in a folder that the set does not name is *available*. Admin → Modules lists what is available and offers *Add*; every row
-offers *Remove*. The same four actions are commands:
-
-```bash
-python3 tools/drishti.py module list --available
-python3 tools/drishti.py module add acme --reason "the desk opens in March" --entitle risk,ops
-python3 tools/drishti.py module remove acme --reason "the desk closed"
-python3 tools/drishti.py module status acme
-```
-
-- **Who.** An administrator who holds the permission **`modules:install`** (Admin → Roles → Permissions). Every administrator holds it; a
-  site that wants fewer people to change the module set gives the permission to a named role and takes it from ordinary administrators.
-  A personal API token never adds or removes a module.
-- **Reason.** Every add and remove needs one; it is kept in the audit log with who asked and who approved.
-- **What may be added.** A package in a module folder (by its id), or a `.dmod` that an operator placed on the machine the server runs on (by
-  its path). Nothing is uploaded through the browser or the API. A package that does not read, one already installed, or one whose
-  `requires` are not installed is refused in words; add what it requires first.
-- **Who sees it.** A module added to a running installation is visible to administrators only until they grant roles
-  (`--entitle admins`, the default); `--entitle everyone` or `--entitle risk,ops` says otherwise at the add.
-- **What may be removed.** Not the core, and not a module that another installed module requires (the words name them: remove those
-  first). A removed module's data, bindings, saved work and state folder stay for a later add.
-- **Four eyes on production.** With `drishti.profile: production` (or `drishti.modules.four-eyes: on`) an add or a remove is a proposal in
-  the Approvals inbox (kind **module**). A second administrator holding `modules:install` approves or rejects it (a rejection needs a
-  reason); the person who proposed it can only withdraw it (`DRS-2007`). Approving is what runs it. `four-eyes: off` turns this off
-  (development); `auto` (the default) follows the profile.
-- **On a cluster.** A server that is one of several members refuses every add, remove and approval with `409 DRS-1033` in words (adding or removing
-  a module on all nodes at once comes in a later release); the CLI prints them and Admin → Modules shows them in its Install card. Put the file in every
-  node's module folder (or take it out) and restart the nodes one at a time. A single server is not affected.
-- **When the server cannot do it while it runs.** Adding and removing on a running server needs the module runtime of the node (and, in a
-  cluster, its rollout). A server without it answers `503 DRS-1032`, *not available on this server (it has no module set service: no override store or no module node)*: nothing is changed, no
-  proposal is queued, the audit log records nothing as done. Then a module is installed as a file in the module folder of every node and a
-  restart, as in section 22.1; `module list --available`, `module status` and the page's lists work on every server.
-
-The data behind the page and the commands is `admin-modules/2` ([API_REFERENCE.md](API_REFERENCE.md#admin--modules-admin-modules2)).
 
 ## 26. Troubleshooting
 

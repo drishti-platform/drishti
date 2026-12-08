@@ -319,7 +319,7 @@ says so in its data needs (`formats: [xyz]`), and Admin → Data bindings shows 
 | Prefix | Owner |
 |---|---|
 | `/api/v1/{admin,bi,pivot,tables,packs,sutras,views,entities,search,explain,approvals,changes,export,flight,modules,functions,…}` | kernel (the about 100 prefixes of today) |
-| `/api/v1/<api>/…` | a module, `<api>` declared in its manifest (`api.prefix: market_data` for market-data); unique across installed modules, refused when it clashes with the kernel's list or another module's |
+| `/api/v1/<api>/…` | a module, `<api>` declared in its manifest (`api.prefix: market_data` for market_data); unique across installed modules, refused when it clashes with the kernel's list or another module's |
 | `/api/v1/admin/modules`, `/api/v1/admin/bindings` | kernel: module and binding administration (sections 5, 7) |
 | `/m/<module>/static/<version>/…` | console: a module's static files (section 4.7) |
 | `/m/<module>/…` pages | console: a module's pages (declared routes, section 9.8); a declared `alias:` keeps a current address (an old address kept for a moved page), checked against the reserved names, refused on clash |
@@ -418,7 +418,7 @@ the registry (other kernel parts ask the registry). Every field:
 | Field | Required | Meaning |
 |---|---|---|
 | `format` | yes | manifest format, `1` |
-| `id` | yes | the module id, unique (`market_data`); also the folder, the class-loader name, the events prefix. **The id rule** (one rule, `ModuleIds` in the module runtime, used by the manifest, the module-set document and the `api.prefix`, and mirrored by the console and the tools, which a guard test compares): lower-case letters `a-z`, digits and underscores, starting with a letter or digit, at most 64 characters, with at least one letter. A hyphen is refused. A store written by an earlier release that still holds an old id (`market_data`) is read as the current one (`ModuleIdMap`, `module-id-renames.properties`) and written back in the new form the next time it is written; there is no migration step |
+| `id` | yes | the module id, unique (`market_data`); also the folder, the class-loader name, the events prefix. **The id rule** is one pattern, `[a-z0-9][a-z0-9_]{0,63}`, with at least one letter `a-z` (`ModuleIds` in the module runtime: used by the manifest, the module-set document and the first segment of `api.prefix`; the console and the tools mirror it and a guard test compares them). A hyphen is refused, in these words: *lower-case letters, digits and underscores (no hyphens), starting with a letter or digit, at most 64 characters, with at least one letter*. An id a store of an earlier release still holds with hyphens (`market-data`) is read as its current id (`market_data`): [section 7.4](#74-upgrade-and-rollback) lists the map and what it does not reach |
 | `version` | yes | semver of the module (`1.0.0`) |
 | `title`, `about` | yes | words for Admin, About, Help |
 | `domain` | yes | the domain it serves (`market_data`, `external_data`, `reference_data`) |
@@ -440,7 +440,7 @@ the registry (other kernel parts ask the registry). Every field:
 | `landing` | no (required from API 1.0) | where the module opens: `home:<home id>`, `route:<route id>` or `sutra:<kind>`, one of its own package (conformance C17) |
 | `family`, `standalone`, `language` | no | for the catalogue: `family:` one lower-case word (`energy`, `cross-domain`); `standalone:` true when useful alone, false for an add-on; `language:` `java`, `python` or `none`, checked against the package (an id ending `_py` is `python`) |
 | `lenses`, `home` | no | `lenses/lenses.yaml`; Home cards and chips per lens |
-| `feeds` | no | its feed definitions (each fills one of its kinds) |
+| `feeds` | no | one key, `refresh`: the module's scheduled refresh of its computed kinds (below). Any other key under `feeds` is refused (V1) |
 | `bi` | no | its BI folders |
 | `docs` | no | Help sections and pages, guides, tutorials, glossary; `features:` rows for the docs register |
 | `settings` | no | `schema:` and `defaults:` |
@@ -449,6 +449,37 @@ the registry (other kernel parts ask the registry). Every field:
 | `resources` | no | expected memory and threads (the capacity planner and the loader's budget check) |
 | `health` | no | its health checks' ids |
 | `taint` | no | set by the kernel, never by the publisher |
+| `required` | refused | not a manifest key: a module cannot make itself mandatory. V1 refuses it with *`required` is set by the application that lists the module, not by the module* (the application's `modules:` entry carries it, below) |
+
+**Feed refresh (`feeds.refresh`).** A module that computes kinds can have the kernel recompute them at a set time of day:
+
+```yaml
+feeds:
+  refresh:
+    schedule: { at: "06:30", days: weekdays }   # at: HH:MM, 24-hour, required; days: daily | weekdays, default daily
+    kinds: all                                   # all (the default), or a non-empty list of the module's computed kinds
+    enabled: true                                # default true
+```
+
+- At that time, in the site's business-date zone, the server recomputes the kinds: the same recompute a load of their inputs makes, and nothing else. A module has
+  at most one `refresh`. No scheduler of the module's own, no feed file and no operating-system job is needed or read.
+- `ModuleFeedRefresh` arms one timer on the server's scheduler when the module loads, and cancels it when the module is gated, unloaded or switched off. Each run appends
+  one row to the feed ledger (feed = the module id, trigger `schedule`; `admin` for *Run now*), so Admin → Data feeds lists it beside the pulled feeds (schedule column
+  *weekdays 06:30 · runs in the server*) and the `data-feed-failed` alert covers it. A time missed while the server was down is not replayed: the load of the inputs
+  and *Run now* cover it.
+- On a cluster exactly one node runs each fire: the owner of the module's `feed` singleton (section 4.11). With the module switched off the run is refused in words and
+  the row says so.
+- Verification: V1 refuses a `feeds` that is not a map with only `refresh`, a `refresh` with a key other than `schedule`, `kinds` and `enabled`, a `schedule` with a key
+  other than `at` and `days`, an `at` that is not `HH:MM`, a `days` that is not `daily` or `weekdays`, and `kinds` that is neither `all` nor a non-empty list. Conformance
+  check C18 (*Feed refresh resolves*, section 8.6) refuses a `refresh` that names a kind the module does not provide or no engine of this package produces.
+- `energy_analytics_py` ships `at: "06:30"`, `days: daily`, `kinds: all`.
+
+**`required: true` is the application's.** An application (a distribution file, `config/distributions/<app>.yaml`, section 6) marks a module it cannot work
+without in its `modules:` entry: `- { id: reference_data, required: true }`. Every module a distribution lists must be present, or the start stops with the module named;
+`required` adds only that the module is **fixed**: always installed, never removed (a `module remove` or a set document that removes it is refused in words and the module stays),
+never switched off, active for everyone whatever `drishti.modules.<id>.activation` says (a different setting is ignored, said once in the log), and entitled for
+everyone (section 19.3.1). What a required module `requires` is required too. `required: true` with `enabled: false` stops the start (*a required module is always in the
+application, so it cannot also be left out*). `GET /api/v1/admin/modules` reports each module's `required`, and a person's attempt to turn one off, an administrator's switch-off of it and a deny of it to a role are refused in words (*<title> is part of <application> and cannot be turned off*, *…is for everyone: it cannot be denied to a role*).
 
 **First-party modules, like in-tree Linux drivers** (product owner, 2026-11-10). The manifest's `origin:` says `first-party` (built and
 shipped by the Drishti product, like a driver built in the kernel tree) or `third-party` (the default, like an out-of-tree driver). The
@@ -781,9 +812,9 @@ Each step refuses with a reason code and words; a refused module is **absent eve
 | V1 | manifest valid (schema, `format: 1`, id = folder) | *sample 1.0.0: module.yaml line 12: `kernel` missing* |
 | V2 | hash list: `DMOD.MF` hashes match the unpacked files and the `.dmod` | *hash list does not match (file java/sample-1.0.0.jar changed)* |
 | V3 | kernel range (`vermagic`): `kernel`, `rachana`, `contracts`, `plugin-api`, `elements` ranges contain the kernel's | *built for kernel API >=2.0; this kernel is older* (example) |
-| V4 | dependencies: every `requires` present, in range, and itself not refused; no cycle; no `conflicts` | *needs market-data >=1.2; 1.1 installed* |
+| V4 | dependencies: every `requires` present, in range, and itself not refused; no cycle; no `conflicts` | *needs market_data >=1.2; 1.1 installed* |
 | V5 | licence through the registry: the licence names the feature, is valid on this date, within limits | *the licence does not include sample* |
-| V6 | claims: its API prefix, paths, functions, kinds and lens ids clash with no kernel or other module's | *function CRV is claimed by market-data and sample* |
+| V6 | claims: its API prefix, paths, functions, kinds and lens ids clash with no kernel or other module's | *function CRV is claimed by market_data and sample* |
 | V7 | data needs: every `provides.kinds` contract parses; every `needs` contract range is satisfiable by some module or kernel kind | a missing *binding* does not refuse: it degrades (section 5.6) |
 | V8 | resources: its declared memory fits the node's budget | *needs 6 GB; 3 GB free in the module budget* (a warning) |
 | V9 | enabled: the site switch | not a refusal: *off by the administrator* |
@@ -903,7 +934,7 @@ prefix.
   whom the module is on and their lens uses it (today's `_module_asset_refused`, unchanged). The `drishti_` prefix stays (section 9.7).
 - **Elements**: the module's `elements/<lib>/` is added to the Elements manifest with `module: <id>`; the loader's existing refusal applies;
   the module's Elements API range is checked against the console's train, and copies of Elements or vendored libraries are refused (section 11).
-- **Help merge**: `console/help.yaml` heads and pages (today's `help-sections:` / `sections:`) merge into Help; the guides and tutorials
+- **Help merge**: a page's `engine:` greys it (administrator) or leaves it out while the engine runs on no node; `console/help.yaml` heads and pages (today's `help-sections:` / `sections:`) merge into Help; the guides and tutorials
   are read from the module's `docs/` folder; the docs register gains the module's `docs.features` rows, so the docs gates check a module's
   docs like the kernel's.
 - **Sitemap and menus**: module menu entries carry `requires: module:<id>` as today; lens files from `lenses/` replace
@@ -973,8 +1004,7 @@ embed. What remains:
 proposal) check and audit in `ModuleSetCoordinator`, then ask the node's one module set service (`ModuleSets`, the `ModuleSetService`
 bean). It is the one caller of the snapshot's swap. One change at a time on a node: a second waits, bounded, then is refused in words, and a
 change reached from inside a change (a module's start code calling back) is refused. Each change writes the set document (the override
-store, scope `module`), then runs **the one path** (`ModuleSets.reconcile`; the start's reconcile, an add, a remove and a follower's
-reconcile in a cluster are this code):
+store, scope `module`), then runs **the one path** (`ModuleSets.reconcile`; the start's reconcile, an add, a remove are this code):
 
 1. **Build** the whole next snapshot (`ModuleSetPlan.build`), with every package the node runs **pinned** to the content hash it runs: a
    newer `.dmod` of another module dropped into a folder is listed as available and adopted at the next restart (or by a remove and an add
@@ -1061,28 +1091,28 @@ folder (`drishti.modules.dev`), same loader, same checks except the hash list, a
 
 ### 4.11 Modules in a cluster
 
-The owner's question: *what happens when a module is deployed on one node and not on another, and how does the console deal with it?*
-The answer: **the deployer decides which nodes get a module, part by part**. There is no default "all nodes": a module runs only where it
-is placed, heavy work never spreads by itself, every other node forwards, and the console never talks to a node's module, only to the
-cluster's registry, and its API proxy calls go to the kernel. Consoles are nodes with the role `console` ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)). Drishti\*net itself (membership, gossip, the capability digest, routing, roles and tags) is
-[CLUSTER_GUIDE.md section 1](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet); this section adds only what modules need.
+**As built.** Each node boots the packages of its own modules folder and decides each module's state for itself (section 4.3); the cluster knows what every node booted
+(the digest, section 4.2.2) and **the site decides which node runs which part of a module** (`config/placement.yaml`). Nothing sends a module from one node to another, and a
+running cluster does not take `module add` or `module remove`: the server answers `409 DRS-1033` in words and changes nothing (a single server adds and removes while it runs,
+section 4.10). Installing, upgrading and removing a module on a cluster is the file, node by node:
+[CLUSTER_GUIDE.md section 1.10](../guides/CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster). Placement, its file, its plan-then-apply change and its errors are
+[CLUSTER_GUIDE.md section 1.9](../guides/CLUSTER_GUIDE.md#19-module-placement); this section holds the design they follow. Drishti\*net itself (membership, gossip, the capability digest,
+routing, roles and tags) is [CLUSTER_GUIDE.md section 1](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet).
 
 ![Modules in a cluster: a module's API on main and b, its compute on b only, feeds on main as a singleton, nothing on c; a sample module's compute on one GPU node; the console through the registry and the proxy](kernel-and-modules/diagrams/cluster-modules.svg)
 
-#### 4.11.1 Explicit placement, opt-in
+#### 4.11.1 Explicit placement
 
-- A module is installed on **the nodes the deployer names**, by **role** (a node tag, `role:compute`, as in `config/net/node.yaml`)
-  or by **node name** (`drishti-b`). **There is no default "all nodes"**: a module with no placement is installed nowhere and shows
-  *not placed* in Admin → Modules.
-- **One home**: `config/placement.yaml` (cluster configuration, four eyes to change, audited), edited by hand or in Admin → Modules →
-  *Placement* (a node picker per part, showing each node's role, free memory and current modules). The example:
-  [examples/site/placement.yaml](kernel-and-modules/examples/site/placement.yaml).
-- The kernel **copies the `.dmod` only to nodes where at least one part is placed**; other nodes never hold it.
+- A module part runs on **the nodes the site names**, by node name or by a node label (a resource class such as `heavy` or `web`, or `role:<name>`, from `config/net/node.yaml`).
+  **In a cluster there is no all-nodes default**: a part not listed runs nowhere and Health and Admin → Cluster → Modules say *not placed*. A single node places a module the file does
+  not name on itself (Health notes *single node: placed here*). Modules still inside the server count as placed on every node, unguarded, and a placement that names one is refused.
+- **One home**: `config/placement.yaml` (`drishti.placement.file` moves it), changed as a plan that a second administrator applies, audited, effective at once without a restart.
+  The example: [examples/site/placement.yaml](kernel-and-modules/examples/site/placement.yaml).
+- Placement decides who **runs** a part; it does not decide who **holds the file**: every node boots every package of its own folder (section 4.11.4).
 
 #### 4.11.2 Placement per part, with resource classes
 
-The manifest declares the module's **parts** and each part's **resource class**; the deployer places each part separately, so heavy
-parts go on fewer nodes than light ones.
+The manifest declares the module's **parts** and each part's **resource class**; the site places each part separately, so heavy parts go on fewer nodes than light ones.
 
 ```yaml
 # module.yaml (the publisher declares the parts; never where they go)
@@ -1091,104 +1121,66 @@ parts:
   compute:  { class: heavy,     contains: [engines: [align], kind-providers, python-items], memory-mb: 6144 }
   feeds:    { class: feed,      contains: [feeds] }                                         # always singleton
   jobs:     { class: singleton, contains: [scheduled-jobs, results-publish] }
-  console:  { class: light,     contains: [console-bundle, help, glossary] }               # placed on console nodes (role console)
+  console:  { class: light,     contains: [console-bundle, help, glossary] }
 ```
 
-A module with a REST namespace (`api: {prefix: …}`) always has the `api` part: when its `parts:` do not name it, the part is `api`,
-class `light` (a request to a path no other part declares belongs to it); a module that declares no parts has that one part.
+A module with a REST namespace (`api: {prefix: …}`) always has the `api` part: when its `parts:` do not name it, the part is `api`, class `light` (a request to a path no other part
+declares belongs to it); a module that declares no parts has that one part.
 
 | Class | Meaning | Guard |
 |---|---|---|
-| `light` | registry entries, the REST façade, Help, the console bundle | may be placed widely |
-| `heavy` | compute engines, `KindProvider`s, Python items; declares `memory-mb` | a **max-nodes** limit set by the deployer; a **memory headroom check** on each placed node at activation (refused with the reason: *drishti-c: sample.compute needs 6,144 MB, 2,300 MB free in the module budget*); Admin warns before it goes wide |
-| `feed`, `singleton` | feeds, schedulers, daily jobs, publishing official results | **exactly one runner**: leader election among the placed nodes (the lease mechanism the inbox and run leases already use); failover to another placed node only |
-
-**A sample module** (a 3-node site): `api` on `drishti-main` and `drishti-b`; `compute` on `drishti-b` only; `feeds` and `jobs` on
-`drishti-main` (singleton); `console` on every console node (`role:console`); **nothing on `drishti-c`** (its `.dmod` is not even copied there). **A second sample module**: its `align` compute
-(class heavy, `gpu: true`) on the one GPU-class node (`role:gpu`), its API on the same node and `drishti-main`.
+| `light` | registry entries, the REST façade, Help, the console part | may be placed widely |
+| `heavy` | compute engines, `KindProvider`s, Python items; declares `memory-mb` | a **`max-nodes`** limit in the placement; a plan that puts it over the limit is refused (`DRS-1030`) |
+| `feed`, `singleton` | feeds, schedulers (the `feeds.refresh` timer among them), daily jobs, publishing official results | **exactly one runner**: the first live placed node by name; the next placed node takes over when it stops, never an unplaced one |
 
 #### 4.11.3 Guards against heavy work spreading
 
-- **Singletons run once**, by election among their placed nodes, never on all.
-- **Heavy parts** obey the deployer's `max-nodes` and the per-node memory check at activation.
-- **A node never computes for a module part it is not placed for**: routing sends work only to placed, active nodes; an unplaced node that
-  receives a module request (a client hit it) **forwards** it, never computes it.
-- **Activation refuses a placement that puts a heavy part on every node** (*sample.compute on 3 of 3 nodes: confirm with allow-all*),
-  unless the placement says `allow-all: true` and a second administrator approves it.
-- **Health shows the effective placement**: per module and part, the nodes placed, active, leader (for singletons) and the memory used.
+- **Singletons run once.** Every node sees the same placement and the same members, so all agree on the owner without a vote.
+- **A node never computes for a part it is not placed for.** A request for a part runs on a node only when the part is placed there; any other node forwards it once, for the same
+  person, to a placed node that is up, and the answer's `X-Drishti-Placement` header names the node that ran it. With none up: `503 DRS-1032`.
+- **A plan that puts a heavy part on every node is refused** (*on 3 of 3 nodes: allow-all*) unless the placement says `allow-all: true` and a second administrator applies it.
+- **Health and Admin → Cluster show the effective placement**: per module and part, the nodes placed, up, and the owner of a singleton.
 
 #### 4.11.4 Install on each node
 
-- **One file, every node.** A module is installed by copying its `.dmod` into the modules folder of each node (on AWS with EFS, the one
-  shared folder; the three nodes of the local stack share one checkout and so one folder) and restarting that node. No coordinator, no
-  per-node deployment, no replication: a node never receives a module from another.
-- **Every node verifies itself.** Each node's boot checks the hash list, the kernel range, the allowance and the licence (V1–V9) of its own
-  files; a node never trusts another's verification. A module refused on one node is absent there and shown in its Health.
-- **Placement decides who runs what.** A node boots every package of its folder and runs the parts placed on it (section 4.11.2); a node
-  with no part of a module forwards the module's requests to a placed node that is up (section 4.11.5).
-- **A late joiner** has its own modules folder: copy the packages it is placed for, start it, and it serves them from its start.
+- **One file, every node.** A module is installed by putting its `.dmod` into the modules folder of each node (on AWS with EFS, the one shared folder; the three nodes of the local
+  stack share one checkout and so one folder) and restarting that node. No coordinator, no per-node deployment, no replication: a node never receives a module from another.
+- **Every node verifies itself.** Each node's boot checks the hash list, the kernel range, the allowance and the licence (V1–V9) of its own files; a node never trusts another's
+  verification. A module refused on one node is absent there and shown in its Health.
+- **Placement decides who runs what.** A node boots every package of its folder and runs the parts placed on it (section 4.11.2); a node with no part of a module forwards the
+  module's requests to a placed node that is up (section 4.11.5).
+- **A late joiner** has its own modules folder: put the packages in, start it, and it serves the parts placed for it from its start.
 
 #### 4.11.5 Routing and availability
 
-- Drishti\*net routes a module's API calls, compute and jobs **only to nodes where that part is placed and active** (each node's capability
-  digest carries a `modules` part: id, version, content hash, origin, state, the parts placed here and the problems, section 4.2.2). **Failover stays inside the placement**: the
-  next placed node, never an unplaced one.
-- **No placed node up** for a part: the part is **unavailable**, not absent. People see *The module's computation is unavailable right now (no
-  compute node is up); try again later*; pages that need only the façade still work; saved artefacts, schedules (paused) and data stay;
-  nothing is marked. Absent (section 12) is only for an off or missing module.
+- Drishti\*net routes a module's API calls to nodes where that part is placed and up (each node's digest carries a `modules` part: id, version, content hash, origin, state, the parts
+  placed here and the problems, section 4.2.2). **Failover stays inside the placement**: the next placed node, never an unplaced one.
+- **No placed node up** for a part: the part is **unavailable** (`503 DRS-1032`), not absent. Saved artefacts, schedules and data stay; nothing is marked. Absent (section 12) is
+  only for an off or missing module.
 
 #### 4.11.6 Drift
 
-- Each node publishes its modules in its digest: per module the **content hash** (SHA-256 of `DMOD.MF`), origin, state, the parts placed
-  there and its problems, with the boot's **fingerprint** (section 4.2.2). **Drift** is a node that booted other content than the
-  majority, or that lacks a module the others booted.
-- Admin → Modules shows the **nodes × modules matrix** (each cell the content hash a node booted, marked when it differs from the
-  majority) and each node's fingerprint, agreeing or not; Admin → Health (`net.modules`) and Admin → Net's warnings say *nodes disagree
-  on module market-data*, naming the nodes. Nothing is re-sent between nodes: the fix is the right `.dmod` in that node's modules folder and a
-  restart (section 4.11.4).
-- Placement (section 4.11.2) still decides who runs a part: a node whose package was refused runs nothing of it, and requests go to a
-  placed node that is up.
+- Each node publishes its modules in its digest: per module the **content hash** (SHA-256 of `DMOD.MF`), origin, state, the parts placed there and its problems, with the boot's
+  **fingerprint** (section 4.2.2). **Drift** is a node that booted other content than the majority, or that lacks a module the others booted.
+- Admin → Modules shows the **nodes × modules matrix** (each cell the content hash a node booted, marked when it differs from the majority) and each node's fingerprint, agreeing or
+  not; Admin → Health (`net.modules`) and Admin → Net's warnings say *nodes disagree on module market_data*, naming the nodes. Nothing is re-sent between nodes: the fix is the
+  right `.dmod` in that node's modules folder and a restart (section 4.11.4).
+- A node whose package was refused runs nothing of it, and requests go to a placed node that is up.
 
 #### 4.11.7 How the console interacts
 
-- **The console never talks to "a node's module".** It asks the **cluster registry** (through its entry node, `backend.urls` with discovery
-  as today: [CLUSTER_GUIDE.md section 1.8](../guides/CLUSTER_GUIDE.md#18-the-console-and-several-servers)) which modules are active and
-  where.
-- **Consoles are placement nodes** (role `console`, [the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)). The module's **console part is placed on console nodes** like any other
-  light part; the deployment streams it to the placed consoles only (`GET /api/v1/modules/<id>/bundle/<version>`: the `console/`,
-  `elements/` and `docs/` parts), each console checks it against the signed `DMOD.MF` itself, caches it under
-  `console-cache/modules/<id>/<version>/` and serves from there. A console machine needs **no manual install**, placed consoles serve
-  identical bytes, and **no compute node ever holds a console part**. Its pages exist on the placed consoles; **its API calls still route
-  only to the nodes where the API part is placed**.
-- **API calls** go through the console's API proxy (section 9.5) to the kernel's entry node, which routes by capability as in 4.11.5.
-- **Several kernels**: a console in front of more than one kernel keeps one registry view and one route table per kernel ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)).
-- **The live route table follows the registry's events** (`module.activated`, `module.unavailable`, `module.available`,
-  `module.removed`): unavailable parts show the notice above, removal shows the notices of section 12.4.
+- **The console never talks to "a node's module".** It asks the cluster through its entry node (`backend.urls` with discovery:
+  [CLUSTER_GUIDE.md section 1.8](../guides/CLUSTER_GUIDE.md#18-the-console-and-several-servers)) which modules are loaded and what each person may list; the module's console
+  part is read from the server (`GET /public/modules/console`), and **its API calls go through the console's API proxy (section 9.5) to the kernel's entry node**, which routes
+  by placement as in 4.11.5.
+- A person's activation (section 19.3.2) is one preference document replicated with the person's other preferences between the nodes; when a peer's change arrives, this node's
+  consoles hear the same change as on the node it was made on, and only that person's live feed carries it.
 
 #### 4.11.8 Rolling restart
 
-- A cluster takes a new version of a module node by node: replace the file on one node, restart it, check Health, go on. For the window
-  of the roll two versions may run **across the nodes** when both are inside each other's compatibility range.
-- Requests are **pinned per session** to one version: the proxy routes the session only to placed nodes with that version, and the console
-  serves the matching bundle (`/m/<id>/static/<version>/` lets both coexist), so a page always talks to the API version it was built for.
-  When the old version's last placed node is restarted, pinned sessions get the *updated: reload* notice.
-- Rolling back is the same in reverse: the old file back, the node restarted. A mixed set after the roll is drift: the nodes' content
-  hashes of a module differ, and Admin → Modules and Health say so (section 4.2.2).
-
-#### 4.11.9 Tests
-
-| Test | Proves |
-|---|---|
-| **Placement honoured** | on three nodes with the sample module placed on main and b: the `.dmod` exists only on main and b; c holds nothing of it; the matrix shows exactly that |
-| **Heavy work stays put** | 1,000 requests through each node (including c): every computation runs on b; c and main forward, never compute (engine counters, thread names `mod-sample-…`) |
-| **Singleton once** | feeds and daily jobs run once per schedule; kill the leader: another placed node takes over; never an unplaced node |
-| **Failover inside the placement** | stop b: the module's computation is *unavailable* with the notice (not absent, not computed on main or c); saved work intact; restart b: available again |
-| **All-nodes heavy refused** | placing `compute` on 3 of 3 nodes is refused without `allow-all: true` and a second approval |
-| **Memory check** | a heavy part placed on a node without headroom is refused at stage, and the activation aborts on all placed nodes |
-| **Late joiner** | a fourth node with `role:compute` receives only the sample module (placed by role), activates it, then serves; a fourth node without the role receives nothing |
-| **Drift** | `ModuleDigestClusterTest`: on three nodes, c boots other market-data content of the same version: every node's Admin → Modules marks c's market-data cell and c's fingerprint as differing from the majority, Health (`net.modules`) and Admin → Net say *nodes disagree on module market-data* naming c; c back on the majority's content: the cluster agrees |
-| **Rolling upgrade** | 3.0.0 → 3.0.1 across the placed nodes under load: sessions stay pinned until reload, no request reaches a mismatched API, no failed request |
-| **Console without install** | a separate console shows a newly placed module's pages from the kernel-served bundle; two consoles serve identical bytes; its API calls land only on placed nodes |
+- A cluster takes a new version of a module node by node: replace the file on one node, restart it, check Health, go on. While the roll runs the nodes' content hashes of the module
+  differ, which Admin → Modules and Health show as drift (section 4.2.2).
+- Rolling back is the same in reverse: the old file back, the node restarted.
 
 ## 5. Data needs and connector binding
 
@@ -1328,7 +1320,7 @@ administrator (four eyes), audited, applied **hot**: the kernel validates the ne
 
 - One binding per kind: two modules that both read `ir-curve` read the one binding.
 - **Contract ranges must intersect**: if one module needs `ir-curve >=1.0 <2` and another needs `>=1.3 <2`, the bound source must satisfy
-  1.3+; V7 refuses a module whose range cannot meet the kind owner's version (*sample needs ir-curve >=2.0; market-data provides 1.4*).
+  1.3+; V7 refuses a module whose range cannot meet the kind owner's version (*sample needs ir-curve >=2.0; market_data provides 1.4*).
 - **One owner per kind**: the module that defines it in its packs; another module that needs it `requires` the owner (optionally) or uses
   a kernel kind. Two modules defining the same kind id → V6 refuses the second.
 - Per-module views of a kind are row rules and masks (permissions), not separate bindings; the `for:` exception is Q4.
@@ -1372,7 +1364,7 @@ differently branded consoles over the same kernels. Brand and theme are always t
 | `kernel` | the kernel product version range it was tested with |
 | `brand` | `product` (name in the top bar), `product_native`, `tagline`, `owner`, `copyright`, `logo` (light/dark files), `favicon`, `about` page text, `support` contact |
 | `theme` | the theme token set (`finance-navy`), overrides of tokens (`--ac`, `--bg`…), default mode (dark/light/system), density |
-| `modules` | each module id with `version` range, `required` (Health degraded if refused) and `enabled` default |
+| `modules` | each module id, with `required: true` (fixed: always installed, never removed or switched off, section 3.3) and `enabled: false` (left out) as options; `modules: all` is every offered package. Every module listed must be present or the start stops naming it |
 | `lenses` | which lenses are offered, the default lens, per-lens title overrides |
 | `home` | the default Home per lens, cards and chips order, the welcome text |
 | `menus` | top-level menu order; menu entries hidden for the whole product |
@@ -1418,14 +1410,18 @@ running server (section 4.10).
 | Command | Does |
 |---|---|
 | `drishti.py module pack <folder> [--jar <jar>] [--out <dir>]` | packs a module folder (`module.yaml` at its root) into `<out>/<id>-<version>.dmod`, the same bytes on every run, with its `.sha256` |
-| `drishti.py module verify <file> [--conformance]` | the package rules and API ranges through the server jar's own verifier; `--conformance` adds the checks C1–C17 (`module check` is the same with the checks on); `--modules-path <folder>[,<folder>]` names where the modules it requires are looked for |
+| `drishti.py module verify <file> [--conformance]` | the package rules and API ranges through the server jar's own verifier; `--conformance` adds the checks C1–C18 (`module check` is the same with the checks on); `--modules-path <folder>[,<folder>]` names where the modules it requires are looked for |
 | `drishti.py module inspect <file or folder>` | what a package or module folder is and holds, and the hash list's verdict |
-| `drishti.py module list [--loaded] [--json]` | the `.dmod` files of the modules folder; with `--loaded` also what the server booted or refused and why |
+| `drishti.py module list [--loaded] [--available] [--json]` | the `.dmod` files of the modules folder; with `--loaded` also what the server booted or refused and why; with `--available` the packages the module set does not name |
+| `drishti.py module add <id\|file> --reason "…" [--entitle admins\|everyone\|role,role]` | adds an available package (or a `.dmod` on the server's machine, by its absolute path) to the running server's module set (section 4.10); administrators only until granted, unless `--entitle` says otherwise |
+| `drishti.py module remove <id> --reason "…"` | takes a module out of the set while the server runs (section 4.10) |
+| `drishti.py module status [<id>] [--json]` | each module's state on every node, the problems and the proposals waiting for a second administrator |
 | `drishti.py module run <file>` | the developer's loop: the kernel with this module only on a free port (section 8.4) |
 | `drishti.py module visual` | adds a visual kind (an Elements extension) to a module folder |
 
 A module is offered by copying its file into a modules folder and installed by the module set (the distribution's list, or `module add`
-on the running server); `module remove` takes it out without a restart. The previous version is whatever file the operator keeps. The data bindings and the distribution file are edited as files (sections 5 and 6) and in Admin.
+on the running server); `module remove` takes it out without a restart. `add`, `remove` and `status` ask the running server; on a cluster the server refuses `add` and `remove`
+(`409 DRS-1033`, section 4.11) and a module is installed as a file on each node. `--go-without NODE` is accepted by `module add` and has no effect. The previous version is whatever file the operator keeps. The data bindings and the distribution file are edited as files (sections 5 and 6) and in Admin.
 
 ### 7.1a The runtime lifecycle
 
@@ -1434,22 +1430,47 @@ Modules, packs and connectors share one lifecycle (init, start, suspend, resume,
 
 ### 7.2 Admin → Modules
 
-The screen shows what this server booted: each module with its version, origin (first-party, third-party, development), whether it is
-loaded, on or off and why, the modules refused with the reason and the fix, the leftover folders of an earlier release named as safe to
-delete, the extra libraries (marked *lib*), and the switch (a reason is required, audited, effective at the next start). It installs,
-upgrades and removes nothing.
+The page is for administrators and has four tabs over a strip of the cluster's nodes ([ADMIN_GUIDE.md section 25](../guides/ADMIN_GUIDE.md#25-modules) describes the screen; the data is
+`admin-modules/2`, section 4.2.2).
+
+| Tab | Shows | Acts through |
+|---|---|---|
+| **Installed** | each module with its version, origin (first-party, third-party, development), whether it is loaded, on or off and why, the modules refused with the reason and the fix, the nodes × modules matrix, the extra libraries (marked *lib*), and the switch (a reason is required, audited) | `POST /api/v1/admin/modules` (switch, grant, deny); **Remove from the set** on a row: `POST /api/v1/admin/modules/remove` |
+| **Available** | packages the module folders hold that the set does not name: title, version, file, what it needs, and whether it can be added | **Add**: `POST /api/v1/admin/modules/add`; the list is `GET /api/v1/admin/modules/available` |
+| **Access** | modules × roles (granted, denied, Everyone) and each module's activation policy | `POST /api/v1/admin/modules` with a `grantee`; the grid is `GET /api/v1/admin/modules/access` |
+| **Activity** | the module events of the audit log, newest first | read only |
+
+`/admin/modules/setup` is the first-run page of an installation with no module: Place (copy the `.dmod` files into the module folder), Add, Grant and Check.
 
 ### 7.3 Who may install
 
-Installing a module is a file operation on the server's modules folder, so it is the operating system's permissions and the site's own
-change process that decide who may do it; the kernel verifies every file at every start and refuses what fails a check. Data bindings,
-settings and the module switch stay **proposals** in the Approvals inbox (the kernel's one approvals engine): the proposer cannot approve.
+Putting a `.dmod` into a modules folder is a file operation on the server's machine, so the operating system's permissions and the site's own change process decide who may do it;
+the kernel verifies every file at every start and refuses what fails a check. **Adding a package to the running set and removing a module** (section 4.10) needs the
+permission `modules:install` (every administrator holds it unless the site narrows it; a personal API token never does), a reason that is kept in the audit log, and, on a
+production installation (`drishti.profile: production`, or `drishti.modules.four-eyes: on`; `auto` follows the profile), a second administrator holding the permission: the change
+is then a proposal in the Approvals inbox (kind `module`), the proposer can only withdraw it, and approving it runs it. Data bindings and settings stay proposals in the same inbox.
+Who may **use** a module once it is installed is entitlement (section 19.3.1) and activation (section 19.3.2).
 
 ### 7.4 Upgrade and rollback
 
-- Upgrade: replace the file (one package per module id) and restart; `module.started` carries the new version; the module's
-  `ModuleMigration` upgrades its own state files. A cluster restarts node by node (section 4.11.8).
+- Upgrade: replace the file (one package per module id) and restart; `module.started` carries the new version; the module's `ModuleMigration` upgrades its own state files. On a
+  running single server a newer file of a module that is installed is listed as available and adopted at the next restart, or by a `module remove` and an `module add` of that id
+  (section 4.10). A cluster restarts node by node (section 4.11.8).
 - Rollback: put the previous file back and restart; state written by the newer version must be readable by the older.
+
+**Upgrading from a release whose module ids had hyphens.** Module ids are underscore ids (section 3.3). The server maps the old ids by one table, `module-id-renames.properties`
+in the `drishti-api` jar (`ModuleIdMap`: `market-data` to `market_data`, `external-data`, `reference-data`, `news-and-events`, `trading-systems`, the `source-*` systems and the
+rest of the shipped and example ids); an id the table does not hold is returned unchanged. There is no migration step: start the new release on the old data folder.
+
+| What | What the server does | What you do |
+|---|---|---|
+| The switch ledger and its log (module rows and role grants), the override store (module-set documents, the revision log and each document's `id`) | rewritten once, when the ledger reads such a row; where an old and a new row both exist the newer stamp wins | nothing |
+| A module's data folders `<data>/modules/<old id>` and `<data>/compute/modules/<old id>` | moved to the new id once, at the first use, when the new folder does not exist | nothing |
+| `proposals.json` of the Approvals inbox and each person's activation preference (`modules/activation`) | read as the new ids; written back in the new form at the next change | nothing |
+| Settings keys in your own files: `drishti.modules.<id>.enabled`, `.activation`, `.entitlement`, and `config/modules/<id>.yaml` | **not touched** (operator-owned text); a key with a hyphen id names no module | rename the id in each key and file |
+| A distribution or application file that lists a hyphen id in `modules:` | **not touched**; the start stops, naming the id | rename the id |
+| Lake domain folders and feed state named after the module (`<data>/lake/market-data`, `feeds/market-data`) | not touched | `mv` the folder, or reload |
+| Staged package files `<id>-<version>.dmod` with an old id | a stale file with the old name is ignored as a package of an unknown id | take it out of the folder; put the package built for the new id |
 
 ### 7.5 Health
 
@@ -1551,6 +1572,7 @@ Every module passes it before it is delivered: `module verify --conformance` (or
 | C15 | **No thread of its own** | no class refers to `Thread`'s constructors, `Thread.ofPlatform`, `Thread.ofVirtual`, `Executors`, `ForkJoinPool.commonPool` or `parallelStream`; a module's threads come from `ModuleExecutors` (the kernel's named, bounded, stopped executors) |
 | C16 | **Leaves nothing behind** | no class parks something in a JDK-wide place that would keep its class loader after a remove: `Runtime.addShutdownHook`, `DriverManager.registerDriver`, `System.setProperty`, an MBean registration, `java.util.logging`, a `ThreadLocal` that is set and never removed |
 | C17 | **Landing resolves** | `landing:` names something of the module's own package: `home:<id>` a Home it ships, `route:<id>` a route of its console plugin, `sutra:<kind>` a kind it provides; never another module or the kernel. A manifest with none passes until the kernel API 1.0, where `landing:` is required |
+| C18 | **Feed refresh resolves** | a `feeds.refresh` (section 3.3) names only kinds in `provides.kinds` that an engine of this package produces (`functions.yaml` `engines[].kind`, Java or Python); a module with `feeds.refresh` and no engine fails; a module with no `feeds.refresh` passes |
 
 ### 8.7 The release path
 
@@ -1571,7 +1593,7 @@ Signing a package with a publisher key and a module repository are not built (se
 | 4 Show it | developer | Sutras first; composed pages in `console/` (section 9) | pages, words, menus, Home cards |
 | 5 Compute | developer | Java in `java/<project>/`, Python in `python/` | engines, `KindProvider`s, APIs |
 | 6 Run | developer | `drishti.py module run <file>` | the kernel + this module |
-| 7 Test | developer, CI | `mvn verify` | unit, harness, conformance (C1–C17), absence |
+| 7 Test | developer, CI | `mvn verify` | unit, harness, conformance (C1–C18), absence |
 | 8 Package | CI | `drishti.py module pack` | `sample-0.1.0.dmod` and its `.sha256` |
 | 9 Install | customer administrators | copy the file into the modules folder, restart | the module boots (section 4) |
 | 10 Bind data | customer data administrator | Admin → Data bindings | needs `BOUND` (section 5) |
@@ -1876,8 +1898,9 @@ and may not ship, and how that is enforced.
 
 ## 12. Taking a module away: everything disappears
 
-**When a module is switched off or its file is taken out, all its pages, and everything else it brought, are gone** (a switch-off takes its
-lenses, functions and packs at once and its code at the next start; a removed file goes at the next start), and nothing a person saved and no data the site holds is lost.
+**When a module is switched off or taken out, all its pages, and everything else it brought, are gone** (a switch-off takes its
+lenses, functions and packs at once and its code at the next start; `module remove` on a running single server takes all of it at once, section 4.10; a file taken out of the
+folder goes at the next start), and nothing a person saved and no data the site holds is lost.
 
 ![Offloading a module: gate closes, tell, withdraw contributions, content, console, server, record; what stays and what goes](kernel-and-modules/diagrams/unload-sequence.svg)
 
@@ -1895,9 +1918,9 @@ lenses, functions and packs at once and its code at the next start; a removed fi
 | Data, bindings | stay | stay (bindings orphaned) |
 | Reverse | switch on, restart | put the file back, restart: everything marked works again |
 
-Nothing unloads a module while the server runs: a switched-off or missing module is simply never started. The unload sequence below
-is what a module's contributions go through when a server **stops** (and in the module runtime's own tests and the conformance check C14,
-which unload a module and look for leaks).
+A switched-off or missing module is simply never started. `module remove` on a running single server is a third way: the module is unloaded hot, in the order of section 4.10, and
+what it brought goes through the sequence below; the same sequence runs when a server **stops** and in the conformance check C14, which unloads a module and looks for leaks.
+On a cluster nothing unloads a module while the servers run (section 4.11).
 
 ### 12.2 The unload sequence
 
@@ -1913,8 +1936,8 @@ Ordered. Each step is idempotent and logged; a failing step does not stop later 
 | 7 | **Server** | `DrishtiModule.stop()`; the child Spring context closed (its `@ModuleApi` mappings gone); the Python pool's import-path entry removed; the class loader dropped, with the leak check |
 | 8 | **Record** | the module's metrics series ended; Health row `OFF`; `module.stopped` |
 
-(The steps keep the numbers of the design's earlier sequence; there is no step 3 and no step 9: nothing is drained, and nothing is
-written for saved work.)
+(The steps keep the numbers of the design's earlier sequence; there is no step 3 and no step 9: nothing is written for saved work. On a hot remove the gate closes first and the work already
+inside the module drains before the sequence runs: section 4.10, *In-flight work*.)
 
 ### 12.3 The inventory: every surface and how it goes
 
@@ -1958,7 +1981,8 @@ written for saved work.)
 
 A server that stops finishes the requests already inside within its shutdown grace period; jobs, feeds and Python runs get a cooperative
 cancel at once and a hard cancel after `cancel-seconds` (60); partial results are discarded, never published (a produced kind is written
-only on success). There is no drain of a module on a running server: a module is not unloaded while the server runs.
+only on success). A hot `module remove` drains the module first: its gate closes, requests and calls already inside finish within `drishti.modules.unload.grace-seconds` (30), and
+a change that cannot drain is refused with the module still serving (section 4.10).
 
 ### 12.6 Users' saved artefacts
 
@@ -1966,11 +1990,11 @@ Saved views, workspaces, dashboards, bookmarks, BI reports, notebooks, scheduled
 module's pages, words, kinds, Sutras or functions are **kept, marked and restored, never silently deleted**:
 
 - **How the kernel knows**: the modules of this boot (their API prefix, console paths, words and kinds: `ModuleNode.needs`) are looked up
-  in the artefact's stored text when it is listed or opened; a reference to a module that is off is reported as *needs module market-data*.
+  in the artefact's stored text when it is listed or opened; a reference to a module that is off is reported as *needs module market_data*.
   No artefact is rewritten and **no database change is needed** (no migration; artefacts keep their stored form).
-- **Shown**: in lists, the artefact keeps its place with a *needs market-data* chip and is not openable; a workspace or dashboard opens with
+- **Shown**: in lists, the artefact keeps its place with a *needs market_data* chip and is not openable; a workspace or dashboard opens with
   the missing tiles replaced by a notice tile and everything else working; a BI report shows the visuals that depend on it as notices.
-- **Schedules and alerts** pause with status *paused: needs module market-data*; the owner is notified once.
+- **Schedules and alerts** pause with status *paused: needs module market_data*; the owner is notified once.
 - **The module back**: references resolve again, chips disappear, paused items resume (same major version), or stay paused with the list of
   what is still missing (a new major that dropped something).
 - **Deletion** only by the owner (or an administrator acting for them), with the usual confirmation.
@@ -2007,7 +2031,8 @@ removal and asserts neither sees the other's data or a broken page.
   page (in the kernel shell, so menus and the command line still work): *Not available: the market_data module is switched off; ask your
   administrator* (off), or *There is no page at …* (unknown, so nothing reveals what other sites install), with *Go to Home* and *Search*.
   APIs answer an RFC 7807 problem: `DRS-1025`, *module off*, `module: market_data`.
-- There is no 410: a module is not removed while the server runs, so there is no "gone" to tell apart from "off".
+- There is no 410: a module that was removed is unknown, and one that is off answers as off, so nothing tells a visitor what a site installed. While a hot remove drains, a new request to
+  the module answers `404 DRS-1025` (*being removed*).
 
 ### 12.11 The "absent everywhere" guarantee, and how it is tested
 
@@ -2036,7 +2061,7 @@ conformance C14):
    `mod-<id>-…`.
 9. **Switch it on again** and assert everything recorded is back and saved work resolves again.
 
-A failure names the surface and the leftover (*search still finds "curves" (index entry 41922, tag module:market-data)*).
+A failure names the surface and the leftover (*search still finds "curves" (index entry 41922, tag module:market_data)*).
 
 ## 13. Security
 
@@ -2065,7 +2090,7 @@ modules know nothing of it beyond the limits.
 
 ### 13.4 Secrets
 
-Never in a module (5.10). A module has no secret API. Its own sensitive settings (none for market-data) would be references the site fills
+Never in a module (5.10). A module has no secret API. Its own sensitive settings (none for market_data) would be references the site fills
 (`${secret:name}`) and only the kernel resolves.
 
 ### 13.5 Session isolation
@@ -2341,12 +2366,12 @@ Each names the thing, both places, and what to do.
 
 | Code | When | The message, by example |
 |---|---|---|
-| DRS-1041 | a pack is not found | *No pack 'world-econmy'. Looked in the site's packs (config/packs, data/packs/installed), the modules that are on (market_data, external-data) and the kernel's packs (config/packs/core). Did you mean 'world-economy' (module external-data)?* |
-| DRS-1042 | one name in two places | *Pack 'world-economy' is in config/packs/world-economy and in module external-data (modules/external_data/packs/world-economy). The module's is read. To use yours instead, add `replaces: world-economy` to its pack.yaml; otherwise the folder is safe to delete.* |
-| DRS-1043 | a pack's module is off | *Pack 'world-economy' belongs to module external-data, which is off (switched off). Switch it on in Admin → Modules.* |
+| DRS-1041 | a pack is not found | *No pack 'world-econmy'. Looked in the site's packs (config/packs, data/packs/installed), the modules that are on (market_data, external_data) and the kernel's packs (config/packs/core). Did you mean 'world-economy' (module external_data)?* |
+| DRS-1042 | one name in two places | *Pack 'world-economy' is in config/packs/world-economy and in module external_data (modules/external_data/packs/world-economy). The module's is read. To use yours instead, add `replaces: world-economy` to its pack.yaml; otherwise the folder is safe to delete.* |
+| DRS-1043 | a pack's module is off | *Pack 'world-economy' belongs to module external_data, which is off (switched off). Switch it on in Admin → Modules.* |
 | DRS-1045 | two templates of one name | *Connector 'my-source' is declared by pack a and by pack b. Neither is used. Remove one declaration.* |
 | DRS-1046 | a site connector file is not used | *config/connectors/my-source.yaml overrides the template of pack b, which is off (not in distribution drishti.finance). It is not used.* |
-| DRS-1048 | rules or bindings cannot be read | *The inbox rules of module external-data (modules/external_data/dataload.yaml) cannot be read: line 12, … Its files will not be matched.* |
+| DRS-1048 | rules or bindings cannot be read | *The inbox rules of module external_data (modules/external_data/dataload.yaml) cannot be read: line 12, … Its files will not be matched.* |
 | DRS-9308 | no write path | *Kind 'ir-curve' (source SRC) has no write path: no connector that serves it offers writes. Bind one in Admin → Data bindings (write).* |
 | DRS-9309 | more than one write path | *Kind 'ir-curve' has two write paths, my-source-a and my-source-b, and the record names no source. Name one in Admin → Data bindings (write).* |
 
@@ -2446,12 +2471,34 @@ A module with **no role row** is decided by `drishti.modules.entitlement.default
 (administrators only until a role is granted); any other value is read as `closed`, with a warning. `role:*` switched off is not a deny: it withdraws the grant to everyone and leaves single-role grants.
 A module added while the server runs gets `module:<id>:role:*` = off, written with its enabled row **before any node loads it**: administrators only, until granted.
 Granting a role a module also writes rows for the modules it requires; the check itself is one lookup over one immutable snapshot, so nothing is kept per person.
+A module the application marks `required: true` (section 3.3) is entitled for everyone while it is on and loaded, whatever rows or `drishti.modules.entitlement.default` say.
 
 A person who is not entitled is refused at every door and told nothing of the module: an API call `403 DRS-1027` (audited `module-denied`) in the words of the function (`GEO is not
 available to you: ask your administrator`); a kind cannot be opened and a link into it is drawn disabled; a share or mention does not reach them; the module list, the word
 `MODULE`, the commands list, GenUI and Home leave it out; its pack and console parts are not listed. Tokens, embeds, schedules and alerts act as their owner and never exceed
 the owner's set. `/public/about` names the loaded modules, and `/public/modules/*` the parts and manifests, to the console's service identity or a signed-in session only.
 `ModuleDoorsInventoryTest` lists every door and fails when a new class asks the registry about modules without being classified.
+
+#### 19.3.2 Which modules a person has: activation
+
+Entitlement says what a person **may** open; activation says what is **listed** for them (menus, type-ahead, search, the switcher, Home, Help's index, the GenUI tool lists).
+Activation never blocks: an API, a typed word, a direct address, a token, a schedule or a shared link of an entitled module answers whether or not the person has it active, so a
+person who tidies their menu never breaks a saved dashboard. A module the person is not entitled to is never listed and always refused.
+
+**The effective set** of a person (`ModuleActivation`) is: the modules they are entitled to (the registry, one place), keeping those whose policy is `always`, or that the person turned
+`on`, or whose policy is `on` and the person did not turn it `off`; then closed under `requires` (what an active module needs is active). It is computed from the registry, the policy
+and the person's document on every ask, and nothing of a person is kept in a shared structure, so two people at once never see each other's set.
+
+- **Policy** per module: `drishti.modules.<id>.activation` = `always` (nobody can turn it off), `on` (active unless the person turns it off) or `off` (inactive until the person turns it
+  on); a module with no setting takes `drishti.modules.activation.default` (`on`; `off` for the Shell, where people compose their own Drishti); a required module (section 3.3) is
+  always `always`. `drishti.modules.user-activation=false` switches self-service off: everything a person is entitled to is active. The settings are read when asked, so a change
+  reaches everyone at once. The values are in [ADMIN_GUIDE.md section 22.3](../guides/ADMIN_GUIDE.md#223-what-people-see-the-activation-policy).
+- **The person's choice** is one preference document, `modules/activation` (`{on: [], off: [], version}`), holding only what differs from the policy. It travels with the person's other
+  preferences between the cluster's nodes; when a peer's change arrives, this node's consoles hear the same change as where it was made and only that person's live feed carries it.
+- **Changing it**: the switcher and *My modules* in the console (`/modules`), the word `MODULE <id> ON|OFF` (`MODULE` alone opens My modules, `MODULE <id> COMMANDS` lists a module's
+  commands), or `PUT /api/v1/modules/mine/{id}` with `{"active": true|false}`. A module the application requires, or one another active module of the person needs, is refused in words
+  (*<title> is part of <application> and cannot be turned off*). Each change is audited (`module-activate`, `module-deactivate`).
+- **Support**: `DELETE /api/v1/admin/modules/activation/{user}` forgets one person's choices so that the policy applies again (`module-activation-reset`).
 
 ### 19.4 The store behind one interface
 
@@ -2641,7 +2688,7 @@ path). What each module holds is read from **its own manifest**, never from a ha
 (one layout for all, [KERNEL_AND_MODULES.md section 8.10](#810-the-one-module-layout)), the `.dmod` manifest (`packs.list`, `functions`,
 `compute.engines`, `console.menus`, `docs.domains`, `requires`). The modules are the ones the server booted from its modules folder
 (`drishti.modules.home`, `DRISHTI_MODULES_HOME`; default `./modules`). A listed module brings the modules it requires (market_data brings
-reference-data); a listed module with no manifest stops the start unless the file says `required: false`. A module with code (market_data)
+reference_data); a listed module the server did not boot stops the start, naming it (`required: true` only fixes a module, section 3.3). A module with code (market_data)
 keeps its manifest at the same place, its Maven projects under `modules/<id>/java/`. The console reads
 none of these files: it draws the server's installation answer (`GET /api/v1/console/bootstrap`, the compiled distribution and every
 module with its menus), asked again when `/public/about`'s `stamps.installation` changes. A file may name the kernel's packs it takes
@@ -2695,7 +2742,7 @@ Drishti All console on 17480 and a Drishti Finance console on 17481. A console s
 its about answer).
 
 **Menus from the modules.** A module's top menus are in its manifest (`console.menus`, in the console sitemap's form; a menu of
-another module's id adds its columns, as external-data does to market-data's Markets); `drishti-console/config/sitemap.yaml`
+another module's id adds its columns, as external_data does to market_data's Markets); `drishti-console/config/sitemap.yaml`
 keeps only the kernel's pages. A module's menu is in the top bar only while the module is active: in the running distribution, installed,
 loaded and on at this site; it goes and comes back at the next page when that changes.
 
@@ -2711,9 +2758,9 @@ and takes effect at the next start.
 
 **Starting** a distribution is section 20.5.
 
-**Modules shipped with the server.** The server jar is the kernel and holds no module. The first-party packages (`modules/<id>-1.0.0.dmod`: `market-data-`, `external-data-`, `news-and-events-`, `reference-data-`) and `first-party.yaml` sit beside it in the
+**Modules shipped with the server.** The server jar is the kernel and holds no module. The first-party packages (`modules/<id>-1.0.0.dmod`: `market_data-`, `external_data-`, `news_and_events-`, `reference_data-`) and `first-party.yaml` sit beside it in the
 modules folder, made by `python tools/drishti.py build modules` (Maven's `packaging/dist` packs those with Java; each is put through the
-fifteen checks there). At start the server installs each one that is not installed or was rebuilt (`drishti.modules.shipped`, default true); one an administrator removed or switched
+eighteen checks there). At start the server installs each one that is not installed or was rebuilt (`drishti.modules.shipped`, default true); one an administrator removed or switched
 off stays so. The default placement for first-party modules puts every part on every node unless `config/placement.yaml` names the
 module. The access registry reads these manifests (installed when its manifest is among the modules the server booted), so their packs and functions are the
 modules'. A module's code is not on the kernel's class path.

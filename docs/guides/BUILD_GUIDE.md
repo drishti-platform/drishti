@@ -1732,7 +1732,7 @@ screen (Sutra) per kind or per combination of discriminator columns, its data bi
         ▼
 Design: a Sutra's YAML beside its live screen on real rows, drawn again as you edit
         ▼
-Finalize: the module written, its pack linted and tested, packed as a .dmod, the fifteen checks
+Finalize: the module written, its pack linted and tested, packed as a .dmod, the eighteen checks
         ▼
 Install: the download and the words that say how to install it (a file and a restart)
 ```
@@ -1769,7 +1769,7 @@ of the combination's **real rows** (choose the row). Edit the YAML and the scree
 Sutra marked *edited*; a YAML the server refuses shows its problems in place of the screen. Edits are kept for the module.
 
 **5. Finalize.** **Make the module** runs `pack new`'s write: the pack (kinds, contracts, your Sutras, samples, tests, About text), the module around it
-(`module.yaml`, needs, console page routes, docs), `sutra lint` and `sutra test`, then `module pack` and `module verify --conformance`: the **fifteen conformance
+(`module.yaml`, needs, console page routes, docs), `sutra lint` and `sutra test`, then `module pack` and `module verify --conformance`: the **eighteen conformance
 checks** are listed as they pass. The `.dmod` can be downloaded.
 
 **6. Install.** A module is a file and a restart: **Download the .dmod**, copy it into the server's modules folder (the folder beside the server's jar; on a cluster into every node's, one node after another) and restart the server; Admin → Modules lists it once it is running. **Propose the data binding** proposes the binding of the new module's kinds to Admin → Data bindings (a second administrator approves it).
@@ -2177,7 +2177,7 @@ The designer's limits (`builder.pack_designer_*`) are in [CONFIGURATION.md](../a
 
 ### 8.9 A source for an existing kind
 
-The designer's second mode. A file from a source system that is not yet in Drishti is, most of the time, not a new kind: it is another
+The designer's second mode. The kinds offered, and their contracts, come from the packs this server process's settings read, so an application's modules beside the framework offer theirs. A file from a source system that is not yet in Drishti is, most of the time, not a new kind: it is another
 source of a kind that exists (`economy`, say). After the files are read (step 1), the page asks what they are: **A new kind** (steps 2 to 6 above) or
 **A source for an existing kind**, with the kinds whose fields overlap the file's fields suggested first. For a source the steps are
 Data, **Map**, **Layout**, Finalize and Deploy.

@@ -104,12 +104,12 @@ def contract_link(contract: dict, gdir: Path, base: Path | None = None) -> str |
 # ---------------------------------------------------------------- samples
 
 def sample_files(ds: dict, base: Path | None = None) -> list[Path]:
-    """The dataset's committed sample files (empty when it has no ``sample``); a glob that matches nothing is an error."""
-    base = ROOT if base is None else base          # read at call time: a caller that rebinds ROOT is followed
+    """The dataset's committed sample files (empty when it has no ``sample``); a glob that matches nothing is an error. No ``base``: this
+    module's TESTDATA, read at call time."""
     glob = ds.get("sample")
     if not glob:
         return []
-    files = sorted(p for p in (base / "data" / "testdata").glob(glob) if p.is_file())
+    files = sorted(p for p in (TESTDATA if base is None else base / "data" / "testdata").glob(glob) if p.is_file())      # no base: the module's TESTDATA, read now
     if not files:
         raise ValueError(f"{ds['kind']}: no file matches data/testdata/{glob}")
     return files
@@ -135,6 +135,7 @@ def sample_link(ds: dict, gdir: Path, base: Path | None = None) -> str | None:
 def build(guide: dict, cons: dict, base: Path | None = None) -> tuple[str, list[str]]:
     """The generated block of one guide (without the markers), and the problems found. ``base`` is the folder the spec's paths are
     relative to: the checkout for the framework's spec, the module's folder for a module's."""
+    given = base                                    # None: the helpers read this module's own TESTDATA and ROOT at call time
     base = ROOT if base is None else base          # read at call time: a caller that rebinds ROOT is followed
     problems: list[str] = []
     num = str(guide["number"])
@@ -155,7 +156,7 @@ def build(guide: dict, cons: dict, base: Path | None = None) -> tuple[str, list[
         where = f"{guide['id']}/{kind}"
         if ckind and contract is None:
             problems.append(f"{where}: no data contract for kind {ckind!r} (set contract: null if it has none)")
-        link = contract_link(contract, gdir, base) if contract else None
+        link = contract_link(contract, gdir, given) if contract else None
         label = ds.get("label") or f"`{kind}`"
         head = f"### {num}.{i} {label}: {ds['title']}"
         anchor = f"#{slug(head[4:])}"
@@ -173,14 +174,14 @@ def build(guide: dict, cons: dict, base: Path | None = None) -> tuple[str, list[
         elif ds.get("contract_note"):
             subs.append(f"- **Data contract:** {ds['contract_note'].strip().replace('](../', '](' + rel)}")   # a note's link is written from docs/guides
         try:
-            sample_files(ds, base)
+            sample_files(ds, given)
         except ValueError as e:
             problems.append(f"{where}: {e}")
             continue
         if not ds.get("sample"):
             subs.append(f"- **Example:** {(ds.get('sample_note') or 'no sample in the demo data.').strip()}")
             continue
-        example = sample_link(ds, gdir, base)
+        example = sample_link(ds, gdir, given)
         if example is None:
             problems.append(f"{where}: no contract page has an example for data/testdata/{ds['sample']}"
                             " (run python3 tools/contracts.py docs)")

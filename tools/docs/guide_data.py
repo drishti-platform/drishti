@@ -80,13 +80,15 @@ def slug(heading: str) -> str:
     return s.replace(" ", "-")
 
 
-def pack_pages(base: Path = ROOT) -> list[Path]:
+def pack_pages(base: Path | None = None) -> list[Path]:
     """The folders of generated pack contract pages a guide of ``base`` links: its own ``docs/contracts/packs``, then the framework's."""
+    base = ROOT if base is None else base          # read at call time: a caller that rebinds ROOT is followed
     return [d for d in dict.fromkeys([base / "docs" / "contracts" / "packs", PACK_PAGES]) if d.is_dir()]
 
 
-def contract_link(contract: dict, gdir: Path, base: Path = ROOT) -> str | None:
+def contract_link(contract: dict, gdir: Path, base: Path | None = None) -> str | None:
     """The kind's section on its pack page (docs/contracts/packs/<pack>.md), as a path from the guide's folder ``gdir``."""
+    base = ROOT if base is None else base          # read at call time: a caller that rebinds ROOT is followed
     for folder in pack_pages(base):
         page = folder / f"{contract['_pack']}.md"
         if not page.exists():
@@ -101,8 +103,9 @@ def contract_link(contract: dict, gdir: Path, base: Path = ROOT) -> str | None:
 
 # ---------------------------------------------------------------- samples
 
-def sample_files(ds: dict, base: Path = ROOT) -> list[Path]:
+def sample_files(ds: dict, base: Path | None = None) -> list[Path]:
     """The dataset's committed sample files (empty when it has no ``sample``); a glob that matches nothing is an error."""
+    base = ROOT if base is None else base          # read at call time: a caller that rebinds ROOT is followed
     glob = ds.get("sample")
     if not glob:
         return []
@@ -112,9 +115,10 @@ def sample_files(ds: dict, base: Path = ROOT) -> list[Path]:
     return files
 
 
-def sample_link(ds: dict, gdir: Path, base: Path = ROOT) -> str | None:
+def sample_link(ds: dict, gdir: Path, base: Path | None = None) -> str | None:
     """The dataset's example on its pack's contract page (docs/contracts/packs/<pack>.md#example-<domain>-<table>, for the test data's
     folder <domain>/<table>), as a path from the guide's folder ``gdir``; None when no page has it."""
+    base = ROOT if base is None else base          # read at call time: a caller that rebinds ROOT is followed
     parts = Path(ds.get("sample") or "").parts
     if len(parts) < 2:
         return None
@@ -128,9 +132,10 @@ def sample_link(ds: dict, gdir: Path, base: Path = ROOT) -> str | None:
 
 # ---------------------------------------------------------------- the section
 
-def build(guide: dict, cons: dict, base: Path = ROOT) -> tuple[str, list[str]]:
+def build(guide: dict, cons: dict, base: Path | None = None) -> tuple[str, list[str]]:
     """The generated block of one guide (without the markers), and the problems found. ``base`` is the folder the spec's paths are
     relative to: the checkout for the framework's spec, the module's folder for a module's."""
+    base = ROOT if base is None else base          # read at call time: a caller that rebinds ROOT is followed
     problems: list[str] = []
     num = str(guide["number"])
     gdir = (base / guide["file"]).parent

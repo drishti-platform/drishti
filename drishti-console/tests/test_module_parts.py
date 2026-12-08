@@ -146,6 +146,9 @@ def test_a_same_version_reinstall_with_new_content_is_served_fresh(client, backe
     first = c.app.state.module_parts.part("greeter").asset("x.css")
     assert [d.name for d in cache.iterdir()] == ["1.0.0-" + "a" * 16] and first == "/m/greeter/static/1.0.0-" + "a" * 16 + "/x.css"
     assert c.get("/m/greeter/static/1.0.0/drishti_module.css").status_code == 404           # the bare version no longer names it
+    part = c.app.state.module_parts.part("greeter")
+    env = c.app.state.module_parts.env(part, c.app.state.templates.env)
+    assert env.globals["module"]["tag"] == "1.0.0-" + "a" * 16 and env.globals["module"]["version"] == "1.0.0"   # a page names its library file by module.tag
     assert c.get("/m/greeter/static/1.0.0-" + "a" * 16 + "/drishti_module.css").headers["cache-control"].endswith("immutable")
 
     fetched = reg.fetched

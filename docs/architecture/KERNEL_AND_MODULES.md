@@ -1768,6 +1768,8 @@ routes, read the raw request, set cookies or keep state (no mutable fields: an a
 - Served at **`/m/<id>/static/<version>/<path>`** from the module's `console/static/` (and `elements/<lib>/` at
   `/m/<id>/elements/<lib>/<version>/`), read-only, `Cache-Control: public, max-age=31536000, immutable`: the version in the path **busts the
   cache** on upgrade; rollback serves the older version's path again.
+  The `<version>` of the path is the module's **tag**: its version, plus `-<hash16>` of its package when the server gave a content hash.
+  A page that names a library file by hand writes `{{ module.tag }}` (`module.version` is the plain version and names nothing served).
 - **SRI**: the packer writes the SHA-384 of every static file into `console/assets.lock`; `asset()` emits `integrity=` from it; the
   console refuses to serve a file whose hash differs (tamper check at run time, besides V2 at load).
 - **CSP**: `script-src 'self'` and `style-src 'self'`; no inline, no remote origins; the module cannot change the policy.

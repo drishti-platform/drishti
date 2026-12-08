@@ -272,6 +272,20 @@ class ModuleConformanceModelTest {
         assertThat(run(nativeFile).get("C9").problems()).anyMatch(p -> p.contains("fast.so is compiled or executable code"));
     }
 
+    /** A worked example that is a pack (examples/<name>/pack.yaml) keeps its connector templates as a pack under packs/ does; a real host there still fails. */
+    @Test
+    void anExampleOfAPackKeepsItsConnectorTemplatesButNotASiteHost() {
+        TestModule ok = new TestModule("example_mod");
+        ok.extraFiles.put("examples/fixture/pack.yaml", "name: fixture\nconnectors:\n  store:\n    plugin: delta\n    kinds: [gene]\n    settings:\n      lake: demo\n");
+        passes(run(ok).get("C9"));
+        TestModule host = new TestModule("example_host");
+        host.extraFiles.put("examples/fixture/pack.yaml", "name: fixture\nconnectors:\n  store:\n    plugin: kafka\n    settings:\n      bootstrap-servers: broker1:9092\n");
+        assertThat(run(host).get("C9").problems()).anyMatch(p -> p.contains("examples/fixture/pack.yaml"));
+        TestModule stray = new TestModule("example_stray");
+        stray.extraFiles.put("examples/fixture/other.yaml", "connectors:\n  store:\n    plugin: delta\n");
+        assertThat(run(stray).get("C9").problems()).anyMatch(p -> p.contains("examples/fixture/other.yaml"));
+    }
+
     @Test
     void aHostLibraryAlsoVendoredIsAC9Finding() {
         TestModule m = python("  requires: [numpy==2.0.0]\n");

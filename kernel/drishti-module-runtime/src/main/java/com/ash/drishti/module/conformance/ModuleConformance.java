@@ -652,8 +652,8 @@ public final class ModuleConformance {
     private static final Set<String> SITE_KEYS = Set.of("bootstrap-servers", "host", "hosts", "url", "uri", "endpoint", "user", "username",
             "password", "secret", "token", "api-key");
 
-    /** A pack's manifest inside a package ({@code packs/<pack>/pack.yaml}). */
-    private static final Pattern PACK_MANIFEST = Pattern.compile("packs/[^/]+/pack\\.ya?ml");
+    /** A pack's manifest inside a package ({@code packs/<pack>/pack.yaml}, or a worked example's own pack: {@code examples/<name>/pack.yaml}). */
+    private static final Pattern PACK_MANIFEST = Pattern.compile("(?:packs|examples)/[^/]+/pack\\.ya?ml");
 
     /** A pack's connector examples to copy ({@code packs/<pack>/connectors/examples/}): connector templates, as a source module's are. */
     private static final Pattern PACK_EXAMPLE = Pattern.compile("packs/[^/]+/connectors/examples/.+");

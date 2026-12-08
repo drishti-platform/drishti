@@ -625,7 +625,7 @@ visuals:
     summary: "One measure against its limit: a needle on a dial ..."
 ```
 
-**Where it shows.** The module's pages load the library (`/m/<id>/elements/<library>/<module version>/<file>`) and draw the kind with
+**Where it shows.** The module's pages load the library (`/m/<id>/elements/<library>/<module tag: {{ module.tag }}>/<file>`) and draw the kind with
 `new Chart(el, {kind: 'acme.gauge', ...})`. The **Elements gallery** asks the console for the hosted modules' visuals
 (`GET /api/elements/visuals`), loads each library and gives each kind a page drawn from its `sample()`; a module that is off or removed
 is not listed, so its visual is gone from the gallery (and its library answers 404). The library registers the kind once

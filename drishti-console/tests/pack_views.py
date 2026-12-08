@@ -136,7 +136,8 @@ def every_pack() -> dict[str, str]:
     The stock modules must be built (``python tools/drishti.py build modules``: their packages and modules/first-party.yaml): a server over
     unbuilt module folders loads no module, so no pack but the kernel's, and every Sutra of another pack is refused with DRS-2048 (no block)."""
     import testenv
-    if not (ROOT / "modules" / "first-party.yaml").is_file():
+    folders = {ROOT / "modules"} | {m.home.resolve().parent for m in repository().modules.values()}      # an application's checkout links the framework's module folders: the file is beside the real ones
+    if not any((f / "first-party.yaml").is_file() for f in folders):
         testenv.missing("the stock modules are not built: python tools/drishti.py build modules")
     return {"DRISHTI_PACKS": ",".join(["default"] + sorted(pack_dirs()))}
 

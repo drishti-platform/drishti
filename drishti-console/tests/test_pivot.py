@@ -67,6 +67,28 @@ def test_pivot_and_its_forms(typed, where):
     assert pivot_command(typed.split()) == where
 
 
+def test_the_rows_views_blocks_are_relayed_in_the_form_the_page_asked_for(backend, monkeypatch):
+    sent: list = []
+
+    async def pivot(verb, path, ident, body=None, raw=False, headers=None, **params):
+        sent.append((verb, path, getattr(ident, "user", None), body, raw, headers))
+        return b"ARROW", {"content-type": "application/vnd.apache.arrow.stream"}
+
+    monkeypatch.setattr(backend, "pivot", pivot, raising=False)
+    app, c = _app(backend, monkeypatch, ABOUT)
+    r = c.post("/api/pivot/blocks", json={"source": "trade", "startRow": 0, "endRow": 5}, headers={"Accept": "application/vnd.apache.arrow.stream, application/json;q=0.9"})
+    assert r.status_code == 200 and r.content == b"ARROW" and r.headers["content-type"].startswith("application/vnd.apache.arrow.stream")
+    assert sent[-1] == ("POST", "/blocks", "alice", {"source": "trade", "startRow": 0, "endRow": 5}, True, {"Accept": "application/vnd.apache.arrow.stream, application/json;q=0.9"})
+    page = c.get("/pivot?source=trade").text
+    assert "data-pv-rows-toggle" in page and "drishti_pivot-rows.js" in page and "data-pvr-all" in page
+
+    async def refuse(verb, path, ident, body=None, **kw):
+        raise BackendError(400, "DRS-5701", "a block holds at most 5000 rows")
+
+    monkeypatch.setattr(backend, "pivot", refuse, raising=False)
+    assert c.post("/api/pivot/blocks", json={"source": "trade"}).status_code == 400
+
+
 def test_the_page_and_the_api_are_read_as_the_person(backend, monkeypatch):
     sent: list = []
 

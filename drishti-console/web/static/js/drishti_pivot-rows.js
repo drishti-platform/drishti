@@ -58,6 +58,12 @@
     return cols;
   }
 
+  /** The field that is the record's business key (the catalogue says so), the id of a row: a selection survives a sort and a refresh. */
+  function keyOf(c) {
+    var k = (c.fields || []).filter(function (f) { return /business key/i.test(f.note || ""); })[0];
+    return k ? k.name : null;
+  }
+
   function say(text) { wire.textContent = text || ""; }
 
   /** What the person has ticked, in the model's words. */
@@ -93,16 +99,17 @@
     return (v.rows || []).filter(function (d) { return known[d]; });
   }
 
-  function build() {
+  function build(o) {
     var v = P.view(), c = P.catalogue(), G = E.grid, D = E.data;
     if (!v || !c || !G || !D) { P.notice("The Rows view needs the pivot's source first."); return; }
-    var cols = columnsOf(c, v), json = /[?&]rows=json\b/.test(window.location.search);
-    var ds = watch(D.serverSideSource(API, {source: v.source, date: v.date || c.date, arrow: !json}));
+    var cols = columnsOf(c, v), key = keyOf(c);
+    var ds = watch(D.serverSideSource(API, {source: v.source, date: v.date || c.date}));
     if (state.grid) { state.grid.destroy(); state.grid = null; }
     var gr = state.grid = new G.Grid(host, {
       columns: cols, layout: "wells", density: "compact", title: c.title || c.source, label: "The rows of " + (c.title || c.source) + ": arrows move, right arrow opens a group, left closes it",
-      rowModel: "server-blocks", datasource: ds, blockSize: BLOCK, fullBelow: FULL_BELOW, clientAggregation: false,
+      rowModel: "server-blocks", datasource: ds, blockSize: BLOCK, fullBelow: o && o.fullBelow !== undefined ? o.fullBelow : FULL_BELOW, clientAggregation: false,
       rowSelection: "none", checkboxes: false,
+      getRowId: function (r, i, keys) { return key && r && r[key] !== undefined && r[key] !== null ? String(r[key]) : keys.concat([String(i)]).join("\u001f"); },
       members: function (colId) { return gr.model.rowModel.members(colId, 500).catch(function () { return P.members(colId); }); },
       decorateCell: function (d) { var x = d.kind === "leaf" ? gr.model.rowAt(d.row) : null; return x && gr.model.rowModel.isSelected(x.id) ? {cls: "pvr-picked"} : null; }});
     var rm = gr.model.rowModel;
@@ -130,14 +137,15 @@
     showSelection();
   }
 
-  function open() {
+  /** Opens the view; ``o.fullBelow`` is the most rows a level may have to be read whole (0: every level asked of the server, sorted there). */
+  function open(o) {
     if (state.busy) { return state.busy; }
     state.busy = Promise.all([E.load("drishti-grid-server"), E.load("drishti-data")]).then(function () {
       state.on = true;
       toggle.setAttribute("aria-pressed", "true");
       plain.hidden = true;
       view.hidden = false;
-      build();
+      build(o);
     }).catch(function (e) { P.notice("The Rows view did not load: " + (e && e.message || e)); }).then(function () { state.busy = null; });
     return state.busy;
   }

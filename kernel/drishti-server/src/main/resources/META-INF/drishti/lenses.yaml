@@ -32,7 +32,7 @@ lenses:
     title: Markets
     modules: [external_data]
     functions: [USEQ, USEQS, IDX, SIC, EDGAR, FILING, FACT, PXH, LEI, LEIG, LEIR, LEIC, LEIM, FUND, FUNDS, HELD, TRACK,
-      MKT, CRV, REPO, IRV, CPV, FIX, INF, INFC, FX, FXF, FXV, CDS, BND, EQ, EQX, DIV, EQV, CMD, CMDC, CMDV, CORR, CORRC, EQB]
+      MKT, CRV, REPO, IRV, CPV, FIX, INF, INFC, FX, FXF, FXV, CDS, BND, EQ, EQX, DIV, EQV, CMD, CMDC, CMDV, CORR]
     cards:                               # Home's "Markets" cards: each opens its command; one whose function is off is not shown
       - { title: "A company: financials, filings, index membership", cmd: USEQ AAPL, icon: building }
       - { title: "A fund: holdings, the index it tracks", cmd: FUND SPY, icon: briefcase }

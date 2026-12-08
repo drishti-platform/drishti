@@ -327,14 +327,26 @@ public class ConsoleAnswers {
                 problems.add("the distribution files cannot be listed: " + e.getMessage());
             }
         }
+        // an application's own distributions sit in its folder, not the installation's: the folder of the file the start names (drishti.distribution) is listed too
+        String named = com.ash.drishti.packs.distribution.Distributions.selected(env);
+        java.nio.file.Path own = named.contains("/") || named.contains("\\") || named.endsWith(".yaml") ? Path.of(named).toAbsolutePath().normalize().getParent() : null;
+        if (own != null && !own.equals(dir.toAbsolutePath().normalize()) && Files.isDirectory(own)) {
+            try (java.util.stream.Stream<java.nio.file.Path> s = Files.list(own)) {
+                s.filter(f -> f.getFileName().toString().matches("drishti\\.[a-z0-9-]+\\.yaml"))
+                        .filter(f -> files.stream().noneMatch(x -> x.getFileName().equals(f.getFileName()))).sorted().forEach(files::add);
+            } catch (IOException e) {
+                problems.add("the distribution files beside the one this start names cannot be listed: " + e.getMessage());
+            }
+        }
         String running = edition.instance().active() ? edition.instance().name() : "drishti.all";
         for (java.nio.file.Path f : files) {
             String name = f.getFileName().toString().replaceAll("^drishti\\.|\\.yaml$", "");
+            boolean elsewhere = !f.toAbsolutePath().normalize().getParent().equals(dir.toAbsolutePath().normalize());
             try {
-                com.ash.drishti.packs.distribution.Distribution dist = distribution(name, known());
+                com.ash.drishti.packs.distribution.Distribution dist = distribution(elsewhere ? f.toAbsolutePath().toString() : name, known());
                 Map<String, Object> d = new LinkedHashMap<>(ConsoleDistribution.of(dist, n -> ConsoleDistribution.resolvedLens(env, n), dist.lenses(), Map.of()));
                 d.put("running", running.equals(d.get("id")));
-                d.put("start", name);
+                d.put("start", elsewhere ? f.toAbsolutePath().toString() : name);
                 rows.add(d);
             } catch (IllegalArgumentException e) {
                 problems.add(f.getFileName() + ": " + e.getMessage());

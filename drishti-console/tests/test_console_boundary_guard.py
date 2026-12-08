@@ -245,7 +245,7 @@ def test_no_console_file_reads_a_distribution_lens_or_manifest_file():
 
 
 def test_the_console_keeps_no_engine_catalogue_or_under_construction_file():
-    for f in ("config/engines.yaml", "plugins/banking/engines.yaml"):
+    for f in ("config/engines.yaml", "plugins/sample/engines.yaml"):
         assert not (CONSOLE / f).exists(), f"{f}: the engine catalogue comes in the server's installation answer (step S3)"
     for f in ("core/engines.py", "core/under_construction.py"):
         text = (CONSOLE / f).read_text(encoding="utf-8")

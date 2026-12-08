@@ -24,7 +24,7 @@ import com.ash.drishti.kernel.api.pivot.Viewer;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.identity.AuditLog;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.kernel.api.security.Principal;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;

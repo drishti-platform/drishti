@@ -40,7 +40,6 @@ import packlake  # noqa: E402  (tools/packlake.py: the templates' tables as the 
 PARTITIONS = {"trading.trade_endur": ["PRODUCT_TYPE"], "trading.trade_calypso": ["PRODUCT_GROUP"], "trading.trade_murex": ["PRODUCT_GROUP"]}   # calypso, murex: 50+ product types each
 import taxonomy as T
 import var_kinds as VK  # the VaR engine's kinds in the market-risk pack (positions, portfolios, P&L vectors, hierarchies)
-import corr_kinds as CK  # CORR computed from price history in the market_data pack (since 2.9.2)
 import ccr_kinds as XK  # the exposure engine's kinds in the counterparty-risk pack (the simulation run, the paths, exposure-result)
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -177,7 +176,7 @@ STRIP_PATH = re.compile(r"\$\.([A-Za-z_][A-Za-z0-9_]*)")
 def forms(name: str, kinds: list[str], specs: dict) -> dict:
     out = {}
     for k in kinds:
-        if k in VK.COMPUTED or k in XK.COMPUTED or k in CK.COMPUTED:   # a computed kind (its id is a scope or a set): no search form
+        if k in VK.COMPUTED or k in XK.COMPUTED:   # a computed kind (its id is a scope or a set): no search form
             continue
         if k in VK.KINDS:                             # the VaR engine's kinds: their key columns
             out[k] = PF.form_from_columns(VK.FORM_COLUMNS[k], VK.KINDS[k][3])
@@ -207,7 +206,7 @@ def manifest(name: str) -> dict:
     specs = {k.kind: k for k in T.KINDS + [T.TRADE]}
     fields = {f: {"kind": kind, "label": label} for f, (kind, label) in T.graph_fields().items() if kind in kinds}
     # the domain each pack serves (docs/architecture/KERNEL_AND_MODULES.md): the core pack is the core's, the others the banking module's
-    m = {"pack": name, "domain": "core" if name == "core" else "banking", "version": "1.0.0", "code": CODES[name], "title": p["title"], "description": p["description"], "extends": p["requires"],
+    m = {"pack": name, "domain": name if name in ("core", "market_data") else "banking", "version": "1.0.0", "code": CODES[name], "title": p["title"], "description": p["description"], "extends": p["requires"],
          **({"includes": ["endur", "calypso", "murex", "ici", "swapone", "wss"]} if name == "trading" else {}),   # switching trading on switches its source-system packs on (PackLoader.expand)
          "kinds": kinds, "sutras": "sutras", "formats": "config/formats.yaml",
          **({"semantics": "config/semantics.yaml"} if name == "core" else {}),
@@ -249,7 +248,6 @@ def manifest(name: str) -> dict:
                                                             "user-agent": "${drishti.branding.product:feed} public data feed connector",
                                                             "stale-after": "4d",   # daily feeds: covers a weekend and a holiday
                                                             "refresh-minutes": 60, **extra}}
-        add_corr_kinds(m)
     if name == "market-risk":
         add_var_kinds(m)
     if name == "counterparty-risk":
@@ -259,7 +257,7 @@ def manifest(name: str) -> dict:
     if name in PIVOTS:
         m["pivot"] = PIVOTS[name]
     m["form"] = forms(name, m["kinds"], specs)
-    extra = VK.EXAMPLES if name == "market-risk" else XK.EXAMPLES if name == "counterparty-risk" else CK.EXAMPLES if name == "market_data" else []
+    extra = VK.EXAMPLES if name == "market-risk" else XK.EXAMPLES if name == "counterparty-risk" else []
     m["console"] = {"examples": [list(e) for e in EXAMPLES[name] + extra]}
     if calc_snippets.SNIPPETS.get(name):    # Calc on the pack's kinds, with its snippets under python/ (calc_snippets.py)
         m["python"] = {"enabled": True}
@@ -317,15 +315,6 @@ def add_var_kinds(m: dict) -> None:
     m["graph"]["fields"] = dict(sorted({**m["graph"]["fields"], **{f: {"kind": k, "label": lab} for f, (k, lab) in VK.FIELDS.items()}}.items()))
 
 
-def add_corr_kinds(m: dict) -> None:
-    """CORR computed from price history (corr_kinds.py) in the market_data manifest: the computed kind correlation-result, its mnemonic,
-    route and the reactive correlation-engine. The connectors and their routes belong to the banking application's market-risk pack
-    (the Java engines are the application's); the framework's market_data pack carries the kinds only."""
-    for k, (mnem, label, _pattern, _id) in CK.KINDS.items():
-        m["kinds"].append(k)
-        m["mnemonics"][mnem] = {"kind": k, "label": label}
-
-
 def add_ccr_kinds(m: dict) -> None:
     """The exposure engine's kinds (ccr_kinds.py) in the counterparty-risk manifest: kinds, mnemonics (EXP is the computed kind
     exposure-result), ids, links, the exposure-store connector (the risk lake's domain, the paths as a vector column) and the reactive
@@ -374,9 +363,14 @@ def kept(name: str) -> str:
     return "\n" + text + "\n"
 
 
+def held() -> list[str]:
+    """The packs this repository holds (the stock modules'): the Banking application's packs are written by its own copy of this generator."""
+    return [n for n in layout.PACKS if pack_dir(n).is_dir()]
+
+
 def files() -> dict[Path, str]:
     out = {}
-    for name in layout.PACKS:
+    for name in held():
         form = packlake.lake_form(manifest(name), partitions=PARTITIONS)
         if name == "trading":     # the per-system trade connectors are the source modules' (modules/source-<system>/connectors/); their lake entries stay
             for cname in TRADE_SYSTEMS:
@@ -410,7 +404,7 @@ def files() -> dict[Path, str]:
 
 def orphans(want: dict[Path, str]) -> list[Path]:
     """Snippet files under modules/<module>/packs/<pack>/python/ that no longer have a source (renamed or removed)."""
-    return sorted(f for name in layout.PACKS for f in (pack_dir(name) / "python").glob("*.py") if f not in want)
+    return sorted(f for name in held() for f in (pack_dir(name) / "python").glob("*.py") if f not in want)
 
 
 def main() -> None:
@@ -422,14 +416,14 @@ def main() -> None:
         if stale:
             raise SystemExit(f"pack manifests out of date; run make_packs.py: {stale[:5]}")
         snippets = sum(len(v) for v in calc_snippets.SNIPPETS.values())
-        print(f"{len(layout.PACKS)} pack manifests up to date ({snippets} Calc snippets)")
+        print(f"{len(held())} pack manifests up to date ({snippets} Calc snippets)")
         return
     for f in orphans(want):
         f.unlink()
     for f, t in want.items():
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(t, encoding="utf-8")
-    print(f"wrote {len(layout.PACKS)} pack manifests: {', '.join(layout.PACKS)}")
+    print(f"wrote {len(held())} pack manifests: {', '.join(held())}")
 
 
 if __name__ == "__main__":

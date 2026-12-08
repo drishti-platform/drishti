@@ -429,6 +429,9 @@ def _domains(request, edition: Edition, menu: dict, every: list, hosted: dict, c
             domains[hid] = title
     if not columns:
         return None
+    named = getattr(getattr(edition, "distribution", None), "domains_label", None) or getattr(edition, "domains_label", None)
+    if named:                                                   # the distribution names the menu itself (menus: domain:): one domain to the person
+        return (str(named), menu.get("icon"), columns)
     if len(domains) == 1:
         (domain, name), = domains.items()
         return (name or domain.replace("-", " ").replace("_", " ").title(), menu.get("icon"), columns)

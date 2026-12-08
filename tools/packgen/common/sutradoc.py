@@ -46,6 +46,14 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
+# A category that is a stock module's own data is spelled as the module id (underscore): its group folder and its tag.
+MODULE_SPELLING = {"market-data": "market_data"}
+
+
+def category_slug(text: str) -> str:
+    return MODULE_SPELLING.get(slug(text), slug(text))
+
+
 # What a generator is about to write (path -> text), so a Sutra's sample-row comes from the samples of THIS build, also in a folder where
 # nothing was written yet (a fresh build folder: the first pass and the --check pass must agree). Filled by packbuild.files().
 PENDING: dict[Path, str] = {}
@@ -123,7 +131,7 @@ def extra_lines(path: Path, y: dict) -> list[str]:
     summary = (d.get("summary") or y.get("description") or "").strip().rstrip(".")
     panels = y.get("panels") or []
     words = sorted({PANEL_WORDS[p["kind"]] for p in panels if isinstance(p, dict) and p.get("kind") in PANEL_WORDS})
-    tags = list(dict.fromkeys([kind, slug(cat)] + words))
+    tags = list(dict.fromkeys([kind, category_slug(cat)] + words))
     examples = d.get("examples") or []
     command = next((e for e in examples if isinstance(e, str) and not e.startswith("/")), None) or (examples[0] if examples else None)
     own = y.get("sutra")

@@ -10,7 +10,7 @@
   "properties": {
     "kind": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
     "mnemonic": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*$"},
-    "pack": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "pack": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"},
     "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+$"},
     "class": {"enum": ["fundamental", "input", "drishti-owned", "computed"]},
     "status": {"enum": ["active", "retiring", "planned"]},

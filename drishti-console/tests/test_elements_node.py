@@ -27,9 +27,9 @@ NODE = shutil.which("node")
 
 @pytest.mark.skipif(NODE is None, reason="needs Node.js")
 def test_the_libraries_unit_tests_pass_in_node():
-    files = sorted(str(p) for p in (CONSOLE / "tests" / "elements").glob("*.test.mjs"))
+    files = sorted(str(p) for p in (CONSOLE / "tests" / "elements").glob("*.test.mjs"))   # register_pin.mjs: the served Elements address -> the pinned tree
     assert files
-    run = subprocess.run([NODE, "--test", *files], capture_output=True, text=True, timeout=300)
+    run = subprocess.run([NODE, "--import", str(CONSOLE / "tests" / "elements" / "register_pin.mjs"), "--test", *files], capture_output=True, text=True, timeout=300)
     assert run.returncode == 0, run.stdout[-4000:] + run.stderr[-2000:]
 
 

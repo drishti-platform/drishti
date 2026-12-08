@@ -60,7 +60,7 @@ may still change before it ships, and the document records each change.
 | Regulatory capital.md | MEASURE, computed (`regulatory-capital-sa-result`); inputs SENS (`position-input`) and RFAC (`risk-factor`), every field, the bucket grids and worked records; retires regulatory capital (`regulatory-capital-sensitivity`) | BUILT: the engine, MEASURE, the playground (the regulatory capital guide); SENS and RFAC `active` with demo data; DRCI and RRAI `planned`; the computed kind and official captures are design |
 | the margin model contract | Margin model, computed per grouping and regime (`margin-model-result`) from the same SENS and RFAC; replaces margin model (`margin-model`) for the groupings with sensitivities | BUILT per grouping, collect and post, with the screen and the playground (the margin model guide): master agreement margin model 2.8+2512 structure, parameters shipped empty (the bank's licensed file by version) |
 | EXPOSURE_GUIDE.md Part II | EXP (`profile-result`; the stored `exposure-profile` retired) | BUILT (part 1: engine, API, computed kind, official results; part 2: the explorer, the what-if and its exact `paths` method in the Java engine, the CLI); Part II of the exposure guide since 2026-10-26 |
-| [BUILD_GUIDE.md Part II](../guides/bi/GROUPINGS_AND_ANALYTICS.md#10-the-contract-at-a-glance) | LEIG, LEIC, SIC, ECG (`lei-group`, `lei-country`, `sic-sector`, `country-group`: stored pages retired, computed under the same kinds), CORR (`correlation-result`; the sets keep their factors), USEQ ratios, PXH analytics | BUILT (2026-10-26; Track B) |
+| [BUILD_GUIDE.md Part II](../guides/bi/GROUPINGS_AND_ANALYTICS.md#9-the-contract-at-a-glance) | LEIG, LEIC, SIC, ECG (`lei-group`, `lei-country`, `sic-sector`, `country-group`: stored pages retired, computed under the same kinds), USEQ ratios, PXH analytics | BUILT (2026-10-26; Track B) |
 | `CONCENTRATION.md` | large exposures (new); the OSFI report once its template is supplied | PARKED (not written) |
 | `LIQUIDITY.md` | LCR, NSFR, NCCF, cash-flow gaps (new) | PARKED (not written) |
 | `IRRBB.md` | ΔEVE, ΔNII (new) | PARKED (not written) |
@@ -322,7 +322,7 @@ Every command that moves to the compute model retires its stored version **in th
 A grouping whose command, kind and ids stay while its stored table goes (LEIG, LEIC, SIC and ECG, computed by derived
 connectors) is listed under `computed-in-place:` in `tools/contracts.policy.yaml`: the guard then checks that no Delta connector serves
 it, no sample, test data or public-data generator holds it, and its contract is class `computed` over plugin `derived`
-([GROUPINGS_AND_ANALYTICS.md, section 23](../guides/bi/GROUPINGS_AND_ANALYTICS.md#23-the-retirement-guard)).
+([GROUPINGS_AND_ANALYTICS.md, section 20](../guides/bi/GROUPINGS_AND_ANALYTICS.md#20-the-retirement-guard)).
 
 ## 15. The sections of every contract
 

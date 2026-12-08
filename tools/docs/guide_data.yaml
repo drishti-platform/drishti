@@ -57,16 +57,16 @@ guides:
   # ------------------------------------------------------------------------------------------------------------- groupings, analytics
   - id: groupings
     file: docs/guides/bi/GROUPINGS_AND_ANALYTICS.md
-    number: 25
+    number: 22
     note: |
-      These are the inputs; every grouping and analytic is computed from them when asked ([section 22](#22-where-the-inputs-come-from)).
+      These are the inputs; every grouping and analytic is computed from them when asked ([section 19](#19-where-the-inputs-come-from)).
     datasets:
       - kind: lei-entity
         title: the legal entities
         sample: gleif/lei-entity/lei-entity.*.jsonl.gz
         required: for LEIG and LEIC
         for: each entity's group, parent, country and status
-        guide: "[22](#22-where-the-inputs-come-from)"
+        guide: "[19](#19-where-the-inputs-come-from)"
         about: |
           GLEIF's legal entities: `LEI_GROUP`, `DIRECT_PARENT`, `LEI_COUNTRY`, `RENEWAL_LATE`, `REGISTRATION_STATUS` and `GLEIF_GROUP_SIZE` make
           the ownership groups (LEIG) and the country pages (LEIC).
@@ -75,48 +75,19 @@ guides:
         sample: us-equities/us-company/us-company.*.jsonl.gz
         required: for SIC and the USEQ ratios
         for: each company's sector and financials
-        guide: "[16](#16-the-useq-ratios)"
+        guide: "[14](#14-the-useq-ratios)"
         about: |
           SEC EDGAR's companies: `SIC` makes the sectors (SIC); the financials (`REVENUE`, `NET_INCOME`, `FINANCIALS[]`) make the USEQ ratios.
       - kind: economy
         title: the economies
         required: for ECG
         for: each economy's region, income group, GDP and population
-        guide: "[14](#14-country-group)"
+        guide: "[13](#13-country-group)"
         sample_note: |
           no sample in the demo data (`data/testdata`); the world-economy pack ships its public data with the pack
           (`modules/external_data/packs/world-economy/samples/`).
         about: |
           `REGION_GROUP`, `INCOME_GROUP`, `GDP_USD_BN`, `POPULATION_M`, `GROWTH`, `INFLATION`, `YEAR` and `GDP_PATH`: the country groups (ECG).
-      - kind: correlation-matrix
-        title: the correlation sets
-        sample: market_data/correlation-matrix/correlation-matrix.*.jsonl.gz
-        required: for CORR
-        for: the factors of each correlation set
-        guide: "[15](#15-correlation-result)"
-        about: |
-          A correlation set's factors; the correlations themselves are computed from the factors' price histories.
-      - kind: equity
-        title: the equities' price history
-        sample: market_data/equity/equity.*.jsonl.gz
-        required: for CORR and EQB
-        for: each equity's quote and `HISTORY[]`
-        about: |
-          An equity's quote and its history (`HISTORY[]`): the returns of CORR and the beta of EQB.
-      - kind: equity-index
-        title: the indices' price history
-        sample: market_data/equity-index/equity-index.*.jsonl.gz
-        required: for EQB
-        for: each index's level and `HISTORY[]`
-        about: |
-          An index's level and history: the market leg of an equity's beta (EQB).
-      - kind: fx-spot
-        title: FX history
-        sample: market_data/fx-spot/fx-spot.*.jsonl.gz
-        required: for CORR
-        for: each currency pair's quote and `HISTORY[]`
-        about: |
-          A currency pair's quote and history: FX factors in a correlation set.
       - kind: financial-fact
         title: the reported facts
         sample: us-equities/financial-fact/financial-fact.*.jsonl.gz
@@ -135,7 +106,7 @@ guides:
         title: live price history
         required: for PXH (off as shipped)
         for: a ticker's prices, read live
-        guide: "[17](#17-the-pxh-analytics)"
+        guide: "[15](#15-the-pxh-analytics)"
         sample_note: none in the demo data; read live from Yahoo Finance's public chart endpoint (internal use only), off as shipped.
         about: |
           A ticker's daily prices, read live when PXH opens: the returns, volatility and beta of the PXH analytics.

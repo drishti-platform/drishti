@@ -1,0 +1,46 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* calendars */
+.di-cal-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.di-cal-title { flex: 1; text-align: center; font-weight: 650; }
+.di-cal-nav { background: none; border: 1px solid var(--d-border); border-radius: 6px; width: 28px; height: 26px; cursor: pointer; color: var(--d-muted); }
+.di-cal-months { display: flex; gap: 16px; }
+.di-cal-row { display: grid; grid-template-columns: repeat(7, 32px); }
+.di-cal-dow span { text-align: center; color: var(--d-faint); font-size: 0.82em; padding: 2px 0; }
+.di-day { width: 32px; height: 30px; border: 0; background: none; border-radius: 6px; cursor: pointer; color: var(--d-ink); font-variant-numeric: tabular-nums; }
+.di-day:hover { background: var(--d-highlight); }
+.di-day.di-weekend { color: var(--d-faint); }
+.di-day.di-holiday { color: var(--d-warn); text-decoration: underline dotted; text-underline-offset: 3px; }
+.di-day.di-refused { opacity: 0.45; cursor: not-allowed; }
+.di-day.di-today { box-shadow: inset 0 0 0 1px var(--d-faint); }
+.di-day.di-in-range { background: var(--d-accent-tint); border-radius: 0; }
+.di-day.di-picked, .di-day.di-range-end { background: var(--d-accent); color: var(--d-on-accent); }
+.di-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--d-border); }
+.di-cal-name { margin-left: auto; color: var(--d-faint); font-size: 0.85em; }
+.di-range-btn, .di-tree-btn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; text-align: left; min-width: 200px; }
+.di-range-btn .di-range-text, .di-tree-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.di-range-box { display: flex; gap: 12px; }
+.di-presets { display: flex; flex-direction: column; gap: 2px; min-width: 190px; border-right: 1px solid var(--d-border); padding-right: 10px; }
+.di-preset { display: flex; flex-direction: column; align-items: flex-start; border: 0; background: none; padding: 4px 8px; border-radius: 6px; cursor: pointer; color: var(--d-ink); text-align: left; }
+.di-preset:hover { background: var(--d-highlight); }
+.di-preset.on { background: var(--d-accent-tint); color: var(--d-accent); }
+.di-preset-dates { color: var(--d-faint); font-size: 0.82em; }
+.di-range-ends { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.di-end { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.di-end-label { color: var(--d-faint); font-size: 0.82em; }
+.di-range-foot { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.di-range-foot .di-msg { color: var(--d-muted); }
+

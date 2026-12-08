@@ -147,3 +147,6 @@ exempt:
   - tools/domain_boundary.py
   - tools/test_domain_boundary.py
   - "**/vendor/**"
+  # generated verbatim from the pinned Rachana fragment catalogue (tools/docs/ui_kit_catalogue.py): the words are the Rachana libraries' own descriptions
+  - docs/guides/UI_KIT_FRAGMENTS.md
+  - docs/guides/ui-kit-catalogue.json

@@ -20,7 +20,7 @@ module requires it, because the risk measure, sensitivity and exposure engines r
 | Part | Where in the package |
 |---|---|
 | The pack: kinds, contracts, Sutras, samples, Python items | `packs/market_data` |
-| Functions | `MKT` and CRV, REPO, FX, FXF, FXV, IRV, CPV, EQ, EQX, DIV, EQV, CDS, INF, INFC, CMD, CMDC, CMDV, FIX, BND, CORR, CORRC, EQB |
+| Functions | `MKT` and CRV, REPO, FX, FXF, FXV, IRV, CPV, EQ, EQX, DIV, EQV, CDS, INF, INFC, CMD, CMDC, CMDV, FIX, BND, CORR |
 | Pages | `console/plugin.yaml` (a Sutra page per function) |
 | Lens | `lenses/market.yaml` (Drishti Market) |
 | Help | `docs/help.yaml`: the pack's guide and catalogue, the analytics tutorial |

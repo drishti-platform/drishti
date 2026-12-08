@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.bi.engine;
 
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import java.sql.Connection;
 import java.time.Duration;
 import java.util.List;

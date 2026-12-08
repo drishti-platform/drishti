@@ -150,7 +150,10 @@ def build(server: dict, functions: dict, config: dict, packs: list[dict], lib=No
         home = moved.get(name, "")
         if home and home.split("#")[0] in guides:
             return {"href": f"/help/{home}", "title": guides[home.split("#")[0]].title}
-        return None
+        # a module's own guide (``module-<id>-<n>``, its help file's page naming the pack): the first such page in the library's order
+        own = next((g for g in guides.values() if str(getattr(g, "slug", "")).startswith("module-")
+                    and (getattr(g, "pack", "") == name or name in (getattr(g, "packs", ()) or ()))), None)
+        return {"href": f"/help/{own.slug}", "title": own.title} if own else None
 
     kinds = []
     for k in server.get("kinds") or []:

@@ -84,7 +84,7 @@ def test_tabs_switch_in_place_with_the_address_and_history(ctx, stack):
     page.click('[data-cat-tab="python"]')
     shown(page, "python")
     page.wait_for_function("document.querySelectorAll('[data-cards] .bi-card').length === 2")
-    assert sorted(titles(page)) == ["Desk notebook", "VaR transform"] and "kind=python" in page.url and page.evaluate("window.marker") == 1
+    assert sorted(titles(page)) == ["Desk notebook", "Returns transform"] and "kind=python" in page.url and page.evaluate("window.marker") == 1
     page.click('[data-cat-tab="boards"]')
     shown(page, "boards")
     page.go_back()
@@ -166,9 +166,9 @@ def test_the_module_filter_is_drawn_when_two_modules_contribute_and_narrows_the_
     page = open_page(ctx, stack, "/bi/catalogue?kind=all")
     page.wait_for_function("!document.querySelector('[data-module-filter]').hidden")
     assert module_select(page).is_visible()
-    page.locator('drishti-select[name="module"]').select_option("banking")
+    page.locator('drishti-select[name="module"]').select_option("analytics")
     page.wait_for_function("document.querySelectorAll('.bi-card').length === 3")
-    assert "module=banking" in page.url and sorted(titles(page, "[data-groups]")) == ["Rates curve", "Trades model", "Trades, the basics"]
+    assert "module=analytics" in page.url and sorted(titles(page, "[data-groups]")) == ["Rates curve", "Trades model", "Trades, the basics"]
     assert not page.errors, page.errors
 
 

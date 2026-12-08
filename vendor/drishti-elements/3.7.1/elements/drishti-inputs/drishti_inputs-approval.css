@@ -1,0 +1,49 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* drishti-inputs's approval part: styles (S0 stub; its lane fills it). */
+.di-approval { display: block; max-width: 860px; font-family: var(--d-font-sans); color: var(--d-ink); }
+.di-approval-sec, .di-approval-head { margin: 0 0 14px; }
+.di-approval-subject { margin: 0 0 4px; font-size: 1.25em; }
+.di-approval-deadline { margin: 0; color: var(--d-muted); }
+.di-approval-deadline.di-t-bad { color: var(--d-bad); font-weight: 700; }
+.di-approval-h { margin: 0 0 6px; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.04em; color: var(--d-muted); }
+.di-approval-risky { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.di-approval-risk { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 8px 10px; border: 1px solid var(--d-warn); border-inline-start-width: 5px; border-radius: 6px; background: var(--d-surface-2); }
+.di-approval-check, .di-approval-flag { font-weight: 700; border: 1px solid var(--d-warn); border-radius: 10px; padding: 0 7px; font-size: 0.85em; }
+.di-approval-path, .di-approval-hash { font-family: var(--d-font-mono); }
+.di-approval-missing { color: var(--d-muted); font-style: italic; }
+.di-approval-tree { border: 1px solid var(--d-border); border-radius: 8px; padding: 6px 0; max-height: 320px; overflow: auto; background: var(--d-surface); }
+.di-approval-node { display: flex; gap: 8px; align-items: baseline; padding: 3px 10px 3px calc(10px + var(--di-depth, 0) * 18px); cursor: default; }
+.di-approval-node:focus-visible, .di-approval :focus-visible { outline: 2px solid var(--d-accent); outline-offset: -2px; }
+.di-approval-node.di-approval-risky-node { background: var(--d-surface-2); box-shadow: inset 4px 0 0 var(--d-warn); }
+.di-approval-key { color: var(--d-muted); }
+.di-approval-size { color: var(--d-faint); font-size: 0.9em; }
+.di-approval-context { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; }
+.di-approval-context dt { color: var(--d-muted); } .di-approval-context dd { margin: 0; }
+.di-approval-hashrow { display: flex; align-items: flex-start; gap: 10px; }
+.di-approval-hash { word-break: break-all; overflow-wrap: anywhere; padding: 6px 8px; border: 1px solid var(--d-border); border-radius: 6px; background: var(--d-surface-2); flex: 1 1 auto; }
+.di-approval-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.di-approval-void .di-approval-who { text-decoration: line-through; } .di-approval-void { color: var(--d-muted); }
+.di-approval-note { font-weight: 700; padding: 6px 10px; border: 1px solid var(--d-warn); border-radius: 6px; }
+.di-approval-changes { border-collapse: collapse; width: 100%; margin: 6px 0; }
+.di-approval-changes th, .di-approval-changes td { border: 1px solid var(--d-border); padding: 2px 6px; text-align: start; }
+.di-approval-problems { color: var(--d-bad); margin: 6px 0; padding-inline-start: 18px; }
+.di-approval-reason { margin: 0 0 10px; }
+.di-approval-actions { flex-wrap: wrap; margin-top: 6px; }
+@media (pointer: coarse) { .di-approval .di-btn, .di-approval-node { min-height: 44px; } }
+@media (forced-colors: active) { .di-approval-risk, .di-approval-node.di-approval-risky-node { border-color: Highlight; } .di-approval-void .di-approval-who { text-decoration: line-through; } }
+.di-approval-reason { display: grid; gap: 4px; }
+.di-approval .di-msg { color: var(--d-ink); }

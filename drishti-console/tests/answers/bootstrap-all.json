@@ -75,11 +75,6 @@
       "module" : "market_data",
       "pack" : "market_data"
     },
-    "CORRC" : {
-      "loaded" : true,
-      "module" : "market_data",
-      "pack" : "market_data"
-    },
     "CPTY" : {
       "loaded" : true,
       "module" : "reference_data",
@@ -126,11 +121,6 @@
       "pack" : "world-economy"
     },
     "EQ" : {
-      "loaded" : true,
-      "module" : "market_data",
-      "pack" : "market_data"
-    },
-    "EQB" : {
       "loaded" : true,
       "module" : "market_data",
       "pack" : "market_data"
@@ -965,7 +955,7 @@
     "state" : null,
     "title" : "Market data",
     "version" : null,
-    "words" : [ "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR", "CORRC", "EQB" ]
+    "words" : [ "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR" ]
   }, {
     "console-menus" : [ {
       "columns" : [ {

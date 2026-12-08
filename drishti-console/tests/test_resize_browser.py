@@ -27,6 +27,7 @@ from pathlib import Path
 import pytest
 
 from browser_harness import settled
+from core import elements_pin
 
 pytestmark = pytest.mark.spread
 
@@ -42,7 +43,7 @@ table { border-collapse: collapse; }
 @media (max-width: 639.98px) { .lay { grid-template-columns: minmax(0, 1fr); } }
 """
 HTML = """<!DOCTYPE html><html lang="en" data-theme="terminal"><head><meta charset="utf-8"><title>resize</title>
-<link rel="stylesheet" href="/static/vendor/drishti-elements/3.6.0/css/drishti_tokens.css"><link rel="stylesheet" href="/static/vendor/drishti-elements/3.6.0/css/drishti_resize.css">
+<link rel="stylesheet" href="/static/vendor/drishti-elements/3.7.1/css/drishti_tokens.css"><link rel="stylesheet" href="/static/vendor/drishti-elements/3.7.1/css/drishti_resize.css">
 <link rel="stylesheet" href="/rz.css"></head><body>
 <div class="lay" id="lay" data-resize-mode="historical">
   <aside id="side"><div data-resize="panel" data-resize-key="t.side" data-resize-var="--side" data-resize-min="150" data-resize-max="500"
@@ -58,7 +59,7 @@ HTML = """<!DOCTYPE html><html lang="en" data-theme="terminal"><head><meta chars
     <div id="later"></div>
   </main>
 </div>
-<script src="/static/vendor/drishti-elements/3.6.0/elements/drishti-core/drishti_core.js"></script></body></html>"""
+<script src="/static/vendor/drishti-elements/3.7.1/elements/drishti-core/drishti_core.js"></script></body></html>"""
 HEADERS = {"content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'"}
 
 
@@ -69,6 +70,8 @@ async def route(r):
     if path == "/rz.css":
         return await r.fulfill(status=200, body=CSS, headers={"content-type": "text/css"})
     f = STATIC / path[len("/static/"):] if path.startswith("/static/") else None
+    if path.startswith(elements_pin.URL_BASE + "/"):                       # Elements' tree is vendored outside static/ (core/elements_pin.py)
+        f = elements_pin.VENDOR / path[len(elements_pin.URL_BASE) + 1:]
     if f and f.is_file():
         kind = "text/css" if f.suffix == ".css" else "application/javascript"
         return await r.fulfill(status=200, body=f.read_bytes(), headers={"content-type": kind})

@@ -75,11 +75,6 @@
       "module" : "market_data",
       "pack" : "market_data"
     },
-    "CORRC" : {
-      "loaded" : false,
-      "module" : "market_data",
-      "pack" : "market_data"
-    },
     "CPTY" : {
       "loaded" : false,
       "module" : "reference_data",
@@ -126,11 +121,6 @@
       "pack" : "world-economy"
     },
     "EQ" : {
-      "loaded" : false,
-      "module" : "market_data",
-      "pack" : "market_data"
-    },
-    "EQB" : {
       "loaded" : false,
       "module" : "market_data",
       "pack" : "market_data"
@@ -493,14 +483,12 @@
           "CMDV" : "off",
           "CORE" : "off",
           "CORR" : "off",
-          "CORRC" : "off",
           "CPTY" : "off",
           "CPV" : "off",
           "CRV" : "off",
           "DESK" : "off",
           "DIV" : "off",
           "EQ" : "off",
-          "EQB" : "off",
           "EQV" : "off",
           "EQX" : "off",
           "FIX" : "off",
@@ -1047,7 +1035,7 @@
     "state" : null,
     "title" : "Market data",
     "version" : null,
-    "words" : [ "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR", "CORRC", "EQB" ]
+    "words" : [ "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR" ]
   }, {
     "console-menus" : [ {
       "columns" : [ {

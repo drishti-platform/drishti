@@ -60,7 +60,7 @@ SIGN_IN = {"auth", "var-all"}
 #: the lanes whose workers get a user of their own on the sign-in servers
 LANES = ("browser", "other", "tools-a", "tools-b", "java-it", "java-core")
 #: the shared lake's last business date and build options (as var_stack.SHARED_AS_OF / SHARED_EXTRA)
-#: an application whose test data ends on another day names it with APP_TEST_LANE_AS_OF (a name the console conftest's scrub of DRISHTI_* leaves alone; Banking: 2026-09-30, its last test trade date); unset, the framework's day
+#: an application whose test data ends on another day names it with APP_TEST_LANE_AS_OF (a name the console conftest's scrub of DRISHTI_* leaves alone; for example 2026-09-30); unset, the framework's day
 AS_OF = os.environ.get("APP_TEST_LANE_AS_OF") or "2026-11-06"
 EXTRA = ("--exposure", "committed")
 #: one token secret for the lane's server and console (the console mints the tokens; the tests mint theirs with it)
@@ -91,7 +91,9 @@ ROLES = {
     "bi-stew": {"kinds": ["*"], "bi": ["bi", "bi-steward"]},
     "operations": {"kinds": ["*"], "raw": False, "bi": []},          # the Home's restricted person: opens the operations Home, sees masked columns masked
 }
-PACKS = ["core", "market_data"]
+#: the packs the cast sees; an application whose modules own more packs (the ``trading`` and risk packs of Banking) names them, comma-separated,
+#: with APP_TEST_LANE_PACKS (as APP_TEST_LANE_AS_OF names its day), else every model of the application reads no rows
+PACKS = ["core", "market_data"] + [p.strip() for p in (os.environ.get("APP_TEST_LANE_PACKS") or "").split(",") if p.strip() and p.strip() not in ("core", "market_data")]
 #: user -> (roles, desk); the desk users are added by :func:`users`
 CAST = {
     "wes": (["bi-writer"], ""), "rita": (["risk"], ""), "hana": (["desk-head"], "DESK-FX"), "ann": (["bi-analyst"], ""), "nobi": (["bi-none"], ""),

@@ -18,7 +18,7 @@ package com.ash.drishti.server.bi.mq;
 import com.ash.drishti.server.bi.BiAccess;
 import com.ash.drishti.server.bi.BiService;
 import com.ash.drishti.server.bi.DatasetController;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.engine.QueryService;
 import com.ash.drishti.server.bi.transform.TransformProperties;
 import com.ash.drishti.kernel.api.security.Principal;

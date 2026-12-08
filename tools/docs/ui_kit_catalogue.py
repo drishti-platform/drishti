@@ -14,7 +14,7 @@ thorough-docs gate for fragment libraries and GenUI).
 
 The framework's own fragments are the Drishti UI kit (config/ui-kit/fragments, used as ``use: name@1``) and each stock pack's own
 (modules/<module>/packs/<pack>/sutras/**/*.fragment.yaml, used as ``use: <pack>/<name>@1``). The libraries of Rachana (core, finance,
-market-risk ...) are documented in the Rachana repository (docs/fragments/<library>.md, docs/fragment-catalogue.json), one catalogue shape:
+reporting ...) are documented in the Rachana repository (docs/fragments/<library>.md, docs/fragment-catalogue.json), one catalogue shape:
 the JSON here lists, per fragment, what it is, its parameters (type, default, meaning), events, examples, where it is used and its picture,
 for GenUI agents and the Rachana tool pack. A fragment's file is read up to its ``panels:`` (the body holds ``%{param}`` placeholders)."""
 from __future__ import annotations

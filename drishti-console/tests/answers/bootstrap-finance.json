@@ -75,11 +75,6 @@
       "module" : "market_data",
       "pack" : "market_data"
     },
-    "CORRC" : {
-      "loaded" : true,
-      "module" : "market_data",
-      "pack" : "market_data"
-    },
     "CPTY" : {
       "loaded" : true,
       "module" : "reference_data",
@@ -126,11 +121,6 @@
       "pack" : "world-economy"
     },
     "EQ" : {
-      "loaded" : true,
-      "module" : "market_data",
-      "pack" : "market_data"
-    },
-    "EQB" : {
       "loaded" : true,
       "module" : "market_data",
       "pack" : "market_data"
@@ -482,8 +472,54 @@
         "tagline" : "Companies, funds, markets and economies. One grammar."
       },
       "commands" : {
-        "allow" : [ "WRLD", "ECON", "MACRO", "FCST", "LABR", "FISC", "ECG", "REGE", "JUR", "PARTY", "OFFC", "ELEC", "REGN", "SOCI", "WDEV", "WDI", "WDIS", "CBNK", "CBANK", "CBSER", "STCAN", "NSTAT", "OECDP", "OECD", "OECDS", "USEQS", "USEQ", "IDX", "SIC", "EDGAR", "FILING", "FACT", "PXH", "FUNDS", "FUND", "HELD", "TRACK", "NWMK", "TOPIC", "NEWS", "CO", "QUOTE", "ONEWS", "PRESS", "PREL", "GDLT", "GDELT", "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR", "CORRC", "EQB", "CORE", "CPTY", "GRP", "ISS", "CCP", "LE", "BOOK", "DESK", "TRDR", "CAL", "CLR", "GLEIF", "LEI", "LEIG", "LEIR", "LEIC", "LEIM" ],
-        "words" : { }
+        "allow" : [ "WRLD", "ECON", "MACRO", "FCST", "LABR", "FISC", "ECG", "REGE", "JUR", "PARTY", "OFFC", "ELEC", "REGN", "SOCI", "WDEV", "WDI", "WDIS", "CBNK", "CBANK", "CBSER", "STCAN", "NSTAT", "OECDP", "OECD", "OECDS", "USEQS", "USEQ", "IDX", "SIC", "EDGAR", "FILING", "FACT", "PXH", "FUNDS", "FUND", "HELD", "TRACK", "NWMK", "TOPIC", "NEWS", "CO", "QUOTE", "ONEWS", "PRESS", "PREL", "GDLT", "GDELT", "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR", "CORE", "CPTY", "GRP", "ISS", "CCP", "LE", "BOOK", "DESK", "TRDR", "CAL", "CLR", "GLEIF", "LEI", "LEIG", "LEIR", "LEIC", "LEIM" ],
+        "words" : {
+          "AGR" : "off",
+          "CCUBE" : "off",
+          "COLL" : "off",
+          "CPMTM" : "off",
+          "CSA" : "off",
+          "CVA" : "off",
+          "DPNL" : "off",
+          "EXP" : "off",
+          "FRSA" : "off",
+          "FRTB" : "off",
+          "FXS" : "off",
+          "LIM" : "off",
+          "MC" : "off",
+          "MCUBE" : "off",
+          "NSET" : "off",
+          "NSMTM" : "off",
+          "PLAY" : "off",
+          "PNL" : "off",
+          "PNLH" : "off",
+          "PNLV" : "off",
+          "PORT" : "off",
+          "POS" : "off",
+          "PREDEAL" : "off",
+          "PVAR" : "off",
+          "RFAC" : "off",
+          "SACCR" : "off",
+          "SCN" : "off",
+          "SENS" : "off",
+          "SIMM" : "off",
+          "SMAT" : "off",
+          "SPV" : "off",
+          "SSET" : "off",
+          "SSPNL" : "off",
+          "STR" : "off",
+          "SWIN" : "off",
+          "TRD" : "off",
+          "TVAL" : "off",
+          "VAR" : "off",
+          "VLIM" : "off",
+          "VOFF" : "off",
+          "VOFS" : "off",
+          "VRES" : "off",
+          "XOFC" : "off",
+          "XPATH" : "off",
+          "XRUN" : "off"
+        }
       },
       "distribution" : true,
       "edition" : "drishti.finance",
@@ -1008,7 +1044,7 @@
     "state" : null,
     "title" : "Market data",
     "version" : null,
-    "words" : [ "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR", "CORRC", "EQB" ]
+    "words" : [ "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR" ]
   }, {
     "console-menus" : [ {
       "columns" : [ {

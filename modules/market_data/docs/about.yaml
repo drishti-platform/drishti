@@ -37,7 +37,7 @@ body: '
 
   | The pack: kinds, contracts, Sutras, samples, Python items | `packs/market_data` |
 
-  | Functions | `MKT` and CRV, REPO, FX, FXF, FXV, IRV, CPV, EQ, EQX, DIV, EQV, CDS, INF, INFC, CMD, CMDC, CMDV, FIX, BND, CORR, CORRC, EQB |
+  | Functions | `MKT` and CRV, REPO, FX, FXF, FXV, IRV, CPV, EQ, EQX, DIV, EQV, CDS, INF, INFC, CMD, CMDC, CMDV, FIX, BND, CORR |
 
   | Pages | `console/plugin.yaml` (a Sutra page per function) |
 

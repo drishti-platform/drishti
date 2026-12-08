@@ -530,7 +530,8 @@ def seed_cast(server: str) -> None:
 
 def _profile_ready(backend: str, console: str) -> None:
     """What a server of the profile does by itself at start is done before any file gets it: the VaR engine answers the bank's VaR (the
-    Delta connector comes up a moment after the server), and the official exposure capture of the newest date is written."""
+    Delta connector comes up a moment after the server), the official exposure capture of the newest date is written, and the connectors that
+    were waiting for it have retried (no first request waits out their back-off)."""
     deadline = time.monotonic() + 180
     while time.monotonic() < deadline:
         s, _ = _api(backend, "GET", "/risk/var/scope?scope=BANK")
@@ -540,8 +541,32 @@ def _profile_ready(backend: str, console: str) -> None:
     while time.monotonic() < deadline:
         s, body = _api(backend, "GET", "/risk/exposure/official")
         if s != 404 or "no official exposure record" not in json.dumps(body):
-            return
+            break
         time.sleep(1)   # wait-ok: polling the server's background capture at start
+    _connectors_recovered(backend)
+
+
+def _connectors_recovered(backend: str, seconds: float = 90, stable: float = 10) -> None:
+    """The connectors that read the official results (``var-results``, ``exposure-results``) started before the capture wrote them and wait out
+    a retry back-off of about two minutes: with the capture done they are told to retry now (Admin -> Retry, ``POST /admin/retry/connectors``),
+    and the server is ready when none is retrying any more. One that keeps failing (a connector to a system that is not there) does not hold the
+    start: the wait ends when the set of those retrying has not changed for ``stable`` seconds, or after ``seconds``."""
+    s, snap = _api(backend, "GET", "/admin/retry")
+    if s != 200 or not snap.get("connectors"):
+        return
+    _api(backend, "POST", "/admin/retry/connectors")
+    deadline = time.monotonic() + seconds
+    last, since = None, time.monotonic()
+    while time.monotonic() < deadline:
+        s, snap = _api(backend, "GET", "/admin/retry")
+        retrying = sorted((snap.get("connectors") or {}) if s == 200 else [])
+        if not retrying:
+            return
+        if retrying != last:
+            last, since = retrying, time.monotonic()
+        elif time.monotonic() - since >= stable:
+            return
+        time.sleep(1)   # wait-ok: polling the connectors' recovery after a retry-now, a deadline not a pause
 
 
 def _lane_start(profile: str, lake: Path):

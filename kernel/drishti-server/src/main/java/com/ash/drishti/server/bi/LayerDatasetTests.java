@@ -17,7 +17,7 @@ package com.ash.drishti.server.bi;
 
 import com.ash.drishti.common.Branding;
 import com.ash.drishti.server.bi.dataset.ExpectedValue;
-import com.ash.drishti.server.bi.engine.ArrowIpcWriter;
+import com.ash.drishti.server.data.ArrowIpcWriter;
 import com.ash.drishti.server.bi.engine.QueryService;
 import com.ash.drishti.server.bi.layer.DatasetDef;
 import com.ash.drishti.server.bi.layer.DatasetDefParser;

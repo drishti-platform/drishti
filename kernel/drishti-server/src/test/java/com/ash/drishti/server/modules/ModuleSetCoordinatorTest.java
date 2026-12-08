@@ -363,6 +363,6 @@ class ModuleSetCoordinatorTest {
     @Test
     void theClusterWordsNameTheDistributionFileWhenOneIsNamed() {
         assertThat(ModuleSetCoordinator.clusterWords(2)).doesNotContain("list it under modules:");
-        assertThat(c.distribution("/etc/drishti/banking.yaml").clusterWords()).contains("list it under modules: in /etc/drishti/banking.yaml");
+        assertThat(c.distribution("/etc/drishti/app.yaml").clusterWords()).contains("list it under modules: in /etc/drishti/app.yaml");
     }
 }

@@ -123,7 +123,7 @@ public class BiReportController {
      * Body {@code {page, visual, state}}: the data of one visual under the page's slicers, selections, drill path and carried values. {@code format=arrow} answers an
      * Arrow IPC stream of the visual's raw rows (what the console's Python and Explore read), with the table's live state in {@code X-Bi-Live}.
      * {@code Accept: application/vnd.apache.arrow.stream} (2.9.7) answers the JSON answer itself as Arrow: its rows as the record batch, the rest
-     * in the schema's metadata ({@link com.ash.drishti.server.bi.engine.ArrowAnswers}), the same values cell for cell.
+     * in the schema's metadata ({@link com.ash.drishti.server.data.ArrowAnswers}), the same values cell for cell.
      */
     @PostMapping("/{id}/query")
     public ResponseEntity<?> query(@PathVariable String id, @RequestBody JsonNode body, @RequestParam(defaultValue = "false") boolean explain,
@@ -147,8 +147,8 @@ public class BiReportController {
                     .body(a.bytes());
         }
         Map<String, Object> answer = reports.query(p, id, null, body.path("page").asText(""), body.path("visual").asText(""), body.get("state"), explain);
-        if (com.ash.drishti.server.bi.engine.ArrowAnswers.wanted(accept)) {
-            return com.ash.drishti.server.bi.engine.ArrowAnswers.negotiate(accept, answer, "rows", "rows");
+        if (com.ash.drishti.server.data.ArrowAnswers.wanted(accept)) {
+            return com.ash.drishti.server.data.ArrowAnswers.negotiate(accept, answer, "rows", "rows");
         }
         return noStore(answer);
     }

@@ -275,8 +275,7 @@ validation:
 notes:
 - 'Dated by the lake''s business_date partition: `drishti.py lake build` writes each test-data file''s day into it; the documents carry no date
   field of their own.'
-- 'BETA is not kept on the record: the computed kind equity-beta (EQB) works it out from the equity''s and its index''s price histories (docs/guides/bi/README.md,
-  section 17).'
+- 'BETA is not kept on the record: an application that computes it from the equity''s and its index''s price histories brings its own kind.'
 review:
 - 'required inferred from 100% coverage in 30 documents (10 samples and 20 test-data documents (data/testdata/market_data/equity/equity.2026-07-08.jsonl.gz,
   data/testdata/market_data/equity/equity.2026-09-30.jsonl.gz)): confirm each required field is mandatory upstream, and each optional one may

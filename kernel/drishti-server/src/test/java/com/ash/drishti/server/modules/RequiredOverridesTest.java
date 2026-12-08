@@ -24,9 +24,9 @@ class RequiredOverridesTest {
     void aDenyAnEveryoneOffAndANodeOffOfARequiredModuleAreListed() {
         List<java.util.Map<String, Object>> out = RequiredOverrides.of(List.of(
                 row("risk", "role:trader", false), row("risk", "*", false), row("risk", "role:analyst", true),
-                row("risk", "role:*", false), row("other", "role:trader", false), row("risk", "n-2", false)), Set.of("risk"), "Drishti Banking");
+                row("risk", "role:*", false), row("other", "role:trader", false), row("risk", "n-2", false)), Set.of("risk"), "Drishti Sample");
         assertThat(out).extracting(r -> r.get("grantee")).containsExactlyInAnyOrder("role:trader", "everyone", "everyone", "n-2");
-        assertThat(out).allSatisfy(r -> assertThat(r.get("says")).isEqualTo("ignored: part of Drishti Banking"));
+        assertThat(out).allSatisfy(r -> assertThat(r.get("says")).isEqualTo("ignored: part of Drishti Sample"));
         assertThat(RequiredOverrides.of(List.of(row("risk", "role:trader", false)), Set.of(), "x")).isEmpty();
     }
 }

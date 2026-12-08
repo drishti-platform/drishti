@@ -122,13 +122,3 @@ routes:
   sutra: market_data/correlation-matrix
   function: CORR
   title: Correlation matrix
-- id: corrc
-  path: /market_data/correlation-result/{id}
-  sutra: market_data/correlation-result
-  function: CORRC
-  title: Correlations of a factor set (computed from price history)
-- id: eqb
-  path: /market_data/equity-beta/{id}
-  sutra: market_data/equity-beta
-  function: EQB
-  title: An equity's beta against its index (computed from price history)

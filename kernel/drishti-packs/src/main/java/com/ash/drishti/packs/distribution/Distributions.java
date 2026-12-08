@@ -245,6 +245,9 @@ public final class Distributions {
         if (spec.path("menus").has("placeholder")) {
             menu.put("placeholder", spec.path("menus").path("placeholder").asText());
         }
+        if (spec.path("menus").has("domain")) {
+            menu.put("domain", spec.path("menus").path("domain").asText());       // the one name of the Domains menu, whatever domains the modules bring
+        }
         if (spec.path("home").isObject()) {
             ed.set("home", spec.path("home").deepCopy());
         }

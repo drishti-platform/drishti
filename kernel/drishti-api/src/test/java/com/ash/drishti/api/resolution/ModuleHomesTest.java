@@ -179,7 +179,7 @@ class ModuleHomesTest {
         ModuleHomes h = ModuleHomes.of(List.of(home("alpha", A),
                 new ModuleHomes.Home("sample", "0.1.0", Path.of("/src/sample").toAbsolutePath(), null, ModuleHomes.Origin.DEVELOPMENT)));
 
-        assertThat(h.fingerprint()).isEqualTo("b44aeeb14e6c267e690058cf3357984fa312c56b1bb4e882696374b2a2ed94b5");
+        assertThat(h.fingerprint()).isEqualTo("47b4af47ce5daf9163c8fdb2609c4fa7723803b6331bfb6304f8b70789b6c6b6");
     }
 
     /** A colon is not allowed in a Windows file name, so the odd-characters folder carries a semicolon there instead. */

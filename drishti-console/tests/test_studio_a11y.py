@@ -17,7 +17,7 @@ approved proposal's review page that still shows what it changed."""
 from pathlib import Path
 from core import elements_pin  # noqa: E402  (the vendored Drishti Elements)
 
-JS = (elements_pin.ROOT / "elements" / "drishti-inputs" / "src" / "drishti_code-editor.js").read_text()   # the YAML tab is drishti-inputs' CodeEditor
+JS = (elements_pin.ROOT / "elements" / "drishti-inputs-code" / "src" / "drishti_code-editor.js").read_text()   # the YAML tab is drishti-inputs-code's CodeEditor (3.8.0 split it out of drishti-inputs)
 
 OLD = "rachana: 1.2\nsutra: s-test\nversion: 3\nmatch: { kind: trade }\npanels:\n  - id: legs\n    kind: kv\n"
 

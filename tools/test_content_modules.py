@@ -91,11 +91,11 @@ def shipped_by_dist() -> set[str]:
 
 
 @pytest.mark.parametrize("mid", CONTENT)
-def test_a_content_module_is_packed_and_passes_the_fifteen_checks(mid, tmp_path):
+def test_a_content_module_is_packed_and_passes_every_conformance_check(mid, tmp_path):
     dmod = pack_module(MODULES / mid, tmp_path)
     r = drishti.run_module_cli(type("A", (), {})(), ["verify", str(dmod), "--conformance", "--with", *shipped_requirements(mid, tmp_path)], capture=True)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "all 15 conformance checks passed" in r.stdout
+    assert re.search(r"all \d+ conformance checks passed", r.stdout), r.stdout[-400:]   # the count grows with the checks (C1-C18)
 
 
 def shipped_requirements(mid: str, tmp: Path) -> list[str]:

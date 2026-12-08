@@ -112,7 +112,9 @@ def run_java(a: argparse.Namespace, args: list[str], capture: bool = False) -> s
     with cli_tmp() as tmp:   # a temp folder outside the data folder: the command writes nothing to the site
         cmd = java_cmd(java, ["-jar", jar, "sutra", *args], tmp=tmp)
         try:
-            return subprocess.run(cmd, cwd=ROOT, text=True, capture_output=capture)
+            # the command's scratch (CliLauncher: TempFiles.createDir) goes beside the JVM's temp folder, never into <data>/tmp/library of the checkout:
+            # a command killed half-way (a test's time limit) leaves nothing under data/
+            return subprocess.run(cmd, cwd=ROOT, text=True, capture_output=capture, env={**os.environ, "DRISHTI_TMP_DIR": str(tmp)})
         except FileNotFoundError as e:
             raise CliError(f"cannot run {cmd[0]}: {e.strerror}; pass --java or set drishti.java.home in the settings file") from None
 

@@ -16,6 +16,7 @@
 line, business date, Live, the five menus, the tools) overlap, and the page never scrolls sideways. Regression for the Views menu
 sitting over the business-date box at 1280 to 1440 px once the bar had five menus. Skipped when Playwright is not installed."""
 import pytest
+from playwright.sync_api import Error as PlaywrightError
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
@@ -129,7 +130,10 @@ def test_a_top_bar_menu_stays_open_until_the_person_closes_it(browser, console_u
         page.goto(console_url + url, wait_until="load")
         btn = page.locator('.tbar-menu-btn[data-bs-toggle="dropdown"]').first
         btn.click()
-        page.evaluate("(o) => window.Drishti.settled(o)", {"quiet": 1500, "timeout": 10000})   # the page quiet for 1.5 s (its own refresh and live ticks have run): the settled signal
+        try:
+            page.evaluate("(o) => window.Drishti.settled(o)", {"quiet": 1500, "timeout": 10000})   # the page quiet for 1.5 s (its own refresh and live ticks have run): the settled signal
+        except PlaywrightError as e:    # a page with live ticks never is quiet for 1.5 s: it kept changing, which is the very thing the menu must survive
+            assert "kept changing" in str(e), e
         assert btn.get_attribute("aria-expanded") == "true", "the menu closed by itself"
         assert page.locator(".tbar .dropdown-menu.show").count() == 1
     finally:

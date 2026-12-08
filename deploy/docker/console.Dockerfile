@@ -22,6 +22,8 @@ COPY drishti-console/ .
 COPY --from=pyodide /src/drishti-console/web/static/vendor/pyodide/ web/static/vendor/pyodide/
 # The help centre renders the repository's documents, so they ship with the console.
 COPY docs/ /opt/drishti/docs/
+# the Elements pin: the console reads exactly one version folder under <install>/vendor/drishti-elements (core/elements_pin.py)
+COPY vendor/drishti-elements/ /opt/drishti/vendor/drishti-elements/
 COPY config/lenses/ /opt/drishti/config/lenses/
 COPY config/distributions/ /opt/drishti/config/distributions/
 COPY config/profiles/profile-names.json /opt/drishti/config/profiles/profile-names.json

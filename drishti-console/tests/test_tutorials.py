@@ -168,6 +168,7 @@ def test_no_tutorial_leaks_the_authors_scratch_folders_or_a_token(doc):
     assert not re.search(r"drk_[A-Za-z0-9_-]{20,}", text), doc.name
 
 
+@pytest.mark.slow_test(seconds=180, reason="runs the picture script over tutorials t10 to t19 in a browser (measured 22 s alone, over 60 s on a loaded drill machine)")
 def test_the_pictures_of_the_later_tutorials_are_made_by_the_script_and_shown_at_a_phone_width_where_it_matters():
     """The pictures in the folders t10 to t19, whichever tutorial shows them, are listed by the picture script (guides t10 to t19), and the
     tutorials about reports and embedding show a phone."""

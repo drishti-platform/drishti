@@ -67,6 +67,7 @@ def rows_in(root: Path) -> int:
     return sum(live.values())
 
 
+@pytest.mark.slow_test(seconds=240, reason="loads the feed through the real JVM or the Python loader into a Delta lake (measured 15 s alone, over 60 s on the loaded drill machine)")
 @pytest.mark.parametrize("route", ("java", "python"))   # a tuple: the java-launch guard reads a list starting "java" as a command
 def test_a_route_loads_the_feed_into_the_lake_and_a_rerun_replaces_the_date(lake, route):
     spec = FB.load_spec("sample-mapping", FX)

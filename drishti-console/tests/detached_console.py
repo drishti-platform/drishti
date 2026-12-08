@@ -41,7 +41,7 @@ REPO = CONSOLE.parent
 #: deploy/docker/ecs/console.Dockerfile; test_console_ships_its_help.py holds them to this list): the documents Help renders
 #: (``help.docs_dir``: ``../docs``) and the root documents Help and the footer show. ``docs/contracts`` is the server's (S0) and stays out.
 #: and the one list of profile names the console's start check reads (core/production.py: ``<install>/config/profiles/profile-names.json``).
-SHIPPED = ("docs", "LICENSE", "CHANGELOG.md", "RELEASE_NOTES.md", "THIRD-PARTY-NOTICES.md", "config/profiles/profile-names.json")
+SHIPPED = ("docs", "vendor/drishti-elements", "LICENSE", "CHANGELOG.md", "RELEASE_NOTES.md", "THIRD-PARTY-NOTICES.md", "config/profiles/profile-names.json")
 
 #: the audit hook, written as sitecustomize.py into a folder on PYTHONPATH: every process of the console (each worker) loads it
 HOOK = r'''

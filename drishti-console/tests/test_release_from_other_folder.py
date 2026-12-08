@@ -256,6 +256,7 @@ def _resolved(log: str) -> dict[str, str]:
     return out
 
 
+@pytest.mark.slow_test(seconds=300, reason="starts the release from another folder, stops and restarts it (measured 60 s alone, over 60 s with a loaded machine)")
 def test_the_release_runs_from_another_folder_and_restarts(install, other, lake, tmp_path_factory):
     data = tmp_path_factory.mktemp("data")
     s = Server(install, other, data, lake, _free_port())

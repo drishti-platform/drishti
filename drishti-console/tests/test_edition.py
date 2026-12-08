@@ -342,7 +342,7 @@ def test_a_module_help_page_carries_its_engine():
     with tempfile.TemporaryDirectory() as d:
         folder = Path(d)
         (folder / "docs").mkdir()
-        (folder / "docs" / "simm.md").write_text("# ZZ\n", encoding="utf-8")
+        (folder / "docs" / "zzeng.md").write_text("# ZZ\n", encoding="utf-8")
         (folder / "help.yaml").write_text("sections:\n  - id: m\n    title: M\n    pages:\n      - {file: docs/zzeng.md, title: ZZ, engine: zzeng}\n", encoding="utf-8")
         got = _help("m", "M", folder, {"docs": {"help": "help.yaml"}})
     assert got["sections"][0]["groups"][0]["guides"][0]["engine"] == "zzeng"

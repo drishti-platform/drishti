@@ -83,7 +83,7 @@ def test_the_readme_records_the_source_the_licence_and_the_sizes():
 
 
 def test_the_shapes_are_all_local_and_the_map_helper_loads_nothing_from_outside():
-    js = (elements_pin.ROOT / "elements" / "drishti-chart" / "drishti_chart-geohelper.js").read_text(encoding="utf-8")
+    js = (elements_pin.ROOT / "elements" / "drishti-maps" / "src" / "drishti_geohelper.js").read_text(encoding="utf-8")
     assert not re.search(r"https?://", js) and "vendor/echarts/maps/" in js, "the geo part loads local files only"
     assert not re.search(r"https?://", (MAPS / "world-points.json").read_text(encoding="utf-8"))
 

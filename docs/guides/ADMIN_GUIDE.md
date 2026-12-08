@@ -1565,8 +1565,7 @@ a Drishti Public Sector console and a Drishti Finance console ([DEPLOYMENT_AND_Q
 `brand:` (`product`, `tagline`, `headline`, `headline_second` and `headline_second_accent` (the landing page's second line, blank for none), `owner`, `copyright`, `notice`, `logo`, `favicon`, `about`, `support`), `theme:` (`tokens`: one of the
 console's themes, `mode`, `density`), `modules:` (module ids: each module's own manifest under `modules/<id>/`), `lenses:`, `menus:`, `home:` and
 `docs: { title }`; start with `--distribution acme`. A distribution names modules; it never contains code, connectors or credentials,
-and it cannot widen the licence. Its `commands: words:` map switches command words off whoever installs them (`VAR: "off"`), which is how a distribution
-keeps the words of an application plugin that a console may add beside it out of sight: `drishti.finance` switches off the 46 Banking risk words (VAR, EXP, FRTB, SIMM and the rest) and keeps `CORRC` and `EQB`.
+and it cannot widen the licence. Its `commands: words:` map switches single command words on or off, and `commands: plugin-words: "off"` switches off every word an application plugin adds to a console beside it unless the map names it (`X: "on"`); `drishti.finance` uses the second, so a Finance server shows no word it does not own, whatever a console installs.
 
 **Admin → White label** (mock-up A, side by side): every distribution file as a card, the running one first, each with its brand, theme,
 modules (and whether each is loaded on this server), lenses, menus, Home cards, Help title and the command that starts it. Read only:

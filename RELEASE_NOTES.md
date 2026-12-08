@@ -52,7 +52,7 @@ Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Tools 1.1.0, Gen
 - **The BI catalogue** has a Module filter (hidden while one module contributes), and lists nothing of a module you may not open.
 - **The pivot workbench has a Rows view** on the server row model: the source's rows grouped by the Rows well, paged from the server ([CHANGELOG.md](CHANGELOG.md), PIVOT.md).
 - **A distribution's lens** shows the distribution's Domains menu name, and a module's Help pages that need an engine are greyed for an administrator and left out for others while the engine runs nowhere.
-- **Drishti Finance** shows none of the 46 Banking risk words (VAR, EXP, FRTB, SIMM and the rest) a console with a risk plugin would add; CORRC and EQB stay.
+- **Drishti Finance** shows none of the words an application plugin of a console would add (`commands: plugin-words: off`), without naming them.
 - **Embedded views** go live: any library or part of the Elements tree is served under `/embed/v2/elements/`.
 
 ## What changes for operators

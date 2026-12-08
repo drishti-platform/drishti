@@ -16,9 +16,9 @@
 # The i9f drill chain: ONE unit (heavy.sh waits on the unit name i9f-drill), three legs one after the other, each stops the chain unless rc=0.
 #   systemd-run --user --unit=i9f-drill --collect -p CPUAccounting=yes -p MemoryAccounting=yes -p RuntimeMaxSec=4h --working-directory=$W \
 #     bash -lc "DRILL_ENV_FILE=$W/tools/drill-i9f.env $W/tools/drill-i9f-chain.sh > $B/logs/i9f/drill/drill.log 2>&1"
-# The Banking and second-application command lines are TO CONFIRM with their lanes (plan section 6: they start only after the framework verdict).
-# Rules: no heap setting anywhere. Banking's .dmod is bound to the EXACT kernel build: its leg runs build, pack, install from the frozen commit (drill.py parts) on the
-# ONE framework install; after ANY framework rebuild the Banking leg starts again from the start (never reuse a pack made against an older kernel).
+# The first and second application command lines are TO CONFIRM with their lanes (plan section 6: they start only after the framework verdict).
+# Rules: no heap setting anywhere. The first application's .dmod is bound to the EXACT kernel build: its leg runs build, pack, install from the frozen commit (drill.py parts) on the
+# ONE framework install; after ANY framework rebuild the first application leg starts again from the start (never reuse a pack made against an older kernel).
 # A killed lake build leaves <hash>.building in a lake cache: removed here, by name, before each leg.
 set -u
 W=$(pwd -P); . "${DRILL_ENV_FILE:-$W/tools/drill-i9f.env}"
@@ -28,14 +28,14 @@ clean_building() { local d f; for d in "$@"; do [ -d "$d" ] || continue; for f i
 [ "$(ls "$W/vendor/drishti-elements" | wc -l)" = 1 ] || { echo "more than one Elements version vendored: $(ls "$W/vendor/drishti-elements" | tr '\n' ' ')"; exit 3; }
 clean_building "$DRISHTI_LAKE_CACHE"
 leg framework tools/drill.sh --full --no-push --keep-going --mask-indexer || exit 1
-clean_building "$DRISHTI_LAKE_CACHE" "$I9F_BANKING_LAKE_CACHE"
-cd "$I9F_BANKING_HOME" || exit 2
-# DRISHTI_FRAMEWORK = the Banking home copy of the one install. The parts build/pack/install bind the .dmod to that kernel build.
-export DRISHTI_FRAMEWORK=$I9F_FW_HOME_BANKING DRISHTI_HOME=$I9F_FW_HOME_BANKING DRISHTI_LOCAL_MAVEN_REPO=$I9F_BANKING_M2
-leg banking-java python3 tools/drill.py --framework "$I9F_FW_HOME_BANKING" --maven-repo "$I9F_BANKING_M2" --parts preflight,build,pack,install,start,goldens,it || exit 1   # TO CONFIRM: flags (no --heavy, no PYTEST_ADDOPTS)
-# test_pack_designer_source is slow_test(400): about 124 s, inside the 45 m. Banking console tests need pyarrow >= 26.0.1 (8 tests): check before launch
-leg banking-console timeout "$I9F_BANKING_CONSOLE_TIMEOUT" "$DRISHTI_PYTHON" -m pytest -q -p no:cacheprovider $I9F_BANKING_CONSOLE_ARGS -rfEs tests/console || exit 1
-clean_building "$I9F_BANKING_LAKE_CACHE"
+clean_building "$DRISHTI_LAKE_CACHE" "$I9F_APP1_LAKE_CACHE"
+cd "$I9F_APP1_HOME" || exit 2
+# DRISHTI_FRAMEWORK = the first application home copy of the one install. The parts build/pack/install bind the .dmod to that kernel build.
+export DRISHTI_FRAMEWORK=$I9F_FW_HOME_APP1 DRISHTI_HOME=$I9F_FW_HOME_APP1 DRISHTI_LOCAL_MAVEN_REPO=$I9F_APP1_M2
+leg app1-java python3 tools/drill.py --framework "$I9F_FW_HOME_APP1" --maven-repo "$I9F_APP1_M2" --parts preflight,build,pack,install,start,goldens,it || exit 1   # TO CONFIRM: flags (no --heavy, no PYTEST_ADDOPTS)
+# test_pack_designer_source is slow_test(400): about 124 s, inside the 45 m. The first application console tests need pyarrow >= 26.0.1 (8 tests): check before launch
+leg app1-console timeout "$I9F_APP1_CONSOLE_TIMEOUT" "$DRISHTI_PYTHON" -m pytest -q -p no:cacheprovider $I9F_APP1_CONSOLE_ARGS -rfEs tests/console || exit 1
+clean_building "$I9F_APP1_LAKE_CACHE"
 cd "$I9F_APP2_HOME" || exit 2
 # The second application (its own copy of the one install): module build + unit tests + .dmod pack (C1-C14), the start test WITHOUT JAVA_TOOL_OPTIONS, then tests/it (its own Maven
 # project, outside the root pom: H2SamplePanelEquivalenceTest + H2FixturePanelEquivalenceTest, own lake fixture; needs the built .dmod and the SDK in the home copy), then the rest.

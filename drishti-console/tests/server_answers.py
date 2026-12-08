@@ -69,7 +69,11 @@ def follow(app, about: dict) -> bool:
     name = str(((about or {}).get("edition") or {}).get("name") or "")
     short = name[len("drishti."):] if name.startswith("drishti.") else "all"     # only a distribution says what exists; a lens's name is none
     changed = eds.learn(about)
-    doc = bootstrap(short if (ANSWERS / f"bootstrap-{short}.json").is_file() else "all", (about or {}).get("lenses") or [])
+    try:                                                  # asked of _recorded: an application's tests replace it with one that also reads their own recordings
+        _recorded(short)
+    except OSError:
+        short = "all"
+    doc = bootstrap(short, (about or {}).get("lenses") or [])
     return eds.follow(doc) or changed
 
 

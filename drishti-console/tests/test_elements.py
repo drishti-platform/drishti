@@ -48,22 +48,7 @@ def test_the_bundles_are_current(capsys, tmp_path):
     (root / "vendor" / "drishti-elements").symlink_to(elements_pin.VENDOR, target_is_directory=True)
     shutil.copytree(ELEMENTS, root / "elements")
     shutil.copytree(ELEMENTS.parent / "css", root / "css")
-    tool = elements_pin.ROOT / "tools" / "elements"
-    if not (tool / "manifest.py").is_file():
-        # the 3.7.0 release tree ships build.py without the manifest reader it imports (an Elements release item): read it from the product's clone at the pinned tag
-        sys.path.insert(0, str(ROOT / "tools" / "docs"))
-        import product_docs
-        clone = product_docs.clone_of("drishti-elements")
-        tag = product_docs.pins()["elements"]["tag"]
-        data = product_docs.show(clone, tag, "tools/elements/manifest.py") if clone else None
-        if data is None:
-            pytest.skip("the release tree does not ship tools/elements/manifest.py and the Elements clone at its tag is not beside this repository")
-        tool = tmp_path / "tools" / "elements"
-        tool.mkdir(parents=True)
-        shutil.copy(elements_pin.ROOT / "tools" / "elements" / "build.py", tool / "build.py")
-        (tool / "manifest.py").write_bytes(data)
-        for d in ("config", "css", "data", "elements"):
-            (tmp_path / d).symlink_to(elements_pin.ROOT / d, target_is_directory=True)
+    tool = elements_pin.ROOT / "tools" / "elements"      # the release tree ships build.py with the manifest reader it imports (3.7.1): the build needs the vendored tree alone
     build = _tool("drishti_elements_build", (tool / "build.py"))
     rc = build.main(["--root", str(root), "--elements", str(elements_pin.ROOT / "elements"), "--manifest", str(root / "elements" / "drishti_elements.json"), "--header", str(ROOT / "config" / "license-header.txt")])
     assert rc == 0, capsys.readouterr()

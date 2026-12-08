@@ -22,11 +22,12 @@ import { createRequire } from 'node:module';
 import * as C from '../../../vendor/drishti-elements/3.7.0/elements/drishti-chart/src/drishti_index.js';
 import { EventBus } from '../../../vendor/drishti-elements/3.7.0/elements/drishti-core/src/drishti_index.js';
 import * as fs from 'node:fs';
+import { ROOT as ELEMENTS_ROOT } from './pin.mjs';
 
 const require = createRequire(import.meta.url);
 
 test('the bundle: the chart loads under Node with the same API', () => {
-  const chart = require('../../../vendor/drishti-elements/3.7.0/elements/drishti-chart/drishti_chart.js');
+  const chart = require(`${ELEMENTS_ROOT}/elements/drishti-chart/drishti_chart.js`);
   assert.equal(chart.library, 'drishti-chart');
   assert.equal(typeof chart.Chart, 'function');
   assert.equal(typeof chart.fromVegaLite, 'function');

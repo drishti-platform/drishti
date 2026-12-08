@@ -43,7 +43,7 @@ def test_a_github_link_to_a_bundled_document_opens_the_local_page(lib):
     assert lib.product_link("https://github.com/drishti-platform/drishti-rachana/blob/v1.6.1/docs/PANEL_KINDS.md#waterfall") \
         == "/help/rachana-panel-kinds#waterfall"
     assert lib.product_link("https://github.com/drishti-platform/drishti-rachana/blob/v1.6.1/spec/1/SPEC.md") == "/help/rachana-spec"
-    assert lib.product_link("https://github.com/drishti-platform/drishti-elements/blob/v3.7.0/docs/USING.md#x") == "/help/elements-using#x"
+    assert lib.product_link("https://github.com/drishti-platform/drishti-elements/blob/v3.7.1/docs/USING.md#x") == "/help/elements-using#x"
 
 
 def test_a_link_to_anything_else_is_left_alone(lib):

@@ -21,6 +21,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as T from '../../../vendor/drishti-elements/3.7.0/elements/drishti-tree/src/drishti_index.js';
+import { ROOT as ELEMENTS_ROOT } from './pin.mjs';
 
 const MEASURES = [{ field: 'n', label: 'Count' }, { field: 'v', label: 'Risk', additive: false, childSum: true }, { field: 'u', label: 'Use', additive: false, bar: { max: 1, status: 'us', tones: { within: 'good', near: 'warn', breach: 'bad' } } }];
 const ROWS = () => [
@@ -217,9 +218,9 @@ test('the lists the gallery reads, and the bundle registers the same API', () =>
   assert.ok(Object.isFrozen(T.TREE_EVENTS) && T.TREE_EVENTS.includes('proposal') && T.TREE_EVENTS.includes('selectionChanged'));
   const require = createRequire(import.meta.url);
   globalThis.Drishti = undefined;
-  require('../../../vendor/drishti-elements/3.7.0/elements/drishti-core/drishti_core.js');
-  require('../../../vendor/drishti-elements/3.7.0/elements/drishti-grid/drishti_grid.js');
-  const B = require('../../../vendor/drishti-elements/3.7.0/elements/drishti-tree/drishti_tree.js');
+  require(`${ELEMENTS_ROOT}/elements/drishti-core/drishti_core.js`);
+  require(`${ELEMENTS_ROOT}/elements/drishti-grid/drishti_grid.js`);
+  const B = require(`${ELEMENTS_ROOT}/elements/drishti-tree/drishti_tree.js`);
   assert.deepEqual(Object.keys(B).filter((k) => k !== 'library' && k !== 'version').sort(), Object.keys(T).sort());
 });
 

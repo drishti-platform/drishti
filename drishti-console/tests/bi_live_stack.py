@@ -124,6 +124,9 @@ class LiveStack:
         tables, reports = work / "config" / "tables" / "bi", work / "config" / "bi" / "reports"
         tables.mkdir(parents=True)
         reports.mkdir(parents=True)
+        for name in ("modules", "lib"):    # the module folders (the stock modules' packs, the kernel's jars) beside the config, as the server reads them (wb_live._prepare_work)
+            if (ROOT / name).exists() and not (work / name).exists():
+                (work / name).symlink_to(ROOT / name, target_is_directory=True)
         for name in LIVE_TABLES:
             shutil.copy(FIXTURE / f"{name}.table.yaml", tables)
         for name in LIVE_MODELS:

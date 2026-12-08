@@ -272,12 +272,12 @@ files:
   - {path: 'docs/plans/R2_CUT_PLAN.md', class: keep, lane: B}
   - {path: 'docs/plans/RENDERER_PARITY_GAPS.md', class: delete, lane: B}
   - {path: 'docs/plans/SHADOW_GAPS.md', class: delete, lane: B}
-  - {path: 'docs/products/elements/v3.7.0/docs/API.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.7.0/docs/CONTRACTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.7.0/docs/DESIGN.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.7.0/docs/EVENTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.7.0/docs/USING.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.7.0/docs/VIEWS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.7.1/docs/API.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.7.1/docs/CONTRACTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.7.1/docs/DESIGN.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.7.1/docs/EVENTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.7.1/docs/USING.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.7.1/docs/VIEWS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.6.1/docs/FRAGMENT_LIBRARIES.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.6.1/docs/IN_YOUR_APP.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.6.1/docs/PAGES_AT_LEVEL_1_4.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -406,8 +406,9 @@ files:
   - {path: 'tools/mrloader/docs/trade-valuation.md', class: delete, lane: B}
   - {path: 'tools/mrloader/docs/var-limit.md', class: delete, lane: B}
   - {path: 'tools/mrloader/samples/README.md', class: merge, lane: A}
-  - {path: 'vendor/drishti-elements/3.7.0/CHANGELOG.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.7.0/README.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.7.0/vendor/VENDOR.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.7.0/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
-  - {path: 'vendor/drishti-elements/3.7.0/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.7.1/CHANGELOG.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.7.1/README.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.7.1/vendor/VENDOR.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.7.1/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.7.1/vendor/echarts/PATCHED.md', class: notdoc, lane: C}
+  - {path: 'vendor/drishti-elements/3.7.1/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}

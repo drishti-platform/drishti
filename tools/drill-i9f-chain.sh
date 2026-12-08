@@ -16,7 +16,7 @@
 # The i9f drill chain: ONE unit (heavy.sh waits on the unit name i9f-drill), three legs one after the other, each stops the chain unless rc=0.
 #   systemd-run --user --unit=i9f-drill --collect -p CPUAccounting=yes -p MemoryAccounting=yes -p RuntimeMaxSec=4h --working-directory=$W \
 #     bash -lc "DRILL_ENV_FILE=$W/tools/drill-i9f.env $W/tools/drill-i9f-chain.sh > $B/logs/i9f/drill/drill.log 2>&1"
-# The Banking and Genomics command lines are TO CONFIRM with their lanes (plan section 6: they start only after the framework verdict).
+# The Banking and second-application command lines are TO CONFIRM with their lanes (plan section 6: they start only after the framework verdict).
 # Rules: no heap setting anywhere. Banking's .dmod is bound to the EXACT kernel build: its leg runs build, pack, install from the frozen commit (drill.py parts) on the
 # ONE framework install; after ANY framework rebuild the Banking leg starts again from the start (never reuse a pack made against an older kernel).
 # A killed lake build leaves <hash>.building in a lake cache: removed here, by name, before each leg.
@@ -36,13 +36,13 @@ leg banking-java python3 tools/drill.py --framework "$I9F_FW_HOME_BANKING" --mav
 # test_pack_designer_source is slow_test(400): about 124 s, inside the 45 m. Banking console tests need pyarrow >= 26.0.1 (8 tests): check before launch
 leg banking-console timeout "$I9F_BANKING_CONSOLE_TIMEOUT" "$DRISHTI_PYTHON" -m pytest -q -p no:cacheprovider $I9F_BANKING_CONSOLE_ARGS -rfEs tests/console || exit 1
 clean_building "$I9F_BANKING_LAKE_CACHE"
-cd "$I9F_GENOMICS_HOME" || exit 2
-# Genomics (its own copy of the one install): module build + unit tests + .dmod pack (C1-C14), the start test WITHOUT JAVA_TOOL_OPTIONS, then tests/it (its own Maven
+cd "$I9F_APP2_HOME" || exit 2
+# The second application (its own copy of the one install): module build + unit tests + .dmod pack (C1-C14), the start test WITHOUT JAVA_TOOL_OPTIONS, then tests/it (its own Maven
 # project, outside the root pom: H2SamplePanelEquivalenceTest + H2FixturePanelEquivalenceTest, own lake fixture; needs the built .dmod and the SDK in the home copy), then the rest.
-export DRISHTI_FRAMEWORK=$I9F_FW_HOME_GENOMICS DRISHTI_HOME=$I9F_FW_HOME_GENOMICS DRISHTI_LOCAL_MAVEN_REPO=$I9F_GENOMICS_M2; unset JAVA_TOOL_OPTIONS
-leg genomics-build timeout "$I9F_GENOMICS_TIMEOUT" python3 tools/fw.py mvn clean verify || exit 1
-leg genomics-install python3 tools/app.py install --app-home "$I9F_GENOMICS_HOME/app" --envs "$I9F_GENOMICS_HOME/envs" --engines-build "$DRISHTI_ENGINES_HOME" || exit 1   # TO CONFIRM: the folders
-leg genomics-start timeout 5m "$DRISHTI_PYTHON" -m pytest -q -p no:cacheprovider -rfEs tests/test_start.py || exit 1
+export DRISHTI_FRAMEWORK=$I9F_FW_HOME_APP2 DRISHTI_HOME=$I9F_FW_HOME_APP2 DRISHTI_LOCAL_MAVEN_REPO=$I9F_APP2_M2; unset JAVA_TOOL_OPTIONS
+leg app2-build timeout "$I9F_APP2_TIMEOUT" python3 tools/fw.py mvn clean verify || exit 1
+leg app2-install python3 tools/app.py install --app-home "$I9F_APP2_HOME/app" --envs "$I9F_APP2_HOME/envs" --engines-build "$DRISHTI_ENGINES_HOME" || exit 1   # TO CONFIRM: the folders
+leg app2-start timeout 5m "$DRISHTI_PYTHON" -m pytest -q -p no:cacheprovider -rfEs tests/test_start.py || exit 1
 REV=$(sed -n 's/.*-Drevision=\([^ ]*\).*/\1/p' .mvn/maven.config | head -1)
-leg genomics-it timeout "$I9F_GENOMICS_TIMEOUT" mvn -f tests/it/pom.xml -s "$DRISHTI_FRAMEWORK/sdk/settings.xml" -Drevision="$REV" -Ddrishti.framework="$DRISHTI_FRAMEWORK" -Ddrishti.python="$DRISHTI_PYTHON" -Dmaven.repo.local="$I9F_GENOMICS_M2" clean verify || exit 1   # the QA_GUIDE line; no heap setting
-leg genomics-python timeout 10m "$DRISHTI_PYTHON" -m pytest -q -p no:cacheprovider -rfEs tests/loaders tests/tools tests/console tests/framework || exit 1
+leg app2-it timeout "$I9F_APP2_TIMEOUT" mvn -f tests/it/pom.xml -s "$DRISHTI_FRAMEWORK/sdk/settings.xml" -Drevision="$REV" -Ddrishti.framework="$DRISHTI_FRAMEWORK" -Ddrishti.python="$DRISHTI_PYTHON" -Dmaven.repo.local="$I9F_APP2_M2" clean verify || exit 1   # the QA_GUIDE line; no heap setting
+leg app2-python timeout 10m "$DRISHTI_PYTHON" -m pytest -q -p no:cacheprovider -rfEs tests/loaders tests/tools tests/console tests/framework || exit 1

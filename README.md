@@ -79,7 +79,7 @@ This is **Drishti <version>**, the domain-free framework, built after **v2.9.11.
 | Product | Version |
 |---|---|
 | Rachana (the Sutra language, language level 1.5; Drishti compiles at 1.4) | 1.6.1 |
-| Drishti Elements (JavaScript libraries) | 3.7.0 |
+| Drishti Elements (JavaScript libraries) | 3.7.1 |
 | Drishti Lake | 0.9.4 |
 | Drishti Tools | 1.1.0 |
 | Drishti Engine (engine API and kit) | 0.1.3 |

@@ -2587,7 +2587,7 @@ For investment and research analysts, economists, portfolio and fund analysts: "
 **Screens:** Home "Markets and economy" (indices, movers, central-bank decisions, news); company and fund pages; the world map and
 country pages; series charts; Pivot and BI over fundamentals and series; Admin → External data (the refresh scripts).
 
-**Backend:** the `external_data` and `news_and_events` modules (content modules: packs, kinds, Sutras, pages; [21.6](#216-the-content-modules-reference-data-external-data-and-news-and-events)), the public-data refresh scripts, the memory lake for news, Flight for data out.
+**Backend:** the `external_data` and `news_and_events` modules (content modules: packs, kinds, Sutras, pages; [21.6](#216-the-content-modules-reference_data-external_data-and-news_and_events)), the public-data refresh scripts, the memory lake for news, Flight for data out.
 
 **Cautions:** IMF data and US equity prices stay internal-only (`features: { internal-only-data: off }`).
 
@@ -2742,7 +2742,7 @@ engines and screens documents them in that application's own guides.
 |---|---|---|
 | **Core** | everything generic: entities, packs and the pack loader, Sutras and Rachana, Pivot, BI, tables and models, lakes, loaders and the data inbox, connectors, search, Explain, approvals and changes, collaboration, security, the cluster, Flight, AI, the console shell, the generic compute (Python workers, the vector store) | no module's name appears in it |
 | **Modules with code** | a module's compute, services and API, its console screens and assets | `modules/<id>/java/`; the market_data module's server part is `com.ash.drishti.marketdata` |
-| **Content modules** (no code of their own: `reference_data`, `external_data`, `news_and_events`) | the packs of public and reference data and the lenses | see [21.6](#216-the-content-modules-reference-data-external-data-and-news-and-events) |
+| **Content modules** (no code of their own: `reference_data`, `external_data`, `news_and_events`) | the packs of public and reference data and the lenses | see [21.6](#216-the-content-modules-reference_data-external_data-and-news_and_events) |
 
 ### 21.2 The layout
 

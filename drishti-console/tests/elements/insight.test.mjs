@@ -21,13 +21,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as I from '../../web/static/elements/drishti-insight/src/drishti_index.js';
+import { ROOT as ELEMENTS_ROOT } from './pin.mjs';
 
 const require = createRequire(import.meta.url);
 
 test('the entry exports the components and the workbook export; the bundle loads under Node and installs nothing without a page', () => {
   assert.deepEqual(['install', 'installExplain', 'installSearch', 'startApprovals', 'workbookLinks', 'exportWorkbook'].map((n) => typeof I[n]),
     ['function', 'function', 'function', 'function', 'function', 'function']);
-  require('../../../vendor/drishti-elements/3.7.0/elements/drishti-core/drishti_core.js');
+  require(`${ELEMENTS_ROOT}/elements/drishti-core/drishti_core.js`);
   const lib = require('../../web/static/elements/drishti-insight/drishti_insight.js');
   assert.equal(typeof lib.exportWorkbook, 'function');
   assert.equal(globalThis.Drishti && globalThis.Drishti.insightInstalled, undefined);       // no document: nothing installed

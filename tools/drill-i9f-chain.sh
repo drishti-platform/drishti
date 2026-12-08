@@ -21,7 +21,7 @@
 # ONE framework install; after ANY framework rebuild the first application leg starts again from the start (never reuse a pack made against an older kernel).
 # A killed lake build leaves <hash>.building in a lake cache: removed here, by name, before each leg.
 set -u
-W=$(pwd -P); . "${DRILL_ENV_FILE:-$W/tools/drill-i9f.env}"; DRILL_FW_M2=$DRISHTI_LOCAL_MAVEN_REPO   # the framework repository: the first application reads it as its read-only tail
+W=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P); cd "$W" || exit 2; . "${DRILL_ENV_FILE:-$W/tools/drill-i9f.env}"; DRILL_FW_M2=$DRISHTI_LOCAL_MAVEN_REPO   # the framework repository: the first application reads it as its read-only tail
 leg() { local n=$1; shift; echo "== leg $n start $(date '+%F %T') commit $(git -C "$W" rev-parse --short HEAD)"; "$@"; local rc=$?; echo "== leg $n end $(date '+%F %T') rc=$rc"; return $rc; }
 clean_building() { local d f; for d in "$@"; do [ -d "$d" ] || continue; for f in "$d"/*.building; do [ -d "$f" ] && { echo "removing stale lake build $f"; rm -rf -- "$f"; }; done; done; return 0; }
 [ -d "$W/vendor/drishti-elements/$I9F_ELEMENTS_VERSION" ] || { echo "Elements $I9F_ELEMENTS_VERSION is not vendored at $W/vendor/drishti-elements (D3 not in?)"; exit 3; }

@@ -157,8 +157,11 @@ def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = 
         lake_ready(st.server)
         _start_captures_done(st.server)
 
+    # the application's own seed of the system baskets (lane_profile.BASKETS_ENV, as the lane's servers get it): the demo switch is off here, and the seed
+    # follows it unless named, so a server of its own would hold no system basket (PORT:<id> 404). None in the framework alone; ``env`` wins.
+    seed = {lane_profile.BASKETS_ENV: "true"} if lane_profile.BASKETS_ENV else {}
     settings = {"DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true",
-                **SHARED_TODAY, **folders, **env}
+                **SHARED_TODAY, **seed, **folders, **env}
     if own:
         from wb_live import own_stack
         yield from own_stack(tmp_path_factory, settings, auth=auth, heap=heap, ready=ready)

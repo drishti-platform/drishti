@@ -212,11 +212,11 @@ class Tools(unittest.TestCase):
         code, out, _ = run("data", "load", "--store", "files", str(self.tmp / "x"), "--trades", 1000, "--days", 2, "--future-days", 3, "--dry-run")
         self.assertEqual(0, code)
         lines = out.strip().splitlines()
-        self.assertEqual(4, len(lines))                                    # samples, their load, the book, its load
-        self.assertIn("make_data.py --jsonl", lines[0])
+        self.assertEqual(2, len(lines))                                    # the installed modules' demo rows (one tar), their load
+        self.assertIn("demo_rows.py --out", lines[0])
+        self.assertIn("--days 2 --trades 1000", lines[0])
         self.assertIn("-Dloader.main=com.ash.drishti.plugin.file.JsonlLoader", lines[1])
-        self.assertTrue(lines[1].endswith(f"banking.tar {self.tmp / 'x'} --future-days 3"))
-        self.assertIn("bulk_trades.py --trades 1000 --days 2 --jsonl", lines[2])
+        self.assertTrue(lines[1].endswith(f"demo.tar {self.tmp / 'x'} --future-days 3"))
         self.assertFalse(list((ROOT / "tools").glob("load-*.sh")), "no shell loaders: data load is Python on every system")
 
     def test_data_load_reaches_the_cassandra_loader(self):
@@ -224,7 +224,7 @@ class Tools(unittest.TestCase):
         self.assertEqual(0, code)
         last = out.strip().splitlines()[-1]
         self.assertIn("-Dloader.main=com.ash.drishti.plugin.cassandra.CassandraLoader", last)
-        self.assertTrue(last.endswith("loader-rows localhost:9042 datacenter1 --create"))
+        self.assertTrue(last.endswith("loader-rows/demo.tar localhost:9042 datacenter1 --create"))
 
     def test_data_load_refuses_an_option_the_store_does_not_take(self):
         code, _, err = run("data", "load", "--store", "aerospike", "--create", "--dry-run")

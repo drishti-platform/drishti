@@ -44,6 +44,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONSOLE = ROOT / "drishti-console"
 BASELINE = Path(__file__).with_name("console_boundary.baseline")
+# the dot-venv folder: an IGNORE pattern only (a user's own environment in the tree is never scanned)
 SKIP_DIRS = {".venv", "node_modules", "target", "data", ".git", ".claude", "build", "dist", "__pycache__", "vendor", "test-tmp", "lib"}
 SOURCE_FOLDERS = ("core", "routes", "plugins")
 RULES = ("R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8")

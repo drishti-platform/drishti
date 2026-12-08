@@ -322,7 +322,7 @@ def host_site_folders() -> list:
     out = []
     try:
         out.extend(site.getsitepackages())
-    except AttributeError:  # an old virtualenv's site module
+    except AttributeError:  # an old isolated-environment site module
         pass
     user = site.getusersitepackages() if site.ENABLE_USER_SITE else None
     if user:

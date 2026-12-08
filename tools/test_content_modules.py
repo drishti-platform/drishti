@@ -87,7 +87,7 @@ def restricted_paths(folder: Path) -> list[str]:
 def shipped_by_dist() -> set[str]:
     """The modules packaging/dist packs: its pack-<module> executions."""
     pom = (ROOT / "packaging/dist/pom.xml").read_text(encoding="utf-8")
-    return set(re.findall(r"<id>pack-([a-z0-9-]+)</id>", pom))
+    return {i.replace("-", "_") for i in re.findall(r"<id>pack-([a-z0-9-]+)</id>", pom)}      # Maven ids are hyphenated, module ids are not
 
 
 @pytest.mark.parametrize("mid", CONTENT)
@@ -178,7 +178,7 @@ def test_packaging_dist_packs_every_module_folder():
 def test_dist_pom_has_a_check_for_every_module_with_a_server_part():
     pom = (ROOT / "packaging/dist/pom.xml").read_text(encoding="utf-8")
     for mid in ("market_data",):
-        assert f"<id>check-{mid}</id>" in pom, mid
+        assert f"<id>check-{mid.replace('_', '-')}</id>" in pom, mid
     assert "ModuleTool" not in pom and "drishti-module-tool" not in pom
 
 

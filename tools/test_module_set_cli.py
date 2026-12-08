@@ -24,6 +24,7 @@ import io
 import os
 import sys
 import unittest
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -101,7 +102,7 @@ class ModuleSetCli(unittest.TestCase):
         self.assertIn("add acme: active; acme is added", out)
 
     def test_add_a_file_sends_its_absolute_path_never_its_bytes(self):
-        f = Path(os.environ.get("TMPDIR", "/tmp")) / "mm08-cli-test.dmod"
+        f = Path(tempfile.gettempdir()) / "mm08-cli-test.dmod"
         f.write_bytes(b"x")
         try:
             Api.answer = {"action": "add", "module": "x", "mode": "applied", "state": "staged"}

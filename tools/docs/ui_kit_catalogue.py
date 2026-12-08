@@ -29,6 +29,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_MD, OUT_JSON = ROOT / "docs" / "guides" / "UI_KIT_FRAGMENTS.md", ROOT / "docs" / "guides" / "ui-kit-catalogue.json"
+# the dot-venv folder: an IGNORE pattern only (a user's own environment in the tree is never scanned)
 SKIP = {"target", "node_modules", ".git", ".venv", "__pycache__"}
 USE = re.compile(r"\buse:\s*(?:([a-z0-9-]+)/)?([a-z0-9-]+)@(\d+)")
 HEAD = (

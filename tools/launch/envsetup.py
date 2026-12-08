@@ -290,7 +290,8 @@ def _setup(a, env: dict, argv: list | None, run, pack: "pylibs.Pack | None", rea
         line("ok" if pk else "todo", "modules (packages)", f"{modules}  ({roots['modules'][1]}): {len(pk)} .dmod file(s)" + ("" if pk else "; " + procs.command("build", "modules")))
         # the libraries the installed modules need from the node's Python (python.host-requires): the pip command is printed, never run
         import hostlibs
-        for r in hostlibs.rows(modules, (env.get("DRISHTI_PYTHON") or "").strip() or (keys.get("drishti.python") or "").strip() or sys.executable):
+        for r in (hostlibs.rows(modules, (env.get("DRISHTI_PYTHON") or "").strip() or (keys.get("drishti.python") or "").strip() or sys.executable)
+                  if yaml_ok else []):                    # the manifests are YAML: without PyYAML the libraries step below names the command
             line("ok" if r["level"] == "ok" else "FAIL", r["name"][:22], r["detail"] + ("" if r["level"] == "ok" else f". Fix: {r['fix']}"))
             if r["level"] != "ok":
                 problems.append(r["fix"])

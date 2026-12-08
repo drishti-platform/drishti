@@ -584,7 +584,7 @@ public final class ModuleHomes {
             refuseFromListener();
             java.util.Set<String> wanted = new java.util.HashSet<>(names);
             java.util.concurrent.CompletableFuture<List<String>> told = new java.util.concurrent.CompletableFuture<>();
-            synchronized (writerLock) {
+            synchronized (writerLock) {   // pinning-ok: notifier.execute only queues (unbounded queue, never blocks)
                 Snapshot now = current.get();
                 notifier.execute(() -> tell(now, now, told, n -> wanted.contains(n.name())));
             }

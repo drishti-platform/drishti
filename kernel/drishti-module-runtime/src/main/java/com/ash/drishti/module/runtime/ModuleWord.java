@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.module.runtime;
 
+import com.ash.drishti.common.Branding;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +29,9 @@ import java.util.Optional;
  * A module the person may not use, that is off or that does not exist gets one sentence for all three, so nothing is revealed.
  */
 public final class ModuleWord {
+
+    /** What the installation is called before a product name is configured (the words name the product from drishti.branding). */
+    private static final String SYSTEM = "installation";
 
     /** The word. */
     public static final String WORD = "MODULE";
@@ -133,7 +137,7 @@ public final class ModuleWord {
         List<String> ids = new ArrayList<>();
         if (on) {
             if (e.active()) {
-                return new Result(Kind.CHANGED, e.id(), null, e.title() + " is already in your Drishti", List.of(), false);
+                return new Result(Kind.CHANGED, e.id(), null, e.title() + " is already in your " + Branding.name(SYSTEM), List.of(), false);
             }
             ids.add(e.id());
             for (String r : e.requires()) {                    // activating M activates what it requires
@@ -144,7 +148,7 @@ public final class ModuleWord {
                 return refused(e.id(), e.title() + " is part of " + (e.application() == null ? "this application" : e.application()) + " and cannot be turned off.");
             }
             if (!e.active()) {
-                return new Result(Kind.CHANGED, e.id(), null, e.title() + " is already out of your Drishti", List.of(), false);
+                return new Result(Kind.CHANGED, e.id(), null, e.title() + " is already out of your " + Branding.name(SYSTEM), List.of(), false);
             }
             List<String> needing = all.stream().filter(x -> x.active() && x.requires().contains(e.id())).map(Entry::title).toList();
             if (!needing.isEmpty()) {
@@ -153,6 +157,6 @@ public final class ModuleWord {
             ids.add(e.id());
         }
         dir.activate(ids, on);
-        return new Result(Kind.CHANGED, e.id(), null, e.title() + (on ? " is now in your Drishti" : " is out of your Drishti"), ids, false);
+        return new Result(Kind.CHANGED, e.id(), null, e.title() + (on ? " is now in your " : " is out of your ") + Branding.name(SYSTEM), ids, false);
     }
 }

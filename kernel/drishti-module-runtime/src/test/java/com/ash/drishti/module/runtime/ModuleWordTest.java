@@ -123,8 +123,8 @@ class ModuleWordTest {
 
     @Test
     void alreadyInThatStateAndBadFormsAreSaidInWords() {
-        assertThat(run("MODULE geo ON", e("geo", true, false)).text()).isEqualTo("GEO is already in your Drishti");
-        assertThat(run("MODULE geo OFF", e("geo", false, false)).text()).isEqualTo("GEO is already out of your Drishti");
+        assertThat(run("MODULE geo ON", e("geo", true, false)).text()).isEqualTo("GEO is already in your installation");
+        assertThat(run("MODULE geo OFF", e("geo", false, false)).text()).isEqualTo("GEO is already out of your installation");
         assertThat(run("MODULE geo SIDEWAYS", e("geo", true, false)).text()).isEqualTo("MODULE [<id> [COMMANDS | ON | OFF]]");
         assertThat(run("MODULE geo ON now", e("geo", true, false)).kind()).isEqualTo(ModuleWord.Kind.REFUSED);
         assertThat(stored).isEmpty();

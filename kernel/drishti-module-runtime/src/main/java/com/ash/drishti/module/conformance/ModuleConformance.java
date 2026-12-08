@@ -115,7 +115,7 @@ public final class ModuleConformance {
     }
 
     /**
-     * As above, with the folders the required modules are looked for in ({@code --modules-path}: the list form of {@code drishti.modules.home};
+     * As above, with the folders the required modules are looked for in ({@code --modules-path}: the list form of the modules-home setting;
      * each folder's {@code .dmod} files, those one folder down, and those in a {@code target/dmod} there). A required module found in none of
      * {@code with}, {@code modulesPath} and the package's own folder is a failure that names it.
      */

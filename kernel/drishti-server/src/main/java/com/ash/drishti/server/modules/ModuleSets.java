@@ -551,7 +551,7 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
             String state = n.runtime().loaded(id).isPresent() ? "loaded" : n.serving(id).orElse(false) ? "placed elsewhere" : "off here";
             return new Outcome("add", id, pkg.version(), "active", id + " " + pkg.version() + " is installed (" + state + " on " + n.nodeId()
                     + ", snapshot v" + done.version() + ")" + late(done) + (kept ? keptWords(id, r.entitle()) : ""));
-        } catch (RuntimeException | Error e) {
+        } catch (RuntimeException | LinkageError e) {
             takeBackAdd(id, st, wrote, before, opened, placed, actor, p, e);
             throw e;
         }
@@ -722,7 +722,7 @@ public final class ModuleSets implements ModuleSetService, AutoCloseable {
             }
             tell(id);
             return new Outcome("remove", id, m.version(), "removed", id + " " + m.version() + " is removed (snapshot v" + done.version() + ")" + late(done));
-        } catch (RuntimeException | Error e) {
+        } catch (RuntimeException | LinkageError e) {
             // fix R4, the way back: the row as it was, and the node brought to it again (a module unloaded half way is loaded again)
             try {
                 st.restore(id, before, "the remove was refused: " + e.getMessage(), actor);

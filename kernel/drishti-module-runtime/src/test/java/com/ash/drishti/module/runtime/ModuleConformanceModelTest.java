@@ -361,14 +361,14 @@ class ModuleConformanceModelTest {
      */
     @Test
     void modulesThatRequireGeographyPassWithItBeside() throws Exception {
-        String repo = System.getenv("DRISHTI_MODULES_REPO");
-        org.junit.jupiter.api.Assumptions.assumeTrue(repo != null && Files.isDirectory(Path.of(repo, "modules", "geography")), "DRISHTI_MODULES_REPO is not set");
+        String modulesRepo = System.getenv("DRISHTI_MODULES_REPO");
+        org.junit.jupiter.api.Assumptions.assumeTrue(modulesRepo != null && Files.isDirectory(Path.of(modulesRepo, "modules", "geography")), "DRISHTI_MODULES_REPO is not set");
         Path out = tmp.resolve("real-dmod");
-        Path geography = ModulePack.pack(Path.of(repo, "modules", "geography"), List.of(), out.resolve("geography"), null).dmod();
+        Path geography = ModulePack.pack(Path.of(modulesRepo, "modules", "geography"), List.of(), out.resolve("geography"), null).dmod();
         for (String id : List.of("public_health", "supply_chain", "retail_sales", "climate_and_emissions")) {
             Path dmod;
             try {
-                dmod = ModulePack.pack(Path.of(repo, "modules", id), List.of(), out.resolve(id), null).dmod();
+                dmod = ModulePack.pack(Path.of(modulesRepo, "modules", id), List.of(), out.resolve(id), null).dmod();
             } catch (ModulePack.PackException e) {
                 continue;                                         // a module with a Java part needs its jar built first (mvn package in the repository)
             }

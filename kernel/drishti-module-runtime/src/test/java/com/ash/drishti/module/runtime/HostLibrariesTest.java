@@ -65,7 +65,7 @@ class HostLibrariesTest {
         String words = HostLibraries.refusal("energy_analytics_py 0.2.0", "energy_analytics_py", part(need), p);
         assertThat(words).isEqualTo("energy_analytics_py 0.2.0: this node's Python (/usr/bin/python3.12) lacks scipy >=1.13 and has pandas 2.1.4 (needs >=2.2)."
                 + " Run: /usr/bin/python3.12 -m pip install \"scipy>=1.13\" \"pandas>=2.2\" then drishti.py module add energy_analytics_py"
-                + " (Drishti prints this command and never runs it).");
+                + " (The server prints this command and never runs it).");
     }
 
     @Test

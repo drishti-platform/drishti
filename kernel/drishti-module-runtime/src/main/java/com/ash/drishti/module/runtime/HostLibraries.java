@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.module.runtime;
 
+import com.ash.drishti.common.Branding;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -28,6 +29,9 @@ import java.util.Map;
  * <b>printed and never run</b>: nothing here creates an environment, reads a registry or installs anything. Pure apart from {@link #probe}.
  */
 public final class HostLibraries {
+
+    /** What the server is called before a product name is configured (the words name the product from drishti.branding). */
+    private static final String SYSTEM = "The server";
 
     /** The check word of the refusal. */
     public static final String CHECK = "PY";
@@ -157,7 +161,7 @@ public final class HostLibraries {
         String words = label + ": this node's Python (" + probe.executable() + ") " + String.join(" ", problems) + ".";
         if (!install.isEmpty()) {
             words += " Run: " + probe.executable() + " -m pip install " + String.join(" ", install) + " then drishti.py module add " + moduleId
-                    + " (Drishti prints this command and never runs it).";
+                    + " (" + Branding.name(SYSTEM) + " prints this command and never runs it).";
         }
         return words;
     }

@@ -236,9 +236,9 @@ class ModuleCatalogueKeysTest {
 
     @Test
     void everyModuleOfTheModulesRepositoryParses() throws IOException {
-        String repo = System.getenv("DRISHTI_MODULES_REPO");
-        assumeTrue(repo != null && Files.isDirectory(Path.of(repo, "modules")), "DRISHTI_MODULES_REPO is not set");
-        try (Stream<Path> s = Files.list(Path.of(repo, "modules"))) {
+        String modulesRepo = System.getenv("DRISHTI_MODULES_REPO");
+        assumeTrue(modulesRepo != null && Files.isDirectory(Path.of(modulesRepo, "modules")), "DRISHTI_MODULES_REPO is not set");
+        try (Stream<Path> s = Files.list(Path.of(modulesRepo, "modules"))) {
             List<Path> folders = s.filter(p -> Files.isRegularFile(p.resolve("module.yaml"))).toList();
             assertThat(folders.size()).isGreaterThanOrEqualTo(26);
             for (Path f : folders) {

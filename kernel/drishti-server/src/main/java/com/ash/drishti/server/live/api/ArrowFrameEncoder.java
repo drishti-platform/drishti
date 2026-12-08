@@ -115,6 +115,7 @@ public final class ArrowFrameEncoder implements FrameEncoder {
     private final Slot rows = new Slot("rows");
     private final Slot keys = new Slot("keys");
     private final Frames buf = new Frames();
+    private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
 
     /**
      * @param json the server's mapper (the JSON form's)
@@ -144,7 +145,16 @@ public final class ArrowFrameEncoder implements FrameEncoder {
     }
 
     @Override
-    public synchronized void write(Map<String, Object> delta, OutputStream out) throws IOException {
+    public void write(Map<String, Object> delta, OutputStream out) throws IOException {
+        lock.lock();                                              // a lock, not synchronized: the stream write below may block (Java 21 pins a virtual thread inside synchronized)
+        try {
+            writeFrame(delta, out);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private void writeFrame(Map<String, Object> delta, OutputStream out) throws IOException {
         List<Part> parts = parts(delta);
         buf.reset();
         if (parts == null) {
@@ -188,12 +198,17 @@ public final class ArrowFrameEncoder implements FrameEncoder {
     private static final byte[] HB = {0, 0, 0, 0, HEARTBEAT};
 
     @Override
-    public synchronized void close() {
-        rows.drop();
-        keys.drop();
-        if (alloc != null) {
-            alloc.close();
-            alloc = null;
+    public void close() {
+        lock.lock();
+        try {
+            rows.drop();
+            keys.drop();
+            if (alloc != null) {
+                alloc.close();
+                alloc = null;
+            }
+        } finally {
+            lock.unlock();
         }
     }
 
@@ -473,7 +488,16 @@ public final class ArrowFrameEncoder implements FrameEncoder {
     }
 
     /** The Arrow bytes this stream holds now (its reused vectors). */
-    synchronized long held() {
+    long held() {
+        lock.lock();
+        try {
+            return heldLocked();
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private long heldLocked() {
         return alloc == null ? 0 : alloc.getAllocatedMemory();
     }
 

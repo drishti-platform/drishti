@@ -50,6 +50,8 @@ public final class ModuleTraffic implements ModuleCallGuard.Counter {
     /** The event a stream of a module being removed ends with ({@code event: module-removed}). */
     public static final String REMOVED_EVENT = "module-removed";
 
+    /** How often {@link #drain} looks at the count again. */
+    private static final long DRAIN_POLL_MILLIS = 5;
     private final Map<String, AtomicInteger> inside = new ConcurrentHashMap<>();
     private final Map<String, Thread> closed = new ConcurrentHashMap<>();
     private final Map<String, Set<AsyncContext>> answers = new ConcurrentHashMap<>();
@@ -71,10 +73,8 @@ public final class ModuleTraffic implements ModuleCallGuard.Counter {
     @Override
     public void exit(String module) {
         AtomicInteger n = inside.get(module);
-        if (n != null && n.decrementAndGet() <= 0) {
-            synchronized (n) {
-                n.notifyAll();
-            }
+        if (n != null) {
+            n.decrementAndGet();
         }
     }
 
@@ -195,14 +195,12 @@ public final class ModuleTraffic implements ModuleCallGuard.Counter {
     public boolean drain(String module, Duration grace) throws InterruptedException {
         AtomicInteger n = inside.computeIfAbsent(module, k -> new AtomicInteger());
         long end = System.nanoTime() + grace.toNanos();
-        synchronized (n) {
-            while (n.get() > 0) {
-                long left = end - System.nanoTime();
-                if (left <= 0) {
-                    return false;
-                }
-                n.wait(Math.max(1, left / 1_000_000));
+        while (n.get() > 0) {                                      // a short sleep, never a monitor wait (Java 21 pins a virtual thread inside synchronized)
+            long left = end - System.nanoTime();
+            if (left <= 0) {
+                return false;
             }
+            Thread.sleep(Math.max(1, Math.min(DRAIN_POLL_MILLIS, left / 1_000_000)));
         }
         return true;
     }

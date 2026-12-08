@@ -299,7 +299,7 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
     }
 
     /**
-     * As above for a list of modules folders ({@code drishti.modules.home}, in order) and the added folder
+     * As above for a list of modules folders (the modules-home setting, in order) and the added folder
      * ({@code drishti.modules.added}, read after them; null for none). An empty list is no module.
      */
     public static Booted bootModules(List<Path> modulesHomes, Path added, Path data, boolean sources, List<Path> dirs, Path viewRoot, boolean sweep) {

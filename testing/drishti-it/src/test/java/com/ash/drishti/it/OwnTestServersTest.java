@@ -129,7 +129,7 @@ class OwnTestServersTest {
         String profile = Files.readString(RepositoryFiles.root().resolve("tools/lane_profile.py"), StandardCharsets.UTF_8);
         String python = Files.readString(RepositoryFiles.root().resolve("drishti-console/tests/var_stack.py"), StandardCharsets.UTF_8);
         java.util.regex.Matcher j = java.util.regex.Pattern.compile("SHARED_AS_OF = \"([0-9-]+)\"").matcher(fixture);
-        java.util.regex.Matcher p = java.util.regex.Pattern.compile("(?m)^AS_OF = \"([0-9-]+)\"").matcher(profile);
+        java.util.regex.Matcher p = java.util.regex.Pattern.compile("(?m)^AS_OF = (?:os\\.environ\\.get\\([^)]*\\) or )?\"([0-9-]+)\"").matcher(profile);
         assertThat(j.find() && p.find()).as("PackagedServer.SHARED_AS_OF and lane_profile.AS_OF").isTrue();
         assertThat(j.group(1)).as("PackagedServer.SHARED_AS_OF = lane_profile.AS_OF").isEqualTo(p.group(1));
         assertThat(fixture).as("PackagedServer.SHARED_EXTRA = lane_profile.EXTRA").contains("SHARED_EXTRA = List.of(\"--exposure\", \"committed\")");

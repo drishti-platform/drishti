@@ -142,7 +142,7 @@ class ModuleWordControllerTest {
     @Test
     void thePutIsTheSameStepAsTheWordAndARefusalIsABadRequest() {
         Map<String, Object> r = controller.switchMine(ann, "energy", new ModuleWordController.SwitchIn(false));
-        assertThat(r.get("text")).isEqualTo("Energy is out of your Drishti");
+        assertThat(r.get("text")).isEqualTo("Energy is out of your installation");
         assertThat(prefs.get("ann/modules/activation").path("off").toString()).isEqualTo("[\"energy\"]");
         assertThat(((List<?>) r.get("mine")).size()).isEqualTo(2);
         assertThatThrownBy(() -> controller.switchMine(ann, "gone", new ModuleWordController.SwitchIn(true))).isInstanceOf(DrishtiException.class);

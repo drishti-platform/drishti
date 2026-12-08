@@ -27,7 +27,7 @@
       tools: v1.1.0-ide3
       rachana: v1.6.1
       lake: v0.9.4
-      elements: v3.8.0           # D3: the Elements version
+      elements: v3.8.0         
       engine: v0.1.3
       drishti: v2.9.11.i_9f
       genui: v1.2.1
@@ -38,7 +38,7 @@ Release date: TODO-1.
 *The module model.* A module is added to and removed from a running single server with one command or one click, a role is granted or denied it in one place, and each person decides
 which of the modules they may use are in their own Drishti. Module ids are now underscore ids (`market_data`), and an installation that ran the hyphen ids keeps its data.
 
-Pins of this release: Rachana 1.6.1 (language level 1.4), Drishti Elements 3.8.0 <!-- D3: the Elements version -->, Lake 0.9.4,
+Pins of this release: Rachana 1.6.1 (language level 1.4), Drishti Elements 3.8.0, Lake 0.9.4,
 Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Tools 1.1.0, GenUI sample 1.2.1. Applications built on this release: Drishti Genomics and Drishti Banking (TODO-5).
 
 ## What changes for users
@@ -50,7 +50,7 @@ Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Tools 1.1.0, Gen
 - **Admin → Modules** has four tabs (Installed, Available, Access, Activity). Available lists the packages the module folders hold beyond the installed set, each with Add; the Installed
   tab has Remove; Access grants and denies roles. `/admin/modules/setup` is the first-run page of an installation with no module.
 - **The BI catalogue** has a Module filter (hidden while one module contributes), and lists nothing of a module you may not open.
-- **The pivot workbench** draws its rows from the server (the server row model). <!-- D3 -->
+- **The pivot workbench has a Rows view** on the server row model: the source's rows grouped by the Rows well, paged from the server ([CHANGELOG.md](CHANGELOG.md), PIVOT.md).
 - **A distribution's lens** shows the distribution's Domains menu name, and a module's Help pages that need an engine are greyed for an administrator and left out for others while the engine runs nowhere.
 - **Drishti Finance** shows none of the 46 Banking risk words (VAR, EXP, FRTB, SIMM and the rest) a console with a risk plugin would add; CORRC and EQB stay.
 - **Embedded views** go live: any library or part of the Elements tree is served under `/embed/v2/elements/`.

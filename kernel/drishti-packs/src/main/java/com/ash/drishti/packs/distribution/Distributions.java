@@ -235,6 +235,9 @@ public final class Distributions {
         ObjectNode words = cmd.putObject("words");
         wordsOff.forEach(w -> words.put(w, "off"));
         spec.path("commands").path("words").fields().forEachRemaining(e -> words.put(e.getKey().toUpperCase(Locale.ROOT), e.getValue().asText()));
+        if (spec.path("commands").has("plugin-words")) {                   // the words an application plugin adds to a console: on or off, as the file says
+            cmd.put("plugin-words", spec.path("commands").path("plugin-words").asText());
+        }
         ObjectNode features = ed.putObject("features");
         featuresOff.forEach(f -> features.put(f, "off"));
         spec.path("features").fields().forEachRemaining(e -> features.put(e.getKey(), e.getValue().asText()));

@@ -147,6 +147,9 @@ exempt:
   - tools/domain_boundary.py
   - tools/test_domain_boundary.py
   - "**/vendor/**"
+  # the pinned products' own documents, copied verbatim from the product's tag beside its vendored tree (docs/products/<product>/v<version>/): like the
+  # vendored folders they are the product's text, not the framework's, and a reworded copy would differ from the tag
+  - "docs/products/*/v*/**"
   # generated verbatim from the pinned Rachana fragment catalogue (tools/docs/ui_kit_catalogue.py): the words are the Rachana libraries' own descriptions
   - docs/guides/UI_KIT_FRAGMENTS.md
   - docs/guides/ui-kit-catalogue.json

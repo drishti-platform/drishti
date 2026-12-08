@@ -304,7 +304,7 @@ def test_a_distribution_names_its_domains_menu(backend, monkeypatch):
     def with_domain(name):
         doc = json.loads(real(name))
         if name == "finance":
-            doc["distribution"]["filter"]["menus"]["domain"] = "Banking risk"
+            doc["distribution"]["filter"]["menus"]["domain"] = "Risk and more"
         return json.dumps(doc)
 
     monkeypatch.setattr(server_answers, "_recorded", with_domain)
@@ -312,7 +312,7 @@ def test_a_distribution_names_its_domains_menu(backend, monkeypatch):
     server_answers.follow(app, {"product": "Drishti Finance", "edition": {"name": "drishti.finance", "title": "Drishti Finance"}, "lenses": []})
     html = _client(app).get("/t").text
     nav = html[html.index('class="tbar-menus"'):html.index('class="tbar-tools"')]
-    assert "Banking risk" in nav and ">Domains<" not in nav
+    assert "Risk and more" in nav and ">Domains<" not in nav
 
 
 def test_a_lens_gives_its_distributions_domains_menu_name_and_placeholder():
@@ -324,6 +324,16 @@ def test_a_lens_gives_its_distributions_domains_menu_name_and_placeholder():
     assert Edition("trading", {}, lens=True, outer=None).domains_label is None
 
 
+def test_a_distribution_switches_off_the_words_a_plugin_adds_unless_it_names_them(monkeypatch):
+    """``commands: plugin-words: off``: a word an installed plugin registers is off, a kernel word stays, a named word is the distribution's."""
+    from core import plugins
+    from core.edition import Edition
+    monkeypatch.setattr(plugins, "words", lambda: [plugins._Word("ZZPLUG", (), False), plugins._Word("ZZKEEP", (), False)])
+    on = Edition("d", {"commands": {"plugin-words": "off", "words": {"ZZKEEP": "on"}}})
+    assert on.word_on("ZZPLUG") is False and on.word_on("ZZKEEP") is True and on.word_on("PIVOT") is True
+    assert Edition("d", {"commands": {}}).word_on("ZZPLUG") is True
+
+
 def test_a_module_help_page_carries_its_engine():
     """``engine:`` of a module's Help page (its help file) reaches the guide, so Help greys or leaves out a page of an engine that runs nowhere."""
     import tempfile
@@ -332,10 +342,10 @@ def test_a_module_help_page_carries_its_engine():
     with tempfile.TemporaryDirectory() as d:
         folder = Path(d)
         (folder / "docs").mkdir()
-        (folder / "docs" / "simm.md").write_text("# SIMM\n", encoding="utf-8")
-        (folder / "help.yaml").write_text("sections:\n  - id: m\n    title: M\n    pages:\n      - {file: docs/simm.md, title: SIMM, engine: simm}\n", encoding="utf-8")
+        (folder / "docs" / "simm.md").write_text("# ZZ\n", encoding="utf-8")
+        (folder / "help.yaml").write_text("sections:\n  - id: m\n    title: M\n    pages:\n      - {file: docs/zzeng.md, title: ZZ, engine: zzeng}\n", encoding="utf-8")
         got = _help("m", "M", folder, {"docs": {"help": "help.yaml"}})
-    assert got["sections"][0]["groups"][0]["guides"][0]["engine"] == "simm"
+    assert got["sections"][0]["groups"][0]["guides"][0]["engine"] == "zzeng"
 
 
 def _people(app, monkeypatch, roles: dict):

@@ -62,7 +62,7 @@ _EQUALS = re.compile(r"\b([A-Z][A-Z0-9_]*)\s*==\s*'([^']*)'")
 
 
 def _borrowed(pack: str, kind: str, text: str) -> tuple[str, dict] | None:
-    """A pack that owns no sample of the kind (a source system's pack: Calypso, Murex, Endur) draws on the first row of the kind's sample, in
+    """A pack that owns no sample of the kind (a source system's pack) draws on the first row of the kind's sample, in
     its own module's other packs and then in the rest, that holds every ``FIELD == 'value'`` its Sutra's rule names (its SOURCE_SYSTEM,
     PRODUCT_TYPE); a Sutra naming none borrows nothing."""
     wanted = _EQUALS.findall(text)
@@ -165,7 +165,7 @@ def bind(server: str) -> dict:
 
 
 def with_source_packs(packs: str) -> str:
-    """A DRISHTI_PACKS list that names ``trading`` with the source-system packs beside it (Endur, Calypso, Murex, ...: the packs of the
+    """A DRISHTI_PACKS list that names ``trading`` with the source-system packs beside it (the packs of the
     trading pack's own module, wherever the resolver finds it). Since the source-system modules, kind trade's routes and connectors are
     those packs' (one trade kind, a pack per trading system), so a stack that switches packs on by name and names only ``trading`` would
     serve no trade at all."""

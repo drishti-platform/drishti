@@ -108,7 +108,7 @@ class Route:
         return m.groupdict() if m else None
 
     def match_alias(self, path: str) -> dict | None:
-        """The path variables when ``path`` (a whole console path, ``/var/DESK:RATES``) is one of this route's aliases."""
+        """The path variables when ``path`` (a whole console path, ``/page/DESK:RATES``) is one of this route's aliases."""
         for _p, rx in self.aliases:
             m = rx.fullmatch("/" + path.strip("/"))
             if m:
@@ -565,7 +565,7 @@ class ModuleParts:
         return None
 
     def alias(self, path: str):
-        """``(part, route, path variables)`` of a declared alias address (``/var/DESK:RATES``), or None. The console asks this only after
+        """``(part, route, path variables)`` of a declared alias address (``/page/DESK:RATES``), or None. The console asks this only after
         its own routes missed (core/notfound.py), so an alias never shadows a kernel page."""
         for p in self.snapshot.parts.values():
             hit = p.alias(path)

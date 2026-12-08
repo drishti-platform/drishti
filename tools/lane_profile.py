@@ -91,7 +91,7 @@ ROLES = {
     "bi-stew": {"kinds": ["*"], "bi": ["bi", "bi-steward"]},
     "operations": {"kinds": ["*"], "raw": False, "bi": []},          # the Home's restricted person: opens the operations Home, sees masked columns masked
 }
-#: the packs the cast sees; an application whose modules own more packs (the ``trading`` and risk packs of Banking) names them, comma-separated,
+#: the packs the cast sees; an application whose modules own more packs (the ``trading`` and risk packs) names them, comma-separated,
 #: with APP_TEST_LANE_PACKS (as APP_TEST_LANE_AS_OF names its day), else every model of the application reads no rows
 PACKS = ["core", "market_data"] + [p.strip() for p in (os.environ.get("APP_TEST_LANE_PACKS") or "").split(",") if p.strip() and p.strip() not in ("core", "market_data")]
 #: user -> (roles, desk); the desk users are added by :func:`users`
@@ -306,7 +306,7 @@ def prepare(work: Path, lake: Path | None = None) -> None:
     (connectors / "test-valuations.yaml").write_text(VALUATION_CONNECTOR.format(root=fixture / "risk"), encoding="utf-8")
     (connectors / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=fixture / "trade"), encoding="utf-8")
     (connectors / "test-trades-pin.yaml").write_text(TRADE_CONNECTOR.format(root=fixture / "pin"), encoding="utf-8")
-    if not os.environ.get("APP_TEST_LANE_OWN_TRADES"):          # an application whose modules own the ``trade`` kind (Banking) names it: its trades are the lake's, never the fixture's
+    if not os.environ.get("APP_TEST_LANE_OWN_TRADES"):          # an application whose modules own the ``trade`` kind  names it: its trades are the lake's, never the fixture's
         fixture_pack(config)                                   # the pack of the fixture kinds, and the route of ``trade``
         fixture_route(config)
     if _tls_possible():

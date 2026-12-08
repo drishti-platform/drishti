@@ -227,7 +227,11 @@ class Edition:
         if not self.active:
             return True
         words = {str(k).upper(): v for k, v in (self._get("commands.words") or {}).items()}
-        return _on(words.get(WORD_SWITCH.get(word.upper(), word.upper()))) is not False
+        named = words.get(WORD_SWITCH.get(word.upper(), word.upper()))
+        from core import plugins as _plugins
+        if named is None and word.upper() not in WORDS and _on(self._get("commands.plugin-words")) is False:
+            return word.upper() not in {w.word for w in _plugins.words()}   # a word an installed plugin adds, which the distribution does not name
+        return _on(named) is not False
 
     # -- features ----------------------------------------------------------------------------------------------------
     def feature(self, key: str) -> bool | None:

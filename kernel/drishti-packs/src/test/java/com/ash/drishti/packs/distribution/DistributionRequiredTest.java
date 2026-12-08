@@ -54,16 +54,14 @@ class DistributionRequiredTest {
                 .hasMessageContaining("required: true and enabled: false");
     }
 
-    /** The shipped Finance distribution switches the risk words off by name, for a console that has a risk application's plugin installed. */
+    /** The shipped Finance distribution switches off every word an application plugin adds (one it does not own), without naming them. */
     @Test
-    void financeSwitchesTheRiskWordsOff() throws IOException {
+    void financeSwitchesThePluginWordsOff() throws IOException {
         Path repo = Path.of(TestRoots.repo());
         Distribution d = Distributions.read(repo.resolve("config/distributions/drishti.finance.yaml"), repo.resolve("config/distributions/kernel.yaml"),
                 com.ash.drishti.api.resolution.ModuleHomes.source(repo), repo.resolve("config/packs"));
-        com.fasterxml.jackson.databind.JsonNode words = d.editionSpec().path("commands").path("words");
-        for (String w : List.of("VAR", "EXP", "FRSA", "SIMM", "SMAT", "PLAY", "VRES")) {
-            assertThat(words.path(w).asText()).as(w).isIn("off", "false");   // YAML reads a bare off as false
-        }
-        assertThat(words.has("USEQ")).isFalse();
+        com.fasterxml.jackson.databind.JsonNode commands = d.editionSpec().path("commands");
+        assertThat(commands.path("plugin-words").asText()).isIn("off", "false");   // YAML reads a bare off as false
+        assertThat(commands.path("words").size()).isZero();
     }
 }

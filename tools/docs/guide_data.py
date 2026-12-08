@@ -104,12 +104,12 @@ def contract_link(contract: dict, gdir: Path, base: Path | None = None) -> str |
 # ---------------------------------------------------------------- samples
 
 def sample_files(ds: dict, base: Path | None = None) -> list[Path]:
-    """The dataset's committed sample files (empty when it has no ``sample``); a glob that matches nothing is an error. No ``base``: this
+    """The dataset's committed sample files (empty when it has no ``sample``); a glob that matches nothing is an error. No ``base`` (or this module's ROOT): this
     module's TESTDATA, read at call time."""
     glob = ds.get("sample")
     if not glob:
         return []
-    files = sorted(p for p in (TESTDATA if base is None else base / "data" / "testdata").glob(glob) if p.is_file())      # no base: the module's TESTDATA, read now
+    files = sorted(p for p in (TESTDATA if base is None or base == ROOT else base / "data" / "testdata").glob(glob) if p.is_file())      # no base: the module's TESTDATA, read now
     if not files:
         raise ValueError(f"{ds['kind']}: no file matches data/testdata/{glob}")
     return files

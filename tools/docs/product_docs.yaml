@@ -22,5 +22,5 @@ products:
     files: [docs/WRITING_SUTRAS.md, docs/PANEL_KINDS.md, docs/PAGES_AT_LEVEL_1_4.md, docs/FRAGMENT_LIBRARIES.md, docs/IN_YOUR_APP.md, docs/TUTORIAL.md, docs/ROADMAP.md, spec/1/SPEC.md, spec/1/LEVEL-1.4.md]
   elements:
     repo: drishti-elements
-    tag: v3.7.0
+    tag: v3.7.1
     files: [docs/USING.md, docs/VIEWS.md, docs/EVENTS.md, docs/CONTRACTS.md, docs/API.md, docs/DESIGN.md]

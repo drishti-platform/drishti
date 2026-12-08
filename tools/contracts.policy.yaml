@@ -35,7 +35,7 @@ classes:
   input: [pnl-vector, scenario-pv, fx-scenario, scenario-set, pnl-history, path-book, path-strip, simulation-run, exposure-path]
   drishti-owned: [position, system-basket]   # system-basket: the system baskets of the basket store (VAR_GUIDE.md section 5.7)
   computed: [path-sum, path-sum-java, var-result, exposure-result, var-official, var-official-synthetic, exposure-official-cpty,   # the published official VaR (and a demo's synthetic history) and exposure (read only)
-             lei-group, lei-country, sic-sector, country-group, correlation-result, equity-beta,   # the groupings and analytics (2.9.2)
+             lei-group, lei-country, sic-sector, country-group,   # the groupings and analytics (2.9.2)
              nset-mtm, cpty-mtm, stress-scenario-pnl]   # the derived quick wins of DATA_ARCHITECTURE.md section 12 (2.9.7)
 
 retiring: {}

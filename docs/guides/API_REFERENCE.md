@@ -2438,7 +2438,7 @@ with the table named:
 Answer: `{kind, level, startRow, rowCount, rows, ...}` with `rowCount` exact for the level after the filters.
 
 * **Group level**: each row is `{[groupCol]: member, __label, childCount, [colId]: figure}` computed by the engine **for that member**
-  (a distinct count, a median or a VaR is the engine's own figure, never a sum of the children); `totals` is the level's own figure
+  (a distinct count, a median or a percentile is the engine's own figure, never a sum of the children); `totals` is the level's own figure
   with the filters applied; `exactness`, `notes`, `provenance` and `asOfNotices` as on the pivot query. Filters on a dimension (a set,
   or text, number, date, blank resolved to the members that pass) apply before aggregation; a filter on a value column or `childCount`
   keeps the members whose figure passes; a sort is by the group column, `childCount` or a value column. At most 20,000 members a level

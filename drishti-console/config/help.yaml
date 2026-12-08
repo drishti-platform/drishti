@@ -43,6 +43,7 @@ moved:
   funds: world-data-guide
   gdelt-events: world-data-guide
   gleif: world-data-guide
+  market-data: data-guide
   national-statistics: world-data-guide
   news-and-markets: world-data-guide
   oecd: world-data-guide
@@ -100,7 +101,7 @@ sections:
               { slug: bi-govern-ai, doc: guides/bi/GOVERNANCE_AND_AI.md, title: "Governing BI", icon: shield-check, summary: "Publishing and governance (versions, review, certification, lineage, impact, environments); with the governance tutorial." },
               { slug: bi-python-notebook, doc: guides/bi/NOTEBOOK_AND_PYTHON.md, title: "The Notebook and Python", icon: journal-code, summary: "Where code runs; the Notebook (SQL and Python cells, extract, save, promote, profile); Python measures and visuals; Transforms and the Transform editor; the command line, the sandbox, limits and how an administrator turns Python on; with the tutorial." },
               { slug: bi-calc, doc: guides/bi/CALC.md, title: "Calc: Python in your own browser", icon: calculator, summary: "The Labs scratch pad: Python beside a view on that view's rows, in your browser. The panel and its keys, the drishti module, reading data, packages, roles, the security model, limits and troubleshooting." },
-              { slug: bi-groupings, doc: guides/bi/GROUPINGS_AND_ANALYTICS.md, title: "Groupings and analytics", icon: diagram-2, summary: "The groupings and analytics computed instead of stored: LEIG, LEIC, SIC, ECG, CORR, EQB, PXH and the USEQ ratios, their data contract and how they are computed; with the tutorial." },
+              { slug: bi-groupings, doc: guides/bi/GROUPINGS_AND_ANALYTICS.md, title: "Groupings and analytics", icon: diagram-2, summary: "The groupings and analytics computed instead of stored: LEIG, LEIC, SIC, ECG, PXH and the USEQ ratios, their data contract and how they are computed; with the tutorial." },
           ] }
           - { slug: docs-tutorials-26-your-home, domain: core, doc: tutorials/26-your-home.md, title: "Your Home tutorial", icon: mortarboard, kind: tutorial, summary: "Hands-on steps: open your Home, pick a layout, arrange and hide a panel, read the Home's YAML, add a layout of your own, a panel with requires, and the Home on a phone." }
       - title: "World and public data"

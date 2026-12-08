@@ -34,12 +34,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The hosted-engine branch of {@link ModuleRecompute}: a hosted engine whose id is the name of a {@code functions.yaml} row runs the named asks
  * whose outputs include the kind, and only those; no such ask, a failing ask, or no hosted engine of that name fails in words.
  */
+@Tag("kernel")
 class ModuleRecomputeHostedTest {
 
     private static final LocalDate DATE = LocalDate.parse("2026-12-07");

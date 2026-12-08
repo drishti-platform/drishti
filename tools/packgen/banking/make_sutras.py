@@ -118,6 +118,17 @@ def slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 
 
+def group_dir(group: str) -> str:
+    """A group's folder: its slug, spelled as the module id where the group is a stock module's own data (market_data)."""
+    return sutradoc.category_slug(group)
+
+
+def present(pack: str) -> bool:
+    """A pack this repository holds: the stock modules' packs. The Banking application's packs (trading, market-risk, counterparty-risk) and the
+    trading systems' source packs live in the Banking repository, whose own copy of this generator writes them."""
+    return pack_dir(pack).is_dir()
+
+
 def q(v) -> str:
     """A YAML scalar: bare when unambiguous, otherwise a JSON (= YAML double-quoted) string."""
     if isinstance(v, bool):
@@ -519,27 +530,30 @@ def source_sutras(system: str) -> Path:
 
 def files() -> dict[Path, str]:
     out: dict[Path, str] = {}
-    trading = pack_dir("trading") / "sutras"
-    for name, text in TS.blocks().items():   # the trading pack's fragments every deal screen is made of, written once (sutras/common)
-        out[trading / "common" / f"{name}.v1.fragment.yaml"] = sutra_file(text)
-    for name, text in TS.page_fragments().items():   # and the derived trade pages' own (payments-metrics, trade-table)
-        out[trading / "common" / f"{name}.v1.fragment.yaml"] = sutra_file(text)
-    trades = sample_trades()
-    for p in T.PRODUCTS:          # a deal screen per product type of the taxonomy, in the source pack of the system that books it (i8)
-        system = BK.system_of(p.asset)
-        out[source_sutras(system) / f"{product_name(p)}.v1.sutra.yaml"] = sutra_file(
-            TS.deal_yaml(p.code, p.name, p.asset, p.desc, system, product_name(p), sample=trades.get((system, p.code))))
-    for code, name, desc in ENDUR_PRODUCTS:     # and per product type of the Endur commodity book, its sub types inside by when:
-        out[source_sutras("ENDUR") / f"endur-{slug(code)}.v1.sutra.yaml"] = sutra_file(
-            TS.deal_yaml(code, name, "Commodity", desc, "ENDUR", f"endur-{slug(code)}", TS.ENDUR_EXTRA.get(code), trades.get(("ENDUR", code))))
+    if present("trading"):
+        trading = pack_dir("trading") / "sutras"
+        for name, text in TS.blocks().items():   # the trading pack's fragments every deal screen is made of, written once (sutras/common)
+            out[trading / "common" / f"{name}.v1.fragment.yaml"] = sutra_file(text)
+        for name, text in TS.page_fragments().items():   # and the derived trade pages' own (payments-metrics, trade-table)
+            out[trading / "common" / f"{name}.v1.fragment.yaml"] = sutra_file(text)
+        trades = sample_trades()
+        for p in T.PRODUCTS:          # a deal screen per product type of the taxonomy, in the source pack of the system that books it (i8)
+            system = BK.system_of(p.asset)
+            out[source_sutras(system) / f"{product_name(p)}.v1.sutra.yaml"] = sutra_file(
+                TS.deal_yaml(p.code, p.name, p.asset, p.desc, system, product_name(p), sample=trades.get((system, p.code))))
+        for code, name, desc in ENDUR_PRODUCTS:     # and per product type of the Endur commodity book, its sub types inside by when:
+            out[source_sutras("ENDUR") / f"endur-{slug(code)}.v1.sutra.yaml"] = sutra_file(
+                TS.deal_yaml(code, name, "Commodity", desc, "ENDUR", f"endur-{slug(code)}", TS.ENDUR_EXTRA.get(code), trades.get(("ENDUR", code))))
+        for k in TS.DERIVED:          # a counterparty's, portfolio's, legal entity's and index's trades from every source system
+            out[trading / "pages" / f"{k}.v1.sutra.yaml"] = sutra_file(TS.derived_yaml(k))
     for k in T.KINDS:
         if k.kind in HAND_WRITTEN:
             continue
         pack = layout.pack_of(k.kind)
-        out[pack_dir(pack) / "sutras" / slug(k.group) / f"{k.kind}.v1.sutra.yaml"] = kind_doc(
+        if not present(pack):
+            continue
+        out[pack_dir(pack) / "sutras" / group_dir(k.group) / f"{k.kind}.v1.sutra.yaml"] = kind_doc(
             k, pack in FRAGMENT_PACKS, KS.first_ids(pack_dir(pack) / "samples" / "catalog.jsonl").get(k.kind))
-    for k in TS.DERIVED:          # a counterparty's, portfolio's, legal entity's and index's trades from every source system
-        out[pack_dir("trading") / "sutras" / "pages" / f"{k}.v1.sutra.yaml"] = sutra_file(TS.derived_yaml(k))
     out = {f: sutradoc.enrich(phone_display.apply(f.name, text), f) if f.name.endswith(".sutra.yaml") else phone_display.apply(f.name, text)
            for f, text in out.items()}   # the phone layouts of the Sutras that say one
     names = [f.name for f in out if f.name.endswith(".sutra.yaml")]
@@ -553,7 +567,8 @@ def main() -> None:
     T.check()
     layout.check([k.kind for k in T.KINDS] + ["trade"])
     want = files()
-    outs = [pack_dir(n) / "sutras" for n in layout.PACKS] + sorted({f.parent for f in want if f.parent.parent.parent == pack_dir("trading").parent})
+    outs = [pack_dir(n) / "sutras" for n in layout.PACKS if present(n)] + (
+        sorted({f.parent for f in want if f.parent.parent.parent == pack_dir("trading").parent}) if present("trading") else [])
     existing = [f for o in outs if o.exists() for pat in ("*.sutra.yaml", "*.block.yaml", "*.fragment.yaml") for f in o.rglob(pat)
                 if GENERATED in f.read_text(encoding="utf-8")]
     # the Markdown Sutras this generator wrote before 1.11 (Sutras are YAML now): removed when it writes

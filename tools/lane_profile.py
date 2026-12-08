@@ -60,7 +60,7 @@ SIGN_IN = {"auth", "var-all"}
 #: the lanes whose workers get a user of their own on the sign-in servers
 LANES = ("browser", "other", "tools-a", "tools-b", "java-it", "java-core")
 #: the shared lake's last business date and build options (as var_stack.SHARED_AS_OF / SHARED_EXTRA)
-#: an application whose test data ends on another day names it with APP_TEST_LANE_AS_OF (a name the console conftest's scrub of DRISHTI_* leaves alone; Banking: 2026-09-30, its last test trade date); unset, the framework's day
+#: an application whose test data ends on another day names it with APP_TEST_LANE_AS_OF (a name the console conftest's scrub of DRISHTI_* leaves alone; for example 2026-09-30); unset, the framework's day
 AS_OF = os.environ.get("APP_TEST_LANE_AS_OF") or "2026-11-06"
 EXTRA = ("--exposure", "committed")
 #: one token secret for the lane's server and console (the console mints the tokens; the tests mint theirs with it)

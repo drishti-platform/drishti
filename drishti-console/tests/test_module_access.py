@@ -63,7 +63,7 @@ def test_the_access_tab_draws_what_the_server_answers_and_no_stub(client, backen
 def test_a_required_module_says_which_rows_it_ignores(client, backend, monkeypatch):
     """Owner 2026-12-07: required = always active and entitled for everyone; the Access tab names each deny row that overrides."""
     req = {"roles": ["analyst"], "modules": [{"id": "risk", "entitled": [], "denied": ["analyst"], "everyone": False, "rows": True, "policy": "always",
-                                              "dependents": [], "required": True, "requiredBy": "Drishti Banking", "ignored": ["role:analyst (denied to the role)"]}]}
+                                              "dependents": [], "required": True, "requiredBy": "Drishti Sample", "ignored": ["role:analyst (denied to the role)"]}]}
     real = backend.admin
 
     async def admin(method, path, ident, body=None, **params):
@@ -72,7 +72,7 @@ def test_a_required_module_says_which_rows_it_ignores(client, backend, monkeypat
     page = client.get("/admin/modules?tab=access").text
     row = page[page.index('<tr data-access="risk"'):]
     row = row[:row.index("</tr>")]
-    assert "part of Drishti Banking, always on and for everyone" in row and "ignored: role:analyst (denied to the role)" in row
+    assert "part of Drishti Sample, always on and for everyone" in row and "ignored: role:analyst (denied to the role)" in row
 
 
 def test_an_older_server_still_says_the_part_is_not_available(client):

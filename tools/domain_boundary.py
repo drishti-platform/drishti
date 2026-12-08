@@ -283,6 +283,9 @@ FOREIGN_EXEMPT = {*FOREIGN_EXEMPT_REASONS, "CHANGELOG.md", "RELEASE_NOTES.md", "
                  "tools/domain_foreign_words.yaml",
                  "tools/docs/merge_log_N_I9E.txt"}   # history, as the change log: the merged headings that left with the domain applications
 
+#: verbatim vendored Elements gallery demos, whatever the pinned version (the product's own sample modules, not the framework's)
+FOREIGN_EXEMPT_PATTERNS = ("vendor/drishti-elements/*/gallery/drishti_gallery-demos-*.js",)
+
 
 def _tracked() -> list[Path]:
     import subprocess
@@ -297,7 +300,7 @@ def g19() -> list[str]:
     found = []
     for p in _tracked():
         rel = p.relative_to(ROOT).as_posix()
-        if rel in FOREIGN_EXEMPT or not p.is_file() or p.stat().st_size > 5_000_000:
+        if rel in FOREIGN_EXEMPT or any(fnmatch.fnmatch(rel, g) for g in FOREIGN_EXEMPT_PATTERNS) or not p.is_file() or p.stat().st_size > 5_000_000:
             continue
         try:
             raw = p.read_bytes()

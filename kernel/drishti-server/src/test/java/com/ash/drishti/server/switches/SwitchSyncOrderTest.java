@@ -24,6 +24,7 @@ import static org.mockito.Mockito.when;
 import com.ash.drishti.identity.OverrideStore;
 import com.ash.drishti.identity.SwitchLedger;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
@@ -31,6 +32,7 @@ import org.mockito.InOrder;
  * What a peer sends is applied switches first, then documents: a module's entitlement rows (switches) are in place before its module-set
  * document (a document) takes effect, so a module is never installed on a node while its rows are still on the way.
  */
+@Tag("kernel")
 class SwitchSyncOrderTest {
 
     @Test

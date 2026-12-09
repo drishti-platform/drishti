@@ -157,6 +157,21 @@ class ModulePackTest {
     }
 
     @Test
+    void aTargetFolderBesideAPomIsBuildOutputAndSkippedButATargetWithoutOneIsKept() throws IOException {
+        Path m = module("");
+        Files.createDirectories(m.resolve("docs/proj/target"));
+        Files.writeString(m.resolve("docs/proj/pom.xml"), "<project/>");
+        Files.writeString(m.resolve("docs/proj/target/built.md"), "build output");
+        Files.createDirectories(m.resolve("docs/target"));
+        Files.writeString(m.resolve("docs/target/kept.md"), "no pom beside this one");
+        List<String> names = names(pack(m));
+        assertThat(names).contains("docs/target/kept.md", "docs/z.md");
+        assertThat(names).noneMatch(n -> n.startsWith("docs/proj/target/"));
+        assertThat(ModulePack.isBuildOutput(m.resolve("docs/proj"), "target")).isTrue();
+        assertThat(ModulePack.isBuildOutput(m.resolve("docs"), "target")).isFalse();
+    }
+
+    @Test
     void aGivenJarIsPlacedByTheNameModuleYamlGives() throws IOException {
         Path m = module("java:\n  jars:\n  - greet.jar\n  - more.jar\n  lib:\n  - dep.jar\n");
         List<Path> jars = new ArrayList<>();

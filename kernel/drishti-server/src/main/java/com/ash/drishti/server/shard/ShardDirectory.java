@@ -31,6 +31,8 @@ public final class ShardDirectory {
     private final Predicate<String> alive;
 
     /**
+     * Makes the directory of one node's view of the site.
+     *
      * @param self this node's name
      * @param nodes every node's name (this one included)
      * @param alive whether a node is up now (this one always is)
@@ -41,10 +43,12 @@ public final class ShardDirectory {
         this.alive = alive;
     }
 
+    /** This node's name. */
     public String self() {
         return self;
     }
 
+    /** Every node's name (this one included), as given at construction; unmodifiable. */
     public List<String> nodes() {
         return nodes;
     }
@@ -66,6 +70,7 @@ public final class ShardDirectory {
         return best;
     }
 
+    /** Whether this node owns a model's shard now (it is {@link #owner(String)}). */
     public boolean owns(String modelKey) {
         return self.equals(owner(modelKey));
     }

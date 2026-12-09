@@ -381,6 +381,7 @@ public final class ModuleHomes {
             return properties;
         }
 
+        /** The snapshot's version and the ids of its modules, for a log line. */
         @Override
         public String toString() {
             return "ModuleHomes.Snapshot v" + version + " " + homes.homes().keySet();

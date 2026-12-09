@@ -239,7 +239,7 @@ public class EngineAdminController {
     }
 
     /** Every engine of this node, and the cluster's matrix. */
-    Map<String, Object> view() {
+    public Map<String, Object> view() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("node", registry.node());
         m.put("dir", registry.files().dir().toAbsolutePath().normalize().toString());

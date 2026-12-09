@@ -72,13 +72,6 @@ class ArchitectureRulesTest {
             .should().dependOnClassesThat().resideInAnyPackage("com.ash.drishtiplatform.framework.server..", "org.springframework..", "com.ash.drishtiplatform.framework.engine..",
                     "com.ash.drishtiplatform.framework.connectors..");
 
-    /** The AI layer depends one way: on the SPI and common only, never on the engine, the identity layer or the server. */
-    @ArchTest
-    static final ArchRule aiLayerDependsOneWay = noClasses()
-            .that().resideInAPackage("com.ash.drishtiplatform.framework.ai..")
-            .should().dependOnClassesThat().resideInAnyPackage("com.ash.drishtiplatform.framework.engine..", "com.ash.drishtiplatform.framework.server..",
-                    "com.ash.drishtiplatform.framework.identity..", "com.ash.drishtiplatform.framework.rachana..", "com.ash.drishtiplatform.framework.packs..");
-
     /** Drishti*net's core (membership, the cluster key, digests, routing) knows nothing of Spring, the engine or the server: the server wires it in. */
     @ArchTest
     static final ArchRule netCoreDependsOneWay = noClasses()
@@ -95,7 +88,7 @@ class ArchitectureRulesTest {
     static final ArchRule tablesDependOnRachanaAndTheEngineNeverOnBi = noClasses()
             .that().resideInAPackage("com.ash.drishtiplatform.framework.tables..")
             .should().dependOnClassesThat().resideInAnyPackage("com.ash.drishtiplatform.framework.server..", "com.ash.drishtiplatform.framework.engine..", "com.ash.drishtiplatform.framework.compute..",
-                    "com.ash.drishtiplatform.framework.identity..", "com.ash.drishtiplatform.framework.packs..", "com.ash.drishtiplatform.framework.ai..", "org.springframework..")
+                    "com.ash.drishtiplatform.framework.identity..", "com.ash.drishtiplatform.framework.packs..", "com.ash.drishtiplatform.ai..", "org.springframework..")
             .because("the table layer is beneath BI: BI reads tables and models, the layer never reads BI (docs/architecture/ARCHITECTURE.md §28)");
 
     /** Nothing beneath the table layer sees it: Rachana, the pivot engine, the SPI and common know nothing of tables. */

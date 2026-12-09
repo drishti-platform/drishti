@@ -15,17 +15,17 @@
  */
 package com.ash.drishtiplatform.framework.server.api;
 
-import com.ash.drishtiplatform.framework.ai.CallContext;
-import com.ash.drishtiplatform.framework.ai.ChatMessage;
-import com.ash.drishtiplatform.framework.ai.ChatRequest;
-import com.ash.drishtiplatform.framework.ai.ChatResponse;
-import com.ash.drishtiplatform.framework.ai.LlmException;
-import com.ash.drishtiplatform.framework.ai.LlmGateway;
-import com.ash.drishtiplatform.framework.ai.LlmRegistry;
-import com.ash.drishtiplatform.framework.ai.McpGateway;
-import com.ash.drishtiplatform.framework.ai.McpRegistry;
-import com.ash.drishtiplatform.framework.ai.McpTypes;
-import com.ash.drishtiplatform.framework.ai.ModelInfo;
+import com.ash.drishtiplatform.ai.api.CallContext;
+import com.ash.drishtiplatform.ai.api.ChatMessage;
+import com.ash.drishtiplatform.ai.api.ChatRequest;
+import com.ash.drishtiplatform.ai.api.ChatResponse;
+import com.ash.drishtiplatform.ai.api.LlmException;
+import com.ash.drishtiplatform.ai.api.LlmGateway;
+import com.ash.drishtiplatform.ai.api.LlmRegistry;
+import com.ash.drishtiplatform.ai.api.McpGateway;
+import com.ash.drishtiplatform.ai.api.McpRegistry;
+import com.ash.drishtiplatform.ai.api.McpTypes;
+import com.ash.drishtiplatform.ai.api.ModelInfo;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.AuditLog;

@@ -15,12 +15,12 @@
  */
 package com.ash.drishtiplatform.framework.server.lifecycle;
 
-import com.ash.drishtiplatform.framework.ai.LlmRegistry;
-import com.ash.drishtiplatform.framework.ai.McpRegistry;
+import com.ash.drishtiplatform.ai.api.LlmRegistry;
+import com.ash.drishtiplatform.ai.api.McpRegistry;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.common.RetryBoard;
-import com.ash.drishtiplatform.framework.common.RetryTracker;
+import com.ash.drishtiplatform.tools.concurrent.RetryBoard;
+import com.ash.drishtiplatform.tools.concurrent.RetryTracker;
 import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import java.time.Instant;

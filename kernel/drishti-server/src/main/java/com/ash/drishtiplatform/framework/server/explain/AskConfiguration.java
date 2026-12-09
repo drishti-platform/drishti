@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.explain;
 
-import com.ash.drishtiplatform.framework.ai.LlmGateway;
+import com.ash.drishtiplatform.ai.api.LlmGateway;
 import com.ash.drishtiplatform.framework.engine.explain.ExplainService;
 import com.ash.drishtiplatform.framework.identity.AccessLog;
 import com.ash.drishtiplatform.framework.rachana.about.AboutCatalog;

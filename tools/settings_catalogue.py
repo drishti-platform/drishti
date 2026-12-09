@@ -44,6 +44,8 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+#: the Drishti AI checkout (its config/ai and config/mcp examples are the provider and MCP rows); DRISHTI_AI_HOME, default the sibling folder
+AI_HOME = Path(os.environ.get("DRISHTI_AI_HOME") or ROOT.parent / "drishti-ai")
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import manifests  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
@@ -503,9 +505,9 @@ def all_rows() -> tuple[list[Row], list[str]]:
     rows += yaml_rows("feeds", [ROOT / "config/feeds/gleif.yaml"], "drishti.py feed (each run)", "live", "A feed file: `config/feeds/<feed>.yaml`",
                       named={"datasets": "<dataset>"})
     rows += yaml_rows("ui-kit", [ROOT / "config/ui-kit/brand.yaml"], "server", "restart", None, named={"themes": "<theme>"})
-    rows += yaml_rows("ai", sorted((ROOT / "config/ai").glob("*.yaml.example")), "server and console", "live", "A provider file: `config/ai/<name>.yaml`",
+    rows += yaml_rows("ai", sorted((AI_HOME / "config/ai").glob("*.yaml.example")), "server and console", "live", "A provider file: `config/ai/<name>.yaml`",
                       named={"deployments": "<model>"})
-    rows += yaml_rows("ai", sorted((ROOT / "config/mcp").glob("*.yaml.example")), "server and console", "live", "An MCP server file: `config/mcp/<name>.yaml`",
+    rows += yaml_rows("ai", sorted((AI_HOME / "config/mcp").glob("*.yaml.example")), "server and console", "live", "An MCP server file: `config/mcp/<name>.yaml`",
                       named={"headers": "<header>"})
     for sid, spec in (schemas().get("schemas") or {}).items():
         r, files = schema_rows(sid, spec)
@@ -524,7 +526,7 @@ def code_env() -> dict[str, str]:
     """``DRISHTI_*`` variables the main code reads by name (Java, Python, shell), with the first file that reads each."""
     out: dict[str, str] = {}
     roots = ["kernel/drishti-server", "kernel/drishti-engine", "kernel/drishti-common", "kernel/drishti-packs", "drishti-console", "net/drishti-net",
-             "compute/drishti-compute", "compute/drishti-bicompute", "compute/drishti-tables", "kernel/drishti-identity", "kernel/drishti-ai", "lake/drishti-lake-host", "plugins", "tools"]
+             "compute/drishti-compute", "compute/drishti-bicompute", "compute/drishti-tables", "kernel/drishti-identity", "lake/drishti-lake-host", "plugins", "tools"]
     for r in roots:
         for p in sorted((ROOT / r).rglob("*")):
             if p.suffix not in (".java", ".py") or not p.is_file():

@@ -115,7 +115,7 @@ public final class PackReloader implements AutoCloseable {
     private final List<DirectoryWatcher> watchers = new ArrayList<>();
     private volatile String lastRun = "";
     /** Packs that are refused or kept at their last version are looked at again on this schedule even when no file changed. */
-    private final com.ash.drishtiplatform.framework.common.RetryBoard retry;
+    private final com.ash.drishtiplatform.tools.concurrent.RetryBoard retry;
     private String retryContext = "";
 
     public PackReloader(ConfigurableEnvironment env, PackRegistry registry, ConnectorManager connectors, SutraRegistry sutras, Mnemonics mnemonics,
@@ -143,10 +143,10 @@ public final class PackReloader implements AutoCloseable {
         this.pollMs = duration(env.getProperty("drishti.packs.poll", "5s")).toMillis();
         this.debounceMs = duration(env.getProperty("drishti.packs.reload-debounce", "750ms")).toMillis();
         this.seen = fingerprints();
-        this.retry = new com.ash.drishtiplatform.framework.common.RetryBoard("pack", com.ash.drishtiplatform.framework.common.RetryPolicy.of(env::getProperty, "packs"));
-        this.retry.listener(new com.ash.drishtiplatform.framework.common.RetryBoard.Listener() {
+        this.retry = new com.ash.drishtiplatform.tools.concurrent.RetryBoard("pack", com.ash.drishtiplatform.tools.concurrent.RetryPolicy.of(env::getProperty, "packs"));
+        this.retry.listener(new com.ash.drishtiplatform.tools.concurrent.RetryBoard.Listener() {
             @Override
-            public void failed(String area, String key, com.ash.drishtiplatform.framework.common.RetryTracker.Status s, boolean logged) {
+            public void failed(String area, String key, com.ash.drishtiplatform.tools.concurrent.RetryTracker.Status s, boolean logged) {
                 if (logged) {
                     audit.record("system", "pack-retry-failed", key, "attempt " + s.attempt() + ": " + s.lastError());
                 }
@@ -336,7 +336,7 @@ public final class PackReloader implements AutoCloseable {
         Map<String, String> problems = Map.copyOf(registry.problems());
         problems.forEach((n, m) -> {
             if (!retry.failing(n) || ran) {
-                retry.failed(n, m, com.ash.drishtiplatform.framework.common.RetryPolicy.looksPermanent(m));
+                retry.failed(n, m, com.ash.drishtiplatform.tools.concurrent.RetryPolicy.looksPermanent(m));
             }
         });
         retry.statuses().keySet().stream().filter(n -> !problems.containsKey(n)).forEach(retry::succeeded);
@@ -364,7 +364,7 @@ public final class PackReloader implements AutoCloseable {
     public Map<String, Map<String, Object>> retryStatus() {
         Map<String, Map<String, Object>> out = new TreeMap<>();
         java.time.Instant now = java.time.Instant.now();
-        retry.statuses().forEach((k, v) -> out.put(k, com.ash.drishtiplatform.framework.common.RetryBoard.describe(v, now)));
+        retry.statuses().forEach((k, v) -> out.put(k, com.ash.drishtiplatform.tools.concurrent.RetryBoard.describe(v, now)));
         return out;
     }
 

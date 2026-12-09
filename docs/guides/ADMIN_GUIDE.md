@@ -1699,10 +1699,14 @@ Drishti talks to language models through its **own** interfaces. Which vendor, l
 provider file is read and no model is called. The console calls this layer only (section 27.1.8).
 MCP servers (tools a model or a feature can call) have a sibling layer: [27.2](#272-the-mcp-client-other-servers-tools-behind-drishtis-policy). Beyond `openai`, `anthropic` and `mock`, seventeen more provider types (Groq, Together, Fireworks, DeepSeek, xAI, OpenRouter, Perplexity, Hugging Face, vLLM, LM Studio, Mistral, any OpenAI-compatible server, Azure OpenAI, Gemini, Cohere, Ollama, AWS Bedrock) come from sajhamcpserver: [section 11](#27111-more-providers-the-way-sajhamcpserver-has-them).
 
-#### 27.1.1 The pieces (server, module `drishti-ai`)
+#### 27.1.1 The pieces (Drishti AI, an optional add-on)
 
-`drishti-ai` has no controllers and depends only on `drishti-api` (the shared `tls.*` module) and `drishti-common`; an ArchUnit
-rule (`aiLayerDependsOneWay`) keeps it that way. REST lives in `drishti-server`.
+The AI layer is its own product, Drishti AI (the `drishti-ai` repository, group `com.ash.drishtiplatform.ai`). The server compiles against its
+types-only jar `drishti-ai-api` (package `com.ash.drishtiplatform.ai.api`: the gateway, the two registries, the model factory and the canonical
+types) and reaches the implementation through `AiRuntime`, found by ServiceLoader. The implementation jar `drishti-ai` (providers, guards, MCP
+client; no controllers) is an add-on: the exec jar carries it by default, `-Ddrishti.ai.skip=true` builds the server without it, and a server
+without it starts and answers "AI is not configured". The provider and MCP example files (`*.yaml.example`) ship with the add-on; the folders
+`config/ai/` and `config/mcp/` of an install hold the files you copy them to. REST lives in `drishti-server`.
 
 | Type | Role |
 |---|---|
@@ -1823,12 +1827,12 @@ enforcer rule `maxJdkVersion 21` still passes and production runs on JDK 21.
    }
    ```
 2. **Register it** (1 minute): either list `com.example.AcmeProvider$Factory` in
-   `META-INF/services/com.ash.drishtiplatform.framework.ai.ProviderFactory` (a jar on the server's class path is enough), or declare the factory as a
+   `META-INF/services/com.ash.drishtiplatform.ai.ProviderFactory` (a jar on the server's class path is enough), or declare the factory as a
    Spring `@Bean`.
 3. **Write the file** (2 minutes): `config/ai/<name>.yaml` (here `acme.yaml`; the shipped providers are `config/ai/*.yaml.example`) with `type: acme`, `base-url`, `api-key: ${ACME_KEY}` and the models.
    Anything extra you need goes in the file under your own keys; read it with `config.setting("key", default)` (nested maps are
    flat: `a.b.c`, lists `a.0.b`).
-4. **Test it** (15 minutes) with the `StubServer` pattern from `kernel/drishti-ai/src/test/.../StubServer.java` (a loopback HTTP server, no
+4. **Test it** (15 minutes) with the `StubServer` pattern from `drishti-ai/java/drishti-ai/src/test/.../StubServer.java` (a loopback HTTP server, no
    network) and the `mock` provider for everything that sits above you. Then Admin -> AI shows your provider and
    `POST /api/v1/admin/ai/test` sends one real call.
 
@@ -1913,7 +1917,7 @@ loopback. The providers of section 27.1.11 have their own tests ([27.1.11.10](#2
 #### 27.1.10 One design in two languages: the sajhamcpserver abstractions
 
 The AI layer exposes the **same abstractions as the user's other project, sajhamcpserver** (`sajha/ai/llm/`), in Java (`drishti-ai`, package
-`com.ash.drishtiplatform.framework.ai.llm`; the console's Python copy was removed with the thin console, step S7), so that code written against one reads like code written against the other. sajhamcpserver is the model; nothing is imported from it. Two things differ on purpose: the
+`com.ash.drishtiplatform.ai.llm`; the console's Python copy was removed with the thin console, step S7), so that code written against one reads like code written against the other. sajhamcpserver is the model; nothing is imported from it. Two things differ on purpose: the
 extension field of a request and a response is **`drishti`** (sajhamcpserver's is `sajha`), and the Java names are the Python names in camelCase.
 
 **Layers.** Under the abstractions the *wire* providers are unchanged (`openai` through Spring AI, `anthropic`, `mock`, and in the console `server`): they speak the small request and response types of the
@@ -1922,7 +1926,7 @@ earlier layers (`ChatRequest`, `ChatResponse`) and carry the HTTP, TLS and proxy
 The policy (masks, audit, limits, feature roles: section 27.1.4) is applied by `GovernedModel`, which `LLMFactory.model()` hands out; so both the old `LlmGateway.chat` and the new `LLMModel`
 calls pass the same policy and count in the same health.
 
-| sajhamcpserver (Python) | Java (`com.ash.drishtiplatform.framework.ai.llm`) | Role |
+| sajhamcpserver (Python) | Java (`com.ash.drishtiplatform.ai.llm`) | Role |
 |---|---|---|
 | `LLMModel` | `LLMModel` | one model: `info`, `chat_completions_create` / `chatCompletionsCreate`, `achat_completions_create` / `achatCompletionsCreate`, `chat_completions_stream` / `chatCompletionsStream`, `achat_completions_stream` / `achatCompletionsStream`, `embeddings_create` / `embeddingsCreate`, `aembeddings_create` / `aembeddingsCreate` |
 | `LLMProvider` | `LLMProvider` | `from_settings`, `active`, `models`, `model(name, kind)`, `chat_model(model_id, **options)`, `embedding_model`, `health`, `describe_config`, `close` (camelCase in Java; `from_settings` is `LLMProviderFactory.fromSettings`, found by type in `LLMProviders.fromSettings`, because a Java interface cannot require a static) |
@@ -1956,7 +1960,7 @@ canonical request fields beyond those in `ChatCompletionRequest` (images, logpro
 and ignored; the fallback, cache, budget and breaker layers of sajhamcpserver's `Governor` are not built (Drishti's policy is section 27.1.4). The registry, factory and settings are the same shape; the layered
 environment overrides (`SAJHA_AI_*`) are Drishti's own `DRISHTI_AI_*` and the provider files.
 
-**Tests.** One shared scenario file, `kernel/drishti-ai/src/test/resources/contract/llm_contract.json` (catalogue, chat, tool call, a scripted failure, a stream, embeddings, refusals), is run against the mock
+**Tests.** One shared scenario file, `drishti-ai/java/drishti-ai/src/test/resources/contract/llm_contract.json` (catalogue, chat, tool call, a scripted failure, a stream, embeddings, refusals), is run against the mock
 by `LLMContractTest`; `BaseMcpToolTest` covers the tool base.
 
 #### 27.1.11 More providers, the way sajhamcpserver has them
@@ -1966,7 +1970,7 @@ Seventeen provider types joined `openai`, `anthropic`, `server` and `mock`, mirr
 limits, roles, labels-only: section 27.1.4). **Every one is off until you copy its example from `config/ai/<type>.yaml.example` to `config/ai/<name>.yaml`, set `enabled: true`** and
 `drishti.ai.enabled=true`.
 
-| `type:` | Vendor and API | Server (Java, `com.ash.drishtiplatform.framework.ai`) |
+| `type:` | Vendor and API | Server (Java, `com.ash.drishtiplatform.ai`) |
 |---|---|---|
 | `groq`, `together`, `fireworks`, `deepseek`, `xai`, `openrouter`, `perplexity`, `huggingface`, `vllm`, `lmstudio`, `mistral`, `openai_compatible` | OpenAI Chat Completions | `OpenAiCompatProvider` | `openai_compat.py` |
 | `azure_openai` | Azure OpenAI: api key, bearer or Microsoft Entra ID | `AzureOpenAiProvider`, `EntraTokenSource` |
@@ -2169,20 +2173,20 @@ SDKs accept a trust and key manager or a bundle) but not `verify-hostname: false
 
 No test touches a network beyond loopback.
 
-* Per provider, in both languages, against a fake server that speaks that API (`kernel/drishti-ai/src/test/java/com/ash/drishtiplatform/framework/ai/FakeLlmServer.java`, `drishti-console/tests/llm_fakes.py`; the same rules: the last user text is
+* Per provider, in both languages, against a fake server that speaks that API (`drishti-ai/java/drishti-ai/src/test/java/com/ash/drishtiplatform/ai/FakeLlmServer.java`, `drishti-console/tests/llm_fakes.py`; the same rules: the last user text is
   echoed, `weather` asks for the tool, `boom` is 500, `limit` is 429, `slow` sleeps): the request (path, auth header, body fields), a reply with usage and cost, a tool call, embeddings, the model list, 401, 429,
   500 (the body never appears in the message), a timeout, retries, health, masking, the proxy, Azure's three auth modes and both address styles, Bedrock's SigV4 header and session token. `HttpProvidersTest`.
 * The **shared contract** `llm_contract_http.json` (catalogue, chat, tool call, system turn, 500, 429, stream, embeddings, refusals) runs against an OpenAI-compatible preset, Ollama, Gemini, Cohere and Bedrock in
   `HttpProvidersContractTest`; the older `llm_contract.json` still runs against the mock.
 * **TLS** with a test CA (`TestPki`): the private CA is trusted only when configured, mutual TLS is refused without the client certificate and accepted with it (PEM, encrypted
   key, PKCS12, JKS), the expiry note, the plain-address error, a CONNECT proxy tunnel, every provider type and Bedrock: `ProviderTlsTest`.
-* The catalogue file is `kernel/drishti-ai/src/main/resources/ai/llm_catalog.json` (one copy).
+* The catalogue file is `drishti-ai/java/drishti-ai/src/main/resources/ai/llm_catalog.json` (one copy).
 
 ### 27.2 The MCP client: other servers' tools, behind Drishti's policy
 
 Drishti can act as a client of **MCP (Model Context Protocol)** servers: list their tools, resources and prompts, call a tool, read a
 resource. Like the LLM layer ([27.1](#271-model-providers)) it is interface-driven, configured by one file per server,
-**off by default** (`drishti.mcp.enabled=false`), and lives on the server (`drishti-ai`, package `com.ash.drishtiplatform.framework.ai`); the console calls
+**off by default** (`drishti.mcp.enabled=false`), and lives on the server (`drishti-ai`, package `com.ash.drishtiplatform.ai`); the console calls
 no MCP server itself.
 
 #### 27.2.1 Interfaces
@@ -2190,7 +2194,7 @@ no MCP server itself.
 | Type | Role |
 |---|---|
 | `McpClient` | One server connection: `connect()`, `tools()`, `resources()`, `prompts()`, `callTool(name, args)`, `readResource(uri)`, `close()`. |
-| `McpClientFactory` | The extension point per `transport:` value (ServiceLoader `META-INF/services/com.ash.drishtiplatform.framework.ai.McpClientFactory`, or a Spring bean). |
+| `McpClientFactory` | The extension point per `transport:` value (ServiceLoader `META-INF/services/com.ash.drishtiplatform.ai.McpClientFactory`, or a Spring bean). |
 | `McpRegistry` | Servers by logical name, health, `reload()` (watched like connectors). Connections open on first use. |
 | `McpGateway` | The one door: policy, masking, audit, health around every call. |
 
@@ -2265,7 +2269,7 @@ by default, so Drishti needs a credential: an `X-API-Key` (Admin -> API keys in 
 `config/mcp/sajha.yaml.example` to `sajha.yaml` in the same folder, export `SAJHA_API_KEY`, set `drishti.mcp.enabled=true`.
 
 Verified live (a scratch copy of SAJHA on a spare port, its own virtualenv; the project itself untouched), with
-`kernel/drishti-ai/src/test/java/com/ash/drishtiplatform/framework/ai/SajhaMcpLiveTest.java` (skipped unless `DRISHTI_SAJHA_MCP_URL` and `DRISHTI_SAJHA_MCP_KEY`
+`drishti-ai/java/drishti-ai/src/test/java/com/ash/drishtiplatform/ai/SajhaMcpLiveTest.java` (skipped unless `DRISHTI_SAJHA_MCP_URL` and `DRISHTI_SAJHA_MCP_KEY`
 are set) and the console client:
 
 ```
@@ -2287,7 +2291,7 @@ stub: handshake, session id, JSON and event-stream answers, DELETE on close), `A
 
 #### 27.2.7 The tool base class
 
-A tool (something an MCP server serves, or a locally defined one) is written against `BaseMcpTool` (Java, `com.ash.drishtiplatform.framework.ai.llm`), whose abstract methods and signatures
+A tool (something an MCP server serves, or a locally defined one) is written against `BaseMcpTool` (Java, `com.ash.drishtiplatform.ai.llm`), whose abstract methods and signatures
 are those of sajhamcpserver's `sajha/tools/base_mcp_tool.py`: `execute(arguments)`, `get_input_schema()` and `get_output_schema()` (Java: `execute`, `getInputSchema`, `getOutputSchema`). A tool is configured by a map
 (`name`, `description`, `version`, `enabled`), or `load_from_config(path)`; `validate_arguments` checks the required and (with `additionalProperties: false`) the known names; `execute_with_tracking` validates, runs
 and counts (`get_metrics`: calls, errors, last call, last error); `to_mcp_format()` is the `tools/list` entry. The client side (calling a remote server's tools, section 27.2.1) is unchanged. The mapping table of the whole

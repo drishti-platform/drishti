@@ -15,11 +15,11 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.ai;
 
-import com.ash.drishtiplatform.framework.ai.CallContext;
-import com.ash.drishtiplatform.framework.ai.llm.Canonical;
-import com.ash.drishtiplatform.framework.ai.llm.ChatCompletionRequest;
-import com.ash.drishtiplatform.framework.ai.llm.LLMFactory;
-import com.ash.drishtiplatform.framework.ai.LlmException;
+import com.ash.drishtiplatform.ai.api.CallContext;
+import com.ash.drishtiplatform.ai.api.llm.Canonical;
+import com.ash.drishtiplatform.ai.api.llm.ChatCompletionRequest;
+import com.ash.drishtiplatform.ai.api.llm.LLMFactory;
+import com.ash.drishtiplatform.ai.api.LlmException;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.AuditLog;

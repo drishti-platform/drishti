@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi;
 
-import com.ash.drishtiplatform.framework.common.RetryPolicy;
+import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;

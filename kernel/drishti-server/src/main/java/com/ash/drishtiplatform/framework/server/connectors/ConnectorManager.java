@@ -767,7 +767,7 @@ public final class ConnectorManager {
         m.put("updated", updated.get(name));
         m.put("etag", d == null ? null : d.etag());
         m.put("problems", problemsOf(name, status));
-        Object retry = registry.retryStatus(name).map(s -> com.ash.drishtiplatform.framework.common.RetryBoard.describe(s, Instant.now())).orElse(null);
+        Object retry = registry.retryStatus(name).map(s -> com.ash.drishtiplatform.tools.concurrent.RetryBoard.describe(s, Instant.now())).orElse(null);
         m.put("retry", retry);
         // an internet connector that is off has its kinds served by the other connectors that hold them (the captured snapshot's store)
         List<String> standIns = registry.standIns(name);

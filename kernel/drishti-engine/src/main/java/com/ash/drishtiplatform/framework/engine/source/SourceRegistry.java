@@ -170,7 +170,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     }
     private final ScheduledExecutorService scheduler;
     /** Connectors that failed to start or lost their connection: tried again on the {@code drishti.retry.connectors} schedule. */
-    private final com.ash.drishtiplatform.framework.common.RetryBoard retry;
+    private final com.ash.drishtiplatform.tools.concurrent.RetryBoard retry;
     /** Plugins that run as themselves (not through a connector file) and failed to start: the instance and the settings to start it with. */
     private final Map<String, Map<String, String>> plainSettings = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, SourcePlugin> plainInstances = new java.util.concurrent.ConcurrentHashMap<>();
@@ -242,18 +242,18 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     }
 
     public SourceRegistry(List<SourcePlugin> discovered, SourcesProperties props, JsonCodec codec) {
-        this(discovered, props, codec, com.ash.drishtiplatform.framework.common.RetryPolicy.defaults());
+        this(discovered, props, codec, com.ash.drishtiplatform.tools.concurrent.RetryPolicy.defaults());
     }
 
-    public SourceRegistry(List<SourcePlugin> discovered, SourcesProperties props, JsonCodec codec, com.ash.drishtiplatform.framework.common.RetryPolicy policy) {
+    public SourceRegistry(List<SourcePlugin> discovered, SourcesProperties props, JsonCodec codec, com.ash.drishtiplatform.tools.concurrent.RetryPolicy policy) {
         this(discovered, props, codec, policy, OfflineMode.OFF);
     }
 
     /** As above; while {@code offline} is on, no connector (or plugin running as itself) of an internet plugin starts. */
-    public SourceRegistry(List<SourcePlugin> discovered, SourcesProperties props, JsonCodec codec, com.ash.drishtiplatform.framework.common.RetryPolicy policy,
+    public SourceRegistry(List<SourcePlugin> discovered, SourcesProperties props, JsonCodec codec, com.ash.drishtiplatform.tools.concurrent.RetryPolicy policy,
             OfflineMode offline) {
         this.offline = offline == null ? OfflineMode.OFF : offline;
-        this.retry = new com.ash.drishtiplatform.framework.common.RetryBoard("connector", policy);
+        this.retry = new com.ash.drishtiplatform.tools.concurrent.RetryBoard("connector", policy);
         this.discovered = List.copyOf(discovered);
         this.codec = codec;
         this.props = props;
@@ -351,7 +351,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                         continue;
                     }
                     LOG.error("source plugin {} failed to start", p.manifest().name(), cause);
-                    retry.failed(p.manifest().name(), String.valueOf(cause.getMessage()), com.ash.drishtiplatform.framework.common.RetryPolicy.looksPermanent(cause));
+                    retry.failed(p.manifest().name(), String.valueOf(cause.getMessage()), com.ash.drishtiplatform.tools.concurrent.RetryPolicy.looksPermanent(cause));
                 }
             }
         }
@@ -396,7 +396,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 retry.succeeded(name);
                 return;
             }
-            int attempt = retry.status(name).map(com.ash.drishtiplatform.framework.common.RetryTracker.Status::attempt).orElse(1);
+            int attempt = retry.status(name).map(com.ash.drishtiplatform.tools.concurrent.RetryTracker.Status::attempt).orElse(1);
             retry.failed(name, "connection lost: " + com.ash.drishtiplatform.api.lifecycle.HealthView.line(h), false);
             if ((now || attempt % 3 == 0) && applied.containsKey(name)) {   // still down after a few looks, or a try asked now: start it afresh (it stays listed until it answers)
                 applyLocked(name, applied.get(name));
@@ -436,7 +436,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 return;
             }
             failures.put(name, String.valueOf(e.getMessage()));
-            retry.failed(name, String.valueOf(e.getMessage()), com.ash.drishtiplatform.framework.common.RetryPolicy.looksPermanent(e));
+            retry.failed(name, String.valueOf(e.getMessage()), com.ash.drishtiplatform.tools.concurrent.RetryPolicy.looksPermanent(e));
         } finally {
             lock.unlock();
         }
@@ -497,7 +497,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     }
 
     /** Retry state of a connector that is failing, or empty. */
-    public Optional<com.ash.drishtiplatform.framework.common.RetryTracker.Status> retryStatus(String name) {
+    public Optional<com.ash.drishtiplatform.tools.concurrent.RetryTracker.Status> retryStatus(String name) {
         return retry.status(name);
     }
 
@@ -586,11 +586,11 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     }
 
     /** Hears every failure and recovery, for the audit log. */
-    public void retryListener(com.ash.drishtiplatform.framework.common.RetryBoard.Listener l) {
+    public void retryListener(com.ash.drishtiplatform.tools.concurrent.RetryBoard.Listener l) {
         retry.listener(l);
     }
 
-    public com.ash.drishtiplatform.framework.common.RetryPolicy retryPolicy() {
+    public com.ash.drishtiplatform.tools.concurrent.RetryPolicy retryPolicy() {
         return retry.policy();
     }
 
@@ -802,7 +802,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
             } else if (!retry.failing(name)) {
                 LOG.error("connector {} failed to start", name, e);
             }
-            retry.failed(name, String.valueOf(e.getMessage()), com.ash.drishtiplatform.framework.common.RetryPolicy.looksPermanent(e));
+            retry.failed(name, String.valueOf(e.getMessage()), com.ash.drishtiplatform.tools.concurrent.RetryPolicy.looksPermanent(e));
             return status(name, "FAILED", String.valueOf(e.getMessage()));
         }
         failures.remove(name);

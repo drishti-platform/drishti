@@ -96,7 +96,7 @@ public class GenUiConfiguration {
     /** The Ask loop (design D5): on the AI layer, feature genui; present only with both switches on. */
     @Bean
     @ConditionalOnProperty(name = {"drishti.genui.enabled", "drishti.ai.enabled"}, havingValue = "true")
-    GenUiAsk genUiAsk(com.ash.drishtiplatform.framework.ai.llm.LLMFactory factory, GenUiCatalogue catalogue, GenUiVisibility visibility, GenUiData data, GenUiTables tables, GenUiCheck check,
+    GenUiAsk genUiAsk(com.ash.drishtiplatform.ai.api.llm.LLMFactory factory, GenUiCatalogue catalogue, GenUiVisibility visibility, GenUiData data, GenUiTables tables, GenUiCheck check,
             GenUiBoards boards, GenUiAudit audit, GenUiAskCard card, @Value("${drishti.genui.ask.rounds:8}") int rounds, @Value("${drishti.genui.ask.checks:3}") int checks,
             @Value("${drishti.genui.ask.model:}") String model) {
         return new GenUiAsk(factory, catalogue, visibility, data, tables, check, boards, audit, card, new GenUiAsk.Settings(rounds, checks, model));

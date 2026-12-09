@@ -609,7 +609,7 @@ class AlertServiceTest {
 
     @Test
     void aFailedEmailIsTriedAgainByTheSharedPolicyAndTheHistoryShowsTheAttempts() throws Exception {
-        service.retryWith(new com.ash.drishtiplatform.framework.common.RetryPolicy(true, Duration.ofMillis(150), 1.0, Duration.ofMillis(150), 0, 3));
+        service.retryWith(new com.ash.drishtiplatform.tools.concurrent.RetryPolicy(true, Duration.ofMillis(150), 1.0, Duration.ofMillis(150), 0, 3));
         emailRule = n -> n < 3 ? "failed: connection refused" : "sent";
         readings.put("alice", ok(120));
         service.save("alice", "Retry", body(alert(ABOVE_100, HOURLY, "\"delivery\":{\"inbox\":true,\"email\":true}")));
@@ -622,7 +622,7 @@ class AlertServiceTest {
 
     @Test
     void aRefusedAddressIsNotRetriedAndAnEmailThatNeverWorksStopsAtMaxAttempts() throws Exception {
-        service.retryWith(new com.ash.drishtiplatform.framework.common.RetryPolicy(true, Duration.ofMillis(10), 1.0, Duration.ofMillis(20), 0, 3));
+        service.retryWith(new com.ash.drishtiplatform.tools.concurrent.RetryPolicy(true, Duration.ofMillis(10), 1.0, Duration.ofMillis(20), 0, 3));
         emailRule = n -> "failed (permanent): 550 no such user";
         readings.put("alice", ok(120));
         service.save("alice", "Perm", body(alert(ABOVE_100, HOURLY, "\"delivery\":{\"email\":true}")));

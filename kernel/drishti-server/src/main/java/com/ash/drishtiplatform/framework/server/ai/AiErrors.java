@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.ai;
 
-import com.ash.drishtiplatform.framework.ai.LlmException;
+import com.ash.drishtiplatform.ai.api.LlmException;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 

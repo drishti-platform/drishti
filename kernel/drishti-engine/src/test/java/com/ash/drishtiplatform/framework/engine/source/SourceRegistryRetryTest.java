@@ -24,7 +24,7 @@ import com.ash.drishtiplatform.api.SourceCapabilities;
 import com.ash.drishtiplatform.api.SourceContext;
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.framework.common.JsonCodec;
-import com.ash.drishtiplatform.framework.common.RetryPolicy;
+import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;

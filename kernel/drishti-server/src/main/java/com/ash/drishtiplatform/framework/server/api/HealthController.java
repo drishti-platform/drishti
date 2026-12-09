@@ -242,7 +242,7 @@ public class HealthController {
             row.put("reads", router.stats().snapshot(m.name()));
             var fresh = registry.freshness(m.name());
             row.put("lastUpdate", fresh.lastUpdate());
-            row.put("retry", registry.retryStatus(m.name()).map(r -> com.ash.drishtiplatform.framework.common.RetryBoard.describe(r, java.time.Instant.now())).orElse(null));
+            row.put("retry", registry.retryStatus(m.name()).map(r -> com.ash.drishtiplatform.tools.concurrent.RetryBoard.describe(r, java.time.Instant.now())).orElse(null));
             row.put("staleAfter", fresh.staleAfter() == null ? null : fresh.staleAfter().toString());
             row.put("stale", fresh.stale());
             stale += fresh.stale() ? 1 : 0;

@@ -15,15 +15,15 @@
  */
 package com.ash.drishtiplatform.framework.server.genui;
 
-import com.ash.drishtiplatform.framework.ai.CallContext;
-import com.ash.drishtiplatform.framework.ai.LlmException;
-import com.ash.drishtiplatform.framework.ai.llm.Canonical.ChatMessage;
-import com.ash.drishtiplatform.framework.ai.llm.Canonical.ToolCall;
-import com.ash.drishtiplatform.framework.ai.llm.Canonical.ToolDefinition;
-import com.ash.drishtiplatform.framework.ai.llm.ChatCompletion;
-import com.ash.drishtiplatform.framework.ai.llm.ChatCompletionRequest;
-import com.ash.drishtiplatform.framework.ai.llm.LLMFactory;
-import com.ash.drishtiplatform.framework.ai.llm.LLMModel;
+import com.ash.drishtiplatform.ai.api.CallContext;
+import com.ash.drishtiplatform.ai.api.LlmException;
+import com.ash.drishtiplatform.ai.api.llm.Canonical.ChatMessage;
+import com.ash.drishtiplatform.ai.api.llm.Canonical.ToolCall;
+import com.ash.drishtiplatform.ai.api.llm.Canonical.ToolDefinition;
+import com.ash.drishtiplatform.ai.api.llm.ChatCompletion;
+import com.ash.drishtiplatform.ai.api.llm.ChatCompletionRequest;
+import com.ash.drishtiplatform.ai.api.llm.LLMFactory;
+import com.ash.drishtiplatform.ai.api.llm.LLMModel;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

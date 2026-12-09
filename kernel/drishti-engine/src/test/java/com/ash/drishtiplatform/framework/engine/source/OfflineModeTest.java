@@ -88,7 +88,7 @@ class OfflineModeTest {
         Web.CALLS.set(0);
         var props = new SourcesProperties(Map.of("quote", "yfinance"), null, plain, Duration.ofSeconds(1), null, connectors, null, "off", null,
                 Duration.ZERO);
-        return new SourceRegistry(List.of(new Web(), new Store()), props, new JsonCodec(), com.ash.drishtiplatform.framework.common.RetryPolicy.defaults(), offline);
+        return new SourceRegistry(List.of(new Web(), new Store()), props, new JsonCodec(), com.ash.drishtiplatform.tools.concurrent.RetryPolicy.defaults(), offline);
     }
 
     private static Map<String, SourcesProperties.ConnectorSettings> both() {

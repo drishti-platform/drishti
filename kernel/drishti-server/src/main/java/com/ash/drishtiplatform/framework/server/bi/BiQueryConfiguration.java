@@ -130,7 +130,7 @@ public class BiQueryConfiguration {
     @Bean(destroyMethod = "close")
     public DatasetRefresher datasetRefresher(QueryService queries, DatasetService datasets, BiRefreshProperties props, BusinessDates dates, AuditLog audit,
             org.springframework.core.env.Environment env, QueryProperties queryProps) {
-        DatasetRefresher refresher = new DatasetRefresher(queries, datasets::published, props, com.ash.drishtiplatform.framework.common.RetryPolicy.of(env::getProperty, "bi"), dates, Clock.systemUTC(),
+        DatasetRefresher refresher = new DatasetRefresher(queries, datasets::published, props, com.ash.drishtiplatform.tools.concurrent.RetryPolicy.of(env::getProperty, "bi"), dates, Clock.systemUTC(),
                 audit, true, java.nio.file.Path.of(queryProps.storeDir()).resolve("refresh").resolve("state.json"));
         datasets.attach(refresher);
         return refresher;
@@ -198,9 +198,9 @@ public class BiQueryConfiguration {
     }
 
     @Bean
-    public com.ash.drishtiplatform.framework.server.bi.ai.BiAiService biAiService(com.ash.drishtiplatform.framework.ai.llm.LLMFactory gateway, com.ash.drishtiplatform.framework.server.ai.AiProperties ai,
+    public com.ash.drishtiplatform.framework.server.bi.ai.BiAiService biAiService(com.ash.drishtiplatform.ai.api.llm.LLMFactory gateway, com.ash.drishtiplatform.framework.server.ai.AiProperties ai,
             com.ash.drishtiplatform.framework.server.bi.ai.BiAiProperties props, BiService bi, BiReportService reports, DatasetService datasets, AuditLog audit) {
-        return new com.ash.drishtiplatform.framework.server.bi.ai.BiAiService(new com.ash.drishtiplatform.framework.ai.llm.LLMFactory(gateway.gateway(), java.time.Duration.ofSeconds(props.timeoutSeconds())), ai, props, bi, reports,
+        return new com.ash.drishtiplatform.framework.server.bi.ai.BiAiService(gateway.gateway().factory(java.time.Duration.ofSeconds(props.timeoutSeconds())), ai, props, bi, reports,
                 datasets, audit);
     }
 

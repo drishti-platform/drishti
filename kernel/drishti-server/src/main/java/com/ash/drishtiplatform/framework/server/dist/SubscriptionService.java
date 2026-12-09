@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.dist;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.common.RetryPolicy;
+import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.PreferenceStore;

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.dist;
 
-import com.ash.drishtiplatform.framework.common.RetryPolicy;
+import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import com.ash.drishtiplatform.framework.engine.ViewPipeline;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;

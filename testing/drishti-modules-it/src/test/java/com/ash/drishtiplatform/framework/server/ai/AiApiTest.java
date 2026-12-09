@@ -21,8 +21,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.ash.drishtiplatform.framework.ai.LlmRegistry;
-import com.ash.drishtiplatform.framework.ai.McpRegistry;
+import com.ash.drishtiplatform.ai.api.LlmRegistry;
+import com.ash.drishtiplatform.ai.api.McpRegistry;
 import com.ash.drishtiplatform.framework.server.security.TokenVerifier;
 import java.nio.file.Files;
 import java.nio.file.Path;

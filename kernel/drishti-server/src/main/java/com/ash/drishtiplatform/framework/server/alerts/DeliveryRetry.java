@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.alerts;
 
-import com.ash.drishtiplatform.framework.common.RetryPolicy;
+import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import java.time.Duration;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;

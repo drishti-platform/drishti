@@ -22,15 +22,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.ash.drishtiplatform.framework.ai.CallContext;
-import com.ash.drishtiplatform.framework.ai.ChatRequest;
-import com.ash.drishtiplatform.framework.ai.ChatResponse;
-import com.ash.drishtiplatform.framework.ai.LlmException;
-import com.ash.drishtiplatform.framework.ai.LlmGateway;
-import com.ash.drishtiplatform.framework.ai.LlmPolicy;
-import com.ash.drishtiplatform.framework.ai.LlmRegistry;
-import com.ash.drishtiplatform.framework.ai.ModelInfo;
-import com.ash.drishtiplatform.framework.ai.llm.LLMFactory;
+import com.ash.drishtiplatform.ai.api.CallContext;
+import com.ash.drishtiplatform.ai.api.ChatRequest;
+import com.ash.drishtiplatform.ai.api.ChatResponse;
+import com.ash.drishtiplatform.ai.api.LlmException;
+import com.ash.drishtiplatform.ai.api.LlmGateway;
+import com.ash.drishtiplatform.ai.api.LlmPolicy;
+import com.ash.drishtiplatform.ai.api.LlmRegistry;
+import com.ash.drishtiplatform.ai.api.LlmGateway;
+import com.ash.drishtiplatform.ai.api.ModelInfo;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.server.ai.AiProperties;
@@ -88,6 +88,7 @@ class BiAiTest {
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;
     @Autowired LlmRegistry registry;
+    @Autowired LlmGateway gateway;
     @Autowired BiService bi;
     @Autowired BiReportService reports;
     @Autowired DatasetService datasets;
@@ -250,7 +251,7 @@ class BiAiTest {
 
             @Override public void after(CallContext ctx, ModelInfo model, ChatRequest request, ChatResponse response, LlmException failure, long millis) {}
         };
-        return new BiAiService(new LLMFactory(new LlmGateway(registry, capture), null), new AiProperties(true, null, null, null, null, null),
+        return new BiAiService(gateway.withPolicy(capture).factory(null), new AiProperties(true, null, null, null, null, null),
                 new BiAiProperties(null, values, null, null, null, null, null, null, null, null), bi, reports, datasets, audit);
     }
 
@@ -346,7 +347,7 @@ class BiAiTest {
 
     @Test
     void theHooksAreRefusedWhenTheAiLayerIsOffAndStatusSaysSo() throws Exception {
-        BiAiService off = new BiAiService(new LLMFactory(new LlmGateway(registry, LlmPolicy.none()), null), new AiProperties(null, null, null, null, null, null),
+        BiAiService off = new BiAiService(gateway.withPolicy(LlmPolicy.none()).factory(null), new AiProperties(null, null, null, null, null, null),
                 BiAiProperties.defaults(), bi, reports, datasets, audit);
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> off.ask(new Principal("rita", List.of("bi-risk")), REPORT, "", "x")).isInstanceOf(DrishtiException.class)
                 .hasMessageContaining("switched off");
@@ -421,7 +422,7 @@ class BiAiTest {
         assertThat(prompts.get(0)).contains("TASK: summarise").contains("DESK-A | 100000");
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> spying(new ArrayList<>(), "labels-only").narrate(rita, "REPORT: Daily\n")).isInstanceOf(DrishtiException.class)
                 .hasMessageContaining("labels only");
-        BiAiService off = new BiAiService(new LLMFactory(new LlmGateway(registry, LlmPolicy.none()), null), new AiProperties(null, null, null, null, null, null),
+        BiAiService off = new BiAiService(gateway.withPolicy(LlmPolicy.none()).factory(null), new AiProperties(null, null, null, null, null, null),
                 BiAiProperties.defaults(), bi, reports, datasets, audit);
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> off.narrate(rita, "x")).hasMessageContaining("switched off");
     }

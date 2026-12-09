@@ -87,7 +87,7 @@ class PackLoaderTest {
         PackLoader l = new PackLoader();
         assertThatThrownBy(() -> l.load(dir, List.of("a"))).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("a/pack.yaml has a syntax error at line ").hasMessageContaining("column ").hasMessageNotContaining(dir.toString())
-                .satisfies(e -> assertThat(com.ash.drishtiplatform.framework.common.RetryPolicy.looksPermanent(e.getMessage())).isTrue());   // waiting does not fix it: the file must change
+                .satisfies(e -> assertThat(com.ash.drishtiplatform.tools.concurrent.RetryPolicy.looksPermanent(e.getMessage())).isTrue());   // waiting does not fix it: the file must change
     }
 
     @Test

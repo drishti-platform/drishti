@@ -33,6 +33,17 @@
   <dependencies>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId></dependency>
   </dependencies>
+  <profiles>
+    <!-- Drishti AI is an optional add-on: by default the exec jar carries its implementation (providers, guards, MCP client);
+         -Ddrishti.ai.skip=true builds the server without it, and the server then starts with "AI not configured" (drishti-ai-api only) -->
+    <profile>
+      <id>ai-addon</id>
+      <activation><property><name>!drishti.ai.skip</name></property></activation>
+      <dependencies>
+        <dependency><groupId>com.ash.drishtiplatform.ai</groupId><artifactId>drishti-ai</artifactId><scope>runtime</scope></dependency>
+      </dependencies>
+    </profile>
+  </profiles>
   <build>
     <!-- named as the server's jar always was, and written beside it (kernel/drishti-server/target), so nothing that starts the server changes -->
     <finalName>drishti-server-${project.version}</finalName>

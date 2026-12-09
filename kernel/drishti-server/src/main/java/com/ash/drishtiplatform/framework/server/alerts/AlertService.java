@@ -132,7 +132,7 @@ public final class AlertService implements AutoCloseable {
         this.props = props;
         this.dates = dates;
         this.clock = clock;
-        this.retries = new DeliveryRetry(com.ash.drishtiplatform.framework.common.RetryPolicy.defaults(), props.maxAttempts());
+        this.retries = new DeliveryRetry(com.ash.drishtiplatform.tools.concurrent.RetryPolicy.defaults(), props.maxAttempts());
         reindex();
         if (schedule && props.enabled()) {
             this.executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -805,7 +805,7 @@ public final class AlertService implements AutoCloseable {
     }
 
     /** Replaces the retry policy (tests use a short one); {@code drishti.retry.alerts.*} in production. */
-    public void retryWith(com.ash.drishtiplatform.framework.common.RetryPolicy policy) {
+    public void retryWith(com.ash.drishtiplatform.tools.concurrent.RetryPolicy policy) {
         DeliveryRetry old = this.retries;
         this.retries = new DeliveryRetry(policy, props.maxAttempts());
         old.close();

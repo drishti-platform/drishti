@@ -113,7 +113,7 @@ public class AlertConfiguration {
                         principals.of(u.username())))
                 .or(() -> security.enabled() ? Optional.empty() : Optional.of(new Person(name, name, "", true, principals.of(name))));
         AlertService s = new AlertService(store, reader, sources, people, sources, boards, channels, audit, props, dates, Clock.systemUTC(), true);
-        s.retryWith(com.ash.drishtiplatform.framework.common.RetryPolicy.of(env::getProperty, "alerts"));       // drishti.retry.alerts.*
+        s.retryWith(com.ash.drishtiplatform.tools.concurrent.RetryPolicy.of(env::getProperty, "alerts"));       // drishti.retry.alerts.*
         loads.onReady(r -> s.onLoad(r.kind(), r.businessDate()));                      // the data-load signal: every ready load
         loads.alertsOnLoad(s::onLoad);                                                  // and a verified load's alerts step says how many look (the same, idempotent)
         int converted = s.convertOldRules();                                            // the retired entity-rule engine's rules, once

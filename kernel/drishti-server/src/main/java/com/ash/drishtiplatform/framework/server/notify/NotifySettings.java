@@ -201,6 +201,6 @@ public final class NotifySettings {
     }
 
     private static Duration duration(String s, Duration dflt) {
-        return s == null || s.isBlank() ? dflt : com.ash.drishtiplatform.framework.common.RetryPolicy.parse(s);
+        return s == null || s.isBlank() ? dflt : com.ash.drishtiplatform.tools.concurrent.RetryPolicy.parse(s);
     }
 }

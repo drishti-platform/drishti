@@ -951,7 +951,7 @@ ArchUnit:
 | `engineDoesNotSeeServer` | `engine` may not use `server`. |
 | `controllersOnlyInServer` | `@RestController` classes live only in `com.ash.drishtiplatform.framework.server..`. |
 | `noFieldInjection` | No field is annotated `@Autowired`. Use constructor injection. |
-| `aiLayerDependsOneWay` | Nothing in `com.ash.drishtiplatform.framework.ai..` may use `engine`, `server`, `identity`, `rachana` or `packs`: the AI layer sees only the SPI and `common`. |
+| `aiLayerDependsOneWay` | Nothing in `com.ash.drishtiplatform.ai..` may use `engine`, `server`, `identity`, `rachana` or `packs`: the AI layer sees only the SPI and `common`. |
 | `noSerializable` | No class implements `java.io.Serializable`, except enums, throwables and JPA `@Embeddable` keys (JPA requires composite keys to be serialisable). |
 
 Tests may use `@Autowired` fields (`@Autowired MockMvc mvc;`), because test classes are not analysed.

@@ -17,14 +17,8 @@ package com.ash.drishtiplatform.framework.server.genui;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.framework.ai.DefaultLlmPolicy;
-import com.ash.drishtiplatform.framework.ai.LlmGateway;
-import com.ash.drishtiplatform.framework.ai.LlmRegistry;
-import com.ash.drishtiplatform.framework.ai.PolicySettings;
-import com.ash.drishtiplatform.framework.ai.PromptMasker;
-import com.ash.drishtiplatform.framework.ai.ProviderConfigLoader;
-import com.ash.drishtiplatform.framework.ai.ProviderFactories;
-import com.ash.drishtiplatform.framework.ai.llm.LLMFactory;
+import com.ash.drishtiplatform.ai.api.AiRuntime;
+import com.ash.drishtiplatform.ai.api.PolicySettings;
 import com.ash.drishtiplatform.framework.identity.AccessLog;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -38,7 +32,6 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -196,7 +189,7 @@ class GenUiAskTest {
 
     @TempDir Path dir;
     private final List<AccessLog.Event> events = new CopyOnWriteArrayList<>();
-    private final List<com.ash.drishtiplatform.framework.ai.DefaultLlmPolicy.AuditRecord> modelAudit = new ArrayList<>();
+    private final List<com.ash.drishtiplatform.ai.api.LlmPolicy.AuditRecord> modelAudit = new ArrayList<>();
     private HikariDataSource pool;
     private GenUiBoards boards;
     private Scripted llm;
@@ -236,10 +229,8 @@ class GenUiAskTest {
                     cost-per-1k-output: 2.0
                 """.formatted(llm.url()));
         Map<String, String> env = Map.of("GK_KEY", "k-123");
-        LlmRegistry reg = new LlmRegistry(ProviderFactories.discover(List.of()), () -> ProviderConfigLoader.load(dir, env::get), "bank/ask");
-        reg.reload();
         PolicySettings policy = new PolicySettings(true, List.of(), true, 0, 0, costCap, Map.of("genui", Set.of("analyst")), Map.of());
-        DefaultLlmPolicy p = new DefaultLlmPolicy(policy, new PromptMasker(List.of(), List.of()), modelAudit::add, Clock.systemUTC());
+        AiRuntime ai = runtime(dir, env::get, "bank/ask", policy, modelAudit::add);
         GenUiCatalogue catalogue = new GenUiCatalogue(GenUiSource.live(pk -> null));
         GenUiVisibility visibility = new GenUiVisibility(ALL);
         GenUiCheck check = new GenUiCheck(DATA, catalogue, visibility, com.ash.drishtiplatform.framework.rachana.LiveCompiler.of(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler()), 3);
@@ -250,7 +241,7 @@ class GenUiAskTest {
             events.add(e);
         };
         GenUiAudit audit = new GenUiAudit(sink, sink, java.time.Instant::now);
-        return new GenUiAsk(new LLMFactory(new LlmGateway(reg, p), Duration.ofSeconds(5)), catalogue, visibility, DATA, new GenUiTables(DATA, true), check, boards, audit, card,
+        return new GenUiAsk(ai.gateway().factory(Duration.ofSeconds(5)), catalogue, visibility, DATA, new GenUiTables(DATA, true), check, boards, audit, card,
                 settings);
     }
 
@@ -455,10 +446,9 @@ class GenUiAskTest {
         assertThat(a.message()).contains("switched off").contains("administrator").contains("server log").doesNotContain("example 1");
         assertThat(llm.requests).isEmpty();
         Files.delete(dir.resolve("bank.yaml"));
-        LlmRegistry none = new LlmRegistry(ProviderFactories.discover(List.of()), () -> ProviderConfigLoader.load(dir, k -> null), "");
-        none.reload();
+        AiRuntime none = runtime(dir, k -> null, "", PolicySettings.defaults(), x -> { });
         GenUiCatalogue catalogue = new GenUiCatalogue(GenUiSource.live(pk -> null));
-        GenUiAsk off = new GenUiAsk(new LLMFactory(new LlmGateway(none, com.ash.drishtiplatform.framework.ai.LlmPolicy.none()), Duration.ofSeconds(5)), catalogue, new GenUiVisibility(ALL), DATA,
+        GenUiAsk off = new GenUiAsk(none.gateway().factory(Duration.ofSeconds(5)), catalogue, new GenUiVisibility(ALL), DATA,
                 new GenUiTables(DATA, true), null, boards, new GenUiAudit(events::add, events::add, java.time.Instant::now), card(), GenUiAsk.Settings.defaults());
         GenUiAsk.Answer b = off.ask(ann(), QUESTION);
         assertThat(b.outcome()).isEqualTo("switched-off");
@@ -518,10 +508,9 @@ class GenUiAskTest {
         assertThat(a.outcome()).isEqualTo("switched-off");
         assertThat(a.message()).doesNotContain("secret-place").doesNotContain(dir.toString());
         Files.delete(dir.resolve("bank.yaml"));
-        LlmRegistry none = new LlmRegistry(ProviderFactories.discover(List.of()), () -> ProviderConfigLoader.load(dir, k -> null), "");
-        none.reload();
+        AiRuntime none = runtime(dir, k -> null, "", PolicySettings.defaults(), x -> { });
         GenUiCatalogue catalogue = new GenUiCatalogue(GenUiSource.live(pk -> null));
-        GenUiAsk off = new GenUiAsk(new LLMFactory(new LlmGateway(none, com.ash.drishtiplatform.framework.ai.LlmPolicy.none()), Duration.ofSeconds(5)), catalogue, new GenUiVisibility(ALL), DATA,
+        GenUiAsk off = new GenUiAsk(none.gateway().factory(Duration.ofSeconds(5)), catalogue, new GenUiVisibility(ALL), DATA,
                 new GenUiTables(DATA, true), null, boards, new GenUiAudit(events::add, events::add, java.time.Instant::now), card(), GenUiAsk.Settings.defaults());
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> new GenUiAskController(off, "").available()).isInstanceOf(GenUiException.class)
                 .satisfies(e -> assertThat(((GenUiException) e).status()).isEqualTo(404));
@@ -577,5 +566,12 @@ class GenUiAskTest {
         assertThat(a.message()).contains("audit log").doesNotContain("arguments");
         assertThat(boards.list("ann")).as("no board without its event").isEmpty();
         assertThat(llm.requests).as("the model is not asked to publish again").hasSize(2);
+    }
+
+    /** The AI layer over a provider folder; the Drishti AI jar is on the test class path (test scope), the server itself never imports it. */
+    private static AiRuntime runtime(java.nio.file.Path dir, java.util.function.Function<String, String> env, String defaultModel, PolicySettings policy,
+            java.util.function.Consumer<com.ash.drishtiplatform.ai.api.LlmPolicy.AuditRecord> audit) {
+        return AiRuntime.open(new AiRuntime.Settings(true, dir, defaultModel, policy, List.of(), env, audit, false, dir, com.ash.drishtiplatform.ai.api.McpGateway.Settings.defaults(),
+                a -> { }, List.of(), List.of()));
     }
 }

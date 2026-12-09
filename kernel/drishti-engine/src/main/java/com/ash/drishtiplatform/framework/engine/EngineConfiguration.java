@@ -99,7 +99,7 @@ public class EngineConfiguration {
         com.ash.drishtiplatform.framework.common.SharedLib.open(lib);
         java.util.List<com.ash.drishtiplatform.api.SourcePlugin> plugins = new PluginDiscovery().discover().stream()
                 .filter(pl -> access.classOn((pl instanceof com.ash.drishtiplatform.framework.engine.source.ComputedKindSource c ? c.provider() : pl).getClass().getName())).toList();
-        return new SourceRegistry(plugins, props, codec, com.ash.drishtiplatform.framework.common.RetryPolicy.of(env::getProperty, "connectors"),
+        return new SourceRegistry(plugins, props, codec, com.ash.drishtiplatform.tools.concurrent.RetryPolicy.of(env::getProperty, "connectors"),
                 com.ash.drishtiplatform.framework.engine.source.OfflineMode.of(env::getProperty));
     }
 

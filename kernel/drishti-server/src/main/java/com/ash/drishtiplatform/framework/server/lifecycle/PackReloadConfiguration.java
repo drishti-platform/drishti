@@ -40,8 +40,8 @@ public class PackReloadConfiguration {
 
     /** What is failing and being retried, across packs, connectors, AI providers and MCP servers; and Retry now. */
     @Bean
-    public RetryService retryService(PackReloader packs, com.ash.drishtiplatform.framework.engine.source.SourceRegistry sources, com.ash.drishtiplatform.framework.ai.LlmRegistry llm,
-            com.ash.drishtiplatform.framework.ai.McpRegistry mcp, AuditLog audit) {
+    public RetryService retryService(PackReloader packs, com.ash.drishtiplatform.framework.engine.source.SourceRegistry sources, com.ash.drishtiplatform.ai.api.LlmRegistry llm,
+            com.ash.drishtiplatform.ai.api.McpRegistry mcp, AuditLog audit) {
         return new RetryService(packs, sources, llm, mcp, audit);
     }
 }

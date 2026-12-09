@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.plugin.yfinance;
 
 import com.ash.drishtiplatform.framework.common.HttpFetcher;
-import com.ash.drishtiplatform.framework.common.RetryPolicy;
+import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;

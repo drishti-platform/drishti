@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i9f (unreleased)
+## 2.9.11.i9f (2026-12-09)
 
 - **Final fixes (Banking's parity pass)**: a lens edition answers the distribution's `menus: domain:` name; a module Help page may carry `engine:` (greyed or left out when the engine runs nowhere); the module layout's `content:` takes `examples/` (the packer no longer drops a module's examples); the Finance distribution switches off every word an application plugin adds (`commands: plugin-words: off`; a word it names under `words:` stays on), so a console with a risk plugin shows no risk word for a Finance server; the recorded bootstrap answers and `admin-modules.json` (with `hostLibraries`) are re-recorded.
 - **Embedded views, the pack designer and the test harness**: `/embed/v2/elements/<library>/` serves any library or part of the pinned Elements tree (the route's pattern named nine names, so the painter's parts answered 404 and no embedded view went live); the pack designer, for a source of an existing kind, reads the kinds' contracts through the process's settings resolver (an application's modules beside the framework offer theirs); a var server of its own, in tests, seeds the application's system baskets.

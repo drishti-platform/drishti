@@ -15,11 +15,7 @@
 -->
 # Drishti 2.9.11.i9f: release notes
 
-<!-- TODO(release lead): everything marked TODO below is a draft that waits for work still landing on i9f/develop. Remove each marker when the line is true, and this comment with the last one.
-  TODO-1 release date, and the tag name `v2.9.11.i_9f`.
-  TODO-5 the Banking release that pins this one (Banking's parity pass is on i9f/develop); Genomics on this candidate.
-  TODO-7 Known issues: re-read after the pre-drill review and the drill; delete every line a fix has closed.
-  TODO-8 the COMPATIBILITY row (below) goes into the index repository's platform.yaml, with the real tags.
+<!-- Release lead: the COMPATIBILITY row (below) goes into the index repository's platform.yaml, with the real tags.
   COMPATIBILITY row, draft (platform.yaml `releases:`; COMPATIBILITY.md is generated from it by make_compatibility.py):
     i9f:
       status: pending            # released + date at the tag
@@ -33,13 +29,13 @@
       genui: v1.2.1
 -->
 
-Release date: TODO-1.
+Release date: 2026-12-09. Tag: `v2.9.11.i_9f`.
 
 *The module model.* A module is added to and removed from a running single server with one command or one click, a role is granted or denied it in one place, and each person decides
 which of the modules they may use are in their own Drishti. Module ids are now underscore ids (`market_data`), and an installation that ran the hyphen ids keeps its data.
 
 Pins of this release: Rachana 1.6.1 (language level 1.4), Drishti Elements 3.8.0, Lake 0.9.4,
-Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Tools 1.1.0, GenUI sample 1.2.1. Applications built on this release: Drishti Genomics and Drishti Banking (TODO-5).
+Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Tools 1.1.0, GenUI sample 1.2.1. Applications built on this release: Drishti Genomics and Drishti Banking 1.0.0.
 
 ## What changes for users
 
@@ -95,15 +91,12 @@ Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Tools 1.1.0, Gen
 
 ## Known issues
 
-<!-- TODO-7: the lines below are the list as of 2026-12-07 evening (develop 4677fab423 plus the open lanes). Re-read after the drill; remove the ones a fix closed. -->
-
 - **Adding or removing a module on a cluster is not available** (`409 DRS-1033`); a cluster installs by file and restart, node by node. Placement, drift and routing are as before.
 - **The feed refresh recomputes on the data-version event** of the module's computed kinds; a per-kind Python recompute is not separate yet. A required module's ignored `activation` setting is logged, not yet shown on Health.
 - **`--go-without NODE`** of `module add` is accepted and has no effect.
 - **`python3 tools/testdata/make_testdata.py --check` fails on a framework-only checkout** with `FileNotFoundError`: it reads `modules/banking/packs/counterparty-risk/config/maturity-buckets.yaml`, a file of the Banking application. The Banking test-data generators move to the Banking repository in i10; until then run the check only in a checkout that has Banking installed.
-- **Banking** (TODO-5): Banking's parity pass is on this candidate; a site that runs banking stays on `v2.9.11.i_9d` until the Banking release that pins this one.
-- **Develop reds being closed** (TODO-7, from the lead's 2026-12-07 evening lists): the Banking module not on at start in the application's test server; `SutraCliTest` (two) with `RCH-2048` for pack-qualified fragments;
-  the domain-boundary guard's G20 ceiling (1863 against 1861); the 360 px top bar of the Views panel; about twenty approved-screenshot diffs; the docs corpus rules.
+- **Drishti Risk 0.2.4 market-risk sessions:** when two requests for different currencies need a book at the same moment and the 256 MB market-risk budget is full, the second is refused with HTTP 503 (`DRS-1022`, "held by running calls"). Retry it; it succeeds once the first finishes.
+- **The first VaR backtest of a large scope can take over 20 s** on a busy server.
 
 ## Upgrade steps from i9e
 

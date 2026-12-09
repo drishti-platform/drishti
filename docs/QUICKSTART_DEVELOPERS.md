@@ -96,7 +96,8 @@ python3 clone_all.py --release <release>         # Windows: py -3.13 clone_all.p
 ```
 
 `--release` is required (a release name from `platform.yaml`; `--develop` clones every repository at `develop` instead). `make_bundle.py` (the
-same index repository) makes the ZIP of A from the clones. To work on a branch rather than the tags, clone the repository you change by hand
+same index repository) makes the ZIP of A from the clones. An application of one field (a module set with its own console part) is its own repository, built on one exact release of this
+framework and installed into a framework folder; it is not part of this one. To work on a branch rather than the tags, clone the repository you change by hand
 into the same folder: `git clone https://github.com/drishti-platform/drishti.git`.
 
 ### 1.3 The console's environment
@@ -285,12 +286,14 @@ reference_data. The modules sit in subject folders (`kernel/`, `compute/`, `lake
 | `drishti-api`, `drishti-common` | the source SPI (Spring-free) and the shared types, errors and file-date rules |
 | `drishti-engine`, `drishti-engine-host`, `drishti-rachana`, `drishti-inference` | the view pipeline, Drishti's side of Rachana (its binder and hooks; the language, the compiler and the live tables are the Rachana product's jars), layout inference, links; the host of the engines in `lib/engines` |
 | `drishti-registry` | modules, lenses, functions and their switches: what is on at this site |
-| `lake-io`, `lake-delta`, `lake-iceberg`, `lake-load` | the lakes: the lake core (their files and file access), Delta, Iceberg, and loading (the parallel loader, the data inbox, the in-memory lake) |
+| `drishti-kernel-api`, `drishti-module-runtime`, `drishti-packs` | the kernel API (the interfaces a module is written against: the only surface a module may use), the module runtime (load, add, remove, entitlement, activation) and the packs runtime |
+| `drishti-sdk/` | the Module SDK: the archetype of a module project and the parent pom whose executions pack the `.dmod` and run its conformance checks with the server jar |
+| `lake/drishti-lake-host` | Drishti's side of Drishti Lake: the lakes themselves (the lake core, Delta, Iceberg, the parallel loader, the data inbox, the in-memory lake) are the Lake product's jars |
 | `drishti-identity`, `drishti-net`, `drishti-compute`, `drishti-bicompute`, `drishti-tables`, `drishti-flight`, `drishti-ai` | users and tokens; Drishti\*net (clusters); compute workers; the pivot and BI engine; tables and models; Arrow Flight; the AI layer |
 | `drishti-server` | the Spring Boot application: controllers, the core's configuration, the exec jar (`lib/*-exec.jar`) |
 | `drishti-app` | the assembly the release ships: the kernel and the plugins, no module (`-pl :drishti-app -am` builds the jar only; `build all` adds the modules and the engine JARs) |
 | `plugins/drishti-connectors`, `plugins/drishti-plugin-*` | the connectors: the built-in light ones (file, rest, feed, news, demo, yfinance) in one module, and a plugin each for delta, iceberg, jdbc, kafka, s3 and more ([DATA_GUIDE.md](guides/DATA_GUIDE.md)) |
-| `drishti-elements`, `vendor/drishti-elements/` | Drishti Elements, the JavaScript libraries every screen is made of (core, inputs, grid, chart, data, events, views, graph, tree, designer), and their WebJar ([ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)) |
+| `vendor/drishti-elements/<version>/` | Drishti Elements, the JavaScript libraries every screen is made of, vendored from the pinned release tag; the product documents are under `docs/products/elements/` ([ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)) |
 | `drishti-console/` | `run_drishti_web.py`, `core/` (one module per feature), `routes/`, `web/templates/`, `plugins/<module>/` (a module's console pages, help and static files), `config/` (`application.yaml`, `help.yaml`), `tests/` |
 | `modules/<module>/packs/<pack>/` | the packs (content, not code): each module's, including `core` (in `modules/reference_data/packs/core`) ([BUILD_GUIDE.md](guides/BUILD_GUIDE.md)); a pack's connector templates are its `pack.yaml` `connectors:` block |
 | `config/` (the rest) | `modules/`, `lenses/<module>/`, `lakes/`, `engines/`, `tables/`, `bi/`, `feeds/`: the site's switches and files ([CONFIGURATION.md](admin/CONFIGURATION.md)) |
@@ -307,7 +310,7 @@ Run these before every commit; each takes seconds to a few minutes. The whole te
 
 | Check | Command | What it covers |
 |---|---|---|
-| The quick file checks | `python3 -m pytest -q -m static drishti-console/tests` | every test that reads files and starts nothing: docs and help, asset names, branding, CSS tokens, guards, licences |
+| The quick file checks | `python3 -m pytest -q -m static drishti-console/tests tools` | every test that reads files and starts nothing: docs and help, asset names, branding, CSS tokens, guards, licences, the module and README checks (the `tools` tests read the server jar, so build it first) |
 | The Elements unit tests | `node --test drishti-console/tests/elements/` (or `pytest drishti-console/tests/test_elements_node.py`) | the libraries in Node, no browser |
 | One browser file | `python3 -m pytest -q drishti-console/tests/test_elements_gallery.py` | Chromium on a real console; name the file of the screen you changed |
 | One Java module | `./mvnw -q verify -pl :drishti-registry -am` | that module's tests and the rules it must keep |
@@ -373,6 +376,7 @@ your change in the running console.
 |---|---|
 | understand how a request travels through the code | [DEVELOPER_GUIDE.md › How a request travels](guides/DEVELOPER_GUIDE.md#4-how-a-request-travels-through-the-code) |
 | add a pack, a kind, a Sutra or a screen | [BUILD_GUIDE.md](guides/BUILD_GUIDE.md) and [tutorial 19](tutorials/19-build-a-pack-and-a-screen.md) |
+| write a module (a `.dmod`: manifest, ids, conformance C1 to C18, `module pack`, `check` and `run`) | [DEVELOPER_GUIDE.md section 1.6f](guides/DEVELOPER_GUIDE.md#16f-authoring-a-module-ids-manifest-keys-who-may-use-it), [KERNEL_AND_MODULES.md](architecture/KERNEL_AND_MODULES.md) |
 | add or change a connector | [DEVELOPER_GUIDE.md › Connectors](guides/DEVELOPER_GUIDE.md#10-connectors-choosing-combining-and-writing-one) |
 | use or extend the Elements libraries | [ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md) |
 | every command of `drishti.py` | [CLI_REFERENCE.md](guides/CLI_REFERENCE.md) |

@@ -1251,7 +1251,7 @@ $ curl -s -H "Authorization: Bearer $(cat <token file>)" http://<host>:18480/api
 ```
 
 **You should see** the modules loaded (core, market_data, reference_data, external_data, news_and_events),
-`off` empty, and the lenses this person may open. `GET /api/v1/admin/modules` (administrators) adds each module's switch, licence and whether a restart is
+`off` empty, and the lenses this person may open; `mine` lists the modules of the caller's own Drishti (the ones the person is entitled to and has active, [USER_GUIDE.md](guides/USER_GUIDE.md)). `GET /api/v1/admin/modules` (administrators) adds each module's switch, licence and whether a restart is
 needed ([OPERATIONS_GUIDE.md › Engines, modules and editions](guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions)).
 
 ### 9.3 Sign in, and a token for the command line
@@ -1379,6 +1379,21 @@ In a cluster switch a module on every node alike ([section 11.5](#115-secrets)).
 
 Set `enabled: true` (or remove the variable), restart, and repeat 9.2: the module is loaded again and `CRV` answers.
 
+**On a single server, with no restart.** A module is also taken out and put back while the server runs, in **Admin → Modules** (the Installed tab's *Remove*, the Available tab's *Add*) or
+from the command line, as an administrator with a token (9.3); the reason is kept in the audit log:
+
+```bash
+python3 tools/drishti.py module status                                   # each module's state on every node
+python3 tools/drishti.py module remove market_data --reason "QA: market_data out"
+python3 tools/drishti.py module list --available                         # market_data is offered again
+python3 tools/drishti.py module add market_data --reason "QA: market_data back" --entitle admins
+```
+
+**You should see** the module's pages and `CRV` gone after the remove (its routes answer `404 DRS-1025`) and back after the add, for administrators only until a role is granted
+(`--entitle everyone`, or Admin → Modules → Access). A server that is one of a cluster refuses both with `409 DRS-1033` and changes nothing: on a cluster a module is a file in every node's
+modules folder and the nodes restart one at a time ([CLUSTER_GUIDE.md section 1.10](guides/CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster)). On a production installation a second
+administrator approves the add or remove in the Approvals inbox first. Every rule: [ADMIN_GUIDE.md section 22.4](guides/ADMIN_GUIDE.md#224-adding-and-removing-a-module).
+
 ### 9.12 The phone layout
 
 Open the console on a phone (or the browser's device toolbar at 390 px wide): Home and every view are one
@@ -1496,6 +1511,7 @@ Tick one column per operating system tested. *Expected* is what section 9 shows.
 | 15 | Admin → Data loads → Inbox and Feeds; `feed list`, `feed run gleif --dry-run` | the owner node; the feeds; `exit=0` | ☐ | ☐ | ☐ |
 | 16 | market_data off, restart | `off` lists market_data; its commands unavailable; `DRS-1025` | ☐ | ☐ | ☐ |
 | 17 | market_data on, restart | `CRV` answers again | ☐ | ☐ | ☐ |
+| 17a | Single server: `module remove market_data`, then `module add market_data` (9.11), no restart | its pages and `CRV` go and come back; `module status` shows no problem | ☐ | ☐ | ☐ |
 | 18 | Phone width (390 px) | one column, no sideways scroll | ☐ | ☐ | ☐ |
 | 19 | Logs and `/actuator/prometheus` | no `ERROR`; `drishti_` metrics | ☐ | ☐ | ☐ |
 | 20 | Service start at boot, stop with drain | the process comes back after a reboot; a stop drains first | ☐ | ☐ | ☐ |
@@ -1617,7 +1633,8 @@ The three secrets (the cluster key, the token secret, the session secret) are th
 file under `config/`. A file with a key in clear is refused, and Admin → Cluster shows only whether the key is set. Rolling the key without a
 stop: [CLUSTER_GUIDE.md › Security](guides/CLUSTER_GUIDE.md#16-security-the-key-mutual-tls-nodes-per-role). **Modules and licence:** every
 node reads its own `config/modules/` and `config/access/licence.yaml`: give each node the same files (from the same release folder), so
-the same modules are on everywhere; a module on one node and off on another leaves its pages working only through that node.
+the same modules are on everywhere; a module on one node and off on another leaves its pages working only through that node. A cluster takes no run-time `module add` or `module remove`
+(`409 DRS-1033`): put the module's `.dmod` in every node's modules folder and restart the nodes one at a time ([CLUSTER_GUIDE.md section 1.10](guides/CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster)).
 
 ### 11.6 Start order and joining
 

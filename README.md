@@ -36,7 +36,8 @@ through the four-eyes proposals flow. It runs only where GenUI and an AI model a
 Everything specific to a field comes as a **module**: its data shapes, measures, screens and rules. Reference data, external data,
 news and events, and market data are the modules that ship with the framework; a field of your own is a new module (or a whole
 application beside the framework), not a new product. An administrator adds and removes modules on a running single server and grants
-them to roles; each person decides which of the modules they may use are in their own Drishti. Each person lands on their role's **Home** after
+them to roles; each person decides which of the modules they may use are in their own Drishti (**My modules**, the module switcher in the top bar, the command word `MODULE`). A cluster
+installs a module as a file on every node and restarts the nodes one at a time. Each person lands on their role's **Home** after
 signing in: the key figures, the panels and the items that need them, from one template for eleven roles; they can pick a layout, pin, hide, reorder, snooze
 or view as another role.
 
@@ -50,7 +51,8 @@ where it came from and how it was calculated.
 the news and events about them, each figure explained in the same way.
 
 Your own field works the same way: a module brings its data shapes, command words, screens and engines, and the framework runs them.
-A whole application of one field is its own repository with its own documents, built on this framework.
+A whole application of one field is its own repository with its own documents and its own release, built on one exact release of this framework and installed into a framework
+folder with its own `tools/app.py`; none is part of this repository.
 
 It is built from four parts:
 
@@ -59,7 +61,7 @@ It is built from four parts:
 | **Kernel** | the server (Java 21, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the pivot and BI engines, Explain, the cluster, audit; it keeps every other part running ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)) |
 | **Console** | the web tier (Python, FastAPI) in front of one kernel or a cluster; it draws what the server decides |
 | **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel; each has its own switch (`config/engines/<engine>.yaml`) and a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)). Four platform engines ship in `lib/engines`: capacity, indicators, query and Python; an application adds its own |
-| **Modules** | `.dmod` packages that bring a field (reference, external, news and market data are the stock four); a module declares the data it needs and never brings connectors or credentials; module ids are lower-case letters, digits and underscores; a cluster installs them as a file on every node ([KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md)) |
+| **Modules** | `.dmod` packages that bring a field (reference, external, news and market data are the stock four); a module declares the data it needs and never brings connectors or credentials, ships its own guides (shown in Help) and passes the conformance checks C1 to C18 (`tools/drishti.py module check`); module ids are lower-case letters, digits and underscores; they are written against the kernel API (`drishti-kernel-api`) and built with the Module SDK (`drishti-sdk/`) ([KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md)) |
 
 One build makes several products, the **distributions**: Drishti Finance, Drishti Public Sector, Drishti All and the bare kernel.
 How the pieces fit, one picture per idea: [HOW_IT_FITS.md](HOW_IT_FITS.md) ([PDF](HOW_IT_FITS.pdf)).
@@ -75,7 +77,7 @@ PIVOT <GO>                                     →  any table or measure as a pi
 
 ## Version and pins
 
-This is **Drishti <version>**, the domain-free framework, built after **v2.9.11.i_9e**. The products it is built from, with the versions that go together (the pins are in `pom.xml`; both are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
+This is **Drishti 2.9.11.i9f** (tag `v2.9.11.i_9f`), the domain-free framework, built after **v2.9.11.i_9e**. The products it is built from, with the versions that go together (the pins are in `pom.xml`; both are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
 
 | Product | Version |
 |---|---|
@@ -85,6 +87,7 @@ This is **Drishti <version>**, the domain-free framework, built after **v2.9.11.
 | Drishti Tools | 1.1.0 |
 | Drishti Engine (engine API and kit) | 0.1.3 |
 | Drishti Engines (the four platform engines) | 0.1.0 |
+| GenUI sample | 1.2.1 |
 
 ## What is in this repository
 
@@ -97,7 +100,8 @@ This is **Drishti <version>**, the domain-free framework, built after **v2.9.11.
 | `drishti-console/` | the web console (Python), its launchers and its tests ([README](drishti-console/README.md)) |
 | `tools/` | the one command line, `tools/drishti.py`, the launcher table and the checks |
 | `config/` | settings, profiles, distributions, packs, lakes, feeds, lenses and the Python lock file |
-| `lake/`, `net/`, `drishti-sdk/`, `packaging/`, `testing/`, `examples/` | the lake layer, Drishti\*net (the cluster), the Module SDK, packaging, test kits and sample clients |
+| `lake/`, `net/`, `drishti-sdk/`, `packaging/`, `testing/`, `examples/` | the lake layer, Drishti\*net (the cluster), the Module SDK (parent pom and archetype), packaging, test kits and samples |
+| `vendor/` | Drishti Elements, vendored at `vendor/drishti-elements/<version>/` (the pinned release tree the console serves) |
 | `docs/` | guides, tutorials, architecture ([index](docs/README.md)) |
 | `deploy/` | the stack and AWS deployment |
 | `lib/` | the server jar, the engine JARs (`lib/engines`) and the pinned Lake wheel |
@@ -171,7 +175,9 @@ Details: [IDE_GUIDE.md](docs/guides/IDE_GUIDE.md).
 | use the console | [USER_GUIDE.md](docs/guides/USER_GUIDE.md), [tutorials](docs/tutorials/README.md) |
 | write a page as a Sutra (arguments, page chrome, groups, overlays, row actions) | [VIEWS_GUIDE.md](docs/guides/VIEWS_GUIDE.md) |
 | let people ask in words, give an agent a token, and how entity links open Drishti pages | [GENUI_GUIDE.md](docs/guides/GENUI_GUIDE.md) |
-| build a pack, a screen or a module | [BUILD_GUIDE.md](docs/guides/BUILD_GUIDE.md) |
+| build a pack or a screen | [BUILD_GUIDE.md](docs/guides/BUILD_GUIDE.md) |
+| write a module (manifest, ids, conformance, who may use it) | [DEVELOPER_GUIDE.md section 1.6f](docs/guides/DEVELOPER_GUIDE.md#16f-authoring-a-module-ids-manifest-keys-who-may-use-it), [KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md) |
+| add or remove a module, grant it to roles | [ADMIN_GUIDE.md section 22](docs/guides/ADMIN_GUIDE.md#22-modules-on-or-off) |
 | understand the kernel, its parts, switches and memory | [MICROKERNEL.md](docs/architecture/MICROKERNEL.md), [SWITCHES.md](docs/architecture/SWITCHES.md), [MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md) |
 | write an engine | [ENGINE_DEVELOPER_GUIDE.md](docs/guides/ENGINE_DEVELOPER_GUIDE.md) |
 | learn by doing: your Home, switches and connector edits | [tutorial 26](docs/tutorials/26-your-home.md), [tutorial 27](docs/tutorials/27-switches-and-connector-edits.md) |
@@ -183,7 +189,7 @@ The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA
 
 <!-- code-volume:begin -->
 
-*Measured 2026-12-08 from the files the repository tracks (`python3 tools/docs/code_volume.py`; sample data and vendored libraries not counted).*
+*Measured 2026-12-09 from the files the repository tracks (`python3 tools/docs/code_volume.py`; sample data and vendored libraries not counted).*
 
 | Language | Lines | Files |
 |---|---|---|

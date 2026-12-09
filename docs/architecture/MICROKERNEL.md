@@ -75,8 +75,8 @@ An engine sees the JDK and the platform packages only: `com.ash.engine.`, `com.a
 
 | What | Value | Where it is stated |
 |---|---|---|
-| Kernel API | 0.6 | `kernel/drishti-kernel-api/src/main/resources/META-INF/drishti/kernel-api.properties`; a module states the range it accepts in `module.yaml` (`kernel:`) |
-| Engine API | 0.1.1 (the version of the `drishti-engine` artefact) | the root `pom.xml` (`drishti.engine.version`); `EngineApi.VERSION` |
+| Kernel API | 0.7 | `kernel/drishti-kernel-api/src/main/resources/META-INF/drishti/kernel-api.properties`; a module states the range it accepts in `module.yaml` (`kernel:`) |
+| Engine API | 0.1.3 (the version of the `drishti-engine` artefact) | the root `pom.xml` (`drishti.engine.version`); `EngineApi.VERSION` |
 | Elements, Rachana, Tools, Lake | the pins `drishti.elements.version`, `drishti.rachana.version`, `drishti.tools.version` and `drishti.lake.version` | the root `pom.xml` |
 
 A host that provides engine API a.b.c runs the engines built for a.b.x with x not above c.

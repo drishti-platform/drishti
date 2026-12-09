@@ -48,6 +48,12 @@ if os.environ.get(_OWNER) != str(os.getpid()):   # a caller's DRISHTI_DATA_DIR i
     os.environ["DRISHTI_DATA_DIR"] = _DATA
     os.environ[_OWNER] = str(os.getpid())
     atexit.register(shutil.rmtree, _DATA, True)
+    # DRISHTI_DATA_DIR outside the checkout is ignored by the commands (the trust rule), so it does not keep a command's scratch (<data>/tmp/cli: the JVM's
+    # temp folder, the data folder CliLauncher makes in it, the sqlite-jdbc library) out of <checkout>/data: DRISHTI_TMP_DIR does, for every test
+    # that runs a command in this process; a test that names its own (env=...) is unaffected
+    _TMP = tempfile.mkdtemp(prefix="drishti-tmp-")
+    os.environ["DRISHTI_TMP_DIR"] = _TMP
+    atexit.register(shutil.rmtree, _TMP, True)
 
 
 def pytest_sessionstart(session):

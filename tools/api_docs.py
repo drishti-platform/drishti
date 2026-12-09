@@ -119,11 +119,19 @@ def check_java(cfg: dict) -> list[str]:
 
 # ---- Python: every public function, class and method has a docstring and type hints -------------------------------------------------
 
+def surface_path(p: str) -> Path:
+    """A surface path: relative to this repository, or ``${DRISHTI_API_HOME}/...`` in the drishti-api checkout (ONE named root, tools/api_home.py)."""
+    if p.startswith("${DRISHTI_API_HOME}"):
+        import api_home
+        return api_home.home() / p[len("${DRISHTI_API_HOME}"):].lstrip("/")
+    return ROOT / p
+
+
 def module_file(paths: list[str], module: str) -> Path:
     """The source file of ``module`` under one of the surface's paths (a package's ``__init__.py``)."""
     parts = module.split(".")
     for p in paths:
-        base = ROOT / p
+        base = surface_path(p)
         for cand in (base.joinpath(*parts).with_suffix(".py"), base.joinpath(*parts) / "__init__.py"):
             if cand.is_file():
                 return cand
@@ -203,7 +211,7 @@ def build_python(cfg: dict, dest: Path) -> None:
     """pdoc over every surface's modules at once (so they link to each other), into ``dest``."""
     paths = []
     for s in cfg["python"]:
-        paths += [str(ROOT / p) for p in s["paths"] if str(ROOT / p) not in paths]
+        paths += [str(surface_path(p)) for p in s["paths"] if str(surface_path(p)) not in paths]
     modules = [m for s in cfg["python"] for m in s["modules"]]
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(paths + [os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep), "PYTHONDONTWRITEBYTECODE": "1"}
     cmd = _pdoc_command() + ["--output-directory", str(dest), "--no-include-undocumented", "--footer-text", f"Drishti {version()}", *modules]

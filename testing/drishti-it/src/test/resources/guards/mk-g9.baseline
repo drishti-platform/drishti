@@ -5,4 +5,4 @@
 kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/EngineHost.java : lock() x2
 kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/HostedEngine.java : lock() x3
 kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/module/runtime/KernelPersonCache.java : join() x1
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/engines/EngineHistory.java : lock() x2
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/engines/EngineHistory.java : lock() x2

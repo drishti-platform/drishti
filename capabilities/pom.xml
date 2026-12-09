@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+  PROPRIETARY AND CONFIDENTIAL. See the LICENSE file in the root of this repository.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
+    <artifactId>drishti-parent</artifactId>
+    <version>${revision}</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+  <artifactId>drishti-capabilities</artifactId>
+  <packaging>pom</packaging>
+  <name>drishti-capabilities</name>
+  <description>The capability jars of the framework: the server's packages by capability (i10 W3; the module graph is kernel/drishti-server/src/test/resources/guards/capability-modules.yaml). A capability depends on the capabilities below it and on the kernel artefacts, never upward.</description>
+  <modules>
+    <module>drishti-cap-entitlements</module>
+    <module>drishti-cap-cluster</module>
+    <module>drishti-cap-collab</module>
+    <module>drishti-cap-links</module>
+  </modules>
+  <!-- what every capability may use of the kernel artefacts and the libraries; a capability adds only the capabilities below it -->
+  <dependencies>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-csv</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-codec</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-xlsx</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-live</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-net</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-compute</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-load</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-memory</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-files</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-lake-host</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-identity</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-packs</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-registry</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine-host</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.ai</groupId><artifactId>drishti-ai-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-connectors</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-jdbc</artifactId></dependency>
+    <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-vector</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-actuator</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-validation</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-mail</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-api</artifactId><scope>compile</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host</artifactId><scope>compile</scope></dependency>
+  </dependencies>
+</project>

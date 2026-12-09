@@ -12,4 +12,4 @@ kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bin
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/connectors/ConnectorManager.java : literal DEGRADED/DOWN x1
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/enginehost/EngineHostController.java : health() answers String/Map x2
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/lifecycle/LifecycleController.java : health() answers String/Map x1
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/placement/PlacementService.java : health() answers String/Map x1
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/placement/PlacementService.java : health() answers String/Map x1

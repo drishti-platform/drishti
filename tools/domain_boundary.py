@@ -180,7 +180,7 @@ def g15() -> list[str]:
 def g16() -> list[str]:
     found = []
     arts = ("drishti-banking", "drishti-compute-banking", "drishti-trading", "drishti-market-data")
-    for sub in ("kernel", "compute", "net", "lake", "plugins"):
+    for sub in ("kernel", "capabilities", "compute", "net", "lake", "plugins"):
         for p in sorted((ROOT / sub).rglob("pom.xml")):
             if set(p.relative_to(ROOT).parts) & SKIP_DIRS:
                 continue

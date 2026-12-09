@@ -56,7 +56,7 @@ ALLOWED: dict[str, list[tuple[str, str]]] = {
     # a pack's own files (formats:, semantics:, help:) are relative to the pack folder (PackResolver), not the working folder
     "config/packs/": [(": config/", "relative to the pack folder")],
     # not paths of the server: a check that refuses '../' in an uploaded zip, and an xlsx part's relationship target
-    "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/profile/ProductionProfile.java": [('"drishti.engine-lib.trust", "folder"', "a trust mode that is named folder, not a path")],
+    "capabilities/drishti-cap-entitlements/src/main/java/com/ash/drishtiplatform/framework/server/profile/ProductionProfile.java": [('"drishti.engine-lib.trust", "folder"', "a trust mode that is named folder, not a path")],
     "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/design/PackFragment.java": [('contains("../")', "a zip-slip check")],
     "testing/drishti-testkit/src/main/java/com/ash/drishtiplatform/framework/testkit/s3/MinioServer.java": [('Path.of("")', "the test kit looks for the repository from its Maven module")],
     "config/store/store.yaml": [("${drishti.data.dir}", "the store file is also read by tools/storecli; the server resolves drishti.data.dir")],

@@ -56,7 +56,7 @@ class OperatorFilesGuardTest {
     private static List<String> offenders() throws IOException {
         Path root = SiteFolderGuardTest.root();
         List<Path> sources = new ArrayList<>();
-        for (String top : List.of("kernel", "modules")) {
+        for (String top : List.of("kernel", "capabilities", "modules")) {
             if (!Files.isDirectory(root.resolve(top))) {
                 continue;
             }

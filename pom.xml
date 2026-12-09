@@ -70,6 +70,7 @@
     <module>plugins/drishti-plugin-rabbitmq</module>
     <module>plugins/drishti-plugin-s3</module>
     <module>examples/connector</module>
+    <module>capabilities</module>
     <module>kernel/drishti-server</module>
     <module>modules/market_data</module>
     <module>packaging/drishti-app</module>
@@ -270,6 +271,10 @@
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-flight</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-kafka</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-jdbc</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-entitlements</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-cluster</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-collab</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-links</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>

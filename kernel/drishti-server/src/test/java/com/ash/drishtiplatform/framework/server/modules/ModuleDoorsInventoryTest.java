@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.modules;
 
-import com.ash.drishtiplatform.lake.tck.TestRoots;
+import com.ash.drishtiplatform.framework.server.ServerSources;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -460,12 +460,11 @@ class ModuleDoorsInventoryTest {
 
     @Test
     void everyServerClassThatAsksTheRegistryAboutModulesIsClassified() throws IOException {
-        Path root = serverMain();
         List<String> unknown = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(root)) {
-            for (Path p : files.filter(x -> x.toString().endsWith(".java")).toList()) {
+        {
+            for (Path p : ServerSources.files()) {
                 String text = Files.readString(p, StandardCharsets.UTF_8);
-                String rel = root.relativize(p).toString().replace('\\', '/');
+                String rel = ServerSources.relative(p);
                 boolean asks = text.contains("AccessRegistry") || text.contains(".moduleOn(") || text.contains("moduleOfApi(")
                         || text.matches("(?s).*(ModuleConfiguration\\.Started|\\bModuleNode\\b|\\bModuleRuntime\\b|moduleOfPack\\(|moduleOfFunction\\().*");
                 if (asks && !ASKERS.containsKey(rel)) {
@@ -475,7 +474,7 @@ class ModuleDoorsInventoryTest {
         }
         assertThat(unknown).as("a class asks the registry about modules and no door says so: decide whether it is a door (add its probe) or not").isEmpty();
         for (String known : ASKERS.keySet()) {
-            assertThat(root.resolve(known)).as("classified but gone: " + known).exists();
+            assertThat(ServerSources.resolve(known)).as("classified but gone: " + known).exists();
         }
     }
 
@@ -518,25 +517,19 @@ class ModuleDoorsInventoryTest {
 
     @Test
     void aSubjectIsMadeInOnePlaceOnly() throws IOException {
-        Path root = serverMain();
         List<String> others = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(root)) {
-            for (Path p : files.filter(x -> x.toString().endsWith(".java")).toList()) {
+        {
+            for (Path p : ServerSources.files()) {
                 if (Files.readString(p, StandardCharsets.UTF_8).contains("new Subject(") || Files.readString(p, StandardCharsets.UTF_8).contains("new com.ash.drishtiplatform.framework.registry.Subject(")) {
-                    others.add(root.relativize(p).toString().replace('\\', '/'));
+                    others.add(ServerSources.relative(p));
                 }
             }
         }
         assertThat(others).as("the person as the registry asks is Entitlements.subject(Principal): an administrator by role, never through an embed token").containsExactly("security/Entitlements.java");
     }
 
-    /** The server's main sources, anchored on the repository root. */
-    private static Path serverMain() {
-        return Path.of(TestRoots.repo(), "kernel", "drishti-server", "src", "main", "java", "com", "ash", "drishtiplatform", "framework", "server");
-    }
-
     private static String source(String rel) throws IOException {
-        return Files.readString(serverMain().resolve(rel), StandardCharsets.UTF_8);
+        return Files.readString(ServerSources.resolve(rel), StandardCharsets.UTF_8);
     }
 
     private static void write(Path f, String text) throws IOException {

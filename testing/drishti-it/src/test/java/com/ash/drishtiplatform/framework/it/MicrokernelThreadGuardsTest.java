@@ -42,7 +42,7 @@ class MicrokernelThreadGuardsTest {
     private static boolean hosting(String rel) {
         return rel.startsWith(DH) || rel.startsWith("kernel/drishti-module-runtime/src/main/")
                 || rel.startsWith("kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/modules/")
-                || rel.startsWith("kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/engines/");
+                || rel.startsWith("capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/engines/");
     }
 
     /** MK-G8: no thread outside the kernel's executors, in a module or the engine host. */

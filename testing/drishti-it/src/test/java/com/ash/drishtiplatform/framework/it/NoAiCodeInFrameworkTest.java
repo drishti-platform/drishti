@@ -63,7 +63,7 @@ class NoAiCodeInFrameworkTest {
             if (badImport(src)) {
                 out.add(rel + " imports an AI package other than com.ash.drishtiplatform.ai.api");
             }
-            if (rel.startsWith("kernel/") && PROVIDER.matcher(src).find()) {
+            if ((rel.startsWith("kernel/") || rel.startsWith("capabilities/")) && PROVIDER.matcher(src).find()) {
                 out.add(rel + " declares a model provider");
             }
         }

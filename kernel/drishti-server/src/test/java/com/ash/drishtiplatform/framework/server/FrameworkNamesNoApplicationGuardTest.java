@@ -53,7 +53,7 @@ class FrameworkNamesNoApplicationGuardTest {
             "modules/" + APP + "|modules/" + TRADING + "-systems|drishti-" + APP + "|drishti-compute-" + APP + "|drishti-" + TRADING + "|" + TRADING
                     + "-systems|com\\.ash\\.drishtiplatform\\.framework\\." + APP + "|com\\.ash\\.drishtiplatform\\.framework\\." + TRADING);
 
-    private static final List<String> TREES = List.of("kernel", "net", "compute", "lake", "plugins", "packaging", "testing");
+    private static final List<String> TREES = List.of("kernel", "capabilities", "net", "compute", "lake", "plugins", "packaging", "testing");
 
     private static Path baselineFile() {
         return Path.of(TestRoots.module(), "src", "test", "resources", "guards", "framework-names-application.baseline");

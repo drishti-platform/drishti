@@ -72,12 +72,14 @@ class SiteFolderGuardTest {
         List<String> bad = new ArrayList<>();
         // each kernel module's main sources only: build output (target/, where other test forks create and delete folders) is never walked
         List<Path> sources = new ArrayList<>();
-        try (Stream<Path> modules = Files.list(root.resolve("kernel"))) {
-            for (Path m : modules.filter(Files::isDirectory).sorted().toList()) {
-                Path main = m.resolve("src/main/java");
-                if (Files.isDirectory(main)) {
-                    try (Stream<Path> w = Files.walk(main)) {
-                        sources.addAll(w.filter(x -> x.toString().endsWith(".java")).toList());
+        for (String top : List.of("kernel", "capabilities")) {
+            try (Stream<Path> modules = Files.list(root.resolve(top))) {
+                for (Path m : modules.filter(Files::isDirectory).sorted().toList()) {
+                    Path main = m.resolve("src/main/java");
+                    if (Files.isDirectory(main)) {
+                        try (Stream<Path> w = Files.walk(main)) {
+                            sources.addAll(w.filter(x -> x.toString().endsWith(".java")).toList());
+                        }
                     }
                 }
             }

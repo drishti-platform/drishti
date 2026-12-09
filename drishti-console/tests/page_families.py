@@ -31,7 +31,7 @@ from pathlib import Path
 
 CONSOLE = Path(__file__).resolve().parent.parent
 TEMPLATES = CONSOLE / "web" / "templates"
-MAILS = CONSOLE.parent / "kernel" / "drishti-server" / "src" / "main" / "resources" / "collab" / "templates"
+MAILS = CONSOLE.parent / "capabilities" / "drishti-cap-collab" / "src" / "main" / "resources" / "collab" / "templates"
 
 #: a page with a script of its own (not the chrome scripts) and at most this many if/for/set/call statements is a skeleton: its script fills it
 SKELETON_LOGIC = 3

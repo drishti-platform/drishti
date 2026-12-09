@@ -15,14 +15,14 @@ kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/DatasetService.java#parsed  parsed dataset definitions, 5,000, idle a day (A6)
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/engine/Layers.java#bounded()  per-date generation counters: one AtomicLong each (A6)
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/plan/ResultCache.java#ResultCache()  BI plan answers, TTL and idle; to weigh (3.9 item 12)
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/collab/PanelTitles.java#cache  500 titles, TTL
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/collab/Principals.java#cache  principals, TTL 1 min
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/collab/snapshot/SnapshotService.java#pictures  snapshot pictures, 50, TTL
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/collab/snapshot/SnapshotService.java#views  snapshot views, small, TTL
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/collab/thread/PinnedDocs.java#cache  200 pinned docs' refs, TTL
+capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/PanelTitles.java#cache  500 titles, TTL
+capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/Principals.java#cache  principals, TTL 1 min
+capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/snapshot/SnapshotService.java#pictures  snapshot pictures, 50, TTL
+capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/snapshot/SnapshotService.java#views  snapshot views, small, TTL
+capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/thread/PinnedDocs.java#cache  200 pinned docs' refs, TTL
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRecords.java#overlayCache  an entity's overlays (usually none), 100,000, idle an hour (A6)
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRecords.java#ownedCache  an entity's owned values, 100,000, idle an hour (A6)
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/security/PackAccess.java#effectiveByUser  one small record a user, TTL 5 s
+capabilities/drishti-cap-entitlements/src/main/java/com/ash/drishtiplatform/framework/server/security/PackAccess.java#effectiveByUser  one small record a user, TTL 5 s
 plugins/drishti-plugin-delta/src/main/java/com/ash/drishtiplatform/framework/plugin/delta/DeltaSourcePlugin.java#travelled  time-travel layouts, 256: to weigh (3.9 item 13)
 plugins/drishti-plugin-iceberg/src/main/java/com/ash/drishtiplatform/framework/plugin/iceberg/IcebergSourcePlugin.java#layouts  64 layouts
 plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/RedisSourcePlugin.java#dictionaries  256 zstd dictionaries of bounded size

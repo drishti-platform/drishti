@@ -48,7 +48,7 @@ class NoLoopbackTest {
         List<String> out = new ArrayList<>();
         for (Path p : RepositoryFiles.withSuffixes(Set.of(".java"))) {
             String rel = root.relativize(p).toString().replace('\\', '/');
-            if ((rel.startsWith("kernel/") || rel.startsWith("modules/")) && rel.contains("/src/main/")
+            if ((rel.startsWith("kernel/") || rel.startsWith("capabilities/") || rel.startsWith("modules/")) && rel.contains("/src/main/")
                     && loopsBack(Files.readString(p))) {
                 out.add(rel);
             }

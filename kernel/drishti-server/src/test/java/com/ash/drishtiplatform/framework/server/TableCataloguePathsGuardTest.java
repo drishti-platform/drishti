@@ -82,7 +82,7 @@ class TableCataloguePathsGuardTest {
 
     private static List<Path> mainSources() throws IOException {
         List<Path> out = new ArrayList<>();
-        for (String top : List.of("kernel", "plugins", "modules", "compute", "lake", "engines", "net", "clients")) {
+        for (String top : List.of("kernel", "capabilities", "plugins", "modules", "compute", "lake", "engines", "net", "clients")) {
             Path dir = REPO.resolve(top);
             if (!Files.isDirectory(dir)) {
                 continue;

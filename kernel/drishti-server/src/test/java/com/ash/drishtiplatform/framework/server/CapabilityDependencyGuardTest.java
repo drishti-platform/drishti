@@ -31,7 +31,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -55,10 +54,6 @@ class CapabilityDependencyGuardTest {
 
     private static final Pattern REF = Pattern.compile("com\\.ash\\.drishtiplatform\\.framework\\.server((?:\\.[a-z]\\w*)*)\\.([A-Z]\\w*|\\*)");
     private static final Pattern MODULE_LINE = Pattern.compile("^\\s{2}([a-z-]+): \\{ packages: \\[([^\\]]*)], depends: \\[([^\\]]*)] }\\s*$");
-
-    private static Path serverMain() {
-        return Path.of(TestRoots.repo(), "kernel", "drishti-server", "src", "main", "java", "com", "ash", "drishtiplatform", "framework", "server");
-    }
 
     private static Path resource(String name) {
         return Path.of(TestRoots.module(), "src", "test", "resources", "guards", name);
@@ -90,13 +85,9 @@ class CapabilityDependencyGuardTest {
     /** "file source>target" to count, for every reference that goes to a module the source may not use. */
     static Map<String, Integer> upwardReferences(Spec spec) throws IOException {
         Map<String, Integer> out = new TreeMap<>();
-        Path root = serverMain();
-        List<Path> files;
-        try (Stream<Path> s = Files.walk(root)) {
-            files = s.filter(p -> p.toString().endsWith(".java")).sorted().toList();
-        }
+        List<Path> files = ServerSources.files();
         for (Path f : files) {
-            String rel = root.relativize(f).toString().replace('\\', '/');
+            String rel = ServerSources.relative(f);
             String pkg = rel.contains("/") ? rel.substring(0, rel.indexOf('/')) : "ROOT";
             String source = spec.packageToModule().get(pkg);
             assertThat(source).as("package %s (%s) is in no capability module", pkg, rel).isNotNull();
@@ -170,10 +161,7 @@ class CapabilityDependencyGuardTest {
     @Test
     void everyPackageOfTheServerIsInAModule() throws IOException {
         Spec spec = spec();
-        Set<String> dirs = new HashSet<>();
-        try (Stream<Path> s = Files.list(serverMain())) {
-            s.filter(Files::isDirectory).forEach(p -> dirs.add(p.getFileName().toString()));
-        }
+        Set<String> dirs = new HashSet<>(ServerSources.packageDirs());
         assertThat(dirs).as("a package directory with no capability module (add it to capability-modules.yaml)").isSubsetOf(spec.packageToModule().keySet());
     }
 

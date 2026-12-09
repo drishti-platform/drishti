@@ -58,7 +58,7 @@ class RowRuleRouteInventoryGuardTest {
             }
         }
         Map<String, String> found = new LinkedHashMap<>();
-        for (String top : List.of("kernel", "modules", "compute")) {
+        for (String top : List.of("kernel", "capabilities", "modules", "compute")) {
             try (Stream<Path> files = Files.walk(root.resolve(top))) {
                 for (Path f : (Iterable<Path>) files.filter(x -> x.toString().endsWith(".java")
                         && x.toString().replace('\\','/').contains("/src/main/")

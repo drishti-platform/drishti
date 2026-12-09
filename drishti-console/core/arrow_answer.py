@@ -19,7 +19,7 @@ written by the official Arrow Java library (``ArrowAnswers``): the answer's big 
 the schema's metadata (``drishti.answer``, JSON), and ``drishti.table`` says where the table goes back. The console passes the server's
 bytes through as they came. It never writes Arrow from JSON: when the server answers JSON (a question asked as a run, a table Arrow is
 not written with), the browser gets that JSON, which it reads as well. Python reads Drishti's data through Arrow Flight
-(../drishti-api/python/drishti_flight.py); ``decode`` stays for the tests and for a script that holds a stream.
+(DRISHTI_API_HOME/python/drishti_flight.py); ``decode`` stays for the tests and for a script that holds a stream.
 """
 from __future__ import annotations
 

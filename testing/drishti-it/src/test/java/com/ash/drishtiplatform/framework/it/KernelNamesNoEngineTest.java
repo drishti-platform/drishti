@@ -75,7 +75,7 @@ class KernelNamesNoEngineTest {
     static void scan(Path root, List<String> out) throws IOException {
         for (Path p : RepositoryFiles.withSuffixes(TEXT)) {
             String rel = root.relativize(p).toString().replace('\\', '/');
-            if (!rel.startsWith("kernel/") || !rel.contains("/src/main/")) {
+            if (!(rel.startsWith("kernel/") || rel.startsWith("capabilities/")) || !rel.contains("/src/main/")) {
                 continue;
             }
             var m = ENGINE_NAMES.matcher(Files.readString(p));

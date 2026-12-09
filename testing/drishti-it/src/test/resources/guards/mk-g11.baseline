@@ -9,6 +9,6 @@ kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/sou
 kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/module/runtime/LeakCheck.java : catch Throwable/Error x1
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/flight/PushedBatches.java : catch Throwable/Error x1
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/live/KindSnapshot.java : catch Throwable/Error x1
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/node/DirectoryWatcher.java : catch Throwable/Error x1
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/node/DirectoryWatcher.java : catch Throwable/Error x1
 plugins/drishti-plugin-iceberg/src/main/java/com/ash/drishtiplatform/framework/plugin/iceberg/IcebergSourcePlugin.java : catch Throwable/Error x1
 plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/RedisLoader.java : catch Throwable/Error x2

@@ -81,6 +81,7 @@ def _rows_of(w, kind: str, day: str) -> int:
     return int(out.split("rows ")[1].split(" of")[0])
 
 
+@pytest.mark.slow_test(seconds=240, reason="loads through the inbox, then the server catches up and hears of the delete (each step polled, three CLI JVM starts)")
 def test_the_inbox_loads_a_file_the_server_reads_it_and_delete_removes_it(server, jar):
     import time
     w = server
@@ -100,6 +101,10 @@ def test_the_inbox_loads_a_file_the_server_reads_it_and_delete_removes_it(server
     assert not status["failed"], status["failed"]
     files = [x for c in status["cycles"] for x in c.get("files", [])]
     assert files and files[0]["outcome"] == "loaded" and files[0]["rows"] == 10
+    for _ in range(60):                       # the server reads the new version once its caches have heard of the load (as for the delete below): 0 rows until then
+        if _rows_of(w, "desk", day) == 10:
+            break
+        time.sleep(1)
     assert _rows_of(w, "desk", day) == 10
     assert cli(w, "data", "landed", "--pack", "core", "--kind", "desk", "--date", day, "--rows", "10", "--batch", "e2e").returncode == 0
     assert "desk" in cli(w, "data", "loads", "--pack", "core").stdout

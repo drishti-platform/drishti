@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import faulthandler
 import os
+import io
 import signal
 import sys
 
@@ -61,7 +62,10 @@ def _limited(item, seconds, what):
 
     def fire(signum, frame):
         sys.stderr.write(f"\n[testlimits] {item.nodeid}: {what} over {seconds}s; the stack of every thread:\n")
-        faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+        try:
+            faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+        except (OSError, ValueError, io.UnsupportedOperation):   # a captured stderr has no file descriptor: the real one then
+            faulthandler.dump_traceback(file=sys.__stderr__, all_threads=True)
         raise pytest.fail.Exception(f"{item.nodeid}: its {what} ran over {seconds}s (a wait that never ends; a test that needs more says so with "
                                     f"@pytest.mark.slow_test(seconds=..., reason=...))")
 
@@ -79,7 +83,8 @@ class Limits:
 
     @pytest.hookimpl(hookwrapper=True)
     def pytest_runtest_setup(self, item):
-        yield from _limited(item, SETUP_S, "set-up")
+        slow = item.get_closest_marker("slow_test")   # a class whose set-up legitimately runs long says so with the same marker
+        yield from _limited(item, max(SETUP_S, limit_for(item)) if slow is not None else SETUP_S, "set-up")
 
     @pytest.hookimpl(hookwrapper=True)
     def pytest_runtest_call(self, item):

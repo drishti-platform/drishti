@@ -118,6 +118,7 @@ def delete(w, fmt, *dates, jar_path):
 
 # ---- data ingest and lake delete, on every store ------------------------------------------------------------------------------------------
 
+@pytest.mark.slow_test(seconds=300, reason="eight tools commands, each its own JVM on Iceberg (measured over 60 s on a loaded machine)")
 @pytest.mark.parametrize("fmt", ["delta", "iceberg", "files"])
 def test_ingest_adds_rows_and_delete_removes_them(fmt, work, jar):
     src = jsonl(work.dir / "in" / "tk.jsonl", 6)

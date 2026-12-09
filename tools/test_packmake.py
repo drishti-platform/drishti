@@ -30,6 +30,8 @@ import sys
 import tempfile
 import unittest
 
+import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import drishti as D  # noqa: E402
 import packmake as PM  # noqa: E402
@@ -69,6 +71,10 @@ def setUpModule():
     _DATA["was"] = os.environ.get("DRISHTI_DATA_DIR")
     _DATA["tmp"] = tempfile.TemporaryDirectory(prefix="drishti-test-data-")
     os.environ["DRISHTI_DATA_DIR"] = _DATA["tmp"].name
+    # a DRISHTI_DATA_DIR outside the checkout is ignored (the trust rule): the data folder is named by a settings file, as the lake e2e tests do,
+    # so the command's temp (bundle extraction, sutra scratch) lands in the scratch folder and never in the checkout's data/tmp/cli
+    _DATA["ini"] = pathlib.Path(_DATA["tmp"].name) / "test.ini"
+    _DATA["ini"].write_text(f"drishti.data.dir={_DATA['tmp'].name}\n", encoding="utf-8")
 
 
 def tearDownModule():
@@ -82,7 +88,7 @@ def tearDownModule():
 def run(*argv):
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        code = D.main([str(a) for a in argv])
+        code = D.main(["--settings", str(_DATA["ini"]), *[str(a) for a in argv]])
     return code, out.getvalue(), err.getvalue()
 
 
@@ -126,6 +132,7 @@ class Detect(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_JAR, "needs the drishti-server exec jar (<home>/lib) for sutra lint and test")
+@pytest.mark.slow_test(seconds=900, reason="set-up runs pack make: five JVM starts (design, lint, test, verify's lint and test), 250 s on a drill machine at load 40")
 class Make(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

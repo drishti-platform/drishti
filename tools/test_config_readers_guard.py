@@ -105,7 +105,7 @@ def _scratch(rel: str) -> bool:
 def violations(f: Path, scratch: bool = False) -> list[str]:
     try:
         tree = ast.parse(f.read_text(encoding="utf-8"))
-    except (SyntaxError, UnicodeDecodeError):
+    except (SyntaxError, UnicodeDecodeError, FileNotFoundError):   # a file another process deleted between the scan and the read (a lane's probe file) is no code
         return []
     docs = _docstrings(tree)
     out = []

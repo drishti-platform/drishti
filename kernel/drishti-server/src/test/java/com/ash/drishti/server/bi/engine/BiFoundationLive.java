@@ -55,7 +55,7 @@ public final class BiFoundationLive {
      */
     public static Map<String, Object> replay(Path store, Function<List<List<Object>>, List<List<Object>>> norm) {
         LiveTablesTest.LiveLake lake = new LiveTablesTest.LiveLake();
-        QueryProperties props = QueryProperties.defaults(store.toString());
+        QueryProperties props = RecordKnobs.props(store.toString());
         BiLiveProperties live = BiLiveProperties.defaults().fast(Duration.ofMillis(20), Duration.ofHours(1));
         Clock clock = Clock.fixed(Instant.parse("2026-10-09T10:00:00Z"), ZoneOffset.UTC);
         Map<String, Object> out = new TreeMap<>();

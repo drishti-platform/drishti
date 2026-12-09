@@ -138,3 +138,15 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_the_api_checkout_is_named_by_drishti_api_home_else_the_sibling(monkeypatch, tmp_path):
+    """Item 6 (i10): one named root for the drishti-api checkout (DRISHTI_API_HOME), the sibling folder when unset; the layout list follows it."""
+    import api_home
+    monkeypatch.delenv("DRISHTI_API_HOME", raising=False)
+    assert api_home.home() == ROOT.parent / "drishti-api"
+    monkeypatch.setenv("DRISHTI_API_HOME", str(tmp_path / "api"))
+    assert api_home.home() == tmp_path / "api"
+    assert api_home.module_folder() == tmp_path / "api" / "java" / "drishti-api"
+    monkeypatch.setenv("DRISHTI_API_HOME", "  ")
+    assert api_home.home() == ROOT.parent / "drishti-api"

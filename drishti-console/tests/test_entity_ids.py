@@ -16,13 +16,14 @@
 "/" percent-encoded in a path (SEC-02), so they ask with "~" in the id's place and the id in the query."""
 import asyncio
 import sys
-from pathlib import Path
 
 import httpx
 
+import api_client_home
 from core.backend import BackendClient, entity_path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "drishti-api" / "python"))
+api_client_home.skip_unless_present(module=True)
+sys.path.insert(0, str(api_client_home.python_dir()))
 from drishti_client import _entity  # noqa: E402
 
 

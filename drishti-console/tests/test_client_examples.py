@@ -22,6 +22,7 @@ then the Excel script, then the Java example when DRISHTI_EXAMPLES_JAVA_CP names
 are not set or the server does not answer; the direct lake notebook is skipped when the demo lake is not on disk.
 """
 import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
+import api_client_home  # noqa: E402 - the Python client's one named root (DRISHTI_API_HOME)
 import ast
 import json
 import os
@@ -143,7 +144,7 @@ def _model_queries():
     """Every model query in the examples, the Python client and the Flight docs: (where, query)."""
     out = []
     sources = [(p.name, p.read_text(encoding="utf-8")) for p in [EXAMPLES / "excel" / "flight_to_excel.py",
-                                                                    REPO.parent / "drishti-api" / "python" / "drishti_flight.py",
+                                                                    api_client_home.python_dir() / "drishti_flight.py",
                                                                     REPO / "docs" / "guides" / "INTEGRATION_GUIDE.md"]]   # the Python client section (§7) of the one Flight reference
     sources += [(nb.name, "\n".join("".join(c["source"]) for c in json.loads(nb.read_text(encoding="utf-8"))["cells"])) for nb in NOTEBOOKS]
     for where, text in sources:
@@ -157,6 +158,7 @@ def _model_queries():
 
 
 def test_every_model_query_uses_the_servers_keys():
+    api_client_home.skip_unless_present()
     """A Flight model query is the MQ JSON (bi/TABLES_AND_MODELS.md): select {fields, measures}, where, sort, limit ...; the old report-visual body
     ({"fields", "measures", "orderBy"}) is refused with DRS-9150 "unknown key 'fields'"."""
     keys, queries = _mq_keys(), _model_queries()

@@ -372,7 +372,7 @@ Both operating systems; the same order.
 2. **Back up the Drishti database.**
 3. **Replace the release:** the server jar `lib/drishti-server-2.9.11.i9c-exec.jar` (remove the i9b jar: one server jar only) and the modules.
 4. **Products:** the Lake wheel 0.9.3 in `lib/wheels` (unchanged; `python tools/lake/lakewheel.py` says `(ok)`); Rachana 1.4.2 and Elements 3.5.1 are in the release.
-5. **Engine JARs:** the seven JARs in `lib/engines`: the Drishti Risk 0.2.3 pair (`drishti-risk-market-0.2.3.jar`, `drishti-risk-ccr-0.2.3.jar`, replaced as a pair; two JARs for one engine block it, `ENG-1006`) and the five platform engines of Drishti Engines 0.1.0 (`engine-capacity-0.1.0.jar`, `engine-genomics-workbench-0.1.0.jar`, `engine-indicators-0.1.0.jar`, `engine-query-0.1.0.jar`, `engines-python-0.1.0.jar`).
+5. **Engine JARs:** the seven JARs in `lib/engines`: the Drishti Risk 0.2.4 pair (`drishti-risk-market-0.2.4.jar`, `drishti-risk-ccr-0.2.4.jar`, replaced as a pair; two JARs for one engine block it, `ENG-1006`) and the five platform engines of Drishti Engines 0.1.0 (`engine-capacity-0.1.0.jar`, `engine-genomics-workbench-0.1.0.jar`, `engine-indicators-0.1.0.jar`, `engine-query-0.1.0.jar`, `engines-python-0.1.0.jar`).
 6. **Start:** `python tools/drishti.py start all`.
 7. **Check:** Admin → Health reads `UP`, and Admin → Engines lists the seven engines and their sources.
 

@@ -17,12 +17,14 @@ parent pom's managed rows (scope provided, one per library the pom does not mana
 from __future__ import annotations
 
 import sys
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "launch"))
+import api_home  # noqa: E402
 import sdkbuild  # noqa: E402
 
 LIST = """# generated
@@ -130,11 +132,22 @@ def test_build_sdk_names_the_configured_repository_to_maven_alone_and_the_pinned
     assert sdkbuild.local_maven_repository({"DRISHTI_LOCAL_MAVEN_REPO": str(m2)}) == m2
 
 
+def _api_reactor_artifacts() -> set:
+    """The artifactIds of the drishti-api Java reactor (its root pom's modules), found through DRISHTI_API_HOME (tools/api_home.py)."""
+    import re
+    pom = api_home.home() / "java" / "pom.xml"
+    assert pom.is_file(), f"no drishti-api reactor at {pom}; set DRISHTI_API_HOME"
+    mods = re.findall(r"<module>([^<]+)</module>", pom.read_text(encoding="utf-8"))
+    return {ET.parse(pom.parent / m.strip() / "pom.xml").getroot().findtext("{*}artifactId").strip() for m in mods}
+
+
 def test_the_framework_tier_lists_the_reactor_without_the_application_and_the_packaging():
     arts = {a for _, a, _ in sdkbuild.framework_artifacts(ROOT)}
     assert {"drishti-parent", "drishti-server", "drishti-engine", "drishti-compute", "drishti-bicompute", "drishti-testkit",
             "drishti-testroots", "drishti-module-runtime", "drishti-plugin-kafka"} <= arts
-    assert {a for _, a, _ in sdkbuild.ARTIFACTS} <= arts
+    api = {a for rel, a, _ in sdkbuild.ARTIFACTS if rel.startswith(sdkbuild.API_MARK)}
+    assert {a for rel, a, _ in sdkbuild.ARTIFACTS if not rel.startswith(sdkbuild.API_MARK)} <= arts
+    assert api and api <= _api_reactor_artifacts(), "the @api/ entries must be in the drishti-api reactor (DRISHTI_API_HOME)"
     assert not any(a in arts for a in ("drishti-it", "drishti-modules-it", "drishti-benchmarks"))
     assert not any(rel.startswith(sdkbuild.FRAMEWORK_SKIP) for rel, _, _ in sdkbuild.framework_artifacts(ROOT))
 

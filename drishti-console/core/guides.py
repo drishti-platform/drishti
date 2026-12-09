@@ -550,6 +550,13 @@ class Library:
         slug = self.by_file.get(copy)
         return f"/help/{slug}{m.group(4) or ''}" if slug else None
 
+    def _split_api_page(self, path: Path, anchor: str) -> str | None:
+        """A pinned product's ``docs/API.md#<library>``: since Elements 3.8.0 the API reference is an index and each library has its own page
+        (``docs/api/<library>.md``), so the old section anchor names that page (a link in a document of the tag, which is not edited here)."""
+        if path.name != "API.md" or not anchor or "products" not in path.parts:
+            return None
+        return self.by_file.get((path.parent / "api" / f"{anchor}.md").resolve())
+
     def _product_copy_target(self, source: Path, target: str) -> str | None:
         """A relative link inside a copied product document to a file that was not copied: the same file of that tag on GitHub."""
         base = (self.docs_dir / "products").resolve()
@@ -587,6 +594,9 @@ class Library:
         if path.is_dir() and (path / "README.md").exists():
             path = path / "README.md"
         slug = self.by_file.get(path)
+        split = self._split_api_page(path, anchor[1:])
+        if split:
+            return f'<a href="/help/{html.escape(split)}"{m.group(2)}>{m.group(3)}</a>'
         if slug:
             where = self.address(slug + anchor)      # a link into a document that is one page per section: the page that holds the anchor
             return f'<a href="/help/{html.escape(where)}"{m.group(2)}>{m.group(3)}</a>'

@@ -407,18 +407,27 @@ def _settings(repo: Path) -> str:
 """
 
 
+def sdk_maven_command(home: Path, offline: bool, framework: bool, env: dict) -> list:
+    """The Maven command that builds the SDK's jars. Every Maven call of the build names the repository the environment configures
+    (``configured_maven_repository``: DRISHTI_LOCAL_MAVEN_REPO, else the MAVEN_ARGS/MAVEN_OPTS one) with ``-Dmaven.repo.local``; unset, Maven
+    keeps its own default."""
+    import envsetup
+    artifacts = framework_artifacts(home) if framework else ARTIFACTS
+    repo = configured_maven_repository(env)
+    return [*envsetup.maven_command(home), "-q", *(["-o"] if offline else []), *([f"-Dmaven.repo.local={repo}"] if repo else []),
+            "clean", "package", "-DskipTests", "-pl", maven_projects(artifacts), "-am"]
+
+
 def build_sdk(a, env: dict | None = None) -> int:
     """``drishti.py build sdk``: Maven builds the SDK's jars, then ``<home>/sdk`` is written (see the module's docstring)."""
     import os
-    import envsetup
     import javacmd
     env = dict(os.environ if env is None else env)
     roots = javacmd.launch_roots(None, None, env, javacmd.settings()[1])
     home = roots["home"][0]
     sdk = Path(a.out).expanduser().resolve() if getattr(a, "out", None) else home / "sdk"
     framework = getattr(a, "framework", False)
-    artifacts = framework_artifacts(home) if framework else ARTIFACTS
-    cmd = [*envsetup.maven_command(home), "-q", *(["-o"] if a.offline else []), "clean", "package", "-DskipTests", "-pl", maven_projects(artifacts), "-am"]
+    cmd = sdk_maven_command(home, a.offline, framework, env)
     say(f"building the SDK: {' '.join(cmd[-6:])}")
     no_maven = getattr(a, "no_maven", False)
     if framework and not a.dry_run:
@@ -441,6 +450,6 @@ def build_sdk(a, env: dict | None = None) -> int:
     except javacmd.ResolveError:
         jar = None
         say(f"no server jar in {home / 'lib'}: the SDK has no kernel-libraries.txt (python tools/drishti.py build jar, then build sdk again)")
-    files = assemble(home, sdk, jar, lenient=no_maven, framework=framework)
+    files = assemble(home, sdk, jar, lenient=no_maven, local_repo=local_maven_repository(env), framework=framework)
     say(f"{len(files)} file(s) in {sdk / 'repo'}; the parent pom in {sdk / 'drishti-module-parent'}")
     return 0

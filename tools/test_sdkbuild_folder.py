@@ -117,6 +117,19 @@ def test_the_local_repository_is_named_by_the_variable_then_maven_args_then_the_
     assert sdkbuild.local_maven_repository({}).name == "repository"
 
 
+def test_build_sdk_names_the_configured_repository_to_maven_alone_and_the_pinned_products_read_it(tmp_path, monkeypatch):
+    """Item 4 (i10): DRISHTI_LOCAL_MAVEN_REPO alone sets -Dmaven.repo.local on the SDK's Maven call (and the pinned products come from it);
+    unset, the command is today's (no repository argument). No Maven runs here."""
+    import envsetup
+    monkeypatch.setattr(envsetup, "maven_command", lambda home: ["mvn"])
+    m2 = tmp_path / "m2"
+    cmd = sdkbuild.sdk_maven_command(ROOT, True, False, {"DRISHTI_LOCAL_MAVEN_REPO": str(m2)})
+    assert cmd == ["mvn", "-q", "-o", f"-Dmaven.repo.local={m2}", "clean", "package", "-DskipTests", "-pl", sdkbuild.maven_projects(), "-am"], cmd
+    plain = sdkbuild.sdk_maven_command(ROOT, False, False, {})
+    assert not [a for a in plain if a.startswith("-Dmaven.repo.local")] and plain[:2] == ["mvn", "-q"]
+    assert sdkbuild.local_maven_repository({"DRISHTI_LOCAL_MAVEN_REPO": str(m2)}) == m2
+
+
 def test_the_framework_tier_lists_the_reactor_without_the_application_and_the_packaging():
     arts = {a for _, a, _ in sdkbuild.framework_artifacts(ROOT)}
     assert {"drishti-parent", "drishti-server", "drishti-engine", "drishti-compute", "drishti-bicompute", "drishti-testkit",

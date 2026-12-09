@@ -91,7 +91,7 @@
 - **Elements moves out of the console's folder (CB1, CB10)**: the pinned Drishti Elements release tree is vendored at `vendor/drishti-elements/<version>/`; the console boundary guard runs with
   today's baseline.
 - **The kernel's capability packages no longer reach upward (W02 to W04)**: ports replace the upward references (`net.PeerSearch`, `net.ReportKinds`, `security.BearerScheme`, `live.SearchSummary`,
-  `reports.SearchExport`, `design.DesignCheck`, `deploy.PackPart`, `net.TlsSummary`); the capability-dependency guard's baseline is empty; the kernel API 1.0 freeze is recorded.
+  `reports.SearchExport`, `design.DesignCheck`, `deploy.PackPart`, `net.TlsSummary`); the capability-dependency guard's baseline is empty; the kernel API stays at 0.7 (`kernelApi` in `kernel-api.properties`); the 1.0 freeze is the next release's item.
 - **Lane profile**: `prepare(work, lake)` no longer overwrites its `lake` parameter, so the shared lake's connectors and its own lakes (worldlake, newslake) are applied to the lane's server;
   an application names its lane's last business date with `APP_TEST_LANE_AS_OF` and opts out of the fixture trade pack with `APP_TEST_LANE_OWN_TRADES`.
 

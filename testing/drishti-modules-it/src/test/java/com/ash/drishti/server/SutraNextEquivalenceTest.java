@@ -47,8 +47,10 @@ import org.springframework.test.web.servlet.MockMvc;
  * the two views are compared, leaving out only what names the layout itself (its version and fingerprint) and the fetch time.
  * Also: {@code GET /api/v1/sutras/library} lists the fragments with their docstrings.
  */
+// the link budget is long (as in ViewEquivalenceTest): a linked entity that resolves late in a loaded run must not leave one rendering's link
+// "pending" (no badge) while the other's is "resolved", so both renderings are compared with every link answered
 @Tag("kernel")
-@SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
+@SpringBootTest(properties = {"drishti.graph.link-budget=60s", "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.packs.enabled=market_data", "drishti.security.redact=TEN_Y,ZERO_RATE,INSTRUMENT,CALENDAR",
         "drishti.security.roles.masked.kinds[0]=*", "drishti.security.roles.masked.raw=false",

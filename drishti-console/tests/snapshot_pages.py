@@ -151,7 +151,13 @@ def run_group(group: str, stack, browser, request, tmp_path, only_width: int | N
             lost: list[str] = []   # requests that failed, named when a page does not draw
             pg.on("requestfailed", lambda q, lost=lost: lost.append(f"{q.url} ({q.failure})"))
             try:
-                pg.context.add_init_script("try { localStorage.setItem('drishti.theme', %r); } catch (e) {}" % THEMES[theme])
+                # the theme from the first paint: a signed-in user's saved theme (the html's data-user-theme) wins over this browser's choice, so the
+                # page drew in the user's theme and the flip below came after: a chart whose answer was at hand (the server's cache) kept the user's
+                # colours, one that waited for its live answer took the flip's (the bi-report golden held the first, the drill drew the second)
+                pg.context.add_init_script(
+                    "try { localStorage.setItem('drishti.theme', %r); } catch (e) {}\n"
+                    "new MutationObserver((m, o) => { const h = document.documentElement; if (h) { h.setAttribute('data-user-theme', %r); o.disconnect(); } })"
+                    ".observe(document, { childList: true });" % (THEMES[theme], THEMES[theme]))
                 pg.goto(f"{base}/asof?d={SNAPSHOT_DATE}&next=/")   # the business date picked, not the server's today
                 for name, (href, opts) in pages.items():
                     began = time.monotonic()

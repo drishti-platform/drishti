@@ -242,7 +242,7 @@ public class PackAdminController {
      * folder; a pack of a module that is off with that module; every problem of the resolution (a clash, a name twice) as its own row.
      */
     private List<Map<String, Object>> onDisk() {
-        com.ash.drishtiplatform.api.resolution.ConfigResolution r = com.ash.drishtiplatform.framework.packs.PackPaths.resolve(env);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r = com.ash.drishtiplatform.framework.packs.PackPaths.resolve(env);
         List<Map<String, Object>> out = new ArrayList<>();
         r.packs().packs().forEach((name, at) -> onDisk(at.dir()).forEach(m -> {
             m.put("origin", at.origin());

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.registry;
 
-import com.ash.drishtiplatform.api.resolution.SwitchSnapshot;
+import com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;

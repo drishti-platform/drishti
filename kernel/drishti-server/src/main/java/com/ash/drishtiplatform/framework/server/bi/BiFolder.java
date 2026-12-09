@@ -84,8 +84,8 @@ public final class BiFolder implements AutoCloseable {
     private volatile Path uploadsTablesDir;
     /** True: the shipped BI and table files come from the one resolution ({@link #withResolution}); the folders are then only the uploads and the old-form check. */
     private volatile boolean resolved;
-    private volatile java.util.function.Function<String, List<com.ash.drishtiplatform.api.resolution.ModuleResources.Located>> scan;
-    private volatile Map<String, com.ash.drishtiplatform.api.resolution.ModuleResources.Dirs> resolvedDirs;
+    private volatile java.util.function.Function<String, List<com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located>> scan;
+    private volatile Map<String, com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Dirs> resolvedDirs;
     private final Duration refresh;
     private final String watchMode;
     private final AtomicBoolean loading = new AtomicBoolean();
@@ -120,8 +120,8 @@ public final class BiFolder implements AutoCloseable {
      * kinds {@code bi} and {@code tables}: the site's, the modules' that are on, the kernel's) in place of the folders given. A name is unique
      * across them; Drishti's own uploads are read after, as before.
      */
-    public BiFolder withResolution(java.util.function.Function<String, List<com.ash.drishtiplatform.api.resolution.ModuleResources.Located>> scan,
-            Map<String, com.ash.drishtiplatform.api.resolution.ModuleResources.Dirs> dirs) {
+    public BiFolder withResolution(java.util.function.Function<String, List<com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located>> scan,
+            Map<String, com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Dirs> dirs) {
         this.scan = scan;
         this.resolvedDirs = dirs;
         this.resolved = true;

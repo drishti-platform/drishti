@@ -23,9 +23,9 @@ import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
 import com.ash.drishtiplatform.api.SourceContext;
 import com.ash.drishtiplatform.api.SourcePlugin;
-import com.ash.drishtiplatform.api.pool.PoolSettings;
+import com.ash.drishtiplatform.framework.common.pool.PoolSettings;
 import com.ash.drishtiplatform.api.pool.PoolStats;
-import com.ash.drishtiplatform.api.pool.ResourcePool;
+import com.ash.drishtiplatform.framework.common.pool.ResourcePool;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
@@ -143,7 +143,7 @@ public final class JdbcSourcePlugin implements SourcePlugin {
     private ResourcePool<Connection>.Lease borrow() throws Exception {
         try {
             return pool.borrow();
-        } catch (com.ash.drishtiplatform.api.pool.PoolExhaustedException e) {
+        } catch (com.ash.drishtiplatform.framework.common.pool.PoolExhaustedException e) {
             throw new SQLException(e.getMessage(), e);
         } catch (SQLException e) {
             lastError = e.getMessage();
@@ -307,7 +307,7 @@ public final class JdbcSourcePlugin implements SourcePlugin {
 
     @Override
     public Optional<com.ash.drishtiplatform.api.ArrowScan> scan(com.ash.drishtiplatform.api.ScanRequest request) {
-        return com.ash.drishtiplatform.api.ColumnScans.over(this, request);
+        return com.ash.drishtiplatform.framework.common.support.ColumnScans.over(this, request);
     }
 
     @Override
@@ -340,7 +340,7 @@ public final class JdbcSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public java.util.Optional<com.ash.drishtiplatform.api.DatedHitIndex> typeAheadIndex() {
+    public java.util.Optional<com.ash.drishtiplatform.api.TypeAheadIndex> typeAheadIndex() {
         return catalog != null && catalog.dated().enabled() ? java.util.Optional.of(catalog.dated()) : java.util.Optional.empty();
     }
 
@@ -446,18 +446,18 @@ public final class JdbcSourcePlugin implements SourcePlugin {
             return com.ash.drishtiplatform.api.engine.Health.down(now, e + " (reconnecting)");
         }
         if (catalog != null && catalog.problem() != null) {
-            return com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tlsPlan.tls(), catalog.problem());
+            return com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tlsPlan.tls(), catalog.problem());
         }
         String queries = queryMode == null ? null : queryMode.problem();
         if (queries != null) {
             // a failing query fails every read of its kind: DEGRADED; ids repeated by a columns query are a warning
-            return queryMode.degraded() ? com.ash.drishtiplatform.api.engine.Health.degraded(now, queries) : com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tlsPlan.tls(), queries);
+            return queryMode.degraded() ? com.ash.drishtiplatform.api.engine.Health.degraded(now, queries) : com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tlsPlan.tls(), queries);
         }
         java.util.List<String> notLaidOut = catalog == null ? java.util.List.of() : catalog.notLaidOut();
         if (notLaidOut.isEmpty()) {
-            return catalog != null && catalog.dated().enabled() ? com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tlsPlan.tls(), catalog.dated().summary()) : com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tlsPlan.tls());
+            return catalog != null && catalog.dated().enabled() ? com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tlsPlan.tls(), catalog.dated().summary()) : com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tlsPlan.tls());
         }
-        return com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tlsPlan.tls(), "not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents");
+        return com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tlsPlan.tls(), "not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents");
     }
 
     @Override

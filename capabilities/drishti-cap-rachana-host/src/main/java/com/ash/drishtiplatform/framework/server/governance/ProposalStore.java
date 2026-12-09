@@ -180,7 +180,7 @@ public final class ProposalStore {
         try {
             json.writerWithDefaultPrettyPrinter().writeValue(tmp.toFile(), p);
             try {
-                com.ash.drishtiplatform.api.FileReplace.atomically(tmp, target);
+                com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, target);
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
             }

@@ -63,7 +63,7 @@ public final class ModuleWiring {
         this.router = router;
         this.audit = audit;
         this.env = env;
-        this.dataDir = Path.of(env == null ? com.ash.drishtiplatform.api.Roots.data() : env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.Roots.data())).toAbsolutePath().normalize();
+        this.dataDir = Path.of(env == null ? com.ash.drishtiplatform.framework.common.support.Roots.data() : env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data())).toAbsolutePath().normalize();
         ModuleFolders.upgrade(dataDir, k -> env == null ? System.getenv(k) : env.getProperty(k));   // folders of old module ids move once, or the start is refused
         this.guard = new ModuleCallGuard(ModuleCallGuard.Settings.of(env));
         this.bridge = new ModuleBridge(sources, engines, (id, p) -> folders.getOrDefault(id, Map.of()), budget, guard);

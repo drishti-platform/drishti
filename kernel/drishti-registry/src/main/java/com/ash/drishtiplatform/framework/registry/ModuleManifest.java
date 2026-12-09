@@ -193,10 +193,10 @@ public record ModuleManifest(String id, String domain, String title, String abou
 
     /**
      * A module id as every switch and registry compares it: stripped, lower case, and the current id when it is an old hyphen id of before i9f
-     * ({@link com.ash.drishtiplatform.api.ModuleIdMap}), so a stored row, a preference or a command that still names it finds the module.
+     * ({@link com.ash.drishtiplatform.framework.common.support.ModuleIdMap}), so a stored row, a preference or a command that still names it finds the module.
      */
     public static String id(String s) {
-        return s == null ? "" : com.ash.drishtiplatform.api.ModuleIdMap.current(s.strip().toLowerCase(Locale.ROOT));
+        return s == null ? "" : com.ash.drishtiplatform.framework.common.support.ModuleIdMap.current(s.strip().toLowerCase(Locale.ROOT));
     }
 
     static String str(Object o) {
@@ -204,7 +204,7 @@ public record ModuleManifest(String id, String domain, String title, String abou
     }
 
     static Boolean bool(Object o) {
-        return com.ash.drishtiplatform.api.resolution.ModuleSwitches.parse(o);
+        return com.ash.drishtiplatform.framework.common.resolution.ModuleSwitches.parse(o);
     }
 
     static List<String> list(Object o) {

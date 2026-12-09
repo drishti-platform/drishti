@@ -167,7 +167,7 @@ public final class LoadStore {
             Files.createDirectories(dir);
             Path tmp = com.ash.drishtiplatform.framework.common.TempFiles.createFile(dir, pack + "-", ".tmp");
             json.writeValue(tmp.toFile(), doc(pack));
-            com.ash.drishtiplatform.api.FileReplace.atomically(tmp, file(pack));
+            com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, file(pack));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

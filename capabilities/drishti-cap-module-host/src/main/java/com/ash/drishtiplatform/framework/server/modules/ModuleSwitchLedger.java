@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.modules;
 
-import com.ash.drishtiplatform.api.resolution.SwitchSnapshot;
+import com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.SwitchLedger;
 import com.ash.drishtiplatform.framework.registry.EmbeddedAccessRegistry;

@@ -85,7 +85,7 @@ public final class SamplePolicy {
                 Files.createDirectories(file.getParent());
                 Path tmp = com.ash.drishtiplatform.framework.common.TempFiles.createFile(file.getParent(), "samples-", ".tmp");
                 Files.writeString(tmp, m + "\n", StandardCharsets.UTF_8);
-                com.ash.drishtiplatform.api.FileReplace.atomically(tmp, file);
+                com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, file);
             } catch (IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
@@ -129,7 +129,7 @@ public final class SamplePolicy {
     }
 
     /** The packs to load: {@code names} without the sample packs when the mode is {@code hidden}. */
-    public List<String> select(com.ash.drishtiplatform.api.resolution.ConfigResolution r, List<String> names, PackLoader loader) {
+    public List<String> select(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r, List<String> names, PackLoader loader) {
         if (!hidden()) {
             return names;
         }
@@ -142,7 +142,7 @@ public final class SamplePolicy {
         return out;
     }
 
-    private static boolean sampleOf(com.ash.drishtiplatform.api.resolution.ConfigResolution r, String name, PackLoader loader) {
+    private static boolean sampleOf(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r, String name, PackLoader loader) {
         try {
             return loader.readOne(r, name).sample();
         } catch (RuntimeException e) {
@@ -154,7 +154,7 @@ public final class SamplePolicy {
      * The connectors only sample packs use: named by a sample pack on disk and by no other pack on disk. In
      * {@code hidden} mode they do not start.
      */
-    public static Set<String> sampleOnlyConnectors(com.ash.drishtiplatform.api.resolution.ConfigResolution r, PackLoader loader) {
+    public static Set<String> sampleOnlyConnectors(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r, PackLoader loader) {
         Map<String, Set<String>> users = new LinkedHashMap<>();
         Set<String> other = new LinkedHashSet<>();
         for (String n : r.packs().names()) {

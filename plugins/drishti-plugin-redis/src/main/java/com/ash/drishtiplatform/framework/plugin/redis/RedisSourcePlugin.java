@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.api.ColumnSet;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -179,7 +179,7 @@ public final class RedisSourcePlugin implements SourcePlugin {
         // start even when Redis is not reachable: health says so, and every refresh tries again
         refresh();
         long refresh = Long.parseLong(ctx.setting("refresh-seconds", "60"));
-        long poolTick = Math.max(1, Math.min(30, com.ash.drishtiplatform.api.pool.PoolSettings.resolve(ctx.settings()).leakThreshold().toSeconds() / 2 + 1));
+        long poolTick = Math.max(1, Math.min(30, com.ash.drishtiplatform.framework.common.pool.PoolSettings.resolve(ctx.settings()).leakThreshold().toSeconds() / 2 + 1));
         ctx.scheduler().scheduleWithFixedDelay(() -> {
             RedisConnection c = redis;
             if (c != null) {
@@ -199,7 +199,7 @@ public final class RedisSourcePlugin implements SourcePlugin {
         connecting.lock();
         try {
             if (redis == null) {
-                redis = RedisConnection.open(uri, cluster, user, password, timeout, tls, com.ash.drishtiplatform.api.pool.PoolSettings.resolve(context.settings()),
+                redis = RedisConnection.open(uri, cluster, user, password, timeout, tls, com.ash.drishtiplatform.framework.common.pool.PoolSettings.resolve(context.settings()),
                         Integer.parseInt(context.setting("pool-pipeline-depth", "32")));
                 if (live) {
                     listen(redis);
@@ -895,8 +895,8 @@ public final class RedisSourcePlugin implements SourcePlugin {
                 }
             }
         });
-        return notLaidOut.isEmpty() ? com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tls)
-                : com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tls, "not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents");
+        return notLaidOut.isEmpty() ? com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tls)
+                : com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tls, "not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents");
     }
 
     /** Why the store is down (health's reason), else null. */

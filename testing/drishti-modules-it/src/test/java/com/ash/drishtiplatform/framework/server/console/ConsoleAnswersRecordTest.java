@@ -50,15 +50,15 @@ class ConsoleAnswersRecordTest {
     @Test
     void theRecordedBootstrapsAreTheServersAnswers() throws Exception {
         Path dir = REPO.resolve("config/distributions");
-        Map<String, ModuleManifests.Entry> known = ModuleManifests.read(com.ash.drishtiplatform.api.resolution.ModuleHomes.source(REPO));
-        var resources = com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(REPO).resources();   // the lens files: the site's and every module's
+        Map<String, ModuleManifests.Entry> known = ModuleManifests.read(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.source(REPO));
+        var resources = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(REPO).resources();   // the lens files: the site's and every module's
         List<String> lenses = lensNames(resources);
         Map<String, List<String>> mapping = EditionEnvironmentPostProcessor.featureMapping(dir, "console");
         ObjectMapper json = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT).enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
         RecordedAnswers rec = RecordedAnswers.under(REPO, "");
         try (Stream<Path> s = Files.list(dir)) {
             for (Path f : s.filter(p -> p.getFileName().toString().matches("drishti\\.[a-z0-9-]+\\.yaml")).sorted().toList()) {
-                Distribution d = Distributions.read(f, dir.resolve(Distributions.KERNEL), com.ash.drishtiplatform.api.resolution.ModuleHomes.source(REPO), REPO.resolve("config/packs"));
+                Distribution d = Distributions.read(f, dir.resolve(Distributions.KERNEL), com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.source(REPO), REPO.resolve("config/packs"));
                 Map<String, Object> doc = new LinkedHashMap<>();
                 doc.put("schema", ConsoleAnswers.SCHEMA);
                 Map<String, Object> dist = ConsoleDistribution.of(d, name -> resources.find("lenses", name + ".yaml") == null ? null : ConsoleDistribution.read(resources.find("lenses", name + ".yaml").orElseThrow().path()), lenses, mapping);
@@ -123,16 +123,16 @@ class ConsoleAnswersRecordTest {
 
     /**
      * Every command word of the repository's installation as a server running the distribution answers it: every module on, loaded the
-     * packs the distribution names, else the default list (a kernel-only distribution: none) ({@link ConsoleAnswers#commands(com.ash.drishtiplatform.api.resolution.ConfigResolution, Map)}).
+     * packs the distribution names, else the default list (a kernel-only distribution: none) ({@link ConsoleAnswers#commands(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution, Map)}).
      */
     static Map<String, Object> commands(List<String> named, boolean kernelOnly) {
         if (kernelOnly) {
             return ConsoleAnswers.commands(null, Map.of());       // no module, so no pack to list: the kernel's own words are not pack commands
         }
-        com.ash.drishtiplatform.api.resolution.ConfigResolution r = com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(REPO);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(REPO);
         Map<String, Map<String, Object>> loaded = new LinkedHashMap<>();
-        for (String name : named.isEmpty() ? com.ash.drishtiplatform.framework.packs.distribution.Distributions.defaultPacks(java.nio.file.Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.repo(), "config", "distributions", "kernel.yaml"), com.ash.drishtiplatform.api.resolution.ModuleHomes.source(java.nio.file.Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.repo()))) : named) {
-            com.ash.drishtiplatform.api.resolution.PackResolver.Located at = r.packs().packs().get(name);
+        for (String name : named.isEmpty() ? com.ash.drishtiplatform.framework.packs.distribution.Distributions.defaultPacks(java.nio.file.Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.repo(), "config", "distributions", "kernel.yaml"), com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.source(java.nio.file.Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.repo()))) : named) {
+            com.ash.drishtiplatform.framework.common.resolution.PackResolver.Located at = r.packs().packs().get(name);
             if (at != null) {
                 loaded.put(name, ConsoleAnswers.read(at.dir().resolve("pack.yaml")));
             }
@@ -154,7 +154,7 @@ class ConsoleAnswersRecordTest {
         return out;
     }
 
-    static List<String> lensNames(com.ash.drishtiplatform.api.resolution.ModuleResources.Result resources) {
+    static List<String> lensNames(com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Result resources) {
         TreeSet<String> out = new TreeSet<>();
         resources.all("lenses").forEach(l -> out.add(l.name().replace(".yaml", "")));
         return List.copyOf(out);

@@ -56,8 +56,8 @@ class SamplePolicyTest {
         pack("real", false, "shared");
         pack("demo", true, "shared");
         pack("toy", true, "toy-feed");
-        com.ash.drishtiplatform.api.resolution.ConfigResolution dirs = com.ash.drishtiplatform.api.resolution.ConfigResolution.build(
-                com.ash.drishtiplatform.api.resolution.ResolutionSettings.of(k -> k.equals("drishti.packs.site-dir") ? dir.resolve("packs").toString()
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution dirs = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.build(
+                com.ash.drishtiplatform.framework.common.resolution.ResolutionSettings.of(k -> k.equals("drishti.packs.site-dir") ? dir.resolve("packs").toString()
                         : k.equals("drishti.modules.home") ? dir.resolve("no-modules").toString() : k.equals("drishti.data.dir") ? dir.resolve("data").toString() : null),
                 id -> true);
         PackLoader loader = new PackLoader();

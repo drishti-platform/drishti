@@ -50,7 +50,7 @@ class TableCataloguePathsGuardTest {
 
     /** Sources that may name the pieces, each with its reason. */
     static final List<String> ALLOWED = List.of(
-            "../drishti-api/java/drishti-api/src/main/java/com/ash/drishtiplatform/api/resolution/TableCatalogue.java",   // the one join
+            "kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/resolution/TableCatalogue.java",   // the one join
             "kernel/drishti-packs/src/main/java/com/ash/drishtiplatform/framework/packs/OfficialReaders.java",         // recognises the official results' reader
             "kernel/drishti-packs/src/main/java/com/ash/drishtiplatform/framework/packs/OfficialResults.java",
             "capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/memlake/LakeTableFigures.java",   // compares a run log's "domain/kind" label, not a location

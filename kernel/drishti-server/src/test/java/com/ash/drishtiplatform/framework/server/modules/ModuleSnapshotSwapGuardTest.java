@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.ash.drishtiplatform.api.resolution.ModuleHomes;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleHomes;
 import com.ash.drishtiplatform.framework.module.runtime.Dmod;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleBoot;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleSet;

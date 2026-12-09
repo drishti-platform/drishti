@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.rows;
 
-import com.ash.drishtiplatform.api.ListValues;
+import com.ash.drishtiplatform.framework.common.support.ListValues;
 import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan;
 import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall;
 import com.ash.drishtiplatform.api.kernel.pivot.CellKey;

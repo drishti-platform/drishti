@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -93,7 +93,7 @@ public final class IcebergExternalPlugin implements SourcePlugin {
     private Cache<String, IdMap> idMaps;
     private Cache<String, Columns> columnSets;
     private Cache<String, String> docs;
-    private com.ash.drishtiplatform.api.ReadSlots reads;      // bounded queue; a read whose caller has gone leaves it (QA3A-01)
+    private com.ash.drishtiplatform.framework.common.support.ReadSlots reads;      // bounded queue; a read whose caller has gone leaves it (QA3A-01)
     private SourceContext context;
     private Map<String, String> settings;
     private LakeReader lake;
@@ -133,7 +133,7 @@ public final class IcebergExternalPlugin implements SourcePlugin {
         String namespace = settings.getOrDefault("namespace", "");
         boolean rest = "rest".equalsIgnoreCase(settings.getOrDefault("catalog", "")) || s3Tables;
         if (!rest && !namespace.isBlank() && !settings.containsKey("domain")) {      // a path-based namespace is the folder <root>/<levels>
-            readerSettings.put("domain", com.ash.drishtiplatform.api.resolution.TableCatalogue.namespaceFolder(namespace));
+            readerSettings.put("domain", com.ash.drishtiplatform.framework.common.resolution.TableCatalogue.namespaceFolder(namespace));
         }
         this.lake = LakeReads.open("iceberg", readerSettings);
         this.idMaps = Caffeine.newBuilder().maximumWeight(mb("id-index-mb", "1024"))
@@ -141,7 +141,7 @@ public final class IcebergExternalPlugin implements SourcePlugin {
         this.columnSets = Caffeine.newBuilder().maximumWeight(mb("columns-cache-mb", "1024"))
                 .weigher((String k, Columns v) -> (int) Math.min(Integer.MAX_VALUE, v.bytes())).build();
         this.docs = Caffeine.newBuilder().maximumWeight(mb("doc-cache-mb", "256")).weigher((String k, String v) -> 2 * (k.length() + v.length()) + 64).build();
-        this.reads = new com.ash.drishtiplatform.api.ReadSlots("document reads of " + sourceName,
+        this.reads = new com.ash.drishtiplatform.framework.common.support.ReadSlots("document reads of " + sourceName,
                 Integer.parseInt(ctx.setting("max-concurrent-reads", "16")), Integer.parseInt(ctx.setting("max-queued-reads", "4096")));
         refresh();
         long every = Long.parseLong(ctx.setting("refresh-seconds", "10"));

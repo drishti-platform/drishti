@@ -2346,8 +2346,8 @@ borrower's):
 ```
 WARNING: connection leak suspected in the pool-test pool: borrowed by thread main for 150 ms (pool-leak-threshold 150 ms); borrowed at
 java.lang.Throwable: borrowed by main
-	at com.ash.drishtiplatform.api.pool.ResourcePool$Lease.<init>(ResourcePool.java:99)
-	at com.ash.drishtiplatform.api.pool.ResourcePool.borrow(ResourcePool.java:178)
+	at com.ash.drishtiplatform.framework.common.pool.ResourcePool$Lease.<init>(ResourcePool.java:99)
+	at com.ash.drishtiplatform.framework.common.pool.ResourcePool.borrow(ResourcePool.java:178)
 	at com.ash.drishtiplatform.framework.plugin.jdbc.JdbcPoolTest.aConnectionHeldPastTheLeakThresholdIsCountedAndReleasedWhenClosed(JdbcPoolTest.java:204)
 ```
 

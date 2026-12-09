@@ -101,7 +101,7 @@ class MappedIdMapTest {
         Path theirs = tmp.resolve("by-lake.idmap");
         Path ours = tmp.resolve("by-drishti.idmap");
         com.ash.drishtiplatform.lake.read.IdMaps.write(heap, theirs).close();
-        com.ash.drishtiplatform.api.MappedIdFile.write(ids.length, i -> ids[i], id -> heap.file(id), ours).close();
+        com.ash.drishtiplatform.framework.common.support.MappedIdFile.write(ids.length, i -> ids[i], id -> heap.file(id), ours).close();
         assertThat(Files.readAllBytes(ours)).as("one format: the same bytes").isEqualTo(Files.readAllBytes(theirs));
         MappedIdMap readOurs = MappedIdMap.open(theirs);                // Drishti's reader on the product's file
         try (com.ash.drishtiplatform.lake.read.MappedIdMap readTheirs = com.ash.drishtiplatform.lake.read.IdMaps.open(ours)) {   // the product's reader on Drishti's

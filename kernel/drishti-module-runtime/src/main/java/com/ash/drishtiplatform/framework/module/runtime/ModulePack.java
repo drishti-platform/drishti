@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.module.runtime;
 
-import com.ash.drishtiplatform.api.resolution.ModuleLayout;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleLayout;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -564,7 +564,7 @@ public final class ModulePack {
                 c.data().forEach((n, b) -> z.put(n, b, !n.equals(MANIFEST)));
                 z.put(Dmod.HASHES, c.hashes().getBytes(StandardCharsets.UTF_8), true);
             }
-            com.ash.drishtiplatform.api.FileReplace.atomically(part, target);
+            com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(part, target);
             String sum;
             try (InputStream in = Files.newInputStream(target)) {
                 sum = Dmod.sha256(in);
@@ -844,7 +844,7 @@ public final class ModulePack {
         }
         Path part = modules.resolve(file + ".part");
         Files.copy(dmod, part, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
-        com.ash.drishtiplatform.api.FileReplace.atomically(part, modules.resolve(file));
+        com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(part, modules.resolve(file));
     }
 
     /**
@@ -872,7 +872,7 @@ public final class ModulePack {
                 }
                 Path part = lib.resolve(name(jar) + ".part");
                 Files.copy(jar, part, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
-                com.ash.drishtiplatform.api.FileReplace.atomically(part, target);
+                com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(part, target);
             }
             ideJar(target);
             return target;
@@ -893,7 +893,7 @@ public final class ModulePack {
         } catch (UnsupportedOperationException | IOException noLink) {
             Path part = installed.resolveSibling(IDE_JAR + ".part");
             Files.copy(installed, part, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
-            com.ash.drishtiplatform.api.FileReplace.atomically(part, alias);
+            com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(part, alias);
         }
     }
 

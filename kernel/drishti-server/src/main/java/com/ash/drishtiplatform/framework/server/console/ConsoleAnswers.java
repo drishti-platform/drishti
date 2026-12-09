@@ -16,9 +16,9 @@
 package com.ash.drishtiplatform.framework.server.console;
 
 import com.ash.drishtiplatform.tools.codec.Hashes;
-import com.ash.drishtiplatform.api.resolution.ConfigResolution;
-import com.ash.drishtiplatform.api.resolution.PackResolver;
-import com.ash.drishtiplatform.api.resolution.ResolutionSettings;
+import com.ash.drishtiplatform.framework.common.resolution.ConfigResolution;
+import com.ash.drishtiplatform.framework.common.resolution.PackResolver;
+import com.ash.drishtiplatform.framework.common.resolution.ResolutionSettings;
 import com.ash.drishtiplatform.framework.packs.Pack;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
 import com.ash.drishtiplatform.framework.server.edition.EditionContext;
@@ -255,7 +255,7 @@ public class ConsoleAnswers {
         try {
             return com.ash.drishtiplatform.framework.packs.distribution.Distributions.read(f, dir.resolve(com.ash.drishtiplatform.framework.packs.distribution.Distributions.KERNEL),
                     com.ash.drishtiplatform.framework.packs.distribution.Distributions.homes(env),
-                    Path.of(env.getProperty("drishti.packs.dir", com.ash.drishtiplatform.api.Roots.config("packs"))));
+                    Path.of(env.getProperty("drishti.packs.dir", com.ash.drishtiplatform.framework.common.support.Roots.config("packs"))));
         } catch (IllegalStateException e) {
             throw new IllegalArgumentException(e.getMessage());
         }

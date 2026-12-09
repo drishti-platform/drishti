@@ -63,8 +63,8 @@ class DemoPackWalksTest {
     @BeforeAll
     static void load() throws IOException {
         for (Path root : PACKS) {
-          try (Stream<Path> packs = (root.equals(PACKS.get(0)) ? com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDirs()
-                  : com.ash.drishtiplatform.api.PackFolders.list(root)).stream()) {     // the product's packs where the resolution finds them; a fixture folder as it is
+          try (Stream<Path> packs = (root.equals(PACKS.get(0)) ? com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDirs()
+                  : com.ash.drishtiplatform.framework.common.support.PackFolders.list(root)).stream()) {     // the product's packs where the resolution finds them; a fixture folder as it is
             for (Path pack : packs.toList()) {
                 Path samples = pack.resolve("samples");
                 if (!Files.isDirectory(samples)) {

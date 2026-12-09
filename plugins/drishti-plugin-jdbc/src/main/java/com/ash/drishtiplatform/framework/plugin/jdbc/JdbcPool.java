@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.plugin.jdbc;
 
-import com.ash.drishtiplatform.api.pool.PoolSettings;
-import com.ash.drishtiplatform.api.pool.ResourcePool;
+import com.ash.drishtiplatform.framework.common.pool.PoolSettings;
+import com.ash.drishtiplatform.framework.common.pool.ResourcePool;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;

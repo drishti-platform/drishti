@@ -93,10 +93,10 @@ public class ModuleHostConfiguration {
                 .python(() -> ctx.getBeanProvider(com.ash.drishtiplatform.framework.compute.ComputeService.class).getIfAvailable(),
                         m -> placement.computePartHere(m.id()),
                         names -> com.ash.drishtiplatform.framework.module.runtime.HostLibraries.probe(
-                                com.ash.drishtiplatform.api.PythonSetting.interpreter(env::getProperty, System::getenv), names,
+                                com.ash.drishtiplatform.framework.common.support.PythonSetting.interpreter(env::getProperty, System::getenv), names,
                                 new com.ash.drishtiplatform.framework.server.modules.host.HostPythonProbe(
                                         () -> ctx.getBeanProvider(com.ash.drishtiplatform.api.engine.host.process.Supervisor.class).getIfAvailable(),
-                                        java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.Roots.data()), "modules", "probe"),
+                                        java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data()), "modules", "probe"),
                                         java.time.Duration.ofSeconds(30))));
         // the kernel facts of the start's snapshot; each later apply verifies with the facts of its own snapshot (ModuleNode.apply)
         KernelFacts facts = com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.current().map(com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.Result::facts)
@@ -135,7 +135,7 @@ public class ModuleHostConfiguration {
             if (sets != null) {
                 sets.start();                                            // a failed reconcile fails closed (required modules only) and retries
             } else {
-                node.checkLeaks(node.apply(com.ash.drishtiplatform.api.resolution.ModuleHomes.snapshot().orElse(null)));
+                node.checkLeaks(node.apply(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.snapshot().orElse(null)));
             }
             // the cluster's digest carries what this node booted (content hash per module, the fingerprint): Admin -> Modules compares
             e.getApplicationContext().getBeanProvider(com.ash.drishtiplatform.framework.server.net.DigestService.class)

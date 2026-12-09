@@ -84,7 +84,7 @@ public final class OverrideStore {
             Instant at) implements com.ash.drishtiplatform.api.kernel.ledger.StampedDocument {
 
         public Doc {
-            name = com.ash.drishtiplatform.api.ModuleIdMap.name(scope, name);                       // a module row of before i9f names a hyphen id: the current id
+            name = com.ash.drishtiplatform.framework.common.support.ModuleIdMap.name(scope, name);                       // a module row of before i9f names a hyphen id: the current id
             document = document == null ? "" : document;
             node = node == null ? "" : node;
             actor = actor == null ? "" : actor;
@@ -219,7 +219,7 @@ public final class OverrideStore {
     }
 
     public Optional<Doc> find(String scope, String name) {
-        return Optional.ofNullable(snapshot.get(scope + ":" + com.ash.drishtiplatform.api.ModuleIdMap.name(scope, name)));
+        return Optional.ofNullable(snapshot.get(scope + ":" + com.ash.drishtiplatform.framework.common.support.ModuleIdMap.name(scope, name)));
     }
 
     /** The documents of a scope that are in force (not withdrawn), by name. */
@@ -242,7 +242,7 @@ public final class OverrideStore {
         writes.lock();
         try {
             Instant now = clock.instant();
-            Doc prev = snapshot.get(scope + ":" + com.ash.drishtiplatform.api.ModuleIdMap.name(scope, name));
+            Doc prev = snapshot.get(scope + ":" + com.ash.drishtiplatform.framework.common.support.ModuleIdMap.name(scope, name));
             made = new Doc(scope, name, document, removed, prev == null ? 1 : prev.version() + 1, next(), node.get(), actor, reason, now);
             backing.write(made, now, keep);
             Map<String, Doc> m = new TreeMap<>(snapshot);
@@ -331,7 +331,7 @@ public final class OverrideStore {
         @Override
         public List<Doc> load() {
             List<OverrideEntity> all = tx.execute(s -> rows.findAll());
-            List<OverrideEntity> renamed = all.stream().filter(e -> !com.ash.drishtiplatform.api.ModuleIdMap.name(e.scope, e.name).equals(e.name)).toList();
+            List<OverrideEntity> renamed = all.stream().filter(e -> !com.ash.drishtiplatform.framework.common.support.ModuleIdMap.name(e.scope, e.name).equals(e.name)).toList();
             if (!renamed.isEmpty()) {
                 try {
                     writeRenamed(renamed);
@@ -352,7 +352,7 @@ public final class OverrideStore {
         private void writeRenamed(List<OverrideEntity> renamed) {
             tx.executeWithoutResult(s -> {
                 for (OverrideEntity old : renamed) {
-                    String to = com.ash.drishtiplatform.api.ModuleIdMap.name(old.scope, old.name);
+                    String to = com.ash.drishtiplatform.framework.common.support.ModuleIdMap.name(old.scope, old.name);
                     OverrideEntity there = rows.findById(new OverrideEntity.Key(old.scope, to)).orElse(null);
                     rows.deleteById(new OverrideEntity.Key(old.scope, old.name));
                     if (there == null || old.stamp > there.stamp) {

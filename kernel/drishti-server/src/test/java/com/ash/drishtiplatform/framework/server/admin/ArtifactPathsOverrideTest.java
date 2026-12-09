@@ -19,10 +19,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.api.resolution.ConfigResolution;
-import com.ash.drishtiplatform.api.resolution.ModuleHomes;
-import com.ash.drishtiplatform.api.resolution.ModuleResources;
-import com.ash.drishtiplatform.api.resolution.ResolutionSettings;
+import com.ash.drishtiplatform.framework.common.resolution.ConfigResolution;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleHomes;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleResources;
+import com.ash.drishtiplatform.framework.common.resolution.ResolutionSettings;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

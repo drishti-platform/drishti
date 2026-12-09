@@ -596,7 +596,7 @@ public final class SutraCli {
                 Path abs = p.toAbsolutePath().normalize();
                 List<Path> sutraDirs = packRoot(abs);
                 java.util.Set<Path> seen = new java.util.HashSet<>();
-                boolean site = abs.equals(com.ash.drishtiplatform.api.resolution.ConfigResolution.ofProcess().settings().siteDir());
+                boolean site = abs.equals(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.ofProcess().settings().siteDir());
                 List<Path> bases = new ArrayList<>(site ? sutraDirs : List.of(abs));
                 for (Path base : bases) {
                     try (Stream<Path> walk = Files.walk(base)) {
@@ -665,9 +665,9 @@ public final class SutraCli {
     static Path uiKit(java.util.Collection<Path> dirs) {
         String set = System.getProperty("drishti.ui-kit.dir", System.getenv("DRISHTI_UI_KIT_DIR"));
         if (set != null && !set.isBlank()) {
-            return com.ash.drishtiplatform.api.Roots.anchored(set);
+            return com.ash.drishtiplatform.framework.common.support.Roots.anchored(set);
         }
-        Path here = Path.of(com.ash.drishtiplatform.api.Roots.config("ui-kit"));   // the install's own kit (drishti.home), never the working folder's
+        Path here = Path.of(com.ash.drishtiplatform.framework.common.support.Roots.config("ui-kit"));   // the install's own kit (drishti.home), never the working folder's
         if (Files.isDirectory(here.resolve("fragments"))) {
             return here;
         }
@@ -693,12 +693,12 @@ public final class SutraCli {
             return List.of();
         }
         List<Path> out = new ArrayList<>();
-        com.ash.drishtiplatform.api.resolution.ConfigResolution r = com.ash.drishtiplatform.api.resolution.ConfigResolution.ofProcess();
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.ofProcess();
         if (dir.toAbsolutePath().normalize().equals(r.settings().siteDir())) {   // the site's packs folder: every pack the resolution finds
             r.packs().packs().values().stream().map(l -> l.dir().resolve("sutras")).filter(Files::isDirectory).forEach(out::add);
             return out.stream().sorted().toList();
         }
-        for (Path d : com.ash.drishtiplatform.api.PackFolders.roots(dir)) {           // a folder of packs named on the command line, and its domain folders
+        for (Path d : com.ash.drishtiplatform.framework.common.support.PackFolders.roots(dir)) {           // a folder of packs named on the command line, and its domain folders
             try (Stream<Path> s = Files.list(d)) {
                 s.filter(p -> Files.isRegularFile(p.resolve("pack.yaml")) && Files.isDirectory(p.resolve("sutras")))
                         .map(p -> p.resolve("sutras")).forEach(out::add);

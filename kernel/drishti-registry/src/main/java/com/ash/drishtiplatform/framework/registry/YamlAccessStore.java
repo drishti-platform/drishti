@@ -63,7 +63,7 @@ public final class YamlAccessStore implements AccessStore {
     private final Path defaultsModulesDir;
     private final Path accessDir;
     private final ClassLoader loader;
-    private final java.util.function.Supplier<com.ash.drishtiplatform.api.resolution.ModuleHomes> homes;
+    private final java.util.function.Supplier<com.ash.drishtiplatform.framework.common.resolution.ModuleHomes> homes;
 
     /**
      * @param modulesDir the site's module files ({@code config/modules})
@@ -79,7 +79,7 @@ public final class YamlAccessStore implements AccessStore {
      * gives; null: no module booted.
      */
     public YamlAccessStore(Path modulesDir, Path accessDir, ClassLoader loader,
-            java.util.function.Supplier<com.ash.drishtiplatform.api.resolution.ModuleHomes> homes) {
+            java.util.function.Supplier<com.ash.drishtiplatform.framework.common.resolution.ModuleHomes> homes) {
         this(null, modulesDir, accessDir, loader, homes);
     }
 
@@ -89,7 +89,7 @@ public final class YamlAccessStore implements AccessStore {
      * administrator's switch is an entry of the switch ledger, above both (i9b lane C, decision S1). A null or equal folder is none.
      */
     public YamlAccessStore(Path defaultsModulesDir, Path modulesDir, Path accessDir, ClassLoader loader,
-            java.util.function.Supplier<com.ash.drishtiplatform.api.resolution.ModuleHomes> homes) {
+            java.util.function.Supplier<com.ash.drishtiplatform.framework.common.resolution.ModuleHomes> homes) {
         this.homes = homes == null ? () -> null : homes;
         this.defaultsModulesDir = defaultsModulesDir == null || defaultsModulesDir.normalize().equals(modulesDir.normalize()) ? null : defaultsModulesDir;
         this.modulesDir = modulesDir;
@@ -122,7 +122,7 @@ public final class YamlAccessStore implements AccessStore {
                 }
             }
         }
-        com.ash.drishtiplatform.api.resolution.ModuleHomes booted = homes.get();
+        com.ash.drishtiplatform.framework.common.resolution.ModuleHomes booted = homes.get();
         Map<Path, String> manifests = new LinkedHashMap<>();                 // each module's own manifest file -> where, in words
         if (booted != null) {                                              // the boot's modules: one folder each, nothing else read
             booted.homes().values().forEach(h -> manifests.put(h.dir().resolve("module.yaml"), "module " + h.id() + " " + h.version()));

@@ -232,7 +232,7 @@ public final class ReportService implements AutoCloseable {
         Path file = dir.resolve(safe + "-" + day + "-" + ZonedDateTime.now(dates.zone()).format(STAMP) + (jsonl ? ".jsonl" : ".csv"));
         Path tmp = com.ash.drishtiplatform.framework.common.TempFiles.createFile(dir, "report-", ".part");
         Files.writeString(tmp, body, StandardCharsets.UTF_8);
-        com.ash.drishtiplatform.api.FileReplace.atomically(tmp, file);
+        com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, file);
         return file.toString();
     }
 

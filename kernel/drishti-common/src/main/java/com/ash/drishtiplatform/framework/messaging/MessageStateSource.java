@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -83,7 +83,7 @@ public abstract class MessageStateSource implements SourcePlugin {
     private DiskCache store;
     private Cache<EntityRef, EntityDocument> memory;
     private final Map<EntityRef, Integer> weights = new ConcurrentHashMap<>();
-    private final com.ash.drishtiplatform.api.KindListeners listeners = new com.ash.drishtiplatform.api.KindListeners();
+    private final com.ash.drishtiplatform.framework.common.support.KindListeners listeners = new com.ash.drishtiplatform.framework.common.support.KindListeners();
     private final Set<EntityRef> known = ConcurrentHashMap.newKeySet();
     private final HitIndex index = new HitIndex();
     private final AtomicLong generation = new AtomicLong();
@@ -129,7 +129,7 @@ public abstract class MessageStateSource implements SourcePlugin {
                         weights.remove(r);                             // 2.9.7: an evicted entity's weight goes with it
                     }
                 }).build();
-        String dir = ctx.setting("state.dir", Path.of(ctx.setting("state.root", com.ash.drishtiplatform.api.DataDir.under("state")), sourceName).toString());
+        String dir = ctx.setting("state.dir", Path.of(ctx.setting("state.root", com.ash.drishtiplatform.framework.common.support.DataDir.under("state")), sourceName).toString());
         String reset = ctx.setting("state.reset-at", "never");
         this.store = new DiskCache(Path.of(dir), (long) (Double.parseDouble(ctx.setting("state.max-gb", "10")) * 1024 * 1024 * 1024),
                 "never".equals(reset) ? null : LocalTime.parse(reset), ZoneId.of(ctx.setting("state.zone", "America/New_York")),
@@ -362,7 +362,7 @@ public abstract class MessageStateSource implements SourcePlugin {
             return h;
         }
         List<String> notes = new java.util.ArrayList<>(h.reasons());
-        notes.addAll(com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.of(tls, null, null, now));
+        notes.addAll(com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.of(tls, null, null, now));
         if (store != null && store.overBudget()) {
             double gib = 1024.0 * 1024 * 1024;                // the unit of state.max-gb
             notes.add("state store over its budget: " + Math.round(store.sizeOnDisk() / gib * 10) / 10.0 + " of "
@@ -371,10 +371,10 @@ public abstract class MessageStateSource implements SourcePlugin {
         return notes.equals(h.reasons()) ? h : new com.ash.drishtiplatform.api.engine.Health(com.ash.drishtiplatform.api.engine.Health.State.UP, notes, h.checkedAt());
     }
 
-    /** Live updates paused while the broker is away (the connection's verdict says so, {@link com.ash.drishtiplatform.api.BrokerWaiting}). */
+    /** Live updates paused while the broker is away (the connection's verdict says so, {@link com.ash.drishtiplatform.framework.common.support.BrokerWaiting}). */
     @Override
     public java.util.Optional<String> livePaused() {
-        return com.ash.drishtiplatform.api.BrokerWaiting.paused(health.get());
+        return com.ash.drishtiplatform.framework.common.support.BrokerWaiting.paused(health.get());
     }
 
     /** Closes the state store; subclasses close their connection first, then call this. */

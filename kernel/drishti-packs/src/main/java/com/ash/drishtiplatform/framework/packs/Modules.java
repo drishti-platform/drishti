@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.packs;
 
-import com.ash.drishtiplatform.api.resolution.SwitchSnapshot;
+import com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot;
 import com.ash.drishtiplatform.framework.registry.AccessRegistries;
 import com.ash.drishtiplatform.framework.registry.EmbeddedAccessRegistry;
 import org.springframework.core.env.ConfigurableEnvironment;

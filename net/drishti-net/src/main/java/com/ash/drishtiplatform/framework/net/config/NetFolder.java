@@ -267,7 +267,7 @@ public final class NetFolder {
             Path tmp = com.ash.drishtiplatform.framework.common.TempFiles.createFile(f.getParent(), "net-", ".tmp");
             try {
                 Files.writeString(tmp, text, StandardCharsets.UTF_8);
-                com.ash.drishtiplatform.api.FileReplace.atomically(tmp, f);
+                com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, f);
             } finally {
                 Files.deleteIfExists(tmp);
             }

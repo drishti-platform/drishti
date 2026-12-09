@@ -17,9 +17,9 @@ package com.ash.drishtiplatform.framework.packs;
 
 import com.ash.drishtiplatform.api.lifecycle.ComponentStats;
 import com.ash.drishtiplatform.api.lifecycle.ComponentSuspended;
-import com.ash.drishtiplatform.api.lifecycle.DependencyGraph;
+import com.ash.drishtiplatform.framework.common.lifecycle.DependencyGraph;
 import com.ash.drishtiplatform.api.lifecycle.Lifecycle;
-import com.ash.drishtiplatform.api.lifecycle.LifecycleMachine;
+import com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine;
 import com.ash.drishtiplatform.api.lifecycle.LifecycleState;
 import com.ash.drishtiplatform.api.lifecycle.Transition;
 import com.ash.drishtiplatform.api.engine.Health;

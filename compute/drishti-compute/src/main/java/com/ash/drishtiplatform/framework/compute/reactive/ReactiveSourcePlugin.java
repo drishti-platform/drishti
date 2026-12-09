@@ -86,7 +86,7 @@ public final class ReactiveSourcePlugin implements SourcePlugin {
                 ((DeferredJava) runner).resolve();                      // Drishti's own: load it now, so a wrong class name fails the start
             } catch (IllegalArgumentException x) {
                 if (s.engine().optional() && x.getCause() instanceof ClassNotFoundException) {
-                    throw new com.ash.drishtiplatform.api.OptionalAbsent(source + ": the optional engine " + s.engine().entry() + " is not installed", x.getCause());
+                    throw new com.ash.drishtiplatform.framework.common.support.OptionalAbsent(source + ": the optional engine " + s.engine().entry() + " is not installed", x.getCause());
                 }
                 throw x;
             }

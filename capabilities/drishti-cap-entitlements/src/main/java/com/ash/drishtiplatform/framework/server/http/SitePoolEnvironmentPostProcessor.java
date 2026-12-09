@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.http;
 
-import com.ash.drishtiplatform.api.pool.PoolSettings;
-import com.ash.drishtiplatform.api.pool.SitePool;
+import com.ash.drishtiplatform.framework.common.pool.PoolSettings;
+import com.ash.drishtiplatform.framework.common.pool.SitePool;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

@@ -55,7 +55,7 @@ class LakeFileWritesTest {
 
     /** Every shipped pack's pack.yaml where the one resolution finds it (site, modules, kernel), and the example packs. */
     static List<Path> shippedPackFiles() throws Exception {
-        List<Path> out = new java.util.ArrayList<>(com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(REPO).packDirs().stream()
+        List<Path> out = new java.util.ArrayList<>(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(REPO).packDirs().stream()
                 .map(d -> d.resolve("pack.yaml")).toList());
         out.addAll(LakeFiles.packFiles(DrishtiLake.runtime(), List.of(REPO.resolve("examples/packs"))));
         return out;

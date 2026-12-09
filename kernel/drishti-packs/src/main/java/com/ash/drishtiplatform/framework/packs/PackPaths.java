@@ -20,7 +20,7 @@ import org.springframework.core.env.Environment;
 /**
  * Where the pack folders and the pack runtime files are, from the environment: the packs folder
  * ({@code drishti.packs.dir}, default {@code <config>/packs}) and the files under the data umbrella
- * ({@code drishti.data.dir}, default {@code <home>/data}), each absolute (com.ash.drishtiplatform.api.Roots) that each have their own setting. One place, so every reader agrees.
+ * ({@code drishti.data.dir}, default {@code <home>/data}), each absolute (com.ash.drishtiplatform.framework.common.support.Roots) that each have their own setting. One place, so every reader agrees.
  */
 public final class PackPaths {
 
@@ -71,13 +71,13 @@ public final class PackPaths {
 
     /** The data umbrella ({@code drishti.data.dir}). */
     public static String dataDir(Environment env) {
-        String d = env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.Roots.data());
+        String d = env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data());
         return d.endsWith("/") || d.endsWith("\\") ? d.substring(0, d.length() - 1) : d;
     }
 
     /** The packs folder: {@code drishti.packs.dir}, else config/packs of the home. */
     public static String packsDir(Environment env) {
-        return env.getProperty("drishti.packs.dir", com.ash.drishtiplatform.api.Roots.config("packs"));
+        return env.getProperty("drishti.packs.dir", com.ash.drishtiplatform.framework.common.support.Roots.config("packs"));
     }
 
     /**
@@ -96,24 +96,24 @@ public final class PackPaths {
      * ({@code drishti.packs.site-dir}, former name {@code drishti.packs.dir}), the deployed ones, the kernel's, and the modules: the module
      * boot's result the launch put in the environment ({@code ModuleHomes}), else, until i7a's I8, the old store and folders.
      */
-    public static com.ash.drishtiplatform.api.resolution.ResolutionSettings settings(Environment env) {
-        return com.ash.drishtiplatform.api.resolution.ResolutionSettings.of(k -> Modules.property(env, k));
+    public static com.ash.drishtiplatform.framework.common.resolution.ResolutionSettings settings(Environment env) {
+        return com.ash.drishtiplatform.framework.common.resolution.ResolutionSettings.of(k -> Modules.property(env, k));
     }
 
     /**
      * Resolves every pack, connector template and inbox rule again from the access registry's "what is on" (section 18.1) and makes it
      * the process's current resolution: a change tells every listener once ({@code resolution.changed}).
      */
-    public static com.ash.drishtiplatform.api.resolution.ConfigResolution resolve(Environment env) {
+    public static com.ash.drishtiplatform.framework.common.resolution.ConfigResolution resolve(Environment env) {
         com.ash.drishtiplatform.framework.registry.EmbeddedAccessRegistry access = Modules.of(env);
-        com.ash.drishtiplatform.api.resolution.ConfigResolution r = com.ash.drishtiplatform.api.resolution.ConfigResolution.build(settings(env), access::moduleOn);
-        java.util.concurrent.atomic.AtomicReference<com.ash.drishtiplatform.api.resolution.ConfigResolution> held = holder(env);
-        com.ash.drishtiplatform.api.resolution.ConfigResolution before = held == null ? null : held.getAndSet(r);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.build(settings(env), access::moduleOn);
+        java.util.concurrent.atomic.AtomicReference<com.ash.drishtiplatform.framework.common.resolution.ConfigResolution> held = holder(env);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution before = held == null ? null : held.getAndSet(r);
         // the process-wide one (the lake readers of a server process, which have no environment) follows the first server's settings only:
         // another Spring context of other settings in the same JVM (a test) keeps its resolution to itself and never replaces it
-        com.ash.drishtiplatform.api.resolution.ConfigResolution process = com.ash.drishtiplatform.api.resolution.ConfigResolution.current();
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution process = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.current();
         if (process == null || process.settings().equals(r.settings()) || (before != null && process == before)) {
-            com.ash.drishtiplatform.api.resolution.ConfigResolution.install(r);
+            com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.install(r);
         }
         synchronized (WATCHED) {
             if (WATCHED.put(access, Boolean.TRUE) == null) {
@@ -135,9 +135,9 @@ public final class PackPaths {
      * another context's: a test JVM holds many servers of different settings at once. One flight: the requests that find it stale at once
      * wait for one resolution and take it (a swap is followed by one resolution here, and the registry's listener resolves once more).
      */
-    public static com.ash.drishtiplatform.api.resolution.ConfigResolution resolution(Environment env) {
-        java.util.concurrent.atomic.AtomicReference<com.ash.drishtiplatform.api.resolution.ConfigResolution> held = holder(env);
-        com.ash.drishtiplatform.api.resolution.ConfigResolution r = held == null ? null : held.get();
+    public static com.ash.drishtiplatform.framework.common.resolution.ConfigResolution resolution(Environment env) {
+        java.util.concurrent.atomic.AtomicReference<com.ash.drishtiplatform.framework.common.resolution.ConfigResolution> held = holder(env);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r = held == null ? null : held.get();
         if (r != null && (!live(env) || current(r))) {
             return r;
         }
@@ -156,7 +156,7 @@ public final class PackPaths {
     }
 
     /** The last resolution found current and the snapshot version it was checked at (one comparison while nothing changes). */
-    private record Checked(com.ash.drishtiplatform.api.resolution.ConfigResolution resolution, long version) {
+    private record Checked(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution resolution, long version) {
     }
 
     private static volatile Checked checked;
@@ -165,8 +165,8 @@ public final class PackPaths {
      * Whether a resolution was built over the module snapshot of now (a versioned reader, i9f MM05b): the homes it resolved the modules'
      * packs from are the snapshot's. A swap makes it stale, so the next read resolves again, before the registry's listener has run.
      */
-    private static boolean current(com.ash.drishtiplatform.api.resolution.ConfigResolution r) {
-        com.ash.drishtiplatform.api.resolution.ModuleHomes.Snapshot s = com.ash.drishtiplatform.api.resolution.ModuleHomes.snapshot().orElse(null);
+    private static boolean current(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r) {
+        com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.Snapshot s = com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.snapshot().orElse(null);
         if (s == null) {
             return true;                                         // no module snapshot in this process (a test of the packs alone)
         }
@@ -174,8 +174,8 @@ public final class PackPaths {
         if (c != null && c.resolution() == r && c.version() == s.version()) {
             return true;
         }
-        com.ash.drishtiplatform.api.resolution.ModuleHomes built = r.settings().homes();
-        boolean same = (built == null ? com.ash.drishtiplatform.api.resolution.ModuleHomes.none() : built).equals(s.homes());
+        com.ash.drishtiplatform.framework.common.resolution.ModuleHomes built = r.settings().homes();
+        boolean same = (built == null ? com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.none() : built).equals(s.homes());
         if (same) {
             checked = new Checked(r, s.version());
         }
@@ -183,18 +183,18 @@ public final class PackPaths {
     }
 
     /** The site and kernel folders of every module resource kind, from this environment as it is now (a source added after the start counts). */
-    public static java.util.Map<String, com.ash.drishtiplatform.api.resolution.ModuleResources.Dirs> resourceDirs(Environment env) {
-        return com.ash.drishtiplatform.api.resolution.ModuleResources.dirs(k -> Modules.property(env, k));
+    public static java.util.Map<String, com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Dirs> resourceDirs(Environment env) {
+        return com.ash.drishtiplatform.framework.common.resolution.ModuleResources.dirs(k -> Modules.property(env, k));
     }
 
     /**
      * The files of a module resource kind (lenses, homes, feeds, tables, bi, reports, lakes, engines, acceptance), read now through the one resolution:
      * the site's folder and the kernel's of this environment, the folders of the modules of this context's resolution that are on
-     * ({@link com.ash.drishtiplatform.api.resolution.ModuleResources}). A file added or removed since the start is seen.
+     * ({@link com.ash.drishtiplatform.framework.common.resolution.ModuleResources}). A file added or removed since the start is seen.
      */
-    public static java.util.List<com.ash.drishtiplatform.api.resolution.ModuleResources.Located> scan(Environment env, String kind) {
-        com.ash.drishtiplatform.api.resolution.ConfigResolution r = resolution(env);
-        return com.ash.drishtiplatform.api.resolution.ModuleResources.resolve(resourceDirs(env), r.packs().modules(), r.active(), java.util.Set.of(kind)).all(kind);
+    public static java.util.List<com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located> scan(Environment env, String kind) {
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r = resolution(env);
+        return com.ash.drishtiplatform.framework.common.resolution.ModuleResources.resolve(resourceDirs(env), r.packs().modules(), r.active(), java.util.Set.of(kind)).all(kind);
     }
 
     /**
@@ -202,16 +202,16 @@ public final class PackPaths {
      * watcher listens for a file added, changed or removed there. Only folders that exist now.
      */
     public static java.util.List<java.nio.file.Path> moduleDirs(Environment env, String kind) {
-        com.ash.drishtiplatform.api.resolution.ConfigResolution r = resolution(env);
-        String sub = com.ash.drishtiplatform.api.resolution.ModuleResources.kind(kind).orElseThrow().module();
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r = resolution(env);
+        String sub = com.ash.drishtiplatform.framework.common.resolution.ModuleResources.kind(kind).orElseThrow().module();
         return r.packs().modules().values().stream().filter(m -> r.active().test(m.id())).map(m -> m.home().resolve(sub))
                 .filter(java.nio.file.Files::isDirectory).sorted().toList();
     }
 
-    /** This environment's context closes: its resolution leaves the process-wide slot (see {@link com.ash.drishtiplatform.api.resolution.ConfigResolution#release}). */
+    /** This environment's context closes: its resolution leaves the process-wide slot (see {@link com.ash.drishtiplatform.framework.common.resolution.ConfigResolution#release}). */
     public static void releaseProcessResolution(Environment env) {
-        java.util.concurrent.atomic.AtomicReference<com.ash.drishtiplatform.api.resolution.ConfigResolution> held = holder(env);
-        com.ash.drishtiplatform.api.resolution.ConfigResolution.release(held == null ? null : held.get());
+        java.util.concurrent.atomic.AtomicReference<com.ash.drishtiplatform.framework.common.resolution.ConfigResolution> held = holder(env);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.release(held == null ? null : held.get());
         if (held != null) {
             held.set(null);          // the environment (held by statics: named resources, the lake runtime, Rachana's kinds) no longer reaches the registry and the context
         }
@@ -221,16 +221,16 @@ public final class PackPaths {
 
     /** The resolution's slot inside the environment itself (a property source that answers no property), so it lives and dies with it. */
     @SuppressWarnings("unchecked")
-    private static java.util.concurrent.atomic.AtomicReference<com.ash.drishtiplatform.api.resolution.ConfigResolution> holder(Environment env) {
+    private static java.util.concurrent.atomic.AtomicReference<com.ash.drishtiplatform.framework.common.resolution.ConfigResolution> holder(Environment env) {
         if (!(env instanceof org.springframework.core.env.ConfigurableEnvironment c)) {
             return null;
         }
         synchronized (c) {
             org.springframework.core.env.PropertySource<?> ps = c.getPropertySources().get(HOLDER);
             if (ps != null && ps.getSource() instanceof java.util.concurrent.atomic.AtomicReference<?> ref) {
-                return (java.util.concurrent.atomic.AtomicReference<com.ash.drishtiplatform.api.resolution.ConfigResolution>) ref;
+                return (java.util.concurrent.atomic.AtomicReference<com.ash.drishtiplatform.framework.common.resolution.ConfigResolution>) ref;
             }
-            java.util.concurrent.atomic.AtomicReference<com.ash.drishtiplatform.api.resolution.ConfigResolution> ref = new java.util.concurrent.atomic.AtomicReference<>();
+            java.util.concurrent.atomic.AtomicReference<com.ash.drishtiplatform.framework.common.resolution.ConfigResolution> ref = new java.util.concurrent.atomic.AtomicReference<>();
             c.getPropertySources().addLast(new org.springframework.core.env.PropertySource<Object>(HOLDER, ref) {
                 @Override
                 public Object getProperty(String name) {

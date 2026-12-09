@@ -262,7 +262,7 @@ public class EngineAdminController {
         m.put("running", registry.running().size());
         m.put("installed", rows.stream().filter(r -> Boolean.TRUE.equals(r.get("installed"))).count());
         m.put("memoryBytes", total);
-        m.put("heapMaxBytes", com.ash.drishtiplatform.api.KernelMemory.heapBytes());
+        m.put("heapMaxBytes", com.ash.drishtiplatform.framework.common.support.KernelMemory.heapBytes());
         Map<String, Object> c = new LinkedHashMap<>();
         c.put("on", cluster.on());
         c.put("self", cluster.self());

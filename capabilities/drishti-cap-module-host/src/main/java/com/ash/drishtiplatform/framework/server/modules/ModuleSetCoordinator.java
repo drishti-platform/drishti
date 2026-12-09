@@ -176,7 +176,7 @@ public final class ModuleSetCoordinator {
                     return home == null ? List.of() : List.of(home);
                 }, () -> service.getIfAvailable(() -> ModuleSetService.UNAVAILABLE),
                 () -> fourEyesOn(env), audit::record,
-                new ModuleSetProposals(Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.Roots.data()), "modules", "proposals.json")),
+                new ModuleSetProposals(Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data()), "modules", "proposals.json")),
                 Clock.systemUTC(), () -> {
                     com.ash.drishtiplatform.framework.server.net.DigestService d = digests.getIfAvailable();
                     if (d == null) {

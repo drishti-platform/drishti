@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.module.runtime;
 
-import com.ash.drishtiplatform.api.resolution.ModuleHomes;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleHomes;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.extension.AfterEachCallback;

@@ -54,7 +54,7 @@ public class PivotFunctionsConfiguration {
 
     @Bean(destroyMethod = "close")
     public PythonPool pivotPythonPool(PivotFunctionProperties props, @Value("${drishti.data.dir}") String dataDir,
-            org.springframework.core.env.Environment env, ObjectProvider<Supervisor> supervisor, ObjectProvider<com.ash.drishtiplatform.api.WorkerCap> cap) {
+            org.springframework.core.env.Environment env, ObjectProvider<Supervisor> supervisor, ObjectProvider<com.ash.drishtiplatform.framework.common.support.WorkerCap> cap) {
         retired(env.getProperty(RETIRED_INTERPRETER));
         if (!props.python().enabled()) {
             return new PythonPool(null);
@@ -67,7 +67,7 @@ public class PivotFunctionsConfiguration {
         Path work = data.resolve("engines").resolve("workers").resolve("pivot-fn");
         Path sdk = Sdk.install(work.resolve("sdk"));
         PivotFunctionProperties.Python p = props.python();
-        com.ash.drishtiplatform.api.WorkerCap c = cap.getIfAvailable();
+        com.ash.drishtiplatform.framework.common.support.WorkerCap c = cap.getIfAvailable();
         com.ash.drishtiplatform.api.engine.Workers seam = workers.workersFor("pivot-fn", work);
         return new PythonPool(new SupervisedPythonClient(c == null ? seam : c.wrap(seam), sdk, work, p.workers(), p.timeoutSeconds(), p.memoryMb()));
     }

@@ -81,14 +81,14 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
      */
     public static Map<String, ModuleSettingsSchema> refuseRetired(ConfigurableEnvironment env) {
         Map<String, ModuleSettingsSchema> schemas = schemas(env);   // a manifest that cannot be read stops the start: its retired names would go unchecked
-        List<Path> dirs = Distributions.homes(env).homes().values().stream().map(com.ash.drishtiplatform.api.resolution.ModuleHomes.Home::dir).toList();
+        List<Path> dirs = Distributions.homes(env).homes().values().stream().map(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.Home::dir).toList();
         RetiredNames.Check check = RetiredNames.in(env, dirs);
         List<String> retired = new ArrayList<>();
         for (ModuleSettingsSchema s : schemas.values()) {
             retired.addAll(s.retiredLines(check::whereSet));
         }
         String modulesDir = env.getProperty("drishti.modules.dir");   // the site's module switch files (config/modules unless set)
-        retired.addAll(RetiredModules.lines(com.ash.drishtiplatform.api.Roots.anchored(modulesDir == null || modulesDir.isBlank() ? com.ash.drishtiplatform.api.Roots.config("modules") : modulesDir.strip()),
+        retired.addAll(RetiredModules.lines(com.ash.drishtiplatform.framework.common.support.Roots.anchored(modulesDir == null || modulesDir.isBlank() ? com.ash.drishtiplatform.framework.common.support.Roots.config("modules") : modulesDir.strip()),
                 check::whereSet, retiredModules(env)));
         RetiredNames.refuse(retired);
         return schemas;
@@ -128,8 +128,8 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
             if (!declared.isEmpty()) {
                 String modulesDir = env.getProperty("drishti.modules.dir");
                 RetiredNames.Check check = RetiredNames.in(env, List.of(moduleDir));
-                List<String> lines = RetiredModules.lines(com.ash.drishtiplatform.api.Roots.anchored(modulesDir == null || modulesDir.isBlank()
-                        ? com.ash.drishtiplatform.api.Roots.config("modules") : modulesDir.strip()), check::whereSet, declared);
+                List<String> lines = RetiredModules.lines(com.ash.drishtiplatform.framework.common.support.Roots.anchored(modulesDir == null || modulesDir.isBlank()
+                        ? com.ash.drishtiplatform.framework.common.support.Roots.config("modules") : modulesDir.strip()), check::whereSet, declared);
                 lines.stream().filter(l -> declared.keySet().stream().anyMatch(l::contains)).forEach(out::add);
             }
         }
@@ -170,7 +170,7 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
     /** The settings schema of every module whose manifest declares one, by module id (the module boot's modules, then the packaged ones). */
     public static Map<String, ModuleSettingsSchema> schemas(org.springframework.core.env.Environment env) {
         Map<String, ModuleSettingsSchema> out = new LinkedHashMap<>();
-        for (com.ash.drishtiplatform.api.resolution.ModuleHomes.Home h : Distributions.homes(env).homes().values()) {
+        for (com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.Home h : Distributions.homes(env).homes().values()) {
             Path f = h.dir().resolve(DmodManifest.FILE);
             if (Files.isRegularFile(f)) {
                 try {
@@ -205,7 +205,7 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
     /** The manifest of every installed module (the module boot's homes), read. */
     static List<JsonNode> manifests(org.springframework.core.env.Environment env) {
         List<JsonNode> out = new ArrayList<>();
-        for (com.ash.drishtiplatform.api.resolution.ModuleHomes.Home h : Distributions.homes(env).homes().values()) {
+        for (com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.Home h : Distributions.homes(env).homes().values()) {
             Path f = h.dir().resolve(DmodManifest.FILE);
             if (Files.isRegularFile(f)) {
                 try {

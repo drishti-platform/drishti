@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.plugin.iceberg;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.AsOf;
-import com.ash.drishtiplatform.api.VectorReads;
+import com.ash.drishtiplatform.framework.common.support.VectorReads;
 import com.ash.drishtiplatform.api.VectorSink;
 import com.ash.drishtiplatform.framework.testkit.DatedSourceContract;
 import java.nio.file.Path;

@@ -75,7 +75,7 @@ public final class PackRegistry {
     }
 
     /** This server's resolution (KERNEL_AND_MODULES.md section 18): where each pack came from. */
-    public com.ash.drishtiplatform.api.resolution.ConfigResolution resolution() {
+    public com.ash.drishtiplatform.framework.common.resolution.ConfigResolution resolution() {
         return PackPaths.resolution(env);
     }
 

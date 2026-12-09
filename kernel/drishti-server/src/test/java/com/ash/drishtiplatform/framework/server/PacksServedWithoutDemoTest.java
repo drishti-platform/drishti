@@ -61,7 +61,7 @@ class PacksServedWithoutDemoTest {
         Set<String> fed = fedKinds();
         List<String> unserved = new ArrayList<>();
         Set<String> packs = new HashSet<>();
-        com.ash.drishtiplatform.api.resolution.ConfigResolution repo = com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(PACKS.toAbsolutePath().normalize().getParent().getParent());
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution repo = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(PACKS.toAbsolutePath().normalize().getParent().getParent());
         Map<String, JsonNode> every = new java.util.LinkedHashMap<>();                // every pack's connectors, by name
         for (Path dir : repo.packDirs().stream().filter(d -> Files.isRegularFile(d.resolve("pack.yaml"))).sorted().toList()) {
             YAML.readTree(dir.resolve("pack.yaml").toFile()).path("connectors").properties().forEach(e -> every.putIfAbsent(e.getKey(), e.getValue()));

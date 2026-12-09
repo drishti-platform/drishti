@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.home;
 
-import com.ash.drishtiplatform.api.resolution.ResolutionSettings;
+import com.ash.drishtiplatform.framework.common.resolution.ResolutionSettings;
 import com.ash.drishtiplatform.api.extension.Extensions;
 import com.ash.drishtiplatform.api.kernel.home.FactSource;
 import com.ash.drishtiplatform.api.kernel.home.HomeTable;

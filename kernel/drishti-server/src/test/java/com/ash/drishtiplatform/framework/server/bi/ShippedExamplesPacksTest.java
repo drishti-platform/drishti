@@ -55,9 +55,9 @@ class ShippedExamplesPacksTest {
 
     @Test
     void everyShippedBiItemReadsOnlyWhatTheShippedPacksServe() throws IOException {
-        List<Pack> packs = new PackLoader().load(com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(PACKS.toAbsolutePath().normalize().getParent().getParent()),
+        List<Pack> packs = new PackLoader().load(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(PACKS.toAbsolutePath().normalize().getParent().getParent()),
                 com.ash.drishtiplatform.framework.packs.distribution.Distributions.defaultPacks(Path.of(TestRoots.repo(), "config", "distributions", "kernel.yaml"),
-                        com.ash.drishtiplatform.api.resolution.ModuleHomes.source(Path.of(TestRoots.repo()))));
+                        com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.source(Path.of(TestRoots.repo()))));
         Map<String, List<String>> kindsByPack = new java.util.HashMap<>();
         Set<String> kinds = new HashSet<>();
         Set<String> connectors = new HashSet<>();
@@ -71,7 +71,7 @@ class ShippedExamplesPacksTest {
         List<Path> all = new ArrayList<>();
         List<Path> dirs = new ArrayList<>(List.of(BI, TABLES));
         // the modules' own BI and table files: each module the repository's resolution finds (its home)
-        com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packs().modules().values().stream().map(com.ash.drishtiplatform.api.resolution.PackResolver.Module::home).map(m -> m.resolve("bi")).filter(Files::isDirectory).sorted().forEach(dirs::add);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packs().modules().values().stream().map(com.ash.drishtiplatform.framework.common.resolution.PackResolver.Module::home).map(m -> m.resolve("bi")).filter(Files::isDirectory).sorted().forEach(dirs::add);
         for (Path dir : dirs) {
             try (Stream<Path> files = Files.walk(dir)) {
                 all.addAll(files.filter(x -> x.toString().endsWith(".yaml")).sorted().toList());

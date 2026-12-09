@@ -35,7 +35,7 @@
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
     <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
-    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
     <!-- the tests add merge-on-read delete files to fixture tables with the Iceberg library, a writer independent of drishti-iceberg -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-iceberg</artifactId><version>${project.version}</version><scope>test</scope></dependency>

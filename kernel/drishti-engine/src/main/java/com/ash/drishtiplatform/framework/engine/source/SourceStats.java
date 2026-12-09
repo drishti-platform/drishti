@@ -44,7 +44,7 @@ public final class SourceStats {
         volatile Instant lastErrorAt;
         volatile Instant lastOkAt;
         /** The same reads for the lifecycle's stats: the recent window and p50/p95/p99 (docs/architecture/LIFECYCLE.md section 7). */
-        final com.ash.drishtiplatform.api.lifecycle.StatsRecorder recent = new com.ash.drishtiplatform.api.lifecycle.StatsRecorder();
+        final com.ash.drishtiplatform.framework.common.lifecycle.StatsRecorder recent = new com.ash.drishtiplatform.framework.common.lifecycle.StatsRecorder();
 
         void latency(long nanos) {
             latencyMicros.set(Math.floorMod(next.getAndIncrement(), RING), Math.max(1, nanos / 1_000));

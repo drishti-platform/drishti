@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.packs;
 
-import com.ash.drishtiplatform.api.resolution.ConfigResolution;
-import com.ash.drishtiplatform.api.resolution.ModuleResources;
-import com.ash.drishtiplatform.api.resolution.PackResolver;
+import com.ash.drishtiplatform.framework.common.resolution.ConfigResolution;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleResources;
+import com.ash.drishtiplatform.framework.common.resolution.PackResolver;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -96,7 +96,7 @@ public final class EngineFileSources {
     public static List<String> engines(Path moduleHome) {
         Map<String, Object> manifest;
         try {
-            manifest = com.ash.drishtiplatform.api.resolution.ResolutionSettings.yaml(moduleHome.resolve(com.ash.drishtiplatform.framework.module.runtime.DmodManifest.FILE));
+            manifest = com.ash.drishtiplatform.framework.common.resolution.ResolutionSettings.yaml(moduleHome.resolve(com.ash.drishtiplatform.framework.module.runtime.DmodManifest.FILE));
         } catch (RuntimeException e) {
             return List.of();
         }

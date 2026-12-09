@@ -61,7 +61,7 @@ class ImperfectDataTest {
     /** Every pack's Sutras in one registry, as the server reads them: a source system's deal screens use the blocks of the trading pack they extend. */
     static List<Sutra> allSutras() throws Exception {
         List<String> dirs;
-        try (Stream<Path> packs = com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDirs().stream()) {
+        try (Stream<Path> packs = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDirs().stream()) {
             dirs = packs.filter(p -> Files.isDirectory(p.resolve("sutras"))).sorted().map(p -> p.resolve("sutras").toString()).toList();
         }
         try (SutraRegistry r = new SutraRegistry(new RachanaProperties(dirs, false,

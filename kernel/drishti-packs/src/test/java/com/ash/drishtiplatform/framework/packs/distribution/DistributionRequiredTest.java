@@ -37,7 +37,7 @@ class DistributionRequiredTest {
     private Distribution read(String modules) throws IOException {
         Path f = tmp.resolve("drishti.acme.yaml");
         Files.writeString(f, "distribution: drishti.acme\nbrand: {product: Acme}\nmodules:\n" + modules);
-        return Distributions.read(f, tmp.resolve("kernel.yaml"), com.ash.drishtiplatform.api.resolution.ModuleHomes.source(Path.of(TestRoots.repo())), tmp.resolve("packs"));
+        return Distributions.read(f, tmp.resolve("kernel.yaml"), com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.source(Path.of(TestRoots.repo())), tmp.resolve("packs"));
     }
 
     @Test
@@ -59,7 +59,7 @@ class DistributionRequiredTest {
     void financeSwitchesThePluginWordsOff() throws IOException {
         Path repo = Path.of(TestRoots.repo());
         Distribution d = Distributions.read(repo.resolve("config/distributions/drishti.finance.yaml"), repo.resolve("config/distributions/kernel.yaml"),
-                com.ash.drishtiplatform.api.resolution.ModuleHomes.source(repo), repo.resolve("config/packs"));
+                com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.source(repo), repo.resolve("config/packs"));
         com.fasterxml.jackson.databind.JsonNode commands = d.editionSpec().path("commands");
         assertThat(commands.path("plugin-words").asText()).isIn("off", "false");   // YAML reads a bare off as false
         assertThat(commands.path("words").size()).isZero();

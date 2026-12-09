@@ -35,7 +35,7 @@ public final class MemoryBudget implements AutoCloseable {
 
     /** The heap in bytes: the one read of the server (kernel sites call this; modules and plugins call {@code KernelMemory}). */
     public static long heapBytes() {
-        return com.ash.drishtiplatform.api.KernelMemory.heapBytes();
+        return com.ash.drishtiplatform.framework.common.support.KernelMemory.heapBytes();
     }
 
     private static final Logger LOG = LoggerFactory.getLogger(MemoryBudget.class);

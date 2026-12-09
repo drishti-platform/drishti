@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.switches;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishtiplatform.api.resolution.SwitchSnapshot;
+import com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot;
 import com.ash.drishtiplatform.framework.server.net.NodeKey;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

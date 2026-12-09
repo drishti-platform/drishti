@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.plugin.redis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.pool.PoolSettings;
+import com.ash.drishtiplatform.framework.common.pool.PoolSettings;
 import com.ash.drishtiplatform.api.pool.PoolStats;
 import java.time.Duration;
 import java.util.ArrayList;

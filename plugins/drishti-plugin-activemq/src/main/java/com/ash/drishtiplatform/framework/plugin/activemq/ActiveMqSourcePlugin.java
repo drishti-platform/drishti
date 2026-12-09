@@ -59,11 +59,11 @@ public final class ActiveMqSourcePlugin extends MessageStateSource {
     private volatile Connection connection;
     private Thread loop;
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ActiveMqSourcePlugin.class);
-    private volatile com.ash.drishtiplatform.api.BrokerWaiting.Watch watch;
+    private volatile com.ash.drishtiplatform.framework.common.support.BrokerWaiting.Watch watch;
 
     /** The broker's endpoints, for the look before a connection and the words of health. */
     private String where() {
-        List<String> e = com.ash.drishtiplatform.api.BrokerWaiting.endpoints(brokerUrl());
+        List<String> e = com.ash.drishtiplatform.framework.common.support.BrokerWaiting.endpoints(brokerUrl());
         return e.isEmpty() ? brokerUrl() : String.join(",", e);
     }
 
@@ -78,8 +78,8 @@ public final class ActiveMqSourcePlugin extends MessageStateSource {
             throw new com.ash.drishtiplatform.api.PluginNotConfigured("activemq needs settings.destinations");   // not a fault: the connector is idle
         }
         tls = tlsMaterial();                         // fails the start at once, with the file and the reason, when TLS is misconfigured
-        watch = new com.ash.drishtiplatform.api.BrokerWaiting.Watch(sourceName, LOG::info);
-        health.set(com.ash.drishtiplatform.api.BrokerWaiting.waiting(java.time.Instant.now(), where()));   // until the supervisor has looked
+        watch = new com.ash.drishtiplatform.framework.common.support.BrokerWaiting.Watch(sourceName, LOG::info);
+        health.set(com.ash.drishtiplatform.framework.common.support.BrokerWaiting.waiting(java.time.Instant.now(), where()));   // until the supervisor has looked
         loop = Thread.ofVirtual().name("drishti-activemq-" + sourceName).start(this::supervise);
     }
 
@@ -125,15 +125,15 @@ public final class ActiveMqSourcePlugin extends MessageStateSource {
 
     private void supervise() {
         long backoff = 1_000;
-        List<String> endpoints = com.ash.drishtiplatform.api.BrokerWaiting.endpoints(brokerUrl());
+        List<String> endpoints = com.ash.drishtiplatform.framework.common.support.BrokerWaiting.endpoints(brokerUrl());
         while (running) {
-            if (!com.ash.drishtiplatform.api.BrokerWaiting.reachable(endpoints, 1_000)) {
-                health.set(com.ash.drishtiplatform.api.BrokerWaiting.waiting(java.time.Instant.now(), where()));   // calm: the snapshot is served, live updates wait
+            if (!com.ash.drishtiplatform.framework.common.support.BrokerWaiting.reachable(endpoints, 1_000)) {
+                health.set(com.ash.drishtiplatform.framework.common.support.BrokerWaiting.waiting(java.time.Instant.now(), where()));   // calm: the snapshot is served, live updates wait
                 watch.waiting(where());
                 if (!pause(backoff)) {
                     return;
                 }
-                backoff = com.ash.drishtiplatform.api.BrokerWaiting.next(backoff);
+                backoff = com.ash.drishtiplatform.framework.common.support.BrokerWaiting.next(backoff);
                 continue;
             }
             long started = System.nanoTime();
@@ -199,13 +199,13 @@ public final class ActiveMqSourcePlugin extends MessageStateSource {
                         health.set(com.ash.drishtiplatform.api.engine.Health.down(java.time.Instant.now(), error.getClass().getSimpleName() + ": " + error.getMessage() + causes(error) + " (reconnecting)"));
                         return;                   // certificate): a fault to fix, never the calm wait for an absent broker
                     }
-                    health.set(com.ash.drishtiplatform.api.BrokerWaiting.lost(java.time.Instant.now(), where()));
+                    health.set(com.ash.drishtiplatform.framework.common.support.BrokerWaiting.lost(java.time.Instant.now(), where()));
                     watch.waiting(where());
                 }
 
                 @Override
                 public void transportInterupted() {
-                    health.set(com.ash.drishtiplatform.api.BrokerWaiting.lost(java.time.Instant.now(), where()));
+                    health.set(com.ash.drishtiplatform.framework.common.support.BrokerWaiting.lost(java.time.Instant.now(), where()));
                     watch.waiting(where());
                 }
 

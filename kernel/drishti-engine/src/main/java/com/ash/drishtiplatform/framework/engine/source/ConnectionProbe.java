@@ -50,7 +50,7 @@ public final class ConnectionProbe {
     public record Result(boolean ok, String health, long ms, String error, List<KindRows> kinds) {}
 
     /** The guard of a probe's health check: a test connection may take longer than a running part's bound. */
-    private static final com.ash.drishtiplatform.api.lifecycle.HealthCalls CHECKS = new com.ash.drishtiplatform.api.lifecycle.HealthCalls(java.time.Duration.ofSeconds(5));
+    private static final com.ash.drishtiplatform.framework.common.lifecycle.HealthCalls CHECKS = new com.ash.drishtiplatform.framework.common.lifecycle.HealthCalls(java.time.Duration.ofSeconds(5));
 
     private static final int SEARCH_CAP = 10_000;
 

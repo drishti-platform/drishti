@@ -66,12 +66,12 @@ public final class ModuleManifests {
     }
 
     /**
-     * Every module manifest of the module boot's result ({@link com.ash.drishtiplatform.api.resolution.ModuleHomes}: each module's folder), by id,
+     * Every module manifest of the module boot's result ({@link com.ash.drishtiplatform.framework.common.resolution.ModuleHomes}: each module's folder), by id,
      * in requirement order.
      */
-    public static Map<String, Entry> read(com.ash.drishtiplatform.api.resolution.ModuleHomes homes) {
+    public static Map<String, Entry> read(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes homes) {
         Map<String, Entry> byId = new TreeMap<>();
-        for (com.ash.drishtiplatform.api.resolution.ModuleHomes.Home h : homes.homes().values()) {
+        for (com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.Home h : homes.homes().values()) {
             try {
                 module(h.dir(), byId);
             } catch (RuntimeException e) {                               // one module's unreadable manifest never stops the others (owner 2026-11-28)

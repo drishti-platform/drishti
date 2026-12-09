@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import com.ash.drishtiplatform.api.WorkerCap;
+import com.ash.drishtiplatform.framework.common.support.WorkerCap;
 import com.ash.drishtiplatform.framework.compute.approval.ApprovalStore;
 import com.ash.drishtiplatform.framework.compute.approval.Approvals;
 import com.ash.drishtiplatform.framework.compute.cluster.PeerTransport;

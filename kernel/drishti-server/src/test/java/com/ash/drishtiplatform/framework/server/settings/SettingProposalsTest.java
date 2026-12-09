@@ -164,8 +164,8 @@ class SettingProposalsTest {
     void theSnapshotTheServerReadsAtStartCarriesTheServerAndEngineRowsOnly() {
         proposals.decide(proposals.propose("drishti.history.max-days", "server", "30", "", "r", "mara").id(), true, "", "li");
         proposals.decide(proposals.propose("ui.placeholder", "console", "x", "", "r", "mara").id(), true, "", "li");
-        var docs = overrides.entries().stream().map(d -> new com.ash.drishtiplatform.api.resolution.SwitchSnapshot.Document(d.scope(), d.name(), d.document(), d.removed())).toList();
-        var snap = new com.ash.drishtiplatform.api.resolution.SwitchSnapshot("n", "x", List.of(), docs);
+        var docs = overrides.entries().stream().map(d -> new com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot.Document(d.scope(), d.name(), d.document(), d.removed())).toList();
+        var snap = new com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot("n", "x", List.of(), docs);
         assertThat(snap.settingOverrides("server", "engines")).containsOnlyKeys("drishti.history.max-days").containsEntry("drishti.history.max-days", "30");
     }
 }

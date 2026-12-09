@@ -142,7 +142,7 @@ public class HealthController {
     /** What the module overrides rule did for the module snapshot now (LaunchRoots: the start's, then each add or remove's), asked per call. */
     private final org.springframework.core.env.ConfigurableEnvironment launchEnv;
     /** The module resources of this server's resolution, asked when the page is (a rebuild replaces it). */
-    private final java.util.function.Supplier<com.ash.drishtiplatform.api.resolution.ModuleResources.Result> moduleResources;
+    private final java.util.function.Supplier<com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Result> moduleResources;
     /** The AI layer's one switch ({@code drishti.ai.enabled}, off as shipped): Health says "AI: off" or "AI: on". */
     private final boolean aiOn;
 
@@ -189,7 +189,7 @@ public class HealthController {
         this.aiOn = Boolean.TRUE.equals(env.getProperty("drishti.ai.enabled", Boolean.class, false));
         this.masks = masks;
         this.launchEnv = env instanceof org.springframework.core.env.ConfigurableEnvironment c ? c : null;
-        this.moduleResources = env == null ? com.ash.drishtiplatform.api.resolution.ModuleResources.Result::empty
+        this.moduleResources = env == null ? com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Result::empty
                 : () -> com.ash.drishtiplatform.framework.packs.PackPaths.resolution(env).resources();
         this.identityDataSource = identityDataSource;
         this.identity = identity;
@@ -509,7 +509,7 @@ public class HealthController {
      * different, move it to the override folder); the problems in words.
      */
     private Map<String, Object> moduleResources() {
-        com.ash.drishtiplatform.api.resolution.ModuleResources.Result r;
+        com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Result r;
         try {
             r = moduleResources.get();
         } catch (RuntimeException e) {
@@ -538,14 +538,14 @@ public class HealthController {
         out.put("modulesHomes", r == null ? List.of() : r.modulesHomes().stream().map(Object::toString).toList());   // every folder, in order
         // one report, keyed by the module's id: what the start applied to the modules folder's view, then what is applied now to the
         // views of modules installed from their .dmod; a file waiting for a module of its id is listed until one is installed
-        List<com.ash.drishtiplatform.api.resolution.ModuleOverrides.File> files = new ArrayList<>(r == null ? List.of() : r.files());
-        files.addAll(com.ash.drishtiplatform.api.resolution.ModuleOverrides.installedFiles());
+        List<com.ash.drishtiplatform.framework.common.resolution.ModuleOverrides.File> files = new ArrayList<>(r == null ? List.of() : r.files());
+        files.addAll(com.ash.drishtiplatform.framework.common.resolution.ModuleOverrides.installedFiles());
         java.util.Set<String> installedIds = new java.util.HashSet<>();
-        com.ash.drishtiplatform.api.resolution.ModuleOverrides.installedFiles().forEach(f -> installedIds.add(f.path().split("/", 2)[0]));
+        com.ash.drishtiplatform.framework.common.resolution.ModuleOverrides.installedFiles().forEach(f -> installedIds.add(f.path().split("/", 2)[0]));
         out.put("files", files.stream().map(f -> Map.of("path", f.path(), "source", f.source().toString(), "replaces", f.replaces(),
                 "applied", f.applied() == null ? "" : f.applied().toString())).toList());
         List<String> refused = new ArrayList<>(r == null ? List.of() : r.refused());
-        refused.addAll(com.ash.drishtiplatform.api.resolution.ModuleOverrides.installedRefused());
+        refused.addAll(com.ash.drishtiplatform.framework.common.resolution.ModuleOverrides.installedRefused());
         out.put("refused", refused);
         out.put("waiting", r == null ? List.of() : r.waiting().stream().filter(w -> !installedIds.contains(w.split("/", 2)[0])).toList());
         return out;

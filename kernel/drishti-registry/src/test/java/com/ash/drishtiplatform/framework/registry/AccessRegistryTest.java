@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.registry;
 
-import com.ash.drishtiplatform.api.resolution.SwitchSnapshot;
+import com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
@@ -384,7 +384,7 @@ class AccessRegistryTest {
         write(manifests.resolve("hello/module.yaml"), "format: 1\nid: hello\nversion: 1.0.0\njava: {jars: [hello.jar]}\n");
         ClassLoader cl = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null);
         EmbeddedAccessRegistry r = new EmbeddedAccessRegistry(new YamlAccessStore(modules, access, cl,
-                () -> com.ash.drishtiplatform.api.resolution.ModuleHomes.source(manifests.getParent())), overrides::get, clock);
+                () -> com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.source(manifests.getParent())), overrides::get, clock);
         // a code module whose jar is not here is known by its folder manifest: its content counts, its code is absent (section 18.1)
         assertThat(r.modules()).extracting(ModuleState::id).contains("capitalmarkets", "hello");
         assertThat(r.moduleOn("capitalmarkets")).isTrue();                     // the optional requirement does not switch it off

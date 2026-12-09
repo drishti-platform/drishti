@@ -17,9 +17,9 @@ package com.ash.drishtiplatform.framework.server.bi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.resolution.ModuleResources.Dirs;
-import com.ash.drishtiplatform.api.resolution.ModuleResources.Located;
-import com.ash.drishtiplatform.api.resolution.PackResolver;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Dirs;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located;
+import com.ash.drishtiplatform.framework.common.resolution.PackResolver;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;

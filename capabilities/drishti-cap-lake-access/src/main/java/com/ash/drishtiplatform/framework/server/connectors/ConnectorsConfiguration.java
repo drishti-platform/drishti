@@ -34,7 +34,7 @@ public class ConnectorsConfiguration {
 
     @Bean
     public ConnectorFiles connectorFiles(SourcesProperties props, org.springframework.core.env.Environment env) {
-        return new ConnectorFiles(Path.of(props.connectorsDir()), Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.Roots.data()), "connectors"));
+        return new ConnectorFiles(Path.of(props.connectorsDir()), Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data()), "connectors"));
     }
 
     @Bean

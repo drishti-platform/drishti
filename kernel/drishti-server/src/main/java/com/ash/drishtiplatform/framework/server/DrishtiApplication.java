@@ -106,7 +106,7 @@ public class DrishtiApplication {
             System.exit(runCommand(() -> com.ash.drishtiplatform.framework.server.cli.ResolveCli.run(args, System.out, System.err)));
         }
         if (args.length > 0 && "tables".equals(args[0])) {                    // `tables list|check|preview|lineage|offer` (drishti-tables): no Spring
-            System.exit(runCommand(() -> new com.ash.drishtiplatform.framework.tables.cli.TablesCli(System.out, System.err, com.ash.drishtiplatform.api.Roots.home())   // the install folder, never the working folder
+            System.exit(runCommand(() -> new com.ash.drishtiplatform.framework.tables.cli.TablesCli(System.out, System.err, com.ash.drishtiplatform.framework.common.support.Roots.home())   // the install folder, never the working folder
                     .run(java.util.List.of(args).subList(1, args.length))));
         }
         startTempFolder(args);

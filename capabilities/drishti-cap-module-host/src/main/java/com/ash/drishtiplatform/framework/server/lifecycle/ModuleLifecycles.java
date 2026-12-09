@@ -16,9 +16,9 @@
 package com.ash.drishtiplatform.framework.server.lifecycle;
 
 import com.ash.drishtiplatform.api.lifecycle.ComponentStats;
-import com.ash.drishtiplatform.api.lifecycle.DependencyGraph;
+import com.ash.drishtiplatform.framework.common.lifecycle.DependencyGraph;
 import com.ash.drishtiplatform.api.lifecycle.Lifecycle;
-import com.ash.drishtiplatform.api.lifecycle.LifecycleMachine;
+import com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine;
 import com.ash.drishtiplatform.api.lifecycle.LifecycleState;
 import com.ash.drishtiplatform.api.lifecycle.Transition;
 import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
@@ -60,7 +60,7 @@ public final class ModuleLifecycles {
     }
 
     /** The one guard of the modules' own checks: nothing here calls a module's health() directly. */
-    private final com.ash.drishtiplatform.api.lifecycle.HealthCalls checks = new com.ash.drishtiplatform.api.lifecycle.HealthCalls();
+    private final com.ash.drishtiplatform.framework.common.lifecycle.HealthCalls checks = new com.ash.drishtiplatform.framework.common.lifecycle.HealthCalls();
 
     public ModuleLifecycles(Supplier<ModuleRuntime> runtime, PackLifecycles packs, SourceRegistry sources) {
         this(runtime, packs, sources, id -> List.of());

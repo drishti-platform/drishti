@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.resolution.ConfigResolution;
+import com.ash.drishtiplatform.framework.common.resolution.ConfigResolution;
 import com.ash.drishtiplatform.framework.identity.SwitchLedger;
 import com.ash.drishtiplatform.framework.packs.Pack;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;

@@ -157,7 +157,7 @@ public class PackRegistryClientTest {
     }
 
     /** The Python the server would start (DRISHTI_PYTHON, else the PATH's by its name on this operating system). */
-    private static final String PYTHON = com.ash.drishtiplatform.api.PythonSetting.orDefault(com.ash.drishtiplatform.api.PythonSetting.resolve(null, null, System::getenv));
+    private static final String PYTHON = com.ash.drishtiplatform.framework.common.support.PythonSetting.orDefault(com.ash.drishtiplatform.framework.common.support.PythonSetting.resolve(null, null, System::getenv));
 
     @Test
     void installsWhatThePublishingToolSigned() throws Exception {

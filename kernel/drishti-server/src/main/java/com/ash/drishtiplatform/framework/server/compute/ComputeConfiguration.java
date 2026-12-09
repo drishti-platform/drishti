@@ -49,17 +49,17 @@ public class ComputeConfiguration {
     private static final Logger LOG = LoggerFactory.getLogger(ComputeConfiguration.class);
 
     static Path file(Environment env) {
-        return Path.of(env.getProperty("drishti.compute.file", com.ash.drishtiplatform.api.Roots.config("compute/compute.yaml")));
+        return Path.of(env.getProperty("drishti.compute.file", com.ash.drishtiplatform.framework.common.support.Roots.config("compute/compute.yaml")));
     }
 
     @Bean
     public ComputeSettings computeSettings(Environment env, ObjectProvider<com.ash.drishtiplatform.framework.server.net.NetService> net) {
-        Path data = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.Roots.data()));
+        Path data = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data()));
         com.ash.drishtiplatform.framework.server.net.NetService n = net.getIfAvailable();
         String node = n == null ? "" : n.plannedNodeId();
         try {
             ComputeSettings s = ComputeSettings.load(file(env), data, node, env::resolvePlaceholders);
-            return s.withPython(com.ash.drishtiplatform.api.PythonSetting.interpreter(env::getProperty, System::getenv));
+            return s.withPython(com.ash.drishtiplatform.framework.common.support.PythonSetting.interpreter(env::getProperty, System::getenv));
         } catch (IllegalArgumentException e) {
             LOG.error("compute: {} is not usable ({}); compute stays off", file(env), e.getMessage());
             return ComputeSettings.defaults(data);
@@ -77,7 +77,7 @@ public class ComputeConfiguration {
     @Bean(destroyMethod = "close")
     public ComputeService computeService(ComputeSettings settings, Approvals approvals, Environment env, ObjectProvider<RunCluster> cluster,
             ObjectProvider<com.ash.drishtiplatform.framework.server.net.NetService> net, ObjectProvider<ConnectorManager> connectors,
-            com.ash.drishtiplatform.api.engine.host.process.Supervisor workerSupervisor, com.ash.drishtiplatform.api.WorkerCap workerCap) {
+            com.ash.drishtiplatform.api.engine.host.process.Supervisor workerSupervisor, com.ash.drishtiplatform.framework.common.support.WorkerCap workerCap) {
         RunCluster c = cluster.getIfAvailable();
         PeerTransport peers = c == null ? PeerTransport.NONE : new NetComputePeers(c);
         com.ash.drishtiplatform.framework.server.net.NetService n = net.getIfAvailable();

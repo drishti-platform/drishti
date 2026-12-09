@@ -204,7 +204,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
         rebuildDelay = org.springframework.boot.convert.DurationStyle.detectAndParse(context.setting("rebuild-delay", "5s"));
         if (onDisk) {
             // the pages' only folder: <data dir>/derived/<connector>; a previous run's pages are served again when still valid, the rest removed
-            storeRoot = java.nio.file.Path.of(context.setting("store-dir", com.ash.drishtiplatform.api.DataDir.under("derived/" + sourceName))).toAbsolutePath();
+            storeRoot = java.nio.file.Path.of(context.setting("store-dir", com.ash.drishtiplatform.framework.common.support.DataDir.under("derived/" + sourceName))).toAbsolutePath();
             try {
                 java.nio.file.Files.createDirectories(storeRoot);
                 restore();
@@ -235,7 +235,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
      */
     private void firstComputation(java.util.concurrent.ScheduledExecutorService scheduler, long until, long delaySeconds) {
         scheduler.schedule(() -> {
-            if (com.ash.drishtiplatform.api.StartPreparations.busy() && System.nanoTime() < until) {
+            if (com.ash.drishtiplatform.framework.common.support.StartPreparations.busy() && System.nanoTime() < until) {
                 firstComputation(scheduler, until, 5);
                 return;
             }

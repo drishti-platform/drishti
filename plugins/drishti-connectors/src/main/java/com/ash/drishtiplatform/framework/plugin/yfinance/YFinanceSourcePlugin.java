@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.plugin.yfinance;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -192,11 +192,11 @@ public final class YFinanceSourcePlugin implements SourcePlugin {
             }
             cache.put(symbol, f);
             lastUpdate = f.at();
-            health = com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(java.time.Instant.now(), null, proxy, settings.baseUrl(), java.util.List.of());
+            health = com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(java.time.Instant.now(), null, proxy, settings.baseUrl(), java.util.List.of());
             mine.complete(f);
             return f;
         } catch (Exception e) {
-            health = com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.down(java.time.Instant.now(), proxy, settings.baseUrl(), e.getMessage() + " (tried again on the next request)");
+            health = com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.down(java.time.Instant.now(), proxy, settings.baseUrl(), e.getMessage() + " (tried again on the next request)");
             if (cached != null) {
                 mine.complete(cached);
                 return cached;

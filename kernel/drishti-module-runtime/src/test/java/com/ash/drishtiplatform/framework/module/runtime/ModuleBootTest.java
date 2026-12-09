@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.module.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.resolution.ModuleHomes;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleHomes;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;

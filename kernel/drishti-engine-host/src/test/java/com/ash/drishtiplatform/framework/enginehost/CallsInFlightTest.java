@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.enginehost;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishtiplatform.api.FileMaps;
+import com.ash.drishtiplatform.framework.common.support.FileMaps;
 import com.ash.drishtiplatform.api.engine.EngineException;
 import com.ash.drishtiplatform.api.engine.Status;
 import com.ash.drishtiplatform.api.engine.host.HostControl;

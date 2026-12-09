@@ -129,6 +129,6 @@ public final class RestSourcePlugin implements SourcePlugin {
 
     @Override
     public com.ash.drishtiplatform.api.engine.Health health() {
-        return http == null ? com.ash.drishtiplatform.api.engine.Health.down(Instant.now(), "not started") : com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(Instant.now(), tls, proxy, baseUrl, java.util.List.of());
+        return http == null ? com.ash.drishtiplatform.api.engine.Health.down(Instant.now(), "not started") : com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(Instant.now(), tls, proxy, baseUrl, java.util.List.of());
     }
 }

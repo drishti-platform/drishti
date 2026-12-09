@@ -35,7 +35,7 @@ public final class BiStoreFolder implements DiskBudget.Folder {
     @Override
     public Path path() {
         QueryService q = bi.getIfAvailable();
-        return q == null ? Path.of(com.ash.drishtiplatform.api.DataDir.under("bi-store")) : q.layers().root();
+        return q == null ? Path.of(com.ash.drishtiplatform.framework.common.support.DataDir.under("bi-store")) : q.layers().root();
     }
 
     @Override

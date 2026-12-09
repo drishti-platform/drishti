@@ -63,7 +63,7 @@ public final class PackLoader {
      * uses {@link #loadEach}, which leaves such a pack out and starts the others).
      */
     public List<Pack> load(Path dir, List<String> enabled) {
-        return load(com.ash.drishtiplatform.api.PackFolders.roots(dir), enabled);   // the folder and its domain folders
+        return load(com.ash.drishtiplatform.framework.common.support.PackFolders.roots(dir), enabled);   // the folder and its domain folders
     }
 
     /**
@@ -78,22 +78,22 @@ public final class PackLoader {
      * The enabled packs and everything they require, dependencies first, each found by the resolution (docs/architecture/KERNEL_AND_MODULES.md
      * section 18.4): the site, the modules that are on, the kernel. A pack no layer has stops the load with the places looked in.
      */
-    public List<Pack> load(com.ash.drishtiplatform.api.resolution.ConfigResolution resolution, List<String> enabled) {
+    public List<Pack> load(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution resolution, List<String> enabled) {
         return load(locator(resolution), enabled, resolution);
     }
 
     /**
-     * The server's start: as {@link #load(com.ash.drishtiplatform.api.resolution.ConfigResolution, List)}, but one pack never stops the others (owner
+     * The server's start: as {@link #load(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution, List)}, but one pack never stops the others (owner
      * 2026-11-28: an error in any pack must not stop Drishti from booting). A pack that cannot be read (missing, a syntax error, a wrong
      * name, a cycle), whose parents cannot, or whose content clashes with the packs before it (a reserved or taken mnemonic, a name two packs
      * define) is left out, with its reason in {@code failed} (by pack name); every other pack loads as it would have.
      */
-    public List<Pack> loadEach(com.ash.drishtiplatform.api.resolution.ConfigResolution resolution, List<String> enabled, Map<String, String> failed) {
+    public List<Pack> loadEach(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution resolution, List<String> enabled, Map<String, String> failed) {
         return loadEach(locator(resolution), enabled, failed, resolution);
     }
 
     List<Pack> loadEach(java.util.function.Function<String, Path> locate, List<String> enabled, Map<String, String> failed,
-            com.ash.drishtiplatform.api.resolution.ConfigResolution resolution) {
+            com.ash.drishtiplatform.framework.common.resolution.ConfigResolution resolution) {
         Map<String, Pack> done = new LinkedHashMap<>();
         for (String name : expand(locate, enabled, resolution)) {
             String n = name.trim();
@@ -140,7 +140,7 @@ public final class PackLoader {
      * {@code -name} is off: it is neither loaded nor brought in by an include. An include that cannot be read is reported by the load of
      * that name (Health: packsNotLoaded) and never stops the others.
      */
-    List<String> expand(java.util.function.Function<String, Path> locate, List<String> enabled, com.ash.drishtiplatform.api.resolution.ConfigResolution res) {
+    List<String> expand(java.util.function.Function<String, Path> locate, List<String> enabled, com.ash.drishtiplatform.framework.common.resolution.ConfigResolution res) {
         java.util.Set<String> off = new java.util.LinkedHashSet<>();
         for (String name : enabled) {
             String n = name.trim();
@@ -173,12 +173,12 @@ public final class PackLoader {
     }
 
     /** Reads one pack the resolution finds; throws {@link IllegalStateException} when no layer has it. */
-    public Pack readOne(com.ash.drishtiplatform.api.resolution.ConfigResolution resolution, String name) {
+    public Pack readOne(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution resolution, String name) {
         return readAt(locator(resolution).apply(name), name, null, resolution);
     }
 
     /** The pack folder of a name in a resolution, or a {@link IllegalStateException} naming the layers looked in (DRS-1041 / DRS-1043). */
-    public static java.util.function.Function<String, Path> locator(com.ash.drishtiplatform.api.resolution.ConfigResolution r) {
+    public static java.util.function.Function<String, Path> locator(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r) {
         return name -> {
             Path d = r.packDir(name);
             if (d != null) {
@@ -194,14 +194,14 @@ public final class PackLoader {
 
     static java.util.function.Function<String, Path> byFolders(List<Path> dirs) {
         return name -> {
-            com.ash.drishtiplatform.api.PackFolders.requireOne(dirs, name);            // two domain folders of one root: refused, naming both
+            com.ash.drishtiplatform.framework.common.support.PackFolders.requireOne(dirs, name);            // two domain folders of one root: refused, naming both
             Path dir = dirs.stream().filter(d -> Files.isRegularFile(d.resolve(name).normalize().resolve("pack.yaml"))).findFirst()
                     .orElse(dirs.get(dirs.size() - 1));
             return dir.resolve(name).normalize();
         };
     }
 
-    private List<Pack> load(java.util.function.Function<String, Path> locate, List<String> enabled, com.ash.drishtiplatform.api.resolution.ConfigResolution res) {
+    private List<Pack> load(java.util.function.Function<String, Path> locate, List<String> enabled, com.ash.drishtiplatform.framework.common.resolution.ConfigResolution res) {
         Map<String, Pack> done = new LinkedHashMap<>();
         for (String name : expand(locate, enabled, res)) {
             String n = name.trim();
@@ -224,14 +224,14 @@ public final class PackLoader {
     public static List<Path> dirs(String packsDir, String installedDir, String extraDirs) {
         List<Path> out = new ArrayList<>();
         if (installedDir != null && !installedDir.isBlank() && Files.isDirectory(Path.of(installedDir))) {
-            out.addAll(com.ash.drishtiplatform.api.PackFolders.roots(Path.of(installedDir).toAbsolutePath().normalize()));
+            out.addAll(com.ash.drishtiplatform.framework.common.support.PackFolders.roots(Path.of(installedDir).toAbsolutePath().normalize()));
         }
-        out.addAll(com.ash.drishtiplatform.api.PackFolders.roots(Path.of(packsDir).toAbsolutePath().normalize()));   // the packs folder and its domain folders
+        out.addAll(com.ash.drishtiplatform.framework.common.support.PackFolders.roots(Path.of(packsDir).toAbsolutePath().normalize()));   // the packs folder and its domain folders
         if (extraDirs != null) {
             for (String e : extraDirs.split(",")) {
                 Path x = e.isBlank() ? null : Path.of(e.trim()).toAbsolutePath().normalize();
                 if (x != null && Files.isDirectory(x) && !out.contains(x)) {
-                    out.addAll(com.ash.drishtiplatform.api.PackFolders.roots(x));
+                    out.addAll(com.ash.drishtiplatform.framework.common.support.PackFolders.roots(x));
                 }
             }
         }
@@ -246,7 +246,7 @@ public final class PackLoader {
     /** The names of the pack folders (those holding a {@code pack.yaml}) in the folders, the first folder winning a name. */
     public static List<String> folders(List<Path> dirs) {
         java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
-        for (Path d : dirs.stream().flatMap(x -> com.ash.drishtiplatform.api.PackFolders.roots(x).stream()).distinct().toList()) {
+        for (Path d : dirs.stream().flatMap(x -> com.ash.drishtiplatform.framework.common.support.PackFolders.roots(x).stream()).distinct().toList()) {
             if (!Files.isDirectory(d)) {
                 continue;
             }
@@ -260,7 +260,7 @@ public final class PackLoader {
     }
 
     private void visit(java.util.function.Function<String, Path> locate, String name, Map<String, Pack> done, java.util.Deque<String> path,
-            com.ash.drishtiplatform.api.resolution.ConfigResolution res) {
+            com.ash.drishtiplatform.framework.common.resolution.ConfigResolution res) {
         if (done.containsKey(name)) {
             return;
         }
@@ -277,7 +277,7 @@ public final class PackLoader {
         done.put(name, p);
     }
 
-    private Pack readAt(Path packDir, String n, String requiredBy, com.ash.drishtiplatform.api.resolution.ConfigResolution res) {
+    private Pack readAt(Path packDir, String n, String requiredBy, com.ash.drishtiplatform.framework.common.resolution.ConfigResolution res) {
         Path manifest = packDir.resolve("pack.yaml");
         if (!Files.isRegularFile(manifest)) {
             throw new IllegalStateException("pack '" + n + "' not found at " + manifest
@@ -308,7 +308,7 @@ public final class PackLoader {
      * source system's connectors (docs/guides/DATA_GUIDE.md, "Connector layers").
      */
     @SuppressWarnings("unchecked")
-    static Map<String, Object> withModuleConnectors(Path manifest, String pack, Map<String, Object> m, com.ash.drishtiplatform.api.resolution.ConfigResolution res) throws IOException {
+    static Map<String, Object> withModuleConnectors(Path manifest, String pack, Map<String, Object> m, com.ash.drishtiplatform.framework.common.resolution.ConfigResolution res) throws IOException {
         if (m.get("connectors") != null && !(m.get("connectors") instanceof Map<?, ?>)) {
             return m;                                                    // a list of names: no templates of its own, none added
         }

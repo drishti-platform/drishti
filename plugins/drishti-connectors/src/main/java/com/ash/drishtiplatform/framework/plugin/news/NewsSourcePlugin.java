@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -181,11 +181,11 @@ public final class NewsSourcePlugin implements SourcePlugin {
             Fetched f = new Fetched(load(q), Instant.now());
             cache.put(key, f);
             lastUpdate = f.at();
-            health = com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(java.time.Instant.now(), null, proxy, settings.baseUrl(), java.util.List.of());
+            health = com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(java.time.Instant.now(), null, proxy, settings.baseUrl(), java.util.List.of());
             mine.complete(f);
             return f;
         } catch (Exception e) {
-            health = com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.down(java.time.Instant.now(), proxy, settings.baseUrl(), e.getMessage() + " (tried again on the next request)");
+            health = com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.down(java.time.Instant.now(), proxy, settings.baseUrl(), e.getMessage() + " (tried again on the next request)");
             if (cached != null) {                                  // the web failed but an older answer is held: serve it rather than nothing
                 mine.complete(cached);
                 return cached;

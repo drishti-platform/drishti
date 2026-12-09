@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.api.resolution;
+package com.ash.drishtiplatform.framework.common.resolution;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

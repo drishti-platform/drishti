@@ -155,8 +155,8 @@ public final class KindSources implements TabularSource.Resolver {
         if (o == null || o instanceof Number || o instanceof String) {
             return o;
         }
-        if (o instanceof java.util.Collection<?> c && com.ash.drishtiplatform.api.ListValues.isList(c)) {
-            return com.ash.drishtiplatform.api.ListValues.json(c);
+        if (o instanceof java.util.Collection<?> c && com.ash.drishtiplatform.framework.common.support.ListValues.isList(c)) {
+            return com.ash.drishtiplatform.framework.common.support.ListValues.json(c);
         }
         return String.valueOf(o);
     }

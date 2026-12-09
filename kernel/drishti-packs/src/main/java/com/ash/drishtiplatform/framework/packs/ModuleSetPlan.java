@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.packs;
 
-import com.ash.drishtiplatform.api.resolution.ModuleHomes;
-import com.ash.drishtiplatform.api.resolution.ModuleOverrides;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleHomes;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleOverrides;
 import com.ash.drishtiplatform.api.kernel.ledger.StampedDocument;
 import com.ash.drishtiplatform.framework.module.runtime.KernelFacts;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleBoot;
@@ -250,7 +250,7 @@ public final class ModuleSetPlan {
             if (id.isEmpty() || e.isObject() && !e.path("enabled").asBoolean(true)) {
                 continue;
             }
-            id = com.ash.drishtiplatform.api.ModuleIdMap.current(id);          // a distribution file of before the underscore ids names the old id (G-BC S6)
+            id = com.ash.drishtiplatform.framework.common.support.ModuleIdMap.current(id);          // a distribution file of before the underscore ids names the old id (G-BC S6)
             ids.add(id);
             if (e.isObject() && e.path("required").asBoolean(false)) {
                 required.add(id);

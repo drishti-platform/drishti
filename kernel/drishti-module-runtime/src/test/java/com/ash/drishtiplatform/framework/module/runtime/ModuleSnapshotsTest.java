@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.module.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishtiplatform.api.resolution.ModuleHomes;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleHomes;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;

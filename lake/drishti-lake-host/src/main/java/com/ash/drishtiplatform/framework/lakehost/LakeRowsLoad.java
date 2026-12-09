@@ -74,7 +74,7 @@ public final class LakeRowsLoad {
     public static long loadAt(String format, String uri, String root, String domain, String folder, String kind, LocalDate date, String mode,
             List<Row> rows, List<String> promote, List<String> vectors, Map<String, String> properties, Map<String, String> storage,
             Map<String, Object> layout) throws IOException {
-        String where = uri != null && !uri.isBlank() ? uri : com.ash.drishtiplatform.api.resolution.TableCatalogue.join(root, domain, folder);
+        String where = uri != null && !uri.isBlank() ? uri : com.ash.drishtiplatform.framework.common.resolution.TableCatalogue.join(root, domain, folder);
         return load(format, where, domain, kind, date, mode, rows, promote, vectors, properties, storage, layout);
     }
 

@@ -79,7 +79,7 @@ public final class HomeCatalogue {
     /** The Home files of the one resolution ({@code homes}: the site's, the modules' that are on, the kernel's), read now, sorted by path. */
     public static java.util.function.Supplier<List<Path>> resolved(org.springframework.core.env.Environment env) {
         return () -> com.ash.drishtiplatform.framework.packs.PackPaths.scan(env, "homes").stream()
-                .map(com.ash.drishtiplatform.api.resolution.ModuleResources.Located::path).sorted().toList();
+                .map(com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located::path).sorted().toList();
     }
 
     /** Reads every {@code *.home.yaml} under the Homes folder. */

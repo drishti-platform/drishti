@@ -79,7 +79,7 @@ public final class Distributions {
 
     /** The folder of the distribution files. */
     public static Path dir(Environment env) {
-        return com.ash.drishtiplatform.api.Roots.anchored(env.getProperty(DIR, com.ash.drishtiplatform.api.Roots.config("distributions")));
+        return com.ash.drishtiplatform.framework.common.support.Roots.anchored(env.getProperty(DIR, com.ash.drishtiplatform.framework.common.support.Roots.config("distributions")));
     }
 
     /**
@@ -105,7 +105,7 @@ public final class Distributions {
         if (!Files.isRegularFile(f) && !named(env)) {
             return builtInAll();                                       // a server with no config/distributions folder: today's product
         }
-        String packsDir = env.getProperty("drishti.packs.dir", com.ash.drishtiplatform.api.Roots.config("packs"));
+        String packsDir = env.getProperty("drishti.packs.dir", com.ash.drishtiplatform.framework.common.support.Roots.config("packs"));
         return read(f, dir.resolve(KERNEL), homes(env), Path.of(packsDir));
     }
 
@@ -117,8 +117,8 @@ public final class Distributions {
     }
 
     /** The modules of this server: the module boot's result (KERNEL_AND_MODULES.md section 4.2.1), each with the folder it is read from. */
-    public static com.ash.drishtiplatform.api.resolution.ModuleHomes homes(Environment env) {
-        return com.ash.drishtiplatform.api.resolution.ModuleHomes.resolve(k -> {
+    public static com.ash.drishtiplatform.framework.common.resolution.ModuleHomes homes(Environment env) {
+        return com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.resolve(k -> {
             try {
                 return env.getProperty(k);
             } catch (IllegalArgumentException e) {
@@ -138,7 +138,7 @@ public final class Distributions {
     }
 
     /** As {@link #defaultPacks(Environment)}, from the kernel's file and the modules (a test: the checkout's, {@code ModuleHomes.source}). */
-    public static List<String> defaultPacks(Path kernelFile, com.ash.drishtiplatform.api.resolution.ModuleHomes homes) {
+    public static List<String> defaultPacks(Path kernelFile, com.ash.drishtiplatform.framework.common.resolution.ModuleHomes homes) {
         Set<String> out = new LinkedHashSet<>(Files.isRegularFile(kernelFile) ? texts(tree(kernelFile).path("kernel").path("packs")) : List.of("core"));
         for (ModuleManifests.Entry m : ModuleManifests.read(homes).values()) {
             out.addAll(ModuleManifests.defaultPacks(m));
@@ -155,7 +155,7 @@ public final class Distributions {
     }
 
     /** Reads a distribution file and compiles it against the kernel's file, the module manifests and the packs folder. */
-    public static Distribution read(Path file, Path kernelFile, com.ash.drishtiplatform.api.resolution.ModuleHomes homes, Path packsDir) {
+    public static Distribution read(Path file, Path kernelFile, com.ash.drishtiplatform.framework.common.resolution.ModuleHomes homes, Path packsDir) {
         if (!Files.isRegularFile(file)) {
             throw new IllegalStateException("no distribution file " + file.toAbsolutePath().normalize() + " (set " + DIR
                     + " / DRISHTI_DISTRIBUTIONS_DIR to the folder of the distribution files, or name one of: risk, finance, public-sector, all)");

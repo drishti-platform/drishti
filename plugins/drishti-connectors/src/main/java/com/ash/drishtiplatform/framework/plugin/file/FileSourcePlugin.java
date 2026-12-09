@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.api.DateCoverage;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -65,8 +65,8 @@ public final class FileSourcePlugin implements SourcePlugin {
     private static final java.util.regex.Pattern DATE = java.util.regex.Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
 
     private final HitIndex index = new HitIndex();
-    /** Which kinds are held in the search index: the rule every lake connector shares ({@link com.ash.drishtiplatform.api.SearchScope}). */
-    private volatile com.ash.drishtiplatform.api.SearchScope scope = new com.ash.drishtiplatform.api.SearchScope(java.util.Map.of());
+    /** Which kinds are held in the search index: the rule every lake connector shares ({@link com.ash.drishtiplatform.framework.common.support.SearchScope}). */
+    private volatile com.ash.drishtiplatform.framework.common.support.SearchScope scope = new com.ash.drishtiplatform.framework.common.support.SearchScope(java.util.Map.of());
     private volatile FileDatedIndex datedIdx;                // past days (index.days > 1), set at start
     private volatile List<LocalDate> dates = List.of();   // dated folders, newest first
     private SourceContext context;
@@ -101,7 +101,7 @@ public final class FileSourcePlugin implements SourcePlugin {
     @Override
     public void start(SourceContext ctx) {
         this.context = ctx;
-        this.root = com.ash.drishtiplatform.api.resolution.TableCatalogue.locateLocal(ctx.setting("root", com.ash.drishtiplatform.api.DataDir.under("feeds")),
+        this.root = com.ash.drishtiplatform.framework.common.resolution.TableCatalogue.locateLocal(ctx.setting("root", com.ash.drishtiplatform.framework.common.support.DataDir.under("feeds")),
                 ctx.setting("domain", ""));
         this.idField = ctx.setting("id-field", "id");
         this.businessZone = ctx.setting("business-zone", "America/New_York");
@@ -113,7 +113,7 @@ public final class FileSourcePlugin implements SourcePlugin {
                 scoped.putIfAbsent(k.substring(0, k.length() - 6) + ".type-ahead", v);
             }
         });
-        this.scope = new com.ash.drishtiplatform.api.SearchScope(scoped);
+        this.scope = new com.ash.drishtiplatform.framework.common.support.SearchScope(scoped);
         ctx.settings().forEach((k, v) -> {
             if (k.startsWith("mode.")) {
                 modes.put(k.substring(5), v);
@@ -418,7 +418,7 @@ public final class FileSourcePlugin implements SourcePlugin {
 
     @Override
     public Optional<com.ash.drishtiplatform.api.ArrowScan> scan(com.ash.drishtiplatform.api.ScanRequest request) {
-        return com.ash.drishtiplatform.api.ColumnScans.over(this, request);
+        return com.ash.drishtiplatform.framework.common.support.ColumnScans.over(this, request);
     }
 
     /**
@@ -541,7 +541,7 @@ public final class FileSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public java.util.Optional<com.ash.drishtiplatform.api.DatedHitIndex> typeAheadIndex() {
+    public java.util.Optional<com.ash.drishtiplatform.api.TypeAheadIndex> typeAheadIndex() {
         return datedIdx != null && datedIdx.enabled() ? java.util.Optional.of(datedIdx.index()) : java.util.Optional.empty();
     }
 
@@ -613,7 +613,7 @@ public final class FileSourcePlugin implements SourcePlugin {
     }
 
     /** The multi-day index (tests). */
-    com.ash.drishtiplatform.api.DatedHitIndex datedIndexForTest() {
+    com.ash.drishtiplatform.framework.common.support.DatedHitIndex datedIndexForTest() {
         return datedIdx.index();
     }
 

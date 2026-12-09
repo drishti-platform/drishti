@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  * The one rule for a module's id (and the first segment of its {@code api.prefix}): lower case {@code a-z}, digits and {@code _}, starting with a
  * letter or digit, at most 64 characters, with at least one letter {@code [a-z]}. Every place that validates or parses a module id uses this class
  * (the console and the tools mirror the character class; {@code tools/test_module_id_rule.py} compares them). A hyphen is refused (retired in
- * i9f); a store of an earlier release that still holds a hyphen id is read through {@code com.ash.drishtiplatform.api.ModuleIdMap}.
+ * i9f); a store of an earlier release that still holds a hyphen id is read through {@code com.ash.drishtiplatform.framework.common.support.ModuleIdMap}.
  */
 public final class ModuleIds {
 

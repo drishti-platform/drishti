@@ -214,11 +214,11 @@ public final class EngineHost implements AutoCloseable {
     private volatile long requestAllocMb;
 
     /** The node's one cap on Python worker processes ({@code drishti.python-workers-max}) every hosted engine's workers count against; null: none. */
-    public void workerCap(com.ash.drishtiplatform.api.WorkerCap cap) {
+    public void workerCap(com.ash.drishtiplatform.framework.common.support.WorkerCap cap) {
         this.workerCap = cap;
     }
 
-    private volatile com.ash.drishtiplatform.api.WorkerCap workerCap;
+    private volatile com.ash.drishtiplatform.framework.common.support.WorkerCap workerCap;
 
     private void watchAllocation() {
         long limit = requestAllocMb;
@@ -244,7 +244,7 @@ public final class EngineHost implements AutoCloseable {
 
     public EngineHost(EngineHostSettings settings, ClassLoader platform, Ports ports) {
         this.answersMaximum = settings.answersBytes();
-        this.heapBytes = com.ash.drishtiplatform.api.KernelMemory.heapBytes();
+        this.heapBytes = com.ash.drishtiplatform.framework.common.support.KernelMemory.heapBytes();
         this.pool = new com.ash.drishtiplatform.api.engine.host.BudgetPool((long) (heapBytes * DEFAULT_POOL_SHARE));
         this.settings = settings;
         this.platform = platform;

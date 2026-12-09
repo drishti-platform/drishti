@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.connectors;
 
-import com.ash.drishtiplatform.api.DatedHitIndex;
+import com.ash.drishtiplatform.api.TypeAheadIndex;
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
@@ -57,7 +57,7 @@ public class IndexReloadController {
         this.audit = audit;
     }
 
-    private DatedHitIndex index(String name) {
+    private TypeAheadIndex index(String name) {
         SourcePlugin p = sources.plugin(name).orElseThrow(() -> new DrishtiException(ErrorCode.CONNECTOR_NOT_FOUND, "no running connector named '" + name + "'"));
         return p.typeAheadIndex().orElse(null);
     }
@@ -77,7 +77,7 @@ public class IndexReloadController {
     public Map<String, Object> reload(@PathVariable String name, @RequestBody(required = false) Map<String, Object> body,
             @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        DatedHitIndex idx = index(name);
+        TypeAheadIndex idx = index(name);
         if (idx == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "connector '" + name + "' keeps no multi-day type-ahead index (index.days is 1)");
         }
@@ -86,7 +86,7 @@ public class IndexReloadController {
         LocalDate day = null;
         if (date != null && !"all".equalsIgnoreCase(date)) {
             try {
-                day = "undated".equalsIgnoreCase(date) ? DatedHitIndex.UNDATED : LocalDate.parse(date);
+                day = "undated".equalsIgnoreCase(date) ? TypeAheadIndex.UNDATED : LocalDate.parse(date);
             } catch (DateTimeParseException e) {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "date must be a business date (yyyy-MM-dd) or 'all', not '" + date + "'");
             }
@@ -109,7 +109,7 @@ public class IndexReloadController {
         return out;
     }
 
-    private void finish(DatedHitIndex idx, String user, String name, String what) {
+    private void finish(TypeAheadIndex idx, String user, String name, String what) {
         try {
             while (idx.reloadProgress().running()) {
                 Thread.sleep(100);
@@ -117,7 +117,7 @@ public class IndexReloadController {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        DatedHitIndex.ReloadProgress done = idx.reloadProgress();
+        TypeAheadIndex.ReloadProgress done = idx.reloadProgress();
         audit.record(user, "index-reload-finished", name, what + ": " + done.done() + " of " + done.total() + " days rebuilt"
                 + (done.error() == null ? ", no errors" : "; " + done.error()));
     }
@@ -127,14 +127,14 @@ public class IndexReloadController {
         return v == null || v.toString().isBlank() ? null : v.toString().trim();
     }
 
-    private static Map<String, Object> view(DatedHitIndex idx) {
+    private static Map<String, Object> view(TypeAheadIndex idx) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("enabled", idx != null);
         if (idx == null) {
             m.put("days", List.of());
             return m;
         }
-        DatedHitIndex.ReloadProgress pr = idx.reloadProgress();
+        TypeAheadIndex.ReloadProgress pr = idx.reloadProgress();
         Map<String, Object> reload = new LinkedHashMap<>();
         reload.put("running", pr.running());
         reload.put("trigger", pr.trigger());
@@ -145,7 +145,7 @@ public class IndexReloadController {
         reload.put("finishedAt", str(pr.finishedAt()));
         reload.put("error", pr.error());
         m.put("reload", reload);
-        DatedHitIndex.AutoCheck ac = idx.autoCheckInfo();
+        TypeAheadIndex.AutoCheck ac = idx.autoCheckInfo();
         Map<String, Object> auto = new LinkedHashMap<>();
         auto.put("enabled", ac.enabled());
         auto.put("everySeconds", ac.everyMillis() / 1000);
@@ -155,10 +155,10 @@ public class IndexReloadController {
         auto.put("lastChangeWhat", ac.lastChangeWhat());
         m.put("auto", auto);
         List<Map<String, Object>> days = new ArrayList<>();
-        for (DatedHitIndex.DayStatus d : idx.status()) {
+        for (TypeAheadIndex.DayStatus d : idx.status()) {
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("kind", d.kind());
-            r.put("date", DatedHitIndex.UNDATED.equals(d.day()) ? "undated" : d.day().toString());
+            r.put("date", TypeAheadIndex.UNDATED.equals(d.day()) ? "undated" : d.day().toString());
             r.put("ids", d.ids());
             r.put("tier", d.tier());
             r.put("bytes", d.bytes());

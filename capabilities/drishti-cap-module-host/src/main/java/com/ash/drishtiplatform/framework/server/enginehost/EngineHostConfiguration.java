@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.enginehost;
 
-import com.ash.drishtiplatform.api.PythonSetting;
-import com.ash.drishtiplatform.api.Roots;
+import com.ash.drishtiplatform.framework.common.support.PythonSetting;
+import com.ash.drishtiplatform.framework.common.support.Roots;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.enginehost.EngineHost;
 import com.ash.drishtiplatform.framework.enginehost.EngineHostSettings;
@@ -93,8 +93,8 @@ public class EngineHostConfiguration {
      * the pivot functions each reserve their sets' {@code max} from it, and a set that does not fit is cut down or refused in words.
      */
     @Bean
-    public com.ash.drishtiplatform.api.WorkerCap workerCap(ConfigurableEnvironment env) {
-        return new com.ash.drishtiplatform.api.WorkerCap(env.getProperty("drishti.python-workers-max", Integer.class, 64));
+    public com.ash.drishtiplatform.framework.common.support.WorkerCap workerCap(ConfigurableEnvironment env) {
+        return new com.ash.drishtiplatform.framework.common.support.WorkerCap(env.getProperty("drishti.python-workers-max", Integer.class, 64));
     }
 
     static Supervisor supervisor(ConfigurableEnvironment env, java.util.function.UnaryOperator<String> getenv) {
@@ -116,7 +116,7 @@ public class EngineHostConfiguration {
     @Bean(destroyMethod = "close")
     public EngineHost engineHost(ConfigurableEnvironment env, Supervisor workerSupervisor, SourceRouter router, PackRegistry packs, EngineCatalogue catalogue,
             ObjectProvider<AuditLog> audit, ObjectProvider<EngineRegistry> registry,
-            ObjectProvider<com.ash.drishtiplatform.framework.server.caches.MemoryBudget> memory, com.ash.drishtiplatform.api.WorkerCap workerCap) {
+            ObjectProvider<com.ash.drishtiplatform.framework.server.caches.MemoryBudget> memory, com.ash.drishtiplatform.framework.common.support.WorkerCap workerCap) {
         Path home = Roots.home();
         Path config = Path.of(env.getProperty(Roots.SITE, Roots.site()));     // the site folder: the engines' files and the licence (never the release)
         Path data = Path.of(env.getProperty("drishti.data.dir", Roots.data()));
@@ -145,7 +145,7 @@ public class EngineHostConfiguration {
             Map<String, String> out = new TreeMap<>();
             layers.forEach((id, files) -> {
                 try {
-                    out.put(id, com.ash.drishtiplatform.api.resolution.ModuleResources.merged(files));
+                    out.put(id, com.ash.drishtiplatform.framework.common.resolution.ModuleResources.merged(files));
                 } catch (java.io.IOException e) {
                     throw new java.io.UncheckedIOException(e);
                 }

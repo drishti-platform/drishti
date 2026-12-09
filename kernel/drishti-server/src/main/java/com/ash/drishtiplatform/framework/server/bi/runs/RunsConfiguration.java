@@ -46,8 +46,8 @@ public class RunsConfiguration {
 
     @Bean
     RunsProperties runsProperties(Environment env) {
-        Path file = Path.of(env.getProperty("drishti.bi.runs.file", com.ash.drishtiplatform.api.Roots.config("runs/runs.yaml")));
-        Path data = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.Roots.data()));
+        Path file = Path.of(env.getProperty("drishti.bi.runs.file", com.ash.drishtiplatform.framework.common.support.Roots.config("runs/runs.yaml")));
+        Path data = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data()));
         RunsProperties p = RunsProperties.load(file, data, env::resolvePlaceholders);
         LOG.info("BI runs: {} (settings {}, results in {})", p.enabled() ? "on" : "off", p.origin(), p.store().dir());
         return p;

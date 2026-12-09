@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.packs;
 
-import com.ash.drishtiplatform.api.lifecycle.DependencyGraph;
-import com.ash.drishtiplatform.api.lifecycle.LifecycleMachine;
+import com.ash.drishtiplatform.framework.common.lifecycle.DependencyGraph;
+import com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine;
 import com.ash.drishtiplatform.api.lifecycle.LifecycleState;
 import com.ash.drishtiplatform.api.kernel.data.BindingState;
 import com.ash.drishtiplatform.framework.packs.bindings.BindingResolver;

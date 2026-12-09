@@ -33,7 +33,7 @@ import io.lettuce.core.codec.ByteArrayCodec;
 import io.lettuce.core.codec.StringCodec;
 import io.lettuce.core.pubsub.StatefulRedisPubSubConnection;
 import com.ash.drishtiplatform.tools.net.TlsMaterial;
-import com.ash.drishtiplatform.api.pool.PoolSettings;
+import com.ash.drishtiplatform.framework.common.pool.PoolSettings;
 import com.ash.drishtiplatform.api.pool.PoolStats;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;

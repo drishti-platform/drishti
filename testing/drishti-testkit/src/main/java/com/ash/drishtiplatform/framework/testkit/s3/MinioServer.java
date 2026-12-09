@@ -132,7 +132,7 @@ public final class MinioServer implements AutoCloseable {
                 throw new IllegalStateException("the MinIO download from " + url + " has SHA-256 " + actual + ", expected " + expected);
             }
             part.toFile().setExecutable(true);
-            com.ash.drishtiplatform.api.FileReplace.atomically(part, cached);
+            com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(part, cached);
             return cached;
         } catch (IOException offline) {
             skipUnless(false, "cannot download MinIO (offline?): " + offline);

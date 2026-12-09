@@ -58,11 +58,11 @@ public final class SwitchLedger {
     /** A connector's {@code writes:} switched on by an administrator (ADMIN_GUIDE.md › The design and its reasons, section 12): off unless an entry says on. */
     public static final String WRITES = "connector-writes";
     /** A module on or off for the whole cluster (i9b lane C, decision S1). */
-    public static final String MODULE = com.ash.drishtiplatform.api.resolution.SwitchSnapshot.MODULE;
+    public static final String MODULE = com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot.MODULE;
     /** An engine on or off: for one node (the grantee is its node key) or for every node (i9b lane C, decision S1). */
-    public static final String ENGINE = com.ash.drishtiplatform.api.resolution.SwitchSnapshot.ENGINE;
+    public static final String ENGINE = com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot.ENGINE;
     /** A connector on or off for the whole cluster (i9b lane C, decision S1): its file is never rewritten. */
-    public static final String CONNECTOR = com.ash.drishtiplatform.api.resolution.SwitchSnapshot.CONNECTOR;
+    public static final String CONNECTOR = com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot.CONNECTOR;
     private static final java.util.Set<String> SCOPES = java.util.Set.of(COMMAND, PACK, WRITES, MODULE, ENGINE, CONNECTOR);
     public static final String EVERYONE = "*";
 
@@ -82,7 +82,7 @@ public final class SwitchLedger {
     public record Entry(String scope, String name, String grantee, boolean on, String reason, String actor, long stamp, String node, Instant at) {
 
         public Entry {
-            name = com.ash.drishtiplatform.api.ModuleIdMap.name(scope, name);                       // a module row that still names a hyphen id (before i9f) reads as the new id
+            name = com.ash.drishtiplatform.framework.common.support.ModuleIdMap.name(scope, name);                       // a module row that still names a hyphen id (before i9f) reads as the new id
             grantee = grantee == null || grantee.isBlank() ? EVERYONE : grantee;
             reason = reason == null ? "" : reason;
             actor = actor == null ? "" : actor;
@@ -94,7 +94,7 @@ public final class SwitchLedger {
         }
 
         public static String key(String scope, String name, String grantee) {
-            return scope + ":" + com.ash.drishtiplatform.api.ModuleIdMap.name(scope, name) + ":" + (grantee == null || grantee.isBlank() ? EVERYONE : grantee);
+            return scope + ":" + com.ash.drishtiplatform.framework.common.support.ModuleIdMap.name(scope, name) + ":" + (grantee == null || grantee.isBlank() ? EVERYONE : grantee);
         }
 
         /** The merge rule: the higher stamp wins; at the same stamp the greater node id, so every node picks the same entry. */
@@ -107,7 +107,7 @@ public final class SwitchLedger {
     public record Change(String scope, String name, String grantee, boolean on) {
 
         public Change {
-            name = com.ash.drishtiplatform.api.ModuleIdMap.name(scope, name);
+            name = com.ash.drishtiplatform.framework.common.support.ModuleIdMap.name(scope, name);
             grantee = grantee == null || grantee.isBlank() ? EVERYONE : grantee;
         }
 
@@ -215,7 +215,7 @@ public final class SwitchLedger {
     private void writeRenamed(List<SwitchEntity> renamed, Map<String, Entry> now) {
         tx.executeWithoutResult(s -> {
             for (SwitchEntity old : renamed) {
-                String newName = com.ash.drishtiplatform.api.ModuleIdMap.name(old.scope, old.name);
+                String newName = com.ash.drishtiplatform.framework.common.support.ModuleIdMap.name(old.scope, old.name);
                 rows.deleteById(old.id);
                 Entry win = now.get(Entry.key(old.scope, newName, old.grantee));
                 if (win != null) {

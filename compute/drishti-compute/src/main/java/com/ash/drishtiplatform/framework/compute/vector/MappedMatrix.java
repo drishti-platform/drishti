@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.compute.vector;
 
-import com.ash.drishtiplatform.api.FileMaps;
+import com.ash.drishtiplatform.framework.common.support.FileMaps;
 import java.io.IOException;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;

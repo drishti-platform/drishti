@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.plugin.mongodb;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.pool.PoolSettings;
+import com.ash.drishtiplatform.framework.common.pool.PoolSettings;
 import com.mongodb.ConnectionString;
 import com.mongodb.MongoClientSettings;
 import com.mongodb.client.MongoClient;

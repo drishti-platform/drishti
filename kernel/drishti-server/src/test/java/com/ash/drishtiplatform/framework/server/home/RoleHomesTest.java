@@ -67,8 +67,8 @@ class RoleHomesTest {
 
     /** The Home files of the checkout, as the one resolution has them: the site's folder and every module's (the Homes of a module live in it). */
     static java.util.function.Supplier<List<Path>> shipped() {
-        var r = com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(homes().getParent().getParent());
-        return () -> r.resources().all("homes").stream().map(com.ash.drishtiplatform.api.resolution.ModuleResources.Located::path).sorted().toList();
+        var r = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(homes().getParent().getParent());
+        return () -> r.resources().all("homes").stream().map(com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located::path).sorted().toList();
     }
 
     HomeCatalogue catalogue() {

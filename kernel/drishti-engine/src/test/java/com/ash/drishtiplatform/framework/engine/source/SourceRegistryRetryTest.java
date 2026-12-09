@@ -71,7 +71,7 @@ class SourceRegistryRetryTest {
                 null, initial, null, "off", null, Duration.ZERO);
         RetryPolicy fast = new RetryPolicy(true, Duration.ofMillis(100), 2.0, Duration.ofMillis(400), 0, 3);
         return new SourceRegistry(List.of(new Stubbed()), props, new JsonCodec(), fast)
-                .healthCalls(new com.ash.drishtiplatform.api.lifecycle.HealthCalls(Duration.ofSeconds(30)));   // never late on a loaded machine
+                .healthCalls(new com.ash.drishtiplatform.framework.common.lifecycle.HealthCalls(Duration.ofSeconds(30)));   // never late on a loaded machine
     }
 
     private static SourcesProperties.ConnectorSettings cs() {
@@ -247,7 +247,7 @@ class SourceRegistryRetryTest {
         }
 
         public void start(SourceContext c) {
-            throw new com.ash.drishtiplatform.api.OptionalAbsent("optional engine x.Y is not installed", new ClassNotFoundException("x.Y"));
+            throw new com.ash.drishtiplatform.framework.common.support.OptionalAbsent("optional engine x.Y is not installed", new ClassNotFoundException("x.Y"));
         }
 
         public Optional<EntityDocument> fetch(EntityRef ref) {
@@ -359,7 +359,7 @@ class SourceRegistryRetryTest {
                         List.of("sample-official"), Map.of("dir", dir.toString()))), null, "off", null, Duration.ZERO);
         RetryPolicy policy = new RetryPolicy(true, Duration.ofSeconds(3), 2.0, Duration.ofMinutes(5), 0, 3);   // health looked at every 3 s
         try (SourceRegistry r = new SourceRegistry(List.of(new DownUntilReopened()), props, new JsonCodec(), policy)
-                .healthCalls(new com.ash.drishtiplatform.api.lifecycle.HealthCalls(Duration.ofSeconds(30)))) {
+                .healthCalls(new com.ash.drishtiplatform.framework.common.lifecycle.HealthCalls(Duration.ofSeconds(30)))) {
             assertThat(r.plugin("var-results").orElseThrow().holdsNone("sample-official")).isTrue();     // opened before the folder existed
             for (int i = 0; i < 200 && r.retryStatus("var-results").isEmpty(); i++) {
                 Thread.sleep(25);

@@ -41,7 +41,7 @@ public record Licence(String customer, Set<String> modules, Map<String, Object> 
     public Licence {
         customer = customer == null ? "" : customer.strip();
         // a licence file written before the underscore ids names a module by its old hyphen id: the same feature (G-BC S6)
-        modules = modules == null ? Set.of() : modules.stream().map(com.ash.drishtiplatform.api.ModuleIdMap::current).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        modules = modules == null ? Set.of() : modules.stream().map(com.ash.drishtiplatform.framework.common.support.ModuleIdMap::current).collect(java.util.stream.Collectors.toUnmodifiableSet());
         limits = limits == null ? Map.of() : Map.copyOf(new LinkedHashMap<>(limits));
         source = source == null ? "" : source;
     }

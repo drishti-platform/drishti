@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.IdMapFolder;
+import com.ash.drishtiplatform.framework.common.support.IdMapFolder;
 import com.ash.drishtiplatform.framework.testkit.ManifestLoad;
 import com.ash.drishtiplatform.framework.testkit.DatedSourceContract;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -168,16 +168,16 @@ class DeltaDocStalenessTest {
         try {
             assertThat(value(p, AsOf.of(D1))).isEqualTo(4);
             Path maps = tmp.resolve("cache/idmaps");
-            assertThat(com.ash.drishtiplatform.api.MappedIdFile.mapped(maps)[0]).isEqualTo(1L);
+            assertThat(com.ash.drishtiplatform.framework.common.support.MappedIdFile.mapped(maps)[0]).isEqualTo(1L);
             try (var files = Files.walk(maps)) {
                 for (Path f : files.filter(x -> x.toString().endsWith(".idmap")).toList()) {
-                    com.ash.drishtiplatform.api.MappedIdFile.releaseThen(f, () -> { });   // what the sweep does to an idle map
+                    com.ash.drishtiplatform.framework.common.support.MappedIdFile.releaseThen(f, () -> { });   // what the sweep does to an idle map
                 }
             }
-            assertThat(com.ash.drishtiplatform.api.MappedIdFile.mapped(maps)[0]).isZero();
+            assertThat(com.ash.drishtiplatform.framework.common.support.MappedIdFile.mapped(maps)[0]).isZero();
             assertThat(value(p, AsOf.of(D1))).isEqualTo(4);
             assertThat(p.fetch(EntityRef.of("trade", "T-2"), AsOf.of(D1))).isPresent();
-            assertThat(com.ash.drishtiplatform.api.MappedIdFile.mapped(maps)[0]).as("mapped again").isEqualTo(1L);
+            assertThat(com.ash.drishtiplatform.framework.common.support.MappedIdFile.mapped(maps)[0]).as("mapped again").isEqualTo(1L);
             assertThatThrownBy(() -> plugin(root, Map.of("id-map-disk.idle-release", "1m"))).hasMessageContaining("id-map-disk.idle-release")
                     .hasMessageContaining("minimum is 5m");
         } finally {

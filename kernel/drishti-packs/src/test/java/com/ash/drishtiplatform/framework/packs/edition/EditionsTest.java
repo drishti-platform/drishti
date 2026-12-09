@@ -55,7 +55,7 @@ class EditionsTest {
     @Test
     void theDefaultPacksAreEveryModulesPacks() {
         java.util.List<String> d = com.ash.drishtiplatform.framework.packs.distribution.Distributions.defaultPacks(Path.of(TestRoots.repo(), "config", "distributions", "kernel.yaml"),
-                com.ash.drishtiplatform.api.resolution.ModuleHomes.source(Path.of(TestRoots.repo())));
+                com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.source(Path.of(TestRoots.repo())));
         assertThat(d).contains("core", "market_data", "world-economy", "news-and-markets",
                 "us-equities", "funds", "gleif", "world-development", "central-banks", "gdelt-events")
                 .doesNotContain("compute-demo");                                        // every module's pack is on by default (owner 2026-11-28); an example is not

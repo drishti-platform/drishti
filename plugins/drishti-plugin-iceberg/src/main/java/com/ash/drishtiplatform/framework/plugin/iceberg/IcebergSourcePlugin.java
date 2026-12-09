@@ -35,8 +35,8 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.DatedHitIndex;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.DatedHitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -124,9 +124,9 @@ public final class IcebergSourcePlugin implements SourcePlugin {
     /** Set when a data-load signal found a new snapshot: the next refresh rebuilds type-ahead. */
     private volatile boolean reindexDue;
     private final HitIndex index = new HitIndex();
-    /** Which kinds are held in the search index: the rule every lake connector shares ({@link com.ash.drishtiplatform.api.SearchScope}). */
+    /** Which kinds are held in the search index: the rule every lake connector shares ({@link com.ash.drishtiplatform.framework.common.support.SearchScope}). */
     private volatile boolean reindexed;
-    private volatile com.ash.drishtiplatform.api.SearchScope scope = new com.ash.drishtiplatform.api.SearchScope(Map.of());
+    private volatile com.ash.drishtiplatform.framework.common.support.SearchScope scope = new com.ash.drishtiplatform.framework.common.support.SearchScope(Map.of());
     private volatile DatedHitIndex dated = new DatedHitIndex(Map.of(), null);   // past days (index.days > 1), set at start
     private final Map<String, Long> datedSnapshots = new java.util.concurrent.ConcurrentHashMap<>();
     // loads run on virtual threads and callers of the same key wait on its future without holding a lock
@@ -137,7 +137,7 @@ public final class IcebergSourcePlugin implements SourcePlugin {
     private AsyncCache<DayKey, ColumnSet> columnSets;
     private AsyncCache<DayKey, Part> parts;
     private Cache<String, String> docs;
-    private com.ash.drishtiplatform.api.ReadSlots docReads;   // bounded queue; a read whose caller has gone leaves it (QA3A-01)
+    private com.ash.drishtiplatform.framework.common.support.ReadSlots docReads;   // bounded queue; a read whose caller has gone leaves it (QA3A-01)
     private LakeReader lake;
     private SourceContext context;
     private String sourceName;
@@ -176,8 +176,8 @@ public final class IcebergSourcePlugin implements SourcePlugin {
         }
         this.context = ctx;
         this.sourceName = ctx.setting("source-name", "iceberg");
-        com.ash.drishtiplatform.api.IdMapFolder.ttl(sourceName, ctx.setting("id-map-disk.ttl", ""));   // a TTL under 24h fails the start, before anything opens
-        com.ash.drishtiplatform.api.IdMapFolder.idleRelease(sourceName, ctx.setting("id-map-disk.idle-release", "30m"));   // under 5m fails the start too
+        com.ash.drishtiplatform.framework.common.support.IdMapFolder.ttl(sourceName, ctx.setting("id-map-disk.ttl", ""));   // a TTL under 24h fails the start, before anything opens
+        com.ash.drishtiplatform.framework.common.support.IdMapFolder.idleRelease(sourceName, ctx.setting("id-map-disk.idle-release", "30m"));   // under 5m fails the start too
         this.lookbackDays = Integer.parseInt(ctx.setting("lookback-days", "10"));
         this.maxLoadRows = Integer.parseInt(ctx.setting("max-load-rows", "200000"));
         this.reverseIndex = Boolean.parseBoolean(ctx.setting("reverse-index", "true"));
@@ -205,9 +205,9 @@ public final class IcebergSourcePlugin implements SourcePlugin {
                 .buildAsync();
         this.docs = Caffeine.newBuilder().maximumWeight(mb(ctx, "doc-cache-mb", "256"))
                 .weigher((String k, String v) -> 2 * (k.length() + v.length()) + 64).build();
-        this.docReads = new com.ash.drishtiplatform.api.ReadSlots("document reads of " + ctx.setting("source-name", "iceberg"),
+        this.docReads = new com.ash.drishtiplatform.framework.common.support.ReadSlots("document reads of " + ctx.setting("source-name", "iceberg"),
                 Integer.parseInt(ctx.setting("max-concurrent-reads", "16")), Integer.parseInt(ctx.setting("max-queued-reads", "4096")));
-        this.scope = new com.ash.drishtiplatform.api.SearchScope(ctx.settings());
+        this.scope = new com.ash.drishtiplatform.framework.common.support.SearchScope(ctx.settings());
         ctx.settings().forEach((k, v) -> {
             if (k.startsWith("layout.") && k.endsWith(".columns")) {
                 promoted.put(k.substring(7, k.length() - 8), Arrays.stream(v.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList());
@@ -420,7 +420,7 @@ public final class IcebergSourcePlugin implements SourcePlugin {
         for (int tries = 0;; tries++) {
             try {
                 return idMap(kind, l, d).file(id);
-            } catch (com.ash.drishtiplatform.api.MappedIdFile.Closed e) {
+            } catch (com.ash.drishtiplatform.framework.common.support.MappedIdFile.Closed e) {
                 if (tries >= 3) {
                     throw e;
                 }
@@ -463,7 +463,7 @@ public final class IcebergSourcePlugin implements SourcePlugin {
         return load(kind, columnSets, new DayKey(kind, d.date(), d.stamp()), k -> {
             Map<String, ColumnType> types = l.columns().types();
             List<ColumnAsk> asks = new ArrayList<>();
-            cols.forEach((path, column) -> asks.add(new ColumnAsk(path, column, numeric(types.get(column)) && !com.ash.drishtiplatform.api.IdText.isIdField(path))));
+            cols.forEach((path, column) -> asks.add(new ColumnAsk(path, column, numeric(types.get(column)) && !com.ash.drishtiplatform.framework.common.support.IdText.isIdField(path))));
             ColumnBlock b = io(() -> l.columns(d.date(), asks));
             return new ColumnSet(b.ids(), b.numbers(), b.texts(), LocalDate.MIN.equals(d.date()) ? null : d.date());
         });
@@ -888,7 +888,7 @@ public final class IcebergSourcePlugin implements SourcePlugin {
             return b == null || range.mayHold(b.min(), b.max(), b.nulls() == null || b.nulls() != 0);
         };
         VectorRequest request = VectorRequest.of(day.date(), column, physical).keep(keep);
-        if (sink instanceof com.ash.drishtiplatform.api.VectorReads.Parallel p) {   // the reader allowed several decoders (VectorReads.parallel)
+        if (sink instanceof com.ash.drishtiplatform.framework.common.support.VectorReads.Parallel p) {   // the reader allowed several decoders (VectorReads.parallel)
             request = request.parallel(p.options().threads(), p.options().bufferBytes());
         }
         try {
@@ -986,13 +986,13 @@ public final class IcebergSourcePlugin implements SourcePlugin {
     }
 
     /**
-     * BI's column scan from the promoted columns ({@link com.ash.drishtiplatform.api.ColumnScans}), as the Delta connector's: a table of a union
+     * BI's column scan from the promoted columns ({@link com.ash.drishtiplatform.framework.common.support.ColumnScans}), as the Delta connector's: a table of a union
      * whose source systems are stored part in Delta, part in Iceberg ({@code lake demo-all --store calypso=iceberg}) is read as columns,
      * never document by document.
      */
     @Override
     public Optional<com.ash.drishtiplatform.api.ArrowScan> scan(com.ash.drishtiplatform.api.ScanRequest request) {
-        return com.ash.drishtiplatform.api.ColumnScans.over(this, request);
+        return com.ash.drishtiplatform.framework.common.support.ColumnScans.over(this, request);
     }
 
     /** The table's snapshot id and commit time: what the BI store and the history cache key their answers by. */
@@ -1166,7 +1166,7 @@ public final class IcebergSourcePlugin implements SourcePlugin {
         Set<String> numbers = new HashSet<>();
         for (String p : paths) {
             asks.put(p, cols.get(p));
-            if (numeric(types.get(cols.get(p))) && !com.ash.drishtiplatform.api.IdText.isIdField(p)) {
+            if (numeric(types.get(cols.get(p))) && !com.ash.drishtiplatform.framework.common.support.IdText.isIdField(p)) {
                 numbers.add(p);                                // as the whole day's read asks it
             }
         }
@@ -1179,7 +1179,7 @@ public final class IcebergSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public java.util.Optional<com.ash.drishtiplatform.api.DatedHitIndex> typeAheadIndex() {
+    public java.util.Optional<com.ash.drishtiplatform.api.TypeAheadIndex> typeAheadIndex() {
         return dated.enabled() ? java.util.Optional.of(dated) : java.util.Optional.empty();
     }
 

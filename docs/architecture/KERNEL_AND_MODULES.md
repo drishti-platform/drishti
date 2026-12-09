@@ -644,7 +644,7 @@ the module's `META-INF/DMOD.MF`, the sorted `<sha-256>  <path>` list with no tim
 same files have the same content hash whatever their zip bytes, file times or build machine. `first-party.yaml` lists it, and the
 cluster digest compares it.
 
-**The plain value.** The boot's result is projected into `com.ash.drishtiplatform.api.resolution.ModuleHomes` (`drishti-api`, below every
+**The plain value.** The boot's result is projected into `com.ash.drishtiplatform.framework.common.resolution.ModuleHomes` (`drishti-api`, below every
 reader): id → *home* (`id`, `version`, `dir`, `contentHash`, `origin`: first-party, third-party or development). `ModuleBoot.remember`
 publishes it once per process; readers ask `ModuleHomes.current()`. `Home.identity()` is `<id> <version> <content hash>` (`development`
 without one), `fingerprint()` the SHA-256 of those lines in id order (equal on two processes exactly when they booted the same content),
@@ -2859,7 +2859,7 @@ module's file).
 - **Strings count too**: `tools/domain_strings.py` counts domain names in the core's code against `tools/domain_strings_allowed.yaml`, which
   only shrinks.
 - **Token scopes** are the module's: `META-INF/drishti/token-scopes.yaml` in its jar, merged by `ModuleTokenScopes` only while the module is on.
-- **Packs by domain**: a packs root holds packs directly or one level down in domain folders (`com.ash.drishtiplatform.api.PackFolders`); a pack's
+- **Packs by domain**: a packs root holds packs directly or one level down in domain folders (`com.ash.drishtiplatform.framework.common.support.PackFolders`); a pack's
   `domain:` names its folder; where a pack is found is [section 18](#18-configuration-resolution-packs-connectors-bindings-and-inbox-rules).
 - **Configuration by module**: a content folder holds a module's files one level down and a folder named after a module is read only while
   the module is on (`server.modules.DomainFolders`): `config/lakes/<module>/`, `config/reports/<module>/`, `config/tables/<module>/`.

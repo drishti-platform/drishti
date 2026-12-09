@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.plugin.mongodb;
 
-import com.ash.drishtiplatform.api.pool.PoolSettings;
+import com.ash.drishtiplatform.framework.common.pool.PoolSettings;
 import com.ash.drishtiplatform.api.pool.PoolStats;
 import com.mongodb.MongoClientSettings;
 import com.mongodb.event.ConnectionCheckOutFailedEvent;

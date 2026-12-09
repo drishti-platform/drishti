@@ -83,7 +83,7 @@ public record EngineHostSettings(List<Path> libPaths, StartChecks.Trust trust, P
         };
         return new EngineHostSettings(anchoredList(home, value(settings, "drishti.engine-lib.path", "lib/engines")), t,
                 anchored(home, value(settings, "drishti.engine-lib.licence", configDir.resolve("licence.yaml").toString())),
-                com.ash.drishtiplatform.api.resolution.ModuleResources.dirs(k -> com.ash.drishtiplatform.api.Roots.SITE.equals(k) || com.ash.drishtiplatform.api.Roots.CONFIG.equals(k)
+                com.ash.drishtiplatform.framework.common.resolution.ModuleResources.dirs(k -> com.ash.drishtiplatform.framework.common.support.Roots.SITE.equals(k) || com.ash.drishtiplatform.framework.common.support.Roots.CONFIG.equals(k)
                         ? configDir.toString() : settings.apply(k)).get("engines").site(),
                 dataDir.resolve("engines").resolve("work").toAbsolutePath().normalize(), builtProvided(), "1",
                 Duration.ofSeconds(Long.parseLong(value(settings, "drishti.engine-lib.poll-seconds", "10"))),

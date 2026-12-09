@@ -45,7 +45,7 @@ public final class ServerCaches implements CacheReport.Owner {
             out.add(CacheReport.of(PACK_ACCESS, "security", "Which packs each user sees", "heap", p.effectiveCache(), null, 100_000L, 5L, "ttl",
                     false));
         }
-        long[] mapped = com.ash.drishtiplatform.api.MappedIdFile.mapped();
+        long[] mapped = com.ash.drishtiplatform.framework.common.support.MappedIdFile.mapped();
         out.add(new CacheReport(ID_MAPS, "connectors", "Id maps memory-mapped from disk (Delta, Iceberg)", "mapped", null, mapped[1], null,
                 mapped[0], null, null, null, null, null, "data-version", true, idMapStats()));
         return out;
@@ -77,7 +77,7 @@ public final class ServerCaches implements CacheReport.Owner {
      */
     static List<Map<String, Object>> idMapDates() {
         List<Map<String, Object>> out = new ArrayList<>();
-        for (com.ash.drishtiplatform.api.IdMapFolder f : com.ash.drishtiplatform.api.IdMapFolder.all()) {
+        for (com.ash.drishtiplatform.framework.common.support.IdMapFolder f : com.ash.drishtiplatform.framework.common.support.IdMapFolder.all()) {
             out.addAll(f.dates());
         }
         return out;
@@ -91,7 +91,7 @@ public final class ServerCaches implements CacheReport.Owner {
         long replaced = 0;
         long idle = 0;
         List<String> warnings = new ArrayList<>();
-        for (com.ash.drishtiplatform.api.IdMapFolder f : com.ash.drishtiplatform.api.IdMapFolder.all()) {
+        for (com.ash.drishtiplatform.framework.common.support.IdMapFolder f : com.ash.drishtiplatform.framework.common.support.IdMapFolder.all()) {
             Map<String, Object> s = f.stats();
             expired += ((Number) s.get("idMapsExpired")).longValue();
             evicted += ((Number) s.get("idMapsEvicted")).longValue();

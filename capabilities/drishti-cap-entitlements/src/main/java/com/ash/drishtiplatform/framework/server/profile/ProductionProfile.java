@@ -169,9 +169,9 @@ public final class ProductionProfile {
             out.add("the licence file is missing: " + (access == null || access.isBlank() ? "drishti.access.dir is not set" : access + "/licence.yaml is not a file")
                     + ", so every module would run. Fix: put the licence you were issued there (DRISHTI_ACCESS_DIR)");
         }
-        String site = env.getProperty(com.ash.drishtiplatform.api.Roots.SITE, "").strip();
-        String home = env.getProperty(com.ash.drishtiplatform.api.Roots.HOME, "").strip();
-        String config = env.getProperty(com.ash.drishtiplatform.api.Roots.CONFIG, home.isEmpty() ? "" : home + "/config").strip();
+        String site = env.getProperty(com.ash.drishtiplatform.framework.common.support.Roots.SITE, "").strip();
+        String home = env.getProperty(com.ash.drishtiplatform.framework.common.support.Roots.HOME, "").strip();
+        String config = env.getProperty(com.ash.drishtiplatform.framework.common.support.Roots.CONFIG, home.isEmpty() ? "" : home + "/config").strip();
         if (site.isEmpty()) {
             out.add("drishti.site.dir is not set: Admin's changes and the site's files would be written into the release folder. Fix: name the site folder outside the release (DRISHTI_SITE_DIR, /etc/drishti)");
         } else if (!config.isEmpty() && Path.of(site).toAbsolutePath().normalize().startsWith(Path.of(config).toAbsolutePath().normalize())) {
@@ -179,7 +179,7 @@ public final class ProductionProfile {
         } else if (!home.isEmpty() && Path.of(site).toAbsolutePath().normalize().startsWith(Path.of(home).toAbsolutePath().normalize())) {
             out.add("drishti.site.dir (" + site + ") is inside the release folder (" + home + "), which is never written. Fix: name a site folder outside the release (/etc/drishti)");
         }
-        String data = env.getProperty(com.ash.drishtiplatform.api.DataDir.PROPERTY, "").strip();
+        String data = env.getProperty(com.ash.drishtiplatform.framework.common.support.DataDir.PROPERTY, "").strip();
         if (data.isEmpty()) {
             out.add("drishti.data.dir is not set: the data folder would be <home>/data, inside the release, which an upgrade replaces. Fix: name the data folder "
                     + "outside the release (DRISHTI_DATA_DIR, /srv/drishti/data)");

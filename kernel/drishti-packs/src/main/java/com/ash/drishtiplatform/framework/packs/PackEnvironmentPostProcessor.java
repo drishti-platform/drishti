@@ -58,8 +58,8 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
             }
             return keys;
         });
-        if (System.getProperty(com.ash.drishtiplatform.api.DataDir.PROPERTY) == null) {           // plugins have no Spring environment: hand them the umbrella
-            System.setProperty(com.ash.drishtiplatform.api.DataDir.PROPERTY, PackPaths.dataDir(env));
+        if (System.getProperty(com.ash.drishtiplatform.framework.common.support.DataDir.PROPERTY) == null) {           // plugins have no Spring environment: hand them the umbrella
+            System.setProperty(com.ash.drishtiplatform.framework.common.support.DataDir.PROPERTY, PackPaths.dataDir(env));
         }
         // the one LakeRuntime of the server (Drishti's catalog, the mem:// storage): its options and the lake files' references read through
         // the same settings
@@ -98,11 +98,11 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
                     "edition {0} is allow-only: not loading {1} (named by DRISHTI_PACKS, drishti.packs.enabled or Admin -> Packs)", edition.name(), notInEdition);
             names.removeAll(notInEdition);
         }
-        String connDir = env.getProperty("drishti.sources.connectors-dir", System.getenv().getOrDefault("DRISHTI_CONNECTORS_DIR", com.ash.drishtiplatform.api.Roots.site("connectors")));
-        ConnectorFiles files = new ConnectorFiles(com.ash.drishtiplatform.api.Roots.anchored(connDir), com.ash.drishtiplatform.api.Roots.anchored(PackPaths.dataDir(env)).resolve("connectors"));
+        String connDir = env.getProperty("drishti.sources.connectors-dir", System.getenv().getOrDefault("DRISHTI_CONNECTORS_DIR", com.ash.drishtiplatform.framework.common.support.Roots.site("connectors")));
+        ConnectorFiles files = new ConnectorFiles(com.ash.drishtiplatform.framework.common.support.Roots.anchored(connDir), com.ash.drishtiplatform.framework.common.support.Roots.anchored(PackPaths.dataDir(env)).resolve("connectors"));
         PackLoader loader = new PackLoader(files);
         // where every pack is: the one resolution (KERNEL_AND_MODULES.md section 18), installed for every reader of this process
-        com.ash.drishtiplatform.api.resolution.ConfigResolution resolution = PackPaths.resolve(env);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution resolution = PackPaths.resolve(env);
         resolution.problems().forEach(p -> System.getLogger(PackEnvironmentPostProcessor.class.getName()).log(System.Logger.Level.WARNING, p));
         // the module resources' upgrade report (KERNEL_AND_MODULES.md 18.3): each site copy of a module's file, identical or different
         resolution.resources().upgrade().forEach(u -> System.getLogger(PackEnvironmentPostProcessor.class.getName()).log(System.Logger.Level.WARNING,
@@ -143,9 +143,9 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
         loaded.forEach(p -> suppressed.removeAll(p.connectorRefs()));
         // the Admin overrides (the database, read once with the switch ledger): a third layer over template and site file; a connector deleted
         // in Admin stays off and hidden while a file or template still defines it
-        com.ash.drishtiplatform.api.resolution.SwitchSnapshot ledger = Modules.switchSnapshot(env);
-        java.util.Map<String, String> overrides = ledger.overrideTexts(com.ash.drishtiplatform.api.resolution.SwitchSnapshot.CONNECTOR_OVERRIDE);
-        suppressed.addAll(ledger.hiddenNames(com.ash.drishtiplatform.api.resolution.SwitchSnapshot.CONNECTOR_OVERRIDE));
+        com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot ledger = Modules.switchSnapshot(env);
+        java.util.Map<String, String> overrides = ledger.overrideTexts(com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot.CONNECTOR_OVERRIDE);
+        suppressed.addAll(ledger.hiddenNames(com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot.CONNECTOR_OVERRIDE));
         // the connectors: each one's layers (template, site override, secrets) merged in memory; the server writes no connector file
         // (docs/guides/DATA_GUIDE.md, "Connector layers"). A template is left out of the packs' properties where a site file is in force.
         env.getPropertySources().addLast(new MapPropertySource(SOURCE, loader.properties(packs)));

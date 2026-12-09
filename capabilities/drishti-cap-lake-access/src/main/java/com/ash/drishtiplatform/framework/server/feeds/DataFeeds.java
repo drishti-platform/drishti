@@ -127,8 +127,8 @@ public final class DataFeeds {
     /** The feed files of the one resolution ({@code feeds}: the site's, the modules' that are on, the kernel's), read now. */
     public static java.util.function.Supplier<List<Path>> resolved(org.springframework.core.env.Environment env) {
         return () -> com.ash.drishtiplatform.framework.packs.PackPaths.scan(env, "feeds").stream().filter(l -> l.name().endsWith(".yaml"))
-                .sorted(java.util.Comparator.comparing(com.ash.drishtiplatform.api.resolution.ModuleResources.Located::name))
-                .map(com.ash.drishtiplatform.api.resolution.ModuleResources.Located::path).toList();
+                .sorted(java.util.Comparator.comparing(com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located::name))
+                .map(com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located::path).toList();
     }
 
     /** Samples the gauge now and every {@code seconds}. */

@@ -648,13 +648,13 @@ public final class PackDeployService {
 
     /** Where the resolution finds a shipped pack (a module's or the kernel's), else {@code <packs>/<name>} (not there). */
     private Path shipped(String name) {
-        com.ash.drishtiplatform.api.resolution.ConfigResolution r = com.ash.drishtiplatform.framework.packs.PackPaths.resolution(env);
-        com.ash.drishtiplatform.api.resolution.PackResolver.Located at = r.packs().packs().get(name);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r = com.ash.drishtiplatform.framework.packs.PackPaths.resolution(env);
+        com.ash.drishtiplatform.framework.common.resolution.PackResolver.Located at = r.packs().packs().get(name);
         if (at != null && at.dir().toAbsolutePath().normalize().startsWith(installed)) {
             // the deployed copy is what runs: the shipped one is what the layers below the deployed packs find
-            com.ash.drishtiplatform.api.resolution.PackResolver.Layout l = r.settings().layout();
-            at = com.ash.drishtiplatform.api.resolution.PackResolver.resolve(new com.ash.drishtiplatform.api.resolution.PackResolver.Layout(l.site(), l.kernel(), l.modules(),
-                    null, l.extra(), l.homes()), r.active(), com.ash.drishtiplatform.api.resolution.ResolutionSettings::yaml).packs().get(name);
+            com.ash.drishtiplatform.framework.common.resolution.PackResolver.Layout l = r.settings().layout();
+            at = com.ash.drishtiplatform.framework.common.resolution.PackResolver.resolve(new com.ash.drishtiplatform.framework.common.resolution.PackResolver.Layout(l.site(), l.kernel(), l.modules(),
+                    null, l.extra(), l.homes()), r.active(), com.ash.drishtiplatform.framework.common.resolution.ResolutionSettings::yaml).packs().get(name);
         }
         return at != null ? at.dir() : packsDir.resolve(name);
     }

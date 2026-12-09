@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.dataload;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.resolution.ModuleTemplates.Rule;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleTemplates.Rule;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;

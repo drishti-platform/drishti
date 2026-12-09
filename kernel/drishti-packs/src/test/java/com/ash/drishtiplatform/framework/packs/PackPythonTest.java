@@ -93,7 +93,7 @@ class PackPythonTest {
 
     @Test
     void theShippedStockPacksOfferTheirStarterSnippets() {
-        List<Pack> packs = new PackLoader().load(com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(PackLoaderTest.PACKS.getParent().getParent()),
+        List<Pack> packs = new PackLoader().load(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(PackLoaderTest.PACKS.getParent().getParent()),
                 List.of("core", "market_data"));                                             // where the resolution finds them (their module)
         Map<String, List<String>> titles = new java.util.TreeMap<>();
         packs.forEach(p -> titles.put(p.name(), PackPython.of(p).snippets().stream().map(PackPython.Snippet::title).toList()));

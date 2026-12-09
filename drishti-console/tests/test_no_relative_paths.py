@@ -15,7 +15,7 @@
 """No path of the product is taken from the process's working folder (docs/admin/CONFIGURATION.md, "Launch roots"; the owner's explicit-paths
 rule). Every folder is an absolute setting or sits under a named root: the install folder (``drishti.home``), the configuration folder
 (``drishti.config.dir``), the data folder (``drishti.data.dir``), the modules folder (``drishti.modules.home``); in Java through
-``com.ash.drishtiplatform.api.Roots``, in a YAML default through ``${drishti.config.dir}``, ``${drishti.data.dir}``, ``${drishti.home}``.
+``com.ash.drishtiplatform.framework.common.support.Roots``, in a YAML default through ``${drishti.config.dir}``, ``${drishti.data.dir}``, ``${drishti.home}``.
 
 The guard reads the main code of every Maven module (``*/src/main/java``) and the shipped YAML (the server's resources, ``config/``,
 ``modules/``) and fails, naming file:line, on:
@@ -160,7 +160,7 @@ def yaml_findings() -> list[str]:
 
 def test_no_main_code_takes_a_path_from_the_working_folder():
     found = java_findings()
-    assert not found, ("paths relative to the working folder in main code (use com.ash.drishtiplatform.api.Roots, or an absolute setting):\n"
+    assert not found, ("paths relative to the working folder in main code (use com.ash.drishtiplatform.framework.common.support.Roots, or an absolute setting):\n"
                        + "\n".join(found))
 
 

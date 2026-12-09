@@ -130,7 +130,7 @@ public final class BiFoundationCases {
     static List<Path> withModules(Path site, String sub) throws IOException {
         List<Path> out = new java.util.ArrayList<>(List.of(site));
         // the modules the repository's resolution finds (their homes), never a listing of a folder by name
-        com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packs().modules().values().stream().map(com.ash.drishtiplatform.api.resolution.PackResolver.Module::home).map(m -> m.resolve(sub)).filter(Files::isDirectory).sorted().forEach(out::add);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packs().modules().values().stream().map(com.ash.drishtiplatform.framework.common.resolution.PackResolver.Module::home).map(m -> m.resolve(sub)).filter(Files::isDirectory).sorted().forEach(out::add);
         return out;
     }
 

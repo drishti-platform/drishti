@@ -392,9 +392,9 @@ public class DrishtiLiveTables {
     }
 
     /** Each module's blotters folder (in the folder its boot gave it, when the module is on) and the site's folder last. */
-    static Map<Path, String> folders(com.ash.drishtiplatform.api.resolution.ModuleHomes homes, Path site, Predicate<String> moduleOn) {
+    static Map<Path, String> folders(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes homes, Path site, Predicate<String> moduleOn) {
         Map<Path, String> out = new LinkedHashMap<>();
-        for (com.ash.drishtiplatform.api.resolution.ModuleHomes.Home h : homes.homes().values()) {
+        for (com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.Home h : homes.homes().values()) {
             if (moduleOn.test(h.id()) && Files.isDirectory(h.dir().resolve("blotters"))) {
                 out.put(h.dir().resolve("blotters"), h.id());
             }

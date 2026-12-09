@@ -92,7 +92,7 @@ final class PublicPackLakes {
             }
             String kind = ds.path("kind").asText();
             // the pack's entry for the kind, from its lake: block (its templates name lake: demo) or an older template's layout
-            com.ash.drishtiplatform.lake.config.PackEntry entry = com.ash.drishtiplatform.lake.config.PackEntry.read(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime(), com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(PACKS.toAbsolutePath().normalize().getParent().getParent()).packDir(pack), kind,
+            com.ash.drishtiplatform.lake.config.PackEntry entry = com.ash.drishtiplatform.lake.config.PackEntry.read(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime(), com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(PACKS.toAbsolutePath().normalize().getParent().getParent()).packDir(pack), kind,
                     ds.path("connector").asText(null));
             List<String> promoted = new ArrayList<>(entry.promote());
             TreeMap<String, JsonNode> docs = new TreeMap<>();

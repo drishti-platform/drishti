@@ -110,7 +110,7 @@ public final class ArrowIpc {
     /** Writes the table to a file (created or replaced). */
     public static void write(ArrowTable t, Path file) throws IOException {
         try (FileChannel ch = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
-                OutputStream out = new java.io.BufferedOutputStream(com.ash.drishtiplatform.api.ChannelIo.outputStream(ch), 1 << 20)) {
+                OutputStream out = new java.io.BufferedOutputStream(com.ash.drishtiplatform.framework.common.support.ChannelIo.outputStream(ch), 1 << 20)) {
             write(t, out);
         }
     }

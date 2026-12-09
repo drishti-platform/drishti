@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.registry;
 
-import com.ash.drishtiplatform.api.resolution.SwitchPrecedence;
-import com.ash.drishtiplatform.api.resolution.SwitchSnapshot;
+import com.ash.drishtiplatform.framework.common.resolution.SwitchPrecedence;
+import com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -649,7 +649,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         } else if (!visiting.add(m.id())) {
             reason = "its requirements form a cycle";
         } else {
-            String need = com.ash.drishtiplatform.api.resolution.ModuleSwitches.firstRequirementOff(m.requires(), r -> {
+            String need = com.ash.drishtiplatform.framework.common.resolution.ModuleSwitches.firstRequirementOff(m.requires(), r -> {
                 ModuleManifest dep = byId.get(r);
                 ModuleState ds = dep == null ? null : state(dep, byId, model, today, states, visiting);
                 return ds == null ? null : ds.on();

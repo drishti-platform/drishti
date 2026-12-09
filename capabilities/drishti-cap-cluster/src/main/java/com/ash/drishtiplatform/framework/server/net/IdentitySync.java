@@ -476,7 +476,7 @@ public final class IdentitySync implements StateSync.Part, AutoCloseable {
             Path tmp = tombstoneFile.resolveSibling(tombstoneFile.getFileName() + ".tmp");
             json.writeValue(tmp.toFile(), out);
             try {
-                com.ash.drishtiplatform.api.FileReplace.atomically(tmp, tombstoneFile);
+                com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, tombstoneFile);
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(tmp, tombstoneFile, StandardCopyOption.REPLACE_EXISTING);
             }

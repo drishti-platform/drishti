@@ -72,7 +72,7 @@ class CurveStreamTest {
         p.put("value.serializer", StringSerializer.class.getName());
         PRODUCER = new KafkaProducer<>(p);
         try {
-            SAMPLE = com.ash.drishtiplatform.framework.common.PackSamples.document(com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("market_data").resolve("samples"), "ir-curve", ID).orElseThrow();
+            SAMPLE = com.ash.drishtiplatform.framework.common.PackSamples.document(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("market_data").resolve("samples"), "ir-curve", ID).orElseThrow();
             String streamed = SAMPLE.replaceFirst("\"CURVE_TYPE\": ?\"[^\"]*\"", "\"CURVE_TYPE\":\"Streamed curve\"");
             if (streamed.equals(SAMPLE)) {
                 throw new IllegalStateException("the sample curve has no CURVE_TYPE to mark");

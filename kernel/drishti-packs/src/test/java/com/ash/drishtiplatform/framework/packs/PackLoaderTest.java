@@ -111,15 +111,15 @@ class PackLoaderTest {
         assertThatThrownBy(() -> l.load(dir, List.of("twin"))).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("is in two folders").hasMessageContaining(dir.resolve("sample").resolve("twin").toString())
                 .hasMessageContaining(dir.resolve("economy").resolve("twin").toString());
-        assertThatThrownBy(() -> l.readOne(com.ash.drishtiplatform.api.PackFolders.roots(dir), "twin")).hasMessageContaining("neither is read");
-        assertThatThrownBy(() -> com.ash.drishtiplatform.api.PackFolders.of(dir, "twin")).hasMessageContaining("is in two folders");
-        assertThat(com.ash.drishtiplatform.api.PackFolders.all(dir)).containsOnlyKeys("single");
-        assertThat(com.ash.drishtiplatform.api.PackFolders.duplicates(dir)).containsOnlyKeys("twin");
+        assertThatThrownBy(() -> l.readOne(com.ash.drishtiplatform.framework.common.support.PackFolders.roots(dir), "twin")).hasMessageContaining("neither is read");
+        assertThatThrownBy(() -> com.ash.drishtiplatform.framework.common.support.PackFolders.of(dir, "twin")).hasMessageContaining("is in two folders");
+        assertThat(com.ash.drishtiplatform.framework.common.support.PackFolders.all(dir)).containsOnlyKeys("single");
+        assertThat(com.ash.drishtiplatform.framework.common.support.PackFolders.duplicates(dir)).containsOnlyKeys("twin");
         assertThat(l.load(dir, List.of("single"))).extracting(Pack::name).containsExactly("single");
         // an installed pack before a shipped one of its name: two roots, fine
         write(installed, "single", "kinds: [c]\n");
-        List<Path> dirs = new java.util.ArrayList<>(com.ash.drishtiplatform.api.PackFolders.roots(installed));
-        dirs.addAll(com.ash.drishtiplatform.api.PackFolders.roots(dir));
+        List<Path> dirs = new java.util.ArrayList<>(com.ash.drishtiplatform.framework.common.support.PackFolders.roots(installed));
+        dirs.addAll(com.ash.drishtiplatform.framework.common.support.PackFolders.roots(dir));
         assertThat(l.readOne(dirs, "single").dir()).isEqualTo(installed.resolve("single").toAbsolutePath());
     }
 

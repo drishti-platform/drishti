@@ -131,8 +131,8 @@ public class SourceSystemsWiring {
 
     /** The module whose folder holds a pack (the resolution's answer), or empty. */
     static Optional<String> moduleOfPack(String pack) {
-        com.ash.drishtiplatform.api.resolution.ConfigResolution res = com.ash.drishtiplatform.api.resolution.ConfigResolution.current();
-        com.ash.drishtiplatform.api.resolution.PackResolver.Located l = res == null ? null : res.packs().packs().get(pack);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution res = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.current();
+        com.ash.drishtiplatform.framework.common.resolution.PackResolver.Located l = res == null ? null : res.packs().packs().get(pack);
         return l == null || l.module() == null ? Optional.empty() : Optional.of(l.module());
     }
 

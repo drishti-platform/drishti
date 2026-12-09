@@ -209,7 +209,7 @@ public class EffectiveSettingsController {
             if (name.contains("commandLineArgs")) {
                 return new String[] {"argument", "--" + key};
             }
-            if (name.equals(com.ash.drishtiplatform.api.resolution.SwitchSnapshot.PROPERTY_SOURCE)) {      // the ledger's own: a switch, or an Admin override row
+            if (name.equals(com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot.PROPERTY_SOURCE)) {      // the ledger's own: a switch, or an Admin override row
                 return key.startsWith("drishti.engines.") && key.endsWith(".enabled") ? new String[] {"switch", "switch ledger"}
                         : new String[] {"override", "Admin override (drishti_override)"};
             }

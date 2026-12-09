@@ -826,11 +826,11 @@ public final class HostedEngine implements AutoCloseable {
     private final java.util.Map<Budget, TableFileWiring.Wired> tables = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The host's one worker supervisor (null: this engine is offered no workers); given before the first start. */
-    void workerCap(com.ash.drishtiplatform.api.WorkerCap c) {
+    void workerCap(com.ash.drishtiplatform.framework.common.support.WorkerCap c) {
         this.workerCap = c;
     }
 
-    private volatile com.ash.drishtiplatform.api.WorkerCap workerCap;
+    private volatile com.ash.drishtiplatform.framework.common.support.WorkerCap workerCap;
 
     void supervisor(Supervisor s) {
         this.supervisor = s;
@@ -1858,7 +1858,7 @@ public final class HostedEngine implements AutoCloseable {
 
     /** A region of a kept image mapped by the kernel's FileMaps (released explicitly when no session leases the image). */
     private static KeptImages.Region map(java.nio.channels.FileChannel ch, long offset, long length) throws java.io.IOException {
-        com.ash.drishtiplatform.api.FileMaps.Mapping m = com.ash.drishtiplatform.api.FileMaps.map(ch, offset, length);
+        com.ash.drishtiplatform.framework.common.support.FileMaps.Mapping m = com.ash.drishtiplatform.framework.common.support.FileMaps.map(ch, offset, length);
         return new KeptImages.Region(m.buffer(), m::release);
     }
 
@@ -2237,7 +2237,7 @@ public final class HostedEngine implements AutoCloseable {
         // holds the turn at most its trigger's max-wait; one still running then gives the turn up (it goes on, the engine says
         // "preparing"), so an engine whose preparation never ends never stops another's
         Duration turnFor = startTurn();
-        com.ash.drishtiplatform.api.StartPreparations.Ticket turn = com.ash.drishtiplatform.api.StartPreparations.enqueue();
+        com.ash.drishtiplatform.framework.common.support.StartPreparations.Ticket turn = com.ash.drishtiplatform.framework.common.support.StartPreparations.enqueue();
         startQueued = true;
         background(on, () -> {
             try {

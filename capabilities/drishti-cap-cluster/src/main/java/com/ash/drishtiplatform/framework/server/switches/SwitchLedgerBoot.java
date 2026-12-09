@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.switches;
 
-import com.ash.drishtiplatform.api.resolution.SwitchSnapshot;
+import com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot;
 import com.ash.drishtiplatform.framework.identity.IdentityProperties;
 import com.ash.drishtiplatform.framework.identity.SwitchLedgerReader;
 import com.ash.drishtiplatform.framework.server.net.NodeKey;

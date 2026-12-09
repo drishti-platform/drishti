@@ -50,12 +50,12 @@ public final class RabbitMqSourcePlugin extends MessageStateSource {
     private volatile Connection connection;
     private Thread loop;
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(RabbitMqSourcePlugin.class);
-    private volatile com.ash.drishtiplatform.api.BrokerWaiting.Watch watch;
+    private volatile com.ash.drishtiplatform.framework.common.support.BrokerWaiting.Watch watch;
 
     /** The broker's endpoint, for the look before a connection and the words of health. */
     private String where() {
         String uri = context.setting("uri", "amqp://guest:guest@localhost:5672/%2f");
-        java.util.List<String> e = com.ash.drishtiplatform.api.BrokerWaiting.endpoints(uri);
+        java.util.List<String> e = com.ash.drishtiplatform.framework.common.support.BrokerWaiting.endpoints(uri);
         return e.isEmpty() ? redact(uri) : String.join(",", e);
     }
 
@@ -70,8 +70,8 @@ public final class RabbitMqSourcePlugin extends MessageStateSource {
         if (java.util.Arrays.stream(context.setting("queues", "").split(",")).allMatch(q -> q.isBlank())) {
             throw new com.ash.drishtiplatform.api.PluginNotConfigured("rabbitmq needs settings.queues");   // not a fault: the connector is idle
         }
-        watch = new com.ash.drishtiplatform.api.BrokerWaiting.Watch(sourceName, LOG::info);
-        health.set(com.ash.drishtiplatform.api.BrokerWaiting.waiting(java.time.Instant.now(), where()));   // until the supervisor has looked
+        watch = new com.ash.drishtiplatform.framework.common.support.BrokerWaiting.Watch(sourceName, LOG::info);
+        health.set(com.ash.drishtiplatform.framework.common.support.BrokerWaiting.waiting(java.time.Instant.now(), where()));   // until the supervisor has looked
         loop = Thread.ofVirtual().name("drishti-rabbitmq-" + sourceName).start(this::firstConnection);
     }
 
@@ -127,9 +127,9 @@ public final class RabbitMqSourcePlugin extends MessageStateSource {
     /** Until the first connection succeeds; after that the client's automatic recovery takes over. */
     private void firstConnection() {
         long backoff = 1_000;
-        java.util.List<String> endpoints = com.ash.drishtiplatform.api.BrokerWaiting.endpoints(context.setting("uri", "amqp://guest:guest@localhost:5672/%2f"));
+        java.util.List<String> endpoints = com.ash.drishtiplatform.framework.common.support.BrokerWaiting.endpoints(context.setting("uri", "amqp://guest:guest@localhost:5672/%2f"));
         while (running) {
-            if (com.ash.drishtiplatform.api.BrokerWaiting.reachable(endpoints, 1_000)) {
+            if (com.ash.drishtiplatform.framework.common.support.BrokerWaiting.reachable(endpoints, 1_000)) {
                 try {
                     open();
                     watch.connected(where());
@@ -139,13 +139,13 @@ public final class RabbitMqSourcePlugin extends MessageStateSource {
                     closeConnection();
                 }
             } else {
-                health.set(com.ash.drishtiplatform.api.BrokerWaiting.waiting(java.time.Instant.now(), where()));   // calm: the snapshot is served, live updates wait
+                health.set(com.ash.drishtiplatform.framework.common.support.BrokerWaiting.waiting(java.time.Instant.now(), where()));   // calm: the snapshot is served, live updates wait
                 watch.waiting(where());
             }
             if (!pause(backoff)) {
                 return;
             }
-            backoff = com.ash.drishtiplatform.api.BrokerWaiting.next(backoff);
+            backoff = com.ash.drishtiplatform.framework.common.support.BrokerWaiting.next(backoff);
         }
     }
 
@@ -199,7 +199,7 @@ public final class RabbitMqSourcePlugin extends MessageStateSource {
     public com.ash.drishtiplatform.api.engine.Health health() {
         Connection c = connection;
         if (c != null && !c.isOpen()) {
-            return com.ash.drishtiplatform.api.BrokerWaiting.lost(java.time.Instant.now(), where());
+            return com.ash.drishtiplatform.framework.common.support.BrokerWaiting.lost(java.time.Instant.now(), where());
         }
         return super.health();
     }
@@ -207,7 +207,7 @@ public final class RabbitMqSourcePlugin extends MessageStateSource {
     @Override
     public java.util.Optional<String> livePaused() {
         Connection c = connection;
-        return c != null && !c.isOpen() ? com.ash.drishtiplatform.api.BrokerWaiting.paused(com.ash.drishtiplatform.api.BrokerWaiting.lost(java.time.Instant.now(), where()))
+        return c != null && !c.isOpen() ? com.ash.drishtiplatform.framework.common.support.BrokerWaiting.paused(com.ash.drishtiplatform.framework.common.support.BrokerWaiting.lost(java.time.Instant.now(), where()))
                 : super.livePaused();
     }
 

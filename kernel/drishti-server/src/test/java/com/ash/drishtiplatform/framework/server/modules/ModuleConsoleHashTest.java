@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.modules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.resolution.ModuleHomes;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleHomes;
 import com.ash.drishtiplatform.framework.module.runtime.Dmod;
 import com.ash.drishtiplatform.framework.module.runtime.KernelFacts;
 import com.ash.drishtiplatform.framework.module.runtime.KernelLibraries;

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.module.runtime;
 
-import com.ash.drishtiplatform.api.resolution.ModuleHomes;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleHomes;
 import com.ash.drishtiplatform.api.kernel.ledger.StampedDocument;
 import java.util.ArrayList;
 import java.util.Collection;

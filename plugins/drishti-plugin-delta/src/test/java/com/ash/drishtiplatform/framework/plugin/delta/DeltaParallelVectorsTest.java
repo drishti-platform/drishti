@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.AsOf;
-import com.ash.drishtiplatform.api.VectorReads;
+import com.ash.drishtiplatform.framework.common.support.VectorReads;
 import com.ash.drishtiplatform.api.VectorSink;
 import com.ash.drishtiplatform.framework.testkit.ManifestLoad;
 import com.ash.drishtiplatform.framework.testkit.DatedSourceContract;

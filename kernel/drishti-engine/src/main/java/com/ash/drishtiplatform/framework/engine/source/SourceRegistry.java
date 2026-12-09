@@ -44,15 +44,15 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     /** Who a transition the server makes by itself is recorded as (a start, a file change, a retry). */
     public static final String SYSTEM = "system";
     /** Each named connector's lifecycle (docs/architecture/LIFECYCLE.md section 4): a new machine per instance, from init to shutdown. */
-    private final Map<String, com.ash.drishtiplatform.api.lifecycle.LifecycleMachine> machines = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine> machines = new java.util.concurrent.ConcurrentHashMap<>();
     /** The real plugins of suspended connectors (a {@link SuspendedSource} stands in the routing for each), by name. */
     private final Map<String, SourcePlugin> held = new java.util.concurrent.ConcurrentHashMap<>();
     /** Told of every connector transition: the audit, the event bus, the cluster digest. */
-    private final List<com.ash.drishtiplatform.api.lifecycle.LifecycleMachine.Listener> lifecycleListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final List<com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine.Listener> lifecycleListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** Copy-on-write: readers take the current snapshot and never lock; changes swap in a new one under {@link #swap}. */
     private volatile Map<String, SourcePlugin> plugins = Map.of();
     /** The one guard of the connectors' own checks (bounded, one call in flight each): nothing here calls a plugin's health() directly. */
-    private volatile com.ash.drishtiplatform.api.lifecycle.HealthCalls checks = new com.ash.drishtiplatform.api.lifecycle.HealthCalls();
+    private volatile com.ash.drishtiplatform.framework.common.lifecycle.HealthCalls checks = new com.ash.drishtiplatform.framework.common.lifecycle.HealthCalls();
     private final Map<String, String> failures = new java.util.concurrent.ConcurrentHashMap<>();
     private final List<SourcePlugin> discovered;
     private final JsonCodec codec;
@@ -713,7 +713,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     /**
      * The connector's whole start (docs/architecture/LIFECYCLE.md section 4): the running instance shut down, then {@code init} (a fresh
      * instance of its plugin, its own settings with secrets resolved: no I/O) and {@code start} (the plugin started, registered, routed),
-     * each a transition of the connector's {@link com.ash.drishtiplatform.api.lifecycle.LifecycleMachine}, audited through its listeners.
+     * each a transition of the connector's {@link com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine}, audited through its listeners.
      */
     private ConnectorStatus applyLocked(String name, SourcesProperties.ConnectorSettings c, String actor) {
         var lock = locks.computeIfAbsent(name, k -> new java.util.concurrent.locks.ReentrantLock());
@@ -745,7 +745,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
 
     /** {@code init}: a new machine, a fresh instance and its settings; null when it is INITIALISED, else the status it failed with. */
     private ConnectorStatus initLocked(String name, SourcesProperties.ConnectorSettings c, String actor) {
-        com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = newMachine(name);
+        com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = newMachine(name);
         try {
             m.transition(com.ash.drishtiplatform.api.lifecycle.Transition.INIT, actor, () -> {
                 SourcePlugin instance = instantiate(name, c);
@@ -766,7 +766,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
 
     /** {@code start}: the prepared instance started, registered and routed; the status it ends in. */
     private ConnectorStatus startLocked(String name, String actor) {
-        com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = machines.get(name);
+        com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = machines.get(name);
         Prepared p = prepared.remove(name);
         if (m == null || p == null) {
             throw new com.ash.drishtiplatform.api.lifecycle.LifecycleRefused(com.ash.drishtiplatform.api.lifecycle.Lifecycle.Type.CONNECTOR, name,
@@ -781,7 +781,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 swap(name, instance);
             });
         } catch (RuntimeException x) {
-            Exception e = com.ash.drishtiplatform.api.lifecycle.LifecycleMachine.cause(x);
+            Exception e = com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine.cause(x);
             closeQuietly(instance);
             if (e instanceof com.ash.drishtiplatform.api.lifecycle.LifecycleRefused r) {
                 throw r;
@@ -895,11 +895,11 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
 
     /**
      * One rule for "installed but nothing to run with": a {@link com.ash.drishtiplatform.api.PluginNotConfigured}, or an optional class
-     * ({@link com.ash.drishtiplatform.api.OptionalAbsent}) still missing once the modules have loaded. Before that the class may yet come
+     * ({@link com.ash.drishtiplatform.framework.common.support.OptionalAbsent}) still missing once the modules have loaded. Before that the class may yet come
      * ({@link #waitsForModules}), so the connector waits.
      */
     private boolean notConfigured(Throwable e) {
-        return e instanceof com.ash.drishtiplatform.api.PluginNotConfigured || (modulesLoaded && e instanceof com.ash.drishtiplatform.api.OptionalAbsent);
+        return e instanceof com.ash.drishtiplatform.api.PluginNotConfigured || (modulesLoaded && e instanceof com.ash.drishtiplatform.framework.common.support.OptionalAbsent);
     }
 
     /** True when {@code e} says a class is not found while the modules are still to load (a module's engine or type named early). */
@@ -1004,20 +1004,20 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
      * a suspended connector's held plugin the same. Harmless when nothing runs.
      */
     private void stopLocked(String name, String actor) {
-        com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = machines.remove(name);
+        com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = machines.remove(name);
         Prepared p = prepared.remove(name);
         if (p != null) {
             closeQuietly(p.instance());                         // initialized, never started
         }
         SourcePlugin real = held.remove(name);
         SourcePlugin old = real != null ? real : plugins.get(name);
-        com.ash.drishtiplatform.api.lifecycle.LifecycleMachine.Step close = () -> {
+        com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine.Step close = () -> {
             if (old != null) {
                 swap(name, null);
                 unregister(name, old);
             }
         };
-        com.ash.drishtiplatform.api.lifecycle.LifecycleMachine.Step step = () -> {
+        com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine.Step step = () -> {
             if (old == null) {
                 return;
             }
@@ -1137,7 +1137,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         }
         String domain = own.getOrDefault("domain", "");
         String folder = own.getOrDefault("table." + kind, kind);
-        return Optional.of(com.ash.drishtiplatform.api.resolution.TableCatalogue.locate(root, domain, folder));
+        return Optional.of(com.ash.drishtiplatform.framework.common.resolution.TableCatalogue.locate(root, domain, folder));
     }
 
     private String lakeName(String connector) {
@@ -1294,8 +1294,8 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
 
     // -- the lifecycle of named connectors (docs/architecture/LIFECYCLE.md section 4) ---------------------------------------------------
 
-    private com.ash.drishtiplatform.api.lifecycle.LifecycleMachine newMachine(String name) {
-        com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = new com.ash.drishtiplatform.api.lifecycle.LifecycleMachine(
+    private com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine newMachine(String name) {
+        com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = new com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine(
                 com.ash.drishtiplatform.api.lifecycle.Lifecycle.Type.CONNECTOR, name, java.time.Clock.systemUTC(), props.connectorsDrain());
         lifecycleListeners.forEach(m::listen);
         machines.put(name, m);
@@ -1307,25 +1307,25 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
      * transitions to RUNNING, so Admin and the lifecycle routes (state, suspend, resume, shutdown) treat it as any connector.
      */
     private void adopt(String name) {
-        com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = newMachine(name);
+        com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = newMachine(name);
         m.transition(com.ash.drishtiplatform.api.lifecycle.Transition.INIT, SYSTEM, null);
         m.transition(com.ash.drishtiplatform.api.lifecycle.Transition.START, SYSTEM, null);
     }
 
     /** Hears every connector transition (the server audits them and announces them to the cluster). */
-    public void onLifecycle(com.ash.drishtiplatform.api.lifecycle.LifecycleMachine.Listener l) {
+    public void onLifecycle(com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine.Listener l) {
         lifecycleListeners.add(l);
         machines.values().forEach(m -> m.listen(l));
     }
 
     /** The connector's lifecycle state: NEW when it has none here (never started, disabled, offline). */
     public com.ash.drishtiplatform.api.lifecycle.LifecycleState lifecycleState(String name) {
-        com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = machines.get(name);
+        com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = machines.get(name);
         return m == null ? com.ash.drishtiplatform.api.lifecycle.LifecycleState.NEW : m.state();
     }
 
     /** The connector's machine, if it has one here (Admin's row: state, since, by). */
-    public Optional<com.ash.drishtiplatform.api.lifecycle.LifecycleMachine> machine(String name) {
+    public Optional<com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine> machine(String name) {
         return Optional.ofNullable(machines.get(name));
     }
 
@@ -1340,7 +1340,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         var lock = locks.computeIfAbsent(name, k -> new java.util.concurrent.locks.ReentrantLock());
         lock.lock();
         try {
-            com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = machines.get(name);
+            com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = machines.get(name);
             if (m != null && m.state() != com.ash.drishtiplatform.api.lifecycle.LifecycleState.SHUTDOWN
                     && m.state() != com.ash.drishtiplatform.api.lifecycle.LifecycleState.FAILED) {
                 m.transition(com.ash.drishtiplatform.api.lifecycle.Transition.INIT, actor, null);          // refused: it has been initialized
@@ -1362,7 +1362,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         var lock = locks.computeIfAbsent(name, k -> new java.util.concurrent.locks.ReentrantLock());
         lock.lock();
         try {
-            com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = machines.get(name);
+            com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = machines.get(name);
             if (m != null && m.state() == com.ash.drishtiplatform.api.lifecycle.LifecycleState.INITIALISED) {
                 return startLocked(name, actor);
             }
@@ -1386,7 +1386,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         var lock = locks.computeIfAbsent(name, k -> new java.util.concurrent.locks.ReentrantLock());
         lock.lock();
         try {
-            com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = runningMachine(name, com.ash.drishtiplatform.api.lifecycle.Transition.SUSPEND);
+            com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = runningMachine(name, com.ash.drishtiplatform.api.lifecycle.Transition.SUSPEND);
             SourcePlugin real = plugins.get(name);
             SourcePlugin standIn = SuspendedSource.of(real, m);
             m.transition(com.ash.drishtiplatform.api.lifecycle.Transition.SUSPEND, actor, () -> {
@@ -1412,7 +1412,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         var lock = locks.computeIfAbsent(name, k -> new java.util.concurrent.locks.ReentrantLock());
         lock.lock();
         try {
-            com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = machines.get(name);
+            com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = machines.get(name);
             if (m == null) {
                 throw new com.ash.drishtiplatform.api.lifecycle.LifecycleRefused(com.ash.drishtiplatform.api.lifecycle.Lifecycle.Type.CONNECTOR, name,
                         com.ash.drishtiplatform.api.lifecycle.LifecycleState.NEW, com.ash.drishtiplatform.api.lifecycle.Transition.RESUME);
@@ -1449,8 +1449,8 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         bySource.replaceAll((k, v) -> SuspendedSource.unwrap(v) == real ? real : v);
     }
 
-    private com.ash.drishtiplatform.api.lifecycle.LifecycleMachine runningMachine(String name, com.ash.drishtiplatform.api.lifecycle.Transition t) {
-        com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = machines.get(name);
+    private com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine runningMachine(String name, com.ash.drishtiplatform.api.lifecycle.Transition t) {
+        com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = machines.get(name);
         if (m == null) {
             ConnectorStatus st = statuses.get(name);
             throw new com.ash.drishtiplatform.api.lifecycle.LifecycleRefused(com.ash.drishtiplatform.api.lifecycle.Lifecycle.Type.CONNECTOR, name,
@@ -1474,21 +1474,21 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     }
 
     /** The guard with another bound: a test's, so that an answer is never late on a loaded machine (the late path has its own test). */
-    SourceRegistry healthCalls(com.ash.drishtiplatform.api.lifecycle.HealthCalls calls) {
+    SourceRegistry healthCalls(com.ash.drishtiplatform.framework.common.lifecycle.HealthCalls calls) {
         this.checks = calls;
         return this;
     }
 
     /**
      * The connector's health (docs/architecture/LIFECYCLE.md section 7), from what the registry already knows: its state, then the plugin's
-     * own check through the one guard ({@link com.ash.drishtiplatform.api.lifecycle.HealthCalls}: bounded, one call in flight, a throw or a late
+     * own check through the one guard ({@link com.ash.drishtiplatform.framework.common.lifecycle.HealthCalls}: bounded, one call in flight, a throw or a late
      * answer DEGRADED in words). A stream connector waiting for its broker is DEGRADED for that one reason ("live updates paused"), which
      * every roll-up skips. A connector waiting for a module's class ({@link #WAITING}, a start state, not a health word) is DOWN in words
      * until the modules have loaded.
      */
     public com.ash.drishtiplatform.api.engine.Health health(String name) {
         java.time.Instant now = java.time.Instant.now();
-        com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = machines.get(name);
+        com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = machines.get(name);
         SourcePlugin p = plugins.get(name);
         if (m != null && m.state() == com.ash.drishtiplatform.api.lifecycle.LifecycleState.SUSPENDED) {
             return com.ash.drishtiplatform.api.engine.Health.suspended(now, "suspended by " + m.by() + " at " + m.since());
@@ -1509,7 +1509,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
      * latency, the one place reads are counted) with the refusals of its machine, the plugin's cache counters and its backlog. A snapshot.
      */
     public com.ash.drishtiplatform.api.lifecycle.ComponentStats stats(String name) {
-        com.ash.drishtiplatform.api.lifecycle.LifecycleMachine m = machines.get(name);
+        com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine m = machines.get(name);
         com.ash.drishtiplatform.api.lifecycle.ComponentStats own = m == null ? com.ash.drishtiplatform.api.lifecycle.ComponentStats.empty(java.time.Instant.now()) : m.stats();
         SourceRouter router = reader.router;
         SourceStats.Snapshot r = router == null ? SourceStats.Snapshot.NONE : router.stats().of(name);

@@ -55,7 +55,7 @@ public final class ModuleSetProposals {
     public record Proposal(String id, String action, String module, String version, String file, String entitle, List<String> goWithout,
             String reason, String proposedBy, String proposedAt, String state, String decidedBy, String decidedAt, String comment) {
         public Proposal {
-            module = com.ash.drishtiplatform.api.ModuleIdMap.current(module);         // proposals.json of before i9f: the current id (written back by the next change)
+            module = com.ash.drishtiplatform.framework.common.support.ModuleIdMap.current(module);         // proposals.json of before i9f: the current id (written back by the next change)
             goWithout = goWithout == null ? List.of() : List.copyOf(goWithout);
         }
 

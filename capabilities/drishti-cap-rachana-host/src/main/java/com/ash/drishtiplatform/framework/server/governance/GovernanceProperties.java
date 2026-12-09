@@ -31,6 +31,6 @@ public record GovernanceProperties(Boolean enabled, Boolean fourEyes, String dir
     public GovernanceProperties {
         enabled = enabled == null || enabled;
         fourEyes = fourEyes == null || fourEyes;
-        dir = dir == null || dir.isBlank() ? com.ash.drishtiplatform.api.DataDir.under("governance") : dir;
+        dir = dir == null || dir.isBlank() ? com.ash.drishtiplatform.framework.common.support.DataDir.under("governance") : dir;
     }
 }

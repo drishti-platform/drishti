@@ -71,9 +71,9 @@ public final class RetiredModules {
         List<String> out = new ArrayList<>();
         Map<String, String> all = new java.util.TreeMap<>(RETIRED);
         more.forEach(all::putIfAbsent);
-        // the hyphen ids of before i9f: one more source of retired ids (the one map, com.ash.drishtiplatform.api.ModuleIdMap); a site's setting under
+        // the hyphen ids of before i9f: one more source of retired ids (the one map, com.ash.drishtiplatform.framework.common.support.ModuleIdMap); a site's setting under
         // an old id would otherwise be ignored without a word (gate G-BC M3)
-        com.ash.drishtiplatform.api.ModuleIdMap.all().forEach((old, now) -> all.putIfAbsent(old, "the module " + now + " (the id lost its hyphen; the key is now "
+        com.ash.drishtiplatform.framework.common.support.ModuleIdMap.all().forEach((old, now) -> all.putIfAbsent(old, "the module " + now + " (the id lost its hyphen; the key is now "
                 + "drishti.modules." + now + ".<setting>)"));
         all.forEach((id, use) -> {
             if (modulesDir != null) {

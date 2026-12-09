@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.plugin.iceberg;
 
 import com.ash.drishtiplatform.framework.lakehost.MappedIdMap;
-import com.ash.drishtiplatform.api.DataDir;
+import com.ash.drishtiplatform.framework.common.support.DataDir;
 import com.ash.drishtiplatform.api.SourceContext;
 import com.ash.drishtiplatform.framework.diskcache.DiskCache;
 import com.ash.drishtiplatform.lake.read.DayFiles;
@@ -59,9 +59,9 @@ final class IcebergDiskCaches implements AutoCloseable {
     private final Path idMapDir;
     /**
      * The id-map folder's cap ({@code id-map-disk.max-gb}, 5: never a map in use), its TTL ({@code id-map-disk.ttl}, off) and the reasons
-     * maps were dropped (2.9.7, {@link com.ash.drishtiplatform.api.IdMapFolder}).
+     * maps were dropped (2.9.7, {@link com.ash.drishtiplatform.framework.common.support.IdMapFolder}).
      */
-    private final com.ash.drishtiplatform.api.IdMapFolder idMapFolder;
+    private final com.ash.drishtiplatform.framework.common.support.IdMapFolder idMapFolder;
     private volatile DiskCache docs;
     private volatile ScheduledFuture<?> retry;
     private final LongAdder idMapsMapped = new LongAdder();
@@ -74,7 +74,7 @@ final class IcebergDiskCaches implements AutoCloseable {
     /** With {@code memoryOnly} (a warehouse at {@code mem://}, docs/architecture/DATA_ARCHITECTURE.md section 8): no id-map files and no document cache on disk. */
     IcebergDiskCaches(String sourceName, SourceContext ctx, boolean memoryOnly) {
         this.sourceName = sourceName;
-        this.idMapFolder = memoryOnly ? null : com.ash.drishtiplatform.api.IdMapFolder.of(sourceName, ctx);
+        this.idMapFolder = memoryOnly ? null : com.ash.drishtiplatform.framework.common.support.IdMapFolder.of(sourceName, ctx);
         this.idMapDir = idMapFolder == null ? null : idMapFolder.dir();
         sweepDays(idMapDir);
         if (idMapFolder != null) {
@@ -179,7 +179,7 @@ final class IcebergDiskCaches implements AutoCloseable {
     }
 
     /** As {@link #pruneOtherFiles(Path)}, each map dropped through {@code folder} ("replaced (new version)" on Admin -> Caches). */
-    static void pruneOtherFiles(Path file, com.ash.drishtiplatform.api.IdMapFolder folder) {
+    static void pruneOtherFiles(Path file, com.ash.drishtiplatform.framework.common.support.IdMapFolder folder) {
         String prefix = file.getFileName().toString();
         prefix = prefix.substring(0, prefix.indexOf('@') + 1);
         try (var files = Files.list(file.getParent())) {
@@ -187,9 +187,9 @@ final class IcebergDiskCaches implements AutoCloseable {
                 String name = other.getFileName().toString();
                 if (name.startsWith(prefix) && name.endsWith(".idmap")) {
                     if (folder != null) {
-                        folder.drop(other, com.ash.drishtiplatform.api.IdMapFolder.Drop.REPLACED);
+                        folder.drop(other, com.ash.drishtiplatform.framework.common.support.IdMapFolder.Drop.REPLACED);
                     } else {
-                        com.ash.drishtiplatform.api.MappedIdFile.release(other, true);
+                        com.ash.drishtiplatform.framework.common.support.MappedIdFile.release(other, true);
                     }
                 }
             }
@@ -205,7 +205,7 @@ final class IcebergDiskCaches implements AutoCloseable {
     static void sweep(Path root, long maxBytes) {
         sweepDays(root);
         if (root != null) {
-            com.ash.drishtiplatform.api.MappedIdFile.trim(root, maxBytes, null);
+            com.ash.drishtiplatform.framework.common.support.MappedIdFile.trim(root, maxBytes, null);
         }
     }
 
@@ -240,7 +240,7 @@ final class IcebergDiskCaches implements AutoCloseable {
     }
 
     /** The id-map folder (its cap, TTL and drops), or null when id maps are not kept on disk. */
-    com.ash.drishtiplatform.api.IdMapFolder idMapFolder() {
+    com.ash.drishtiplatform.framework.common.support.IdMapFolder idMapFolder() {
         return idMapFolder;
     }
 
@@ -268,7 +268,7 @@ final class IcebergDiskCaches implements AutoCloseable {
         }
         try (var files = Files.walk(idMapDir)) {
             for (Path f : files.filter(p -> p.getFileName().toString().startsWith(date + "@")).toList()) {
-                com.ash.drishtiplatform.api.MappedIdFile.release(f, true);
+                com.ash.drishtiplatform.framework.common.support.MappedIdFile.release(f, true);
             }
         } catch (IOException | java.io.UncheckedIOException e) {
             // nothing to remove
@@ -281,7 +281,7 @@ final class IcebergDiskCaches implements AutoCloseable {
             try (var files = Files.walk(idMapDir)) {
                 for (Path f : files.sorted(Comparator.reverseOrder()).toList()) {
                     if (!Files.isDirectory(f)) {
-                        com.ash.drishtiplatform.api.MappedIdFile.release(f, true);   // unmapped once its readers are done, then deleted
+                        com.ash.drishtiplatform.framework.common.support.MappedIdFile.release(f, true);   // unmapped once its readers are done, then deleted
                         continue;
                     }
                     try {

@@ -180,12 +180,12 @@ class LaunchRootsTest {
             """;
 
     /** The resolution of a server whose settings carry the boot's result: its packs folder from the boot. */
-    private static com.ash.drishtiplatform.api.resolution.ConfigResolution resolution(Path home, Map<String, String> published) {
+    private static com.ash.drishtiplatform.framework.common.resolution.ConfigResolution resolution(Path home, Map<String, String> published) {
         Map<String, String> p = new HashMap<>(published);
         p.put("drishti.packs.site-dir", home.resolve("config/packs").toString());
         p.put("drishti.data.dir", home.resolve("data").toString());
         p.put(com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.HOME_SETTING, home.resolve("modules").toString());
-        return com.ash.drishtiplatform.api.resolution.ConfigResolution.build(com.ash.drishtiplatform.api.resolution.ResolutionSettings.of(p::get), id -> true);
+        return com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.build(com.ash.drishtiplatform.framework.common.resolution.ResolutionSettings.of(p::get), id -> true);
     }
 
     /**
@@ -209,8 +209,8 @@ class LaunchRootsTest {
             assertThat(b.homes().homes().keySet()).containsExactly("sample");
             Path dir = b.homes().dir("sample").orElseThrow();
             assertThat(dir).startsWith(data.resolve("cache")).isNotEqualTo(src);
-            assertThat(b.properties()).containsKeys(com.ash.drishtiplatform.api.resolution.ModuleHomes.PROPERTY, "drishti.module.dir.sample");
-            assertThat(com.ash.drishtiplatform.api.resolution.ModuleHomes.current()).contains(b.homes());
+            assertThat(b.properties()).containsKeys(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.PROPERTY, "drishti.module.dir.sample");
+            assertThat(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.current()).contains(b.homes());
             assertThat(resolution(home, b.properties()).packDir("genes")).isEqualTo(dir.resolve("packs/genes"));
             assertThat(resolution(home, b.properties()).packs().modules()).containsOnlyKeys("sample");
 
@@ -225,7 +225,7 @@ class LaunchRootsTest {
             assertThat(dir.resolve("packs/genes/notes.yaml")).as("the cache folder is never written").doesNotExist();
             assertThat(v.overrides().view()).isEqualTo(data.resolve("overrides/modules"));
         } finally {
-            com.ash.drishtiplatform.api.resolution.ModuleOverrides.activate(java.util.List.of(), null);
+            com.ash.drishtiplatform.framework.common.resolution.ModuleOverrides.activate(java.util.List.of(), null);
         }
     }
 
@@ -243,7 +243,7 @@ class LaunchRootsTest {
         LaunchRoots.Booted d = LaunchRoots.bootModules(home.resolve("modules"), home.resolve("data"), true, java.util.List.of(),
                 home.resolve("data/overrides/modules"), true);
         assertThat(d.homes().dir("trading")).contains(home.resolve("modules/trading").toAbsolutePath().normalize());
-        assertThat(d.properties()).containsKeys("drishti.module.dir.trading", com.ash.drishtiplatform.api.resolution.ModuleHomes.PROPERTY);
+        assertThat(d.properties()).containsKeys("drishti.module.dir.trading", com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.PROPERTY);
         assertThat(LaunchRoots.bootModules(null, null, false, java.util.List.of(), null, true).homes().homes()).isEmpty();
     }
 
@@ -259,7 +259,7 @@ class LaunchRootsTest {
         Map<String, String> s = new HashMap<>();
         s.put("drishti.data.dir", home.resolve("data").toString());
         s.put("drishti.config.dir", home.resolve("config").toString());
-        s.put(com.ash.drishtiplatform.api.resolution.ModuleHomes.PROPERTY, com.ash.drishtiplatform.api.resolution.ModuleHomes.source(tmp).toProperty());
+        s.put(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.PROPERTY, com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.source(tmp).toProperty());
         assertThat(LaunchRoots.lakeFiles(s::get)).isEqualTo(mod.resolve("lakes/alpha.yaml").toString());   // the site's own file is Lake's folder
         s.put("lake.lakes.files", "/more/lakes");
         assertThat(LaunchRoots.lakeFiles(s::get)).isEqualTo(mod.resolve("lakes/alpha.yaml") + ",/more/lakes");

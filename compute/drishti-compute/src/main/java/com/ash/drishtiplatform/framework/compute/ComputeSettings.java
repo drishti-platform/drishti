@@ -66,7 +66,7 @@ public record ComputeSettings(boolean enabled, String python, Path root, Path sc
 
     /** The interpreter to start: the setting, else {@code python} on Windows and {@code python3} elsewhere. */
     public String interpreter() {
-        return com.ash.drishtiplatform.api.PythonSetting.orDefault(python);
+        return com.ash.drishtiplatform.framework.common.support.PythonSetting.orDefault(python);
     }
 
     public Path envs() {

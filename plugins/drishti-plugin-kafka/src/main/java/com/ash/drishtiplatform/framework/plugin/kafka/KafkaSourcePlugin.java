@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -91,7 +91,7 @@ public final class KafkaSourcePlugin implements SourcePlugin {
     private boolean ticksOnly;
     private com.ash.drishtiplatform.framework.diskcache.DiskCache disk;
     private boolean searchable;
-    private final com.ash.drishtiplatform.api.KindListeners listeners = new com.ash.drishtiplatform.api.KindListeners();
+    private final com.ash.drishtiplatform.framework.common.support.KindListeners listeners = new com.ash.drishtiplatform.framework.common.support.KindListeners();
     private volatile KafkaWrites writes;
     private volatile List<String> allTopics = List.of();
     private final Set<String> kinds = ConcurrentHashMap.newKeySet();
@@ -100,7 +100,7 @@ public final class KafkaSourcePlugin implements SourcePlugin {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(KafkaSourcePlugin.class);
     /** Where the broker is looked for, and the one-line transitions of waiting for it (a broker that is not there is calm, not a fault). */
     private volatile String bootstrap = "";
-    private volatile com.ash.drishtiplatform.api.BrokerWaiting.Watch watch;
+    private volatile com.ash.drishtiplatform.framework.common.support.BrokerWaiting.Watch watch;
     /** How long the consumer may have no broker connection before health says so (short blips are not reported). */
     static final long BROKER_LOST_MS = 10_000;
     private final Map<String, String> kindOfTopic = new HashMap<>();
@@ -203,8 +203,8 @@ public final class KafkaSourcePlugin implements SourcePlugin {
         this.tls = security.tls();
         this.valueDeserializer = valueDeserializer(ctx.settings());
         this.bootstrap = String.valueOf(p.get(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG));
-        this.watch = new com.ash.drishtiplatform.api.BrokerWaiting.Watch(sourceName, LOG::info);
-        health.set(com.ash.drishtiplatform.api.BrokerWaiting.waiting(java.time.Instant.now(), bootstrap));   // until the supervisor has looked
+        this.watch = new com.ash.drishtiplatform.framework.common.support.BrokerWaiting.Watch(sourceName, LOG::info);
+        health.set(com.ash.drishtiplatform.framework.common.support.BrokerWaiting.waiting(java.time.Instant.now(), bootstrap));   // until the supervisor has looked
         consumerProps = p;                           // the consumer is created (and re-created) by the supervisor
         this.ticksOnly = "ticks".equals(ctx.setting("mode", "state"));
         this.searchable = !ticksOnly && Boolean.parseBoolean(ctx.setting("search", "true"));
@@ -218,7 +218,7 @@ public final class KafkaSourcePlugin implements SourcePlugin {
                 }).build();
         if (!ticksOnly && Boolean.parseBoolean(ctx.setting("disk-cache.enabled", "false"))) {
             try {
-                String dir = ctx.setting("disk-cache.dir", ctx.setting("disk-cache.root", com.ash.drishtiplatform.api.DataDir.under("cache")) + "/" + sourceName);
+                String dir = ctx.setting("disk-cache.dir", ctx.setting("disk-cache.root", com.ash.drishtiplatform.framework.common.support.DataDir.under("cache")) + "/" + sourceName);
                 String at = ctx.setting("disk-cache.reset-at", "02:00");
                 disk = new com.ash.drishtiplatform.framework.diskcache.DiskCache(java.nio.file.Path.of(dir),
                         (long) (Double.parseDouble(ctx.setting("disk-cache.max-gb", "10")) * 1024 * 1024 * 1024),
@@ -246,15 +246,15 @@ public final class KafkaSourcePlugin implements SourcePlugin {
      */
     private void supervise(List<String> topics, long pollMs) {
         long backoff = 1_000;
-        List<String> endpoints = com.ash.drishtiplatform.api.BrokerWaiting.endpoints(bootstrap);
+        List<String> endpoints = com.ash.drishtiplatform.framework.common.support.BrokerWaiting.endpoints(bootstrap);
         while (running) {
-            if (!com.ash.drishtiplatform.api.BrokerWaiting.reachable(endpoints, 1_000)) {
-                health.set(com.ash.drishtiplatform.api.BrokerWaiting.waiting(java.time.Instant.now(), bootstrap));   // calm: the snapshot is served, live updates wait
+            if (!com.ash.drishtiplatform.framework.common.support.BrokerWaiting.reachable(endpoints, 1_000)) {
+                health.set(com.ash.drishtiplatform.framework.common.support.BrokerWaiting.waiting(java.time.Instant.now(), bootstrap));   // calm: the snapshot is served, live updates wait
                 watch.waiting(bootstrap);
                 if (!pause(backoff)) {
                     return;
                 }
-                backoff = com.ash.drishtiplatform.api.BrokerWaiting.next(backoff);
+                backoff = com.ash.drishtiplatform.framework.common.support.BrokerWaiting.next(backoff);
                 continue;
             }
             KafkaConsumer<String, String> c;
@@ -394,7 +394,7 @@ public final class KafkaSourcePlugin implements SourcePlugin {
             if (!connected && lostSince == 0) {
                 lostSince = System.nanoTime();
             } else if (!connected && System.nanoTime() - lostSince > java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(BROKER_LOST_MS)) {
-                health.set(com.ash.drishtiplatform.api.BrokerWaiting.lost(java.time.Instant.now(), bootstrap));
+                health.set(com.ash.drishtiplatform.framework.common.support.BrokerWaiting.lost(java.time.Instant.now(), bootstrap));
                 watch.waiting(bootstrap);
             } else if (connected && lostSince != 0) {
                 lostSince = 0;
@@ -800,14 +800,14 @@ public final class KafkaSourcePlugin implements SourcePlugin {
             return h;
         }
         List<String> notes = new java.util.ArrayList<>(h.reasons());
-        notes.addAll(com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.of(tls, null, null, Instant.now()));
+        notes.addAll(com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.of(tls, null, null, Instant.now()));
         return notes.size() == h.reasons().size() ? h : new com.ash.drishtiplatform.api.engine.Health(com.ash.drishtiplatform.api.engine.Health.State.UP, notes, h.checkedAt());
     }
 
-    /** Live updates paused while the broker is away or the topic is not there yet ({@link com.ash.drishtiplatform.api.BrokerWaiting}). */
+    /** Live updates paused while the broker is away or the topic is not there yet ({@link com.ash.drishtiplatform.framework.common.support.BrokerWaiting}). */
     @Override
     public java.util.Optional<String> livePaused() {
-        return com.ash.drishtiplatform.api.BrokerWaiting.paused(health.get());
+        return com.ash.drishtiplatform.framework.common.support.BrokerWaiting.paused(health.get());
     }
 
     @Override

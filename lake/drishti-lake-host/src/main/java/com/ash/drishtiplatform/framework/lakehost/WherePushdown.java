@@ -71,7 +71,7 @@ public final class WherePushdown {
         if (where == null || where.isEmpty() || day == null || day.deletes() || day.files().isEmpty()) {
             return null;
         }
-        Map<String, Set<String>> wanted = com.ash.drishtiplatform.api.TextEqualities.of(where, promoted::get);   // column -> the text values a row may hold
+        Map<String, Set<String>> wanted = com.ash.drishtiplatform.framework.common.support.TextEqualities.of(where, promoted::get);   // column -> the text values a row may hold
         if (wanted.isEmpty()) {
             return null;
         }

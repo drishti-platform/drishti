@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.rachana;
 
-import com.ash.drishtiplatform.api.Roots;
+import com.ash.drishtiplatform.framework.common.support.Roots;
 import com.ash.drishtiplatform.rachana.lib.Library;
 import com.ash.drishtiplatform.rachana.lib.LibraryLock;
 import com.ash.drishtiplatform.rachana.lib.LibraryRef;

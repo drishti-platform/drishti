@@ -26,7 +26,7 @@ import com.ash.drishtiplatform.api.ColumnSet;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -132,7 +132,7 @@ public final class AerospikeSourcePlugin implements SourcePlugin {
         policy.failIfNotConnected = false;
         // the client's connection pool is per node: pool-size connections to each node (default 20), pool-min-idle kept open, an idle
         // one closed after pool-idle-timeout; statement-timeout bounds one read or write
-        com.ash.drishtiplatform.api.pool.PoolSettings pool = com.ash.drishtiplatform.api.pool.PoolSettings.resolve(ctx.settings());
+        com.ash.drishtiplatform.framework.common.pool.PoolSettings pool = com.ash.drishtiplatform.framework.common.pool.PoolSettings.resolve(ctx.settings());
         this.poolSize = pool.size();
         policy.maxConnsPerNode = pool.size();
         policy.minConnsPerNode = pool.minIdle();
@@ -511,7 +511,7 @@ public final class AerospikeSourcePlugin implements SourcePlugin {
         if (client == null || !client.isConnected()) {
             return com.ash.drishtiplatform.api.engine.Health.down(java.time.Instant.now(), "not connected to Aerospike");
         }
-        return com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(java.time.Instant.now(), tls);
+        return com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(java.time.Instant.now(), tls);
     }
 
     /** The client's pools added up over the nodes: pool-size per node, connections in use and in the pool. Aerospike does not time borrows. */

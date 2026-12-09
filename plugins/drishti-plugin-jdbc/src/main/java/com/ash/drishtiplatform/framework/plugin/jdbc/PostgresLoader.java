@@ -36,8 +36,8 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import org.postgresql.PGConnection;
-import com.ash.drishtiplatform.api.pool.PoolSettings;
-import com.ash.drishtiplatform.api.pool.ResourcePool;
+import com.ash.drishtiplatform.framework.common.pool.PoolSettings;
+import com.ash.drishtiplatform.framework.common.pool.ResourcePool;
 import com.ash.drishtiplatform.framework.lakehost.DrishtiLake;
 import com.ash.drishtiplatform.lake.load.RowFeed;
 

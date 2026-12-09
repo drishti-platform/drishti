@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.lifecycle;
 
-import com.ash.drishtiplatform.api.lifecycle.DependencyGraph;
+import com.ash.drishtiplatform.framework.common.lifecycle.DependencyGraph;
 import com.ash.drishtiplatform.api.lifecycle.Lifecycle;
 import com.ash.drishtiplatform.api.lifecycle.LifecycleEvent;
 import com.ash.drishtiplatform.api.lifecycle.LifecycleState;
@@ -57,7 +57,7 @@ public final class LifecycleService {
         this.modules = modules;
         this.sources = sources;
         this.connectorNames = connectorNames;
-        com.ash.drishtiplatform.api.lifecycle.LifecycleMachine.Listener tell = e -> {
+        com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine.Listener tell = e -> {
             // a person's transition, and every refusal or failure, is audited; the server's own (a boot, a connector file's restart) is not:
             // it would bury the people's in a row per connector at every start, and those changes have their own audit entries already
             if (!(com.ash.drishtiplatform.framework.engine.source.SourceRegistry.SYSTEM.equals(e.actor()) && "done".equals(e.outcome()))) {
@@ -123,8 +123,8 @@ public final class LifecycleService {
 
     private Map<String, Object> machineRow(Lifecycle.Type type, String name) {
         return switch (type) {
-            case PACK -> packs.machine(name).map(com.ash.drishtiplatform.api.lifecycle.LifecycleMachine::describe).orElse(Map.of());
-            case CONNECTOR -> sources.machine(name).map(com.ash.drishtiplatform.api.lifecycle.LifecycleMachine::describe).orElse(Map.of());
+            case PACK -> packs.machine(name).map(com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine::describe).orElse(Map.of());
+            case CONNECTOR -> sources.machine(name).map(com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine::describe).orElse(Map.of());
             case MODULE -> modules.describe().stream().filter(r -> name.equals(r.get("name"))).findFirst().orElse(Map.of());
             case ENGINE -> Map.of();
         };

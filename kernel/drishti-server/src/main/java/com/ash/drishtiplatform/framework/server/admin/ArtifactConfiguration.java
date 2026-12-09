@@ -58,8 +58,8 @@ public class ArtifactConfiguration {
                 PackPaths.resourceDirs(env).get("tables").site(), () -> PackPaths.resolution(env))
                 .withUploads(Path.of(uploadsDir(env), "bi"), Path.of(uploadsDir(env), "tables"))
                 .withScan(kind -> PackPaths.scan(env, kind))
-                .withOverrides(() -> com.ash.drishtiplatform.api.resolution.ModuleOverrides.dirs(env.getProperty(com.ash.drishtiplatform.api.resolution.ModuleOverrides.SETTING),
-                        com.ash.drishtiplatform.api.Roots.home()));
+                .withOverrides(() -> com.ash.drishtiplatform.framework.common.resolution.ModuleOverrides.dirs(env.getProperty(com.ash.drishtiplatform.framework.common.resolution.ModuleOverrides.SETTING),
+                        com.ash.drishtiplatform.framework.common.support.Roots.home()));
     }
 
     /** Drishti's own folder of BI files uploaded in Admin ({@code drishti.admin.bi-uploads-dir}, default {@code <data>/admin/bi-uploads}); never the operator's folder. */

@@ -192,7 +192,7 @@ public final class FilePreferenceStore implements PreferenceStore {
             Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
             json.writerWithDefaultPrettyPrinter().writeValue(tmp.toFile(), all);
             try {
-                com.ash.drishtiplatform.api.FileReplace.atomically(tmp, f);
+                com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, f);
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
             }

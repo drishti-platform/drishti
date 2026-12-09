@@ -26,12 +26,14 @@
   </parent>
   <artifactId>drishti-common</artifactId>
   <name>drishti-common</name>
-  <description>Error codes, JSON, fingerprints, config; the disk-backed, size-bounded, self-clearing cache (RocksDB) for live data; the
+  <description>The helpers of the plugin API that are not its contract (files and mapped-file code, pools, the lifecycle machine, config resolution; packages support, pool, lifecycle, resolution), error codes, JSON, fingerprints, config; the disk-backed, size-bounded, self-clearing cache (RocksDB) for live data; the
     latest-state store and live fan-out shared by the message-queue connectors (ActiveMQ, RabbitMQ)</description>
   <dependencies>
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-codec</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-concurrent</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-files</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-net</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-time</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-core</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
     <!-- SettingsFile (-Ddrishti.settings.file): the server reads the optional settings file through this (Drishti Tools) -->
@@ -43,5 +45,6 @@
     <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
     <dependency><groupId>org.rocksdb</groupId><artifactId>rocksdbjni</artifactId><version>${rocksdb.version}</version></dependency>
     <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-tck</artifactId><scope>test</scope></dependency>
   </dependencies>
 </project>

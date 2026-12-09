@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.ArrowScan;
 import com.ash.drishtiplatform.api.AsOf;
-import com.ash.drishtiplatform.api.ColumnScans;
+import com.ash.drishtiplatform.framework.common.support.ColumnScans;
 import com.ash.drishtiplatform.api.ColumnSet;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityRef;

@@ -33,8 +33,8 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.DatedHitIndex;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.DatedHitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -132,7 +132,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
      * doc-cache-mb keeps a cache of its own of that size.
      */
     private static final class Shared {
-        static final long HEAP = com.ash.drishtiplatform.api.KernelMemory.heapBytes();
+        static final long HEAP = com.ash.drishtiplatform.framework.common.support.KernelMemory.heapBytes();
         static final java.util.concurrent.ExecutorService LOADERS = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
         static final AsyncCache<PartKey, Part> PARTS = Caffeine.newBuilder().executor(LOADERS).maximumWeight(HEAP / 20)
                 .weigher((PartKey k, Part v) -> partWeight(v)).buildAsync();
@@ -182,8 +182,8 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     private com.github.benmanes.caffeine.cache.Cache<String, String> docs;
     /** Where id maps are kept on disk (id-map-disk.enabled), or null: they are then built in the heap at every start. */
     private java.nio.file.Path idMapDir;
-    /** The id-map folder's cap, TTL and drops ({@code id-map-disk.max-gb} 5, {@code id-map-disk.ttl} off: {@link com.ash.drishtiplatform.api.IdMapFolder}). */
-    private com.ash.drishtiplatform.api.IdMapFolder idMapFolder;
+    /** The id-map folder's cap, TTL and drops ({@code id-map-disk.max-gb} 5, {@code id-map-disk.ttl} off: {@link com.ash.drishtiplatform.framework.common.support.IdMapFolder}). */
+    private com.ash.drishtiplatform.framework.common.support.IdMapFolder idMapFolder;
     /** The lake is in memory ({@code mem://}): nothing of it is written to a disk by this connector. */
     private volatile boolean memoryOnly;
     /** Documents read before, on disk (doc-disk-cache.enabled), or null. */
@@ -204,7 +204,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
      */
     private final Map<String, List<String>> typeAhead = new java.util.concurrent.ConcurrentHashMap<>();
     /** Which kinds are held in the search index: the rule every lake connector shares. */
-    private volatile com.ash.drishtiplatform.api.SearchScope scope = new com.ash.drishtiplatform.api.SearchScope(Map.of());
+    private volatile com.ash.drishtiplatform.framework.common.support.SearchScope scope = new com.ash.drishtiplatform.framework.common.support.SearchScope(Map.of());
 
     private boolean indexed(String kind) {
         return scope.indexed(kind);
@@ -220,9 +220,9 @@ public final class DeltaSourcePlugin implements SourcePlugin {
      * Single-entity reads decode a row group each: bounded, so a burst of them cannot exhaust memory; at most {@code max-queued-reads}
      * wait, and a read whose caller has stopped waiting leaves the queue (QA3A-01).
      */
-    private com.ash.drishtiplatform.api.ReadSlots docReads;
+    private com.ash.drishtiplatform.framework.common.support.ReadSlots docReads;
     /** Single reads of background work (the start-up warm-up): apart from {@link #docReads}, so a page never waits behind them. */
-    private com.ash.drishtiplatform.api.ReadSlots warmReads = new com.ash.drishtiplatform.api.ReadSlots("warm-up reads", 2, 64);
+    private com.ash.drishtiplatform.framework.common.support.ReadSlots warmReads = new com.ash.drishtiplatform.framework.common.support.ReadSlots("warm-up reads", 2, 64);
     private SourceContext context;
     private String sourceName;
     private int lookbackDays;
@@ -292,8 +292,8 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     public void start(SourceContext ctx) throws IOException {
         this.context = ctx;
         this.sourceName = ctx.setting("source-name", "delta");
-        com.ash.drishtiplatform.api.IdMapFolder.ttl(sourceName, ctx.setting("id-map-disk.ttl", ""));   // a TTL under 24h fails the start, before anything opens
-        com.ash.drishtiplatform.api.IdMapFolder.idleRelease(sourceName, ctx.setting("id-map-disk.idle-release", "30m"));   // under 5m fails the start too
+        com.ash.drishtiplatform.framework.common.support.IdMapFolder.ttl(sourceName, ctx.setting("id-map-disk.ttl", ""));   // a TTL under 24h fails the start, before anything opens
+        com.ash.drishtiplatform.framework.common.support.IdMapFolder.idleRelease(sourceName, ctx.setting("id-map-disk.idle-release", "30m"));   // under 5m fails the start too
         this.lookbackDays = Integer.parseInt(ctx.setting("lookback-days", "10"));
         // local disk, object storage or memory, read through Drishti Lake: the rest of the connector does not know which
         String root = ctx.setting("root", "");                 // from the lake file (ConnectorLake): nothing here guesses a folder
@@ -325,7 +325,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         this.columnSets = !set.containsKey("columns-cache-mb") ? Shared.COLUMNS
                 : Caffeine.newBuilder().executor(loaders).maximumWeight(Long.parseLong(set.get("columns-cache-mb")) * 1024 * 1024)
                         .weigher((PartKey k, com.ash.drishtiplatform.api.ColumnSet v) -> (int) Math.min(Integer.MAX_VALUE, weight(v))).buildAsync();
-        idMapFolder = memoryOnly ? null : com.ash.drishtiplatform.api.IdMapFolder.of(sourceName, ctx);
+        idMapFolder = memoryOnly ? null : com.ash.drishtiplatform.framework.common.support.IdMapFolder.of(sourceName, ctx);
         if (idMapFolder != null) {
             // each table date's id map written once per table version, then memory-mapped: no heap per id, kept across restarts; the folder
             // capped (never a map in use) and, with id-map-disk.ttl, maps unused that long dropped (never the latest dates nor an open one)
@@ -364,10 +364,10 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         this.docs = !set.containsKey("doc-cache-mb") ? Shared.DOCS : Caffeine.newBuilder().maximumWeight(Long.parseLong(set.get("doc-cache-mb")) * 1024 * 1024)
                 .weigher((String k, String v) -> 2 * (k.length() + v.length()) + 64).build();
         this.maxLoadRows = Integer.parseInt(ctx.setting("max-load-rows", "200000"));
-        this.docReads = new com.ash.drishtiplatform.api.ReadSlots("document reads of " + ctx.setting("source-name", "delta"),
+        this.docReads = new com.ash.drishtiplatform.framework.common.support.ReadSlots("document reads of " + ctx.setting("source-name", "delta"),
                 Integer.parseInt(ctx.setting("max-concurrent-reads", "16")), Integer.parseInt(ctx.setting("max-queued-reads", "4096")));
-        this.warmReads = new com.ash.drishtiplatform.api.ReadSlots("warm-up reads of " + ctx.setting("source-name", "delta"), 2, 64);
-        this.scope = new com.ash.drishtiplatform.api.SearchScope(ctx.settings());
+        this.warmReads = new com.ash.drishtiplatform.framework.common.support.ReadSlots("warm-up reads of " + ctx.setting("source-name", "delta"), 2, 64);
+        this.scope = new com.ash.drishtiplatform.framework.common.support.SearchScope(ctx.settings());
         ctx.settings().forEach((k, v) -> {
             if (k.startsWith("layout.") && k.endsWith(".columns")) {
                 promoted.put(k.substring(7, k.length() - 8), java.util.Arrays.stream(v.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList());
@@ -503,7 +503,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         for (int tries = 0;; tries++) {
             try {
                 return idMap(kind, l, date).file(id);
-            } catch (com.ash.drishtiplatform.api.MappedIdFile.Closed e) {
+            } catch (com.ash.drishtiplatform.framework.common.support.MappedIdFile.Closed e) {
                 if (tries >= 3) {
                     throw e;
                 }
@@ -516,7 +516,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         for (int tries = 0;; tries++) {
             try {
                 return idMap(kind, l, date).ids();
-            } catch (com.ash.drishtiplatform.api.MappedIdFile.Closed e) {
+            } catch (com.ash.drishtiplatform.framework.common.support.MappedIdFile.Closed e) {
                 if (tries >= 3) {
                     throw e;
                 }
@@ -578,7 +578,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     }
 
     /** As {@link #pruneOtherVersions(java.nio.file.Path)}, each map dropped through {@code folder} ("replaced (new version)" on Admin -> Caches). */
-    static void pruneOtherVersions(java.nio.file.Path versionDir, com.ash.drishtiplatform.api.IdMapFolder folder) {
+    static void pruneOtherVersions(java.nio.file.Path versionDir, com.ash.drishtiplatform.framework.common.support.IdMapFolder folder) {
         List<java.nio.file.Path> others;
         try (var dirs = java.nio.file.Files.list(versionDir.getParent())) {
             others = dirs.filter(d -> !d.equals(versionDir) && java.nio.file.Files.isDirectory(d)).sorted(DeltaSourcePlugin::newerFirst).toList();
@@ -611,7 +611,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         return Long.compare(versionOf(b), versionOf(a));
     }
 
-    private static void deleteVersion(java.nio.file.Path dir, com.ash.drishtiplatform.api.IdMapFolder folder) {
+    private static void deleteVersion(java.nio.file.Path dir, com.ash.drishtiplatform.framework.common.support.IdMapFolder folder) {
         try (var files = java.nio.file.Files.walk(dir)) {
             for (java.nio.file.Path f : files.sorted(java.util.Comparator.reverseOrder()).toList()) {
                 if (java.nio.file.Files.isDirectory(f)) {
@@ -621,9 +621,9 @@ public final class DeltaSourcePlugin implements SourcePlugin {
                         // a file inside still waits for its readers: the next prune or sweep removes the folder
                     }
                 } else if (folder != null && f.getFileName().toString().endsWith(".idmap")) {
-                    folder.drop(f, com.ash.drishtiplatform.api.IdMapFolder.Drop.REPLACED);   // unmapped, then deleted (tried again when that fails)
+                    folder.drop(f, com.ash.drishtiplatform.framework.common.support.IdMapFolder.Drop.REPLACED);   // unmapped, then deleted (tried again when that fails)
                 } else {
-                    com.ash.drishtiplatform.api.MappedIdFile.release(f, true);
+                    com.ash.drishtiplatform.framework.common.support.MappedIdFile.release(f, true);
                 }
             }
         } catch (java.io.IOException | java.io.UncheckedIOException e) {
@@ -637,7 +637,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
      */
     static void sweepIdMaps(java.nio.file.Path root, long maxBytes) {
         sweepVersions(root);
-        com.ash.drishtiplatform.api.MappedIdFile.trim(root, maxBytes, null);
+        com.ash.drishtiplatform.framework.common.support.MappedIdFile.trim(root, maxBytes, null);
     }
 
     /** At start: per kind, every version folder but the newest two goes (nothing is mapped yet). */
@@ -930,7 +930,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     }
 
     /** The entity's document on one date, read under {@code slots} (pages: {@link #docReads}; background work: {@link #warmReads}). */
-    private String doc(EntityRef ref, TableSnapshot l, LocalDate d, com.ash.drishtiplatform.api.ReadSlots slots) {
+    private String doc(EntityRef ref, TableSnapshot l, LocalDate d, com.ash.drishtiplatform.framework.common.support.ReadSlots slots) {
         // the id map says which file holds the entity; only that file's matching row group is read
         int file = fileOf(ref.kind(), l, d, ref.id());
         if (file < 0) {
@@ -1293,7 +1293,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
 
     @Override
     public Optional<com.ash.drishtiplatform.api.ArrowScan> scan(com.ash.drishtiplatform.api.ScanRequest request) {
-        return com.ash.drishtiplatform.api.ColumnScans.over(this, request);
+        return com.ash.drishtiplatform.framework.common.support.ColumnScans.over(this, request);
     }
 
     @Override
@@ -1363,7 +1363,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
             return b == null || range.mayHold(b.min(), b.max(), b.nulls() == null || b.nulls() != 0);
         };
         VectorRequest request = VectorRequest.of(dates.get(0), column, physical).keep(keep);
-        if (sink instanceof com.ash.drishtiplatform.api.VectorReads.Parallel p) {   // the reader allowed several decoders (VectorReads.parallel)
+        if (sink instanceof com.ash.drishtiplatform.framework.common.support.VectorReads.Parallel p) {   // the reader allowed several decoders (VectorReads.parallel)
             request = request.parallel(p.options().threads(), p.options().bufferBytes());
         }
         try {
@@ -1457,7 +1457,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         Set<String> numeric = new java.util.HashSet<>();
         for (String p : paths) {
             asks.put(p, cols.get(p));
-            if (types.get(cols.get(p)) == ColumnType.DOUBLE && !com.ash.drishtiplatform.api.IdText.isIdField(p)) {
+            if (types.get(cols.get(p)) == ColumnType.DOUBLE && !com.ash.drishtiplatform.framework.common.support.IdText.isIdField(p)) {
                 numeric.add(p);                                // as the whole date's read asks it
             }
         }
@@ -1471,7 +1471,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
 
     /** Opens the RocksDB document cache; null when it opened, else why it did not (it is a cache: reads go on without it). */
     private String openDiskDocs(SourceContext ctx) {
-        java.nio.file.Path dir = java.nio.file.Path.of(ctx.setting("doc-disk-cache.dir", com.ash.drishtiplatform.api.DataDir.under("cache/" + sourceName + "/docs")));
+        java.nio.file.Path dir = java.nio.file.Path.of(ctx.setting("doc-disk-cache.dir", com.ash.drishtiplatform.framework.common.support.DataDir.under("cache/" + sourceName + "/docs")));
         try {
             this.diskDocs = com.ash.drishtiplatform.framework.diskcache.DiskCache.bounded(dir, (long) (Double.parseDouble(ctx.setting("doc-disk-cache.max-gb", "1")) * 1024 * 1024 * 1024),
                 duration(ctx.setting("doc-disk-cache.ttl", "12h")), true,
@@ -1490,7 +1490,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
             Map<String, ColumnType> types = l.columns().types();
             List<ColumnAsk> asks = new ArrayList<>();
             cols.forEach((path, column) -> asks.add(new ColumnAsk(path, column,
-                    types.get(column) == ColumnType.DOUBLE && !com.ash.drishtiplatform.api.IdText.isIdField(path))));
+                    types.get(column) == ColumnType.DOUBLE && !com.ash.drishtiplatform.framework.common.support.IdText.isIdField(path))));
             ColumnBlock b;
             try {
                 b = l.columns(date, asks);
@@ -1502,7 +1502,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public java.util.Optional<com.ash.drishtiplatform.api.DatedHitIndex> typeAheadIndex() {
+    public java.util.Optional<com.ash.drishtiplatform.api.TypeAheadIndex> typeAheadIndex() {
         return dated.enabled() ? java.util.Optional.of(dated) : java.util.Optional.empty();
     }
 
@@ -1557,7 +1557,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
             try (var files = java.nio.file.Files.walk(idMapDir)) {
                 for (java.nio.file.Path f : files.sorted(java.util.Comparator.reverseOrder()).toList()) {
                     if (!java.nio.file.Files.isDirectory(f)) {
-                        com.ash.drishtiplatform.api.MappedIdFile.release(f, true);   // unmapped once its readers are done, then deleted
+                        com.ash.drishtiplatform.framework.common.support.MappedIdFile.release(f, true);   // unmapped once its readers are done, then deleted
                         continue;
                     }
                     try {
@@ -1596,7 +1596,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         if (idMapDir != null) {
             try (var files = java.nio.file.Files.walk(idMapDir)) {
                 for (java.nio.file.Path f : files.filter(p -> p.getFileName().toString().equals(date + ".idmap")).toList()) {
-                    com.ash.drishtiplatform.api.MappedIdFile.release(f, true);
+                    com.ash.drishtiplatform.framework.common.support.MappedIdFile.release(f, true);
                 }
             } catch (java.io.IOException | java.io.UncheckedIOException e) {
                 // no folder yet

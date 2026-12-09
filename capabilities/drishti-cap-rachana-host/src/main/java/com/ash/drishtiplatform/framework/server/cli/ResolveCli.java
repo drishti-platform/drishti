@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.cli;
 
-import com.ash.drishtiplatform.api.resolution.ConfigResolution;
-import com.ash.drishtiplatform.api.resolution.ModuleTemplates;
-import com.ash.drishtiplatform.api.resolution.PackResolver;
+import com.ash.drishtiplatform.framework.common.resolution.ConfigResolution;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleTemplates;
+import com.ash.drishtiplatform.framework.common.resolution.PackResolver;
 import com.ash.drishtiplatform.framework.packs.ConnectorFiles;
 import com.ash.drishtiplatform.framework.packs.ConnectorLayers;
 import com.ash.drishtiplatform.framework.packs.Pack;
@@ -108,8 +108,8 @@ public final class ResolveCli {
         }
         if (connectors == null) {
             String given = System.getProperty("drishti.sources.connectors-dir", System.getenv().getOrDefault("DRISHTI_CONNECTORS_DIR", ""));
-            connectors = !given.isBlank() ? com.ash.drishtiplatform.api.Roots.anchored(given)
-                    : root != null ? root.resolve("config/connectors") : com.ash.drishtiplatform.api.Roots.anchored(com.ash.drishtiplatform.api.Roots.site("connectors"));
+            connectors = !given.isBlank() ? com.ash.drishtiplatform.framework.common.support.Roots.anchored(given)
+                    : root != null ? root.resolve("config/connectors") : com.ash.drishtiplatform.framework.common.support.Roots.anchored(com.ash.drishtiplatform.framework.common.support.Roots.site("connectors"));
         }
         try {
             ObjectMapper json = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
@@ -133,17 +133,17 @@ public final class ResolveCli {
             String v = System.getProperty(k);
             return v != null ? v : System.getenv(k.toUpperCase(java.util.Locale.ROOT).replace('.', '_').replace('-', '_'));
         };
-        if (com.ash.drishtiplatform.api.resolution.ModuleHomes.of(process).isPresent()) {
+        if (com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.of(process).isPresent()) {
             return ConfigResolution.ofProcess();
         }
         java.util.List<Path> folders = com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.foldersOf(process);
         Path added = com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.addedOf(process);
-        String setting = process.apply(com.ash.drishtiplatform.api.resolution.ModuleOverrides.SETTING);
+        String setting = process.apply(com.ash.drishtiplatform.framework.common.resolution.ModuleOverrides.SETTING);
         boolean sources = Boolean.parseBoolean(String.valueOf(process.apply(com.ash.drishtiplatform.framework.packs.LaunchRoots.DEV)).strip())
                 || com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.sourcesAsked(process.apply(com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.SOURCES_SETTING));
         String dataSetting = process.apply("drishti.data.dir");
-        Path data = Path.of(dataSetting == null || dataSetting.isBlank() ? com.ash.drishtiplatform.api.Roots.data() : dataSetting.strip()).toAbsolutePath().normalize();
-        java.util.List<Path> dirs = com.ash.drishtiplatform.api.resolution.ModuleOverrides.dirs(setting, com.ash.drishtiplatform.api.Roots.home());
+        Path data = Path.of(dataSetting == null || dataSetting.isBlank() ? com.ash.drishtiplatform.framework.common.support.Roots.data() : dataSetting.strip()).toAbsolutePath().normalize();
+        java.util.List<Path> dirs = com.ash.drishtiplatform.framework.common.resolution.ModuleOverrides.dirs(setting, com.ash.drishtiplatform.framework.common.support.Roots.home());
         com.ash.drishtiplatform.framework.packs.LaunchRoots.Booted b = com.ash.drishtiplatform.framework.packs.LaunchRoots.bootModules(folders, added, data, sources, dirs,
                 data.resolve("tmp").resolve("resolve").resolve("overrides").resolve("modules"), false);
         Map<String, String> published = new java.util.HashMap<>(b.properties());
@@ -152,9 +152,9 @@ public final class ResolveCli {
 
     /** A folder of packs read as a site of its own (its packs and group folders, its {@code core} as the kernel's), with no modules. */
     static ConfigResolution siteOnly(Path site) {
-        return ConfigResolution.build(new com.ash.drishtiplatform.api.resolution.ResolutionSettings(site, site.resolve("no-installed-packs"),
+        return ConfigResolution.build(new com.ash.drishtiplatform.framework.common.resolution.ResolutionSettings(site, site.resolve("no-installed-packs"),
                 site.resolve("core"), site.resolve("no-modules"), java.util.List.of(),
-                com.ash.drishtiplatform.api.resolution.ModuleHomes.none()), id -> false);
+                com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.none()), id -> false);
     }
 
     /** The document (above). */
@@ -265,7 +265,7 @@ public final class ResolveCli {
      * for a unique kind, a merge kind's in reading order: each {path, rel, layer, module, origin}), {@code off} (kind -> name -> module),
      * {@code upgrade} (the site copies of module files, each identical or different).
      */
-    static Map<String, Object> resources(com.ash.drishtiplatform.api.resolution.ModuleResources.Result res) {
+    static Map<String, Object> resources(com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Result res) {
         Map<String, Object> out = new LinkedHashMap<>();
         Map<String, Object> dirs = new LinkedHashMap<>();
         res.dirs().forEach((k, d) -> {
@@ -278,7 +278,7 @@ public final class ResolveCli {
         Map<String, Object> read = new LinkedHashMap<>();
         res.read().forEach((k, files) -> {
             Map<String, List<Map<String, Object>>> byName = new TreeMap<>();
-            for (com.ash.drishtiplatform.api.resolution.ModuleResources.Located l : files) {
+            for (com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located l : files) {
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("path", text(l.path()));
                 row.put("rel", l.rel());

@@ -50,7 +50,7 @@ class UnderConstructionTest {
         com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().kit(Path.of(TestRoots.repo(), "config", "ui-kit"));
         List<String> dirs = new ArrayList<>();
         for (String p : List.of("core", "market_data")) {
-            dirs.add(com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath().normalize().getParent().getParent()).packDir(p).resolve("sutras").toString());
+            dirs.add(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath().normalize().getParent().getParent()).packDir(p).resolve("sutras").toString());
         }
         return new SutraRegistry(new RachanaProperties(dirs, false, null, null, null, null, null, null, null, null), com.ash.drishtiplatform.framework.rachana.LiveCompiler.current());
     }

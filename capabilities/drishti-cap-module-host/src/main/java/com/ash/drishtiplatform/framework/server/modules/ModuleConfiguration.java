@@ -159,22 +159,22 @@ public class ModuleConfiguration {
             ObjectProvider<com.ash.drishtiplatform.framework.enginehost.EngineHost> engines) {
         Duration bound = Duration.ofSeconds(env.getProperty(ModuleSets.NOTIFY_SETTING, Long.class, 30L));
         java.util.List<AutoCloseable> held = new java.util.ArrayList<>();
-        held.add(com.ash.drishtiplatform.api.resolution.ModuleHomes.listen("access-registry", (before, after) -> {
+        held.add(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.listen("access-registry", (before, after) -> {
             if (registry instanceof com.ash.drishtiplatform.framework.registry.EmbeddedAccessRegistry r) {
                 r.refresh();
             }
         }));
-        held.add(com.ash.drishtiplatform.api.resolution.ModuleHomes.listen("module-settings",
+        held.add(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.listen("module-settings",
                 (before, after) -> com.ash.drishtiplatform.framework.packs.module.ModuleSettingsEnvironmentPostProcessor.follow(env)));
-        held.add(com.ash.drishtiplatform.api.resolution.ModuleHomes.listen("engine-files",
+        held.add(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.listen("engine-files",
                 (before, after) -> com.ash.drishtiplatform.framework.packs.EngineFileSources.apply(env, com.ash.drishtiplatform.framework.packs.PackPaths.resolution(env))));
-        held.add(com.ash.drishtiplatform.api.resolution.ModuleHomes.listen("packs", (before, after) -> packs.ifAvailable(p -> {
+        held.add(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.listen("packs", (before, after) -> packs.ifAvailable(p -> {
             var r = p.modulesChanged(com.ash.drishtiplatform.framework.engine.source.SourceRegistry.SYSTEM, bound);
             if (r.changed()) {
                 LOG.info("modules changed: packs loaded {}, unloaded {}", r.loaded(), r.unloaded());
             }
         })));
-        held.add(com.ash.drishtiplatform.api.resolution.ModuleHomes.listen("engine-host", (before, after) -> engines.ifAvailable(h -> {
+        held.add(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.listen("engine-host", (before, after) -> engines.ifAvailable(h -> {
             try {
                 h.filesChanged(bound);
             } catch (java.io.IOException e) {
@@ -193,7 +193,7 @@ public class ModuleConfiguration {
     public org.springframework.beans.factory.SmartInitializingSingleton moduleSetFollowers(ObjectProvider<ModuleSetFollower> followers,
             com.ash.drishtiplatform.framework.common.Scope scope) {
         return () -> followers.orderedStream().forEach(f -> {
-            AutoCloseable c = com.ash.drishtiplatform.api.resolution.ModuleHomes.listen(f.name(), (before, after) -> f.modulesChanged());
+            AutoCloseable c = com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.listen(f.name(), (before, after) -> f.modulesChanged());
             scope.hold(() -> {
                 try {
                     c.close();
@@ -236,7 +236,7 @@ public class ModuleConfiguration {
 
     /** The modules a set document names (and a snapshot installs) now: the registry's fail-closed rule reads them. */
     static java.util.Set<String> documented() {
-        return com.ash.drishtiplatform.api.resolution.ModuleHomes.snapshot().flatMap(com.ash.drishtiplatform.framework.module.runtime.ModuleSnapshots::set).map(set -> {
+        return com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.snapshot().flatMap(com.ash.drishtiplatform.framework.module.runtime.ModuleSnapshots::set).map(set -> {
             java.util.Set<String> ids = new java.util.TreeSet<>();
             java.util.List<String> all = new java.util.ArrayList<>(set.installed());
             set.available().forEach(o -> all.add(o.id()));

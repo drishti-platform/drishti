@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -712,7 +712,7 @@ public final class CassandraSourcePlugin implements SourcePlugin {
         if (problem != null) {
             return com.ash.drishtiplatform.api.engine.Health.down(now, problem);
         }
-        return nodes[0] == nodes[1] ? com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tls) : com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tls, nodes[0] + " of " + nodes[1] + " nodes up");
+        return nodes[0] == nodes[1] ? com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tls) : com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tls, nodes[0] + " of " + nodes[1] + " nodes up");
     }
 
     /**

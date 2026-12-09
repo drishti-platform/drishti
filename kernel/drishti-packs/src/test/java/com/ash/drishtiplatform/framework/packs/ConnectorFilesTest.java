@@ -101,12 +101,12 @@ class ConnectorFilesTest {
         var env = new org.springframework.core.env.StandardEnvironment();
         env.getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource("test", Map.of("drishti.sources.connectors-dir", dir.toString(),
                 "drishti.packs.dir", dir.resolve("no-packs").toString(), "drishti.data.dir", dir.resolve("data").toString(), "drishti.packs.enabled", " ")));
-        String dataDir = System.getProperty(com.ash.drishtiplatform.api.DataDir.PROPERTY);
+        String dataDir = System.getProperty(com.ash.drishtiplatform.framework.common.support.DataDir.PROPERTY);
         try {
             new PackEnvironmentPostProcessor().postProcessEnvironment(env, null);
         } finally {
             if (dataDir == null) {
-                System.clearProperty(com.ash.drishtiplatform.api.DataDir.PROPERTY);    // the post-processor hands plugins the data folder: not this test's
+                System.clearProperty(com.ash.drishtiplatform.framework.common.support.DataDir.PROPERTY);    // the post-processor hands plugins the data folder: not this test's
             }
         }
         assertThat(env.getProperty("drishti.sources.connector-file-problems.a")).contains("'enabled' is true or false").contains("not 'nope'");

@@ -185,7 +185,7 @@ public final class TablesService {
      * Reads the table and model files through the one resolution ({@link com.ash.drishtiplatform.framework.packs.PackPaths#scan}, kind
      * {@code tables}: the site's, the modules' that are on, the kernel's) instead of the folders {@link #root()} and the site's.
      */
-    public TablesService resolved(java.util.function.Supplier<List<com.ash.drishtiplatform.api.resolution.ModuleResources.Located>> scan) {
+    public TablesService resolved(java.util.function.Supplier<List<com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located>> scan) {
         this.resolved = () -> {
             Map<String, Path> out = new java.util.LinkedHashMap<>();
             scan.get().forEach(l -> out.put(l.rel(), l.path()));

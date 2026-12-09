@@ -38,7 +38,7 @@ class PackSutrasTest {
     static final Path KIT = Path.of(TestRoots.repo(), "config", "ui-kit");
 
     static Stream<Path> packs() throws Exception {
-        try (Stream<Path> s = com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath().normalize().getParent().getParent()).packDirs().stream()) {
+        try (Stream<Path> s = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath().normalize().getParent().getParent()).packDirs().stream()) {
             return s.filter(p -> Files.isDirectory(p.resolve("sutras"))).sorted().toList().stream();
         }
     }
@@ -46,7 +46,7 @@ class PackSutrasTest {
     /** The pack's own folder first, then the packs it extends, parents of parents included (pack.yaml: extends). */
     static List<Path> withParents(Path pack) throws Exception {
         java.util.Map<String, Path> byName = new java.util.LinkedHashMap<>();
-        try (Stream<Path> all = com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath()
+        try (Stream<Path> all = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath()
                 .normalize().getParent().getParent()).packDirs().stream()) {
             all.forEach(p -> byName.put(p.getFileName().toString(), p));
         }

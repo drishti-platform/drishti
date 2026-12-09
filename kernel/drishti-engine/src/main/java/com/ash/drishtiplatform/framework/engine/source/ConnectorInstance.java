@@ -344,7 +344,7 @@ final class ConnectorInstance implements SourcePlugin {
     }
 
     @Override
-    public java.util.Optional<com.ash.drishtiplatform.api.DatedHitIndex> typeAheadIndex() {
+    public java.util.Optional<com.ash.drishtiplatform.api.TypeAheadIndex> typeAheadIndex() {
         return delegate.typeAheadIndex();
     }
 

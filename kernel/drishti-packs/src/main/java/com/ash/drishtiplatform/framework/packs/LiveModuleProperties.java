@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.packs;
 
-import com.ash.drishtiplatform.api.resolution.ModuleHomes;
+import com.ash.drishtiplatform.framework.common.resolution.ModuleHomes;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;

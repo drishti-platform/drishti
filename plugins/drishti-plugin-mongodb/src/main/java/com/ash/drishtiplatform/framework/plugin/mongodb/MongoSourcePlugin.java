@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.api.ColumnSet;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -30,7 +30,7 @@ import com.ash.drishtiplatform.framework.common.ReferenceScanner;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.LoadingCache;
 import com.mongodb.ConnectionString;
-import com.ash.drishtiplatform.api.pool.PoolSettings;
+import com.ash.drishtiplatform.framework.common.pool.PoolSettings;
 import com.mongodb.MongoClientSettings;
 import com.mongodb.MongoException;
 import com.mongodb.ReadPreference;
@@ -133,7 +133,7 @@ public final class MongoSourcePlugin implements SourcePlugin {
     private volatile boolean narrow;
     private LoadingCache<DayKey, ColumnSet> columnSets;
     /** Reads of a whole day (a million documents' promoted fields) at once per connector; more wait. */
-    private com.ash.drishtiplatform.api.ReadSlots heavy;      // bounded queue (QA3A-01)
+    private com.ash.drishtiplatform.framework.common.support.ReadSlots heavy;      // bounded queue (QA3A-01)
 
     @Override
     public PluginManifest manifest() {
@@ -154,7 +154,7 @@ public final class MongoSourcePlugin implements SourcePlugin {
         this.maxLoadRows = Integer.parseInt(ctx.setting("max-load-rows", "200000"));
         this.reverseIndex = Boolean.parseBoolean(ctx.setting("reverse-index", "true"));
         this.readThreads = Math.max(1, Integer.parseInt(ctx.setting("read-threads", "8")));
-        this.heavy = new com.ash.drishtiplatform.api.ReadSlots("day reads", Math.max(1, Integer.parseInt(ctx.setting("heavy-reads", "2"))), 256);
+        this.heavy = new com.ash.drishtiplatform.framework.common.support.ReadSlots("day reads", Math.max(1, Integer.parseInt(ctx.setting("heavy-reads", "2"))), 256);
         String kinds = ctx.setting("kinds", "");
         this.configuredKinds = kinds.isBlank() ? List.of() : Arrays.stream(kinds.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
         ctx.settings().forEach((k, v) -> {
@@ -565,10 +565,10 @@ public final class MongoSourcePlugin implements SourcePlugin {
             return com.ash.drishtiplatform.api.engine.Health.down(now, "no documents in " + database.getName() + "." + collection);
         }
         if (!missingIndexes.isEmpty()) {
-            return com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tls, "not laid out: missing index " + String.join(", ", missingIndexes) + "; dates, ids and searches scan the collection");
+            return com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tls, "not laid out: missing index " + String.join(", ", missingIndexes) + "; dates, ids and searches scan the collection");
         }
-        return narrow || promoted.isEmpty() ? com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tls)
-                : com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tls, "no " + MongoLayout.columnsCollection(collection) + " collection: a day's columns are read from the documents, 3 to 4 times slower");
+        return narrow || promoted.isEmpty() ? com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tls)
+                : com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tls, "no " + MongoLayout.columnsCollection(collection) + " collection: a day's columns are read from the documents, 3 to 4 times slower");
     }
 
     @Override

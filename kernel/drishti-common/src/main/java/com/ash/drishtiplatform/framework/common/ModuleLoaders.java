@@ -75,7 +75,7 @@ public final class ModuleLoaders {
 
     static {
         // the kernel's own static registry a module's engine joins (the dates its engines hold open)
-        onLeave(loader -> com.ash.drishtiplatform.api.DatesInUse.forget(loader));
+        onLeave(loader -> com.ash.drishtiplatform.framework.common.support.DatesInUse.forget(loader));
     }
 
     /** True when the object's class is of a module's loader, or of one that it loaded. */

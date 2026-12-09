@@ -131,8 +131,8 @@ public class CatalogController {
             m.put("sample", p.sample());
             // where the pack was found, in words (KERNEL_AND_MODULES.md section 18); its folder is never sent: the console asks the pack's
             // console answer (THIN_CONSOLE_DESIGN.md 3.4), and folders are administrators' knowledge (GET /api/v1/admin/... of Admin -> Packs)
-            com.ash.drishtiplatform.api.resolution.ConfigResolution res = packRegistry.resolution();
-            com.ash.drishtiplatform.api.resolution.PackResolver.Located at = res == null ? null : res.packs().packs().get(p.name());
+            com.ash.drishtiplatform.framework.common.resolution.ConfigResolution res = packRegistry.resolution();
+            com.ash.drishtiplatform.framework.common.resolution.PackResolver.Located at = res == null ? null : res.packs().packs().get(p.name());
             m.put("origin", at == null ? "" : at.origin());
             m.put("kinds", p.kinds().stream().filter(k -> !packAccess.commandOff(k) && edition.kindShown(k)).toList());   // a command turned off: its kind is not named
             Map<String, Object> links = links(p.manifest());

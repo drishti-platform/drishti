@@ -318,7 +318,7 @@ class ViewEquivalenceTest {
         Map<String, List<EntityRef>> candidates = new TreeMap<>();
         Path repo = Path.of(TestRoots.repo());
         String[] packs = env.getProperty("drishti.packs.enabled", "").split(",");
-        var resolution = com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(repo);
+        var resolution = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(repo);
         for (String pack : packs) {
             Path dir = resolution.packDir(pack.trim());
             for (JsonNode e : com.ash.drishtiplatform.framework.common.PackSamples.catalogEntries(dir.resolve("samples"))) {

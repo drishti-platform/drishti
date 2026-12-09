@@ -238,7 +238,7 @@ public final class PackReloader implements AutoCloseable {
 
     /** The folders watched: every folder a pack was found in, and the site's, the deployed and the kernel's packs folders. */
     private List<Path> roots() {
-        com.ash.drishtiplatform.api.resolution.ConfigResolution r = dirs();
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r = dirs();
         java.util.LinkedHashSet<Path> out = new java.util.LinkedHashSet<>();
         out.add(r.settings().siteDir());
         out.add(r.settings().installedDir());
@@ -248,7 +248,7 @@ public final class PackReloader implements AutoCloseable {
     }
 
     /** The resolution, read again: modules come and go, folders appear (KERNEL_AND_MODULES.md section 18.7). */
-    private com.ash.drishtiplatform.api.resolution.ConfigResolution dirs() {
+    private com.ash.drishtiplatform.framework.common.resolution.ConfigResolution dirs() {
         return com.ash.drishtiplatform.framework.packs.PackPaths.resolve(env);
     }
 
@@ -392,12 +392,12 @@ public final class PackReloader implements AutoCloseable {
     }
 
     /** The packs that should be loaded: the site's list, the administrator's overlay and new folders, minus hidden samples. */
-    private List<String> desired(PackLoader loader, com.ash.drishtiplatform.api.resolution.ConfigResolution dirs) {
+    private List<String> desired(PackLoader loader, com.ash.drishtiplatform.framework.common.resolution.ConfigResolution dirs) {
         LinkedHashSet<String> names = new LinkedHashSet<>(java.util.Arrays.stream(com.ash.drishtiplatform.framework.packs.PackPaths.enabled(env).split(","))
                 .map(String::trim).filter(s -> !s.isEmpty()).toList());
         names.addAll(overlay.added());
         names.addAll(candidates);
-        dirs.packs().packs().values().stream().filter(l -> l.layer() == com.ash.drishtiplatform.api.resolution.PackResolver.Layer.MODULE)
+        dirs.packs().packs().values().stream().filter(l -> l.layer() == com.ash.drishtiplatform.framework.common.resolution.PackResolver.Layer.MODULE)
                 .forEach(l -> names.add(l.name()));                   // the packs of the modules the ledger says on: back when a module is switched on
         names.removeAll(stopped);                                    // shut down through the lifecycle: not loaded until started again
         com.ash.drishtiplatform.framework.packs.edition.Edition edition = com.ash.drishtiplatform.framework.packs.edition.Editions.of(env);
@@ -420,7 +420,7 @@ public final class PackReloader implements AutoCloseable {
     }
 
     private Result reconcile(String actor, String why, Set<String> changedFolders, boolean persistNew) {
-        com.ash.drishtiplatform.api.resolution.ConfigResolution dirs = dirs();
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution dirs = dirs();
         ConnectorFiles files = connectors.files();
         PackLoader loader = new PackLoader(files);
         Map<String, Pack> current = new LinkedHashMap<>();
@@ -499,7 +499,7 @@ public final class PackReloader implements AutoCloseable {
     }
 
     /** Reads {@code name} and, first, the packs it extends. A pack that cannot be read keeps its last good version. */
-    private void collect(PackLoader loader, com.ash.drishtiplatform.api.resolution.ConfigResolution dirs, String name, String neededBy, Map<String, Pack> read, Map<String, String> problems,
+    private void collect(PackLoader loader, com.ash.drishtiplatform.framework.common.resolution.ConfigResolution dirs, String name, String neededBy, Map<String, Pack> read, Map<String, String> problems,
             Map<String, Pack> current, Set<String> deleted, java.util.Deque<String> path) {
         if (read.containsKey(name) || path.contains(name)) {
             return;
@@ -550,7 +550,7 @@ public final class PackReloader implements AutoCloseable {
     }
 
     /** The words of a pack no layer has: the loader's own (the places looked in, DRS-1041; a pack of a module that is off, DRS-1043). */
-    private static String missing(com.ash.drishtiplatform.api.resolution.ConfigResolution dirs, String name) {
+    private static String missing(com.ash.drishtiplatform.framework.common.resolution.ConfigResolution dirs, String name) {
         try {
             return "no pack '" + name + "' in any layer (found at " + com.ash.drishtiplatform.framework.packs.PackLoader.locator(dirs).apply(name) + " since)";
         } catch (RuntimeException e) {
@@ -704,7 +704,7 @@ public final class PackReloader implements AutoCloseable {
     }
 
     /** Makes the accepted set the running one, including every setting packs contribute (see {@link com.ash.drishtiplatform.framework.common.LiveSettings}). Always returns an empty list: nothing needs a restart. */
-    private List<String> apply(PackLoader loader, com.ash.drishtiplatform.api.resolution.ConfigResolution dirs, ConnectorFiles files, List<Pack> packs, Map<String, Pack> current,
+    private List<String> apply(PackLoader loader, com.ash.drishtiplatform.framework.common.resolution.ConfigResolution dirs, ConnectorFiles files, List<Pack> packs, Map<String, Pack> current,
             List<String> loaded, List<String> unloaded) {
         Map<String, Object> oldProps = env.getPropertySources().get(PackEnvironmentPostProcessor.SOURCE) instanceof MapPropertySource m
                 ? new LinkedHashMap<>(m.getSource()) : Map.of();
@@ -810,7 +810,7 @@ public final class PackReloader implements AutoCloseable {
                 change = true;
             }
         }
-        com.ash.drishtiplatform.api.resolution.ConfigResolution dirs = dirs();   // only a pack no layer has is forgotten; a hidden sample comes back with the mode
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution dirs = dirs();   // only a pack no layer has is forgotten; a hidden sample comes back with the mode
         change |= added.removeIf(n -> unloaded.contains(n) && dirs.packDir(n) == null);
         if (change) {
             overlay.write(added);
@@ -831,7 +831,7 @@ public final class PackReloader implements AutoCloseable {
     public Pack check(String name) {
         lock.lock();
         try {
-            com.ash.drishtiplatform.api.resolution.ConfigResolution dirs = dirs();
+            com.ash.drishtiplatform.framework.common.resolution.ConfigResolution dirs = dirs();
             PackLoader loader = new PackLoader(connectors.files());
             com.ash.drishtiplatform.framework.packs.edition.Editions.of(env).requirePack(name);
             Pack p = loader.readOne(dirs, name);

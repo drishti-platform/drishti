@@ -486,7 +486,7 @@ public final class PlacementService {
             }
             Path tmp = adminFile.resolveSibling(adminFile.getFileName() + ".tmp");
             Files.writeString(tmp, p.toYaml());
-            com.ash.drishtiplatform.api.FileReplace.atomically(tmp, adminFile);
+            com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, adminFile);
             current = p;
             fileProblem = null;
             seen = stamp(file) * 31 + stamp(adminFile);

@@ -589,9 +589,9 @@ public final class ConnectorManager {
                 }
             }
         }
-        com.ash.drishtiplatform.api.resolution.ConfigResolution res = com.ash.drishtiplatform.framework.packs.PackPaths.resolution(env);
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution res = com.ash.drishtiplatform.framework.packs.PackPaths.resolution(env);
         // a module's template no pack carries (its kinds are in no loaded pack): the resolution the packs were loaded from holds it
-        com.ash.drishtiplatform.api.resolution.ModuleTemplates.Template m = res.templates().get(name);
+        com.ash.drishtiplatform.framework.common.resolution.ModuleTemplates.Template m = res.templates().get(name);
         if (m != null) {
             return Optional.of(new Template(m.module(), com.ash.drishtiplatform.framework.packs.PackEnvironmentPostProcessor.officialReaders(env).apply(m.definition())));
         }

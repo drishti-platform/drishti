@@ -120,9 +120,9 @@ public final class SharedLib {
             p = System.getenv("DRISHTI_LIB_PATH");
         }
         if (p == null || p.isBlank()) {
-            return Path.of(com.ash.drishtiplatform.api.Roots.home(DEFAULT));   // the install folder's lib/ext, absolute
+            return Path.of(com.ash.drishtiplatform.framework.common.support.Roots.home(DEFAULT));   // the install folder's lib/ext, absolute
         }
-        return com.ash.drishtiplatform.api.Roots.anchored(p.strip());         // a relative value: under the install folder, never the working folder
+        return com.ash.drishtiplatform.framework.common.support.Roots.anchored(p.strip());         // a relative value: under the install folder, never the working folder
     }
 
     /** The one lib of this process, read at first use from {@link #folder()}. */

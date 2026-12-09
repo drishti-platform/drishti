@@ -425,7 +425,7 @@ final class TableBuilder {
                 items.add(x.asText());
             }
         }
-        return com.ash.drishtiplatform.api.ListValues.json(items);
+        return com.ash.drishtiplatform.framework.common.support.ListValues.json(items);
     }
 
     private static boolean numeric(Dataset.Column c) {

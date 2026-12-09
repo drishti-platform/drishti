@@ -244,7 +244,7 @@ public final class ConsoleDistribution {
     /** Every lens file of the one resolution: the lens, to the module whose folder holds it (its owner folder; empty for none). */
     public static Map<String, String> resolvedLensFiles(org.springframework.core.env.Environment env) {
         Map<String, String> out = new java.util.TreeMap<>();
-        for (com.ash.drishtiplatform.api.resolution.ModuleResources.Located l : com.ash.drishtiplatform.framework.packs.PackPaths.scan(env, "lenses")) {
+        for (com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located l : com.ash.drishtiplatform.framework.packs.PackPaths.scan(env, "lenses")) {
             String owner = l.module() != null ? l.module() : l.rel().contains("/") ? l.rel().substring(0, l.rel().indexOf('/')) : "";
             out.putIfAbsent(l.name().replaceAll("\\.yaml$", ""), owner);
         }

@@ -69,7 +69,7 @@ public final class DuckDbSourcePlugin implements SourcePlugin {
     private DuckDbCatalog catalog;
 
     /** The multi-day index (tests). */
-    com.ash.drishtiplatform.api.DatedHitIndex datedIndexForTest() {
+    com.ash.drishtiplatform.framework.common.support.DatedHitIndex datedIndexForTest() {
         return catalog.dated();
     }
     private String table;
@@ -378,7 +378,7 @@ public final class DuckDbSourcePlugin implements SourcePlugin {
 
     @Override
     public Optional<com.ash.drishtiplatform.api.ArrowScan> scan(com.ash.drishtiplatform.api.ScanRequest request) {
-        return com.ash.drishtiplatform.api.ColumnScans.over(this, request);
+        return com.ash.drishtiplatform.framework.common.support.ColumnScans.over(this, request);
     }
 
     @Override
@@ -415,7 +415,7 @@ public final class DuckDbSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public java.util.Optional<com.ash.drishtiplatform.api.DatedHitIndex> typeAheadIndex() {
+    public java.util.Optional<com.ash.drishtiplatform.api.TypeAheadIndex> typeAheadIndex() {
         return catalog != null && catalog.dated().enabled() ? java.util.Optional.of(catalog.dated()) : java.util.Optional.empty();
     }
 

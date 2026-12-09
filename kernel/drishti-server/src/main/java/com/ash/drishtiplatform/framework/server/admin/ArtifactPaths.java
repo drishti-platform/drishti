@@ -54,14 +54,14 @@ public final class ArtifactPaths {
     private final Path connectors;
     private final Path bi;
     private final Path tables;
-    private final java.util.function.Supplier<com.ash.drishtiplatform.api.resolution.ConfigResolution> resolution;
+    private final java.util.function.Supplier<com.ash.drishtiplatform.framework.common.resolution.ConfigResolution> resolution;
 
     public ArtifactPaths(Path packs, Path installed, Path connectors, Path bi, Path tables) {
-        this(packs, installed, connectors, bi, tables, com.ash.drishtiplatform.api.resolution.ConfigResolution::currentOrOffline);
+        this(packs, installed, connectors, bi, tables, com.ash.drishtiplatform.framework.common.resolution.ConfigResolution::currentOrOffline);
     }
 
     /** As above, the packs found by {@code resolution} (the server's own: KERNEL_AND_MODULES.md section 18). */
-    public ArtifactPaths(Path packs, Path installed, Path connectors, Path bi, Path tables, java.util.function.Supplier<com.ash.drishtiplatform.api.resolution.ConfigResolution> resolution) {
+    public ArtifactPaths(Path packs, Path installed, Path connectors, Path bi, Path tables, java.util.function.Supplier<com.ash.drishtiplatform.framework.common.resolution.ConfigResolution> resolution) {
         this.resolution = resolution;
         this.packs = packs.toAbsolutePath().normalize();
         this.installed = installed.toAbsolutePath().normalize();
@@ -86,10 +86,10 @@ public final class ArtifactPaths {
     }
 
     /** The files of a module resource kind, read now ({@link com.ash.drishtiplatform.framework.packs.PackPaths#scan}); by default the resolution's own. */
-    private volatile java.util.function.Function<String, List<com.ash.drishtiplatform.api.resolution.ModuleResources.Located>> scan;
+    private volatile java.util.function.Function<String, List<com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located>> scan;
 
     /** Names how the files of a kind are found (this context's environment). */
-    public ArtifactPaths withScan(java.util.function.Function<String, List<com.ash.drishtiplatform.api.resolution.ModuleResources.Located>> scan) {
+    public ArtifactPaths withScan(java.util.function.Function<String, List<com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located>> scan) {
         this.scan = scan;
         return this;
     }
@@ -104,10 +104,10 @@ public final class ArtifactPaths {
     }
 
     /** The file of {@code rel} the one resolution found for the kind of a BI file ({@code tables} or {@code bi}), or null. */
-    private com.ash.drishtiplatform.api.resolution.ModuleResources.Located located(String subtype, String name) {
+    private com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located located(String subtype, String name) {
         String kind = LAYER_KINDS.contains(subtype) ? "tables" : "bi";
         String rel = biRel(subtype, name);
-        java.util.function.Function<String, List<com.ash.drishtiplatform.api.resolution.ModuleResources.Located>> f = scan;
+        java.util.function.Function<String, List<com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located>> f = scan;
         return (f != null ? f.apply(kind) : resolution.get().scan(kind)).stream().filter(l -> l.rel().equals(rel)).findFirst().orElse(null);
     }
 
@@ -117,8 +117,8 @@ public final class ArtifactPaths {
      * A module's file with no override folder named is refused in words: nothing is written beside it by name.
      */
     public Path overrideFor(String subtype, String name) {
-        com.ash.drishtiplatform.api.resolution.ModuleResources.Located l = located(subtype, name);
-        if (l == null || l.layer() != com.ash.drishtiplatform.api.resolution.PackResolver.Layer.MODULE) {
+        com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located l = located(subtype, name);
+        if (l == null || l.layer() != com.ash.drishtiplatform.framework.common.resolution.PackResolver.Layer.MODULE) {
             return null;
         }
         List<Path> dirs = overrideDirs.get();
@@ -126,7 +126,7 @@ public final class ArtifactPaths {
             throw new DrishtiException(ErrorCode.ARTIFACT_CONFLICT, "the " + subtype + " '" + name + "' is shipped by the module " + l.module()
                     + ": a change to it goes in an override folder (drishti.overrides.dir), and none is named");
         }
-        String folder = com.ash.drishtiplatform.api.resolution.ModuleResources.kind(LAYER_KINDS.contains(subtype) ? "tables" : "bi").orElseThrow().module();
+        String folder = com.ash.drishtiplatform.framework.common.resolution.ModuleResources.kind(LAYER_KINDS.contains(subtype) ? "tables" : "bi").orElseThrow().module();
         return dirs.get(dirs.size() - 1).resolve(l.module()).resolve(folder).resolve(l.rel());
     }
 
@@ -181,9 +181,9 @@ public final class ArtifactPaths {
     /** Every pack the resolution finds (KERNEL_AND_MODULES.md section 18), its area its origin: installed, site, module:<id>, kernel. */
     public List<PackFolder> packFolders() {
         List<PackFolder> out = new ArrayList<>();
-        com.ash.drishtiplatform.api.resolution.ConfigResolution r = resolution.get();
+        com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r = resolution.get();
         r.packs().packs().values().forEach(l -> out.add(read(l.dir(), l.dir().startsWith(installed) ? "installed"
-                : l.layer() == com.ash.drishtiplatform.api.resolution.PackResolver.Layer.SITE ? "packs" : l.origin())));
+                : l.layer() == com.ash.drishtiplatform.framework.common.resolution.PackResolver.Layer.SITE ? "packs" : l.origin())));
         return out;
     }
 
@@ -218,7 +218,7 @@ public final class ArtifactPaths {
                 return mine;                // an upload wins by path, as the BI folder reads it
             }
         }
-        com.ash.drishtiplatform.api.resolution.ModuleResources.Located l = located(subtype, name);
+        com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located l = located(subtype, name);
         return l == null ? site : l.path();                  // the file the one resolution reads (a module's, the site's, the kernel's)
     }
 

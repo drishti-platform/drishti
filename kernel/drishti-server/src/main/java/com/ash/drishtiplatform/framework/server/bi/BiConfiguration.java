@@ -113,7 +113,7 @@ public class BiConfiguration {
 
     @Bean
     public ImportLog importLog(BiGovProperties gov, org.springframework.core.env.Environment env) {
-        String dir = gov.importsDir().isBlank() ? java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.Roots.data()), "bi", "imports").toString() : gov.importsDir();
+        String dir = gov.importsDir().isBlank() ? java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data()), "bi", "imports").toString() : gov.importsDir();
         return new ImportLog(java.nio.file.Path.of(dir), gov.importsKeep());
     }
 

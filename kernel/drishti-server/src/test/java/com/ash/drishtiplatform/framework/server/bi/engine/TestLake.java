@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.framework.server.bi.Tables;
 import com.ash.drishtiplatform.api.AsOf;
-import com.ash.drishtiplatform.api.ColumnScans;
+import com.ash.drishtiplatform.framework.common.support.ColumnScans;
 import com.ash.drishtiplatform.api.ColumnSet;
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;

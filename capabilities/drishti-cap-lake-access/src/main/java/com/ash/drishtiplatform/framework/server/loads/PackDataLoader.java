@@ -118,7 +118,7 @@ public class PackDataLoader {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the connector '" + connector + "' has no root folder (settings.root)");
         }
         String domain = java.util.Objects.requireNonNullElse(setting.apply("domain"), "");
-        Path dir = com.ash.drishtiplatform.api.resolution.TableCatalogue.locateLocal(root, domain);
+        Path dir = com.ash.drishtiplatform.framework.common.resolution.TableCatalogue.locateLocal(root, domain);
         String cols = java.util.Objects.requireNonNullElse(setting.apply("layout." + kind + ".columns"), "");
         List<String> columns = java.util.Arrays.stream(cols.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
         String key = String.valueOf(spec.get("key") == null ? "id" : spec.get("key"));
@@ -277,7 +277,7 @@ public class PackDataLoader {
             List<String> files = new ArrayList<>();
             for (Map.Entry<LocalDate, Path> e : tmp.entrySet()) {
                 Path target = t.dir().resolve(e.getKey().toString()).resolve(kind + ".jsonl");
-                com.ash.drishtiplatform.api.FileReplace.atomically(e.getValue(), target);
+                com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(e.getValue(), target);
                 files.add(t.dir().relativize(target).toString());
             }
             tmp.clear();

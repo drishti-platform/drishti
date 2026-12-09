@@ -36,8 +36,8 @@ public final class NodeKey {
 
     /** The key, from the server's settings ({@code drishti.net.dir}, {@code drishti.data.dir}), as {@code NetConfiguration} finds them. */
     public static String of(Environment env) {
-        Path state = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.Roots.data()), "net");
-        Path dir = Path.of(env.getProperty("drishti.net.dir", com.ash.drishtiplatform.api.Roots.site("net")));
+        Path state = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data()), "net");
+        Path dir = Path.of(env.getProperty("drishti.net.dir", com.ash.drishtiplatform.framework.common.support.Roots.site("net")));
         return of(dir, state, name -> {
             String v = System.getenv(name);
             return v != null ? v : env.getProperty(name);

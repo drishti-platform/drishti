@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.modules.host;
 
-import com.ash.drishtiplatform.api.ModuleIdMap;
+import com.ash.drishtiplatform.framework.common.support.ModuleIdMap;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;

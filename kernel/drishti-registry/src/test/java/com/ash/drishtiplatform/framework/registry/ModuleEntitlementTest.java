@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.registry;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.resolution.SwitchSnapshot;
+import com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot;
 import java.io.IOException;
 import java.net.URL;
 import java.net.URLClassLoader;

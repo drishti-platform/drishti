@@ -21,8 +21,8 @@ import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.AsOf;
-import com.ash.drishtiplatform.api.DatedHitIndex;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.DatedHitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -324,7 +324,7 @@ public final class S3SourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public java.util.Optional<com.ash.drishtiplatform.api.DatedHitIndex> typeAheadIndex() {
+    public java.util.Optional<com.ash.drishtiplatform.api.TypeAheadIndex> typeAheadIndex() {
         return dated.enabled() ? java.util.Optional.of(dated) : java.util.Optional.empty();
     }
 
@@ -347,9 +347,9 @@ public final class S3SourcePlugin implements SourcePlugin {
         java.time.Instant now = java.time.Instant.now();
         String e = listingError != null ? listingError : lastError;
         if (e != null) {
-            return com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.down(now, proxy, proxyTarget, e + " (retrying)");
+            return com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.down(now, proxy, proxyTarget, e + " (retrying)");
         }
-        return com.ash.drishtiplatform.api.lifecycle.ConnectionNotes.up(now, tls, proxy, proxyTarget, dated.enabled() ? List.of(dated.summary()) : List.of());
+        return com.ash.drishtiplatform.framework.common.lifecycle.ConnectionNotes.up(now, tls, proxy, proxyTarget, dated.enabled() ? List.of(dated.summary()) : List.of());
     }
 
     @Override

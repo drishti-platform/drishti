@@ -36,7 +36,7 @@ public class DataFeedsConfiguration {
     @Bean(destroyMethod = "stop")
     public DataFeeds dataFeeds(Environment env, ObjectProvider<MeterRegistry> registry, com.ash.drishtiplatform.api.engine.host.process.Supervisor workerSupervisor) {
         DataFeeds f = new DataFeeds(DataFeeds.siteFolder(env), DataFeeds.resolved(env),
-                Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.Roots.data())), java.util.Optional.ofNullable(env.getProperty("drishti.feeds.root")).filter(s -> !s.isBlank()).map(com.ash.drishtiplatform.api.Roots::anchored).orElseGet(com.ash.drishtiplatform.api.Roots::home),
+                Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data())), java.util.Optional.ofNullable(env.getProperty("drishti.feeds.root")).filter(s -> !s.isBlank()).map(com.ash.drishtiplatform.framework.common.support.Roots::anchored).orElseGet(com.ash.drishtiplatform.framework.common.support.Roots::home),
                 registry.getIfAvailable(), workerSupervisor);
         f.start(Math.max(5, env.getProperty("drishti.feeds.sample-seconds", Long.class, 60L)));
         return f;
@@ -57,7 +57,7 @@ public class DataFeedsConfiguration {
             return t;
         });
         ModuleFeedRefresh r = new ModuleFeedRefresh(
-                Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.Roots.data())).resolve("datafeeds").resolve("ledger.jsonl"),
+                Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data())).resolve("datafeeds").resolve("ledger.jsonl"),
                 pool, java.time.Clock.systemUTC(),
                 () -> dates.getIfAvailable() == null ? java.time.ZoneId.systemDefault() : dates.getObject().zone(),
                 () -> dates.getIfAvailable() == null ? java.time.LocalDate.now(java.time.ZoneOffset.UTC) : dates.getObject().current(),

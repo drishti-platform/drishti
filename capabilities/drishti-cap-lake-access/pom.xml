@@ -18,6 +18,8 @@
   <name>drishti-cap-lake-access</name>
   <description>Capability lake-access: the packages loads, lakes, memlake, dataload, datamap, feeds, data, caches, disk, connectors, metrics of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, cluster, collab</description>
   <dependencies>
+    <!-- the shared Delta caches join the memory budget (caches.CachesConfiguration, CacheBoard) -->
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-delta</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-entitlements</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-cluster</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-collab</artifactId><version>${project.version}</version></dependency>

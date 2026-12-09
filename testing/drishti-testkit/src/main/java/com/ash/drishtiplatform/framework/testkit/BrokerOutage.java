@@ -54,7 +54,7 @@ public abstract class BrokerOutage {
         SourcePlugin p = start(port, Files.createTempDirectory("drishti-outage"));
         try {
             Thread.sleep(1000);
-            // up and calm while its broker is absent: WAITING, not a failure (com.ash.drishtiplatform.api.BrokerWaiting)
+            // up and calm while its broker is absent: WAITING, not a failure (com.ash.drishtiplatform.framework.common.support.BrokerWaiting)
             assertThat(p.health().livePausedOnly()).as(String.valueOf(p.health())).isTrue();
             assertThat(p.livePaused()).as("the page of its kind says live updates are paused").isPresent();
             try (AutoCloseable b = broker(port)) {

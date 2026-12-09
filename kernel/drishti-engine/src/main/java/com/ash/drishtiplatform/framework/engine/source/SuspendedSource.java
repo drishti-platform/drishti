@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.engine.source;
 
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.api.lifecycle.ComponentSuspended;
-import com.ash.drishtiplatform.api.lifecycle.LifecycleMachine;
+import com.ash.drishtiplatform.framework.common.lifecycle.LifecycleMachine;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;

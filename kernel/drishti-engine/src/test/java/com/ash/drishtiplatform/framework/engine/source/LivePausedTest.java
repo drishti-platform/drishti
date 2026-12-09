@@ -17,14 +17,14 @@ package com.ash.drishtiplatform.framework.engine.source;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.BrokerWaiting;
+import com.ash.drishtiplatform.framework.common.support.BrokerWaiting;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.SourceCapabilities;
 import com.ash.drishtiplatform.api.SourceContext;
 import com.ash.drishtiplatform.api.SourcePlugin;
-import com.ash.drishtiplatform.api.lifecycle.HealthCalls;
+import com.ash.drishtiplatform.framework.common.lifecycle.HealthCalls;
 import com.ash.drishtiplatform.framework.common.JsonCodec;
 import com.ash.drishtiplatform.api.engine.Health;
 import java.time.Duration;

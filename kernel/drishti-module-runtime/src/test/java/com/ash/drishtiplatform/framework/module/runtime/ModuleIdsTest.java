@@ -78,7 +78,7 @@ class ModuleIdsTest {
 
     @Test
     void theRenameMapOldIdsAreRefusedAndItsNewIdsAreValid() {
-        com.ash.drishtiplatform.api.ModuleIdMap.all().forEach((old, now) -> {
+        com.ash.drishtiplatform.framework.common.support.ModuleIdMap.all().forEach((old, now) -> {
             assertThat(ModuleIds.isValid(old)).as(old).isFalse();
             assertThat(ModuleIds.isValid(now)).as(now).isTrue();
         });

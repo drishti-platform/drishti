@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.lakehost;
 
 import com.ash.drishtiplatform.lake.read.IdMap;
 
-import com.ash.drishtiplatform.api.MappedIdFile;
+import com.ash.drishtiplatform.framework.common.support.MappedIdFile;
 import java.io.IOException;
 import java.nio.file.Path;
 

@@ -138,11 +138,11 @@ public class DataLoadConfiguration {
             // the resolution's modules that are on, each in the folder the module boot gave it;
             // a rules file that cannot be read is a problem of the resolution (Health, DRS-1048), never a silent empty list
             java.util.List<Routes.ModuleRules> out = new java.util.ArrayList<>();
-            com.ash.drishtiplatform.api.resolution.ConfigResolution r = com.ash.drishtiplatform.framework.packs.PackPaths.resolution(env);   // the current one: a switch rebuilds it
+            com.ash.drishtiplatform.framework.common.resolution.ConfigResolution r = com.ash.drishtiplatform.framework.packs.PackPaths.resolution(env);   // the current one: a switch rebuilds it
             com.fasterxml.jackson.dataformat.yaml.YAMLMapper yaml = new com.fasterxml.jackson.dataformat.yaml.YAMLMapper();
             java.util.Map<String, java.util.List<java.util.Map<String, Object>>> byModule = new java.util.LinkedHashMap<>();
             com.ash.drishtiplatform.framework.server.security.PackAccess packs = packAccess.getIfAvailable();
-            for (com.ash.drishtiplatform.api.resolution.ModuleTemplates.Rule rule : followPackSwitch(r.rules(), packs == null ? null : packs::installed, packs == null ? null : packs::isEnabled)) {
+            for (com.ash.drishtiplatform.framework.common.resolution.ModuleTemplates.Rule rule : followPackSwitch(r.rules(), packs == null ? null : packs::installed, packs == null ? null : packs::isEnabled)) {
                 byModule.computeIfAbsent(rule.module(), k -> new java.util.ArrayList<>()).add(rule.rule());
             }
             byModule.forEach((id, rules) -> out.add(new Routes.ModuleRules(id,
@@ -156,8 +156,8 @@ public class DataLoadConfiguration {
      * matched, so its files stay in the inbox, unloaded (docs/plans/MODULE_RATIONALISATION.md, gap G3). A rule of no pack, or of a pack this
      * server does not know, stays.
      */
-    static java.util.List<com.ash.drishtiplatform.api.resolution.ModuleTemplates.Rule> followPackSwitch(
-            java.util.List<com.ash.drishtiplatform.api.resolution.ModuleTemplates.Rule> rules, Supplier<java.util.List<String>> installed,
+    static java.util.List<com.ash.drishtiplatform.framework.common.resolution.ModuleTemplates.Rule> followPackSwitch(
+            java.util.List<com.ash.drishtiplatform.framework.common.resolution.ModuleTemplates.Rule> rules, Supplier<java.util.List<String>> installed,
             java.util.function.Predicate<String> enabled) {
         if (installed == null || enabled == null) {
             return rules;

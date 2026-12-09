@@ -81,6 +81,6 @@ class ConfigReadersGuardTest {
                 }
             }
         }
-        assertThat(found).as("readers that bypass the resolution (ask com.ash.drishtiplatform.api.resolution.ConfigResolution)").isEmpty();
+        assertThat(found).as("readers that bypass the resolution (ask com.ash.drishtiplatform.framework.common.resolution.ConfigResolution)").isEmpty();
     }
 }

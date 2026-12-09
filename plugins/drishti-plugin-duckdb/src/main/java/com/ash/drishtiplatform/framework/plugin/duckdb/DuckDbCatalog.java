@@ -19,8 +19,8 @@ import com.ash.drishtiplatform.api.ColumnSet;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.AsOf;
-import com.ash.drishtiplatform.api.DatedHitIndex;
-import com.ash.drishtiplatform.api.HitIndex;
+import com.ash.drishtiplatform.framework.common.support.DatedHitIndex;
+import com.ash.drishtiplatform.framework.common.support.HitIndex;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.sql.Connection;
@@ -72,7 +72,7 @@ final class DuckDbCatalog {
     private final HitIndex index = new HitIndex();
     private final DatedHitIndex dated;                                 // past days' ids by business date (index.days > 1)
     private final Cache<DayKey, ColumnSet> columnSets;
-    private final com.ash.drishtiplatform.api.ReadSlots dayReads = new com.ash.drishtiplatform.api.ReadSlots("day reads", 2, 256);   // bounded queue (QA3A-01)
+    private final com.ash.drishtiplatform.framework.common.support.ReadSlots dayReads = new com.ash.drishtiplatform.framework.common.support.ReadSlots("day reads", 2, 256);   // bounded queue (QA3A-01)
     private volatile Map<String, NavigableSet<LocalDate>> dates = Map.of();
     private volatile Map<String, Boolean> present = Map.of();          // promoted column -> number
     private volatile Instant loadedAt;
@@ -315,7 +315,7 @@ final class DuckDbCatalog {
      */
     Optional<ColumnSet> columns(String kind, Collection<String> paths, LocalDate asked, List<com.ash.drishtiplatform.api.ScanRequest.Filter> where) {
         Set<String> have = columnar(kind);
-        Map<String, Set<String>> text = com.ash.drishtiplatform.api.TextEqualities.of(where,
+        Map<String, Set<String>> text = com.ash.drishtiplatform.framework.common.support.TextEqualities.of(where,
                 p -> have.contains(p) && !Boolean.TRUE.equals(present.get(DuckDbLayout.column(p))) ? DuckDbLayout.quoted(p) : null);
         Optional<LocalDate> day = text.isEmpty() || !have.containsAll(paths) ? Optional.empty() : snapshotDate(kind, asked);
         if (day.isEmpty()) {

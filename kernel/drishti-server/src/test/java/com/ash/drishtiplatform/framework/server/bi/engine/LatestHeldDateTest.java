@@ -186,7 +186,7 @@ class LatestHeldDateTest {
 
                 @Override
                 public Optional<com.ash.drishtiplatform.api.ArrowScan> scan(com.ash.drishtiplatform.api.ScanRequest request) {
-                    return com.ash.drishtiplatform.api.ColumnScans.over(this, request);
+                    return com.ash.drishtiplatform.framework.common.support.ColumnScans.over(this, request);
                 }
             };
 

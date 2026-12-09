@@ -58,7 +58,7 @@ public final class WorldTestData {
 
     /** The field that holds a kind's id: the first key of its contract (the pack found through the repository's one resolver). */
     public static String idField(String kind) throws IOException {
-        Path pack = com.ash.drishtiplatform.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("world-economy");
+        Path pack = com.ash.drishtiplatform.framework.common.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("world-economy");
         return YAML.readTree(Files.readString(pack.resolve("contracts").resolve(kind + ".contract.yaml"))).path("key").get(0).asText();
     }
 }

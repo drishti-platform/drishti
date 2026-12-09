@@ -145,7 +145,7 @@ public final class FileUserStore implements UserStore {
             // not a POSIX file system
         }
         try {
-            com.ash.drishtiplatform.api.FileReplace.atomically(tmp, file);
+            com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, file);
         } catch (AtomicMoveNotSupportedException e) {
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
         }

@@ -89,7 +89,7 @@ public final class SupervisedPythonClient implements PythonFunctionClient, AutoC
         this.max = Math.max(1, workerCount);
         this.timeoutMs = Math.max(1, timeoutSeconds) * 1000L;
         this.memoryBytes = (long) Math.max(1, memoryMb) << 20;
-        this.interpreterWords = "set " + com.ash.drishtiplatform.api.PythonSetting.PROPERTY + " (or " + com.ash.drishtiplatform.api.PythonSetting.ENV + ") to a Python " + com.ash.drishtiplatform.api.PythonSetting.FLOOR + " or later";
+        this.interpreterWords = "set " + com.ash.drishtiplatform.framework.common.support.PythonSetting.PROPERTY + " (or " + com.ash.drishtiplatform.framework.common.support.PythonSetting.ENV + ") to a Python " + com.ash.drishtiplatform.framework.common.support.PythonSetting.FLOOR + " or later";
     }
 
     /** The worker set of one function version, started on first use. */
@@ -108,7 +108,7 @@ public final class SupervisedPythonClient implements PythonFunctionClient, AutoC
             w = workers.start(spec);
         } catch (EngineException e) {
             throw new DrishtiException(ErrorCode.PIVOT_FUNCTION_OFF, "the Python function worker cannot start: " + e.getMessage()
-                    + (e.getMessage().contains(com.ash.drishtiplatform.api.PythonSetting.PROPERTY) ? "" : "; " + interpreterWords));
+                    + (e.getMessage().contains(com.ash.drishtiplatform.framework.common.support.PythonSetting.PROPERTY) ? "" : "; " + interpreterWords));
         }
         sets.put(sha, w);
         return w;

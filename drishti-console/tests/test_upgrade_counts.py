@@ -146,6 +146,7 @@ def site(tmp_path_factory) -> Path:
     return out / "fixture"
 
 
+@pytest.mark.slow_test(seconds=600, reason="starts the release twice (fresh and upgraded site), each counting every kind of the bindings over HTTP: over 60 s alone on a quiet machine")
 def test_every_demo_kind_keeps_its_record_count_after_the_upgrade(tmp_path_factory, lake, site):
     env = {"DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true"}
     gen = _stack(tmp_path_factory, env, heap=HEAP)

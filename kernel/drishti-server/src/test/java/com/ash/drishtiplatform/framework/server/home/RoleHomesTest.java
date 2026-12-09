@@ -290,8 +290,8 @@ class RoleHomesTest {
         HomeDefinition d = fixtureCatalogue().find("desk-lead").orElseThrow();
         Principal p = new Principal("u", List.of("desk-lead"));
         assertTrue(t.rows("home_kpis", p, d).orElseThrow().isEmpty(), "no source of the engine sample yet");
-        Runnable w1 = com.ash.drishtiplatform.api.Extensions.add(MeasureSource.class, "test-module", new FakeVar());
-        Runnable w2 = com.ash.drishtiplatform.api.Extensions.add(com.ash.drishtiplatform.api.kernel.api.home.HomeTable.class, "test-module", new com.ash.drishtiplatform.api.kernel.api.home.HomeTable() {
+        Runnable w1 = com.ash.drishtiplatform.api.extension.Extensions.add(MeasureSource.class, "test-module", new FakeVar());
+        Runnable w2 = com.ash.drishtiplatform.api.extension.Extensions.add(com.ash.drishtiplatform.api.kernel.api.home.HomeTable.class, "test-module", new com.ash.drishtiplatform.api.kernel.api.home.HomeTable() {
             public String name() {
                 return "home_test_live";
             }

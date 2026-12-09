@@ -397,7 +397,7 @@ public final class HistoryRows {
             }
         }
         if (v instanceof Number n) {
-            return com.ash.drishtiplatform.api.NumberText.grouped(n.doubleValue(), 10, Locale.ROOT);
+            return com.ash.drishtiplatform.api.text.NumberText.grouped(n.doubleValue(), 10, Locale.ROOT);
         }
         return Values.text(v);
     }

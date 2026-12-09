@@ -60,7 +60,7 @@ public final class CapacityLive {
 
     /** The engines' contributions (a module's), in order. */
     public List<CapacityFigures> figures() {
-        return com.ash.drishtiplatform.api.Extensions.with(figures.get(), CapacityFigures.class);   // a loaded module's too
+        return com.ash.drishtiplatform.api.extension.Extensions.with(figures.get(), CapacityFigures.class);   // a loaded module's too
     }
 
     /** The figures, measured now. */

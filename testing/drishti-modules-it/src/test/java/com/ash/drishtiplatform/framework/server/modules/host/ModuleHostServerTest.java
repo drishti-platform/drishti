@@ -24,7 +24,7 @@ import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.Extensions;
+import com.ash.drishtiplatform.api.extension.Extensions;
 import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.api.kernel.api.health.HealthFigures;

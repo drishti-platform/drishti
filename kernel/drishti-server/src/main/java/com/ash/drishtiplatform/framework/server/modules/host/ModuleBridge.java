@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.modules.host;
 
 import com.ash.drishtiplatform.api.compute.ComputeEngine;
-import com.ash.drishtiplatform.api.Extensions;
+import com.ash.drishtiplatform.api.extension.Extensions;
 import com.ash.drishtiplatform.framework.engine.source.ComputedKindSource;
 import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.api.kernel.api.ai.AiToolProvider;

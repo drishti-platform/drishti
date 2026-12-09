@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.modules.host;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.api.Extensions;
+import com.ash.drishtiplatform.api.extension.Extensions;
 import com.ash.drishtiplatform.framework.module.runtime.Contributions;
 import com.ash.drishtiplatform.api.engine.Health;
 import jakarta.servlet.ServletException;

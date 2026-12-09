@@ -115,18 +115,18 @@ class ModuleBridgeTest {
             contributions.of("bridged").forEach(c -> withdrawals.add(c.withdraw()));
             assertThat(contributions.of("bridged")).extracting(com.ash.drishtiplatform.framework.module.runtime.Contributions.Entry::name)
                     .anyMatch(n -> n.startsWith("HealthFigures ") && n.contains("ModuleBridgeTest"));
-            java.util.List<HealthFigures> live = com.ash.drishtiplatform.api.Extensions.of(HealthFigures.class);
+            java.util.List<HealthFigures> live = com.ash.drishtiplatform.api.extension.Extensions.of(HealthFigures.class);
             assertThat(live).hasSize(1);
             assertThat(ModuleCallGuard.unwrap(live.get(0))).isSameAs(figures);
             for (int i = 0; i < 3; i++) {
-                assertThat(com.ash.drishtiplatform.api.Extensions.of(HealthFigures.class)).hasSize(1);
+                assertThat(com.ash.drishtiplatform.api.extension.Extensions.of(HealthFigures.class)).hasSize(1);
                 try {
                     live.get(0).value();
                 } catch (ModuleCallGuard.Refused expected) {
                     // counted
                 }
             }
-            assertThat(com.ash.drishtiplatform.api.Extensions.of(HealthFigures.class)).isEmpty();
+            assertThat(com.ash.drishtiplatform.api.extension.Extensions.of(HealthFigures.class)).isEmpty();
         } finally {
             withdrawals.forEach(Runnable::run);
             guard.close();

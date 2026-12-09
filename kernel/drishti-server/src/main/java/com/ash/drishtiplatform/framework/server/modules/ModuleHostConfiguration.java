@@ -116,7 +116,7 @@ public class ModuleHostConfiguration {
      * answers a second or two before the modules have loaded, and a question that needs a module's contribution (an explainer) waits for
      * them rather than hearing it is not here. Ended when the modules have loaded, or when the server stops without getting there.
      */
-    private final Runnable firstLoad = com.ash.drishtiplatform.api.Extensions.changing();
+    private final Runnable firstLoad = com.ash.drishtiplatform.api.extension.Extensions.changing();
 
     @jakarta.annotation.PreDestroy
     void stopping() {

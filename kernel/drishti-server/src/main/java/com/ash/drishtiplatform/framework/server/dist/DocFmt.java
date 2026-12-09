@@ -44,6 +44,6 @@ final class DocFmt {
     }
 
     private static String grouped(BigDecimal b, int maxScale) {
-        return com.ash.drishtiplatform.api.NumberText.grouped(b, Math.max(0, Math.min(maxScale, Math.max(0, b.scale()))), Locale.ROOT);
+        return com.ash.drishtiplatform.api.text.NumberText.grouped(b, Math.max(0, Math.min(maxScale, Math.max(0, b.scale()))), Locale.ROOT);
     }
 }

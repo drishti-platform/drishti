@@ -62,7 +62,7 @@ public final class OfficialReaders {
     }
 
     private static Map<String, String> withLive(Map<String, String> fixed, java.util.function.Function<OfficialResults, Map<String, String>> part) {
-        java.util.List<OfficialResults> live = com.ash.drishtiplatform.api.Extensions.of(OfficialResults.class);
+        java.util.List<OfficialResults> live = com.ash.drishtiplatform.api.extension.Extensions.of(OfficialResults.class);
         if (live.isEmpty()) {
             return fixed;
         }

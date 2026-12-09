@@ -53,7 +53,7 @@ public class NodeConfiguration {
                 all.add(netPart);
             }
             parts.orderedStream().forEach(all::add);
-            all.addAll(com.ash.drishtiplatform.api.Extensions.of(Drainable.class));      // a loaded module's
+            all.addAll(com.ash.drishtiplatform.api.extension.Extensions.of(Drainable.class));      // a loaded module's
             return all;
         });
     }
@@ -91,7 +91,7 @@ public class NodeConfiguration {
             List<ReadinessGate> all = new ArrayList<>();
             all.add(joining);
             gates.orderedStream().forEach(all::add);
-            all.addAll(com.ash.drishtiplatform.api.Extensions.of(ReadinessGate.class));  // a loaded module's
+            all.addAll(com.ash.drishtiplatform.api.extension.Extensions.of(ReadinessGate.class));  // a loaded module's
             return all;
         }, drain);
     }

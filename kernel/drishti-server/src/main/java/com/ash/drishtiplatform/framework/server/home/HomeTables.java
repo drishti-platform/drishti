@@ -86,7 +86,7 @@ public final class HomeTables {
     public Set<String> names() {
         Set<String> out = new java.util.TreeSet<>(BUILT_IN);
         out.addAll(extra.keySet());
-        com.ash.drishtiplatform.api.Extensions.of(HomeTable.class).forEach(t -> out.add(t.name()));       // a loaded module's own tables
+        com.ash.drishtiplatform.api.extension.Extensions.of(HomeTable.class).forEach(t -> out.add(t.name()));       // a loaded module's own tables
         return out;
     }
 

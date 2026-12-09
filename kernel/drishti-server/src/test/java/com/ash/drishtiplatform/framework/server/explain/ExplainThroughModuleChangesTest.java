@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.api.Extensions;
+import com.ash.drishtiplatform.api.extension.Extensions;
 import com.ash.drishtiplatform.api.kernel.api.explain.ExplainRequest;
 import com.ash.drishtiplatform.api.kernel.api.explain.Explainer;
 import com.ash.drishtiplatform.api.kernel.api.explain.Explanation;

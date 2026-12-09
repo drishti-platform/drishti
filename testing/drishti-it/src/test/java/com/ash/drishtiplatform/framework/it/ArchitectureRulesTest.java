@@ -322,7 +322,7 @@ class ArchitectureRulesTest {
     @ArchTest
     static final ArchRule decimalFormatOnlyInNumberText = noClasses()
             .that().resideInAPackage("com.ash.drishtiplatform.framework..")
-            .and().doNotHaveFullyQualifiedName("com.ash.drishtiplatform.api.NumberText")
+            .and().doNotHaveFullyQualifiedName("com.ash.drishtiplatform.api.text.NumberText")
             .should().callConstructor(java.text.DecimalFormat.class, String.class, java.text.DecimalFormatSymbols.class)
             .orShould().callConstructor(java.text.DecimalFormat.class, String.class)
             .because("one grouped-number helper (docs/plans/ONE_WAY_AUDIT.md, F6)");

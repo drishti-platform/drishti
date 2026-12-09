@@ -49,7 +49,7 @@ public final class NumberExplainService {
 
     /** The explainers by kind: the beans, then a loaded module's (a kind already explained keeps its bean). */
     private Map<String, Explainer> explainers() {
-        List<Explainer> live = com.ash.drishtiplatform.api.Extensions.of(Explainer.class);
+        List<Explainer> live = com.ash.drishtiplatform.api.extension.Extensions.of(Explainer.class);
         if (live.isEmpty()) {
             return byKind;
         }
@@ -142,17 +142,17 @@ public final class NumberExplainService {
     private Explainer explainer(String kind) {
         long until = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(SETTLE_MILLIS);
         while (true) {
-            long changes = com.ash.drishtiplatform.api.Extensions.changes();
-            boolean calm = com.ash.drishtiplatform.api.Extensions.settled();
+            long changes = com.ash.drishtiplatform.api.extension.Extensions.changes();
+            boolean calm = com.ash.drishtiplatform.api.extension.Extensions.settled();
             Explainer e = explainers().get(kind);
             if (e != null && running(e)) {
                 return e;
             }
             long left = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(until - System.nanoTime());
-            if (calm && com.ash.drishtiplatform.api.Extensions.settled() && changes == com.ash.drishtiplatform.api.Extensions.changes() || left <= 0) {
+            if (calm && com.ash.drishtiplatform.api.extension.Extensions.settled() && changes == com.ash.drishtiplatform.api.extension.Extensions.changes() || left <= 0) {
                 return e;
             }
-            com.ash.drishtiplatform.api.Extensions.awaitSettled(left);
+            com.ash.drishtiplatform.api.extension.Extensions.awaitSettled(left);
         }
     }
 

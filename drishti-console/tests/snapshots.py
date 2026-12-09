@@ -48,7 +48,7 @@ MASK = ["[data-clock]", "#asofDate", "[data-dyk]", "[data-ready-facts]", "[data-
 #: timings that change their own width (a mask over them would move with it): the VaR explorer's paint, server and aggregation
 #: times, a live board's last update, a search's or a form's time taken, and the VaR page's data versions (a hash of the lake build,
 #: which differs between the drill's cached lake and the one the goldens were taken over); their words replaced by one dot
-QUIET = ["[data-vx-timing]", "[data-xx-timing]", "[data-vx-fresh]", "[data-live-time]", "[data-elapsed]", ".dc-ms", "[data-vx-version]", "[data-server-version]"]   # the footer's product version: a version bump moves no golden
+QUIET = ["[data-vx-timing]", "[data-xx-timing]", "[data-vx-fresh]", "[data-live-time]", "[data-elapsed]", ".dc-ms", "[data-vx-version]", "[data-server-version]", ".bi-vis-ms"]   # the footer's product version: a version bump moves no golden; a BI visual's footer ("6.4 ms" live, "from the cache" warm)
 
 #: Home tiles that count the site's live state (their label stays, their figure goes), lower case
 LIVE_TILES = ["sources up", "late loads", "open alerts"]

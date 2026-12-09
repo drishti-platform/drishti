@@ -421,8 +421,8 @@ def test_the_release_declares_its_own_checks_and_names_no_module():
         checks = yaml.safe_load(f.read_text(encoding="utf-8"))["acceptance"]["checks"]
         assert checks and all(c.get("name") and c.get("get") for c in checks)
         assert not [c for c in checks if str(c["get"]).startswith("/m/")], f"{f.name}: the release asks no module's answer"
-    layout = yaml.safe_load((TOOLS.parent / "kernel" / "drishti-api" / "src" / "main" / "resources" / "com" / "ash" / "drishti" / "api"
-                             / "resolution" / "module-layout.yaml").read_text(encoding="utf-8"))
+    import module_layout
+    layout = yaml.safe_load(module_layout.LAYOUT.read_text(encoding="utf-8"))
     kind = next(r for r in layout["resources"] if r["kind"] == doctor.ACCEPTANCE_KIND)
     assert kind["module"] in layout["content"] and kind["site"]["default"] == "config:acceptance"
 

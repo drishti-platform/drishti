@@ -15,7 +15,6 @@
 # access registry, module settings, engine files, packs, BI folders, live tables, engine host) and is listed versioned. The only boot-only
 # readers left are a command line and two tools that name the keys without reading a value.
 # A new reader is declared here, in review. ModuleSnapshotSwapGuardTest asks every per-call and versioned reader after a swap.
-kernel/drishti-api/src/main/java/com/ash/drishti/api/resolution/ResolutionSettings.java : ModuleHomes.of x1 = per-call: each resolution's settings read the live property drishti.module.homes
 kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/ModuleBoot.java : ModuleHomes.of x1 = per-call: Result.homes() is the plain value of one result
 kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/ModuleBoot.java : ModuleHomes.snapshot x1 = per-call: ModuleBoot.current() is the boot result of the snapshot now
 kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/ModuleBoot.java : write x1 = writer: remember() publishes the start's snapshot of a process without overrides

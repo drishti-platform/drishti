@@ -523,7 +523,7 @@ _PLACEHOLDER = re.compile(r"\$\{([A-Z][A-Z0-9_]*)(?::|\})")
 def code_env() -> dict[str, str]:
     """``DRISHTI_*`` variables the main code reads by name (Java, Python, shell), with the first file that reads each."""
     out: dict[str, str] = {}
-    roots = ["kernel/drishti-server", "kernel/drishti-engine", "kernel/drishti-api", "kernel/drishti-common", "kernel/drishti-packs", "drishti-console", "net/drishti-net",
+    roots = ["kernel/drishti-server", "kernel/drishti-engine", "kernel/drishti-common", "kernel/drishti-packs", "drishti-console", "net/drishti-net",
              "compute/drishti-compute", "compute/drishti-bicompute", "compute/drishti-tables", "kernel/drishti-identity", "kernel/drishti-ai", "lake/drishti-lake-host", "plugins", "tools"]
     for r in roots:
         for p in sorted((ROOT / r).rglob("*")):

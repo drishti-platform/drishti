@@ -122,9 +122,8 @@ def test_g20_tier1_shipped_is_zero_apart_from_the_named_allow_list():
     """The ceiling is 0; the documented exceptions are named files with their reason, never a raised ceiling."""
     assert db.ceilings()["G20.tier1.shipped"] == 0
     assert set(db.G20_TIER1_ALLOW) == {"config/lakes/demo.yaml", "docs/admin/TABLE_CATALOGUE.md",
-                                       "kernel/drishti-server/src/main/resources/capacity/**",
-                                       "kernel/drishti-api/src/main/resources/com/ash/drishti/api/module-id-renames.properties"}
-    assert all(r == "i9f: M2 Lake per-module tables / F2 planner" for k, r in db.G20_TIER1_ALLOW.items() if "module-id-renames" not in k)
+                                       "kernel/drishti-server/src/main/resources/capacity/**"}
+    assert all(r == "i9f: M2 Lake per-module tables / F2 planner" for r in db.G20_TIER1_ALLOW.values())
     assert not [r for r in db.g20_scan() if r[0] == "tier1" and r[1] == "shipped"]
 
 

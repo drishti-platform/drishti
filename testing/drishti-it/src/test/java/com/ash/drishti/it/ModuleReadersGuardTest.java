@@ -60,7 +60,7 @@ class ModuleReadersGuardTest {
     static final String CONSOLE_FOLDER = "drishti-console";
 
     /** The holder itself: its own uses are the mechanism, not readers. */
-    static final Set<String> HOLDER = Set.of("kernel/drishti-api/src/main/java/com/ash/drishti/api/resolution/ModuleHomes.java");
+    static final Set<String> HOLDER = Set.of();
 
     static final Map<String, Pattern> JAVA = new LinkedHashMap<>();
     static final Map<String, Pattern> PYTHON = new LinkedHashMap<>();

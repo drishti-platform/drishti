@@ -4,7 +4,6 @@
 # Today's violations of the guard mk-g6 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
 compute/drishti-compute/src/main/java/com/ash/drishti/compute/linalg/Blas.java : health() answers String/Map x1
 compute/drishti-compute/src/main/java/com/ash/drishti/compute/linalg/Blas.java : literal DEGRADED/DOWN x1
-kernel/drishti-api/src/main/java/com/ash/drishti/api/DatedHitIndex.java : health() answers String/Map x1
 kernel/drishti-engine/src/main/java/com/ash/drishti/engine/source/ConnectionProbe.java : literal DEGRADED/DOWN x4
 kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/placement/PlacementResolver.java : constant DEGRADED/DOWN x1
 kernel/drishti-server/src/main/java/com/ash/drishti/server/api/HealthController.java : health() answers String/Map x1

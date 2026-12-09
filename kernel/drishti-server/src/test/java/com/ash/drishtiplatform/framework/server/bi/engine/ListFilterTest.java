@@ -64,7 +64,7 @@ class ListFilterTest {
     long count(String filter) throws Exception {
         QueryService.Caller who = new QueryService.Caller("u", Set.of("risk"), true, UserAttributes.of("u", List.of("risk"), "", null), SqlCompiler.Masks.NONE);
         String body = "{\"measures\":[\"Trades\"],\"filters\":[" + filter + "],\"dates\":{\"from\":\"2026-10-09\"}}";
-        QueryService.Result r = service.query(ds, QueryRequest.of(json.readTree(body)), who, true);
+        QueryService.Result r = service.query(ds, ModelQueryJson.of(json.readTree(body)), who, true);
         return r.rows() == 0 ? 0 : ((Number) r.columns().get(0).values()[0]).longValue();
     }
 

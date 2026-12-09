@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -173,10 +173,10 @@ class NewVisualsTest {
         Dataset ds = ReportParserTest.dataset("trading-risk");
         Report.Page p = r.page("exposure");
         VisualQueries.TopValues top = (f, n, by, desc, ctx, from, to) -> List.of();
-        QueryRequest map = VisualQueries.build(r, p, p.visual("exposure-map"), ReportState.of(JSON.readTree("{}")), ds, BiReportProperties.defaults(), top).query();
+        ModelQuery map = VisualQueries.build(r, p, p.visual("exposure-map"), ReportState.of(JSON.readTree("{}")), ds, BiReportProperties.defaults(), top).query();
         assertThat(map.fields()).containsExactly("counterparties.COUNTRY");
         assertThat(map.measures()).containsExactly("Exposure (EE peak)");
-        QueryRequest hist = VisualQueries.build(r, p, p.visual("mtm-spread"), ReportState.of(JSON.readTree("{\"limit\": 10}")), ds, BiReportProperties.defaults(), top).query();
+        ModelQuery hist = VisualQueries.build(r, p, p.visual("mtm-spread"), ReportState.of(JSON.readTree("{\"limit\": 10}")), ds, BiReportProperties.defaults(), top).query();
         assertThat(hist.fields()).containsExactly("trades.TRADE_ID");
         assertThat(hist.limit()).as("a distribution reads its members whatever the screen's limit").isEqualTo(BiReportProperties.defaults().distributionRows());
         assertThat(hist.orderBy()).isEmpty();

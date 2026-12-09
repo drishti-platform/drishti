@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.bicompute.context.FilterContext;
 import com.ash.drishtiplatform.framework.bicompute.context.FilterContext.Kind;
 import com.ash.drishtiplatform.api.error.DrishtiException;
@@ -55,7 +56,7 @@ final class Contexts {
     private final SqlCompiler.Reader reader;
     private final Map<String, SqlCompiler.Source> sources;
     private final SqlCompiler.MoreSources more;
-    private final QueryRequest query;
+    private final ModelQuery query;
     private final TimeWindows.Context time;
     private final List<SqlCompiler.Field> fields;
     private final Map<String, String> fieldSql;
@@ -63,7 +64,7 @@ final class Contexts {
     private final Map<String, String> byKey = new LinkedHashMap<>();
     private final int depth;
 
-    Contexts(Dataset ds, Dialect dialect, SqlCompiler.Reader reader, Map<String, SqlCompiler.Source> sources, SqlCompiler.MoreSources more, QueryRequest query,
+    Contexts(Dataset ds, Dialect dialect, SqlCompiler.Reader reader, Map<String, SqlCompiler.Source> sources, SqlCompiler.MoreSources more, ModelQuery query,
             TimeWindows.Context time, List<SqlCompiler.Field> fields, Map<String, String> fieldSql, int depth) {
         this.ds = ds;
         this.dialect = dialect;
@@ -90,7 +91,7 @@ final class Contexts {
         return time;
     }
 
-    QueryRequest query() {
+    ModelQuery query() {
         return query;
     }
 
@@ -147,14 +148,14 @@ final class Contexts {
         }
         List<FilterContext.Filter> asked = new ArrayList<>();
         Resolver resolver = new Resolver(ds);
-        for (QueryRequest.Filter f : query.filters()) {
+        for (ModelQuery.Filter f : query.filters()) {
             boolean onMeasure = ds.measures().containsKey(f.field()) && !f.field().contains(".");
             asked.add(new FilterContext.Filter(onMeasure ? null : column(resolver, f.field()), onMeasure));
         }
         FilterContext.Question question = FilterContext.plan(edit, answer, asked);    // the engine decides the edited question
         List<String> subFields = question.on();
         List<String> on = question.on();
-        List<QueryRequest.Filter> filters = new ArrayList<>();
+        List<ModelQuery.Filter> filters = new ArrayList<>();
         question.filters().forEach(i -> filters.add(query.filters().get(i)));
         Dataset sub = via == null ? ds : switched(via, dir);
         Node measure = inner;
@@ -171,7 +172,7 @@ final class Contexts {
             sub = sub.withMeasures(measures);
             LocalDate from = date != null ? date : query.from();
             LocalDate to = date != null ? date : query.to();
-            QueryRequest q = new QueryRequest(grouped, List.of(MEASURE), filters, from, to, List.of(), null, "columns");
+            ModelQuery q = new ModelQuery(grouped, List.of(MEASURE), filters, from, to, List.of(), null, "columns");
             SqlCompiler compiler = new SqlCompiler(sub, dialect).depth(depth + 1);
             if (having != null) {
                 compiler.restrict(having(sub, havingBy.stream().map(b -> ((Node.Ref) b).text()).toList(), having, filters, from, to, date));
@@ -255,13 +256,13 @@ final class Contexts {
     }
 
     /** The groups of {@code by} that pass {@code having}: the same filters and reader, as a sub-query the context restricts its rows to (a semi-join on the groups). */
-    private SqlCompiler.Restriction having(Dataset sub, List<String> by, Node having, List<QueryRequest.Filter> filters, LocalDate from, LocalDate to, LocalDate date) {
+    private SqlCompiler.Restriction having(Dataset sub, List<String> by, Node having, List<ModelQuery.Filter> filters, LocalDate from, LocalDate to, LocalDate date) {
         Map<String, Dataset.Measure> measures = new LinkedHashMap<>(sub.measures());
         String name = "__having";
         measures.put(name, new Dataset.Measure(name, "if(" + NodeText.print(having) + ", 1, 0)", null, "the groups that pass", null));
-        List<QueryRequest.Filter> kept = new ArrayList<>(filters);
-        kept.add(new QueryRequest.Filter(name, "eq", List.of(1)));
-        QueryRequest q = new QueryRequest(by, List.of(name), kept, from, to, List.of(), null, "columns");
+        List<ModelQuery.Filter> kept = new ArrayList<>(filters);
+        kept.add(new ModelQuery.Filter(name, "eq", List.of(1)));
+        ModelQuery q = new ModelQuery(by, List.of(name), kept, from, to, List.of(), null, "columns");
         SqlCompiler compiler = new SqlCompiler(sub.withMeasures(measures), dialect).depth(depth + 1);
         SqlCompiler.Plan plan = compiler.plan(q, reader);
         Map<String, SqlCompiler.Source> sql = new LinkedHashMap<>();

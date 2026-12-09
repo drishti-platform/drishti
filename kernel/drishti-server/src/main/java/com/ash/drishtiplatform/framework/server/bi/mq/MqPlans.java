@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.bi.layer.ResolvedDataset;
 import com.ash.drishtiplatform.framework.server.bi.plan.LogicalPlan;
 import com.ash.drishtiplatform.framework.server.bi.plan.PlanNode;
@@ -43,16 +42,16 @@ public final class MqPlans {
 
     static Planner.Input input(ModelView v, MqValidator.Checked c, MqCompiler.Compiled compiled) {
         ModelQuery q = c.query();
-        QueryRequest main = compiled.main();
+        com.ash.drishtiplatform.api.analytics.ModelQuery main = compiled.main();
         Map<String, Planner.Source> sources = new LinkedHashMap<>();
         v.datasets().forEach((alias, r) -> sources.put(alias, source(r)));
         int tops = (int) q.where().stream().filter(w -> "top".equals(w.op())).count();
         int having = q.having().size();
-        List<QueryRequest.Filter> filters = main.filters();
+        List<com.ash.drishtiplatform.api.analytics.ModelQuery.Filter> filters = main.filters();
         int context = filters.size() - tops - having;
         List<PlanNode.Cond> rows = new ArrayList<>();
         for (int i = 0; i < context; i++) {
-            QueryRequest.Filter f = filters.get(i);
+            com.ash.drishtiplatform.api.analytics.ModelQuery.Filter f = filters.get(i);
             rows.add(new PlanNode.Cond(f.field(), f.op(), f.values(), i));
         }
         int i = context;
@@ -67,7 +66,7 @@ public final class MqPlans {
         }
         List<PlanNode.Cond> hav = new ArrayList<>();
         for (int k = context + tops; k < filters.size(); k++) {
-            QueryRequest.Filter f = filters.get(k);
+            com.ash.drishtiplatform.api.analytics.ModelQuery.Filter f = filters.get(k);
             hav.add(new PlanNode.Cond(f.field(), f.op(), f.values(), k));
         }
         String id = v.def().id() == null || v.def().id().isBlank() ? v.id() : v.def().id();

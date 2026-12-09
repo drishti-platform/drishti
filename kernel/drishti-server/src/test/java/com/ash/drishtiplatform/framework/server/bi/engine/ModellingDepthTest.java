@@ -141,7 +141,7 @@ class ModellingDepthTest {
 
     private List<Map<String, Object>> run(Dataset d, SqlCompiler.Reader reader, String q) throws Exception {
         SqlCompiler c = new SqlCompiler(d, Dialect.DUCKDB);
-        SqlCompiler.Plan p = c.plan(QueryRequest.of(json.readTree(q)), reader);
+        SqlCompiler.Plan p = c.plan(ModelQueryJson.of(json.readTree(q)), reader);
         Map<String, SqlCompiler.Source> src = new LinkedHashMap<>();
         for (String t : p.tables()) {
             src.put(t, new SqlCompiler.Source(SOURCES.get(t), List.of()));

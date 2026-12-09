@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -37,8 +37,8 @@ import java.util.Set;
 public final class VisualQueries {
 
     /** The query for the visual; {@code highlight} is the same query with the marks selected on other visuals applied, null when nothing is highlighted. */
-    public record Built(QueryRequest query, QueryRequest highlight, List<QueryRequest> levels) {
-        public Built(QueryRequest query, QueryRequest highlight) {
+    public record Built(ModelQuery query, ModelQuery highlight, List<ModelQuery> levels) {
+        public Built(ModelQuery query, ModelQuery highlight) {
             this(query, highlight, List.of());
         }
     }
@@ -52,7 +52,7 @@ public final class VisualQueries {
     /** Resolves a top-N filter to the values it keeps. */
     @FunctionalInterface
     public interface TopValues {
-        List<Object> top(String field, int n, String by, boolean desc, List<QueryRequest.Filter> context, LocalDate from, LocalDate to);
+        List<Object> top(String field, int n, String by, boolean desc, List<ModelQuery.Filter> context, LocalDate from, LocalDate to);
     }
 
     /** Visual types that can draw a highlight over their own marks (the others are filtered instead): bars and columns, and since 2.4 lines, areas and combos. */
@@ -110,7 +110,7 @@ public final class VisualQueries {
         }
         LocalDate from = date(state.from() != null ? state.from() : report.dates() == null ? null : report.dates().from());
         LocalDate to = date(state.to() != null ? state.to() : report.dates() == null ? null : report.dates().to());
-        List<QueryRequest.Filter> base = new ArrayList<>();
+        List<ModelQuery.Filter> base = new ArrayList<>();
         List<Report.Filter> tops = new ArrayList<>();
         add(base, tops, report.filters(), report.dataset());
         add(base, tops, page.filters(), report.dataset());
@@ -120,7 +120,7 @@ public final class VisualQueries {
         List<String> fields = fieldsOf();
         List<String> measures = measuresOf();
         drill(fields, base);
-        List<QueryRequest.Filter> marks = new ArrayList<>();
+        List<ModelQuery.Filter> marks = new ArrayList<>();
         boolean highlight = false;
         if (visual.interacts() && !"slicer".equals(visual.type())) {
             for (ReportState.Selection s : state.selections()) {
@@ -142,13 +142,13 @@ public final class VisualQueries {
                 boolean wantsHighlight = how == null ? s.highlight() : "highlight".equals(how);
                 if (wantsHighlight && HIGHLIGHTS.contains(visual.type()) && state.rows() == null) {
                     highlight = true;
-                    marks.add(new QueryRequest.Filter(field, s.range() ? "between" : "in", s.values()));
+                    marks.add(new ModelQuery.Filter(field, s.range() ? "between" : "in", s.values()));
                 } else {
-                    base.add(new QueryRequest.Filter(field, s.range() ? "between" : "in", s.values()));
+                    base.add(new ModelQuery.Filter(field, s.range() ? "between" : "in", s.values()));
                 }
             }
         }
-        List<QueryRequest.Filter> ctx = new ArrayList<>(base);
+        List<ModelQuery.Filter> ctx = new ArrayList<>(base);
         for (Report.Filter t : tops) {
             base.add(resolveTop(t, ctx, from, to));
         }
@@ -158,22 +158,22 @@ public final class VisualQueries {
         if (state.since() != null && visual.type().startsWith("perspective-")) {
             String table = fields.stream().map(this::tableOf).filter(x -> x != null).findFirst().orElse(null);
             if (table != null && ds.tables().get(table).isLive()) {
-                base.add(new QueryRequest.Filter(table + "." + Dataset.SEQ, "gt", List.of(state.since())));
+                base.add(new ModelQuery.Filter(table + "." + Dataset.SEQ, "gt", List.of(state.since())));
             }
         }
-        List<QueryRequest.Sort> sorts = sorts(fields, measures);
+        List<ModelQuery.Sort> sorts = sorts(fields, measures);
         int limit = limit(spec);
-        QueryRequest q = new QueryRequest(fields, measures, base, from, to, sorts, limit, "auto");
-        QueryRequest h = null;
+        ModelQuery q = new ModelQuery(fields, measures, base, from, to, sorts, limit, "auto");
+        ModelQuery h = null;
         if (highlight) {
-            List<QueryRequest.Filter> withMarks = new ArrayList<>(base);
+            List<ModelQuery.Filter> withMarks = new ArrayList<>(base);
             withMarks.addAll(marks);
-            h = new QueryRequest(fields, measures, withMarks, from, to, sorts, limit, "auto");
+            h = new ModelQuery(fields, measures, withMarks, from, to, sorts, limit, "auto");
         }
-        List<QueryRequest> levels = new ArrayList<>();
+        List<ModelQuery> levels = new ArrayList<>();
         if (HIERARCHIES.contains(visual.type()) && !visual.well("colour").isEmpty()) {
             for (int i = 1; i < fields.size(); i++) {
-                levels.add(new QueryRequest(new ArrayList<>(fields.subList(0, i)), measures, base, from, to, sorts(fields.subList(0, i), measures), limit, "auto"));
+                levels.add(new ModelQuery(new ArrayList<>(fields.subList(0, i)), measures, base, from, to, sorts(fields.subList(0, i), measures), limit, "auto"));
             }
         }
         return new Built(q, h, levels);
@@ -293,7 +293,7 @@ public final class VisualQueries {
         return out;
     }
 
-    private void add(List<QueryRequest.Filter> base, List<Report.Filter> tops, List<Report.Filter> list, String originRef) {
+    private void add(List<ModelQuery.Filter> base, List<Report.Filter> tops, List<Report.Filter> list, String originRef) {
         for (Report.Filter f : list) {
             if ("top".equals(f.op())) {
                 if (sameDataset(originRef)) {
@@ -303,13 +303,13 @@ public final class VisualQueries {
             }
             String field = tr(f.field(), originRef);
             if (field != null) {
-                base.add(new QueryRequest.Filter(field, f.op(), f.values()));
+                base.add(new ModelQuery.Filter(field, f.op(), f.values()));
             }
         }
     }
 
     /** Slicer choices in scope: those on this page, and those of report scope on any page; a slicer never filters itself. */
-    private void slicers(List<QueryRequest.Filter> base) {
+    private void slicers(List<ModelQuery.Filter> base) {
         for (var e : state.slicers().entrySet()) {
             Report.Visual s = null;
             boolean onThisPage = false;
@@ -339,16 +339,16 @@ public final class VisualQueries {
             }
             JsonNode v = e.getValue();
             if (v.isArray() && !v.isEmpty()) {
-                base.add(new QueryRequest.Filter(field, "in", ReportState.values(v)));
+                base.add(new ModelQuery.Filter(field, "in", ReportState.values(v)));
             } else if (v.isObject()) {
                 if (v.hasNonNull("from")) {
-                    base.add(new QueryRequest.Filter(field, "ge", List.of(ReportState.scalar(v.get("from")))));
+                    base.add(new ModelQuery.Filter(field, "ge", List.of(ReportState.scalar(v.get("from")))));
                 }
                 if (v.hasNonNull("to")) {
                     if (v.path("day").asBoolean(false)) {              // a relative date ends on a whole day: before the next midnight, for a timestamp too
-                        base.add(new QueryRequest.Filter(field, "lt", List.of(LocalDate.parse(v.get("to").asText()).plusDays(1).toString())));
+                        base.add(new ModelQuery.Filter(field, "lt", List.of(LocalDate.parse(v.get("to").asText()).plusDays(1).toString())));
                     } else {
-                        base.add(new QueryRequest.Filter(field, "le", List.of(ReportState.scalar(v.get("to")))));
+                        base.add(new ModelQuery.Filter(field, "le", List.of(ReportState.scalar(v.get("to")))));
                     }
                 }
             }
@@ -372,19 +372,19 @@ public final class VisualQueries {
         return false;
     }
 
-    private void carried(List<QueryRequest.Filter> base) {
+    private void carried(List<ModelQuery.Filter> base) {
         for (ReportState.Carry c : state.carry()) {
             if (!c.values().isEmpty() || c.op().contains("null")) {
                 String field = tr(c.field(), report.dataset());
                 if (field != null) {
-                    base.add(new QueryRequest.Filter(field, c.op(), c.values()));
+                    base.add(new ModelQuery.Filter(field, c.op(), c.values()));
                 }
             }
         }
     }
 
     /** Drill-down: the axis moves down the hierarchy by one level for each value clicked, and the clicked values become filters. */
-    private void drill(List<String> fields, List<QueryRequest.Filter> base) {
+    private void drill(List<String> fields, List<ModelQuery.Filter> base) {
         if (state.drill().isEmpty()) {
             return;
         }
@@ -398,29 +398,29 @@ public final class VisualQueries {
             throw new DrishtiException(ErrorCode.REPORT_STATE, "the hierarchy '" + visual.hierarchy() + "' has " + levels.size() + " levels; there is nothing below " + levels.get(levels.size() - 1));
         }
         for (int i = 0; i < state.drill().size(); i++) {
-            base.add(new QueryRequest.Filter(levels.get(start + i), "eq", List.of(state.drill().get(i))));
+            base.add(new ModelQuery.Filter(levels.get(start + i), "eq", List.of(state.drill().get(i))));
         }
         fields.set(0, levels.get(level));
     }
 
-    private QueryRequest.Filter resolveTop(Report.Filter t, List<QueryRequest.Filter> context, LocalDate from, LocalDate to) {
+    private ModelQuery.Filter resolveTop(Report.Filter t, List<ModelQuery.Filter> context, LocalDate from, LocalDate to) {
         List<Object> values = topValues.top(t.field(), t.n(), t.by(), !"asc".equals(t.dir()), context, from, to);
-        return new QueryRequest.Filter(t.field(), "in", values.isEmpty() ? List.of("\u0000none") : values);
+        return new ModelQuery.Filter(t.field(), "in", values.isEmpty() ? List.of("\u0000none") : values);
     }
 
-    private List<QueryRequest.Sort> sorts(List<String> fields, List<String> measures) {
+    private List<ModelQuery.Sort> sorts(List<String> fields, List<String> measures) {
         if (visual.sort() != null) {
-            return List.of(new QueryRequest.Sort(visual.sort().by(), visual.sort().desc()));
+            return List.of(new ModelQuery.Sort(visual.sort().by(), visual.sort().desc()));
         }
         if (fields.isEmpty()) {
             return List.of();
         }
         String first = fields.get(0);
         if (isDate(first)) {
-            return List.of(new QueryRequest.Sort(first, false));
+            return List.of(new ModelQuery.Sort(first, false));
         }
         boolean ranked = !measures.isEmpty() && !Set.of("heatmap", "matrix", "table", "slicer", "histogram", "box", "map").contains(visual.type());
-        return ranked ? List.of(new QueryRequest.Sort(measures.get(0), true)) : List.of();       // else the engine's own order (it never sorts on a masked column)
+        return ranked ? List.of(new ModelQuery.Sort(measures.get(0), true)) : List.of();       // else the engine's own order (it never sorts on a masked column)
     }
 
     private boolean isDate(String field) {
@@ -457,7 +457,7 @@ public final class VisualQueries {
     // ---- show the rows -----------------------------------------------------------------------------------------------
 
     /** The rows behind the visual: every column of the table the visual reads, under the same filters (and the mark, when one was chosen). */
-    private QueryRequest rows(List<String> fields, List<String> measures, List<QueryRequest.Filter> base, LocalDate from, LocalDate to) {
+    private ModelQuery rows(List<String> fields, List<String> measures, List<ModelQuery.Filter> base, LocalDate from, LocalDate to) {
         String table = null;
         for (String f : fields) {
             table = tableOf(f);
@@ -481,13 +481,13 @@ public final class VisualQueries {
         }
         t.columns().keySet().stream().limit(40).forEach(c -> cols.add(from0 + "." + c));
         cols.add(from0 + "." + Dataset.DATE);
-        List<QueryRequest.Filter> filters = new ArrayList<>(base);
+        List<ModelQuery.Filter> filters = new ArrayList<>(base);
         ReportState.Mark mark = state.rows();
         if (mark.field() != null && !mark.values().isEmpty()) {
-            filters.add(new QueryRequest.Filter(mark.field(), "in", mark.values()));
+            filters.add(new ModelQuery.Filter(mark.field(), "in", mark.values()));
         }
         int limit = Math.min(props.showRows(), state.limit() != null ? state.limit() : props.showRows());
-        return new QueryRequest(cols, List.of(), filters, from, to, List.of(new QueryRequest.Sort(cols.get(0), false)), limit, "auto");
+        return new ModelQuery(cols, List.of(), filters, from, to, List.of(new ModelQuery.Sort(cols.get(0), false)), limit, "auto");
     }
 
     private String tableOf(String field) {

@@ -18,7 +18,6 @@ package com.ash.drishtiplatform.framework.server.bi.mq;
 import com.ash.drishtiplatform.tools.codec.CanonicalJson;
 import com.ash.drishtiplatform.tools.codec.Hashes;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -49,7 +48,7 @@ public final class MqParser {
     public static final Set<String> OPS;
 
     static {
-        Set<String> ops = new java.util.TreeSet<>(QueryRequest.OPS);
+        Set<String> ops = new java.util.TreeSet<>(com.ash.drishtiplatform.api.analytics.ModelQuery.OPS);
         ops.add("relative");
         ops.add("top");
         OPS = Set.copyOf(ops);

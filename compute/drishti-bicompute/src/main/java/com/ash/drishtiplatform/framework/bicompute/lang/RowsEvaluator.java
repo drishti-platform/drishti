@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.bicompute.lang;
 
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.framework.bicompute.functions.Functions;
-import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
-import com.ash.drishtiplatform.api.kernel.pivot.Batch;
+import com.ash.drishtiplatform.api.analytics.AggFunction;
+import com.ash.drishtiplatform.api.analytics.Batch;
 import com.ash.drishtiplatform.rachana.el.EvalContext;
 import com.ash.drishtiplatform.rachana.el.Values;
 import java.util.ArrayList;

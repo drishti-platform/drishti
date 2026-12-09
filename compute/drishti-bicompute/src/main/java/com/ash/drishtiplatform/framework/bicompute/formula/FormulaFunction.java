@@ -16,9 +16,9 @@
 package com.ash.drishtiplatform.framework.bicompute.formula;
 
 import com.ash.drishtiplatform.framework.bicompute.functions.Functions;
-import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
-import com.ash.drishtiplatform.api.kernel.pivot.Batch;
-import com.ash.drishtiplatform.api.kernel.pivot.Kind;
+import com.ash.drishtiplatform.api.analytics.AggFunction;
+import com.ash.drishtiplatform.api.analytics.Batch;
+import com.ash.drishtiplatform.api.analytics.Kind;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.lang;
 
-import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
+import com.ash.drishtiplatform.api.analytics.AggFunction;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;

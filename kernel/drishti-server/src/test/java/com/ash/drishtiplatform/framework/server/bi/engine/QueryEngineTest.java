@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.Tables;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -86,9 +87,9 @@ class QueryEngineTest {
         return who("rita", true, "", "risk");
     }
 
-    QueryRequest q(String body) {
+    ModelQuery q(String body) {
         try {
-            return QueryRequest.of(json.readTree(body));
+            return ModelQueryJson.of(json.readTree(body));
         } catch (RuntimeException e) {
             throw e;
         } catch (Exception e) {

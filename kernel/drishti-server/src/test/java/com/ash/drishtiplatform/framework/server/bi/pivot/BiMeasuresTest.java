@@ -18,8 +18,8 @@ package com.ash.drishtiplatform.framework.server.bi.pivot;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction;
-import com.ash.drishtiplatform.api.kernel.pivot.Batch;
-import com.ash.drishtiplatform.api.kernel.pivot.Kind;
+import com.ash.drishtiplatform.api.analytics.Batch;
+import com.ash.drishtiplatform.api.analytics.Kind;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
 import java.util.ArrayList;

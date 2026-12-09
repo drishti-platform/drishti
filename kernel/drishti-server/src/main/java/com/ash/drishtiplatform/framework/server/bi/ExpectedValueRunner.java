@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.bi.report.Report;
@@ -211,7 +211,7 @@ public final class ExpectedValueRunner {
         String role = roleOf(t, chosen);
         try {
             Principal as = as(p, role);
-            QueryRequest q = new QueryRequest(t.by(), List.of(t.measure()), filters(t), date(t), date(t), List.of(), 5000, "auto");
+            ModelQuery q = new ModelQuery(t.by(), List.of(t.measure()), filters(t), date(t), date(t), List.of(), 5000, "auto");
             QueryService.Result r = datasets.ask(as, item, q, false);
             return judge(t, "measure", t.measure(), r, t.measure(), role);
         } catch (DrishtiException e) {
@@ -227,7 +227,7 @@ public final class ExpectedValueRunner {
             Principal as = as(p, role);
             if (t.visual() == null) {
                 BiReportService.Base home = reports.target(p, item.id(), yaml);
-                QueryRequest q = new QueryRequest(t.by(), List.of(t.measure()), filters(t), date(t), date(t), List.of(), 5000, "auto");
+                ModelQuery q = new ModelQuery(t.by(), List.of(t.measure()), filters(t), date(t), date(t), List.of(), 5000, "auto");
                 return judge(t, kind, target, datasets.ask(as, home.dsItem(), q, false), t.measure(), role);
             }
             Report.Page page = report.pages().stream().filter(x -> x.visual(t.visual()) != null).findFirst().orElseThrow(
@@ -350,8 +350,8 @@ public final class ExpectedValueRunner {
         return new Principal(p.user(), List.of(role), p.embedApp());
     }
 
-    private static List<QueryRequest.Filter> filters(ExpectedValue t) {
-        return t.filters().stream().map(c -> new QueryRequest.Filter(c.field(), c.op(), c.values())).toList();
+    private static List<ModelQuery.Filter> filters(ExpectedValue t) {
+        return t.filters().stream().map(c -> new ModelQuery.Filter(c.field(), c.op(), c.values())).toList();
     }
 
     private static LocalDate date(ExpectedValue t) {

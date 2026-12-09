@@ -20,10 +20,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.data.Offset.offset;
 
 import com.ash.drishtiplatform.framework.bicompute.cache.StateCache;
-import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
+import com.ash.drishtiplatform.api.analytics.preview.CellKey;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.preview.PivotView;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import java.util.ArrayList;

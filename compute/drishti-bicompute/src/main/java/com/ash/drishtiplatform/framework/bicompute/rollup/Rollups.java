@@ -15,14 +15,14 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.rollup;
 
-import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan;
-import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall;
-import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.pivot.CellSet;
-import com.ash.drishtiplatform.api.kernel.pivot.Dim;
-import com.ash.drishtiplatform.api.kernel.pivot.Partials;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
-import com.ash.drishtiplatform.api.kernel.pivot.Kind;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan.FunctionCall;
+import com.ash.drishtiplatform.api.analytics.preview.CellKey;
+import com.ash.drishtiplatform.api.analytics.preview.CellSet;
+import com.ash.drishtiplatform.api.analytics.preview.Dim;
+import com.ash.drishtiplatform.api.analytics.preview.Partials;
+import com.ash.drishtiplatform.api.analytics.preview.PivotView;
+import com.ash.drishtiplatform.api.analytics.Kind;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import java.io.IOException;

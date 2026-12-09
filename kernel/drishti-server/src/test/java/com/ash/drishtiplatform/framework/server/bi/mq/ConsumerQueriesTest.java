@@ -18,7 +18,6 @@ package com.ash.drishtiplatform.framework.server.bi.mq;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
@@ -33,9 +32,9 @@ class ConsumerQueriesTest {
     @Test
     void fieldsGetTheirTableMeasureFiltersBecomeHavingAndDatesBecomeTheTime() {
         LocalDate d = LocalDate.of(2026, 10, 8);
-        QueryRequest r = new QueryRequest(List.of("region", "trades.currency"), List.of("Notional"),
-                List.of(new QueryRequest.Filter("trades.currency", "in", List.of("USD")), new QueryRequest.Filter("Notional", "between", List.of(1, "2.5"))), d, d,
-                List.of(new QueryRequest.Sort("Notional", true), new QueryRequest.Sort("region", false)), 10, "columns");
+        com.ash.drishtiplatform.api.analytics.ModelQuery r = new com.ash.drishtiplatform.api.analytics.ModelQuery(List.of("region", "trades.currency"), List.of("Notional"),
+                List.of(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter("trades.currency", "in", List.of("USD")), new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter("Notional", "between", List.of(1, "2.5"))), d, d,
+                List.of(new com.ash.drishtiplatform.api.analytics.ModelQuery.Sort("Notional", true), new com.ash.drishtiplatform.api.analytics.ModelQuery.Sort("region", false)), 10, "columns");
         ModelQuery q = ConsumerQueries.of(model, r);
         assertThat(q.model()).isEqualTo(model.id());
         assertThat(q.fields()).containsExactly("desks.region", "trades.currency");
@@ -47,9 +46,9 @@ class ConsumerQueriesTest {
         assertThat(q.limit()).isEqualTo(10);
         assertThat(q.options().layer()).isEqualTo("columns");
         // two dates are a window; no dates the model's default
-        assertThat(ConsumerQueries.of(model, new QueryRequest(List.of(), List.of("Notional"), List.of(), d.minusDays(3), d, List.of(), null, "auto")).time().from())
+        assertThat(ConsumerQueries.of(model, new com.ash.drishtiplatform.api.analytics.ModelQuery(List.of(), List.of("Notional"), List.of(), d.minusDays(3), d, List.of(), null, "auto")).time().from())
                 .isEqualTo(d.minusDays(3));
-        assertThat(ConsumerQueries.of(model, new QueryRequest(List.of(), List.of("Notional"), List.of(), null, null, List.of(), null, "auto")).time())
+        assertThat(ConsumerQueries.of(model, new com.ash.drishtiplatform.api.analytics.ModelQuery(List.of(), List.of("Notional"), List.of(), null, null, List.of(), null, "auto")).time())
                 .isEqualTo(ModelQuery.Time.DEFAULT);
     }
 

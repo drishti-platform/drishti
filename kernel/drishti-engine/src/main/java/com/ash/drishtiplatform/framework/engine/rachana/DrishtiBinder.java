@@ -135,20 +135,20 @@ public final class DrishtiBinder {
         @Override
         @SuppressWarnings("unchecked")
         public Map<String, Map<String, Object>> cells(Map<String, Object> view, List<Field> fields, List<Object[]> rows) {
-            List<com.ash.drishtiplatform.api.kernel.pivot.PivotProvider.Field> fs = fields.stream()
-                    .map(f -> new com.ash.drishtiplatform.api.kernel.pivot.PivotProvider.Field(f.name(), f.type(), f.label(), f.description())).toList();
+            List<com.ash.drishtiplatform.api.analytics.preview.PivotProvider.Field> fs = fields.stream()
+                    .map(f -> new com.ash.drishtiplatform.api.analytics.preview.PivotProvider.Field(f.name(), f.type(), f.label(), f.description())).toList();
             com.ash.drishtiplatform.framework.bicompute.core.PivotCore core = new com.ash.drishtiplatform.framework.bicompute.core.PivotCore(
                     List.of(new com.ash.drishtiplatform.framework.bicompute.rows.RowsProvider("panel", "panel", fs, rows)),
                     com.ash.drishtiplatform.framework.bicompute.cache.StateCache.none(),
                     new com.ash.drishtiplatform.framework.bicompute.core.PivotCore.Settings(5_000_000, 5_000_000, Integer.MAX_VALUE, 1, 10, 1, 60, Long.MAX_VALUE));
-            Map<String, Object> answer = core.query(com.ash.drishtiplatform.api.kernel.pivot.Viewer.of(""),
-                    com.ash.drishtiplatform.api.kernel.pivot.PivotView.parse(view));
+            Map<String, Object> answer = core.query(com.ash.drishtiplatform.api.analytics.preview.Viewer.of(""),
+                    com.ash.drishtiplatform.api.analytics.preview.PivotView.parse(view));
             return (Map<String, Map<String, Object>>) answer.get("cells");
         }
 
         @Override
         public String key(Map<String, String> coordinates) {
-            return com.ash.drishtiplatform.api.kernel.pivot.CellKey.of(coordinates).canonical();
+            return com.ash.drishtiplatform.api.analytics.preview.CellKey.of(coordinates).canonical();
         }
     };
 }

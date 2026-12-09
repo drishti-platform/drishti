@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
+import com.ash.drishtiplatform.framework.server.bi.engine.ModelQueryJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -25,7 +26,7 @@ import com.ash.drishtiplatform.framework.server.bi.engine.ExecProperties;
 import com.ash.drishtiplatform.framework.server.bi.engine.Footprints;
 import com.ash.drishtiplatform.framework.server.bi.engine.Layers;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
 import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
@@ -76,9 +77,9 @@ class RunPlannerTest {
         service.close();
     }
 
-    QueryRequest q(String body) {
+    ModelQuery q(String body) {
         try {
-            return QueryRequest.of(json.readTree(body));
+            return ModelQueryJson.of(json.readTree(body));
         } catch (Exception e) {
             throw new IllegalArgumentException(e);
         }

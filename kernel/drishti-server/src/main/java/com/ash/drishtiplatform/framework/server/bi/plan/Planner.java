@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.bi.plan;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
 import com.ash.drishtiplatform.framework.server.bi.engine.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
 import com.ash.drishtiplatform.framework.server.bi.expr.Expressions;
 import java.util.ArrayList;
@@ -51,14 +51,14 @@ public final class Planner {
      * @param ids the stable ids of fields and measures (canonical names), where the model has them
      * @param hidden the measures the answer drops (the currency guard's)
      */
-    public record Input(Dataset flat, String model, String version, Map<String, Source> sources, QueryRequest main, List<PlanNode.Cond> rowConditions,
+    public record Input(Dataset flat, String model, String version, Map<String, Source> sources, ModelQuery main, List<PlanNode.Cond> rowConditions,
             List<PlanNode.Cond> having, String time, boolean rows, List<List<String>> totals, Map<String, String> ids, Set<String> hidden, Map<String, Object> binding) {
 
         public Input {
             binding = binding == null ? Map.of() : binding;
         }
 
-        public Input(Dataset flat, String model, String version, Map<String, Source> sources, QueryRequest main, List<PlanNode.Cond> rowConditions,
+        public Input(Dataset flat, String model, String version, Map<String, Source> sources, ModelQuery main, List<PlanNode.Cond> rowConditions,
                 List<PlanNode.Cond> having, String time, boolean rows, List<List<String>> totals, Map<String, String> ids, Set<String> hidden) {
             this(flat, model, version, sources, main, rowConditions, having, time, rows, totals, ids, hidden, Map.of());
         }
@@ -75,12 +75,12 @@ public final class Planner {
 
     /** Stage 3: the question bound to the model's datasets, one aggregate per fact grain. */
     static LogicalPlan bind(Input in, SecuritySignature.Reader reader) {
-        QueryRequest q = in.main();
+        ModelQuery q = in.main();
         Dataset ds = in.flat();
         List<String> fields = q.fields();
         List<String> measures = q.measures().stream().filter(m -> !in.hidden().contains(m)).toList();
         List<String> python = measures.stream().filter(m -> ds.measures().get(m) != null && ds.measures().get(m).python() != null).toList();
-        Input sqlIn = python.isEmpty() ? in : new Input(in.flat(), in.model(), in.version(), in.sources(), new QueryRequest(q.fields(), q.measures().stream()
+        Input sqlIn = python.isEmpty() ? in : new Input(in.flat(), in.model(), in.version(), in.sources(), new ModelQuery(q.fields(), q.measures().stream()
                 .filter(m -> !python.contains(m)).toList(), q.filters(), q.from(), q.to(), q.orderBy(), q.limit(), q.layer(), q.detail()), in.rowConditions(), in.having(),
                 in.time(), in.rows(), in.totals(), in.ids(), in.hidden(), in.binding());
         List<Part> parts = sqlIn.main().measures().isEmpty() && !python.isEmpty() ? List.of() : parts(sqlIn, reader);
@@ -177,7 +177,7 @@ public final class Planner {
 
     /** The engine's choice of tables (the fact of each measure, the dimensions it reaches, the dimensions whose security reaches it), part by part. */
     static List<Part> parts(Input in, SecuritySignature.Reader reader) {
-        QueryRequest q = in.main();
+        ModelQuery q = in.main();
         SqlCompiler.Reader r = new SqlCompiler.Reader(reader.enforce(), reader.roles(), reader.attributes(), reader.masks());
         try {
             SqlCompiler.Plan p = new SqlCompiler(in.flat(), Dialect.DUCKDB).plan(q, r);

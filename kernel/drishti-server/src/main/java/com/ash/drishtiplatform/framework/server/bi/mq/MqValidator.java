@@ -22,7 +22,6 @@ import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
 import com.ash.drishtiplatform.framework.server.bi.engine.Dialect;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
 import com.ash.drishtiplatform.framework.server.bi.engine.TableRules;
 import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
@@ -54,7 +53,7 @@ public final class MqValidator {
      * A query that passed: with names for ids, the dataset with its local measures, the fields after a drill and the drill's filters, the measures whose
      * groups the currency guard counts (measure to currency field), whether a semi-additive window is narrowed to its last date, and the warnings.
      */
-    public record Checked(ModelQuery query, Dataset dataset, List<String> fields, List<QueryRequest.Filter> drillFilters, Map<String, String> currencyChecks,
+    public record Checked(ModelQuery query, Dataset dataset, List<String> fields, List<com.ash.drishtiplatform.api.analytics.ModelQuery.Filter> drillFilters, Map<String, String> currencyChecks,
             boolean lastDateOnly, List<String> warnings) {}
 
     private static final Set<String> NUMERIC = Set.of("integer", "decimal");
@@ -120,7 +119,7 @@ public final class MqValidator {
 
         // ---- 5 filters
         List<String> fields = new ArrayList<>(q.fields());
-        List<QueryRequest.Filter> drillFilters = new ArrayList<>();
+        List<com.ash.drishtiplatform.api.analytics.ModelQuery.Filter> drillFilters = new ArrayList<>();
         Resolver dr = new Resolver(ds);
         for (int i = 0; i < q.where().size(); i++) {
             filter(dr, ds, q.where().get(i), measureNames, "where[" + i + "]", out);
@@ -409,7 +408,7 @@ public final class MqValidator {
         return null;
     }
 
-    private static void drill(ModelQuery q, List<String> levels, List<String> fields, List<QueryRequest.Filter> filters, List<MqException.Problem> out) {
+    private static void drill(ModelQuery q, List<String> levels, List<String> fields, List<com.ash.drishtiplatform.api.analytics.ModelQuery.Filter> filters, List<MqException.Problem> out) {
         int at = -1;
         int start = -1;
         for (int i = 0; i < fields.size() && at < 0; i++) {
@@ -431,26 +430,26 @@ public final class MqValidator {
         }
         fields.set(at, levels.get(level));
         for (int i = 0; i < q.drill().path().size(); i++) {
-            filters.add(new QueryRequest.Filter(levels.get(start + i), "eq", List.of(q.drill().path().get(i))));
+            filters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(levels.get(start + i), "eq", List.of(q.drill().path().get(i))));
         }
     }
 
     /** Step 6: the engine's planner, without masks, answers whether every field, filter and rule reaches each measure's fact many-to-one. */
     private static void reach(ModelView v, Dataset ds, ModelQuery q, List<String> fields, Context ctx, List<MqException.Problem> out) {
         List<String> measures = new ArrayList<>(q.measures().stream().filter(m -> ds.measures().get(m) == null || ds.measures().get(m).python() == null).toList());
-        List<QueryRequest.Filter> filters = new ArrayList<>();
+        List<com.ash.drishtiplatform.api.analytics.ModelQuery.Filter> filters = new ArrayList<>();
         for (ModelQuery.Where w : q.where()) {
-            filters.add(new QueryRequest.Filter(w.field(), "is-null", List.of()));
+            filters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(w.field(), "is-null", List.of()));
         }
         for (ModelQuery.Having h : q.having()) {
-            filters.add(new QueryRequest.Filter(h.measure(), "gt", List.of(0.0)));
+            filters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(h.measure(), "gt", List.of(0.0)));
         }
         if (fields.isEmpty() && measures.isEmpty()) {
             return;
         }
         SqlCompiler.Reader reader = new SqlCompiler.Reader(ctx.enforce(), ctx.roles(), ctx.attributes(), SqlCompiler.Masks.NONE);
         try {
-            new SqlCompiler(ds, Dialect.DUCKDB).plan(new QueryRequest(fields, measures, filters, null, null, List.of(), null, "auto"), reader);
+            new SqlCompiler(ds, Dialect.DUCKDB).plan(new com.ash.drishtiplatform.api.analytics.ModelQuery(fields, measures, filters, null, null, List.of(), null, "auto"), reader);
         } catch (DrishtiException e) {
             if (e.errorCode() == ErrorCode.QUERY_INVALID) {
                 List<String> shared = shared(ds, measures);

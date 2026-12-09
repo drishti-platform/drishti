@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.pivot;
 
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.data.ArrowAnswers;
 import java.util.List;

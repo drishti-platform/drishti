@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.custom;
 
-import com.ash.drishtiplatform.api.kernel.pivot.Kind;
+import com.ash.drishtiplatform.api.analytics.Kind;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -19,10 +19,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.bicompute.cache.StateCache;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
+import com.ash.drishtiplatform.api.analytics.preview.PivotView;
 import com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction;
-import com.ash.drishtiplatform.api.kernel.pivot.Batch;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.Batch;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;

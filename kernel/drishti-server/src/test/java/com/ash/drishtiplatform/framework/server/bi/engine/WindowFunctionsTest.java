@@ -108,7 +108,7 @@ class WindowFunctionsTest {
 
     QueryService.Result run(String body, QueryService.Caller who) {
         try {
-            return service.query(ds, QueryRequest.of(json.readTree(body)), who, true);
+            return service.query(ds, ModelQueryJson.of(json.readTree(body)), who, true);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalArgumentException(e);
         }

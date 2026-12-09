@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.pivot;
 
 import com.ash.drishtiplatform.framework.bicompute.custom.CustomFunctions;
 import com.ash.drishtiplatform.framework.bicompute.custom.FunctionDef;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.approvals.ApprovalSource;

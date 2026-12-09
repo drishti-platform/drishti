@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -582,9 +582,9 @@ public final class BiReportService {
      */
     public Map<String, Object> queryRows(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, int maxRows) {
         Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson);
-        QueryRequest q0 = pre.built().query();
+        ModelQuery q0 = pre.built().query();
         int limit = Math.min(Math.max(1, maxRows) + 1, datasets.maxRows());
-        QueryRequest q = new QueryRequest(q0.fields(), q0.measures(), q0.filters(), q0.from(), q0.to(), q0.orderBy(), limit, q0.layer(), q0.detail());
+        ModelQuery q = new ModelQuery(q0.fields(), q0.measures(), q0.filters(), q0.from(), q0.to(), q0.orderBy(), limit, q0.layer(), q0.detail());
         DatasetService.Asked asked;
         String unsorted = null;
         try {
@@ -595,7 +595,7 @@ public final class BiReportService {
             }
             // sorted by a measure masked for this reader (a statement burst to an analyst, QA2-18): its order would tell the masked figures, so the rows are
             // drawn in the query's own order and the answer says so, rather than no rows at all
-            q = new QueryRequest(q0.fields(), q0.measures(), q0.filters(), q0.from(), q0.to(), List.of(), limit, q0.layer(), q0.detail());
+            q = new ModelQuery(q0.fields(), q0.measures(), q0.filters(), q0.from(), q0.to(), List.of(), limit, q0.layer(), q0.detail());
             asked = datasets.asked(p, pre.dsItem(), q, false);
             String why = e.getMessage().replaceFirst("^DRS-\\d+ ", "");
             unsorted = "Not sorted: " + why.replace(": it cannot be sorted on", "") + ", and its order would tell the masked figures.";
@@ -705,7 +705,7 @@ public final class BiReportService {
 
     /** A visual's query, built and ready to run. */
     /** What the AI hooks need of one visual: its dataset (item, model and the reader's summary of it), the visual and the query it asks under the page's state. */
-    public record Base(BiStore.Item dsItem, Dataset dataset, Map<String, Object> model, Report.Visual visual, QueryRequest query) {}
+    public record Base(BiStore.Item dsItem, Dataset dataset, Map<String, Object> model, Report.Visual visual, ModelQuery query) {}
 
     public Base base(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
         return base(p, id, null, pageId, visualId, stateJson);
@@ -869,8 +869,8 @@ public final class BiReportService {
         return datasets.liveWatch(p, l.datasetItem());
     }
 
-    private List<Object> top(Principal p, BiStore.Item dsItem, String field, int n, String by, boolean desc, List<QueryRequest.Filter> context, LocalDate from, LocalDate to) {
-        QueryRequest q = new QueryRequest(List.of(field), List.of(by), context, from, to, List.of(new QueryRequest.Sort(by, desc)), Math.min(n, props.topCandidates()), "auto");
+    private List<Object> top(Principal p, BiStore.Item dsItem, String field, int n, String by, boolean desc, List<ModelQuery.Filter> context, LocalDate from, LocalDate to) {
+        ModelQuery q = new ModelQuery(List.of(field), List.of(by), context, from, to, List.of(new ModelQuery.Sort(by, desc)), Math.min(n, props.topCandidates()), "auto");
         QueryService.Result r = datasets.ask(p, dsItem, q, false);
         List<Object> values = new ArrayList<>();
         for (int i = 0; i < r.rows(); i++) {
@@ -880,7 +880,7 @@ public final class BiReportService {
     }
 
     /** The query in words, for the designer's preview and for people checking what a visual asked. */
-    static Map<String, Object> describe(QueryRequest q) {
+    static Map<String, Object> describe(ModelQuery q) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("fields", q.fields());
         m.put("measures", q.measures());

@@ -53,7 +53,7 @@ class UnionTableTest {
                 DatasetParser.Result r = TestLake.dataset(TestLake.model(), trades);
                 var ds = new QueryService.Loaded("file:dataset:union-" + source.length(), Layers.key("file:dataset:union-" + source.length()), r.dataset(), "h1");
                 var who = new QueryService.Caller("u", Set.of("risk"), true, UserAttributes.of("u", List.of("risk"), null, null), (t, c) -> false);
-                var answer = service.query(ds, QueryRequest.of(new ObjectMapper().readTree("{\"measures\": [\"Trades\"]}")), who, true);
+                var answer = service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree("{\"measures\": [\"Trades\"]}")), who, true);
                 int day = two.trades.get(TestLake.DAY2).size();
                 assertThat(((Number) answer.columns().get(0).values()[0]).intValue()).as(source).isEqualTo(source.contains("connector") ? day : 2 * day);
             }

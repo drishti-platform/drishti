@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
-import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.pivot.Dim;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
+import com.ash.drishtiplatform.api.analytics.preview.CellKey;
+import com.ash.drishtiplatform.api.analytics.preview.Dim;
+import com.ash.drishtiplatform.api.analytics.preview.PivotView;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.content.ContentDocs;

@@ -15,13 +15,13 @@
  */
 package com.ash.drishtiplatform.framework.server.alerts;
 
+import com.ash.drishtiplatform.framework.server.bi.engine.ModelQueryJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
 import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.board.Board;
 import com.ash.drishtiplatform.framework.server.bi.board.BiBoardService;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
@@ -149,7 +149,7 @@ public final class BiValueReader {
             q.set("dates", JSON.createObjectNode().put("from", date.toString()).put("to", date.toString()));
         }
         q.put("limit", 1);
-        Map<String, Object> answer = datasets.json(datasets.ask(who, s.dataset(), QueryRequest.of(q), false));
+        Map<String, Object> answer = datasets.json(datasets.ask(who, s.dataset(), ModelQueryJson.of(q), false));
         return reduce(answer, s.measure(), "first");
     }
 

@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.bi.report;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.report.ReportParser.Problem;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -53,7 +53,7 @@ class ReportSchemaV2Test {
         return ReportState.of(JSON.readTree(json));
     }
 
-    static QueryRequest query(String yaml, String page, String visual, String stateJson) throws IOException {
+    static ModelQuery query(String yaml, String page, String visual, String stateJson) throws IOException {
         Report r = ReportParser.parse(yaml).report();
         Dataset ds = ReportParserTest.dataset("trades-basic");
         return VisualQueries.build(r, r.page(page), r.page(page).visual(visual), state(stateJson), ds, BiReportProperties.defaults(), (f, n, by, d, c, a, b) -> List.of()).query();
@@ -138,7 +138,7 @@ class ReportSchemaV2Test {
         assertThat(trend.highlight()).as("a line highlights (2.4.0)").isNotNull();
         assertThat(trend.query().filters()).isEmpty();
         assertThat(query(TWO, "p", "total", sel).filters()).as("none: left alone").isEmpty();
-        assertThat(query(TWO, "p", "table", sel).filters()).as("not listed: the viewer's choice, filter").containsExactly(new QueryRequest.Filter("trade.DESK", "in", List.of("DESK-FX")));
+        assertThat(query(TWO, "p", "table", sel).filters()).as("not listed: the viewer's choice, filter").containsExactly(new ModelQuery.Filter("trade.DESK", "in", List.of("DESK-FX")));
         String sliced = "{\"slicers\": {\"s\": [\"USD\"]}}";
         assertThat(query(TWO, "p", "total", sliced).filters()).as("a slicer left out by the matrix").isEmpty();
         assertThat(query(TWO, "p", "table", sliced).filters()).hasSize(1);
@@ -147,10 +147,10 @@ class ReportSchemaV2Test {
     @Test
     void aSyncGroupCarriesASlicersChoiceToThePagesWithASlicerOfTheGroup() throws IOException {
         String onP = "{\"slicers\": {\"s\": [\"USD\"]}}";
-        assertThat(query(TWO, "q", "c2", onP).filters()).as("page q has a slicer of the group").containsExactly(new QueryRequest.Filter("trade.CURRENCY", "in", List.of("USD")));
+        assertThat(query(TWO, "q", "c2", onP).filters()).as("page q has a slicer of the group").containsExactly(new ModelQuery.Filter("trade.CURRENCY", "in", List.of("USD")));
         assertThat(query(TWO, "r", "c3", onP).filters()).as("page r has none").isEmpty();
         assertThat(query(TWO, "q", "s2", onP).filters()).as("the group's own slicer keeps its whole list").isEmpty();
-        assertThat(query(TWO, "q", "c2", "{\"slicers\": {\"s\": [\"USD\"], \"s2\": [\"EUR\"]}}").filters()).containsExactly(new QueryRequest.Filter("trade.CURRENCY", "in", List.of("EUR")));
+        assertThat(query(TWO, "q", "c2", "{\"slicers\": {\"s\": [\"USD\"], \"s2\": [\"EUR\"]}}").filters()).containsExactly(new ModelQuery.Filter("trade.CURRENCY", "in", List.of("EUR")));
         List<Problem> bad = all(TWO.replace("wells: { field: [trade.CURRENCY] }, format: { syncGroup: ccy } }\n      - { id: c2", "wells: { field: [trade.DESK] }, format: { syncGroup: ccy } }\n      - { id: c2"));
         assertThat(bad).anyMatch(x -> x.error() && x.path().equals("pages[1].visuals[0].format.syncGroup"));
     }
@@ -162,7 +162,7 @@ class ReportSchemaV2Test {
                 + "  - id: q\n    title: Q\n    visuals:\n      - { id: slicer-1, type: slicer, at: { x: 0, y: 0, w: 3, h: 4 }, wells: { field: [trade.CURRENCY] } }\n"
                 + "      - { id: c, type: card, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [MTM] } }\n"
                 + "  - id: tip\n    title: Tip\n    tooltip: true\n    visuals:\n      - { id: t, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [MTM] } }\n";
-        assertThat(query(yaml, "q", "c", "{\"slicers\": {\"slicer-1\": [\"USD\"]}}").filters()).containsExactly(new QueryRequest.Filter("trade.CURRENCY", "in", List.of("USD")));
+        assertThat(query(yaml, "q", "c", "{\"slicers\": {\"slicer-1\": [\"USD\"]}}").filters()).containsExactly(new ModelQuery.Filter("trade.CURRENCY", "in", List.of("USD")));
         assertThat(query(yaml, "tip", "t", "{\"slicers\": {\"slicer-1\": [\"USD\"]}}").filters()).hasSize(1);
     }
 
@@ -181,7 +181,7 @@ class ReportSchemaV2Test {
         assertThat(r.page("tip").tooltip()).isTrue();
         assertThat(r.page("p").visual("bars").tooltip()).isEqualTo("tip");
         assertThat(query(yaml, "tip", "tc", "{\"carry\": [{\"field\": \"trade.DESK\", \"values\": [\"DESK-FX\"]}]}").filters()).as("the hovered mark is carried")
-                .containsExactly(new QueryRequest.Filter("trade.DESK", "in", List.of("DESK-FX")));
+                .containsExactly(new ModelQuery.Filter("trade.DESK", "in", List.of("DESK-FX")));
         assertThat(all(yaml.replace("tooltip: tip,", "tooltip: q,"))).anyMatch(x -> x.error() && x.path().equals("pages[0].visuals[0].tooltip"));
         String yaml2 = ReportYaml.write(r.toMap());
         assertThat(yaml2).contains("tooltip: true").contains("tooltip: tip").contains("interactions:");
@@ -205,7 +205,7 @@ class ReportSchemaV2Test {
         assertThat(all(yaml).stream().filter(Problem::error).toList()).isEmpty();
         Report r = ReportParser.parse(yaml).report();
         Dataset ds = ReportParserTest.dataset("trades-basic");
-        QueryRequest base = query(yaml, "p", "m", "{}");
+        ModelQuery base = query(yaml, "p", "m", "{}");
         assertThat(ds.measures()).isNotEmpty();
         assertThat(base.fields()).isNotEmpty();
         Report.Visual m = r.page("p").visual("m");

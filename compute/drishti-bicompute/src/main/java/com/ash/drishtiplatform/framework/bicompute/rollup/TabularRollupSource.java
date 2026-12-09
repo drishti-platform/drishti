@@ -16,12 +16,12 @@
 package com.ash.drishtiplatform.framework.bicompute.rollup;
 
 import com.ash.drishtiplatform.framework.bicompute.sql.ForwardingTabularSource;
-import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan;
-import com.ash.drishtiplatform.api.kernel.pivot.Partials;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
+import com.ash.drishtiplatform.api.analytics.preview.Partials;
+import com.ash.drishtiplatform.api.analytics.preview.PivotView;
 import com.ash.drishtiplatform.framework.bicompute.functions.Sketches;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularProvider;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;
@@ -112,7 +112,7 @@ public final class TabularRollupSource implements RollupSource {
         for (int i = 0; i < d.functions().size(); i++) {
             fns.add(v.values().get(i).measure() + (d.functions().get(i).strip().endsWith(Sketches.MARK.strip()) ? Sketches.MARK : ""));
         }
-        return new RollupDef(d.id(), d.source(), v.rows().stream().map(com.ash.drishtiplatform.api.kernel.pivot.Dim::id).toList(), fns, d.dates(), d.title());
+        return new RollupDef(d.id(), d.source(), v.rows().stream().map(com.ash.drishtiplatform.api.analytics.preview.Dim::id).toList(), fns, d.dates(), d.title());
     }
 
     @Override

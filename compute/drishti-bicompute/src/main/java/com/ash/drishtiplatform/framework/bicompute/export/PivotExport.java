@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.export;
 
-import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
+import com.ash.drishtiplatform.api.analytics.preview.CellKey;
+import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
 import com.ash.drishtiplatform.tools.xlsx.Cells;
 import com.ash.drishtiplatform.tools.xlsx.Sheet;
 import com.ash.drishtiplatform.tools.xlsx.Workbook;

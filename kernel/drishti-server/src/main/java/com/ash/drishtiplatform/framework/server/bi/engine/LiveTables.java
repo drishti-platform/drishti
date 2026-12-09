@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
@@ -50,7 +51,7 @@ public final class LiveTables implements AutoCloseable {
     /** Asks the query engine for the sampled measures of a live table, as the system (no row rules, no masks: the history holds raw values, readers' masks apply on reading). */
     @FunctionalInterface
     public interface Sampler {
-        QueryService.Result run(QueryRequest q);
+        QueryService.Result run(ModelQuery q);
     }
 
     /** True on the sampler's own thread: its queries must not count as somebody using the table, or an idle table would never close. */
@@ -169,7 +170,7 @@ public final class LiveTables implements AutoCloseable {
         SAMPLING.set(true);
         try {
             List<String> fields = h.by().stream().map(b -> t.name() + "." + b).toList();
-            QueryService.Result r = sampler.run(new QueryRequest(fields, h.measures(), List.of(), null, null, List.of(), null, "auto"));
+            QueryService.Result r = sampler.run(new ModelQuery(fields, h.measures(), List.of(), null, null, List.of(), null, "auto"));
             List<Object[]> rows = new ArrayList<>();
             int width = h.by().size() + h.measures().size();
             for (int i = 0; i < r.rows(); i++) {

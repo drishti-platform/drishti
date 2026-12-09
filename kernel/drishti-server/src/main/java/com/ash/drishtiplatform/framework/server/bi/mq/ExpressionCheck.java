@@ -78,7 +78,7 @@ final class ExpressionCheck {
         }
         // what a model query would refuse (DRS-9156): aggregates of facts with no path between them, said while the measure is written, not when it is asked
         try {
-            new com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler(ds, com.ash.drishtiplatform.framework.server.bi.engine.Dialect.DUCKDB).plan(new com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest(
+            new com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler(ds, com.ash.drishtiplatform.framework.server.bi.engine.Dialect.DUCKDB).plan(new com.ash.drishtiplatform.api.analytics.ModelQuery(
                     List.of(), List.of(PROBE), List.of(), null, null, List.of(), null, "auto"), new com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler.Reader(false, java.util.Set.of(),
                     Map.of(), com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler.Masks.NONE));
         } catch (com.ash.drishtiplatform.api.error.DrishtiException e) {

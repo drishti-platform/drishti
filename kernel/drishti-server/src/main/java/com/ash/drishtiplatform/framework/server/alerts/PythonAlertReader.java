@@ -15,11 +15,11 @@
  */
 package com.ash.drishtiplatform.framework.server.alerts;
 
+import com.ash.drishtiplatform.framework.server.bi.engine.ModelQueryJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
 import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.bi.python.PythonItems;
 import com.ash.drishtiplatform.framework.server.bi.transform.TransformRunner;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
@@ -69,7 +69,7 @@ public final class PythonAlertReader {
     /** A Python measure of a dataset, over the latest business date ({@code date}), no grouping: one number. */
     public Reading ofDataset(Principal who, String dataset, Dataset.Measure m, JsonNode filters, LocalDate date) {
         ObjectNode q = rowsQuery(m, filters, date);
-        Map<String, Object> answer = datasets.json(datasets.ask(who, dataset, QueryRequest.of(q), false));
+        Map<String, Object> answer = datasets.json(datasets.ask(who, dataset, ModelQueryJson.of(q), false));
         return run(who, m, answer, List.of(), "first", date);
     }
 

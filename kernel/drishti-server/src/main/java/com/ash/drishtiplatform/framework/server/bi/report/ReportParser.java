@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.report;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -317,8 +317,8 @@ public final class ReportParser {
                 list.add(new Report.Filter(f.path("field").asText(), "top", List.of(), count, f.path("by").asText(), dir));
                 continue;
             }
-            if (!QueryRequest.OPS.contains(op)) {
-                out.add(error(INVALID, p + ".op", "'" + op + "' is not an operator; use top or one of " + new java.util.TreeSet<>(QueryRequest.OPS)));
+            if (!ModelQuery.OPS.contains(op)) {
+                out.add(error(INVALID, p + ".op", "'" + op + "' is not an operator; use top or one of " + new java.util.TreeSet<>(ModelQuery.OPS)));
                 continue;
             }
             List<Object> values = new ArrayList<>();

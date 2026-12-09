@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.rollup;
 
-import com.ash.drishtiplatform.api.kernel.pivot.Dim;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
+import com.ash.drishtiplatform.api.analytics.preview.Dim;
+import com.ash.drishtiplatform.api.analytics.preview.PivotView;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

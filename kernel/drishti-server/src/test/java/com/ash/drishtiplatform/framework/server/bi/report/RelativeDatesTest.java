@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.List;
@@ -128,8 +128,8 @@ class RelativeDatesTest {
         Report r = ReportParser.parse(REPORT).report();
         ReportState st = apply(r, "{\"slicers\":{\"when\":{\"relative\":\"last-7-days\"}}}", WEEKENDS);
         Report.Page p = r.page("p");
-        QueryRequest q = VisualQueries.build(r, p, p.visual("card"), st, ReportParserTest.dataset("trades-basic"), BiReportProperties.defaults(), (f, n, by, d, c, a, b) -> List.of()).query();
-        assertThat(q.filters()).containsExactly(new QueryRequest.Filter("trade.tradeDate", "ge", List.of("2026-07-01")), new QueryRequest.Filter("trade.tradeDate", "lt", List.of("2026-07-08")));
+        ModelQuery q = VisualQueries.build(r, p, p.visual("card"), st, ReportParserTest.dataset("trades-basic"), BiReportProperties.defaults(), (f, n, by, d, c, a, b) -> List.of()).query();
+        assertThat(q.filters()).containsExactly(new ModelQuery.Filter("trade.tradeDate", "ge", List.of("2026-07-01")), new ModelQuery.Filter("trade.tradeDate", "lt", List.of("2026-07-08")));
     }
 
     @Test

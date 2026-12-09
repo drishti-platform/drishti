@@ -218,6 +218,7 @@
       <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId><version>${drishti.api.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId><version>${drishti.api.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-analytics-api</artifactId><version>${drishti.api.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-rachana</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-api</artifactId><version>${drishti.rachana.version}</version></dependency>

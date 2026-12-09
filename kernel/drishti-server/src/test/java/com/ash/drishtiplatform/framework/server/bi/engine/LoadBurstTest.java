@@ -72,7 +72,7 @@ class LoadBurstTest {
     }
 
     private void preview() throws Exception {
-        service.query(ds, QueryRequest.of(json.readTree("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\"],"
+        service.query(ds, ModelQueryJson.of(json.readTree("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\"],"
                 + "\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-09\"}}")), risk(), false);
     }
 

@@ -20,12 +20,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.framework.bicompute.cache.StateCache;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
+import com.ash.drishtiplatform.api.analytics.preview.PivotView;
 import com.ash.drishtiplatform.framework.bicompute.core.ScaleOptions;
 import com.ash.drishtiplatform.framework.bicompute.live.AnswerPatch;
 import com.ash.drishtiplatform.framework.bicompute.live.LivePivots;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularProvider;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;

@@ -21,14 +21,14 @@ import static org.assertj.core.data.Offset.offset;
 
 import com.ash.drishtiplatform.framework.bicompute.cache.StateCache;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
+import com.ash.drishtiplatform.api.analytics.preview.PivotView;
 import com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction;
 import com.ash.drishtiplatform.framework.bicompute.formula.FormulaLowering;
 import com.ash.drishtiplatform.framework.bicompute.harness.FunctionCheck;
 import com.ash.drishtiplatform.framework.bicompute.harness.Playground;
-import com.ash.drishtiplatform.api.kernel.pivot.Batch;
-import com.ash.drishtiplatform.api.kernel.pivot.Kind;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.Batch;
+import com.ash.drishtiplatform.api.analytics.Kind;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Tag;

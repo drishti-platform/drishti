@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.whatif;
 
-import com.ash.drishtiplatform.api.kernel.pivot.Dim;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.preview.Dim;
+import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;
 import com.ash.drishtiplatform.framework.bicompute.sql.GroupingSetsCompiler;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;

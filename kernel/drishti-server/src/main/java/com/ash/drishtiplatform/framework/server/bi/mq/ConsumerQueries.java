@@ -19,7 +19,6 @@ import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.ArrayList;
@@ -44,7 +43,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public DatasetService.Asked ask(Principal p, BiStore.Item item, QueryRequest q, boolean explain) {
+    public DatasetService.Asked ask(Principal p, BiStore.Item item, com.ash.drishtiplatform.api.analytics.ModelQuery q, boolean explain) {
         if (catalog.isVersion1(p, item)) {
             return new DatasetService.Asked(catalog.askVersion1(p, item, q, explain), null);   // a 2.1 live dataset's reports, until wave W3
         }
@@ -58,7 +57,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public QueryService.Result detail(Principal p, BiStore.Item item, QueryRequest q) {
+    public QueryService.Result detail(Principal p, BiStore.Item item, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         if (catalog.isVersion1(p, item)) {
             return catalog.askVersion1(p, item, q, false);
         }
@@ -67,7 +66,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public QueryService.Result detailModel(Principal p, String model, String consumer, QueryRequest q) {
+    public QueryService.Result detailModel(Principal p, String model, String consumer, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         MqService.Bound b = consumer == null ? catalog.bind(p, model) : catalog.bindVia(p, model, consumer);
         return b.runner().run(b.view().flat(), q, false);
     }
@@ -80,7 +79,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public DatasetService.Asked askModel(Principal p, String model, QueryRequest q, boolean explain) {
+    public DatasetService.Asked askModel(Principal p, String model, com.ash.drishtiplatform.api.analytics.ModelQuery q, boolean explain) {
         try {
             MqService.Bound b = catalog.bind(p, model);
             ModelQuery mq0 = of(b.view(), q).withModel(model);
@@ -92,7 +91,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Principal p, BiStore.Item item, QueryRequest q) {
+    public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Principal p, BiStore.Item item, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         try {
             if (catalog.isVersion1(p, item)) {
                 return java.util.Optional.empty();
@@ -106,7 +105,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
 
     @Override
     public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprintModel(Principal p, String model, String consumer, Map<String, String> define,
-            Map<String, Object> params, QueryRequest q) {
+            Map<String, Object> params, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         try {
             MqService.Bound b = consumer == null ? catalog.bind(p, model) : catalog.bindVia(p, model, consumer);
             ModelQuery mq0 = withDefine(of(b.view(), q).withModel(model), define);
@@ -149,12 +148,12 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public DatasetService.Asked askModel(Principal p, String model, String consumer, QueryRequest q, boolean explain) {
+    public DatasetService.Asked askModel(Principal p, String model, String consumer, com.ash.drishtiplatform.api.analytics.ModelQuery q, boolean explain) {
         return askModel(p, model, consumer, Map.of(), q, explain);
     }
 
     @Override
-    public DatasetService.Asked askModel(Principal p, String model, String consumer, Map<String, String> define, QueryRequest q, boolean explain) {
+    public DatasetService.Asked askModel(Principal p, String model, String consumer, Map<String, String> define, com.ash.drishtiplatform.api.analytics.ModelQuery q, boolean explain) {
         try {
             MqService.Bound b = consumer == null ? catalog.bind(p, model) : catalog.bindVia(p, model, consumer);
             ModelQuery mq0 = withDefine(of(b.view(), q).withModel(model), define);
@@ -166,7 +165,7 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
     }
 
     @Override
-    public DatasetService.Asked askModel(Principal p, String model, String consumer, Map<String, String> define, Map<String, Object> params, QueryRequest q, boolean explain) {
+    public DatasetService.Asked askModel(Principal p, String model, String consumer, Map<String, String> define, Map<String, Object> params, com.ash.drishtiplatform.api.analytics.ModelQuery q, boolean explain) {
         if (params == null || params.isEmpty()) {
             return askModel(p, model, consumer, define, q, explain);
         }
@@ -241,12 +240,12 @@ public final class ConsumerQueries implements DatasetService.ModelGateway {
      * measure becomes a {@code having} ({@code between} two of them), the dates the {@code time} (one date an as-of, two a window), the sort, limit and layer
      * as they are.
      */
-    public static ModelQuery of(ModelView v, QueryRequest q) {
+    public static ModelQuery of(ModelView v, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         Dataset ds = v.flat();
         Resolver resolver = new Resolver(ds);
         List<ModelQuery.Where> where = new ArrayList<>();
         List<ModelQuery.Having> having = new ArrayList<>();
-        for (QueryRequest.Filter f : q.filters()) {
+        for (com.ash.drishtiplatform.api.analytics.ModelQuery.Filter f : q.filters()) {
             if (ds.measures().containsKey(f.field())) {
                 if ("between".equals(f.op()) && f.values().size() == 2) {
                     having.add(new ModelQuery.Having(f.field(), "ge", List.of(number(f.values().get(0)))));

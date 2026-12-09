@@ -15,10 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.rollup;
 
-import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan;
-import com.ash.drishtiplatform.api.kernel.pivot.Partials;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
+import com.ash.drishtiplatform.api.analytics.preview.Partials;
+import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import java.util.List;
 
 /**

@@ -15,11 +15,11 @@
  */
 package com.ash.drishtiplatform.framework.server.alerts;
 
+import com.ash.drishtiplatform.framework.server.bi.engine.ModelQueryJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.bi.board.Board;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.dist.SubscriptionSchedule;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -192,7 +192,7 @@ public record AlertSpec(String name, String owner, String title, String severity
                     probe.set("filters", filters);
                 }
                 try {
-                    QueryRequest.of(probe);
+                    ModelQueryJson.of(probe);
                 } catch (DrishtiException e) {
                     throw invalid("source.filters: " + e.getMessage());
                 }

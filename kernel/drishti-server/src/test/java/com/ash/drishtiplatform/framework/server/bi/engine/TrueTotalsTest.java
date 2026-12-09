@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
@@ -87,8 +88,8 @@ class TrueTotalsTest {
         return ReportParser.parse(REPORT).report().page("p").visual(id);
     }
 
-    QueryRequest base(Report.Visual v, List<String> fields, List<String> measures) {
-        return new QueryRequest(fields, measures, List.of(), TestLake.DAY2, TestLake.DAY2, List.of(), 5000, "auto");
+    ModelQuery base(Report.Visual v, List<String> fields, List<String> measures) {
+        return new ModelQuery(fields, measures, List.of(), TestLake.DAY2, TestLake.DAY2, List.of(), 5000, "auto");
     }
 
     static double mean(List<TestLake.Trade> t) {

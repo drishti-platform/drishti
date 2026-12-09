@@ -80,7 +80,7 @@ class LiveHistoryTest {
 
     QueryService.Result run(QueryService.Loaded ds, String body, QueryService.Caller who) {
         try {
-            return service.query(ds, QueryRequest.of(json.readTree(body)), who, false);
+            return service.query(ds, ModelQueryJson.of(json.readTree(body)), who, false);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalArgumentException(e);
         }

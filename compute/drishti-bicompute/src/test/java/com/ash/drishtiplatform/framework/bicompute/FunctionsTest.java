@@ -20,12 +20,12 @@ import static org.assertj.core.data.Offset.offset;
 
 import com.ash.drishtiplatform.framework.bicompute.cache.StateCache;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
+import com.ash.drishtiplatform.api.analytics.preview.PivotView;
 import com.ash.drishtiplatform.framework.bicompute.functions.Functions;
 import com.ash.drishtiplatform.framework.bicompute.harness.FunctionHarness;
-import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
-import com.ash.drishtiplatform.api.kernel.pivot.Batch;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.AggFunction;
+import com.ash.drishtiplatform.api.analytics.Batch;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -102,7 +102,7 @@ class FunctionsTest {
         AggFunction<Object> sum = Functions.builtIn("sum", List.of("x"), List.of()).orElseThrow();
         AggFunction<Object> wrong = new AggFunction<>() {
             public String name() { return "bad_sum"; }
-            public com.ash.drishtiplatform.api.kernel.pivot.Kind kind() { return sum.kind(); }
+            public com.ash.drishtiplatform.api.analytics.Kind kind() { return sum.kind(); }
             public int inputs() { return 1; }
             public Object start() { return sum.start(); }
             public Object add(Object s, Batch b) { return sum.add(s, b); }

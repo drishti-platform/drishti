@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -113,8 +114,8 @@ class FilterContextTest {
         };
     }
 
-    QueryService.Result run(List<String> fields, List<String> measures, List<QueryRequest.Filter> filters, Reader who) {
-        return service.query(ds, new QueryRequest(fields, measures, filters, TestLake.DAY2, TestLake.DAY2, List.of(), null, "auto"), who.caller(), true);
+    QueryService.Result run(List<String> fields, List<String> measures, List<ModelQuery.Filter> filters, Reader who) {
+        return service.query(ds, new ModelQuery(fields, measures, filters, TestLake.DAY2, TestLake.DAY2, List.of(), null, "auto"), who.caller(), true);
     }
 
     /** The answer as group key -> value of one measure. */
@@ -136,8 +137,8 @@ class FilterContextTest {
         return out;
     }
 
-    static boolean passes(TestLake.Trade t, List<QueryRequest.Filter> filters) {
-        for (QueryRequest.Filter f : filters) {
+    static boolean passes(TestLake.Trade t, List<ModelQuery.Filter> filters) {
+        for (ModelQuery.Filter f : filters) {
             Object v = value(t, f.field());
             boolean in = f.values().stream().anyMatch(x -> Objects.equals(String.valueOf(x), String.valueOf(v)));
             if ("in".equals(f.op()) != in) {
@@ -173,12 +174,12 @@ class FilterContextTest {
         List<TestLake.Trade> book = lake.trades.get(TestLake.DAY2);
         for (int round = 0; round < 40; round++) {
             List<String> fields = all.stream().filter(f -> rnd.nextBoolean()).toList();
-            List<QueryRequest.Filter> filters = new ArrayList<>();
+            List<ModelQuery.Filter> filters = new ArrayList<>();
             if (rnd.nextBoolean()) {
-                filters.add(new QueryRequest.Filter("trades.desk", "in", new ArrayList<>(TestLake.DESKS.stream().filter(d -> rnd.nextInt(3) > 0).toList())));
+                filters.add(new ModelQuery.Filter("trades.desk", "in", new ArrayList<>(TestLake.DESKS.stream().filter(d -> rnd.nextInt(3) > 0).toList())));
             }
             if (rnd.nextInt(3) == 0) {
-                filters.add(new QueryRequest.Filter("trades.currency", "in", List.of(rnd.nextBoolean() ? "USD" : "EUR")));
+                filters.add(new ModelQuery.Filter("trades.currency", "in", List.of(rnd.nextBoolean() ? "USD" : "EUR")));
             }
             Reader who = readers.get(rnd.nextInt(readers.size()));
             QueryService.Result r = run(fields, List.of("MTM", "Total", "AllDesks", "Pct", "EurOnly", "Region", "EurTotal"), filters, who);
@@ -190,8 +191,8 @@ class FilterContextTest {
                 groups.putIfAbsent(List.of(), List.of());                                 // a grand total is one row, empty or not
             }
             assertThat(r.rows()).as("round %d %s %s %s", round, fields, filters, who.name()).isEqualTo(groups.size());
-            List<QueryRequest.Filter> noDesk = filters.stream().filter(f -> !f.field().equals("trades.desk")).toList();
-            List<QueryRequest.Filter> regionOnly = List.of();
+            List<ModelQuery.Filter> noDesk = filters.stream().filter(f -> !f.field().equals("trades.desk")).toList();
+            List<ModelQuery.Filter> regionOnly = List.of();
             double total = sum(visible);
             for (Map.Entry<List<Object>, List<TestLake.Trade>> g : groups.entrySet()) {
                 List<Object> k = g.getKey();
@@ -267,7 +268,7 @@ class FilterContextTest {
     void aNamedRelationshipThatDoesNotExistIsRefused() {
         String model = TestLake.model().replace("measures:\n", "measures:\n  Via: { expr: \"calc(measure('MTM'), via='r_9')\" }\n");
         QueryService.Loaded other = new QueryService.Loaded("file:dataset:lake-via", Layers.key("file:dataset:lake-via"), TestLake.dataset(model, TestLake.trades()).dataset(), "h2");
-        assertThatThrownBy(() -> service.query(other, new QueryRequest(List.of("trades.desk"), List.of("Via"), List.of(), TestLake.DAY2, TestLake.DAY2, List.of(), null, "auto"),
+        assertThatThrownBy(() -> service.query(other, new ModelQuery(List.of("trades.desk"), List.of("Via"), List.of(), TestLake.DAY2, TestLake.DAY2, List.of(), null, "auto"),
                 risk().caller(), false)).isInstanceOf(DrishtiException.class).hasMessageContaining("via='r_9'");
     }
 }

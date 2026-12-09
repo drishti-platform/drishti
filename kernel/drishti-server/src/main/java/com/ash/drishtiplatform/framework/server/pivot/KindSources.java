@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
-import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.preview.CellKey;
+import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;
 import com.ash.drishtiplatform.api.error.DrishtiException;
@@ -417,18 +417,18 @@ public final class KindSources implements TabularSource.Resolver {
         }
 
         @Override
-        public com.ash.drishtiplatform.api.kernel.pivot.PivotView prepare(com.ash.drishtiplatform.api.kernel.pivot.PivotView view) {
+        public com.ash.drishtiplatform.api.analytics.preview.PivotView prepare(com.ash.drishtiplatform.api.analytics.preview.PivotView view) {
             return docView().prepare(view);
         }
 
         /** True when the plan reads a document path (or a parent key): the documents are staged and unnested for it. */
         /** A plan is read file by file only on the direct lake route and only when it reads no document path (those are staged whole). */
         @Override
-        public boolean parted(com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan plan) {
+        public boolean parted(com.ash.drishtiplatform.api.analytics.preview.AggregationPlan plan) {
             return lake != null && !readsDocuments(plan);
         }
 
-        private boolean readsDocuments(com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan plan) {
+        private boolean readsDocuments(com.ash.drishtiplatform.api.analytics.preview.AggregationPlan plan) {
             java.util.function.Predicate<String> doc = id -> docs.containsKey(id) || id.endsWith(DocView.ALL) || id.startsWith("_p")
                     || DocView.GRAIN.equals(id);
             return plan.dims().values().stream().anyMatch(x -> doc.test(x.field()))
@@ -436,7 +436,7 @@ public final class KindSources implements TabularSource.Resolver {
         }
 
         @Override
-        public Relation relation(DuckDbExecutor e, com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan plan) {
+        public Relation relation(DuckDbExecutor e, com.ash.drishtiplatform.api.analytics.preview.AggregationPlan plan) {
             if (!readsDocuments(plan)) {
                 return relation(e);
             }
@@ -452,7 +452,7 @@ public final class KindSources implements TabularSource.Resolver {
             Map<String, String> types = new LinkedHashMap<>();
             fields.forEach(f -> types.put(f.name(), f.type()));
             List<String> names = new ArrayList<>(fields.stream().map(PivotProvider.Field::name).toList());
-            plan.dims().values().stream().map(com.ash.drishtiplatform.api.kernel.pivot.Dim::field).filter(f -> f.endsWith(DocView.ALL) && !names.contains(f))
+            plan.dims().values().stream().map(com.ash.drishtiplatform.api.analytics.preview.Dim::field).filter(f -> f.endsWith(DocView.ALL) && !names.contains(f))
                     .forEach(names::add);
             DatasetLayers dl = layers;
             // the dataset route only for a reader without masks: the cached layer holds the values as stored

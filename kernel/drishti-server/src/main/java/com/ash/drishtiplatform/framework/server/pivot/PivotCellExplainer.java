@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.pivot;
 
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
+import com.ash.drishtiplatform.api.analytics.preview.PivotView;
 import com.ash.drishtiplatform.framework.bicompute.explain.Explain;
 import com.ash.drishtiplatform.framework.server.explain.ExplainPanels;
 import com.ash.drishtiplatform.api.kernel.explain.ExplainRequest;

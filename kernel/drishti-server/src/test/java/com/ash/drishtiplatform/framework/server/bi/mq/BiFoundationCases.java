@@ -25,7 +25,6 @@ import com.ash.drishtiplatform.framework.server.bi.engine.BiLiveProperties;
 import com.ash.drishtiplatform.framework.server.bi.engine.DuckDbEngine;
 import com.ash.drishtiplatform.framework.server.bi.engine.Layers;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
 import com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate;
@@ -356,7 +355,7 @@ public final class BiFoundationCases {
         BiReportProperties props = BiReportProperties.defaults();
         try {
             VisualQueries.Built b = VisualQueries.build(report, page, visual, state, ds, props, (field, n, by, desc, context, from, to) -> {
-                QueryRequest q = new QueryRequest(List.of(field), List.of(by), context, from, to, List.of(new QueryRequest.Sort(by, desc)),
+                com.ash.drishtiplatform.api.analytics.ModelQuery q = new com.ash.drishtiplatform.api.analytics.ModelQuery(List.of(field), List.of(by), context, from, to, List.of(new com.ash.drishtiplatform.api.analytics.ModelQuery.Sort(by, desc)),
                         Math.min(n, props.topCandidates()), "auto");
                 QueryService.Result r = service.query(loaded, q, who, false);
                 List<Object> values = new ArrayList<>();
@@ -388,7 +387,7 @@ public final class BiFoundationCases {
     }
 
     /** The true totals the report service adds to a matrix with subtotals or a table with totals ({@code BiReportService#totals}), per level. */
-    private static List<Map<String, Object>> totals(QueryService service, Report.Visual v, Dataset ds, QueryRequest query, QueryService.Loaded loaded,
+    private static List<Map<String, Object>> totals(QueryService service, Report.Visual v, Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery query, QueryService.Loaded loaded,
             QueryService.Caller who, BiReportProperties props) {
         List<List<String>> levels;
         List<String> measures;

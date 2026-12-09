@@ -190,9 +190,10 @@ the whole surface, `kernelApi: MAJOR.MINOR`, separate from the product version (
 `com.ash.drishtiplatform.api.kernel.*` or at its own home, as listed.
 
 In `drishti-kernel-api` (the jar is on the class path of the kernel modules, `ApiSurfaceTest` pins its surface):
-`PivotProvider` and `PivotSourceProvider` with their value types (`kernel.pivot`), `ViewAugmenter`
+`ViewAugmenter`
 (`kernel.view`), `Explainer`, `ExplainRequest`, `Explanation` (`kernel.explain`), `Principal` (`kernel.security`), `ShardedMeasure` and
 `ShardGather` (`kernel.shard`), `CapacityFigures`, `HealthFigures`, `OfficialResults`, and `DomainVocabulary` (`kernel.vocabulary`).
+The pivot types moved out in i10 W4a to `drishti-analytics-api` (`api.analytics`: `AggFunction`, `Kind`, `Batch`, `ModelQuery`, `ModelQueryPort`; `api.analytics.preview`: `PivotProvider`, `PivotSourceProvider`, `PivotView`, `AggregationPlan`, `Dim`, `Viewer` and the rest).
 Still at their own homes, off this jar: `FunctionProvider` (its `EvalContext` carries the formats), `CacheGroup`/`CacheReport` (Caffeine and
 `MemoryBudget` in their shape), `ApprovalSource`, `FlightForm` (Arrow types); `SourcePlugin`, `StorageProvider` and `ProviderFactory` are kernel-only.
 

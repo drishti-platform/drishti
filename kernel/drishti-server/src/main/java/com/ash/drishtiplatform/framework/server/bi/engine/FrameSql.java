@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import java.sql.Connection;
@@ -40,14 +41,14 @@ public final class FrameSql {
     private FrameSql() {}
 
     /** The request a source's {@code Input} asks of its dataset: the grouping columns (or the fields of a row extract) then the measures, in the order of the frame. */
-    public static QueryRequest requestOf(Dataset.Input in, List<QueryRequest.Filter> extra, java.time.LocalDate from, java.time.LocalDate to, Integer limit) {
+    public static ModelQuery requestOf(Dataset.Input in, List<ModelQuery.Filter> extra, java.time.LocalDate from, java.time.LocalDate to, Integer limit) {
         List<String> fields = new ArrayList<>();
         (in.rows() ? in.fields() : in.by()).forEach(n -> fields.add(n.source()));
         List<String> measures = in.measures().stream().map(Dataset.Named::source).toList();
-        List<QueryRequest.Filter> filters = new ArrayList<>();
-        in.filters().forEach(f -> filters.add(new QueryRequest.Filter(f.field(), f.op(), f.values())));
+        List<ModelQuery.Filter> filters = new ArrayList<>();
+        in.filters().forEach(f -> filters.add(new ModelQuery.Filter(f.field(), f.op(), f.values())));
         filters.addAll(extra);
-        return new QueryRequest(fields, measures, filters, from, to, List.of(), limit, "auto");
+        return new ModelQuery(fields, measures, filters, from, to, List.of(), limit, "auto");
     }
 
     /** The name an answer's column has in the frame: {@code as}, else the last segment of the field, else the measure's name. */

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.plan;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,7 +30,7 @@ public final class Lowering {
     private Lowering() {}
 
     /** The engine request of a plan; {@code resolved} is the language's request (for the data-dependent filters, the dates and the layer asked for). */
-    public static QueryRequest request(LogicalPlan plan, QueryRequest resolved) {
+    public static ModelQuery request(LogicalPlan plan, ModelQuery resolved) {
         PlanNode.Answer a = (PlanNode.Answer) plan.root();
         List<String> fields = new ArrayList<>();
         List<String> measures = new ArrayList<>();
@@ -38,7 +38,7 @@ public final class Lowering {
             (resolved.fields().contains(c) ? fields : measures).add(c);
         }
         resolved.measures().stream().filter(m -> !measures.contains(m)).forEach(measures::add);      // hidden guard measures stay last, as the language put them
-        List<QueryRequest.Sort> sort = new ArrayList<>();
+        List<ModelQuery.Sort> sort = new ArrayList<>();
         Integer limit = null;
         PlanNode n = a.input();
         while (true) {                                                          // the spine above the aggregates: limit, sort, having, window
@@ -47,13 +47,13 @@ public final class Lowering {
             } else if (n instanceof PlanNode.Sort s) {
                 for (String k : s.keys()) {
                     int sp = k.lastIndexOf(' ');
-                    sort.add(new QueryRequest.Sort(k.substring(0, sp), k.endsWith(" desc")));
+                    sort.add(new ModelQuery.Sort(k.substring(0, sp), k.endsWith(" desc")));
                 }
             } else if (!(n instanceof PlanNode.Having || n instanceof PlanNode.Window)) {
                 break;
             }
             n = n.inputs().get(0);
         }
-        return new QueryRequest(fields, measures, resolved.filters(), resolved.from(), resolved.to(), sort, limit, resolved.layer(), resolved.detail());
+        return new ModelQuery(fields, measures, resolved.filters(), resolved.from(), resolved.to(), sort, limit, resolved.layer(), resolved.detail());
     }
 }

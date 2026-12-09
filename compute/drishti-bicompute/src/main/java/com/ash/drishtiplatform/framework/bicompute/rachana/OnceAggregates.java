@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.bicompute.rachana;
 
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.framework.bicompute.functions.OncePerParent;
-import com.ash.drishtiplatform.api.kernel.pivot.Batch;
+import com.ash.drishtiplatform.api.analytics.Batch;
 import com.ash.drishtiplatform.rachana.el.ElException;
 import com.ash.drishtiplatform.rachana.el.Values;
 import java.util.ArrayList;

@@ -21,9 +21,9 @@ import static org.assertj.core.api.Assertions.within;
 
 import com.ash.drishtiplatform.framework.bicompute.functions.Functions;
 import com.ash.drishtiplatform.framework.bicompute.harness.FunctionHarness;
-import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
-import com.ash.drishtiplatform.api.kernel.pivot.Batch;
-import com.ash.drishtiplatform.api.kernel.pivot.Kind;
+import com.ash.drishtiplatform.api.analytics.AggFunction;
+import com.ash.drishtiplatform.api.analytics.Batch;
+import com.ash.drishtiplatform.api.analytics.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;

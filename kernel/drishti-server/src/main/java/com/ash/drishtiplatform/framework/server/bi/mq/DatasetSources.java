@@ -18,7 +18,6 @@ package com.ash.drishtiplatform.framework.server.bi.mq;
 import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.StagedTables;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
@@ -60,12 +59,12 @@ final class DatasetSources implements StagedTables {
     private final ModelCatalog catalog;
     private final Principal reader;
     private final ModelView view;
-    private final QueryRequest outer;
+    private final com.ash.drishtiplatform.api.analytics.ModelQuery outer;
     private final Map<String, MqService.Bound> bound = new LinkedHashMap<>();
     private final Map<String, TransformInputs.Asked> askedInputs = new LinkedHashMap<>();
     private String fingerprint;
 
-    DatasetSources(ModelCatalog catalog, Principal reader, ModelView view, QueryRequest outer) {
+    DatasetSources(ModelCatalog catalog, Principal reader, ModelView view, com.ash.drishtiplatform.api.analytics.ModelQuery outer) {
         this.catalog = catalog;
         this.reader = reader;
         this.view = view;

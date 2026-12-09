@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.time.LocalDate;
@@ -57,7 +57,7 @@ class VisualQueriesTest {
 
     @Test
     void aCardIsOneMeasureAndNoFields() throws IOException {
-        QueryRequest q = build(report("trades-overview"), "overview", "mtm", "{}", "trades-basic").query();
+        ModelQuery q = build(report("trades-overview"), "overview", "mtm", "{}", "trades-basic").query();
         assertThat(q.fields()).isEmpty();
         assertThat(q.measures()).containsExactly("MTM");
         assertThat(q.filters()).isEmpty();
@@ -66,23 +66,23 @@ class VisualQueriesTest {
 
     @Test
     void aBarGroupsByItsAxisAndIsRankedByItsFirstMeasure() throws IOException {
-        QueryRequest q = build(report("trades-overview"), "overview", "by-desk", "{}", "trades-basic").query();
+        ModelQuery q = build(report("trades-overview"), "overview", "by-desk", "{}", "trades-basic").query();
         assertThat(q.fields()).containsExactly("trade.DESK");
         assertThat(q.measures()).containsExactly("MTM");
-        assertThat(q.orderBy()).containsExactly(new QueryRequest.Sort("MTM", true));
+        assertThat(q.orderBy()).containsExactly(new ModelQuery.Sort("MTM", true));
         assertThat(q.limit()).isEqualTo(500);
     }
 
     @Test
     void aDateAxisIsInDateOrderAndATableAsksForItsFieldsAndMeasures() throws IOException {
         Report r = report("trades-overview");
-        assertThat(build(r, "overview", "by-date", "{}", "trades-basic").query().orderBy()).containsExactly(new QueryRequest.Sort("trade.TRADE_DATE", false));
-        QueryRequest t = build(r, "overview", "rows", "{}", "trades-basic").query();
+        assertThat(build(r, "overview", "by-date", "{}", "trades-basic").query().orderBy()).containsExactly(new ModelQuery.Sort("trade.TRADE_DATE", false));
+        ModelQuery t = build(r, "overview", "rows", "{}", "trades-basic").query();
         assertThat(t.fields()).containsExactly("trade.DESK", "trade.CURRENCY");
         assertThat(t.measures()).containsExactly("Trades", "Notional", "MTM");
         assertThat(t.orderBy()).as("the engine orders a table, and never by a masked column").isEmpty();
         assertThat(t.limit()).isEqualTo(1000);
-        QueryRequest m = build(r, "products", "matrix", "{}", "trades-basic").query();
+        ModelQuery m = build(r, "products", "matrix", "{}", "trades-basic").query();
         assertThat(m.fields()).containsExactly("trade.DESK", "trade.CURRENCY");
     }
 
@@ -90,19 +90,19 @@ class VisualQueriesTest {
     void aSlicerInScopeFiltersTheOthersButNeverItself() throws IOException {
         Report r = report("trades-overview");
         String s = "{\"slicers\":{\"currency\":[\"USD\",\"EUR\"]}}";
-        QueryRequest bar = build(r, "overview", "by-desk", s, "trades-basic").query();
-        assertThat(bar.filters()).containsExactly(new QueryRequest.Filter("trade.CURRENCY", "in", List.of("USD", "EUR")));
-        QueryRequest self = build(r, "overview", "currency", s, "trades-basic").query();
+        ModelQuery bar = build(r, "overview", "by-desk", s, "trades-basic").query();
+        assertThat(bar.filters()).containsExactly(new ModelQuery.Filter("trade.CURRENCY", "in", List.of("USD", "EUR")));
+        ModelQuery self = build(r, "overview", "currency", s, "trades-basic").query();
         assertThat(self.filters()).isEmpty();
         assertThat(self.fields()).containsExactly("trade.CURRENCY");
         assertThat(self.measures()).isEmpty();
         assertThat(self.limit()).isEqualTo(1000);
         // a page-scope slicer does not filter another page; a report-scope one does
         assertThat(build(r, "products", "share", s, "trades-basic").query().filters())                        // only the donut's own top-12 filter: the currency slicer is not of this page
-                .containsExactly(new QueryRequest.Filter("trade.PRODUCT_TYPE", "in", List.of("CP-1", "CP-2")));
+                .containsExactly(new ModelQuery.Filter("trade.PRODUCT_TYPE", "in", List.of("CP-1", "CP-2")));
         Report c = report("cashflow-ladder");
         assertThat(build(c, "legs", "legs-count", "{\"slicers\":{\"source-system\":[\"ENDUR\"]}}", "trading-cashflows").query().filters())
-                .containsExactly(new QueryRequest.Filter("trades.SOURCE_SYSTEM", "in", List.of("ENDUR")));
+                .containsExactly(new ModelQuery.Filter("trades.SOURCE_SYSTEM", "in", List.of("ENDUR")));
     }
 
     @Test
@@ -116,15 +116,15 @@ class VisualQueriesTest {
                       - { id: n, type: slicer, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { field: [trade.NOTIONAL] }, format: { mode: range } }
                       - { id: c, type: card, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [MTM] } }
                 """).report();
-        QueryRequest q = build(r, "p", "c", "{\"slicers\":{\"n\":{\"from\":1000000,\"to\":3000000}}}", "trades-basic").query();
-        assertThat(q.filters()).containsExactly(new QueryRequest.Filter("trade.NOTIONAL", "ge", List.of(1000000L)), new QueryRequest.Filter("trade.NOTIONAL", "le", List.of(3000000L)));
+        ModelQuery q = build(r, "p", "c", "{\"slicers\":{\"n\":{\"from\":1000000,\"to\":3000000}}}", "trades-basic").query();
+        assertThat(q.filters()).containsExactly(new ModelQuery.Filter("trade.NOTIONAL", "ge", List.of(1000000L)), new ModelQuery.Filter("trade.NOTIONAL", "le", List.of(3000000L)));
     }
 
     @Test
     void aMarkSelectedOnAnotherVisualFiltersThisOneButNotItself() throws IOException {
         Report r = report("trades-overview");
         String s = "{\"selections\":[{\"visual\":\"by-desk\",\"field\":\"trade.DESK\",\"values\":[\"DESK-FX\"]}]}";
-        assertThat(build(r, "overview", "by-date", s, "trades-basic").query().filters()).containsExactly(new QueryRequest.Filter("trade.DESK", "in", List.of("DESK-FX")));
+        assertThat(build(r, "overview", "by-date", s, "trades-basic").query().filters()).containsExactly(new ModelQuery.Filter("trade.DESK", "in", List.of("DESK-FX")));
         assertThat(build(r, "overview", "by-desk", s, "trades-basic").query().filters()).isEmpty();
         assertThat(build(r, "overview", "currency", s, "trades-basic").query().filters()).as("a slicer is not cross-filtered").isEmpty();
         assertThat(build(r, "overview", "by-date", s, "trades-basic").highlight()).isNull();
@@ -146,7 +146,7 @@ class VisualQueriesTest {
         String s = "{\"selections\":[{\"visual\":\"a\",\"field\":\"trade.DESK\",\"values\":[\"DESK-FX\"],\"highlight\":true}]}";
         VisualQueries.Built b = build(r, "p", "b", s, "trades-basic");
         assertThat(b.query().filters()).isEmpty();
-        assertThat(b.highlight().filters()).containsExactly(new QueryRequest.Filter("trade.DESK", "in", List.of("DESK-FX")));
+        assertThat(b.highlight().filters()).containsExactly(new ModelQuery.Filter("trade.DESK", "in", List.of("DESK-FX")));
         VisualQueries.Built line = build(r, "p", "c", s, "trades-basic");
         assertThat(line.highlight()).as("since 2.4.0 a line draws a highlight too").isNotNull();
         assertThat(line.query().filters()).isEmpty();
@@ -162,17 +162,17 @@ class VisualQueriesTest {
     @Test
     void drillingDownMovesTheAxisDownTheHierarchyAndFiltersByTheValuesClicked() throws IOException {
         Report r = report("trades-overview");
-        QueryRequest q = build(r, "overview", "by-desk", "{\"drill\":[\"DESK-FX\"]}", "trades-basic").query();
+        ModelQuery q = build(r, "overview", "by-desk", "{\"drill\":[\"DESK-FX\"]}", "trades-basic").query();
         assertThat(q.fields()).containsExactly("trade.PORTFOLIO");
-        assertThat(q.filters()).containsExactly(new QueryRequest.Filter("trade.DESK", "eq", List.of("DESK-FX")));
+        assertThat(q.filters()).containsExactly(new ModelQuery.Filter("trade.DESK", "eq", List.of("DESK-FX")));
         assertThatThrownBy(() -> build(r, "overview", "by-desk", "{\"drill\":[\"DESK-FX\",\"BOOK-1\"]}", "trades-basic")).isInstanceOf(DrishtiException.class)
                 .hasMessageContaining("nothing below trade.PORTFOLIO");
         assertThatThrownBy(() -> build(r, "overview", "by-date", "{\"drill\":[\"x\"]}", "trades-basic")).hasMessageContaining("does not drill down");
         // a date hierarchy starts where the axis starts
-        QueryRequest y = build(report("cashflow-ladder"), "ladder", "by-pay-date", "{\"drill\":[2027,3]}", "trading-cashflows").query();
+        ModelQuery y = build(report("cashflow-ladder"), "ladder", "by-pay-date", "{\"drill\":[2027,3]}", "trading-cashflows").query();
         assertThat(y.fields()).containsExactly("cashflows.PAYMENT_DATE.month");
-        assertThat(y.filters()).containsExactly(new QueryRequest.Filter("cashflows.PAYMENT_DATE", "not-null", List.of()), new QueryRequest.Filter("cashflows.PAYMENT_DATE.year", "eq", List.of(2027L)),
-                new QueryRequest.Filter("cashflows.PAYMENT_DATE.quarter", "eq", List.of(3L)));          // the visual's own filter, then the path clicked
+        assertThat(y.filters()).containsExactly(new ModelQuery.Filter("cashflows.PAYMENT_DATE", "not-null", List.of()), new ModelQuery.Filter("cashflows.PAYMENT_DATE.year", "eq", List.of(2027L)),
+                new ModelQuery.Filter("cashflows.PAYMENT_DATE.quarter", "eq", List.of(3L)));          // the visual's own filter, then the path clicked
     }
 
     @Test
@@ -180,39 +180,39 @@ class VisualQueriesTest {
         Report r = report("counterparty-risk");
         String s = "{\"carry\":[{\"field\":\"counterparties.NAME\",\"values\":[\"Orbital\"]}]}";
         for (String v : List.of("c-ee", "c-trades", "c-trades-table")) {
-            assertThat(build(r, "counterparty", v, s, "trading-risk").query().filters()).as(v).containsExactly(new QueryRequest.Filter("counterparties.NAME", "in", List.of("Orbital")));
+            assertThat(build(r, "counterparty", v, s, "trading-risk").query().filters()).as(v).containsExactly(new ModelQuery.Filter("counterparties.NAME", "in", List.of("Orbital")));
         }
     }
 
     @Test
     void aTopNFilterIsResolvedFirstInTheContextOfTheOtherFilters() throws IOException {
         Report r = report("counterparty-risk");
-        QueryRequest q = build(r, "exposure", "by-counterparty", "{\"slicers\":{\"sector\":[\"Banks\"]}}", "trading-risk").query();
+        ModelQuery q = build(r, "exposure", "by-counterparty", "{\"slicers\":{\"sector\":[\"Banks\"]}}", "trading-risk").query();
         assertThat(topCalls).containsExactly("counterparties.id 10 Exposure (EE peak) desc with 1 filters");
-        assertThat(q.filters()).containsExactly(new QueryRequest.Filter("counterparties.SECTOR", "in", List.of("Banks")), new QueryRequest.Filter("counterparties.id", "in", List.of("CP-1", "CP-2")));
+        assertThat(q.filters()).containsExactly(new ModelQuery.Filter("counterparties.SECTOR", "in", List.of("Banks")), new ModelQuery.Filter("counterparties.id", "in", List.of("CP-1", "CP-2")));
         assertThat(q.measures()).containsExactly("Exposure (EE peak)", "Exposure (PFE peak)");
-        assertThat(q.orderBy()).containsExactly(new QueryRequest.Sort("Exposure (EE peak)", true));
+        assertThat(q.orderBy()).containsExactly(new ModelQuery.Sort("Exposure (EE peak)", true));
     }
 
     @Test
     void showTheRowsAsksForEveryColumnOfTheTableUnderTheSameFiltersAndTheMark() throws IOException {
         Report r = report("trades-overview");
-        QueryRequest q = build(r, "overview", "by-desk", "{\"slicers\":{\"currency\":[\"USD\"]},\"rows\":{\"field\":\"trade.DESK\",\"values\":[\"DESK-FX\"]}}", "trades-basic").query();
+        ModelQuery q = build(r, "overview", "by-desk", "{\"slicers\":{\"currency\":[\"USD\"]},\"rows\":{\"field\":\"trade.DESK\",\"values\":[\"DESK-FX\"]}}", "trades-basic").query();
         assertThat(q.measures()).isEmpty();
         assertThat(q.fields()).startsWith("trade.id", "trade.VALUATION_ID", "trade.TRADE_ID").endsWith("trade.MTM_IN_MILLIONS", "trade.businessDate");
-        assertThat(q.filters()).containsExactly(new QueryRequest.Filter("trade.CURRENCY", "in", List.of("USD")), new QueryRequest.Filter("trade.DESK", "in", List.of("DESK-FX")));
+        assertThat(q.filters()).containsExactly(new ModelQuery.Filter("trade.CURRENCY", "in", List.of("USD")), new ModelQuery.Filter("trade.DESK", "in", List.of("DESK-FX")));
         assertThat(q.limit()).isEqualTo(1000);
         // a card has no fields: the table comes from the tables its measure reads
         assertThat(build(r, "overview", "mtm", "{\"rows\":true}", "trades-basic").query().fields()).startsWith("trade.id");
         // array tables show the position of the element too
-        QueryRequest legs = build(report("cashflow-ladder"), "legs", "leg-matrix", "{\"rows\":true}", "trading-cashflows").query();
+        ModelQuery legs = build(report("cashflow-ladder"), "legs", "leg-matrix", "{\"rows\":true}", "trading-cashflows").query();
         assertThat(legs.fields()).startsWith("legs.id", "legs.index");
     }
 
     @Test
     void datesComeFromTheStateOrTheReport() throws IOException {
         Report r = ReportParser.parse("report: r\ndataset: trades-basic\ndates: { from: 2026-10-01, to: 2026-10-08 }\npages:\n  - id: p\n    visuals:\n      - { id: c, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [MTM] } }\n").report();
-        QueryRequest q = build(r, "p", "c", "{}", "trades-basic").query();
+        ModelQuery q = build(r, "p", "c", "{}", "trades-basic").query();
         assertThat(q.from()).isEqualTo(LocalDate.of(2026, 10, 1));
         assertThat(q.to()).isEqualTo(LocalDate.of(2026, 10, 8));
         assertThat(build(r, "p", "c", "{\"dates\":{\"from\":\"2026-10-05\",\"to\":\"2026-10-05\"}}", "trades-basic").query().from()).isEqualTo(LocalDate.of(2026, 10, 5));

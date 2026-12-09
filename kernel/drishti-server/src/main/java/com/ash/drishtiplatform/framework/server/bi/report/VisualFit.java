@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,19 +51,19 @@ final class VisualFit {
     private static final List<String> PERIODS = List.of("week", "month", "quarter", "year");
 
     /** The answer to show: what was asked, the query it was asked as, the period it is bucketed by (or null) and the count of rows in all (or null). */
-    record Fitted(DatasetService.Asked asked, QueryRequest query, Integer limit, String period, Integer total, boolean totalMore) {}
+    record Fitted(DatasetService.Asked asked, ModelQuery query, Integer limit, String period, Integer total, boolean totalMore) {}
 
     private VisualFit() {}
 
     /**
      * @param ask asks the dataset a query (as the reader)
      */
-    static Fitted fit(Report.Visual v, Dataset ds, QueryRequest q, Function<QueryRequest, DatasetService.Asked> ask) {
+    static Fitted fit(Report.Visual v, Dataset ds, ModelQuery q, Function<ModelQuery, DatasetService.Asked> ask) {
         String fixed = period(v);
         String axis = SERIES.contains(v.type()) && !q.fields().isEmpty() && !v.well("axis").isEmpty() && q.fields().get(0).equals(v.well("axis").get(0))
                 && plainDate(ds, q.fields().get(0)) ? q.fields().get(0) : null;
         if (axis != null && fixed != null && PERIODS.contains(fixed)) {
-            QueryRequest qb = bucketed(q, axis, fixed, q.limit());
+            ModelQuery qb = bucketed(q, axis, fixed, q.limit());
             return new Fitted(renamed(ask.apply(qb), axis + "." + fixed + "_start", axis), qb, q.limit(), fixed, null, false);
         }
         DatasetService.Asked a = ask.apply(q);
@@ -73,7 +73,7 @@ final class VisualFit {
         }
         if (axis != null && !"day".equals(fixed)) {
             for (String p : PERIODS) {
-                QueryRequest qb = bucketed(q, axis, p, limit + 1);
+                ModelQuery qb = bucketed(q, axis, p, limit + 1);
                 DatasetService.Asked ab = ask.apply(qb);
                 if (ab.result().rows() <= limit) {
                     return new Fitted(renamed(ab, axis + "." + p + "_start", axis), qb, limit, p, null, false);
@@ -81,7 +81,7 @@ final class VisualFit {
             }
         }
         try {
-            QueryRequest all = new QueryRequest(q.fields(), q.measures(), q.filters(), q.from(), q.to(), q.orderBy(), PROBE + 1, q.layer(), q.detail());
+            ModelQuery all = new ModelQuery(q.fields(), q.measures(), q.filters(), q.from(), q.to(), q.orderBy(), PROBE + 1, q.layer(), q.detail());
             int n = ask.apply(all).result().rows();
             return new Fitted(a, q, limit, null, Math.min(n, PROBE), n > PROBE);
         } catch (DrishtiException e) {
@@ -108,15 +108,15 @@ final class VisualFit {
         }
     }
 
-    private static QueryRequest bucketed(QueryRequest q, String axis, String period, Integer limit) {
+    private static ModelQuery bucketed(ModelQuery q, String axis, String period, Integer limit) {
         String b = axis + "." + period + "_start";
         List<String> fields = new ArrayList<>(q.fields());
         fields.set(0, b);
-        List<QueryRequest.Sort> sorts = q.orderBy().stream().map(s -> s.by().equals(axis) ? new QueryRequest.Sort(b, s.desc()) : s).toList();
+        List<ModelQuery.Sort> sorts = q.orderBy().stream().map(s -> s.by().equals(axis) ? new ModelQuery.Sort(b, s.desc()) : s).toList();
         if (sorts.isEmpty()) {
-            sorts = List.of(new QueryRequest.Sort(b, false));
+            sorts = List.of(new ModelQuery.Sort(b, false));
         }
-        return new QueryRequest(fields, q.measures(), q.filters(), q.from(), q.to(), sorts, limit, q.layer(), q.detail());
+        return new ModelQuery(fields, q.measures(), q.filters(), q.from(), q.to(), sorts, limit, q.layer(), q.detail());
     }
 
     /** The bucketed column under the axis's own name, so the visual (and a pushed live answer) finds it where it looks. */

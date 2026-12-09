@@ -108,7 +108,7 @@ class LatestHeldDateTest {
     }
 
     private static long total(QueryService service, QueryService.Loaded ds, String mq) throws Exception {
-        var answer = service.query(ds, QueryRequest.of(new ObjectMapper().readTree(mq)), WHO, true);
+        var answer = service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree(mq)), WHO, true);
         long n = 0;
         for (Object v : answer.columns().get(1).values()) {
             n += v == null ? 0 : ((Number) v).longValue();
@@ -141,7 +141,7 @@ class LatestHeldDateTest {
             var ds = dataset();
             String asOf = "{\"fields\": [\"desks.region\"], \"measures\": [\"Trades\"], \"dates\": {\"from\": \"" + TestLake.DAY2 + "\"}}";
             assertThat(total(service, ds, asOf)).isEqualTo(lake.trades.get(TestLake.DAY1).size());
-            var answer = service.query(ds, QueryRequest.of(new ObjectMapper().readTree(asOf)), WHO, true);
+            var answer = service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree(asOf)), WHO, true);
             assertThat(answer.meta().dates()).contains(TestLake.DAY1.toString());
             assertThat(partition(ds, TestLake.DAY2).resolve("meta.json")).doesNotExist();
             String later = asOf.replace(TestLake.DAY2.toString(), TestLake.DAY2.plusDays(3).toString());   // a weekend later: still DAY1
@@ -200,14 +200,14 @@ class LatestHeldDateTest {
         try (QueryService service = new QueryService(props, new DuckDbEngine(props), lake, Clock.systemUTC())) {
             var ds = dataset();
             String asOf = "{\"fields\": [\"desks.region\"], \"measures\": [\"Trades\"], \"dates\": {\"from\": \"" + TestLake.DAY2 + "\"}}";
-            var answer = service.query(ds, QueryRequest.of(new ObjectMapper().readTree(asOf)), WHO, true);
+            var answer = service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree(asOf)), WHO, true);
             assertThat(answer.meta().tableDates()).containsEntry("trades", TestLake.DAY1.toString()).containsEntry("desks", TestLake.DAY2.toString());
             var said = com.ash.drishtiplatform.framework.server.bi.mq.MqService.dataAsOf(TestLake.DAY2, answer.meta());
             assertThat(said).containsEntry("asked", TestLake.DAY2.toString()).containsEntry("aligned", false);
             assertThat(service.layers().aligned(ds.dataset(), TestLake.DAY2)).as("the newest date both hold").isEqualTo(TestLake.DAY1);
             assertThat(service.layers().aligned(ds.dataset(), TestLake.DAY1.minusDays(1))).as("none in common").isNull();
             String aligned = asOf.replace(TestLake.DAY2.toString(), TestLake.DAY1.toString());
-            var both = service.query(ds, QueryRequest.of(new ObjectMapper().readTree(aligned)), WHO, true);
+            var both = service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree(aligned)), WHO, true);
             assertThat(both.meta().tableDates()).containsEntry("trades", TestLake.DAY1.toString()).containsEntry("desks", TestLake.DAY1.toString());
             assertThat(com.ash.drishtiplatform.framework.server.bi.mq.MqService.dataAsOf(TestLake.DAY1, both.meta())).containsEntry("aligned", true);
         }
@@ -252,7 +252,7 @@ class LatestHeldDateTest {
             var ds = new QueryService.Loaded("file:dataset:held-unnamed", Layers.key("file:dataset:held-unnamed"), r.dataset(), "h1");
             String asOf = "{\"fields\": [\"desks.region\"], \"measures\": [\"Trades\"], \"dates\": {\"from\": \"" + TestLake.DAY2 + "\"}}";
             assertThat(total(service, ds, asOf)).isEqualTo(lake.trades.get(TestLake.DAY1).size());
-            var answer = service.query(ds, QueryRequest.of(new ObjectMapper().readTree(asOf)), WHO, true);
+            var answer = service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree(asOf)), WHO, true);
             assertThat(answer.meta().tableDates()).containsEntry("trades", TestLake.DAY1.toString());
             assertThat(total(service, ds)).as("no date asked: the newest held").isEqualTo(lake.trades.get(TestLake.DAY1).size());
         }

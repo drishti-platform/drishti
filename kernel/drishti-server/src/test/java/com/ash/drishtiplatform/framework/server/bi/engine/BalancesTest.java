@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -101,7 +102,7 @@ class BalancesTest {
     }
 
     QueryService.Result run(List<String> fields, List<String> measures, LocalDate day) {
-        return service.query(ds, new QueryRequest(fields, measures, List.of(), day, day, List.of(new QueryRequest.Sort(fields.isEmpty() ? measures.get(0) : fields.get(0), false)),
+        return service.query(ds, new ModelQuery(fields, measures, List.of(), day, day, List.of(new ModelQuery.Sort(fields.isEmpty() ? measures.get(0) : fields.get(0), false)),
                 null, "auto"), risk(), true);
     }
 
@@ -199,7 +200,7 @@ class BalancesTest {
         assertThat((double) r.columns().get(0).values()[0]).isCloseTo(today - yesterday, Offset.offset(1e-9));
         assertThat((double) r.columns().get(1).values()[0]).isEqualTo(book.subList(0, 7).stream().mapToDouble(TestLake.Trade::mtm).sum());
         assertThatThrownBy(() -> service.query(new QueryService.Loaded("x", Layers.key("x"), TestLake.dataset(TestLake.model().replace("measures:\n",
-                "measures:\n  Bad: { expr: \"as_of(measure('MTM'), trades.tradeDate)\" }\n")).dataset(), "h2"), new QueryRequest(List.of(), List.of("Bad"), List.of(), AS_OF, AS_OF,
+                "measures:\n  Bad: { expr: \"as_of(measure('MTM'), trades.tradeDate)\" }\n")).dataset(), "h2"), new ModelQuery(List.of(), List.of("Bad"), List.of(), AS_OF, AS_OF,
                 List.of(), null, "auto"), risk(), false)).isInstanceOf(DrishtiException.class).hasMessageContaining("work out before the query");
     }
 }

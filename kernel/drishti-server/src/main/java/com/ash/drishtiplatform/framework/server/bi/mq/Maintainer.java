@@ -18,7 +18,6 @@ package com.ash.drishtiplatform.framework.server.bi.mq;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.engine.GenerationBus;
 import com.ash.drishtiplatform.framework.server.bi.engine.Incremental;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -67,7 +66,7 @@ final class Maintainer {
     Incremental.Shape shape(String table) {
         return shapes.computeIfAbsent(table, t -> {
             Dataset ds = prepared.compiled().dataset();
-            QueryRequest main = prepared.main();
+            com.ash.drishtiplatform.api.analytics.ModelQuery main = prepared.main();
             boolean extra = query.having().size() > 0 || query.totals() != null || !prepared.compiled().guards().isEmpty();
             if (query.where().stream().anyMatch(w -> "top".equals(w.op())) || query.rows() || !query.define().isEmpty() && !Incremental.evaluable(ds, main)) {
                 return new Incremental.Shape(Incremental.Kind.RECOMPUTE, "a top filter, a row extract or a local measure: asked again on each change");
@@ -246,12 +245,12 @@ final class Maintainer {
     }
 
     /** The engine's order: the query's sort, else its fields ascending, nulls last. */
-    static java.util.Comparator<List<Object>> order(QueryRequest q) {
+    static java.util.Comparator<List<Object>> order(com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         List<String> names = new ArrayList<>(q.fields());
         names.addAll(q.measures());
-        List<QueryRequest.Sort> sorts = q.orderBy().isEmpty() ? q.fields().stream().map(f -> new QueryRequest.Sort(f, false)).toList() : q.orderBy();
+        List<com.ash.drishtiplatform.api.analytics.ModelQuery.Sort> sorts = q.orderBy().isEmpty() ? q.fields().stream().map(f -> new com.ash.drishtiplatform.api.analytics.ModelQuery.Sort(f, false)).toList() : q.orderBy();
         return (a, b) -> {
-            for (QueryRequest.Sort s : sorts) {
+            for (com.ash.drishtiplatform.api.analytics.ModelQuery.Sort s : sorts) {
                 int i = names.indexOf(s.by());
                 if (i < 0 || i >= a.size()) {
                     continue;

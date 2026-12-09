@@ -17,9 +17,9 @@ package com.ash.drishtiplatform.framework.bicompute.custom;
 
 import com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction;
 import com.ash.drishtiplatform.framework.bicompute.formula.FormulaLowering;
-import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
-import com.ash.drishtiplatform.api.kernel.pivot.Batch;
-import com.ash.drishtiplatform.api.kernel.pivot.Kind;
+import com.ash.drishtiplatform.api.analytics.AggFunction;
+import com.ash.drishtiplatform.api.analytics.Batch;
+import com.ash.drishtiplatform.api.analytics.Kind;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;

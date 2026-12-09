@@ -15,8 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.bi;
 
+import com.ash.drishtiplatform.framework.server.bi.engine.ModelQueryJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.model.PackModels;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -116,9 +117,9 @@ public class DatasetController {
         Map<String, Object> mq = new LinkedHashMap<>();
         mq.put("mq", 1);
         mq.put("model", model);
-        QueryRequest q;
+        ModelQuery q;
         try {
-            q = QueryRequest.of(body);
+            q = ModelQueryJson.of(body);
         } catch (DrishtiException e) {
             return mq;
         }

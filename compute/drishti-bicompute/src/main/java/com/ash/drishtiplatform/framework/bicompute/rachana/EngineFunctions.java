@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.bicompute.rachana;
 
 import com.ash.drishtiplatform.api.DataNode;
-import com.ash.drishtiplatform.api.kernel.pivot.FigureSource;
+import com.ash.drishtiplatform.api.analytics.preview.FigureSource;
 import com.ash.drishtiplatform.rachana.el.FunctionProvider;
 import com.ash.drishtiplatform.rachana.el.Values;
 import com.ash.drishtiplatform.rachana.el.check.Signatures;

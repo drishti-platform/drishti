@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -22,60 +23,27 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 /**
- * A visual query (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 7): fields to group by, measures to compute, filters, business dates and a sort. It names things of the
- * dataset only; the compiler checks every name against the model and binds every value as a parameter.
- *
- * <pre>
- * { "fields": ["trades.desk", "trades.tradeDate.month"], "measures": ["Notional", "MTM"],
- *   "filters": [{"field": "trades.currency", "op": "in", "values": ["USD", "EUR"]}],
- *   "dates": {"from": "2026-10-01", "to": "2026-10-09"}, "orderBy": [{"by": "MTM", "desc": true}], "limit": 100, "layer": "auto" }
- * </pre>
- *
- * @param dates {@code from} and {@code to} (inclusive), or null for the latest business date
- * @param layer {@code auto} (the planner picks rollup, columns or the source), or force {@code columns} / {@code rollup} / {@code direct}
- * @param limit rows wanted, or null for the server's maximum
- * @param detail one row per row of the base (fact) table, duplicates kept (a model query's {@code shape: rows}, ARCHITECTURE.md §28 5.1); false: a query
- *        with fields and no measures answers each distinct combination once
+ * Reads a model query's JSON body into the API's {@link ModelQuery} (the record is frozen API; the JSON library is the host's): anything unexpected is
+ * DRS-9020 naming the key.
  */
-public record QueryRequest(List<String> fields, List<String> measures, List<Filter> filters, LocalDate from, LocalDate to, List<Sort> orderBy,
-        Integer limit, String layer, boolean detail) {
+public final class ModelQueryJson {
 
-    /** A query that groups (no measures: each distinct combination of the fields once). */
-    public QueryRequest(List<String> fields, List<String> measures, List<Filter> filters, LocalDate from, LocalDate to, List<Sort> orderBy, Integer limit,
-            String layer) {
-        this(fields, measures, filters, from, to, orderBy, limit, layer, false);
-    }
-
-    /** The comparisons a filter may make. */
-    public static final Set<String> OPS = Set.of("eq", "ne", "in", "not-in", "lt", "le", "gt", "ge", "between", "contains", "starts-with", "has", "any-of", "all-of", "is-null", "not-null");
-
-    public record Filter(String field, String op, List<Object> values) {}
-
-    public record Sort(String by, boolean desc) {}
-
-    public QueryRequest {
-        fields = List.copyOf(fields);
-        measures = List.copyOf(measures);
-        filters = List.copyOf(filters);
-        orderBy = List.copyOf(orderBy);
-        layer = layer == null || layer.isBlank() ? "auto" : layer;
-    }
+    private ModelQueryJson() {}
 
     /** Reads the JSON body; anything unexpected is DRS-9020 naming the key. */
-    public static QueryRequest of(JsonNode body) {
+    public static ModelQuery of(JsonNode body) {
         if (body == null || !body.isObject()) {
             throw invalid("the query is a JSON object: { fields, measures, filters, dates, orderBy, limit }");
         }
         List<String> fields = strings(body, "fields");
         List<String> measures = strings(body, "measures");
-        List<Filter> filters = new ArrayList<>();
+        List<ModelQuery.Filter> filters = new ArrayList<>();
         for (JsonNode f : array(body, "filters")) {
             String op = f.path("op").asText("eq").toLowerCase(Locale.ROOT);
-            if (!OPS.contains(op) || !f.path("field").isTextual()) {
-                throw invalid("a filter is { field, op, values }; op is one of " + new java.util.TreeSet<>(OPS));
+            if (!ModelQuery.OPS.contains(op) || !f.path("field").isTextual()) {
+                throw invalid("a filter is { field, op, values }; op is one of " + new java.util.TreeSet<>(ModelQuery.OPS));
             }
             List<Object> values = new ArrayList<>();
             JsonNode vs = f.has("values") ? f.get("values") : f.get("value");
@@ -84,11 +52,11 @@ public record QueryRequest(List<String> fields, List<String> measures, List<Filt
             } else if (vs != null && !vs.isNull()) {
                 values.add(scalar(vs));
             }
-            filters.add(new Filter(f.path("field").asText(), op, values));
+            filters.add(new ModelQuery.Filter(f.path("field").asText(), op, values));
         }
-        List<Sort> sorts = new ArrayList<>();
+        List<ModelQuery.Sort> sorts = new ArrayList<>();
         for (JsonNode s : array(body, "orderBy")) {
-            sorts.add(s.isTextual() ? new Sort(s.asText(), false) : new Sort(s.path("by").asText(), s.path("desc").asBoolean(false)));
+            sorts.add(s.isTextual() ? new ModelQuery.Sort(s.asText(), false) : new ModelQuery.Sort(s.path("by").asText(), s.path("desc").asBoolean(false)));
         }
         JsonNode dates = body.path("dates");
         LocalDate from = date(dates.has("from") ? dates.path("from") : body.path("date"));
@@ -106,7 +74,7 @@ public record QueryRequest(List<String> fields, List<String> measures, List<Filt
         if (fields.isEmpty() && measures.isEmpty()) {
             throw invalid("a query needs at least one field or measure");
         }
-        return new QueryRequest(fields, measures, filters, from, to, sorts, limit, body.path("layer").asText("auto"));
+        return new ModelQuery(fields, measures, filters, from, to, sorts, limit, body.path("layer").asText("auto"));
     }
 
     private static List<JsonNode> array(JsonNode body, String key) {

@@ -30,7 +30,7 @@ import com.ash.drishtiplatform.framework.server.security.UserAttributes;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.engine.Layers;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.SourceGateway;
 import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
@@ -160,13 +160,13 @@ public final class DatasetService {
      * model query compiler and run as the reader. Set once at start-up by the model layer.
      */
     public interface ModelGateway {
-        Asked ask(Principal p, BiStore.Item item, QueryRequest q, boolean explain);
+        Asked ask(Principal p, BiStore.Item item, ModelQuery q, boolean explain);
 
         /** The item's model's rows as the reader, for the pivot engine (see {@link DatasetService#detail}). */
-        QueryService.Result detail(Principal p, BiStore.Item item, QueryRequest q);
+        QueryService.Result detail(Principal p, BiStore.Item item, ModelQuery q);
 
         /** As {@link #detail} for a model named by reference, through a consumer when one is given. */
-        QueryService.Result detailModel(Principal p, String model, String consumer, QueryRequest q);
+        QueryService.Result detailModel(Principal p, String model, String consumer, ModelQuery q);
 
         /**
          * The loaded form of a model named by reference as the reader asks it (its id, layers key and flattened dataset): what a report bound with
@@ -177,23 +177,23 @@ public final class DatasetService {
         }
 
         /** As {@link #ask} on a model named by reference ({@code trades@1}, {@code dataset:<name>}): a report bound with {@code model:}. */
-        Asked askModel(Principal p, String model, QueryRequest q, boolean explain);
+        Asked askModel(Principal p, String model, ModelQuery q, boolean explain);
 
-        /** As {@link #askModel(Principal, String, QueryRequest, boolean)} through a published consumer (its envelope for a reader without model read). */
-        default Asked askModel(Principal p, String model, String consumer, QueryRequest q, boolean explain) {
+        /** As {@link #askModel(Principal, String, ModelQuery, boolean)} through a published consumer (its envelope for a reader without model read). */
+        default Asked askModel(Principal p, String model, String consumer, ModelQuery q, boolean explain) {
             return askModel(p, model, q, explain);
         }
 
-        /** As {@link #askModel(Principal, String, String, QueryRequest, boolean)} with a report's own measures sent as the model query's {@code define}. */
-        default Asked askModel(Principal p, String model, String consumer, Map<String, String> define, QueryRequest q, boolean explain) {
+        /** As {@link #askModel(Principal, String, String, ModelQuery, boolean)} with a report's own measures sent as the model query's {@code define}. */
+        default Asked askModel(Principal p, String model, String consumer, Map<String, String> define, ModelQuery q, boolean explain) {
             return askModel(p, model, consumer, q, explain);
         }
 
         /**
-         * As {@link #askModel(Principal, String, String, Map, QueryRequest, boolean)} with the reader's parameter values (MQ v2 {@code params}: what-if values
+         * As {@link #askModel(Principal, String, String, Map, ModelQuery, boolean)} with the reader's parameter values (MQ v2 {@code params}: what-if values
          * and field parameters' choices); without values it is the call above.
          */
-        default Asked askModel(Principal p, String model, String consumer, Map<String, String> define, Map<String, Object> params, QueryRequest q, boolean explain) {
+        default Asked askModel(Principal p, String model, String consumer, Map<String, String> define, Map<String, Object> params, ModelQuery q, boolean explain) {
             return askModel(p, model, consumer, define, q, explain);
         }
 
@@ -201,13 +201,13 @@ public final class DatasetService {
          * What the item's question would read, from metadata only (BI runs' planner, ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 4): the question as the model query {@link #ask} would
          * run, sized; empty when it cannot be sized without reading (BIR-06: a report visual is planned through this).
          */
-        default java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Principal p, BiStore.Item item, QueryRequest q) {
+        default java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Principal p, BiStore.Item item, ModelQuery q) {
             return java.util.Optional.empty();
         }
 
-        /** As {@link #footprint(Principal, BiStore.Item, QueryRequest)} for a model named by reference, as {@link #askModel(Principal, String, String, Map, Map, QueryRequest, boolean)} asks it. */
+        /** As {@link #footprint(Principal, BiStore.Item, ModelQuery)} for a model named by reference, as {@link #askModel(Principal, String, String, Map, Map, ModelQuery, boolean)} asks it. */
         default java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprintModel(Principal p, String model, String consumer, Map<String, String> define,
-                Map<String, Object> params, QueryRequest q) {
+                Map<String, Object> params, ModelQuery q) {
             return java.util.Optional.empty();
         }
 
@@ -488,7 +488,7 @@ public final class DatasetService {
      * Asks a dataset item a consumer's question as the caller, through the model query language (reports, exports, subscriptions, boards, embeds, alerts,
      * extracts, AI). Without the model layer wired (unit tests of one service) the engine is asked directly.
      */
-    public Asked asked(Principal p, BiStore.Item item, QueryRequest q, boolean explain) {
+    public Asked asked(Principal p, BiStore.Item item, ModelQuery q, boolean explain) {
         if (isModelRef(item)) {
             Map<String, Object> params = paramsOf(item);
             return params.isEmpty() ? requireGateway().askModel(p, item.id(), consumerOf(item), defineOf(item), q, explain)
@@ -502,7 +502,7 @@ public final class DatasetService {
      * The model's rows for the pivot engine (a detail query run under {@link QueryService#aggregating}, so it runs as the engine's statement
      * over those rows): straight to the model's runner as the reader, never through the model query's answer shaping or its result cache.
      */
-    public QueryService.Result detail(Principal p, BiStore.Item item, QueryRequest q) {
+    public QueryService.Result detail(Principal p, BiStore.Item item, ModelQuery q) {
         ModelGateway g = gateway;
         if (isModelRef(item)) {
             return requireGateway().detailModel(p, item.id(), consumerOf(item), q);
@@ -511,7 +511,7 @@ public final class DatasetService {
     }
 
     /** What {@link #asked} would read, from metadata only; empty when the model layer is not running or the question cannot be sized without reading. */
-    public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Principal p, BiStore.Item item, QueryRequest q) {
+    public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Principal p, BiStore.Item item, ModelQuery q) {
         ModelGateway g = gateway;
         if (g == null) {
             return java.util.Optional.empty();
@@ -534,12 +534,12 @@ public final class DatasetService {
         return isModelRef(item) ? g.accessProfileModel(p, item.id(), consumerOf(item)) : g.accessProfile(p, item);
     }
 
-    public QueryService.Result ask(Principal p, BiStore.Item item, QueryRequest q, boolean explain) {
+    public QueryService.Result ask(Principal p, BiStore.Item item, ModelQuery q, boolean explain) {
         return asked(p, item, q, explain).result();
     }
 
-    /** As {@link #ask(Principal, BiStore.Item, QueryRequest, boolean)} for a dataset the caller names (id, name or file name) and may read. */
-    public QueryService.Result ask(Principal p, String id, QueryRequest q, boolean explain) {
+    /** As {@link #ask(Principal, BiStore.Item, ModelQuery, boolean)} for a dataset the caller names (id, name or file name) and may read. */
+    public QueryService.Result ask(Principal p, String id, ModelQuery q, boolean explain) {
         return ask(p, datasetItem(p, id), q, explain);
     }
 
@@ -864,7 +864,7 @@ public final class DatasetService {
     }
 
     /** Runs a query against a dataset as the caller. */
-    public QueryService.Result query(Principal p, String id, QueryRequest q, boolean explain) {
+    public QueryService.Result query(Principal p, String id, ModelQuery q, boolean explain) {
         return queryItem(p, datasetItem(p, id), q, explain);
     }
 
@@ -891,7 +891,7 @@ public final class DatasetService {
     }
 
     /** Runs a query against a dataset item the caller reaches through something else (a report): the row rules and masks are still the caller's. */
-    public QueryService.Result queryItem(Principal p, BiStore.Item item, QueryRequest q, boolean explain) {
+    public QueryService.Result queryItem(Principal p, BiStore.Item item, ModelQuery q, boolean explain) {
         String id = item.id();
         QueryService.Loaded ds = loaded(p, item);
         QueryService.Result r = queries.query(ds, q, caller(p, ds.dataset()), explain, framesOf(p, ds, q));
@@ -904,7 +904,7 @@ public final class DatasetService {
      * Runs a query against a dataset item as the caller with the dataset widened (a model query's local measures, the currency guard's counts): the item's
      * own layers, frames and security; {@code salt} keeps such answers apart in the result cache.
      */
-    public QueryService.Result queryWith(Principal p, BiStore.Item item, Dataset ds, String salt, QueryRequest q, boolean explain) {
+    public QueryService.Result queryWith(Principal p, BiStore.Item item, Dataset ds, String salt, ModelQuery q, boolean explain) {
         QueryService.Loaded base = loaded(p, item);
         QueryService.Loaded wide = new QueryService.Loaded(base.id(), base.key(), ds, base.hash() + "|" + salt);
         QueryService.Result r = queries.query(wide, q, caller(p, ds), explain, framesOf(p, wide, q));
@@ -913,12 +913,12 @@ public final class DatasetService {
     }
 
     /** Runs a query against a data model's flattened dataset as the caller (its security per dataset, the caller's masks and kinds). Audited as {@code bi-mq}. */
-    public QueryService.Result queryModel(Principal p, String id, String key, Dataset ds, String hash, QueryRequest q, boolean explain) {
+    public QueryService.Result queryModel(Principal p, String id, String key, Dataset ds, String hash, ModelQuery q, boolean explain) {
         return queryModel(p, id, key, ds, hash, q, explain, null);
     }
 
-    /** As {@link #queryModel(Principal, String, String, Dataset, String, QueryRequest, boolean)} with tables whose rows are another model's answer ({@code staged}). */
-    public QueryService.Result queryModel(Principal p, String id, String key, Dataset ds, String hash, QueryRequest q, boolean explain, com.ash.drishtiplatform.framework.server.bi.engine.StagedTables staged) {
+    /** As {@link #queryModel(Principal, String, String, Dataset, String, ModelQuery, boolean)} with tables whose rows are another model's answer ({@code staged}). */
+    public QueryService.Result queryModel(Principal p, String id, String key, Dataset ds, String hash, ModelQuery q, boolean explain, com.ash.drishtiplatform.framework.server.bi.engine.StagedTables staged) {
         QueryService.Loaded loaded = new QueryService.Loaded(id, key, ds, hash);
         QueryService.Result r = staged == null ? queries.query(loaded, q, caller(p, ds), explain) : queries.query(loaded, q, caller(p, ds), explain, staged);
         audit.record(p.user(), "bi-mq", id, q.fields().size() + " fields, " + q.measures().size() + " measures, " + r.rows() + " rows from " + r.meta().layer()
@@ -927,7 +927,7 @@ public final class DatasetService {
     }
 
     /** What a model's request would read, from metadata only, as the reader (BI runs' planner); builds nothing and records no audit row. */
-    public com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint footprint(Principal p, String id, String key, Dataset ds, String hash, QueryRequest q) {
+    public com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint footprint(Principal p, String id, String key, Dataset ds, String hash, ModelQuery q) {
         return queries.footprint(new QueryService.Loaded(id, key, ds, hash), q, caller(p, ds));
     }
 
@@ -959,7 +959,7 @@ public final class DatasetService {
         return queries.layers().generation(key) * 1_000_003L + (live instanceof Number n ? n.longValue() : 0L);
     }
 
-    private com.ash.drishtiplatform.framework.server.bi.engine.Frames framesOf(Principal p, QueryService.Loaded ds, QueryRequest q) {
+    private com.ash.drishtiplatform.framework.server.bi.engine.Frames framesOf(Principal p, QueryService.Loaded ds, ModelQuery q) {
         return ds.dataset().framed() && frames != null ? frames.framesFor(p, ds, q) : null;
     }
 
@@ -967,7 +967,7 @@ public final class DatasetService {
      * Asks a source of a composed or derived dataset a question as the reader: their row rules, masks and entitlements apply inside it (a source is reached through
      * the dataset that names it, as a report reaches its dataset). Not audited on its own: the query that needed it is.
      */
-    public QueryService.Result querySource(Principal p, BiStore.Item source, QueryRequest q) {
+    public QueryService.Result querySource(Principal p, BiStore.Item source, ModelQuery q) {
         QueryService.Loaded ds = loaded(p, source);
         return queries.query(ds, q, caller(p, ds.dataset()), false, framesOf(p, ds, q));
     }
@@ -976,7 +976,7 @@ public final class DatasetService {
      * Runs a query against the text of a draft dataset (a reviewer's data preview): the draft's own layers, the caller's row rules and masks. Not audited
      * as a read of the stored dataset: the reviewer asks to see what would be published.
      */
-    public QueryService.Result queryDraft(Principal p, BiStore.Item item, String body, QueryRequest q) {
+    public QueryService.Result queryDraft(Principal p, BiStore.Item item, String body, ModelQuery q) {
         DatasetParser.Result r = DatasetParser.parse(body);
         if (!r.ok()) {
             throw new DrishtiException(ErrorCode.DATASET_INVALID, "the draft of '" + item.title() + "' has errors: " + r.firstError());

@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.DataNode;
-import com.ash.drishtiplatform.api.kernel.pivot.FigureSource;
+import com.ash.drishtiplatform.api.analytics.preview.FigureSource;
 import com.ash.drishtiplatform.framework.common.JsonCodec;
 import com.ash.drishtiplatform.rachana.el.ElCompiler;
 import com.ash.drishtiplatform.rachana.el.ElException;

@@ -17,7 +17,6 @@ package com.ash.drishtiplatform.framework.server.bi.mq;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.report.RelativeDates;
 import java.time.LocalDate;
@@ -29,7 +28,7 @@ import java.util.function.Function;
 
 /**
  * The model query's compiler front end (docs/architecture/ARCHITECTURE.md §28 › The model layer: the specification of wave W1, section 5.4, steps 4 to 10): a checked MQ becomes the engine's
- * {@link QueryRequest}s, which today's planner (per-grain parts, the meeting of facts, layers, rollups, live tables) answers unchanged. Relative windows are
+ * {@link com.ash.drishtiplatform.api.analytics.ModelQuery}s, which today's planner (per-grain parts, the meeting of facts, layers, rollups, live tables) answers unchanged. Relative windows are
  * computed from the as-of date and the calendar; each {@code top} is asked as its own grouped request in the context of the other filters, as the reader,
  * and becomes an {@code in} filter ({@code "\u0000none"} when nothing qualifies); a drill was already turned into a field and {@code eq} filters; {@code having}
  * becomes the engine's measure filters; the currency guard adds a distinct count of the currency per group; totals add one request per level for the
@@ -41,17 +40,17 @@ public final class MqCompiler {
     public static final String GUARD = "__ccy_";
 
     /** The engine request, the dataset it runs against (with local and guard measures), the totals levels, and the guard measures by the measure they watch. */
-    public record Compiled(QueryRequest main, Dataset dataset, List<Level> totals, Map<String, String> guards, LocalDate asOf) {}
+    public record Compiled(com.ash.drishtiplatform.api.analytics.ModelQuery main, Dataset dataset, List<Level> totals, Map<String, String> guards, LocalDate asOf) {}
 
     /** One level of totals: the fields it groups by and the request for the measures that do not add up. */
-    public record Level(List<String> by, QueryRequest query) {}
+    public record Level(List<String> by, com.ash.drishtiplatform.api.analytics.ModelQuery query) {}
 
     private MqCompiler() {}
 
     /**
      * @param top runs a grouped request as the reader (for {@code top} filters)
      */
-    public static Compiled compile(ModelView v, MqValidator.Checked c, MqValidator.Context ctx, MqProperties props, Function<QueryRequest, QueryService.Result> top) {
+    public static Compiled compile(ModelView v, MqValidator.Checked c, MqValidator.Context ctx, MqProperties props, Function<com.ash.drishtiplatform.api.analytics.ModelQuery, QueryService.Result> top) {
         ModelQuery q = c.query();
         LocalDate asOf = MqValidator.asOf(q, ctx);
         LocalDate from = null;
@@ -64,35 +63,35 @@ public final class MqCompiler {
             to = q.time().to();
         }
         String layer = q.options().layer();
-        List<QueryRequest.Filter> filters = new ArrayList<>(c.drillFilters());
+        List<com.ash.drishtiplatform.api.analytics.ModelQuery.Filter> filters = new ArrayList<>(c.drillFilters());
         for (ModelQuery.Where w : q.where()) {
             if ("relative".equals(w.op())) {
                 RelativeDates.Window win = RelativeDates.resolve(w.window(), asOf, ctx.calendar());
                 if (win != null) {
-                    filters.add(new QueryRequest.Filter(w.field(), "between", List.of(win.from().toString(), win.to().toString())));
+                    filters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(w.field(), "between", List.of(win.from().toString(), win.to().toString())));
                 }
             } else if (!"top".equals(w.op())) {
-                filters.add(new QueryRequest.Filter(w.field(), w.op(), w.values()));
+                filters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(w.field(), w.op(), w.values()));
             }
         }
         if (q.time().last() != null) {
             String ts = c.fields().stream().filter(f -> f.endsWith("." + Dataset.TS)).findFirst().orElse(null);
             if (ts != null) {
-                filters.add(new QueryRequest.Filter(ts, "ge", List.of(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC).minus(q.time().last()).toString())));
+                filters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(ts, "ge", List.of(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC).minus(q.time().last()).toString())));
             }
         }
-        List<QueryRequest.Filter> context = List.copyOf(filters);
+        List<com.ash.drishtiplatform.api.analytics.ModelQuery.Filter> context = List.copyOf(filters);
         for (ModelQuery.Where w : q.where()) {
             if ("top".equals(w.op())) {
-                QueryRequest tq = new QueryRequest(List.of(w.field()), List.of(w.by()), context, from, to, List.of(new QueryRequest.Sort(w.by(), !"asc".equalsIgnoreCase(w.dir()))),
+                com.ash.drishtiplatform.api.analytics.ModelQuery tq = new com.ash.drishtiplatform.api.analytics.ModelQuery(List.of(w.field()), List.of(w.by()), context, from, to, List.of(new com.ash.drishtiplatform.api.analytics.ModelQuery.Sort(w.by(), !"asc".equalsIgnoreCase(w.dir()))),
                         w.n(), layer);
                 QueryService.Result r = top.apply(tq);
                 List<Object> values = new ArrayList<>(column(r, w.field()));
-                filters.add(new QueryRequest.Filter(w.field(), "in", values.isEmpty() ? List.of("\u0000none") : values));
+                filters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(w.field(), "in", values.isEmpty() ? List.of("\u0000none") : values));
             }
         }
         for (ModelQuery.Having h : q.having()) {
-            filters.add(new QueryRequest.Filter(h.measure(), h.op(), h.values()));
+            filters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(h.measure(), h.op(), h.values()));
         }
         Dataset ds = c.dataset();
         List<String> measures = new ArrayList<>(q.measures());
@@ -110,16 +109,16 @@ public final class MqCompiler {
             }
             ds = ds.withMeasures(all);
         }
-        List<QueryRequest.Sort> sort = q.sort().stream().map(s -> new QueryRequest.Sort(s.by(), s.desc())).toList();
+        List<com.ash.drishtiplatform.api.analytics.ModelQuery.Sort> sort = q.sort().stream().map(s -> new com.ash.drishtiplatform.api.analytics.ModelQuery.Sort(s.by(), s.desc())).toList();
         int limit = Math.min(props.maxLimit(), q.limit() != null ? q.limit() : q.rows() ? props.rowsLimit() : props.groupedLimit());
-        QueryRequest main = new QueryRequest(c.fields(), measures, filters, from, to, sort, limit, layer, q.rows() && measures.isEmpty());
+        com.ash.drishtiplatform.api.analytics.ModelQuery main = new com.ash.drishtiplatform.api.analytics.ModelQuery(c.fields(), measures, filters, from, to, sort, limit, layer, q.rows() && measures.isEmpty());
         List<Level> levels = new ArrayList<>();
         if (q.totals() != null && !q.rows()) {
             List<String> all = List.copyOf(q.measures());           // every measure: the pivot engine makes all levels in one statement
             if (!all.isEmpty()) {
                 for (List<String> by : levels(q.totals(), c.fields())) {
-                    List<QueryRequest.Filter> measureFree = List.copyOf(filters.subList(0, filters.size() - q.having().size()));     // a having filters groups, not totals
-                    levels.add(new Level(by, new QueryRequest(by, all, measureFree, from, to, List.of(), props.maxLimit(), layer)));
+                    List<com.ash.drishtiplatform.api.analytics.ModelQuery.Filter> measureFree = List.copyOf(filters.subList(0, filters.size() - q.having().size()));     // a having filters groups, not totals
+                    levels.add(new Level(by, new com.ash.drishtiplatform.api.analytics.ModelQuery(by, all, measureFree, from, to, List.of(), props.maxLimit(), layer)));
                 }
             }
         }

@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.engine.Frames;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.python.PythonItems;
 import com.ash.drishtiplatform.framework.server.bi.transform.TransformProperties;
@@ -69,7 +69,7 @@ public final class FrameService implements DatasetRefresher.FramedHooks {
     }
 
     /** No dataset is built from frames since 2.2 (composed and derived datasets were removed): always null. */
-    public Frames framesFor(Principal p, QueryService.Loaded ds, QueryRequest outer) {
+    public Frames framesFor(Principal p, QueryService.Loaded ds, ModelQuery outer) {
         return null;
     }
 

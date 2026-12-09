@@ -29,7 +29,7 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
 import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.python.PythonItems;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
@@ -135,7 +135,7 @@ class PythonAlertReaderTest {
         assertThat((List<?>) call[2]).as("no grouping: one number").isEmpty();
         assertThat((List<Object>) call[3]).containsExactly("pnl1d", "desk", "id");
         assertThat((Map<Object, Object>) call[1]).containsEntry("k", 2);
-        ArgumentCaptor<QueryRequest> q = ArgumentCaptor.forClass(QueryRequest.class);
+        ArgumentCaptor<ModelQuery> q = ArgumentCaptor.forClass(ModelQuery.class);
         org.mockito.Mockito.verify(datasets).ask(any(), eq("d"), q.capture(), eq(false));
         assertThat(q.getValue().fields()).containsExactly("trade.desk", "trade.pnl1d", "trade.id");
         assertThat(q.getValue().measures()).isEmpty();

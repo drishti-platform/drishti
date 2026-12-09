@@ -49,7 +49,7 @@ class EngineBenchTest {
     }
 
     private QueryService.Result run(QueryService svc, QueryService.Loaded ds, QueryService.Caller who, String body, boolean explain) throws Exception {
-        return svc.query(ds, QueryRequest.of(json.readTree(body)), who, explain);
+        return svc.query(ds, ModelQueryJson.of(json.readTree(body)), who, explain);
     }
 
     @Test

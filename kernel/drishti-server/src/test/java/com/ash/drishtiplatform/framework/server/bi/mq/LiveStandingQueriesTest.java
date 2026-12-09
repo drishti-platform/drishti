@@ -222,7 +222,7 @@ class LiveStandingQueriesTest {
                 } else {
                     List<List<Object>> mine = new ArrayList<>(x.rows);
                     if ("report".equals(name)) {
-                        mine.sort(Maintainer.order(new com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest(List.of("trades.desk", "trades.currency"), List.of("Biggest", "MTM"),
+                        mine.sort(Maintainer.order(new com.ash.drishtiplatform.api.analytics.ModelQuery(List.of("trades.desk", "trades.currency"), List.of("Biggest", "MTM"),
                                 List.of(), null, null, List.of(), null, "auto")));
                     }
                     assertThat(StandingQueries.sameRows(mine, now)).as("burst %d %s:%n held %s%n asked %s%n failure %s", burst, e.getKey(), mine, now, x.failure).isTrue();

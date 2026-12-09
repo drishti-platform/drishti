@@ -18,7 +18,6 @@ package com.ash.drishtiplatform.framework.server.bi.mq;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.plan.Guards;
 import com.ash.drishtiplatform.framework.server.bi.plan.LogicalPlan;
@@ -41,10 +40,10 @@ public final class MqService {
 
     /** Runs one engine request against a dataset as the bound reader (the model's dataset, or it with local and guard measures). */
     public interface Runner {
-        QueryService.Result run(Dataset ds, QueryRequest q, boolean explain);
+        QueryService.Result run(Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery q, boolean explain);
 
         /** What the request would read, from metadata only (BI runs' planner); empty when this runner cannot say (staged or compatibility models). */
-        default java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Dataset ds, QueryRequest q) {
+        default java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
             return java.util.Optional.empty();
         }
     }
@@ -244,7 +243,7 @@ public final class MqService {
      * language (a report visual, an extract, an alert) ask that way, so their answers are what they were.
      */
     /** A query validated, compiled and planned as the bound reader, before it runs: what a standing query's maintainer needs (wave B). */
-    public record Prepared(MqValidator.Checked checked, MqCompiler.Compiled compiled, LogicalPlan plan, QueryRequest main) {}
+    public record Prepared(MqValidator.Checked checked, MqCompiler.Compiled compiled, LogicalPlan plan, com.ash.drishtiplatform.api.analytics.ModelQuery main) {}
 
     /** Validates, compiles and plans a query as the bound reader (stages 1 to 6), without running it ({@code top} filters are resolved by asking). */
     public Prepared prepare(Bound b, ModelQuery q, boolean engineLimit) {
@@ -255,9 +254,9 @@ public final class MqService {
         MqValidator.Checked c = MqValidator.validate(b.view(), q, b.context(), props, python != null);
         MqCompiler.Compiled compiled = MqCompiler.compile(b.view(), c, b.context(), props, tq -> b.runner().run(c.dataset(), tq, false));
         LogicalPlan plan = MqPlans.plan(b.view(), c, compiled, b.security());          // stages 3 to 6: bind, secure, guard, optimise
-        QueryRequest main = Lowering.request(plan, compiled.main());
+        com.ash.drishtiplatform.api.analytics.ModelQuery main = Lowering.request(plan, compiled.main());
         if (engineLimit && q.limit() == null) {
-            main = new QueryRequest(main.fields(), main.measures(), main.filters(), main.from(), main.to(), main.orderBy(), null, main.layer(), main.detail());
+            main = new com.ash.drishtiplatform.api.analytics.ModelQuery(main.fields(), main.measures(), main.filters(), main.from(), main.to(), main.orderBy(), null, main.layer(), main.detail());
         }
         return new Prepared(c, compiled, plan, main);
     }
@@ -279,7 +278,7 @@ public final class MqService {
         MqCompiler.Compiled compiled = prepared.compiled();
         LogicalPlan plan = prepared.plan();
         String signature = b.signature();
-        QueryRequest main = prepared.main();
+        com.ash.drishtiplatform.api.analytics.ModelQuery main = prepared.main();
         ResultCache.Key key = cache.enabled() && b.generation() != null && !explain && QueryService.cacheableAggregation()
                 ? new ResultCache.Key(plan.hash() + (engineLimit ? "|engine-limit" : "") + "|top:" + tops(compiled)
                         + (QueryService.aggregation() == null ? "" : "|pivot:" + QueryService.aggregation().signature()), signature, b.generationFor(plan, q),
@@ -289,7 +288,7 @@ public final class MqService {
             return new Ran(q, c, compiled, servedAgain(hit.raw()), servedAgain(hit.shown()), hit.totals(), hit.warnings(), t0, plan, signature, true, Map.of("cache", "hit"));
         }
         List<String> py = main.measures().stream().filter(m -> compiled.dataset().measures().get(m) != null && compiled.dataset().measures().get(m).python() != null).toList();
-        QueryRequest sqlMain = py.isEmpty() ? main : new QueryRequest(main.fields(), main.measures().stream().filter(m -> !py.contains(m)).toList(), main.filters(), main.from(),
+        com.ash.drishtiplatform.api.analytics.ModelQuery sqlMain = py.isEmpty() ? main : new com.ash.drishtiplatform.api.analytics.ModelQuery(main.fields(), main.measures().stream().filter(m -> !py.contains(m)).toList(), main.filters(), main.from(),
                 main.to(), main.orderBy(), main.limit(), main.layer(), main.detail());
         long e0 = System.nanoTime();
         QueryService.Result r = b.runner().run(compiled.dataset(), sqlMain, explain);
@@ -312,7 +311,7 @@ public final class MqService {
         QueryService.Result shown = withoutGuards(r);
         List<Map<String, Object>> totals = new ArrayList<>();
         if (!compiled.totals().isEmpty()) {                                       // every level in one statement of the pivot engine (ARCHITECTURE.md §28, totals)
-            QueryRequest lq = compiled.totals().get(0).query();
+            com.ash.drishtiplatform.api.analytics.ModelQuery lq = compiled.totals().get(0).query();
             List<String> measures = lq.measures().stream().filter(m -> !py.contains(m)).toList();   // a Python measure has no total
             com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate.Totals t = com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate.totals(compiled.dataset(),
                     compiled.totals().stream().map(MqCompiler.Level::by).toList(), measures, lq, props.maxLimit(),
@@ -452,7 +451,7 @@ public final class MqService {
         return m;
     }
 
-    private static Map<String, Object> request(QueryRequest q) {
+    private static Map<String, Object> request(com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("fields", q.fields());
         m.put("measures", q.measures());

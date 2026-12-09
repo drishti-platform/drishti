@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.ai;
 
+import com.ash.drishtiplatform.framework.server.bi.engine.ModelQueryJson;
 import com.ash.drishtiplatform.ai.api.CallContext;
 import com.ash.drishtiplatform.ai.api.llm.Canonical;
 import com.ash.drishtiplatform.ai.api.llm.ChatCompletionRequest;
@@ -29,7 +30,7 @@ import com.ash.drishtiplatform.framework.server.bi.BiAccess;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -144,7 +145,7 @@ public final class BiAiService {
         bi.requirePower(p, BiAccess.BI);
         String text = text(question, "ask a question");
         Map<String, Object> model;
-        java.util.function.Function<QueryRequest, Map<String, Object>> run;
+        java.util.function.Function<ModelQuery, Map<String, Object>> run;
         String target;
         if (report != null && !report.isBlank()) {
             BiReportService.Base t = reports.target(p, report);
@@ -163,7 +164,7 @@ public final class BiAiService {
         } else {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "name the report (report) or the dataset (dataset) the question is asked of");
         }
-        QueryRequest q = capped(parseQuery(call(p, ASK, BiAiPrompts.askSystem(), BiAiPrompts.askUser(model, text), true)));
+        ModelQuery q = capped(parseQuery(call(p, ASK, BiAiPrompts.askSystem(), BiAiPrompts.askUser(model, text), true)));
         Map<String, Object> answer;
         try {
             answer = run.apply(q);                                                           // the engine, as this reader: row rules, masks, limits
@@ -196,7 +197,7 @@ public final class BiAiService {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("measure", name);
         out.put("lineage", lineage(b.dataset(), b.model(), m));
-        QueryRequest base = new QueryRequest(List.of(), List.of(name), b.query().filters(), b.query().from(), b.query().to(), List.of(), 1, b.query().layer());
+        ModelQuery base = new ModelQuery(List.of(), List.of(name), b.query().filters(), b.query().from(), b.query().to(), List.of(), 1, b.query().layer());
         Map<String, Object> total = datasets.json(datasets.ask(p, b.dsItem(), base, false));
         Object value = firstCell(total);
         out.put("value", value);
@@ -205,8 +206,8 @@ public final class BiAiService {
             if (breakdown.size() >= props.explainDimensions()) {
                 break;
             }
-            QueryRequest q = new QueryRequest(List.of(dim), List.of(name), b.query().filters(), b.query().from(), b.query().to(),
-                    List.of(new QueryRequest.Sort(name, true)), props.explainMembers(), b.query().layer());
+            ModelQuery q = new ModelQuery(List.of(dim), List.of(name), b.query().filters(), b.query().from(), b.query().to(),
+                    List.of(new ModelQuery.Sort(name, true)), props.explainMembers(), b.query().layer());
             try {
                 Map<String, Object> r = datasets.json(datasets.ask(p, b.dsItem(), q, false));
                 if (masked(r)) {
@@ -394,7 +395,7 @@ public final class BiAiService {
         return out;
     }
 
-    static QueryRequest parseQuery(String reply) {
+    static ModelQuery parseQuery(String reply) {
         String s = unfence(reply);
         int a = s.indexOf('{');
         int z = s.lastIndexOf('}');
@@ -406,18 +407,18 @@ public final class BiAiService {
             if (n.path("fields").size() + n.path("measures").size() == 0) {
                 throw new DrishtiException(ErrorCode.AI_ANSWER, "the model could not turn the question into a query on this dataset");
             }
-            return QueryRequest.of(n);
+            return ModelQueryJson.of(n);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new DrishtiException(ErrorCode.AI_ANSWER, "the model's query was not valid JSON");
         }
     }
 
-    private QueryRequest capped(QueryRequest q) {
+    private ModelQuery capped(ModelQuery q) {
         int limit = q.limit() == null ? props.askRows() : Math.min(q.limit(), props.askRows());
-        return new QueryRequest(q.fields(), q.measures(), q.filters(), q.from(), q.to(), q.orderBy(), limit, q.layer());
+        return new ModelQuery(q.fields(), q.measures(), q.filters(), q.from(), q.to(), q.orderBy(), limit, q.layer());
     }
 
-    static Map<String, Object> describe(QueryRequest q) {
+    static Map<String, Object> describe(ModelQuery q) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("fields", q.fields());
         m.put("measures", q.measures());
@@ -432,7 +433,7 @@ public final class BiAiService {
 
     /** The visual that suits the shape of the question, worked out from the query and the model, not by the model. */
     @SuppressWarnings("unchecked")
-    static String suggest(QueryRequest q, Map<String, Object> model, int rows) {
+    static String suggest(ModelQuery q, Map<String, Object> model, int rows) {
         if (q.fields().isEmpty()) {
             return q.measures().size() == 1 ? "card" : "table";
         }

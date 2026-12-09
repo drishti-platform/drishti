@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -90,7 +91,7 @@ class AdmissionTest {
         try (QueryService service = new QueryService(props, new DuckDbEngine(props), lake, Clock.systemUTC())) {
             QueryService.Loaded ds = new QueryService.Loaded("file:dataset:cost", Layers.key("file:dataset:cost"), TestLake.dataset().dataset(), "h");
             QueryService.Caller rita = new QueryService.Caller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), SqlCompiler.Masks.NONE);
-            QueryRequest q = new QueryRequest(List.of("trades.cpty"), List.of("Notional"), List.of(), TestLake.DAY2, TestLake.DAY2, List.of(), null, "columns");
+            ModelQuery q = new ModelQuery(List.of("trades.cpty"), List.of("Notional"), List.of(), TestLake.DAY2, TestLake.DAY2, List.of(), null, "columns");
             assertThatThrownBy(() -> QueryContext.with(new QueryContext.Ctx(QueryContext.WorkClass.INTERACTIVE, 10L, null), () -> service.query(ds, q, rita, false)))
                     .hasMessageContaining("DRS-9029").hasMessageContaining("about 40 rows").hasMessageContaining("options.budget.rows").hasMessageContaining("rollup");
             assertThat(QueryContext.with(new QueryContext.Ctx(QueryContext.WorkClass.INTERACTIVE, 1000L, 5000L), () -> service.query(ds, q, rita, false)).rows()).isPositive();

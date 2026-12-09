@@ -15,19 +15,19 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.core;
 
-import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan;
-import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.pivot.CellSet;
-import com.ash.drishtiplatform.api.kernel.pivot.Dim;
-import com.ash.drishtiplatform.api.kernel.pivot.Partials;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
+import com.ash.drishtiplatform.api.analytics.preview.CellKey;
+import com.ash.drishtiplatform.api.analytics.preview.CellSet;
+import com.ash.drishtiplatform.api.analytics.preview.Dim;
+import com.ash.drishtiplatform.api.analytics.preview.Partials;
+import com.ash.drishtiplatform.api.analytics.preview.PivotView;
 import com.ash.drishtiplatform.framework.bicompute.cache.StateCache;
 import com.ash.drishtiplatform.framework.bicompute.cluster.OrderedMerge;
-import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan.FunctionCall;
 import com.ash.drishtiplatform.framework.bicompute.functions.Functions;
-import com.ash.drishtiplatform.api.kernel.pivot.Kind;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.Kind;
+import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import java.util.ArrayList;
@@ -165,13 +165,13 @@ public final class PivotCore {
     }
 
     public List<PivotProvider> providers() {
-        List<com.ash.drishtiplatform.api.kernel.pivot.PivotSourceProvider> live = com.ash.drishtiplatform.api.extension.Extensions.of(
-                com.ash.drishtiplatform.api.kernel.pivot.PivotSourceProvider.class);
+        List<com.ash.drishtiplatform.api.analytics.preview.PivotSourceProvider> live = com.ash.drishtiplatform.api.extension.Extensions.of(
+                com.ash.drishtiplatform.api.analytics.preview.PivotSourceProvider.class);
         if (live.isEmpty()) {
             return providers;
         }
         List<PivotProvider> all = new java.util.ArrayList<>();      // a loaded module's own sources first
-        live.stream().map(com.ash.drishtiplatform.api.kernel.pivot.PivotSourceProvider::provider).filter(java.util.Objects::nonNull).forEach(all::add);
+        live.stream().map(com.ash.drishtiplatform.api.analytics.preview.PivotSourceProvider::provider).filter(java.util.Objects::nonNull).forEach(all::add);
         all.addAll(providers);
         return all;
     }

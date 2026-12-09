@@ -15,13 +15,13 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.sql;
 
-import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan;
-import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall;
-import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.pivot.CellSet;
-import com.ash.drishtiplatform.api.kernel.pivot.Partials;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan.FunctionCall;
+import com.ash.drishtiplatform.api.analytics.preview.CellKey;
+import com.ash.drishtiplatform.api.analytics.preview.CellSet;
+import com.ash.drishtiplatform.api.analytics.preview.Partials;
+import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import java.util.ArrayList;
@@ -111,7 +111,7 @@ public final class TabularProvider implements PivotProvider {
     }
 
     @Override
-    public com.ash.drishtiplatform.api.kernel.pivot.PivotView prepare(Viewer v, com.ash.drishtiplatform.api.kernel.pivot.PivotView view) {
+    public com.ash.drishtiplatform.api.analytics.preview.PivotView prepare(Viewer v, com.ash.drishtiplatform.api.analytics.preview.PivotView view) {
         return resolver.open(v, view.source(), view.date()).prepare(view);
     }
 

@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.lake.tck.TestRoots;
 import com.ash.drishtiplatform.framework.server.security.UserAttributes;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -58,24 +59,24 @@ public final class BiParityCases {
      * @param reader {@code risk} (sees everything), {@code masked} (the trades' mtm masked), {@code desk-head} (DESK-A and DESK-B by the row
      *        rule), {@code desk-head-none} (no desks: no rows) or {@code auditor} (DESK-B or DESK-C)
      */
-    public record Case(String name, LocalDate from, LocalDate to, List<QueryRequest.Filter> filters, String reader) {}
+    public record Case(String name, LocalDate from, LocalDate to, List<ModelQuery.Filter> filters, String reader) {}
 
     public static final List<Case> CASES = List.of(
             new Case("day2", TestLake.DAY2, TestLake.DAY2, List.of(), "risk"),
             new Case("day1", TestLake.DAY1, TestLake.DAY1, List.of(), "risk"),
             new Case("two-days", TestLake.DAY1, TestLake.DAY2, List.of(), "risk"),
-            new Case("eur-usd", TestLake.DAY2, TestLake.DAY2, List.of(new QueryRequest.Filter("trades.currency", "in", List.<Object>of("EUR", "USD"))), "risk"),
+            new Case("eur-usd", TestLake.DAY2, TestLake.DAY2, List.of(new ModelQuery.Filter("trades.currency", "in", List.<Object>of("EUR", "USD"))), "risk"),
             new Case("masked-mtm", TestLake.DAY2, TestLake.DAY2, List.of(), "masked"),
             // 2.9.11.d: the readers' row rules (a desk-head's strict in, with and without desks; an auditor's or-rule), a filter that excludes, a
             // slicer of one desk over the window, the masked reader over the window, a rule and a filter together, and a filter no row passes
             new Case("desk-head-two-desks", TestLake.DAY2, TestLake.DAY2, List.of(), "desk-head"),
             new Case("desk-head-no-desks", TestLake.DAY2, TestLake.DAY2, List.of(), "desk-head-none"),
             new Case("auditor", TestLake.DAY2, TestLake.DAY2, List.of(), "auditor"),
-            new Case("not-eur", TestLake.DAY2, TestLake.DAY2, List.of(new QueryRequest.Filter("trades.currency", "not-in", List.<Object>of("EUR"))), "risk"),
-            new Case("desk-a-two-days", TestLake.DAY1, TestLake.DAY2, List.of(new QueryRequest.Filter("trades.desk", "in", List.<Object>of("DESK-A"))), "risk"),
+            new Case("not-eur", TestLake.DAY2, TestLake.DAY2, List.of(new ModelQuery.Filter("trades.currency", "not-in", List.<Object>of("EUR"))), "risk"),
+            new Case("desk-a-two-days", TestLake.DAY1, TestLake.DAY2, List.of(new ModelQuery.Filter("trades.desk", "in", List.<Object>of("DESK-A"))), "risk"),
             new Case("masked-two-days", TestLake.DAY1, TestLake.DAY2, List.of(), "masked"),
-            new Case("auditor-usd", TestLake.DAY2, TestLake.DAY2, List.of(new QueryRequest.Filter("trades.currency", "in", List.<Object>of("USD"))), "auditor"),
-            new Case("no-rows", TestLake.DAY2, TestLake.DAY2, List.of(new QueryRequest.Filter("trades.desk", "in", List.<Object>of("NO-SUCH-DESK"))), "risk"));
+            new Case("auditor-usd", TestLake.DAY2, TestLake.DAY2, List.of(new ModelQuery.Filter("trades.currency", "in", List.<Object>of("USD"))), "auditor"),
+            new Case("no-rows", TestLake.DAY2, TestLake.DAY2, List.of(new ModelQuery.Filter("trades.desk", "in", List.<Object>of("NO-SUCH-DESK"))), "risk"));
 
     private BiParityCases() {}
 
@@ -92,8 +93,8 @@ public final class BiParityCases {
     }
 
     /** The case's question with no fields (each level adds its own). */
-    public static QueryRequest base(Case c) {
-        return new QueryRequest(List.of(), List.of(), c.filters(), c.from(), c.to(), List.of(), 5000, "auto");
+    public static ModelQuery base(Case c) {
+        return new ModelQuery(List.of(), List.of(), c.filters(), c.from(), c.to(), List.of(), 5000, "auto");
     }
 
     /**
@@ -103,7 +104,7 @@ public final class BiParityCases {
     public static List<Map<String, Object>> record(QueryService service, QueryService.Loaded ds, Case c) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (List<String> by : LEVELS) {
-            QueryRequest q = new QueryRequest(by, MEASURES, c.filters(), c.from(), c.to(), List.of(), 5000, "auto");
+            ModelQuery q = new ModelQuery(by, MEASURES, c.filters(), c.from(), c.to(), List.of(), 5000, "auto");
             QueryService.Result r = service.query(ds, q, caller(c.reader()), false);
             List<List<Object>> rows = new ArrayList<>();
             for (int i = 0; i < r.rows(); i++) {

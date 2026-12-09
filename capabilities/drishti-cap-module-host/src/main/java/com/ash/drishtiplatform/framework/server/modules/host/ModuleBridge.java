@@ -27,7 +27,7 @@ import com.ash.drishtiplatform.api.kernel.explain.Explainer;
 import com.ash.drishtiplatform.api.kernel.function.FunctionProvider;
 import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
 import com.ash.drishtiplatform.api.kernel.official.OfficialResults;
-import com.ash.drishtiplatform.api.kernel.pivot.PivotSourceProvider;
+import com.ash.drishtiplatform.api.analytics.preview.PivotSourceProvider;
 import com.ash.drishtiplatform.api.kernel.view.ViewAugmenter;
 import com.ash.drishtiplatform.api.kernel.vocabulary.DomainVocabulary;
 import com.ash.drishtiplatform.framework.module.runtime.Contributions;

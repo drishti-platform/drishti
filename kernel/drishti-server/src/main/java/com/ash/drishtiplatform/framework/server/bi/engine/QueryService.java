@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.api.SqlTarget;
@@ -216,7 +217,7 @@ public final class QueryService implements AutoCloseable {
      * What a question would read, from metadata only (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 4.1): its tables' dates and rows, the rollup the optimiser
      * would choose, the data versions. Builds nothing, opens no data file and takes no admission place.
      */
-    public Footprints.Footprint footprint(Loaded ds, QueryRequest q, Caller who) {
+    public Footprints.Footprint footprint(Loaded ds, ModelQuery q, Caller who) {
         syncVersions(ds.key(), ds.dataset());
         return footprints.of(ds, q, who, history);
     }
@@ -293,7 +294,7 @@ public final class QueryService implements AutoCloseable {
 
     // ---- query -------------------------------------------------------------------------------------------------------
 
-    public Result query(Loaded ds, QueryRequest q, Caller who, boolean explain) {
+    public Result query(Loaded ds, ModelQuery q, Caller who, boolean explain) {
         return query(ds, q, who, explain, null, null);
     }
 
@@ -354,7 +355,7 @@ public final class QueryService implements AutoCloseable {
     }
 
     /** Runs {@code outer}'s statement over {@code detail} as the reader (see {@link Outer}). */
-    public Result aggregate(Loaded ds, QueryRequest detail, Caller who, Outer outer) {
+    public Result aggregate(Loaded ds, ModelQuery detail, Caller who, Outer outer) {
         if (!detail.measures().isEmpty() || !detail.detail()) {
             throw new IllegalArgumentException("the pivot engine reads a model's rows: a detail query with no measures");
         }
@@ -367,19 +368,19 @@ public final class QueryService implements AutoCloseable {
     }
 
     /**
-     * As {@link #query(Loaded, QueryRequest, Caller, boolean)} for a composed or derived dataset: {@code frames} supplies the rows of its one table (the sources
+     * As {@link #query(Loaded, ModelQuery, Caller, boolean)} for a composed or derived dataset: {@code frames} supplies the rows of its one table (the sources
      * asked as the reader, or the Transform's result) when the result cache does not already hold the answer.
      */
-    public Result query(Loaded ds, QueryRequest q, Caller who, boolean explain, Frames frames) {
+    public Result query(Loaded ds, ModelQuery q, Caller who, boolean explain, Frames frames) {
         return query(ds, q, who, explain, frames, null);
     }
 
-    /** As {@link #query(Loaded, QueryRequest, Caller, boolean)} for a model with tables whose rows are another query's answer ({@code staged}, asked as the reader). */
-    public Result query(Loaded ds, QueryRequest q, Caller who, boolean explain, StagedTables staged) {
+    /** As {@link #query(Loaded, ModelQuery, Caller, boolean)} for a model with tables whose rows are another query's answer ({@code staged}, asked as the reader). */
+    public Result query(Loaded ds, ModelQuery q, Caller who, boolean explain, StagedTables staged) {
         return query(ds, q, who, explain, null, staged);
     }
 
-    private Result query(Loaded ds, QueryRequest q, Caller who, boolean explain, Frames frames, StagedTables staged) {
+    private Result query(Loaded ds, ModelQuery q, Caller who, boolean explain, Frames frames, StagedTables staged) {
         Outer outer = OUTER.get();
         OUTER.remove();                                    // the sources and staged tables asked below are queries of their own, never wrapped
         try {
@@ -391,7 +392,7 @@ public final class QueryService implements AutoCloseable {
         }
     }
 
-    private Result query(Loaded ds, QueryRequest q, Caller who, boolean explain, Frames frames, StagedTables staged, Outer outer) {
+    private Result query(Loaded ds, ModelQuery q, Caller who, boolean explain, Frames frames, StagedTables staged, Outer outer) {
         queries.incrementAndGet();
         syncVersions(ds.key(), ds.dataset());
         Frames.Rows rows = null;
@@ -484,7 +485,7 @@ public final class QueryService implements AutoCloseable {
      * partitions' metadata and their sources' row estimates. Dates nobody can size count nothing here; {@link #estimate} after the build still
      * covers them. A question a rollup answers is never refused here.
      */
-    private void preEstimate(Loaded ds, QueryRequest q, Caller who, Dataset d, SqlCompiler.Plan plan) {
+    private void preEstimate(Loaded ds, ModelQuery q, Caller who, Dataset d, SqlCompiler.Plan plan) {
         long rows;
         try {
             rows = Footprints.knownRows(footprints.of(ds, q, who, history));
@@ -511,7 +512,7 @@ public final class QueryService implements AutoCloseable {
         return q -> query(ds, q, system, false);
     }
 
-    private String cacheKey(Loaded ds, QueryRequest q, Caller who) {
+    private String cacheKey(Loaded ds, ModelQuery q, Caller who) {
         StringBuilder masked = new StringBuilder();
         for (Dataset.Table t : ds.dataset().tables().values()) {
             for (Dataset.Column c : t.columns().values()) {
@@ -535,7 +536,7 @@ public final class QueryService implements AutoCloseable {
     }
 
     /** The inner answers of the staged tables the query plans to read, asked as the reader. */
-    private static Map<String, StagedTables.Answer> innerAnswers(Dataset d, QueryRequest q, Caller who, StagedTables staged) {
+    private static Map<String, StagedTables.Answer> innerAnswers(Dataset d, ModelQuery q, Caller who, StagedTables staged) {
         SqlCompiler.Reader reader = new SqlCompiler.Reader(who.enforce(), who.roles(), who.attributes(), HistoryMasks.over(d, who.masks()));
         Map<String, StagedTables.Answer> out = new LinkedHashMap<>();
         for (String t : new SqlCompiler(d, Dialect.DUCKDB).plan(q, reader).tables()) {
@@ -566,7 +567,7 @@ public final class QueryService implements AutoCloseable {
         return out;
     }
 
-    private Result run(Loaded ds, QueryRequest q, Caller who, boolean explain, Map<String, StagedTables.Answer> inner) {
+    private Result run(Loaded ds, ModelQuery q, Caller who, boolean explain, Map<String, StagedTables.Answer> inner) {
         Map<String, Layers.Layer> staged = stage(ds.dataset(), inner);
         try {
             return run(ds, q, who, explain, staged, inner);
@@ -581,7 +582,7 @@ public final class QueryService implements AutoCloseable {
         }
     }
 
-    private Result run(Loaded ds, QueryRequest q, Caller who, boolean explain, Map<String, Layers.Layer> staged, Map<String, StagedTables.Answer> inner) {
+    private Result run(Loaded ds, ModelQuery q, Caller who, boolean explain, Map<String, Layers.Layer> staged, Map<String, StagedTables.Answer> inner) {
         Dataset d = ds.dataset();
         SqlCompiler.Reader reader = new SqlCompiler.Reader(who.enforce(), who.roles(), who.attributes(), HistoryMasks.over(d, who.masks()));
         Set<String> modes = new LinkedHashSet<>();
@@ -728,7 +729,7 @@ public final class QueryService implements AutoCloseable {
      * Transform's result file, and the dataset's own measures, row rules and masks run over it like over any table. The sources were asked as the reader, so what
      * the reader may not see never reaches this table.
      */
-    private Result runFramed(Loaded ds, QueryRequest q, Caller who, Frames.Rows rows, boolean explain) {
+    private Result runFramed(Loaded ds, ModelQuery q, Caller who, Frames.Rows rows, boolean explain) {
         Dataset d = ds.dataset();
         Outer outer = OUTER.get();
         OUTER.remove();                                                       // the framed path wraps its own compile (below)
@@ -741,7 +742,7 @@ public final class QueryService implements AutoCloseable {
         }
     }
 
-    private Result runFramed(Loaded ds, QueryRequest q, Caller who, Frames.Rows rows, boolean explain, Outer outer) {
+    private Result runFramed(Loaded ds, ModelQuery q, Caller who, Frames.Rows rows, boolean explain, Outer outer) {
         Dataset d = ds.dataset();
         if (rows == null) {
             throw new DrishtiException(ErrorCode.QUERY_INVALID, "dataset '" + d.name() + "' is " + (d.composed() ? "composed" : "derived") + ": it is queried through the dataset service, which asks its sources");
@@ -798,13 +799,13 @@ public final class QueryService implements AutoCloseable {
      * The as-of date of the time-intelligence measures: the end of the query's dates, else its start, else the newest date the query read, else the current
      * business date.
      */
-    private TimeWindows.Context timeContext(Dataset d, QueryRequest q, List<String> readDates) {
+    private TimeWindows.Context timeContext(Dataset d, ModelQuery q, List<String> readDates) {
         LocalDate asOf = q.to() != null ? q.to() : q.from() != null ? q.from() : !readDates.isEmpty() ? LocalDate.parse(readDates.get(readDates.size() - 1)) : sources.currentDate();
         Dataset.Model m = d.model();
         return new TimeWindows.Context(asOf, q.from(), m.holidays() == null ? sources.calendar() : com.ash.drishtiplatform.rachana.el.BusinessCalendar.of(m.holidays()), m.fiscalYearStart());
     }
 
-    private Result finish(Loaded ds, QueryRequest q, SqlCompiler.Compiled c, AnalyticEngine.Answer a, String layer, String rollup, List<String> dates,
+    private Result finish(Loaded ds, ModelQuery q, SqlCompiler.Compiled c, AnalyticEngine.Answer a, String layer, String rollup, List<String> dates,
             List<String> warnings, boolean explain) {
         if (q.limit() == null && a.rows() > props.maxRows()) {
             throw new DrishtiException(ErrorCode.QUERY_ROWS, "the answer has more than " + props.maxRows() + " rows (drishti.bi.query.max-rows): group by less, filter, or set a limit");
@@ -826,7 +827,7 @@ public final class QueryService implements AutoCloseable {
      * the facts that reference it) may stay when the fact joins it directly, many-to-one, on a column the rollup groups by: each rollup row then belongs to
      * exactly one row of the dimension, so the rule keeps or drops it whole, as it would each fact row.
      */
-    Dataset.Rollup route(Dataset d, SqlCompiler.Plan plan, QueryRequest q, Map<String, LiveTable> inMemory) {
+    Dataset.Rollup route(Dataset d, SqlCompiler.Plan plan, ModelQuery q, Map<String, LiveTable> inMemory) {
         if (d.rollups().isEmpty() || plan.measures().isEmpty() || plan.multiFact() || SqlCompiler.usesContext(d, plan)) {
             return null;                                                       // a filter context or a balance reads rows a rollup does not hold
         }
@@ -927,7 +928,7 @@ public final class QueryService implements AutoCloseable {
 
     // ---- direct (push down) ------------------------------------------------------------------------------------------
 
-    private Result direct(Loaded ds, QueryRequest q, SqlCompiler.Plan plan, SqlCompiler.Reader reader, Caller who, boolean explain) {
+    private Result direct(Loaded ds, ModelQuery q, SqlCompiler.Plan plan, SqlCompiler.Reader reader, Caller who, boolean explain) {
         Dataset d = ds.dataset();
         if (OUTER.get() != null) {
             throw new DrishtiException(ErrorCode.QUERY_INVALID, "dataset '" + d.name() + "' reads its source directly: its totals are not "

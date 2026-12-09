@@ -98,7 +98,7 @@ public final class BiFoundationLive {
 
     private static QueryService.Result ask(QueryService service, QueryService.Loaded ds, QueryService.Caller who) {
         try {
-            return service.query(ds, QueryRequest.of(new ObjectMapper().readTree(QUESTIONS.get(0))), who, false);
+            return service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree(QUESTIONS.get(0))), who, false);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalArgumentException(e);
         }
@@ -112,7 +112,7 @@ public final class BiFoundationLive {
             Map<String, Object> mine = new TreeMap<>();
             for (int q = 0; q < QUESTIONS.size(); q++) {
                 try {
-                    QueryService.Result r = service.query(ds, QueryRequest.of(json.readTree(QUESTIONS.get(q))), who, false);
+                    QueryService.Result r = service.query(ds, ModelQueryJson.of(json.readTree(QUESTIONS.get(q))), who, false);
                     List<List<Object>> rows = new ArrayList<>();
                     for (int i = 0; i < r.rows(); i++) {
                         List<Object> row = new ArrayList<>();

@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.cluster;
 
-import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan;
-import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.pivot.Partials;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
+import com.ash.drishtiplatform.api.analytics.preview.CellKey;
+import com.ash.drishtiplatform.api.analytics.preview.Partials;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

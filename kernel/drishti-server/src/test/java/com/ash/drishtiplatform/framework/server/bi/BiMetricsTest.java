@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.framework.server.bi.engine.DuckDbEngine;
 import com.ash.drishtiplatform.framework.server.bi.engine.Layers;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryContext;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
@@ -52,10 +52,10 @@ class BiMetricsTest {
             BiMetrics.attach(registry, service, new MqService(MqProperties.defaults()), null);
             QueryService.Loaded ds = new QueryService.Loaded("file:dataset:m", Layers.key("file:dataset:m"), TestLake.dataset().dataset(), "h");
             QueryService.Caller rita = new QueryService.Caller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), SqlCompiler.Masks.NONE);
-            QueryRequest q = new QueryRequest(List.of("trades.desk"), List.of("Notional"), List.of(), TestLake.DAY2, TestLake.DAY2, List.of(), null, "columns");
+            ModelQuery q = new ModelQuery(List.of("trades.desk"), List.of("Notional"), List.of(), TestLake.DAY2, TestLake.DAY2, List.of(), null, "columns");
             service.query(ds, q, rita, false);
             assertThatThrownBy(() -> QueryContext.with(new QueryContext.Ctx(QueryContext.WorkClass.INTERACTIVE, 1L, null),
-                    () -> service.query(ds, new QueryRequest(List.of("trades.cpty"), List.of("Notional"), List.of(), TestLake.DAY2, TestLake.DAY2, List.of(), null, "columns"),
+                    () -> service.query(ds, new ModelQuery(List.of("trades.cpty"), List.of("Notional"), List.of(), TestLake.DAY2, TestLake.DAY2, List.of(), null, "columns"),
                             rita, false))).hasMessageContaining("DRS-9029");
         }
         assertThat(registry.find("drishti.bi.query").tag("layer", "columns").timer()).isNotNull();

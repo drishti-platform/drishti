@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.api.kernel.module.InlineFigures;
 import com.ash.drishtiplatform.api.kernel.services.Kernel;
 import com.ash.drishtiplatform.api.kernel.services.Kernel.Refused;
 import com.ash.drishtiplatform.api.kernel.module.PersonCache;
-import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.framework.module.runtime.InlinePivotFigures;
 import com.ash.drishtiplatform.framework.module.runtime.KernelPersonCache;
 import com.fasterxml.jackson.core.type.TypeReference;

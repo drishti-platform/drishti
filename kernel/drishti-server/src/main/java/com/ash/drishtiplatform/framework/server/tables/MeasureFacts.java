@@ -16,8 +16,8 @@
 package com.ash.drishtiplatform.framework.server.tables;
 
 import com.ash.drishtiplatform.framework.bicompute.functions.Functions;
-import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
-import com.ash.drishtiplatform.api.kernel.pivot.Kind;
+import com.ash.drishtiplatform.api.analytics.AggFunction;
+import com.ash.drishtiplatform.api.analytics.Kind;
 import com.ash.drishtiplatform.rachana.el.Expr;
 import com.ash.drishtiplatform.rachana.el.Printer;
 import com.ash.drishtiplatform.rachana.el.check.Signatures;

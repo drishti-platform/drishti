@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.bi.report;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.report.ReportParser.Problem;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -62,19 +62,19 @@ class LiveVisualsTest {
 
     @Test
     void aPerspectiveGridAsksForTheTablesRowsWithTheKeyAndTheChangeCounterOfALiveTable() throws IOException {
-        QueryRequest q = build("grid", "all-trades", "{}", "live-trading", "live-trading-desk").query();
+        ModelQuery q = build("grid", "all-trades", "{}", "live-trading", "live-trading-desk").query();
         assertThat(q.measures()).as("Perspective pivots the rows in the browser: the server sends rows, not aggregates").isEmpty();
         assertThat(q.fields()).startsWith("trade.TRADE_ID", "trade.DESK").endsWith("trade.id", "trade.updateSeq");
         assertThat(q.filters()).isEmpty();
         assertThat(q.limit()).isEqualTo(20_000);
-        QueryRequest pivot = build("pivot", "desk-currency", "{}", "live-trading", "live-trading-desk").query();
+        ModelQuery pivot = build("pivot", "desk-currency", "{}", "live-trading", "live-trading-desk").query();
         assertThat(pivot.fields()).containsExactlyInAnyOrder("trade.DESK", "trade.CURRENCY", "trade.MTM", "trade.NOTIONAL", "trade.id", "trade.updateSeq").endsWith("trade.id", "trade.updateSeq");
     }
 
     @Test
     void sinceAsksOnlyForTheRowsThatChangedAfterTheCounterTheClientHolds() throws IOException {
-        QueryRequest q = build("grid", "all-trades", "{\"since\":41}", "live-trading", "live-trading-desk").query();
-        assertThat(q.filters()).containsExactly(new QueryRequest.Filter("trade.updateSeq", "gt", List.of(41L)));
+        ModelQuery q = build("grid", "all-trades", "{\"since\":41}", "live-trading", "live-trading-desk").query();
+        assertThat(q.filters()).containsExactly(new ModelQuery.Filter("trade.updateSeq", "gt", List.of(41L)));
         assertThat(q.limit()).isEqualTo(20_000);
         assertThat(build("grid", "all-trades", "{\"limit\":50}", "live-trading", "live-trading-desk").query().limit()).as("a client may ask for fewer rows, never more").isEqualTo(50);
         assertThat(build("grid", "all-trades", "{\"since\":\"x\"}", "live-trading", "live-trading-desk").query().filters()).as("a since that is not a number is not used").isEmpty();
@@ -99,7 +99,7 @@ class LiveVisualsTest {
 
     @Test
     void theRollingChartAsksForItsMeasuresAloneAndMayHaveNoAxis() throws IOException {
-        QueryRequest q = build("desk", "rolling", "{}", "live-trading", "live-trading-desk").query();
+        ModelQuery q = build("desk", "rolling", "{}", "live-trading", "live-trading-desk").query();
         assertThat(q.fields()).isEmpty();
         assertThat(q.measures()).containsExactly("MTM", "Losses");
     }

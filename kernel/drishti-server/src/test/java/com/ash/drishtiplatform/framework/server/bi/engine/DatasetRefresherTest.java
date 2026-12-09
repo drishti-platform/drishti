@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.Tables;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -399,13 +400,13 @@ class DatasetRefresherTest {
         assertThat((Long) dataset().get("lastRows")).isPositive();
         QueryService.Caller risk = new QueryService.Caller("rita", java.util.Set.of("risk"), true,
                 com.ash.drishtiplatform.framework.server.security.UserAttributes.of("rita", List.of("risk"), "", null), SqlCompiler.Masks.NONE);
-        QueryService.Result r = service.query(ds, new QueryRequest(List.of(), List.of("Count of trades"), List.of(), null, null, List.of(), 100, "auto"), risk, false);
+        QueryService.Result r = service.query(ds, new ModelQuery(List.of(), List.of("Count of trades"), List.of(), null, null, List.of(), 100, "auto"), risk, false);
         assertThat(((Number) r.columns().get(0).values()[0]).doubleValue()).as("the dataset answers from the latest date, not from an empty layer").isEqualTo(40.0);
         refresher.runNow(ds, "wes");                                                         // a second refresh keeps it so
         for (int i = 0; i < 200 && "running".equals(dataset().get("status")); i++) {
             Thread.sleep(25);
         }
-        QueryService.Result again = service.query(ds, new QueryRequest(List.of(), List.of("Count of trades"), List.of(), null, null, List.of(), 100, "auto"), risk, false);
+        QueryService.Result again = service.query(ds, new ModelQuery(List.of(), List.of("Count of trades"), List.of(), null, null, List.of(), 100, "auto"), risk, false);
         assertThat(((Number) again.columns().get(0).values()[0]).doubleValue()).isEqualTo(40.0);
     }
 }

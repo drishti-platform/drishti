@@ -26,7 +26,6 @@ import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.server.bi.engine.Layers;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.layer.Contracts;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
@@ -376,13 +375,13 @@ public final class ModelCatalog {
         } else {
             run = new MqService.Runner() {
                 @Override
-                public QueryService.Result run(Dataset ds, QueryRequest q, boolean explain) {   // connector, Python and model-answer datasets are staged, as the reader
+                public QueryService.Result run(Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery q, boolean explain) {   // connector, Python and model-answer datasets are staged, as the reader
                     DatasetSources staged = DatasetSources.aliases(v).isEmpty() ? null : new DatasetSources(ModelCatalog.this, p, v, q);
                     return datasets.queryModel(p, v.id(), v.key(), ds, v.hash() + "|" + salt(v.flat(), ds), q, explain, staged);
                 }
 
                 @Override
-                public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Dataset ds, QueryRequest q) {
+                public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
                     if (!DatasetSources.aliases(v).isEmpty()) {
                         return java.util.Optional.empty();              // staged tables are other questions' answers: not sized by metadata
                     }
@@ -632,7 +631,7 @@ public final class ModelCatalog {
     }
 
     /** A {@code rachana: 1} dataset's answer through the engine, as the caller (its rules joined into the query, as in 2.1). */
-    public QueryService.Result askVersion1(Principal p, BiStore.Item item, com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest q, boolean explain) {
+    public QueryService.Result askVersion1(Principal p, BiStore.Item item, com.ash.drishtiplatform.api.analytics.ModelQuery q, boolean explain) {
         return datasets.queryItem(p, item, q, explain);
     }
 

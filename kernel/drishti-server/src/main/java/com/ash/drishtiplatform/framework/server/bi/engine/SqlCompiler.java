@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
@@ -70,7 +71,7 @@ public final class SqlCompiler {
 
     public record Use(String name, Node tree, boolean masked) {}
 
-    public record FilterUse(QueryRequest.Filter filter, Resolver.ColRef ref, Dataset.Measure measure) {}
+    public record FilterUse(ModelQuery.Filter filter, Resolver.ColRef ref, Dataset.Measure measure) {}
 
     /** A relationship followed from one table to another: {@code from} the table already in the query. */
     public record Join(String fromTable, String fromColumn, String toTable, String toColumn, Semi semi) {
@@ -99,11 +100,11 @@ public final class SqlCompiler {
     }
 
     /** The query resolved against the model. */
-    public record Plan(Dataset dataset, QueryRequest query, List<Field> fields, List<Use> measures, List<FilterUse> filters, List<Node> rules, boolean denied,
+    public record Plan(Dataset dataset, ModelQuery query, List<Field> fields, List<Use> measures, List<FilterUse> filters, List<Node> rules, boolean denied,
             Set<String> tables, String base, List<Join> joins, List<Plan> parts, Map<String, Node> derived) {
 
         /** A plan with no measure that is worked out over the joined parts. */
-        public Plan(Dataset dataset, QueryRequest query, List<Field> fields, List<Use> measures, List<FilterUse> filters, List<Node> rules, boolean denied,
+        public Plan(Dataset dataset, ModelQuery query, List<Field> fields, List<Use> measures, List<FilterUse> filters, List<Node> rules, boolean denied,
                 Set<String> tables, String base, List<Join> joins, List<Plan> parts) {
             this(dataset, query, fields, measures, filters, rules, denied, tables, base, joins, parts, Map.of());
         }
@@ -193,7 +194,7 @@ public final class SqlCompiler {
 
     // ---- plan --------------------------------------------------------------------------------------------------------
 
-    public Plan plan(QueryRequest q, Reader reader) {
+    public Plan plan(ModelQuery q, Reader reader) {
         List<Field> fields = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         for (String f : q.fields()) {
@@ -237,7 +238,7 @@ public final class SqlCompiler {
         Map<String, Node> derived = new LinkedHashMap<>();
         expandMixed(measureTables, derived, reader);
         List<FilterUse> filters = new ArrayList<>();
-        for (QueryRequest.Filter f : q.filters()) {
+        for (ModelQuery.Filter f : q.filters()) {
             Dataset.Measure m = ds.measures().get(f.field());
             if (m != null && m.expr() != null && !f.field().contains(".")) {
                 filters.add(new FilterUse(f, null, m));
@@ -427,7 +428,7 @@ public final class SqlCompiler {
         }
         List<Plan> parts = new ArrayList<>();
         Set<String> all = new LinkedHashSet<>();
-        QueryRequest q = whole.query();
+        ModelQuery q = whole.query();
         List<FilterUse> dims = whole.filters().stream().filter(f -> f.measure() == null).toList();
         for (int i = 0; i < groups.size(); i++) {
             String base = bases.get(i);
@@ -437,7 +438,7 @@ public final class SqlCompiler {
                 Use u = whole.measures().stream().filter(x -> x.name().equals(name)).findFirst().orElse(null);
                 uses.add(u != null ? u : new Use(name, new Node.MeasureRef(name), columnsOfMeasure(name).stream().anyMatch(c -> c.column() != null && reader.masks().masked(c.table(), c.column()))));
             }
-            QueryRequest pq = new QueryRequest(q.fields(), groups.get(i), dims.stream().map(FilterUse::filter).toList(), q.from(), q.to(), List.of(), null, q.layer());
+            ModelQuery pq = new ModelQuery(q.fields(), groups.get(i), dims.stream().map(FilterUse::filter).toList(), q.from(), q.to(), List.of(), null, q.layer());
             List<Node> rules = whole.rules();
             boolean denied = whole.denied();
             if (ds.security().perTable()) {
@@ -704,7 +705,7 @@ public final class SqlCompiler {
      * True when a join of a query over more than one business date also matches the business date: both tables are snapshots read per date (not live, not a
      * history), so without it each fact row would meet its dimension row once per date of the window and be counted that many times.
      */
-    private String semiFrom(Join j, Plan p, QueryRequest q, Map<String, Source> sources, Reader reader, MoreSources more, List<Object> fromParams) {
+    private String semiFrom(Join j, Plan p, ModelQuery q, Map<String, Source> sources, Reader reader, MoreSources more, List<Object> fromParams) {
         Semi s = j.semi();
         Set<String> inside = new LinkedHashSet<>(Set.of(j.toTable()));
         if (s.through() != null) {
@@ -766,7 +767,7 @@ public final class SqlCompiler {
         return out.toString();
     }
 
-    private boolean overDates(QueryRequest q, Join j) {
+    private boolean overDates(ModelQuery q, Join j) {
         if (q.from() == null || q.to() == null || q.from().equals(q.to())) {
             return false;
         }
@@ -792,7 +793,7 @@ public final class SqlCompiler {
         if (p.multiFact()) {
             return compileMulti(p, reader, sources, rowCap, time, more);
         }
-        QueryRequest q = p.query();
+        ModelQuery q = p.query();
         SqlEmitter select = new SqlEmitter(ds, dialect, p.base(), components, reader.user()).time(time);
         SqlEmitter where = new SqlEmitter(ds, dialect, p.base(), null, reader.user());
         SqlEmitter having = new SqlEmitter(ds, dialect, p.base(), components, reader.user()).time(time);
@@ -902,7 +903,7 @@ public final class SqlCompiler {
             sql.append(" HAVING ").append(String.join(" AND ", havings));
         }
         List<String> order = new ArrayList<>();
-        for (QueryRequest.Sort s : q.orderBy()) {
+        for (ModelQuery.Sort s : q.orderBy()) {
             Out o = outs.stream().filter(x -> x.name().equals(s.by())).findFirst().orElseThrow(
                     () -> invalid("cannot sort by '" + s.by() + "': it is not one of the query's fields or measures"));
             if (o.masked()) {
@@ -997,7 +998,7 @@ public final class SqlCompiler {
             preds.add(measureCompare(Dialect.quote(name), f.filter(), params));
         }
         List<String> order = new ArrayList<>();
-        for (QueryRequest.Sort s : p.query().orderBy()) {
+        for (ModelQuery.Sort s : p.query().orderBy()) {
             Out o = outs.stream().filter(x -> x.name().equals(s.by())).findFirst().orElseThrow(
                     () -> invalid("cannot sort by '" + s.by() + "': it is not one of the query's fields or measures"));
             if (o.masked()) {
@@ -1040,7 +1041,7 @@ public final class SqlCompiler {
         return Dialect.quote("p" + part) + "." + Dialect.quote(column);
     }
 
-    private String filter(SqlEmitter e, QueryRequest.Filter f, Resolver.ColRef ref) {
+    private String filter(SqlEmitter e, ModelQuery.Filter f, Resolver.ColRef ref) {
         String col = e.column(ref);
         String type = ref.part() != null ? Resolver.partType(ref.part()) : resolver.column(ref.table(), ref.column()).type();
         List<Object> v = f.values();
@@ -1152,7 +1153,7 @@ public final class SqlCompiler {
         }
     }
 
-    private String measureFilter(SqlEmitter e, QueryRequest.Filter f) {
+    private String measureFilter(SqlEmitter e, ModelQuery.Filter f) {
         if (usesWindow(f.field(), new java.util.HashSet<>())) {
             throw invalid("'" + f.field() + "' is a running total, which is worked out along the visual's date field: it cannot be filtered on");
         }
@@ -1160,7 +1161,7 @@ public final class SqlCompiler {
     }
 
     /** A measure compared to one number: the comparison text, with the number added to {@code params}. */
-    private String measureCompare(String expr, QueryRequest.Filter f, List<Object> params) {
+    private String measureCompare(String expr, ModelQuery.Filter f, List<Object> params) {
         List<Object> v = f.values();
         if (v.size() != 1 || !(v.get(0) instanceof Number n)) {
             throw invalid("a filter on a measure compares it to one number");

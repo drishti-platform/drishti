@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.runs.DataVersionVector;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunEstimate;
@@ -52,7 +53,7 @@ public final class Footprints {
         this.queries = queries;
     }
 
-    Footprint of(QueryService.Loaded ds, QueryRequest q, QueryService.Caller who, Layers.RowHistory history) {
+    Footprint of(QueryService.Loaded ds, ModelQuery q, QueryService.Caller who, Layers.RowHistory history) {
         Dataset d = ds.dataset();
         DataVersionVector data = new DataVersionVector();
         if (d.framed()) {                                                        // composed or derived: its sources are other questions

@@ -15,17 +15,17 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.pivot;
 
-import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan;
-import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall;
-import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.pivot.CellSet;
-import com.ash.drishtiplatform.api.kernel.pivot.Dim;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
+import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan.FunctionCall;
+import com.ash.drishtiplatform.api.analytics.preview.CellKey;
+import com.ash.drishtiplatform.api.analytics.preview.CellSet;
+import com.ash.drishtiplatform.api.analytics.preview.Dim;
 import com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction;
 import com.ash.drishtiplatform.framework.bicompute.sql.GroupingSetsCompiler;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
 import java.util.ArrayList;
@@ -96,8 +96,8 @@ public final class BiAggregate {
      * The totals of {@code levels} for {@code measures} under {@code base}'s filters and dates (measure filters left out: a having filters
      * groups, not totals). {@code run} asks the model's detail query as the reader (under {@link QueryService#aggregating}).
      */
-    public static Totals totals(Dataset ds, List<List<String>> levels, List<String> measures, QueryRequest base, int maxGroups,
-            Function<QueryRequest, QueryService.Result> run) {
+    public static Totals totals(Dataset ds, List<List<String>> levels, List<String> measures, ModelQuery base, int maxGroups,
+            Function<ModelQuery, QueryService.Result> run) {
         Map<String, String> skipped = new LinkedHashMap<>();
         List<BiMeasures.Translated> fns = new ArrayList<>();
         for (String m : measures) {
@@ -125,13 +125,13 @@ public final class BiAggregate {
             List<BiMeasures.Translated> constants = byFact.remove("");
             byFact.values().iterator().next().addAll(constants);
         }
-        List<QueryRequest.Filter> filters = base.filters().stream().filter(f -> !ds.measures().containsKey(f.field())).toList();
+        List<ModelQuery.Filter> filters = base.filters().stream().filter(f -> !ds.measures().containsKey(f.field())).toList();
         List<List<Level>> parts = new ArrayList<>();
         for (List<BiMeasures.Translated> group : byFact.values()) {
             Set<String> fields = new LinkedHashSet<>();
             wanted.forEach(fields::addAll);
             group.forEach(t -> fields.addAll(t.fields()));
-            QueryRequest detail = new QueryRequest(new ArrayList<>(fields), List.of(), filters, base.from(), base.to(), List.of(), null, base.layer(),
+            ModelQuery detail = new ModelQuery(new ArrayList<>(fields), List.of(), filters, base.from(), base.to(), List.of(), null, base.layer(),
                     true);
             Statement st = new Statement(wanted, group, maxGroups);
             QueryService.Result r = QueryService.aggregating(st, () -> run.apply(detail));

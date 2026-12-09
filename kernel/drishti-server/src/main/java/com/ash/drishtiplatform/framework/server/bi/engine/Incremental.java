@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
@@ -66,7 +67,7 @@ public final class Incremental {
     private record Leaf(String fn, Node arg, Node cond, boolean rowCount, boolean integral) {}
 
     private final Dataset ds;
-    private final QueryRequest q;
+    private final ModelQuery q;
     private final String table;
     private final List<Leaf> leaves = new ArrayList<>();
     private final Map<String, Node> trees = new LinkedHashMap<>();
@@ -75,7 +76,7 @@ public final class Incremental {
     private final SqlCompiler.Reader reader;
     private final Map<List<Object>, double[]> groups = new HashMap<>();
 
-    private Incremental(Dataset ds, QueryRequest q, String table, SqlCompiler.Reader reader) {
+    private Incremental(Dataset ds, ModelQuery q, String table, SqlCompiler.Reader reader) {
         this.ds = ds;
         this.q = q;
         this.table = table;
@@ -91,7 +92,7 @@ public final class Incremental {
     // ---- classification ---------------------------------------------------------------------------------------------
 
     /** How the question {@code q} over {@code ds} is kept current when the live table {@code table} changes, for this reader. */
-    public static Shape classify(Dataset ds, QueryRequest q, SqlCompiler.Reader reader, String table, boolean extra) {
+    public static Shape classify(Dataset ds, ModelQuery q, SqlCompiler.Reader reader, String table, boolean extra) {
         Kind worst = Kind.DIFFERENCE;
         String why = "sum and count by difference";
         Resolver r = new Resolver(ds);
@@ -136,7 +137,7 @@ public final class Incremental {
         if (worst == Kind.TOUCHED) {
             return new Shape(worst, why);
         }
-        for (QueryRequest.Filter f : q.filters()) {
+        for (ModelQuery.Filter f : q.filters()) {
             if (!FILTER_OPS.contains(f.op()) || ds.measures().containsKey(f.field())) {
                 return new Shape(Kind.TOUCHED, "a filter worked out by the engine");
             }
@@ -250,7 +251,7 @@ public final class Incremental {
      * Starts a {@link Kind#DIFFERENCE} state from the engine: {@code run} asks the components (the row count and each aggregate's sum and count per group) as the
      * reader, on a copy of the dataset with those measures.
      */
-    public static Incremental start(Dataset ds, QueryRequest q, SqlCompiler.Reader reader, String table, BiFunction<Dataset, QueryRequest, QueryService.Result> run) {
+    public static Incremental start(Dataset ds, ModelQuery q, SqlCompiler.Reader reader, String table, BiFunction<Dataset, ModelQuery, QueryService.Result> run) {
         Incremental inc = new Incremental(ds, q, table, reader);
         Map<String, Dataset.Measure> measures = new LinkedHashMap<>(ds.measures());
         List<String> asked = new ArrayList<>();
@@ -271,7 +272,7 @@ public final class Incremental {
                 asked.add(s);
             }
         }
-        QueryRequest components = new QueryRequest(q.fields(), asked, q.filters(), q.from(), q.to(), List.of(), null, "columns");
+        ModelQuery components = new ModelQuery(q.fields(), asked, q.filters(), q.from(), q.to(), List.of(), null, "columns");
         QueryService.Result r = run.apply(ds.withMeasures(measures), components);
         int nf = q.fields().size();
         for (int row = 0; row < r.rows(); row++) {
@@ -359,7 +360,7 @@ public final class Incremental {
     }
 
     /** A filter of the query as a DEL condition over the row. */
-    private static Node filter(QueryRequest.Filter f, Resolver r) {
+    private static Node filter(ModelQuery.Filter f, Resolver r) {
         Node field = new Node.Ref(List.of(f.field().split("\\.", -1)));
         Resolver.ColRef c = r.resolve(List.of(f.field().split("\\.", -1)), null);
         Dataset.Column col = c.part() == null ? r.column(c.table(), c.column()) : null;
@@ -413,9 +414,9 @@ public final class Incremental {
     private Comparator<List<Object>> order() {
         List<String> names = new ArrayList<>(q.fields());
         names.addAll(q.measures());
-        List<QueryRequest.Sort> sorts = q.orderBy().isEmpty() ? q.fields().stream().map(f -> new QueryRequest.Sort(f, false)).toList() : q.orderBy();
+        List<ModelQuery.Sort> sorts = q.orderBy().isEmpty() ? q.fields().stream().map(f -> new ModelQuery.Sort(f, false)).toList() : q.orderBy();
         return (a, b) -> {
-            for (QueryRequest.Sort s : sorts) {
+            for (ModelQuery.Sort s : sorts) {
                 int i = names.indexOf(s.by());
                 if (i < 0) {
                     continue;
@@ -548,7 +549,7 @@ public final class Incremental {
     }
 
     /** The measures' leaves are all sums, counts and averages the state can hold (a measure whose shape it cannot evaluate makes the caller recompute). */
-    public static boolean evaluable(Dataset ds, QueryRequest q) {
+    public static boolean evaluable(Dataset ds, ModelQuery q) {
         try {
             Incremental probe = new Incremental(ds, q, "", new SqlCompiler.Reader(false, Set.of(), Map.of(), SqlCompiler.Masks.NONE));
             for (Node t : probe.trees.values()) {

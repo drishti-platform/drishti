@@ -42,7 +42,7 @@ intended:
     paths: ["tools/packgen/banking/make_docs.py", "tools/packgen/gleif/make.py", "tools/packgen/us_equities/make.py", "tools/packgen/funds/make.py",
             "tools/packgen/common/guide_data.py",
             "tools/packgen/common/packbuild.py", "tools/packgen/publicsector/make.py", "tools/testdata/publicsnap.py",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/explain/PackGuides.java"]
+            "capabilities/drishti-cap-rachana-host/src/main/java/com/ash/drishtiplatform/framework/server/explain/PackGuides.java"]
   - decision: GENERATED
     why: "plan section 4: one example per kind on the contract pages (docs/contracts/samples deleted), one CSV_FORMATS page for the loader pages, the guides' data sections, the three kept PDFs"
     paths: ["tools/contracts.py", "tools/testdata/sample_docs.py", "tools/loaders/mrloader/kind_docs.py", "tools/docs/guide_data.py", "tools/docs/md_to_pdf.py"]
@@ -69,7 +69,7 @@ intended:
   - decision: I7N_GATE
     why: "i7n Fable gate: the write-back citation in a message and a setting's meaning names ADMIN_GUIDE section 28.4 (Writing to a source), where the merged approvals text now lives"
     paths: ["kernel/drishti-packs/src/main/java/com/ash/drishtiplatform/framework/packs/ConnectorFiles.java", "tools/settings_schemas.yaml",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/connectors/ConnectorManager.java"]
+            "capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/connectors/ConnectorManager.java"]
   - decision: I7N_DATAMAP
     why: "i7n: the data map's link to a pack's guide follows help.yaml moved: when the pack guide merged into a feature guide (the pack guides went in i7k; the link had gone quiet)"
     paths: ["drishti-console/core/datamap.py"]
@@ -117,11 +117,11 @@ intended:
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/*",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/*",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/compute/*",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/enginehost/*",
+            "capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/enginehost/*",
             "capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/engines/*",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/home/*",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/kernelapi/*",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/lifecycle/*",
+            "capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/lifecycle/*",
             "capabilities/drishti-cap-entitlements/src/main/java/com/ash/drishtiplatform/framework/server/security/*",
             "modules/banking/java/banking-compute/src/main/java/com/ash/drishtiplatform/banking/compute/var/*",
             "modules/banking/java/banking-service/src/main/java/com/ash/drishtiplatform/banking/*",

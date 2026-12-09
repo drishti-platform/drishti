@@ -41,7 +41,7 @@ class MicrokernelThreadGuardsTest {
     /** Where the kernel calls engine or module code: the engine host, the module runtime and the server's module and engine hosting. */
     private static boolean hosting(String rel) {
         return rel.startsWith(DH) || rel.startsWith("kernel/drishti-module-runtime/src/main/")
-                || rel.startsWith("kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/modules/")
+                || rel.startsWith("capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/modules/")
                 || rel.startsWith("capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/engines/");
     }
 

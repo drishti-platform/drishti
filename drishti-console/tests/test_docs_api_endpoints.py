@@ -36,7 +36,7 @@ NOT_DOCUMENTED = {"POST /launcher/stop"}
 def _endpoints() -> set[tuple[str, str]]:
     found: set[tuple[str, str]] = set()
     # the core server and the domain modules (docs/architecture/KERNEL_AND_MODULES.md): every controller of the product's API
-    for path in [*ROOT.glob("kernel/drishti-server/src/main/java/**/*.java"), *(p for p in ROOT.glob("modules/*/java/*/src/main/java/**/*.java")
+    for path in [*ROOT.glob("kernel/drishti-server/src/main/java/**/*.java"), *ROOT.glob("capabilities/*/src/main/java/**/*.java"), *(p for p in ROOT.glob("modules/*/java/*/src/main/java/**/*.java")
                                                                                    if "modules/sample/" not in p.as_posix())]:   # another publisher's sample module documents its own API (its guide)
         text = path.read_text(encoding="utf-8")
         if not re.search(r"@(Rest)?Controller", text):
@@ -57,7 +57,7 @@ def _catch_all_routes() -> set[str]:
     """Paths a controller answers with one method-level ``@RequestMapping(path = {...})`` (the live tables' route method: ``/tables/**`` is every
     route of the Data Protocol under it, which the guide lists one row each)."""
     found: set[str] = set()
-    for path in ROOT.glob("kernel/drishti-server/src/main/java/**/*.java"):
+    for path in [*ROOT.glob("kernel/drishti-server/src/main/java/**/*.java"), *ROOT.glob("capabilities/*/src/main/java/**/*.java")]:
         text = path.read_text(encoding="utf-8")
         base = re.search(r'@RequestMapping\(\s*(?:\w+\.)?([A-Z_]+)\s*\)', text)
         const = re.search(r'String\s+' + base.group(1) + r'\s*=\s*"([^"]*)"', text) if base else None

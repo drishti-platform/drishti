@@ -59,8 +59,8 @@ def test_the_console_has_no_python_runner_and_the_server_never_calls_it():
     for gone in ("core/pyrunner.py", "core/pyrunner_worker.py", "core/transform_cli.py", "core/pytests.py", "core/python_items.py", "core/quant",
                  "routes/pynode_routes.py"):
         assert not (CONSOLE / gone).exists(), f"{gone} is the deleted console runtime"
-    server = ROOT / "kernel/drishti-server/src/main"
-    for p in list(server.rglob("*.java")) + list(server.rglob("*.yaml")):
+    roots = [ROOT / "kernel/drishti-server/src/main", *sorted(ROOT.glob("capabilities/*/src/main"))]     # the server and its capability jars
+    for p in [f for server in roots for f in list(server.rglob("*.java")) + list(server.rglob("*.yaml"))]:
         text = p.read_text(encoding="utf-8")
         for word in ("transform_cli", "/internal/py", "ConsolePythonRunner", "ProcessTransformRunner", "console-token"):
             assert word not in text, f"{p.relative_to(ROOT)} names {word}: the server runs Python on its own pool, never through the console"

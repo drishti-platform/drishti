@@ -57,7 +57,7 @@ ALLOWED: dict[str, list[tuple[str, str]]] = {
     "config/packs/": [(": config/", "relative to the pack folder")],
     # not paths of the server: a check that refuses '../' in an uploaded zip, and an xlsx part's relationship target
     "capabilities/drishti-cap-entitlements/src/main/java/com/ash/drishtiplatform/framework/server/profile/ProductionProfile.java": [('"drishti.engine-lib.trust", "folder"', "a trust mode that is named folder, not a path")],
-    "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/design/PackFragment.java": [('contains("../")', "a zip-slip check")],
+    "capabilities/drishti-cap-rachana-host/src/main/java/com/ash/drishtiplatform/framework/server/design/PackFragment.java": [('contains("../")', "a zip-slip check")],
     "testing/drishti-testkit/src/main/java/com/ash/drishtiplatform/framework/testkit/s3/MinioServer.java": [('Path.of("")', "the test kit looks for the repository from its Maven module")],
     "config/store/store.yaml": [("${drishti.data.dir}", "the store file is also read by tools/storecli; the server resolves drishti.data.dir")],
     # benchmarks and the test kit run under Maven in their own module folder: their scratch is target/ there by design

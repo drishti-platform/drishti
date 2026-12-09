@@ -44,7 +44,7 @@ class OperatorFilesGuardTest {
 
     /** Classes that name an operator root only to read it; every write of theirs is under Drishti's data folder (checked by name, with the reason). */
     static final List<String> READS_THE_ROOT_WRITES_THE_DATA_FOLDER = List.of(
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/deploy/PackDeployService.java");     // reads the site's packs folder; deploys, keeps and rolls back under <data>/packs/installed
+            "capabilities/drishti-cap-rachana-host/src/main/java/com/ash/drishtiplatform/framework/server/deploy/PackDeployService.java");     // reads the site's packs folder; deploys, keeps and rolls back under <data>/packs/installed
 
     private static final Pattern WRITES = Pattern.compile("Files\\.(write|writeString|move|copy|delete|deleteIfExists|newOutputStream|newBufferedWriter|createFile|"
             + "createDirectories|createTempFile|walkFileTree)\\b|FileReplace\\.atomically\\(|new FileWriter|new FileOutputStream|\\.renameTo\\(|\\.delete\\(\\)");

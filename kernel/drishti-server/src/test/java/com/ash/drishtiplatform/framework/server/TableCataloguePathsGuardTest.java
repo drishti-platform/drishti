@@ -53,8 +53,8 @@ class TableCataloguePathsGuardTest {
             "../drishti-api/java/drishti-api/src/main/java/com/ash/drishtiplatform/api/resolution/TableCatalogue.java",   // the one join
             "kernel/drishti-packs/src/main/java/com/ash/drishtiplatform/framework/packs/OfficialReaders.java",         // recognises the official results' reader
             "kernel/drishti-packs/src/main/java/com/ash/drishtiplatform/framework/packs/OfficialResults.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/memlake/LakeTableFigures.java",   // compares a run log's "domain/kind" label, not a location
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/design/PackFragment.java");   // a zip entry of a pack's Sutra, not a lake path
+            "capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/memlake/LakeTableFigures.java",   // compares a run log's "domain/kind" label, not a location
+            "capabilities/drishti-cap-rachana-host/src/main/java/com/ash/drishtiplatform/framework/server/design/PackFragment.java");   // a zip entry of a pack's Sutra, not a lake path
 
     @Test
     void noMainSourceJoinsALakeRootADomainAndATable() throws IOException {

@@ -29,7 +29,21 @@ import pytest
 pytestmark = pytest.mark.static   # a quick file check: the drill's gate runs it (TEST_HARNESS.md, "Quick file checks")
 
 ROOT = Path(__file__).resolve().parents[1]
-SERVER = ROOT / "kernel/drishti-server" / "src" / "main" / "java" / "com" / "ash" / "drishtiplatform" / "framework" / "server"
+_SERVER_ROOTS = [ROOT / "kernel/drishti-server" / "src" / "main" / "java" / "com" / "ash" / "drishtiplatform" / "framework" / "server",
+                 *sorted(ROOT.glob("capabilities/*/src/main/java/com/ash/drishtiplatform/framework/server"))]     # the server and its capability jars
+
+
+class _ServerSources:
+    """``SERVER / "pkg/File.java"``: the file under the server's own folder or the capability jar that holds its package."""
+
+    def __truediv__(self, rel):
+        for r in _SERVER_ROOTS:
+            if (r / rel).exists():
+                return r / rel
+        return _SERVER_ROOTS[0] / rel
+
+
+SERVER = _ServerSources()
 CONSOLE = ROOT / "drishti-console"
 
 

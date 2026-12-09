@@ -41,7 +41,7 @@ class SiteFolderGuardTest {
 
     /** Classes that write files and name the release's configuration folder, and why that is right. */
     static final List<String> RELEASE_CONFIG_WRITERS_ALLOWED = List.of(
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/cli/");   // command-line tools of the developer's checkout (no server, no release)
+            "capabilities/drishti-cap-rachana-host/src/main/java/com/ash/drishtiplatform/framework/server/cli/");   // command-line tools of the developer's checkout (no server, no release)
 
     static Path root() {
         Path p = Path.of(TestRoots.repo()).toAbsolutePath().normalize();

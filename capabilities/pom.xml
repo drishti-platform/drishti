@@ -23,6 +23,9 @@
     <module>drishti-cap-cluster</module>
     <module>drishti-cap-collab</module>
     <module>drishti-cap-links</module>
+    <module>drishti-cap-lake-access</module>
+    <module>drishti-cap-module-host</module>
+    <module>drishti-cap-rachana-host</module>
   </modules>
   <!-- what every capability may use of the kernel artefacts and the libraries; a capability adds only the capabilities below it -->
   <dependencies>

@@ -76,7 +76,7 @@ def test_e2_a_command_is_pasteable_on_windows_and_linux_rows_44():
 
 
 def test_e1_an_unexpected_error_is_one_line_and_a_log_never_a_traceback(tmp_path):
-    with mock.patch("drishti.build_parser", side_effect=RuntimeError("boom")) if False else mock.patch.object(javacmd, "set_settings", side_effect=RuntimeError("boom")):
+    with mock.patch("drishti.build_parser", side_effect=RuntimeError("boom")) if False else mock.patch.object(javacmd, "set_settings", side_effect=[RuntimeError("boom"), None]):   # main() restores the settings afterwards: that call is the second
         import io
         import contextlib
         import drishti

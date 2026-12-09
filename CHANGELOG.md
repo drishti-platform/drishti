@@ -15,6 +15,11 @@
 -->
 # Changelog
 
+## i10 (unreleased)
+
+- **Capability jars (W3).** The server's packages move into `capabilities/drishti-cap-<name>` jars, names and package names unchanged: `entitlements` (security, edition, admission, profile, http), `cluster` (net, node, shard, placement, engines, switches, nativelib), `collab` (collab, approvals, notify), `links` (links, embed), `lake-access` (loads, lakes, memlake, dataload, datamap, feeds, data, caches, disk, connectors, metrics), `module-host` (modules, enginehost, lifecycle, registry, sources, bindings), `rachana-host` (design, layout, governance, deploy, cli, explain, facts, uikit, ai). The module graph is `guards/capability-modules.yaml`; the guards that read the server's sources read every capability folder (`ServerSources`). `drishti-server` keeps the layers above them (live-tables, bi, pivot, genui, shell, assembly: later waves).
+- **The plugin API is the contract only (W3).** The helpers that were in `drishti-plugin-api` (files, mapped-file and day-index code, pools, the lifecycle machine, config resolution; 51 classes) are in `kernel/drishti-common` (packages `framework.common.support|pool|lifecycle|resolution`); `SourcePlugin.typeAheadIndex()` answers the contract's `TypeAheadIndex`. Guard `EngineHostBindingOnlyTest`: `kernel/drishti-engine-host` declares no loader, session or budget.
+
 ## 2.9.11.i9f (2026-12-09)
 
 - **Final fixes (Banking's parity pass)**: a lens edition answers the distribution's `menus: domain:` name; a module Help page may carry `engine:` (greyed or left out when the engine runs nowhere); the module layout's `content:` takes `examples/` (the packer no longer drops a module's examples); the Finance distribution switches off every word an application plugin adds (`commands: plugin-words: off`; a word it names under `words:` stays on), so a console with a risk plugin shows no risk word for a Finance server; the recorded bootstrap answers and `admin-modules.json` (with `hostLibraries`) are re-recorded.

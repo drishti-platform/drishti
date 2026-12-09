@@ -14,7 +14,7 @@
 
 
 """The one module layout (docs/architecture/KERNEL_AND_MODULES.md sections 3.2 and 8.10) on the Python side: the names a module folder's
-top may hold, read from the ONE list the Java side reads too (DRISHTI_API_HOME/java/drishti-api/.../resolution/module-layout.yaml, ModuleLayout.java).
+top may hold, read from the ONE list the Java side reads too (kernel/drishti-common/.../common/resolution/module-layout.yaml, ModuleLayout.java; it left drishti-api with the other helpers, i10 W3).
 Used by tools/test_module_layout.py and `drishti.py setup` (which reports leftovers of an older checkout, never deletes them)."""
 from __future__ import annotations
 
@@ -22,11 +22,9 @@ from pathlib import Path
 
 import yaml
 
-import api_home
-
 ROOT = Path(__file__).resolve().parents[1]
-#: the one list (a resource of drishti-api's jar, in the drishti-api checkout named by DRISHTI_API_HOME, else the sibling folder)
-LAYOUT = (api_home.module_folder() / "src" / "main" / "resources" / "com" / "ash" / "drishtiplatform" / "api" / "resolution" / "module-layout.yaml")
+#: the one list (a resource of drishti-common's jar)
+LAYOUT = ROOT / "kernel" / "drishti-common" / "src" / "main" / "resources" / "com" / "ash" / "drishtiplatform" / "framework" / "common" / "resolution" / "module-layout.yaml"
 
 
 def lists(path: Path = LAYOUT) -> tuple[frozenset, frozenset]:

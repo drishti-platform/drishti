@@ -103,11 +103,22 @@ def framework_artifacts(root: Path) -> tuple:
         rel = rel.strip()
         if rel.startswith(FRAMEWORK_SKIP):
             continue
-        pom = ET.parse(root / rel / "pom.xml").getroot()
-        ns = pom.tag[:pom.tag.index("}") + 1] if pom.tag.startswith("{") else ""
-        packaging = (pom.findtext(f"{ns}packaging") or "jar").strip()
-        out.append((rel, pom.findtext(f"{ns}artifactId").strip(), packaging))
+        out.extend(_module_artifacts(root, rel))
     return tuple(out)
+
+
+def _module_artifacts(root: Path, rel: str) -> list:
+    """One reactor module as ``(folder, artifactId, packaging)``; an aggregator (packaging pom with its own ``<modules>``, the capability jars'
+    ``capabilities/pom.xml``) is followed by its modules, so each capability jar is an SDK artifact."""
+    pom = ET.parse(root / rel / "pom.xml").getroot()
+    ns = pom.tag[:pom.tag.index("}") + 1] if pom.tag.startswith("{") else ""
+    packaging = (pom.findtext(f"{ns}packaging") or "jar").strip()
+    out = [(rel, pom.findtext(f"{ns}artifactId").strip(), packaging)]
+    children = pom.find(f"{ns}modules")
+    if packaging == "pom" and children is not None:
+        for m in children.findall(f"{ns}module"):
+            out.extend(_module_artifacts(root, f"{rel}/{m.text.strip()}"))
+    return out
 
 
 def _pom_text(folder: Path, version: str) -> str:

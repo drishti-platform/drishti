@@ -105,7 +105,7 @@ def tables(root: str, domains: list[str], options: dict) -> list[str]:
     return [str(t) for d in picked for t in sorted(d.iterdir()) if (t / "_delta_log").is_dir()]
 
 
-LAKE_MAINTAIN = "com.ash.lake.load.LakeMaintain"
+LAKE_MAINTAIN = "com.ash.drishtiplatform.lake.load.LakeMaintain"
 
 
 def lake_command(uri: str, conf: dict, today: date, dry_run: bool, force_drop: bool, floor_days: int, compact: bool,

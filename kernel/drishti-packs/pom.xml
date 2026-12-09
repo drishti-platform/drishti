@@ -19,7 +19,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.drishti</groupId>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
     <artifactId>drishti-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -28,18 +28,18 @@
   <name>drishti-packs</name>
   <description>Domain packs: Sutras, vocabulary, links, roles and samples per industry</description>
   <dependencies>
-    <dependency><groupId>com.ash.tools</groupId><artifactId>tools-codec</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-common</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-lake-host</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-registry</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-codec</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-lake-host</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-registry</artifactId></dependency>
     <!-- the module boot (ModuleBoot), so the launch (LaunchRoots) runs it before any reader asks api.resolution.ModuleHomes; one way:
          drishti-module-runtime depends on drishti-kernel-api and drishti-api only, never on this project -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-module-runtime</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.dataformat</groupId><artifactId>jackson-dataformat-yaml</artifactId></dependency>
     <!-- ModuleSnapshotRestore: the process's module snapshot restored after a test that boots modules in the JVM -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-module-runtime</artifactId><type>test-jar</type><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId><type>test-jar</type><scope>test</scope></dependency>
   </dependencies>
   <build>
     <resources>

@@ -92,10 +92,10 @@ def _grammar() -> dict:
     import sys
     sys.path.insert(0, str(ROOT / "tools" / "launch"))          # sdkbuild imports its neighbours by name, as drishti.py does
     import sdkbuild
-    version = sdkbuild.pinned_versions(ROOT)["com.ash.rachana"]
+    version = sdkbuild.pinned_versions(ROOT)["com.ash.drishtiplatform.rachana"]
     repo = sdkbuild.configured_maven_repository()
     assert repo is not None, "no local Maven repository is configured: set DRISHTI_LOCAL_MAVEN_REPO (or -Dmaven.repo.local in MAVEN_OPTS); ~/.m2 is never read"
-    jar = repo / "com/ash/rachana/rachana-conformance-cases" / version / f"rachana-conformance-cases-{version}.jar"
+    jar = repo / "com/ash/drishtiplatform/rachana/rachana-conformance-cases" / version / f"rachana-conformance-cases-{version}.jar"
     assert jar.is_file(), f"{jar} is not there: install the pinned Rachana release in the local Maven repository (or set DRISHTI_LOCAL_MAVEN_REPO)"
     with zipfile.ZipFile(jar) as z:
         return json.loads(z.read("spec/1/rachana.lang.json"))

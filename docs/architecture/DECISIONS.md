@@ -179,7 +179,7 @@ A plain `./mvnw verify` enforces the rules. The formatter gate may be added late
 The product concept names the declarative screen grammar **Rachana** (रचना, *composition*): "so no product ever gets its own coded screen". The reference mockups label each view's layout **Sutra** (`Layout: Sutra irs-vanilla v3 + inference`). Waves 4–7 were built under the name Sutra alone.
 
 ### Decision
-- **Rachana** is the grammar: the language, its schema, its expression language (**Rachana-EL**) and the module `drishti-rachana` (packages `com.ash.drishti.rachana`), configured under `drishti.rachana.*`, documented in `RACHANA_REFERENCE.md`.
+- **Rachana** is the grammar: the language, its schema, its expression language (**Rachana-EL**) and the module `drishti-rachana` (packages `com.ash.drishtiplatform.framework.rachana`), configured under `drishti.rachana.*`, documented in `RACHANA_REFERENCE.md`.
 - A **Sutra** is one layout written in Rachana: a versioned file `sutras/<domain>/<name>.v<N>.sutra.md` (Markdown with one `sutra` block; ADR-011), modelled by `Sutra` and loaded by `SutraRegistry`.
 
 ### Consequences

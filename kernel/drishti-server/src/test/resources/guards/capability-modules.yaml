@@ -13,7 +13,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 #
-# The capability modules of the framework (i9f W01 spec 1.1 and 1.2): module, the packages of com.ash.drishti.server it owns, and the
+# The capability modules of the framework (i9f W01 spec 1.1 and 1.2): module, the packages of com.ash.drishtiplatform.framework.server it owns, and the
 # modules it may depend on (a dependency not listed is refused even when it is transitive). Read by CapabilityDependencyGuardTest.
 # Java package names do not change in the split; a package moves with its directory.
 modules:

@@ -100,7 +100,7 @@ connectors:
       - { kind: path-strip, as: values, ids: "{inputs.book.MEMBERS}", limit: 5000 }
     engine:
       type: java
-      class: com.ash.drishti.compute.reactive.samples.VectorSumEngine
+      class: com.ash.drishtiplatform.framework.compute.reactive.samples.VectorSumEngine
       version: "1.0"
     triggers:
       - { on: data-version, kinds: [path-strip], affects: all }

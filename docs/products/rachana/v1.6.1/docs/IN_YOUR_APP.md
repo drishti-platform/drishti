@@ -625,7 +625,7 @@ lists the ways in and when to use each.
 | a server with sign-in, databases and live tables | `rachana serve` / the server jar ([Server](IN_YOUR_APP.md#the-rachana-server)) |
 | screens inside your own web app | `<rachana-view>` and the JavaScript facade |
 | screens inside a Flask or FastAPI app | the Python package `drishti-rachana` |
-| to compile, lint or evaluate on the JVM | the Java modules (`com.ash.rachana`) |
+| to compile, lint or evaluate on the JVM | the Java modules (`com.ash.drishtiplatform.rachana`) |
 | to check Sutras in CI | `rachana lint --format sarif`, or `python -m drishti_rachana lint` |
 
 **Stability.** The JSON documents are the frozen contract: the ViewModel schemas, the Data Protocol and the conformance case format.
@@ -656,7 +656,7 @@ filter, sort, columns, cursor paging; no change stream). Serve the folder with a
 
 #### The Java launcher
 
-`lib` runs the Java implementation (one implementation, `com.ash.rachana.cli.Main`). Point the CLI at it with
+`lib` runs the Java implementation (one implementation, `com.ash.drishtiplatform.rachana.cli.Main`). Point the CLI at it with
 `RACHANA_JAR` (a runnable jar) or `RACHANA_CLASSPATH` (the module jars), and `RACHANA_JAVA` for another `java`:
 
 ```bash
@@ -666,7 +666,7 @@ export RACHANA_CLASSPATH="$(ls java/rachana-{cli,tools,core,api}/target/rachana-
 
 On Windows (PowerShell): `$env:RACHANA_CLASSPATH = (Get-ChildItem java\rachana-cli\target\*.jar, java\rachana-tools\target\*.jar,
 java\rachana-core\target\*.jar, java\rachana-api\target\*.jar | ForEach-Object FullName) -join ';'`. The same commands run without Node:
-`java -cp "$RACHANA_CLASSPATH" com.ash.rachana.cli.Main lib ...`.
+`java -cp "$RACHANA_CLASSPATH" com.ash.drishtiplatform.rachana.cli.Main lib ...`.
 
 ### JavaScript: the facade and `<rachana-view>`
 
@@ -722,7 +722,7 @@ in the tutorial [A live board in Flask](TUTORIAL.md#part-4-a-live-board-in-flask
 
 ### Java
 
-The reactor `java/` (group `com.ash.rachana`, Java 21, named modules): `rachana-api` (the `Node` value interface), `rachana-core` (the
+The reactor `java/` (group `com.ash.drishtiplatform.rachana`, Java 21, named modules): `rachana-api` (the `Node` value interface), `rachana-core` (the
 compiler, binder and ViewModel), `rachana-tools` (generators, library tool), `rachana-data` (the Data Protocol host and client),
 `rachana-live` (live tables), `rachana-server`, `rachana-cli`, plus the conformance runtime and the guards.
 

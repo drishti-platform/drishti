@@ -16,7 +16,7 @@
     <relativePath/>
   </parent>
 
-  <groupId>com.ash.drishti</groupId>
+  <groupId>com.ash.drishtiplatform.framework</groupId>
   <artifactId>drishti-parent</artifactId>
   <version>${revision}</version>
   <packaging>pom</packaging>
@@ -197,10 +197,10 @@
 
   <dependencyManagement>
     <dependencies>
-      <dependency><groupId>com.ash.tools</groupId><artifactId>tools-bom</artifactId><version>${drishti.tools.version}</version><type>pom</type><scope>import</scope></dependency>
-      <dependency><groupId>com.ash.engine</groupId><artifactId>engine-api</artifactId><version>${drishti.engine.api.version}</version></dependency>
-      <dependency><groupId>com.ash.engine</groupId><artifactId>engine-host</artifactId><version>${drishti.engine.version}</version></dependency>
-      <dependency><groupId>com.ash.engine</groupId><artifactId>engine-host-arrow</artifactId><version>${drishti.engine.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-bom</artifactId><version>${drishti.tools.version}</version><type>pom</type><scope>import</scope></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-api</artifactId><version>${drishti.engine.api.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host</artifactId><version>${drishti.engine.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host-arrow</artifactId><version>${drishti.engine.version}</version></dependency>
       <!-- one Parquet version everywhere: Delta Kernel brings parquet-hadoop 1.16, Iceberg parquet-column 1.18; mixed, the page index fails -->
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-hadoop</artifactId><version>${parquet.version}</version></dependency>
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-column</artifactId><version>${parquet.version}</version></dependency>
@@ -211,40 +211,40 @@
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-avro</artifactId><version>${parquet.version}</version></dependency>
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-variant</artifactId><version>${parquet.version}</version></dependency>
       <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-bom</artifactId><version>${spring-ai.version}</version><type>pom</type><scope>import</scope></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-ai</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-api</artifactId><version>${drishti.api.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-common</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-kernel-api</artifactId><version>${drishti.api.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-module-runtime</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-rachana</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-api</artifactId><version>${drishti.rachana.version}</version></dependency>
-      <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-core</artifactId><version>${drishti.rachana.version}</version></dependency>
-      <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-tools</artifactId><version>${drishti.rachana.version}</version></dependency>
-      <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-data</artifactId><version>${drishti.rachana.version}</version></dependency>
-      <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-live</artifactId><version>${drishti.rachana.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-ai</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-api</artifactId><version>${drishti.api.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId><version>${drishti.api.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-rachana</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-api</artifactId><version>${drishti.rachana.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-core</artifactId><version>${drishti.rachana.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-tools</artifactId><version>${drishti.rachana.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-data</artifactId><version>${drishti.rachana.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-live</artifactId><version>${drishti.rachana.version}</version></dependency>
       <!-- carries the bundled Sutra libraries (core, finance) as META-INF/rachana/libs/; read as resources only (drishti-rachana excludes its transitive classes' dependencies) -->
-      <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-server</artifactId><version>${drishti.rachana.version}</version></dependency>
-      <dependency><groupId>com.ash.lake</groupId><artifactId>lake-api</artifactId><version>${drishti.lake.version}</version></dependency>
-      <dependency><groupId>com.ash.lake</groupId><artifactId>lake-io</artifactId><version>${drishti.lake.version}</version></dependency>
-      <dependency><groupId>com.ash.lake</groupId><artifactId>lake-config</artifactId><version>${drishti.lake.version}</version></dependency>
-      <dependency><groupId>com.ash.lake</groupId><artifactId>lake-delta</artifactId><version>${drishti.lake.version}</version></dependency>
-      <dependency><groupId>com.ash.lake</groupId><artifactId>lake-iceberg</artifactId><version>${drishti.lake.version}</version></dependency>
-      <dependency><groupId>com.ash.lake</groupId><artifactId>lake-files</artifactId><version>${drishti.lake.version}</version></dependency>
-      <dependency><groupId>com.ash.lake</groupId><artifactId>lake-memory</artifactId><version>${drishti.lake.version}</version></dependency>
-      <dependency><groupId>com.ash.lake</groupId><artifactId>lake-load</artifactId><version>${drishti.lake.version}</version></dependency>
-      <dependency><groupId>com.ash.lake</groupId><artifactId>lake-tck</artifactId><version>${drishti.lake.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-server</artifactId><version>${drishti.rachana.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-api</artifactId><version>${drishti.lake.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-io</artifactId><version>${drishti.lake.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-config</artifactId><version>${drishti.lake.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-delta</artifactId><version>${drishti.lake.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-iceberg</artifactId><version>${drishti.lake.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-files</artifactId><version>${drishti.lake.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-memory</artifactId><version>${drishti.lake.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-load</artifactId><version>${drishti.lake.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-tck</artifactId><version>${drishti.lake.version}</version></dependency>
       <!-- test only: Rachana's conformance runner and its pinned cases, answered inside Drishti with the drishti profile (SPLIT_PLAN 8.8) -->
-      <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-conformance</artifactId><version>${drishti.rachana.version}</version></dependency>
-      <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-conformance-cases</artifactId><version>${drishti.rachana.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-inference</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-engine</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-identity</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-packs</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-connectors</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-delta</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-aerospike</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-cassandra</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-redis</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-conformance</artifactId><version>${drishti.rachana.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-conformance-cases</artifactId><version>${drishti.rachana.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-inference</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-identity</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-packs</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-connectors</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-delta</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-aerospike</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-cassandra</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-redis</artifactId><version>${project.version}</version></dependency>
       <!-- Redis: Lettuce on Netty 4.1 (the line Spring Boot 3.5 manages); zstd for compressed documents and columns -->
       <dependency><groupId>io.lettuce</groupId><artifactId>lettuce-core</artifactId><version>${lettuce.version}</version></dependency>
       <dependency><groupId>com.github.luben</groupId><artifactId>zstd-jni</artifactId><version>${zstd-jni.version}</version></dependency>
@@ -254,10 +254,10 @@
       <dependency><groupId>org.bytedeco</groupId><artifactId>openblas</artifactId><version>${openblas.version}</version></dependency>
       <dependency><groupId>org.bytedeco</groupId><artifactId>openblas</artifactId><version>${openblas.version}</version><classifier>linux-x86_64</classifier></dependency>
       <dependency><groupId>org.bytedeco</groupId><artifactId>openblas</artifactId><version>${openblas.version}</version><classifier>windows-x86_64</classifier></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-mongodb</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-iceberg</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-iceberg-external</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-duckdb</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-mongodb</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-iceberg</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-iceberg-external</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-duckdb</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>org.duckdb</groupId><artifactId>duckdb_jdbc</artifactId><version>${duckdb.version}</version></dependency>
       <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-format</artifactId><version>${arrow.version}</version></dependency>
       <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-vector</artifactId><version>${arrow.version}</version></dependency>
@@ -265,26 +265,26 @@
       <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-netty</artifactId><version>${arrow.version}</version></dependency>
       <dependency><groupId>org.apache.arrow</groupId><artifactId>flight-core</artifactId><version>${arrow.version}</version></dependency>
       <dependency><groupId>org.apache.arrow</groupId><artifactId>flight-sql</artifactId><version>${arrow.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-flight</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-kafka</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-jdbc</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-server</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-server</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-module-runtime</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-testkit</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-registry</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-engine-host</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-lake-host</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-net</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-compute</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-bicompute</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-tables</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-flight</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-kafka</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-jdbc</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-registry</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine-host</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-lake-host</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-net</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-compute</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-bicompute</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-tables</artifactId><version>${project.version}</version></dependency>
       <!-- pinned here: Spring Boot's dependency management would otherwise pick older clients -->
       <dependency><groupId>com.rabbitmq</groupId><artifactId>amqp-client</artifactId><version>${rabbitmq.version}</version></dependency>
       <dependency><groupId>org.apache.activemq</groupId><artifactId>activemq-client</artifactId><version>${activemq.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-activemq</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-rabbitmq</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-s3</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-activemq</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-rabbitmq</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-s3</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId><version>${caffeine.version}</version></dependency>
       <dependency><groupId>org.jctools</groupId><artifactId>jctools-core</artifactId><version>${jctools.version}</version></dependency>
       <dependency><groupId>org.hdrhistogram</groupId><artifactId>HdrHistogram</artifactId><version>${hdrhistogram.version}</version></dependency>
@@ -294,7 +294,7 @@
       <!-- one AWS SDK version for every module (the S3 clients of Drishti Lake, the S3 plugin, S3Mock): its modules never mix -->
       <dependency><groupId>software.amazon.awssdk</groupId><artifactId>bom</artifactId><version>${awssdk.version}</version><type>pom</type><scope>import</scope></dependency>
       <!-- the product's own pins (Drishti Lake and, through it, Drishti Tools); after Drishti's, so Drishti's versions win where both name one -->
-      <dependency><groupId>com.ash.lake</groupId><artifactId>lake-bom</artifactId><version>${drishti.lake.version}</version><type>pom</type><scope>import</scope></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-bom</artifactId><version>${drishti.lake.version}</version><type>pom</type><scope>import</scope></dependency>
     </dependencies>
   </dependencyManagement>
 
@@ -383,7 +383,7 @@
             <drishti.modules.home>none</drishti.modules.home>
             <!-- where a test finds the repository's shared files (config/, modules/, docs/, examples/) and its own module's: absolute, so a
                  test never depends on the folder the JVM was started in (guarded by TestPathsGuardTest); the names TestRoots reads
-                 (com.ash.lake.tck.TestRoots, Drishti Lake's test kit) -->
+                 (com.ash.drishtiplatform.lake.tck.TestRoots, Drishti Lake's test kit) -->
             <lake.repo.root>${maven.multiModuleProjectDirectory}</lake.repo.root>
             <lake.module.root>${project.basedir}</lake.module.root>
           </systemPropertyVariables>
@@ -502,7 +502,7 @@
       <id>testroots</id>
       <activation><file><exists>${project.basedir}/src/test/java</exists></file></activation>
       <dependencies>
-        <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-testroots</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+        <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testroots</artifactId><version>${project.version}</version><scope>test</scope></dependency>
       </dependencies>
     </profile>
     <!-- The Java API reference (IMPLEMENTATION_PLAN row 2g, docs/guides/CLI_REFERENCE.md › API references): `-P api-docs` runs Javadoc right

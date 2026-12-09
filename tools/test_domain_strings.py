@@ -36,7 +36,7 @@ def test_the_core_names_no_more_banking_than_the_allow_list():
 def test_the_check_catches_a_new_name_and_a_grown_count():
     assert ds.problems({"a.py": 1}, {}) and ds.problems({"a.py": 3}, {"a.py": 2}) and ds.problems({}, {"a.py": 1})
     assert not ds.problems({"a.py": 2}, {"a.py": 2})
-    assert ds.NAMES.search('w = "VAR"') and ds.NAMES.search("/api/v1/risk/var") and ds.NAMES.search("com.ash.drishti.banking.var")
+    assert ds.NAMES.search('w = "VAR"') and ds.NAMES.search("/api/v1/risk/var") and ds.NAMES.search("com.ash.drishtiplatform.banking.var")
     assert not ds.NAMES.search("var x = 1;") and not ds.NAMES.search('"VARIANCE"')
 
 

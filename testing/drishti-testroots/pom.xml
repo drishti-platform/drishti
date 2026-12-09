@@ -15,7 +15,7 @@
     <version>3.5.16</version>
     <relativePath/>
   </parent>
-  <groupId>com.ash.drishti</groupId>
+  <groupId>com.ash.drishtiplatform.framework</groupId>
   <artifactId>drishti-testroots</artifactId>
   <version>${revision}</version>
   <name>drishti-testroots</name>
@@ -28,7 +28,7 @@
   </properties>
   <dependencies>
     <!-- G4 rehearsal: the pinned Drishti Lake jars -->
-    <dependency><groupId>com.ash.lake</groupId><artifactId>lake-tck</artifactId><version>${drishti.lake.version}</version></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-tck</artifactId><version>${drishti.lake.version}</version></dependency>
   </dependencies>
   <!-- standalone (Spring Boot's parent, not drishti-parent): the same Spotless check as every module (ADR-007), so the gate's
        `spotless:check` finds the plugin here too -->

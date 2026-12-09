@@ -19,7 +19,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.drishti</groupId>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
     <artifactId>drishti-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -30,18 +30,18 @@
     and their approval; the in-memory vector store (row-major double[] chunks, ordinal sets, parallel sums under a memory budget), sharding
     and the reactive connectors. Generic: a domain's maths lives in its own compute module</description>
   <dependencies>
-    <dependency><groupId>com.ash.tools</groupId><artifactId>tools-codec</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-api</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-common</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-codec</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.dataformat</groupId><artifactId>jackson-dataformat-yaml</artifactId></dependency>
     <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-vector</artifactId></dependency>
     <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-netty</artifactId></dependency>
     <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
     <!-- the kernel's one process launcher (Supervisor.job): the server provides both (compile in drishti-server), as it does to the engine host -->
-    <dependency><groupId>com.ash.engine</groupId><artifactId>engine-api</artifactId><scope>provided</scope></dependency>
-    <dependency><groupId>com.ash.engine</groupId><artifactId>engine-host</artifactId><scope>provided</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-api</artifactId><scope>provided</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host</artifactId><scope>provided</scope></dependency>
     <!-- BLAS: OpenBLAS bundled for Linux and Windows x86-64 (JavaCPP), else Drishti's own Java kernels (compute.linalg) -->
     <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId></dependency>
     <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId><classifier>linux-x86_64</classifier></dependency>
@@ -53,7 +53,7 @@
     <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.xerial</groupId><artifactId>sqlite-jdbc</artifactId><scope>test</scope></dependency>
     <dependency><groupId>ch.qos.logback</groupId><artifactId>logback-classic</artifactId><scope>test</scope></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
   </dependencies>
   <build>
     <resources>
@@ -85,6 +85,6 @@
     <compute.excluded.groups>load</compute.excluded.groups>
     <!-- the API reference (the parent's profile api-docs): the measure-agnostic shard machinery and the peers' fan-out -->
     <drishti.apidocs.skip>false</drishti.apidocs.skip>
-    <drishti.apidocs.packages>com.ash.drishti.compute.shard:com.ash.drishti.compute.cluster</drishti.apidocs.packages>
+    <drishti.apidocs.packages>com.ash.drishtiplatform.framework.compute.shard:com.ash.drishtiplatform.framework.compute.cluster</drishti.apidocs.packages>
   </properties>
 </project>

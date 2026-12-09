@@ -14,12 +14,12 @@
 """Removes what capture_patch.py added. Usage: python capture_unpatch.py <repo> (then delete the copied XlsxCapture.java files)."""
 import re,sys,subprocess,pathlib
 root=pathlib.Path(sys.argv[1])
-CAP="com.ash.drishti.testkit.XlsxCapture.save("
+CAP="com.ash.drishtiplatform.framework.testkit.XlsxCapture.save("
 files=subprocess.check_output(['grep','-rl','XlsxCapture','--include=*.java',str(root)]).decode().split()
 for f in files:
     if f.endswith('XlsxCapture.java'): continue
     t=open(f).read()
-    t=re.sub(r' com\.ash\.drishti\.testkit\.XlsxCapture\.save\(\w+\);','',t)
+    t=re.sub(r' com\.ash\.drishtiplatform\.framework\.testkit\.XlsxCapture\.save\(\w+\);','',t)
     while True:
         j=t.find(CAP)
         if j<0: break

@@ -68,7 +68,7 @@ one of them is wrong, whatever else it buys.
 
 | # | The test | How the design meets it | What proves it |
 |---|---|---|---|
-| A1 | An engine is developed and unit-tested **without the Drishti application** | it compiles against `engine-api` (JDK only) and, if it wants them, drishti-tools, Drishti Lake and Rachana; no Drishti artifact is on its class path, in any scope (0.2) | the "names no host" guard of every engine repository; its build resolves on a machine that holds no `com.ash.drishti` artifact |
+| A1 | An engine is developed and unit-tested **without the Drishti application** | it compiles against `engine-api` (JDK only) and, if it wants them, drishti-tools, Drishti Lake and Rachana; no Drishti artifact is on its class path, in any scope (0.2) | the "names no host" guard of every engine repository; its build resolves on a machine that holds no `com.ash.drishtiplatform.framework` artifact |
 | A2 | Its own test kit runs **with no server** | `engine-tck`: a JUnit harness and a command that need a JDK 21 and nothing else (section 6) | the kit's run in the engine's own build |
 | A3 | Deploying is **copying the engine JAR** into the server's lib folder | one self-contained JAR per product, into `<home>/lib/engines` (0.3, 0.4) | the drop-in test (0.11) |
 | A4 | The server **discovers it at start** | `ServiceLoader` over each JAR's own class loader (0.4, 0.5) | the start log; Admin → Engines |
@@ -90,13 +90,13 @@ one of them is wrong, whatever else it buys.
 
 | Library | Scope in the engine's build | Used for | In a server it comes from |
 |---|---|---|---|
-| `com.ash.engine:engine-api` | provided | the contract (section 3) | the server, shared (0.5) |
-| drishti-tools (`com.ash.tools:tools-*`) | provided, optional | the xlsx writer for workbooks, settings, codec, time and concurrency helpers | the server, shared |
-| Rachana core (`com.ash.rachana`) | provided, optional | evaluating its own explanation formulas; EL values | the server, shared |
+| `com.ash.drishtiplatform.api.engine:engine-api` | provided | the contract (section 3) | the server, shared (0.5) |
+| drishti-tools (`com.ash.drishtiplatform.tools:tools-*`) | provided, optional | the xlsx writer for workbooks, settings, codec, time and concurrency helpers | the server, shared |
+| Rachana core (`com.ash.drishtiplatform.rachana`) | provided, optional | evaluating its own explanation formulas; EL values | the server, shared |
 | Drishti Lake, API only (`lake-api`, `lake-contracts`) | provided, optional | contract definitions; the read API's types | the server, shared |
 | Lake's readers and loader, `engine-inputs-lake`, `engine-inputs-files`, `engine-tck` | test, and the engine's own command line | inputs from files or a lake with no server; a test lake built from JSONL | not used inside a server: the host supplies `Inputs` |
 | Anything else (Arrow, a maths library, a native binding behind a Java fallback) | compile, **merged into the engine JAR** | the engine's own business | the engine's JAR only (0.5) |
-| Any `com.ash.drishti` artifact, Spring, a servlet or web type | **forbidden** | | invisible: the engine's class loader cannot reach them |
+| Any `com.ash.drishtiplatform.framework` artifact, Spring, a servlet or web type | **forbidden** | | invisible: the engine's class loader cannot reach them |
 
 **Data in a host comes only through `Inputs`** (EN-40). The owner allows an engine to use Lake's read API and loader, and it
 does: standalone, `engine-inputs-lake` binds its inputs to lake tables with no server, and the loader builds its test lakes.
@@ -109,8 +109,8 @@ pass by the access rules, so the specification forbids it (8.4) and the kit runs
 | Rule | Why |
 |---|---|
 | One file, `<name>-<version>.jar`, with the engine's classes **and its private libraries merged in** (no relocation is needed: the loader isolates them) | deploying is copying one file (A3) |
-| No class of the platform packages (`com.ash.engine`, `com.ash.tools`, `com.ash.lake`, `com.ash.rachana`) inside | they are the server's (0.5); the kit refuses a JAR that bundles one |
-| `META-INF/services/com.ash.engine.Engine` lists each engine class; `META-INF/drishti-engine/<id>.engine.yaml` is each engine's descriptor | discovery (0.4); the kit checks the two lists agree |
+| No class of the platform packages (`com.ash.drishtiplatform.api.engine`, `com.ash.drishtiplatform.tools`, `com.ash.drishtiplatform.lake`, `com.ash.drishtiplatform.rachana`) inside | they are the server's (0.5); the kit refuses a JAR that bundles one |
+| `META-INF/services/com.ash.drishtiplatform.api.engine.Engine` lists each engine class; `META-INF/drishti-engine/<id>.engine.yaml` is each engine's descriptor | discovery (0.4); the kit checks the two lists agree |
 | A JAR may register several engines; they share its classes | The domain application: one JAR, `markets-pack` and `counterparty-exposure`, one risk kernel |
 | Native code only as resources of the JAR, behind a guard that falls back to Java, unpacked under the engine's work folder | no executable is placed on a server (the Windows machine) |
 | The kit's certificate (`<jar name>.certificate.json`) travels beside it when the site asks for evidence (0.7) | never a second file the server needs in order to load it |
@@ -146,7 +146,7 @@ JDK
  │    ├─ lib/ext loader (the site's drivers and connector jars)            kernel first
  │    └─ one loader per .dmod module                                       kernel first, then lib/ext, then its own
  └─ one loader per engine JAR (its parent is the JDK only)
-        com.ash.engine..  com.ash.tools..  com.ash.lake..  com.ash.rachana..   ──▶ the kernel loader, always (parent-first)
+        com.ash.drishtiplatform.api.engine..  com.ash.drishtiplatform.tools..  com.ash.drishtiplatform.lake..  com.ash.drishtiplatform.rachana..   ──▶ the kernel loader, always (parent-first)
         everything else                                                        ──▶ the JAR itself, or not found (child-only)
 ```
 
@@ -268,9 +268,9 @@ needed to pass the acceptance test; the capabilities are added when an engine ha
 
 | Check | Where it runs | Fails when |
 |---|---|---|
-| Names no host | every engine repository | a source or a build file names `com.ash.drishti`, Spring, or a Drishti setting |
+| Names no host | every engine repository | a source or a build file names `com.ash.drishtiplatform.framework`, Spring, or a Drishti setting |
 | Delivery group of the kit (6.1) | the engine's build, no server | the JAR does not load through `EngineJarLoader`, bundles a platform class, has a class reference that resolves nowhere, or its registrations and descriptors disagree |
-| No engine in the reactor (from R2) | Drishti | a main class in Drishti implements `com.ash.engine.Engine`, or a pom depends on an engine artifact, or a source imports `com.ash.risk` |
+| No engine in the reactor (from R2) | Drishti | a main class in Drishti implements `com.ash.drishtiplatform.api.engine.Engine`, or a pom depends on an engine artifact, or a source imports `com.ash.drishtiplatform.risk` |
 | **The drop-in test** (from H2; in the drill) | Drishti, against the server jar as built | see below |
 
 The drop-in test records the server jar's hash, then with that one jar: starts with an empty `lib/engines` (the sample engine's
@@ -373,7 +373,7 @@ on purpose: forcing these in would be the over-abstraction, and each has one own
 | Loaders, feeds, write-back, approvals, sign-off, the official record, report delivery, alert state (armed, fired, cooldown) | T1 (side effects), T3 (clock, outside I/O) | host workflow. They **trigger** engines and **store** engine outputs |
 | Rows as they are: search, a document, a list, a page of a table | T4 (nothing is computed) | the kernel's read path, with the same row rules |
 | Screens: Sutra compile and bind, layout inference, shape sampling, formats, conditional styles, row-level display expressions | T4 (a screen, not a figure) | Rachana and the kernel |
-| List aggregates of Rachana Core over rows the page already holds (`sum(list)`, `group(...)`) | none: they are computation | the language's one aggregate kernel (`com.ash.rachana.agg`). The rule that keeps it honest is in 2.2 row 25 |
+| List aggregates of Rachana Core over rows the page already holds (`sum(list)`, `group(...)`) | none: they are computation | the language's one aggregate kernel (`com.ash.drishtiplatform.rachana.agg`). The rule that keeps it honest is in 2.2 row 25 |
 | The host's figures about itself: scan and run estimates, cache and heap meters, the data map's counts | T2, T3 (measured, timed) | operations; never shown as business figures |
 | Calc: Python in the person's own browser | T3; not the server's | the person's scratch pad. Its results carry no stamp and are labelled as not Drishti's figures (EN-45) |
 | LLM calls (Ask, the BI copilot) | T2, T3 | the AI gateway. A model proposes a question or words; any figure it shows is an engine's answer, asked as the user |
@@ -626,7 +626,7 @@ Signatures and rules are in the specification; this section gives the shape and 
 
 One YAML file in the jar at `META-INF/drishti-engine/<id>.engine.yaml`. It is the single source for the binder, the kit, the
 generators, the Admin card, Help and the AI tool list. The engine's class is not named in it: the JAR's
-`META-INF/services/com.ash.engine.Engine` registers it (0.4).
+`META-INF/services/com.ash.drishtiplatform.api.engine.Engine` registers it (0.4).
 
 | Block | Says | Used by |
 |---|---|---|
@@ -1152,8 +1152,8 @@ only thing a Drishti install receives.
 | 5.3 `drishti-<app>-host` | **DELETED.** There is no Risk adapter module in Drishti: the generic host and `config/engines/<engine>.yaml`, `counterparty-exposure.yaml` do its work; the visibility rules stay in the domain module as host rules |
 | 5.2 the 14 controllers and 12 properties classes that stay | properties become `options` (old keys as aliases). A route that is a plain ask becomes an alias of the generic endpoint; a controller with a host workflow (sign-off, saved views, basket edits) stays and asks through the generic host (9.3) |
 | 8 repository layout, RK-19 the pin | adds `risk-engine-market`, `risk-engine-counterparty-exposure` and the merged engine JAR; `risk-api` depends on `engine-api`. Drishti has **no Maven dependency** on any Risk artifact: a distribution lists the JAR's version and hash, and packaging copies the file into `lib/engines` |
-| 9.1 guard "names no host" | unchanged: `com.ash.engine` is not a host |
-| 9.1 Drishti guard "public API only" | replaced by "no source imports `com.ash.risk`" (0.11) |
+| 9.1 guard "names no host" | unchanged: `com.ash.drishtiplatform.api.engine` is not a host |
+| 9.1 Drishti guard "public API only" | replaced by "no source imports `com.ash.drishtiplatform.risk`" (0.11) |
 | RK-7 the OpenBLAS switch | `config/engines/openblas.yaml` becomes the option `linear-algebra: native or java` of the two engines (old key as alias); the Health line comes from `Engine.notes()` |
 | K4, K5, K6, K7, K12 | built against `engine-api` 0.x from the start, so ports are cut once |
 | RK-10, K11 | section 8 |
@@ -1245,7 +1245,7 @@ This section is step M1 (combined i8) in detail. The order of the later steps, a
 
 | Today | Becomes | When |
 |---|---|---|
-| `api.compute.ComputeEngine`, `EngineManifest`, `EngineRequest`, `EngineInputs`, `EngineResult`, `EngineProgress`, `ComputeEvent`, `Viewer` | deleted; `com.ash.engine` types. No compatibility adapter is needed once the two rows below are done: after them nothing in the reactor implements the old SPI | H2 (types), R2 (last implementer gone) |
+| `api.compute.ComputeEngine`, `EngineManifest`, `EngineRequest`, `EngineInputs`, `EngineResult`, `EngineProgress`, `ComputeEvent`, `Viewer` | deleted; `com.ash.drishtiplatform.api.engine` types. No compatibility adapter is needed once the two rows below are done: after them nothing in the reactor implements the old SPI | H2 (types), R2 (last implementer gone) |
 | `kernel.api.engines.ComputeEngine` | kept, renamed `EngineLifecycle` to end the two-names confusion; one generic implementation for descriptor engines; services implement it as today | H2 |
 | `compute.reactive` (`ReactiveSpec`, `ParamSpec`, `Triggers`, `Coalescer`, `ResultCache`, `Watermark`, runners) | the host runtime in `engine-host` (moved to the engine repository, host types cut at ports) | R1 beside H1, adopted H2 |
 | Reactive connector blocks in `pack.yaml` (`plugin: reactive`, kinds, params, result, engine, triggers) | the pack's `uses.engines` and the site's engine file; the connector plugin stays one release as a reader of the old form, then goes | H2, deleted at R2 |
@@ -1258,7 +1258,7 @@ This section is step M1 (combined i8) in detail. The order of the later steps, a
 | `module.yaml` `compute.engines:` (domain lists six) and `java.jars: drishti-compute-<domain>.jar` | gone: the module carries no engine and no compute jar; its packs' `uses.engines` say what it needs | R2 |
 | `VarPivotProvider`, `VarPivotLens`, `MrCubeExtras`; `PivotProvider`, `PivotSourceProvider`, `FigureSource` | the query engine's measure-provider port, bound in configuration (2.3) | M3 |
 
-**The rule after R2, kept by a guard (0.11):** no main class in Drishti's reactor implements `com.ash.engine.Engine`; no pom
+**The rule after R2, kept by a guard (0.11):** no main class in Drishti's reactor implements `com.ash.drishtiplatform.api.engine.Engine`; no pom
 depends on an engine artifact; a test that needs an engine copies its JAR into a temporary lib folder. Services (`dataload`,
 `flight`, `memory-lake`) are not engines and stay in-tree (EN-23). The pivot and BI query code, derived kinds, people's Python
 and the capacity planner stay in-tree **until their step** of 2.6, on the shrink-only list; they are not exceptions to the rule,
@@ -1272,7 +1272,7 @@ from it.
 | | Recommended | Alternatives considered |
 |---|---|---|
 | Home | a new small private repository **`drishti-engine`**, pinned from `$DRISHTI_LOCAL_MAVEN_REPO` like Rachana, Lake, tools | in `drishti-<app>` (wrong: non-risk engines would depend on risk); in Drishti's `kernel-api` (wrong: an outside author would compile against the host, and Risk's "names no host" guard would fail); in `drishti-tools` (wrong: tools are domain-free utilities with no contract to certify) |
-| groupId, package | `com.ash.engine` | |
+| groupId, package | `com.ash.drishtiplatform.api.engine` | |
 | Artifacts | `engine-api` (JDK only; the interfaces, values, descriptor model, schemas) · `engine-host` (`EngineJarLoader`, discovery, the compatibility check, descriptor reader, binder, sessions, limits, triggers behind ports; depends on `lake-contracts`, a YAML reader, Rachana core for EL) · `engine-tck` (the kit and the JUnit harness) · `engine-gen` · `engine-inputs-files`, `-lake` · `engine-cli` (a day of files in, tables and workbooks out, for any engine; `risk-cli` becomes a thin name over it) · `engine-sample` (delivered as a JAR, like any engine) · `engine-bom`. Later, each on a need (EN-44): `engine-inputs-jdbc`, `engine-arrow` | |
 | Error codes | `ENG-` | engines declare their own prefix |
 | Java level | 21 | |
@@ -1335,7 +1335,7 @@ ship with the sample engine and the analytics engines.
 | Risk | Effect | Mitigation |
 |---|---|---|
 | The API is shaped by risk measure | the second customer's engine does not fit | three descriptors written before the interfaces are frozen (E0); 1.0 only after three engines pass; the paper tests already moved the model four times |
-| A second set of ports grows in Risk beside the engine API | two ways, drift | section 9.2 lands in the Risk design before K4; a guard in `drishti-<app>`: no port interface outside `com.ash.engine` |
+| A second set of ports grows in Risk beside the engine API | two ways, drift | section 9.2 lands in the Risk design before K4; a guard in `drishti-<app>`: no port interface outside `com.ash.drishtiplatform.api.engine` |
 | The engine API slips and holds Risk's K4 | R1 late | `engine-api` 0.1 is E2's first two days (inputs, context, values); Risk needs only that slice first |
 | A number moves when Risk's intake goes through generic inputs | the product's claim | unchanged rule: raw bits against the recorder at the step (RK-18); the vector sink has Lake's exact shape |
 | The speed of a generic binder on the 3 ms path | a visible share | method handles bound once; no map per row; the 5% benchmark gate (Risk section 7) applies to the engine path |
@@ -1365,7 +1365,7 @@ ship with the sample engine and the analytics engines.
 | # | Decision | Recommendation |
 |---|---|---|
 | EN-1 | What an engine is | **A pure, deterministic, explained function from contract tables to tables**, tests T1 to T4; loaders, feeds, live tables and services are not engines. Amended 2026-11-22 (EN-45): T4 is "its answer is data", and the pivot and BI query engine **is** an engine |
-| EN-2 | Home of the API | **New repository `drishti-engine`, `com.ash.engine`**, pinned from `$DRISHTI_LOCAL_MAVEN_REPO`; not in Risk, not in the kernel, not in tools |
+| EN-2 | Home of the API | **New repository `drishti-engine`, `com.ash.drishtiplatform.api.engine`**, pinned from `$DRISHTI_LOCAL_MAVEN_REPO`; not in Risk, not in the kernel, not in tools |
 | EN-3 | API dependencies | **`engine-api` is JDK-only**; Arrow is an adapter and a wire format, not a public type |
 | EN-4 | Lifecycle | **engine → session over a snapshot → ask**; no separate batch type |
 | EN-5 | Snapshot | **Declared dimensions** (often `date`, possibly none), not a business date in the API |
@@ -1388,7 +1388,7 @@ ship with the sample engine and the analytics engines.
 | EN-22 | What is never generated or compiled | **No Java in configuration, no run-time `javac`, no generated engine logic, no per-engine controllers** |
 | EN-23 | Services | **Keep `dataload`, `flight`, `memory-lake` as switched services** in the same registry and page, without descriptors. Amended 2026-11-22 (EN-45): `pivot` becomes the `query` engine at M3; `openblas` is an engine option |
 | EN-24 | Small analytics (`CorrelationEngine`, `BetaEngine`) | **Follow RK-5 into the markets-pack engine** as outputs; a module-local engine only if RK-5's file-by-file review keeps them in Drishti |
-| EN-25 | Today's two `ComputeEngine` interfaces and the reactive package | **Fold into one**: the reactive SPI is replaced by `com.ash.engine`; the lifecycle one is renamed `EngineLifecycle`; the reactive runtime becomes `engine-host` |
+| EN-25 | Today's two `ComputeEngine` interfaces and the reactive package | **Fold into one**: the reactive SPI is replaced by `com.ash.drishtiplatform.api.engine`; the lifecycle one is renamed `EngineLifecycle`; the reactive runtime becomes `engine-host` |
 | EN-26 | Risk design | **Amend as section 9.2 before K4**: ports are the engine API's; `ResultSink` and `PartitionTransport` go; `risk-tck` is the engine kit plus cases |
 | EN-27 | Freezing the API | **`0.x` through R1 and H2; `1.0.0` at R2 after market risk, counterparty exposure and one non-risk engine pass** |
 | EN-28 | Scope in combined i8 | **E0 to E12** with the cut lines E10, E11, E7 in that order; G3 and Flight later. The size is restated by EN-44 |
@@ -1402,7 +1402,7 @@ ship with the sample engine and the analytics engines.
 | EN-30 | The deliverable and its folder | **One self-contained JAR per product** (private libraries merged in, no platform class inside) **in `<home>/lib/engines`** (`drishti.engine-lib.path`), kept on an upgrade | engine JARs in `lib/ext` beside drivers (one shared loader, no isolation) |
 | EN-31 | Class-loader isolation | **One loader per engine JAR.** Platform packages parent-first from the kernel; everything else from the JAR only, with no fall-through to the kernel. Engines see neither each other, nor modules, nor Spring | one shared loader; or JDK module layers |
 | EN-32 | What is shared | **The engine API, drishti-tools, Lake's API and Rachana core are the server's, shared**; the engine declares the versions it was built against | share only the API and let each engine bundle the other three (bigger JARs, a fix needs every engine rebuilt) |
-| EN-33 | Discovery | **`ServiceLoader` of `com.ash.engine.Engine` on each JAR's loader, at start.** The descriptor key `entry` goes: the registration is the one place that names the class | a class name in the descriptor or in configuration |
+| EN-33 | Discovery | **`ServiceLoader` of `com.ash.drishtiplatform.api.engine.Engine` on each JAR's loader, at start.** The descriptor key `entry` goes: the registration is the one place that names the class | a class name in the descriptor or in configuration |
 | EN-34 | Compatibility | **`api:` and `platform:` state what the JAR was built against; same major and server minor at least the engine's; refusal is one sentence with both versions and what to do.** One API major per server; each release states the versions it provides | a version range written by the author (which an author can write too wide) |
 | EN-35 | Trust | **`folder` by default; `pinned` (version and SHA-384 in the engine file, certificate beside the JAR) for production; signed JARs not in i8**, arriving with `.dmod` signing as one verifier for both | sign engine JARs now, ahead of modules (a second mechanism, then a third when modules are signed) |
 | EN-36 | Engine or `.dmod` | **A plain JAR in the lib folder that a module refers to by name; never a `.dmod` kind, never carried in a `.dmod`.** `module.yaml` `compute.engines:` goes at R2 | an engine kind of `.dmod` (ties an engine to the kernel's version and to Drishti's module tool) |
@@ -1510,7 +1510,7 @@ file into columns, applying a mask to a column, and a network hop to another mac
 
 ### 17.3 The view types
 
-In `engine-api`, package `com.ash.engine`: interfaces over read-only `java.nio` buffers, JDK-only, Java 21, no preview API
+In `engine-api`, package `com.ash.drishtiplatform.api.engine`: interfaces over read-only `java.nio` buffers, JDK-only, Java 21, no preview API
 (no FFM). A heap `double[]` chunk is wrapped (`DoubleBuffer.wrap(..).asReadOnlyBuffer()`), a mapped file is sliced
 (`MappedByteBuffer` pieces of at most 2 GB, little-endian, a row never across two pieces): the engine's code is the same over
 both tiers and cannot write to either.

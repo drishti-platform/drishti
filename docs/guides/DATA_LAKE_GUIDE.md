@@ -542,7 +542,7 @@ report: {summary: runs/labour-market.summary.json}
 ```
 
 ```bash
-java -Xmx2g -Dloader.main=com.ash.drishti.lakehost.DrishtiLakeCli -jar lib/drishti-server-<version>-exec.jar \
+java -Xmx2g -Dloader.main=com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli -jar lib/drishti-server-<version>-exec.jar \
     --config load-labour-market.yaml
 ```
 
@@ -884,7 +884,7 @@ python3 tools/drishti.py lake build --from economy.2026-11-05.jsonl.gz --lake de
 ```
 
 ```bash
-java -Xmx4g -Dloader.main=com.ash.drishti.lakehost.DrishtiLakeCli -jar drishti-server-*-exec.jar --config load-economy.yaml
+java -Xmx4g -Dloader.main=com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli -jar drishti-server-*-exec.jar --config load-economy.yaml
 ```
 
 #### (c) Where the inbox is, and watching it load
@@ -1316,7 +1316,7 @@ date the parent's file was loaded under** (`--as-of`, the `.ready` file's, the t
 rules live in the pack's `ingest:` block alone and every loader reads them: the id is `parent id : YEAR` when every element has a unique
 natural key (the `natural:` field), else `parent id : index`; the link field carries the parent's id; an element that is not a record, a
 parent without an id and a parent without the array give no child row. `tools/packgen/childkinds.py` (Python) and
-`com.ash.drishti.lakeload.ChildKinds` (the parallel loader) are checked against one fixture of documents and the rows they must give, so
+`com.ash.drishtiplatform.framework.lakeload.ChildKinds` (the parallel loader) are checked against one fixture of documents and the rows they must give, so
 they cannot drift; `tools/test_child_parity.py` loads the same nested JSON Lines as Delta, Iceberg and files and checks the child rows (count,
 ids, links, promoted columns, date) and the answers through the BI relationship are the same. A child kind can still be delivered as files of
 its own (`growth-path.2026-11-03.jsonl`) where the parent has no array to split. `pack new` and the Pack designer plan child kinds and write this

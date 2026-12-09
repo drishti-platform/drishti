@@ -45,11 +45,11 @@ R3 tools/test_config_readers_guard.py 1
 R3 tools/test_settingsfile.py 1
 R3 tools/version.py 2
 
-R4 kernel/drishti-server/src/test/java/com/ash/drishti/server/engines/EngineCatalogueTest.java 1
-R4 testing/drishti-it/src/test/java/com/ash/drishti/it/OwnTestServersTest.java 1
-R4 testing/drishti-it/src/test/java/com/ash/drishti/it/SourceFileSizeTest.java 1
-R4 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PackagedServer.java 1
-R4 testing/drishti-testroots/src/main/java/com/ash/drishti/testroots/RecordedAnswers.java 1
+R4 kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/engines/EngineCatalogueTest.java 1
+R4 testing/drishti-it/src/test/java/com/ash/drishtiplatform/framework/it/OwnTestServersTest.java 1
+R4 testing/drishti-it/src/test/java/com/ash/drishtiplatform/framework/it/SourceFileSizeTest.java 1
+R4 testing/drishti-modules-it/src/test/java/com/ash/drishtiplatform/framework/it/PackagedServer.java 1
+R4 testing/drishti-testroots/src/main/java/com/ash/drishtiplatform/framework/testroots/RecordedAnswers.java 1
 R4 tools/api_docs.py 2
 R4 tools/bench/net_soak.py 1
 R4 tools/bench/perspective_retest.py 2

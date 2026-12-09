@@ -31,13 +31,13 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 #: the tests whose subject is the refusal itself: they set a retired name on purpose and assert the start refuses it
 REFUSAL_TESTS = {
-    "kernel/drishti-packs/src/test/java/com/ash/drishti/packs/module/ModuleSettingsSiteSetsTest.java",
-    "kernel/drishti-packs/src/test/java/com/ash/drishti/packs/module/RetiredModulesTest.java",
+    "kernel/drishti-packs/src/test/java/com/ash/drishtiplatform/framework/packs/module/ModuleSettingsSiteSetsTest.java",
+    "kernel/drishti-packs/src/test/java/com/ash/drishtiplatform/framework/packs/module/RetiredModulesTest.java",
     "tools/test_retired_settings_unset.py",
 }
 #: the framework's own retired names (i9e M20): the engine catalogue's old switches, and the kernel's retired module ids' switches
 ENGINE_CATALOGUE = ROOT / "kernel" / "drishti-server" / "src" / "main" / "resources" / "engines" / "catalogue.yaml"
-RETIRED_MODULES = ROOT / "kernel" / "drishti-packs" / "src" / "main" / "java" / "com" / "ash" / "drishti" / "packs" / "module" / "RetiredModules.java"
+RETIRED_MODULES = ROOT / "kernel" / "drishti-packs" / "src" / "main" / "java" / "com" / "ash" / "drishtiplatform" / "framework" / "packs" / "module" / "RetiredModules.java"
 TEXT = (".py", ".java", ".ini", ".properties", ".yaml", ".yml", ".sh", ".ps1", ".cmd", ".json", ".toml", ".js", ".env")
 
 

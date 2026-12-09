@@ -19,7 +19,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.drishti</groupId>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
     <artifactId>drishti-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -29,24 +29,24 @@
   <description>Apache Iceberg source: dated entity tables (path-based or through a REST catalog) with time travel</description>
   <dependencies>
     <!-- G4 rehearsal: the pinned Drishti Lake jars -->
-    <dependency><groupId>com.ash.lake</groupId><artifactId>lake-iceberg</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-iceberg</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-api</artifactId></dependency>
     <!-- documents already read, on disk across restarts (as the Delta connector) -->
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-core</artifactId></dependency>
     <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-common</artifactId></dependency>   <!-- RowFeed: the load rules of the loader -->
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>   <!-- RowFeed: the load rules of the loader -->
     <!-- the interop oracle, test scope only: Apache Iceberg's Parquet readers and writers, over Hadoop -->
     <dependency><groupId>org.apache.iceberg</groupId><artifactId>iceberg-parquet</artifactId><version>${iceberg.version}</version><scope>test</scope></dependency>
     <dependency><groupId>org.apache.iceberg</groupId><artifactId>iceberg-data</artifactId><version>${iceberg.version}</version><scope>test</scope><exclusions><exclusion><groupId>org.apache.orc</groupId><artifactId>orc-core</artifactId></exclusion></exclusions></dependency>
     <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-column</artifactId><version>${parquet.version}</version><scope>test</scope></dependency>
     <dependency><groupId>org.apache.hadoop</groupId><artifactId>hadoop-client-api</artifactId><version>${hadoop.version}</version><scope>test</scope></dependency>
     <dependency><groupId>org.apache.hadoop</groupId><artifactId>hadoop-client-runtime</artifactId><version>${hadoop.version}</version><scope>test</scope></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
     <!-- the parity tests: the same rows through the Delta connector (and Drishti's Delta writer) -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-delta</artifactId><scope>test</scope></dependency>
-    <dependency><groupId>com.ash.lake</groupId><artifactId>lake-load</artifactId><scope>test</scope></dependency>
-    <dependency><groupId>com.ash.tools</groupId><artifactId>tools-testkit</artifactId><scope>test</scope></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-lake-host</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-delta</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-load</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-testkit</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-lake-host</artifactId></dependency>
     <!-- MinIO and an Iceberg REST catalog in Docker for the REST test; skipped where Docker is not reachable -->
     <dependency><groupId>com.adobe.testing</groupId><artifactId>s3mock</artifactId><version>${s3mock.version}</version><scope>test</scope></dependency>
     <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers</artifactId><version>${testcontainers.version}</version><scope>test</scope></dependency>

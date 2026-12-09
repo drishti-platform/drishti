@@ -15,7 +15,7 @@
 """No path of the product is taken from the process's working folder (docs/admin/CONFIGURATION.md, "Launch roots"; the owner's explicit-paths
 rule). Every folder is an absolute setting or sits under a named root: the install folder (``drishti.home``), the configuration folder
 (``drishti.config.dir``), the data folder (``drishti.data.dir``), the modules folder (``drishti.modules.home``); in Java through
-``com.ash.drishti.api.Roots``, in a YAML default through ``${drishti.config.dir}``, ``${drishti.data.dir}``, ``${drishti.home}``.
+``com.ash.drishtiplatform.api.Roots``, in a YAML default through ``${drishti.config.dir}``, ``${drishti.data.dir}``, ``${drishti.home}``.
 
 The guard reads the main code of every Maven module (``*/src/main/java``) and the shipped YAML (the server's resources, ``config/``,
 ``modules/``) and fails, naming file:line, on:
@@ -56,9 +56,9 @@ ALLOWED: dict[str, list[tuple[str, str]]] = {
     # a pack's own files (formats:, semantics:, help:) are relative to the pack folder (PackResolver), not the working folder
     "config/packs/": [(": config/", "relative to the pack folder")],
     # not paths of the server: a check that refuses '../' in an uploaded zip, and an xlsx part's relationship target
-    "kernel/drishti-server/src/main/java/com/ash/drishti/server/profile/ProductionProfile.java": [('"drishti.engine-lib.trust", "folder"', "a trust mode that is named folder, not a path")],
-    "kernel/drishti-server/src/main/java/com/ash/drishti/server/design/PackFragment.java": [('contains("../")', "a zip-slip check")],
-    "testing/drishti-testkit/src/main/java/com/ash/drishti/testkit/s3/MinioServer.java": [('Path.of("")', "the test kit looks for the repository from its Maven module")],
+    "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/profile/ProductionProfile.java": [('"drishti.engine-lib.trust", "folder"', "a trust mode that is named folder, not a path")],
+    "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/design/PackFragment.java": [('contains("../")', "a zip-slip check")],
+    "testing/drishti-testkit/src/main/java/com/ash/drishtiplatform/framework/testkit/s3/MinioServer.java": [('Path.of("")', "the test kit looks for the repository from its Maven module")],
     "config/store/store.yaml": [("${drishti.data.dir}", "the store file is also read by tools/storecli; the server resolves drishti.data.dir")],
     # benchmarks and the test kit run under Maven in their own module folder: their scratch is target/ there by design
     "testing/": [("Path.of(\"target\"", "a benchmark's or the test kit's scratch under its module's target/"),
@@ -73,7 +73,7 @@ ALLOWED: dict[str, list[tuple[str, str]]] = {
                  ("${DRISHTI_CACHE_ROOT:${drishti.data.dir}/cache}", "a connector setting, resolved by the connector layers"),
                  ("${DRISHTI_FILES_ROOT:${drishti.data.dir}/files}", "a copy-me connector example, resolved by the connector layers")],
     # an ES module import in the conformance check of module JavaScript, not a path of the server
-    "kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/conformance/ModuleConformance.java": [("startsWith(\"./\")", "an ES import specifier")],
+    "kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/module/conformance/ModuleConformance.java": [("startsWith(\"./\")", "an ES import specifier")],
 }
 
 JAVA_LITERAL_PATH = re.compile(r"""\b(?:Path\.of|Paths\.get|new\s+File)\(\s*"(?!/)(?![A-Za-z]:)([^"$]*)\"""")
@@ -160,7 +160,7 @@ def yaml_findings() -> list[str]:
 
 def test_no_main_code_takes_a_path_from_the_working_folder():
     found = java_findings()
-    assert not found, ("paths relative to the working folder in main code (use com.ash.drishti.api.Roots, or an absolute setting):\n"
+    assert not found, ("paths relative to the working folder in main code (use com.ash.drishtiplatform.api.Roots, or an absolute setting):\n"
                        + "\n".join(found))
 
 

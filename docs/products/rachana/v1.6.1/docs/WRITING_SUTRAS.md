@@ -952,7 +952,7 @@ identity and one hash.
 
 One implementation, the Java `LibraryTool`, reached from every launcher: `node js/packages/rachana-cli/bin/rachana.js lib ...` (with
 `RACHANA_JAR` or `RACHANA_CLASSPATH` set; see [CLI and SDKs](IN_YOUR_APP.md#the-java-launcher)) or
-`java -cp <jars> com.ash.rachana.cli.Main lib ...`.
+`java -cp <jars> com.ash.drishtiplatform.rachana.cli.Main lib ...`.
 
 | Command | What it does |
 |---|---|

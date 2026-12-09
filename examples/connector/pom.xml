@@ -21,7 +21,7 @@
        the server does not depend on it and it is not one of the nineteen plugins. -->
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.drishti</groupId>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
     <artifactId>drishti-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -30,8 +30,8 @@
   <name>drishti-example-dayfolder</name>
   <description>Teaching source plugin: a folder of JSON-lines files, one per kind per business day</description>
   <dependencies>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-api</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-common</artifactId><scope>test</scope></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
   </dependencies>
 </project>

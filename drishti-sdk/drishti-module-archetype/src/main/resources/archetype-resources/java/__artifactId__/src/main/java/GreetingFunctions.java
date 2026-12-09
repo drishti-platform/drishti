@@ -3,7 +3,7 @@
  */
 package ${package};
 
-import com.ash.drishti.kernel.api.function.FunctionProvider;
+import com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider;
 import java.util.List;
 
 /** The function this module adds to Rachana: {@code ${artifactId}_greet(name)} in any expression while the module is loaded. */

@@ -282,7 +282,7 @@ Run these from the Drishti folder (the repository root, or the install folder of
 
 ```bash
 java -cp "$(./mvnw -q -o dependency:build-classpath -pl plugins/drishti-plugin-iceberg-external -Dmdep.outputFile=/dev/stdout):plugins/drishti-plugin-iceberg-external/target/classes" \
-  com.ash.drishti.plugin.icebergext.StarterSchemas --out build/macro-mart-schemas \
+  com.ash.drishtiplatform.framework.plugin.icebergext.StarterSchemas --out build/macro-mart-schemas \
   --set catalog=rest --set uri=https://polaris.example.com/api/catalog --set tables=auto --set namespace=macro_mart
 python3.13 tools/drishti.py pack make --schema build/macro-mart-schemas --name macro-mart
 ```

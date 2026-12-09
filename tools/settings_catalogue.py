@@ -56,8 +56,8 @@ CATALOGUE = ROOT / "kernel/drishti-engine" / "src" / "main" / "resources" / "dri
 # the shared tls.* and proxy.* settings are declared in Drishti Tools (github.com/drishti-platform/drishti-tools): a checkout of it, named by
 # DRISHTI_TOOLS_HOME, else the folder next to this repository
 TOOLS = Path(os.environ.get("DRISHTI_TOOLS_HOME") or ROOT.parent / "drishti-tools")
-TLS = TOOLS / "java" / "tools-net" / "src" / "main" / "java" / "com" / "ash" / "tools" / "net" / "TlsSettings.java"
-PROXY = TOOLS / "java" / "tools-net" / "src" / "main" / "java" / "com" / "ash" / "tools" / "net" / "ProxySettings.java"
+TLS = TOOLS / "java" / "tools-net" / "src" / "main" / "java" / "com" / "ash" / "drishtiplatform" / "tools" / "net" / "TlsSettings.java"
+PROXY = TOOLS / "java" / "tools-net" / "src" / "main" / "java" / "com" / "ash" / "drishtiplatform" / "tools" / "net" / "ProxySettings.java"
 #: the opt-in variable Drishti hands the tools (DrishtiTools.ALLOW_INSECURE_TLS); the tools' text names it by a parameter
 ALLOW_INSECURE_TLS = "DRISHTI_ALLOW_INSECURE_TLS"
 BEGIN = "<!-- generated: settings begin (tools/settings_catalogue.py writes everything down to the end marker; edit the sources, not this) -->"

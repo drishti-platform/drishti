@@ -1469,7 +1469,7 @@ Behaviours the text and the reference settle at a stated level; the conformance 
    `and`, `or`, `not` beside `&&`, `||`, `!` (PY1); the printer writes `&&` at level 1.0 and `and` from 1.1 (4.17). A host
    that upgrades to 1.2 keeps a formula written with `and` exactly as written (`sum(PNL, where=DESK == 'RATES' and PNL > 0)`
    is already a 1.2 formula, so there is nothing to migrate); only a 1.0 text is rewritten, and it becomes `and`, not `&&`.
-11. **`geomean` and `skewness_pop` in the last digit.** Core's aggregate kernel (`com.ash.rachana.agg`, CoreMath) is
+11. **`geomean` and `skewness_pop` in the last digit.** Core's aggregate kernel (`com.ash.drishtiplatform.rachana.agg`, CoreMath) is
    authoritative : `geomean`'s state and `skewness_pop`'s figure may differ in the last place from
    Drishti's retired kernel, which summed in another order; every other aggregate's state and figure is the same bytes.
    They are real-number aggregates (5.8): a host compares a state recorded by the old kernel with a relative tolerance of one

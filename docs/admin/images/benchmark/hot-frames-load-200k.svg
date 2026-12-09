@@ -19,7 +19,7 @@
 <line x1='830.0' y1='52.0' x2='830.0' y2='320.0' stroke='#8a8a86' stroke-opacity='0.2' stroke-width='1'/>
 <text x='830.0' y='336.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='middle' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>40.0</text>
 <text x='322.0' y='71.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>VarPartTotals.of</text>
-<rect x='330.0' y='60.0' width='403.4' height='14.0' rx='2' fill='#1baf7a'><title>com.ash.drishti.server.var.VarPartTotals.of(VarService$Scoped, String, VarCalc, VarLens, ParallelSums): 32.3 % of samples</title></rect>
+<rect x='330.0' y='60.0' width='403.4' height='14.0' rx='2' fill='#1baf7a'><title>com.ash.drishtiplatform.framework.server.var.VarPartTotals.of(VarService$Scoped, String, VarCalc, VarLens, ParallelSums): 32.3 % of samples</title></rect>
 <text x='738.4' y='71.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>32.3</text>
 <text x='322.0' y='93.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>BitSet.nextClearBit</text>
 <rect x='330.0' y='82.0' width='198.5' height='14.0' rx='2' fill='#1baf7a'><title>java.util.BitSet.nextClearBit(int): 15.9 % of samples</title></rect>
@@ -28,13 +28,13 @@
 <rect x='330.0' y='104.0' width='72.9' height='14.0' rx='2' fill='#1baf7a'><title>java.util.concurrent.ForkJoinPool.awaitWork(ForkJoinPool$WorkQueue): 5.83 % of samples</title></rect>
 <text x='407.9' y='115.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>5.83</text>
 <text x='322.0' y='137.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>VarMath.es</text>
-<rect x='330.0' y='126.0' width='57.6' height='14.0' rx='2' fill='#1baf7a'><title>com.ash.drishti.compute.var.VarMath.es(double[], int[], double): 4.61 % of samples</title></rect>
+<rect x='330.0' y='126.0' width='57.6' height='14.0' rx='2' fill='#1baf7a'><title>com.ash.drishtiplatform.framework.compute.var.VarMath.es(double[], int[], double): 4.61 % of samples</title></rect>
 <text x='392.6' y='137.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>4.61</text>
 <text x='322.0' y='159.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>BitSet.set</text>
 <rect x='330.0' y='148.0' width='32.4' height='14.0' rx='2' fill='#1baf7a'><title>java.util.BitSet.set(int, int): 2.59 % of samples</title></rect>
 <text x='367.4' y='159.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>2.59</text>
 <text x='322.0' y='181.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>VarMath.order</text>
-<rect x='330.0' y='170.0' width='30.2' height='14.0' rx='2' fill='#1baf7a'><title>com.ash.drishti.compute.var.VarMath.order(double[]): 2.42 % of samples</title></rect>
+<rect x='330.0' y='170.0' width='30.2' height='14.0' rx='2' fill='#1baf7a'><title>com.ash.drishtiplatform.framework.compute.var.VarMath.order(double[]): 2.42 % of samples</title></rect>
 <text x='365.2' y='181.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>2.42</text>
 <text x='322.0' y='203.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>String.compareTo</text>
 <rect x='330.0' y='192.0' width='27.5' height='14.0' rx='2' fill='#1baf7a'><title>java.lang.String.compareTo(String): 2.2 % of samples</title></rect>

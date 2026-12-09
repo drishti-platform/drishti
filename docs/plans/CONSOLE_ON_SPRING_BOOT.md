@@ -135,7 +135,7 @@ The runtime is the glue drawn in section 1.1's picture.
   ranges, claims, reserved names); the **class loader per module** with its export list; the **live route table** (immutable snapshots
   swapped on events, section 9.8); the **unload sequence's** generic steps and the inventory that the **absence suite** records
   (KERNEL_AND_MODULES section 12).
-- **Built** in `drishti-module-runtime` (package `com.ash.drishti.module.runtime`; [DEVELOPER_GUIDE.md section 1.5](../guides/DEVELOPER_GUIDE.md#15-the-module-runtime)):
+- **Built** in `drishti-module-runtime` (package `com.ash.drishtiplatform.framework.module.runtime`; [DEVELOPER_GUIDE.md section 1.5](../guides/DEVELOPER_GUIDE.md#15-the-module-runtime)):
   the `.dmod` packer, unpacker and hash list (`Dmod`; V2 verifies the hashes, an absent signature is a Health note until j), the manifest
   with every field of section 3.3 (`DmodManifest`), discovery (`ModuleDiscovery`), V1–V3 and V5–V8 (`ModuleVerifier`, `Claims`), V4 and the
   load order (`DependencyResolver`), the class loader per module (`ModuleClassLoader`, a Spring `SmartClassLoader` so no Spring cache keeps a

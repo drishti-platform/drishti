@@ -5,25 +5,25 @@
 # CLUSTER_GUIDE.md section 5.2): one per line, "file#cache", then why a count is enough. The list only shrinks: a new cache is
 # weighed in bytes (weigher + maximumWeight), or listed here with its reason in review.
 
-kernel/drishti-engine/src/main/java/com/ash/drishti/engine/command/RecentEntities.java#byUser  a short list of refs a user, fixed size
-kernel/drishti-engine/src/main/java/com/ash/drishti/engine/explain/ExplainService.java#cache  explain answers, TTL 60 s; to weigh (13 of 3.9) with the benchmark
-kernel/drishti-engine/src/main/java/com/ash/drishti/engine/source/derived/DerivedSourcePlugin.java#recent  32 recent grouped pages' keys
-kernel/drishti-engine/src/main/java/com/ash/drishti/engine/ViewPipeline.java#fingerprints  fingerprints of fixed small size (a hash a key)
-kernel/drishti-engine/src/main/java/com/ash/drishti/engine/ViewPipeline.java#layouts  layouts: to weigh with the benchmark's histogram (3.9 item 13)
-kernel/drishti-server/src/main/java/com/ash/drishti/server/api/FormController.java#parentValues  a form's value lists, 12 h
-kernel/drishti-server/src/main/java/com/ash/drishti/server/api/FormController.java#specs  form specs, 500, small
-kernel/drishti-server/src/main/java/com/ash/drishti/server/bi/DatasetService.java#parsed  parsed dataset definitions, 5,000, idle a day (A6)
-kernel/drishti-server/src/main/java/com/ash/drishti/server/bi/engine/Layers.java#bounded()  per-date generation counters: one AtomicLong each (A6)
-kernel/drishti-server/src/main/java/com/ash/drishti/server/bi/plan/ResultCache.java#ResultCache()  BI plan answers, TTL and idle; to weigh (3.9 item 12)
-kernel/drishti-server/src/main/java/com/ash/drishti/server/collab/PanelTitles.java#cache  500 titles, TTL
-kernel/drishti-server/src/main/java/com/ash/drishti/server/collab/Principals.java#cache  principals, TTL 1 min
-kernel/drishti-server/src/main/java/com/ash/drishti/server/collab/snapshot/SnapshotService.java#pictures  snapshot pictures, 50, TTL
-kernel/drishti-server/src/main/java/com/ash/drishti/server/collab/snapshot/SnapshotService.java#views  snapshot views, small, TTL
-kernel/drishti-server/src/main/java/com/ash/drishti/server/collab/thread/PinnedDocs.java#cache  200 pinned docs' refs, TTL
-kernel/drishti-server/src/main/java/com/ash/drishti/server/edit/EditRecords.java#overlayCache  an entity's overlays (usually none), 100,000, idle an hour (A6)
-kernel/drishti-server/src/main/java/com/ash/drishti/server/edit/EditRecords.java#ownedCache  an entity's owned values, 100,000, idle an hour (A6)
-kernel/drishti-server/src/main/java/com/ash/drishti/server/security/PackAccess.java#effectiveByUser  one small record a user, TTL 5 s
-plugins/drishti-plugin-delta/src/main/java/com/ash/drishti/plugin/delta/DeltaSourcePlugin.java#travelled  time-travel layouts, 256: to weigh (3.9 item 13)
-plugins/drishti-plugin-iceberg/src/main/java/com/ash/drishti/plugin/iceberg/IcebergSourcePlugin.java#layouts  64 layouts
-plugins/drishti-plugin-redis/src/main/java/com/ash/drishti/plugin/redis/RedisSourcePlugin.java#dictionaries  256 zstd dictionaries of bounded size
-plugins/drishti-plugin-s3/src/main/java/com/ash/drishti/plugin/s3/S3SourcePlugin.java#cache  S3 objects, 10,000, TTL 30 s: to weigh (3.9 item 13)
+kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/command/RecentEntities.java#byUser  a short list of refs a user, fixed size
+kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/explain/ExplainService.java#cache  explain answers, TTL 60 s; to weigh (13 of 3.9) with the benchmark
+kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/source/derived/DerivedSourcePlugin.java#recent  32 recent grouped pages' keys
+kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/ViewPipeline.java#fingerprints  fingerprints of fixed small size (a hash a key)
+kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/ViewPipeline.java#layouts  layouts: to weigh with the benchmark's histogram (3.9 item 13)
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/FormController.java#parentValues  a form's value lists, 12 h
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/FormController.java#specs  form specs, 500, small
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/DatasetService.java#parsed  parsed dataset definitions, 5,000, idle a day (A6)
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/engine/Layers.java#bounded()  per-date generation counters: one AtomicLong each (A6)
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/plan/ResultCache.java#ResultCache()  BI plan answers, TTL and idle; to weigh (3.9 item 12)
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/collab/PanelTitles.java#cache  500 titles, TTL
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/collab/Principals.java#cache  principals, TTL 1 min
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/collab/snapshot/SnapshotService.java#pictures  snapshot pictures, 50, TTL
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/collab/snapshot/SnapshotService.java#views  snapshot views, small, TTL
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/collab/thread/PinnedDocs.java#cache  200 pinned docs' refs, TTL
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRecords.java#overlayCache  an entity's overlays (usually none), 100,000, idle an hour (A6)
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRecords.java#ownedCache  an entity's owned values, 100,000, idle an hour (A6)
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/security/PackAccess.java#effectiveByUser  one small record a user, TTL 5 s
+plugins/drishti-plugin-delta/src/main/java/com/ash/drishtiplatform/framework/plugin/delta/DeltaSourcePlugin.java#travelled  time-travel layouts, 256: to weigh (3.9 item 13)
+plugins/drishti-plugin-iceberg/src/main/java/com/ash/drishtiplatform/framework/plugin/iceberg/IcebergSourcePlugin.java#layouts  64 layouts
+plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/RedisSourcePlugin.java#dictionaries  256 zstd dictionaries of bounded size
+plugins/drishti-plugin-s3/src/main/java/com/ash/drishtiplatform/framework/plugin/s3/S3SourcePlugin.java#cache  S3 objects, 10,000, TTL 30 s: to weigh (3.9 item 13)

@@ -49,7 +49,7 @@ def test_no_java_test_binds_a_fixed_port():
 
 
 def test_the_net_cluster_ports_come_from_the_operating_system():
-    src = (ROOT / "kernel/drishti-server/src/test/java/com/ash/drishti/server/net/NetNodes.java").read_text()
+    src = (ROOT / "kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/net/NetNodes.java").read_text()
     assert "freePorts(3)" in src and "new java.net.ServerSocket(0)" in src
 
 

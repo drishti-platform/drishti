@@ -31,10 +31,10 @@ compute worker: both are in [DEVELOPER_GUIDE.md section 12.5](DEVELOPER_GUIDE.md
 ## 1. What a hosted engine is
 
 - A JAR holding the engine's classes, its private libraries merged in, one descriptor per engine at
-  `META-INF/drishti-engine/<id>.engine.yaml`, and one line per engine class in `META-INF/services/com.ash.engine.Engine`
+  `META-INF/drishti-engine/<id>.engine.yaml`, and one line per engine class in `META-INF/services/com.ash.drishtiplatform.api.engine.Engine`
   (SPEC 17.2).
-- Built against `engine-api`, whose sources import the JDK and `com.ash.engine` only. Nothing in the engine's sources or build names a
-  host: not `com.ash.drishti`, not a `drishti.` setting, not Spring or a servlet type (SPEC 17.1). The same JAR runs in the kit with no host.
+- Built against `engine-api`, whose sources import the JDK and `com.ash.drishtiplatform.api.engine` only. Nothing in the engine's sources or build names a
+  host: not `com.ash.drishtiplatform.framework`, not a `drishti.` setting, not Spring or a servlet type (SPEC 17.1). The same JAR runs in the kit with no host.
 - Rows come only through `Inputs` (and `Supplier` ports); an engine never reads a file, a socket or a store itself (SPEC 8.4).
 - One engine API version is stated in the descriptor (`api`), and the host blocks a JAR built for an API it does not provide, in one sentence
   naming both versions (`ENG-1002`; SPEC 17.5). This guide describes engine API 0.1.3 (the one `lib/engines` of this release is built against: `/api/v1/engines/platform` states it).
@@ -42,7 +42,7 @@ compute worker: both are in [DEVELOPER_GUIDE.md section 12.5](DEVELOPER_GUIDE.md
 ## 2. The API you implement
 
 Implement `Engine` and `Session` (SPEC 4.1, 4.2) and a capability interface per capability you declare (SPEC 4.3). **Start from `EngineBase`**
-(`com.ash.engine.EngineBase`; SPEC 7.1 rule 8): it holds the lifecycle state and its transition rules, the meter, the descriptor, the failure
+(`com.ash.drishtiplatform.api.engine.EngineBase`; SPEC 7.1 rule 8): it holds the lifecycle state and its transition rules, the meter, the descriptor, the failure
 words, `health()` and `stats()`.
 
 - Two constructors: `EngineBase(String id)` reads the descriptor from the JAR's own file; `EngineBase(Descriptor)` takes one you built. The

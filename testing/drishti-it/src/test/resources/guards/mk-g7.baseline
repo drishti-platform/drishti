@@ -2,4 +2,4 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
 # reason: a file is mapped and native memory is allocated (MapMode, Arena, invokeCleaner, allocateDirect) only in FileMaps (the image file class lives in drishti-engine); the heap size is read only in KernelMemory (MemoryBudget.heapBytes asks it)
 # Today's violations of the guard mk-g7 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
-compute/drishti-compute/src/main/java/com/ash/drishti/compute/vector/RowSpill.java : ByteBuffer.allocateDirect x1
+compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/vector/RowSpill.java : ByteBuffer.allocateDirect x1

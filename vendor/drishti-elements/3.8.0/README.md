@@ -178,7 +178,7 @@ Each document has one job. Every other fact has one home and is linked, not repe
 | [docs/ROADMAP.md](docs/ROADMAP.md) | designed but not built: what the painter may add next |
 
 Prepare once: `pip install -r tests/requirements.txt` and `playwright install chromium`. Windows: use `python` for `python3`; the Maven launchers need no bash (name the programs with `-Dnode=` / `-Dpython=` when they are not on the PATH). Elements needs no Java and no `~/.m2` artefact itself. The family's install order is Rachana (tag), then the tools, then Lake (tag), then Drishti; the Rachana and Lake jars land in
-`~/.m2/repository/com/ash/{rachana,lake}/` (Windows `C:\Users\<user>\.m2\repository`) (Elements itself is not a Maven artefact). The installation order, JDK 21 and the local Maven repository are described once, in [Drishti Rachana's java/README](https://github.com/drishti-platform/drishti-rachana/blob/g2/integration/java/README.md#build-and-run-in-the-ide).
+`~/.m2/repository/com/ash/drishtiplatform/{rachana,lake}/` (Windows `C:\Users\<user>\.m2\repository`) (Elements itself is not a Maven artefact). The installation order, JDK 21 and the local Maven repository are described once, in [Drishti Rachana's java/README](https://github.com/drishti-platform/drishti-rachana/blob/g2/integration/java/README.md#build-and-run-in-the-ide).
 
 The gallery (`gallery/drishti_gallery.html`) shows every component live. The release tree carries this README and the CHANGELOG only;
 the documents under `docs/` are in the source repository at the release's tag.

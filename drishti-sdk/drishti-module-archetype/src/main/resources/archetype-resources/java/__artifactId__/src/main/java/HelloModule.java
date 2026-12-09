@@ -3,8 +3,8 @@
  */
 package ${package};
 
-import com.ash.drishti.kernel.api.module.DrishtiModule;
-import com.ash.drishti.kernel.api.module.ModuleContext;
+import com.ash.drishtiplatform.api.kernel.api.module.DrishtiModule;
+import com.ash.drishtiplatform.api.kernel.api.module.ModuleContext;
 
 /** The module's entry point: the kernel starts and stops it; everything it needs comes through the kernel API. */
 public class HelloModule implements DrishtiModule {

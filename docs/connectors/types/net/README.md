@@ -43,7 +43,7 @@ doc: docs/guides/OPERATIONS_GUIDE.md
 ---
 # The net connector
 
-Built in (`drishti-server`, `com.ash.drishti.server.net.PeerSource`): when Drishti*net is on, every peer that holds data becomes a
+Built in (`drishti-server`, `com.ash.drishtiplatform.framework.server.net.PeerSource`): when Drishti*net is on, every peer that holds data becomes a
 source named `net:<node id>`, so a page renders the same whichever node holds the entity. There is no plugin to install and no
 connector file: it exists while `config/net/node.yaml` says `enabled: true` and the peer is a member.
 

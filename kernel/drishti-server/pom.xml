@@ -19,7 +19,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.drishti</groupId>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
     <artifactId>drishti-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -28,54 +28,54 @@
   <name>drishti-server</name>
   <description>The Drishti Spring Boot application</description>
   <dependencies>
-    <dependency><groupId>com.ash.tools</groupId><artifactId>tools-csv</artifactId></dependency>
-    <dependency><groupId>com.ash.tools</groupId><artifactId>tools-codec</artifactId></dependency>
-    <dependency><groupId>com.ash.tools</groupId><artifactId>tools-xlsx</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-module-runtime</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-engine</artifactId></dependency>
-    <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-live</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-net</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-compute</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-bicompute</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-csv</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-codec</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-xlsx</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-live</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-net</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-compute</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-bicompute</artifactId></dependency>
     <!-- the table layer (docs/architecture/ARCHITECTURE.md §28): BI depends on it, never the reverse -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-tables</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-tables</artifactId></dependency>
     <!-- Drishti Lake: the loader, the in-memory lake (mem://), the files store; the server keeps its wiring (server.memlake, server.dataload) -->
-    <dependency><groupId>com.ash.lake</groupId><artifactId>lake-load</artifactId></dependency>
-    <dependency><groupId>com.ash.lake</groupId><artifactId>lake-memory</artifactId></dependency>
-    <dependency><groupId>com.ash.lake</groupId><artifactId>lake-files</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-lake-host</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-identity</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-packs</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-registry</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-load</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-memory</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-files</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-lake-host</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-identity</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-packs</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-registry</artifactId></dependency>
     <!-- Drishti hosts engines (docs/architecture/ENGINES_IN_DRISHTI.md): the host module, and drishti-engine's engine-api and engine-host, which
          the server provides to every engine JAR of lib/engines (shared, parent-first): compile here, so the exec jar carries them -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-engine-host</artifactId></dependency>
-    <dependency><groupId>com.ash.engine</groupId><artifactId>engine-api</artifactId><scope>compile</scope></dependency>
-    <dependency><groupId>com.ash.engine</groupId><artifactId>engine-host</artifactId><scope>compile</scope></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-ai</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-connectors</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-delta</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-aerospike</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-cassandra</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-redis</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-mongodb</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-iceberg</artifactId></dependency>
-    <!-- the parallel lake loader: drishti.py lake build with engine java starts it from this jar (loader.main com.ash.lake.load.LakeLoad) -->
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine-host</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-api</artifactId><scope>compile</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host</artifactId><scope>compile</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-ai</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-connectors</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-delta</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-aerospike</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-cassandra</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-redis</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-mongodb</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-iceberg</artifactId></dependency>
+    <!-- the parallel lake loader: drishti.py lake build with engine java starts it from this jar (loader.main com.ash.drishtiplatform.lake.load.LakeLoad) -->
     <!-- the data inbox (dataload/inbox): the server keeps only its wiring (server.dataload) -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-iceberg-external</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-duckdb</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-kafka</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-activemq</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-rabbitmq</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-s3</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-iceberg-external</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-duckdb</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-kafka</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-activemq</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-rabbitmq</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-s3</artifactId></dependency>
     <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>runtime</scope></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-module-runtime</artifactId><type>test-jar</type><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId><type>test-jar</type><scope>test</scope></dependency>
     <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-postgresql</artifactId><version>${testcontainers.version}</version><scope>test</scope></dependency>
     <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-junit-jupiter</artifactId><version>${testcontainers.version}</version><scope>test</scope></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-plugin-jdbc</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-flight</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-plugin-jdbc</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-flight</artifactId></dependency>
     <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-vector</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-actuator</artifactId></dependency>
@@ -185,7 +185,7 @@
     <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED</argLine>
     <!-- the API reference (the parent's profile api-docs): ShardedMeasure, what a measure brings to the sharding machinery -->
     <drishti.apidocs.skip>false</drishti.apidocs.skip>
-    <drishti.apidocs.packages>com.ash.drishti.server.shard</drishti.apidocs.packages>
+    <drishti.apidocs.packages>com.ash.drishtiplatform.framework.server.shard</drishti.apidocs.packages>
     <!-- LiveTablesAdapterTest's million-record budget: its timing execution (the parent's timing-budget-tests) runs here, alone, after the
          parallel forks; inside them the budget measured the lane's load (5 to 12 s for the same first page across lanes) -->
     <drishti.timing.skip>false</drishti.timing.skip>

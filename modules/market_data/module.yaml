@@ -68,7 +68,7 @@ java:                                  # the server part (java/market-data-servi
   - drishti-market-data.jar
   lib: []
   spring:
-  - com.ash.drishti.marketdata.MarketDataAutoConfiguration
+  - com.ash.drishtiplatform.framework.marketdata.MarketDataAutoConfiguration
 api:
   prefix: market_data
 console:

@@ -1,0 +1,63 @@
+package test.@ID@;
+
+import com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider;
+import com.ash.drishtiplatform.api.kernel.api.health.HealthFigures;
+import java.util.List;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/** The fault module: a route, a function and a health figure that fault when told (test only). */
+@Configuration
+public class Config {
+
+    @Bean
+    public Controller controller() {
+        return new Controller();
+    }
+
+    @Bean
+    public ArmController armController() {
+        return new ArmController();
+    }
+
+    @Bean
+    public FunctionProvider functions() {
+        return new FunctionProvider() {
+            @Override
+            public String source() {
+                return "the fault module";
+            }
+
+            @Override
+            public List<Provided> functions() {
+                return List.of(new Provided("fault_fn", 1, 1, "mode", "answers ok, or faults as the mode says (test only)", args -> {
+                    String mode = String.valueOf(args.get(0));
+                    return switch (mode) {
+                        case "bad" -> throw new IllegalArgumentException("bad input");
+                        case "error" -> throw new NoClassDefFoundError("fault/Missing");
+                        case "oom" -> throw new OutOfMemoryError("thrown by the fault module (test)");
+                        default -> "ok";
+                    };
+                }));
+            }
+        };
+    }
+
+    @Bean
+    public HealthFigures figures() {
+        return new HealthFigures() {
+            @Override
+            public String key() {
+                return "fault-module";
+            }
+
+            @Override
+            public Object value() {
+                if (Armed.spi) {
+                    throw new NoClassDefFoundError("fault/Missing");
+                }
+                return "ok";
+            }
+        };
+    }
+}

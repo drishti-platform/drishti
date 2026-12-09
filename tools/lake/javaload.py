@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""``lake build --engine java``: the whole build done by the parallel lake loader (Drishti Lake's ``LakeLoad``, started as ``com.ash.drishti.lakehost.DrishtiLakeCli load``
+"""``lake build --engine java``: the whole build done by the parallel lake loader (Drishti Lake's ``LakeLoad``, started as ``com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli load``
 in the server's exec jar) instead of Python staging plus a Java writer: JSON Lines read, parsed, sorted and written as Parquet by many
 threads, one commit per business date, Delta or Iceberg, memory bounded by ``memory.budget-mb`` (docs/architecture/DATA_ARCHITECTURE.md).
 
@@ -37,8 +37,8 @@ import subprocess
 import sys
 import zipfile
 
-LOADER_MAIN = "com.ash.drishti.lakehost.DrishtiLakeCli"     # Drishti Lake's loader with Drishti's catalog: `DrishtiLakeCli load ...`
-LOADER_CLASS = "com/ash/drishti/lakehost/DrishtiLakeCli.class"
+LOADER_MAIN = "com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli"     # Drishti Lake's loader with Drishti's catalog: `DrishtiLakeCli load ...`
+LOADER_CLASS = "com/ash/drishtiplatform/framework/lakehost/DrishtiLakeCli.class"
 SECRET_KEYS = {"access-key", "secret-key", "s3.access-key", "s3.secret-key", "session-token", "s3.session-token", "credential", "token"}
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in sys.path:

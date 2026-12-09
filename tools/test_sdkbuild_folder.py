@@ -92,13 +92,13 @@ def _root(tmp_path):
 
 def test_the_three_pinned_products_are_carried_at_their_pinned_versions(tmp_path):
     root, local, repo = _root(tmp_path), tmp_path / "m2", tmp_path / "sdk" / "repo"
-    for group, version in (("com.ash.rachana", "0.11.0"), ("com.ash.lake", "0.9.0"), ("com.ash.tools", "1.0.0")):
+    for group, version in (("com.ash.drishtiplatform.rachana", "0.11.0"), ("com.ash.drishtiplatform.lake", "0.9.0"), ("com.ash.drishtiplatform.tools", "1.0.0")):
         _installed(local, group, version)
-    _installed(local, "com.ash.rachana", "0.10.0")                                   # another version: not carried
+    _installed(local, "com.ash.drishtiplatform.rachana", "0.10.0")                                   # another version: not carried
     written = sdkbuild.copy_pinned_products(root, repo, local)
-    assert "com/ash/rachana/a-core/0.11.0/a-core-0.11.0.jar" in written
-    assert "com/ash/lake/a-api/0.9.0/a-api-0.9.0.pom" in written
-    assert "com/ash/tools/a-core/1.0.0/a-core-1.0.0.jar" in written
+    assert "com/ash/drishtiplatform/rachana/a-core/0.11.0/a-core-0.11.0.jar" in written
+    assert "com/ash/drishtiplatform/lake/a-api/0.9.0/a-api-0.9.0.pom" in written
+    assert "com/ash/drishtiplatform/tools/a-core/1.0.0/a-core-1.0.0.jar" in written
     assert all((repo / w).is_file() for w in written)
     assert not any("0.10.0" in w or "_remote" in w or "metadata" in w or "sources" in w for w in written)
 
@@ -106,8 +106,8 @@ def test_the_three_pinned_products_are_carried_at_their_pinned_versions(tmp_path
 def test_a_product_missing_from_the_local_repository_is_refused_by_name(tmp_path):
     import pytest
     root, local = _root(tmp_path), tmp_path / "m2"
-    _installed(local, "com.ash.rachana", "0.11.0")
-    with pytest.raises(sdkbuild.LaunchError, match="com.ash.lake 0.9.0"):
+    _installed(local, "com.ash.drishtiplatform.rachana", "0.11.0")
+    with pytest.raises(sdkbuild.LaunchError, match="com.ash.drishtiplatform.lake 0.9.0"):
         sdkbuild.copy_pinned_products(root, tmp_path / "repo", local)
 
 
@@ -161,7 +161,7 @@ def _framework_root(tmp_path, server_in_reactor=True):
     (root / "tools" / "sdk_harness.py").write_text("")
     (root / "tools" / "domain_foreign_words.yaml").write_text((ROOT / "tools" / "domain_foreign_words.yaml").read_text(encoding="utf-8"))
     local = tmp_path / "m2"
-    for group, version in (("com.ash.rachana", "1"), ("com.ash.lake", "1"), ("com.ash.tools", "1")):
+    for group, version in (("com.ash.drishtiplatform.rachana", "1"), ("com.ash.drishtiplatform.lake", "1"), ("com.ash.drishtiplatform.tools", "1")):
         _installed(local, group, version)
     return root, local
 
@@ -177,7 +177,7 @@ def test_the_framework_tier_copies_the_test_jars_that_the_modules_build(tmp_path
     root, local = _framework_root(tmp_path)
     jar = _exec_jar(tmp_path / "exec.jar", {"drishti-server-1.2.3.jar": b"s"})
     written = sdkbuild.assemble(root, tmp_path / "sdk", jar, lenient=True, local_repo=local, framework=True)
-    base = tmp_path / "sdk" / "repo" / "com" / "ash" / "drishti"
+    base = tmp_path / "sdk" / "repo" / "com" / "ash" / "drishtiplatform" / "framework"
     assert (base / "bb" / "1.2.3" / "bb-1.2.3-tests.jar").is_file()
     assert (base / "aa" / "1.2.3" / "aa-1.2.3.jar").is_file()
     assert not (base / "aa" / "1.2.3" / "aa-1.2.3-tests.jar").exists()
@@ -188,7 +188,7 @@ def test_the_framework_tier_takes_every_jar_the_exec_jar_carries_from_it_not_fro
     root, local = _framework_root(tmp_path)
     jar = _exec_jar(tmp_path / "exec.jar", {"drishti-server-1.2.3.jar": b"the exec jar's build", "aa-1.2.3.jar": b"x"})
     sdkbuild.assemble(root, tmp_path / "sdk", jar, lenient=True, local_repo=local, framework=True)
-    base = tmp_path / "sdk" / "repo" / "com" / "ash" / "drishti"
+    base = tmp_path / "sdk" / "repo" / "com" / "ash" / "drishtiplatform" / "framework"
     assert (base / "drishti-server" / "1.2.3" / "drishti-server-1.2.3.jar").read_bytes() == b"the exec jar's build"
     assert (base / "drishti-server" / "1.2.3" / "drishti-server-1.2.3-tests.jar").read_bytes() == b"t"
     assert (base / "aa" / "1.2.3" / "aa-1.2.3.jar").read_bytes() == b"j"      # only the framework's drishti-* jars come out of the exec jar
@@ -210,7 +210,7 @@ def test_two_builds_are_refused():
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
         repo = tmp / "repo"
-        sdk_jar = repo / "com" / "ash" / "drishti" / "drishti-server" / "1.2.3" / "drishti-server-1.2.3.jar"
+        sdk_jar = repo / "com" / "ash" / "drishtiplatform" / "framework" / "drishti-server" / "1.2.3" / "drishti-server-1.2.3.jar"
         sdk_jar.parent.mkdir(parents=True)
         sdk_jar.write_bytes(b"a later build")
         jar = _exec_jar(tmp / "exec.jar", {"drishti-server-1.2.3.jar": b"the exec jar's build"})

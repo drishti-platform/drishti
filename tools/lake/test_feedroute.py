@@ -32,7 +32,7 @@ def test_the_ready_keys_are_the_inbox_s_keys_in_the_same_order():
     home = os.environ.get("LAKE_HOME")                      # a checkout of Drishti Lake: its ReadyNote is the inbox's list of keys
     if not home:
         pytest.skip("LAKE_HOME (a Drishti Lake checkout) is not set")
-    java = (pathlib.Path(home) / "java/lake-load/src/main/java/com/ash/lake/inbox/ReadyNote.java").read_text(encoding="utf-8")
+    java = (pathlib.Path(home) / "java/lake-load/src/main/java/com/ash/drishtiplatform/lake/inbox/ReadyNote.java").read_text(encoding="utf-8")
     m = re.search(r"KEYS = List\.of\(([^;]*)\);", java)
     assert m, "ReadyNote.KEYS not found"
     assert tuple(re.findall(r'"([^"]+)"', m.group(1))) == feedroute.READY_KEYS

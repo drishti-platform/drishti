@@ -14,7 +14,7 @@
 
 """S3 simulators for the tools' tests: moto's server (pure Python, run by the tools' own Python, so it runs on the Windows QA
 machine) and the MinIO server binary (Linux only), each on a free port in 18750-18759, plus the conditional-write probe and its
-report line, the same as the Java side's com.ash.drishti.testkit.s3.
+report line, the same as the Java side's com.ash.drishtiplatform.framework.testkit.s3.
 
 The MinIO binary comes from DRISHTI_MINIO_BIN (a path), the tools cache (DRISHTI_TOOLS_CACHE, default <repo>/tools/cache,
 git-ignored) or a download from DRISHTI_MINIO_URL (default: the official release URL) checked against DRISHTI_MINIO_SHA256 or the

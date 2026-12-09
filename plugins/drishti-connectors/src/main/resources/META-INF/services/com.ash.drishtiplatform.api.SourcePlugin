@@ -1,0 +1,6 @@
+com.ash.drishtiplatform.framework.plugin.demo.DemoSourcePlugin
+com.ash.drishtiplatform.framework.plugin.feeds.FeedSourcePlugin
+com.ash.drishtiplatform.framework.plugin.file.FileSourcePlugin
+com.ash.drishtiplatform.framework.plugin.news.NewsSourcePlugin
+com.ash.drishtiplatform.framework.plugin.rest.RestSourcePlugin
+com.ash.drishtiplatform.framework.plugin.yfinance.YFinanceSourcePlugin

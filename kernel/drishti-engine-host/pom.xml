@@ -19,7 +19,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.drishti</groupId>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
     <artifactId>drishti-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -36,26 +36,26 @@
     <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED</argLine>
   </properties>
   <dependencies>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-api</artifactId></dependency>
     <!-- SharedLib: the one test of an engine JAR found in the shared folder (lib/ext) -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-common</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
     <!-- stored outputs: written the one way Drishti Lake offers a host (LakeRowsLoad) -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-lake-host</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-lake-host</artifactId></dependency>
     <!-- the server's own, shared with every engine JAR (ENGINE_INTEGRATION_DESIGN section 0.5): provided here, compile in drishti-server -->
-    <dependency><groupId>com.ash.engine</groupId><artifactId>engine-api</artifactId><scope>provided</scope></dependency>
-    <dependency><groupId>com.ash.engine</groupId><artifactId>engine-host</artifactId><scope>provided</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-api</artifactId><scope>provided</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host</artifactId><scope>provided</scope></dependency>
     <!-- the host side of Arrow for table files (EngineContext.tableFiles, engine API 0.1.3): engines never link Arrow, the host does -->
-    <dependency><groupId>com.ash.engine</groupId><artifactId>engine-host-arrow</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host-arrow</artifactId></dependency>
     <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-vector</artifactId></dependency>
     <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-core</artifactId></dependency>
     <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-netty</artifactId><scope>test</scope></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
     <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
-    <dependency><groupId>com.ash.tools</groupId><artifactId>tools-codec</artifactId></dependency>
-        <!-- the sample engine's workbook writer is a platform library the host provides (com.ash.tools.xlsx) -->
-    <dependency><groupId>com.ash.tools</groupId><artifactId>tools-xlsx</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-codec</artifactId></dependency>
+        <!-- the sample engine's workbook writer is a platform library the host provides (com.ash.drishtiplatform.tools.xlsx) -->
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-xlsx</artifactId><scope>test</scope></dependency>
     <!-- the fault engines' JAR (EngineFaultJar) and @ExpectedRed -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
   </dependencies>
   <build>
     <resources>
@@ -78,7 +78,7 @@
             <configuration>
               <artifactItems>
                 <artifactItem>
-                  <groupId>com.ash.engine</groupId>
+                  <groupId>com.ash.drishtiplatform.api.engine</groupId>
                   <artifactId>engine-sample</artifactId>
                   <version>${drishti.engine.version}</version>
                   <type>jar</type>
@@ -97,7 +97,7 @@
             <engine.sample.jar>${project.build.directory}/engines/engine-sample-1.0.0.jar</engine.sample.jar>
             <engines.python.jar>${drishti.engines.home}/python/engine/target/engines-python-${drishti.engines.version}.jar</engines.python.jar>
             <python.engine.file>${maven.multiModuleProjectDirectory}/config/engines/python.yaml</python.engine.file>
-            <engine.bom.pom>${settings.localRepository}/com/ash/engine/engine-bom/${drishti.engine.version}/engine-bom-${drishti.engine.version}.pom</engine.bom.pom>
+            <engine.bom.pom>${settings.localRepository}/com/ash/drishtiplatform/api/engine/engine-bom/${drishti.engine.version}/engine-bom-${drishti.engine.version}.pom</engine.bom.pom>
           </systemPropertyVariables>
         </configuration>
       </plugin>

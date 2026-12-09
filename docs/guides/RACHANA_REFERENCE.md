@@ -3779,7 +3779,7 @@ placeholder), `landing.html` (the statistic and the tooltip that lists the kinds
 
 | Test | File | What it proves |
 |---|---|---|
-| server: the figure, change, unit and caption; the optional parts; empty; masked; no access; the grammar | `testing/drishti-modules-it/src/test/java/com/ash/drishti/server/MetricPanelTest.java` | binding through the real pipeline with a Sutra and a document the test supplies (`pipeline.preview(Optional.of(sutra), doc)`; the 4-argument overload takes a redactor and a `mayOpen` predicate for masks and no access) |
+| server: the figure, change, unit and caption; the optional parts; empty; masked; no access; the grammar | `testing/drishti-modules-it/src/test/java/com/ash/drishtiplatform/framework/server/MetricPanelTest.java` | binding through the real pipeline with a Sutra and a document the test supplies (`pipeline.preview(Optional.of(sutra), doc)`; the 4-argument overload takes a redactor and a `mayOpen` predicate for masks and no access) |
 | console: macro, live, CSV, CSS | `drishti-console/tests/test_metric.py` | structure, accessible name, tones, `data-path`, no inline style, a live frame, the CSV, theme-only colours and the phone rule |
 | browser: palette, add, seeding, inspector, rendering | `drishti-console/tests/test_workbench_metric_browser.py` | the kind can be added from the palette and edited in the inspector, and the tile draws |
 | docs: anchors, images, YAML | `drishti-console/tests/test_panel_kinds.py`, `test_guide_images.py` | the catalogue |
@@ -5481,7 +5481,7 @@ out by the same packing rules as inference (charts side by side, tables full wid
 refine rather than face an empty page. Auto-design can be re-run at any time; it never overwrites panels the author
 has touched.
 
-**Implementation (step 3).** `AutoDesigner` in `drishti-engine` (`com.ash.drishti.engine.design`) drafts the Sutra; nothing in
+**Implementation (step 3).** `AutoDesigner` in `drishti-engine` (`com.ash.drishtiplatform.framework.engine.design`) drafts the Sutra; nothing in
 it is a second rule set. Inference's pieces were made reusable and both paths call them: `LayoutPacker` (best candidate
 per path, density limits, function keys, provenance, links on the right), `PanelRecipes` (the options each kind gets) and
 `ColumnInference.fromFields` / `fieldColumn` (columns and formats from a field's name and kind). Runtime inference calls
@@ -5750,7 +5750,7 @@ if the Design is still at the proposed revision (any later edit already made it 
 Design is `live(vN)` at once. *Pack fragments:* `PackFragment` builds and reads the zip (`GET /{id}/export`, `POST /import` with a zip or
 the console's folder as JSON; zip entries are read in memory with count and size limits, nothing touches the disk); the layout is
 `pack.yaml` stub, `sutras/<domain>/`, `tests/<sutra>/cases.jsonl` (`*.json` before) + `expect.yaml` (`noErrors`, `nonEmpty` from the matrix), `samples/<kind>/`,
-README. *CLI:* `com.ash.drishti.server.cli` (`DrishtiApplication.main` hands `sutra ...` to `CliLauncher`, a non-web Spring context with
+README. *CLI:* `com.ash.drishtiplatform.framework.server.cli` (`DrishtiApplication.main` hands `sutra ...` to `CliLauncher`, a non-web Spring context with
 temporary identity, governance and design folders); `SutraCliTest` runs `sutra test` over every shipped pack's `tests/` folder and the ten
 examples; the format is in `docs/guides/BUILD_GUIDE.md#24-testing-expectyaml-sutra-lint-sutra-test-and-pack-check`. *File binding:* `drishti.builder.file-binding` (default false) in `drishti.builder.dev-dir/<user>/` (never a directory the registry loads,
 so saving cannot make anything live; `DesignBinding`); the Design keeps
@@ -5798,7 +5798,7 @@ document ─► rules propose candidates ─► best candidate per document path
                                          ("inference only", or "Sutra counterparty v1 + inference")
 ```
 
-The code is in `compute/drishti-inference/src/main/java/com/ash/drishti/inference/`: `Rules.java` (the six rules),
+The code is in `compute/drishti-inference/src/main/java/com/ash/drishtiplatform/framework/inference/`: `Rules.java` (the six rules),
 `InferenceEngine.java` (choosing and packing), `ColumnInference.java` (table and key/value columns),
 `LayoutMerger.java` (Sutra ⊕ inference) and `Semantics.java` (field-name hints).
 
@@ -7225,8 +7225,8 @@ no second endpoint for a panel (`?panel=` only narrows `glossary` and `about.pan
 
 #### Who computes each part
 
-New code lives in three places: `com.ash.drishti.rachana.about` (the pack text model, parser and templates, next to
-`el` and `format`), `com.ash.drishti.engine.explain` (assembly), and `com.ash.drishti.server.api.ExplainController`.
+New code lives in three places: `com.ash.drishtiplatform.framework.rachana.about` (the pack text model, parser and templates, next to
+`el` and `format`), `com.ash.drishtiplatform.framework.engine.explain` (assembly), and `com.ash.drishtiplatform.framework.server.api.ExplainController`.
 
 | Part | Computed by | Existing code reused | New |
 |---|---|---|---|
@@ -7450,7 +7450,7 @@ restricted ViewModel) plus authored text that does not depend on the caller.
 
 ### Lint, tests and coverage
 
-- **Load checks** (`AboutParser`, in `com.ash.drishti.rachana.about`): `DRS-2040` unknown key or bad version,
+- **Load checks** (`AboutParser`, in `com.ash.drishtiplatform.framework.rachana.about`): `DRS-2040` unknown key or bad version,
   `DRS-2041` kind not in the pack lineage, `DRS-2042` template does not compile, `DRS-2043` `use` names no vocabulary,
   `DRS-2044` text over the cap. Reported with file, line and column (the YAML node marks `SutraParser` already keeps).
 - **Lint warnings** (in `sutra lint <pack-dir>`, `SutraCli`, and the workbench Problems pane): `DRS-2045` a Sutra binds
@@ -7492,7 +7492,7 @@ drishti:
       per-user-per-day: 100
 ```
 
-- **Where it runs.** On the server (`AskService` in `com.ash.drishti.server.explain`), so credentials stay in the
+- **Where it runs.** On the server (`AskService` in `com.ash.drishtiplatform.framework.server.explain`), so credentials stay in the
   server's configuration and the console stays a thin proxy. **Ask runs on the AI layer** ([ADMIN_GUIDE.md › 27.1 Model providers](ADMIN_GUIDE.md#271-model-providers)):
   `AskService` builds the prompt and calls the `LlmGateway` with feature `ask`; which provider, model and client library
   answers is a provider file in `config/ai`, not Ask's concern. Set `drishti.ai.enabled: true`, write

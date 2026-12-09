@@ -2,8 +2,8 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
 # reason: no thread outside the kernel's executors: no Thread.of*, Executors.*, new Thread, common pool or parallelStream in a module or the engine host
 # Today's violations of the guard mk-g8 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
-kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/CallsInFlight.java : Thread.of* x1
-kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/EngineHost.java : Executors.* x1
-kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/EngineHost.java : Thread.of* x1
-kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/HostedEngine.java : Executors.* x1
-kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/HostedEngine.java : Thread.of* x2
+kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/CallsInFlight.java : Thread.of* x1
+kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/EngineHost.java : Executors.* x1
+kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/EngineHost.java : Thread.of* x1
+kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/HostedEngine.java : Executors.* x1
+kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/HostedEngine.java : Thread.of* x2

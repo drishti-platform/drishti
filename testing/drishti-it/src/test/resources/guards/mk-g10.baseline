@@ -2,5 +2,5 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
 # reason: SwitchLedger.set and merge, and OverrideStore.set and merge (an Admin edit of a connector or a setting), are called only from Admin controllers (and the settings proposals they front) and, for merge, SwitchSync (gossip); every Change names a SwitchLedger scope constant, so run-time states never enter the ledger
 # Today's violations of the guard mk-g10 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
-com.ash.drishti.identity.PackStateStore -> com.ash.drishti.identity.SwitchLedger.set
-com.ash.drishti.server.edit.ConnectorWrites -> com.ash.drishti.identity.SwitchLedger.set
+com.ash.drishtiplatform.framework.identity.PackStateStore -> com.ash.drishtiplatform.framework.identity.SwitchLedger.set
+com.ash.drishtiplatform.framework.server.edit.ConnectorWrites -> com.ash.drishtiplatform.framework.identity.SwitchLedger.set

@@ -183,7 +183,7 @@ def test_every_server_is_started_by_ide_launch_and_attached_by_a_remote_debug_la
     for f in JAVA:   # no class-path launcher at all: every Java configuration of IntelliJ is a Maven build or a debugger attach
         assert _type(f) in ("Remote", "MavenRunConfiguration"), f.name
     # the name is the one Maven installs (ModulePack.IDE_JAR), and the tools' pattern for the versioned jar never matches it
-    pack = (ROOT / "kernel" / "drishti-module-runtime" / "src" / "main" / "java" / "com" / "ash" / "drishti" / "module" / "runtime" / "ModulePack.java")
+    pack = (ROOT / "kernel" / "drishti-module-runtime" / "src" / "main" / "java" / "com" / "ash" / "drishtiplatform" / "framework" / "module" / "runtime" / "ModulePack.java")
     assert 'IDE_JAR = "drishti-server-exec.jar"' in pack.read_text(encoding="utf-8")
     import fnmatch
     assert not fnmatch.fnmatch("drishti-server-exec.jar", "drishti-server-*-exec.jar")

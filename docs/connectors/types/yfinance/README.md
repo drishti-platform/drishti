@@ -212,7 +212,7 @@ BUILD_GUIDE.md).
 
 ## How it is built
 
-`plugins/drishti-connectors/src/main/java/com/ash/drishti/plugin/yfinance/`: `YFinanceSourcePlugin` (the SPI, the cache, the single
+`plugins/drishti-connectors/src/main/java/com/ash/drishtiplatform/framework/plugin/yfinance/`: `YFinanceSourcePlugin` (the SPI, the cache, the single
 flight per symbol), `YFinanceSettings`, `HttpFetcher` (bounded GET with retry; carries the HTTP status so a 404 can mean "unknown
 symbol"), `ChartParser` (defensive JSON), `BoundedCache`. The module is Spring-free; it is the same shape as
 [the news connector](../news/README.md#how-it-is-built).

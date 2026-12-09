@@ -19,7 +19,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.drishti</groupId>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
     <artifactId>drishti-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -42,13 +42,13 @@
   </properties>
   <dependencies>
     <!-- the kernel on the tool's class path: its build (META-INF/build-info.properties) is the one the packages are stamped for -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-server</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-module-runtime</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId></dependency>
     <!-- build order only (the exec jar the packages are stamped for exists first); nothing of it is used -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-app</artifactId><version>${project.version}</version><type>pom</type><scope>provided</scope>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-app</artifactId><version>${project.version}</version><type>pom</type><scope>provided</scope>
       <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
     <!-- a module's jars go into its package, never on the kernel's class path -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-market-data</artifactId><version>${project.version}</version><scope>provided</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-market-data</artifactId><version>${project.version}</version><scope>provided</scope></dependency>
   </dependencies>
   <build>
     <plugins>
@@ -64,7 +64,7 @@
               <outputDirectory>${drishti.jars}</outputDirectory>
               <stripVersion>true</stripVersion>
               <artifactItems>
-                <artifactItem><groupId>com.ash.drishti</groupId><artifactId>drishti-market-data</artifactId><version>${project.version}</version></artifactItem>
+                <artifactItem><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-market-data</artifactId><version>${project.version}</version></artifactItem>
               </artifactItems>
             </configuration>
           </execution>
@@ -162,7 +162,7 @@
           </execution>
         </executions>
         <configuration>
-          <mainClass>com.ash.drishti.server.cli.ModuleCli</mainClass>
+          <mainClass>com.ash.drishtiplatform.framework.server.cli.ModuleCli</mainClass>
           <blockSystemExit>true</blockSystemExit>
           <cleanupDaemonThreads>false</cleanupDaemonThreads>
           <systemProperties>

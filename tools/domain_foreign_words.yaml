@@ -36,8 +36,8 @@ tier1_identity:
     - drishti-risk
     - drishti.risk.
     - DRISHTI_RISK
-    - com.ash.drishti.banking
-    - com.ash.drishti.trading
+    - com.ash.drishtiplatform.banking
+    - com.ash.drishtiplatform.framework.trading
     - modules/banking
     - modules/trading_systems
     - trading_systems

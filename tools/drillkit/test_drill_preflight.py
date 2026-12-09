@@ -171,7 +171,7 @@ class Wiring(unittest.TestCase):
         self.assertIn("drill_journal.py\" status", sh.replace("$JOURNAL_PY", "drill_journal.py"))
 
     def test_a_guard_reads_only_tracked_files(self):
-        guard = (ROOT / "kernel/drishti-server/src/test/java/com/ash/drishti/server/TestPathsGuardTest.java").read_text()
+        guard = (ROOT / "kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/TestPathsGuardTest.java").read_text()
         self.assertIn("TrackedFiles.withSuffix", guard)
         self.assertNotIn("Files.walk(REPO)", guard)
 

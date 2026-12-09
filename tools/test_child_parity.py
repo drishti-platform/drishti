@@ -52,7 +52,7 @@ except ImportError:
 def loader_available() -> bool:
     import stores
     try:
-        stores.loader_command(pathlib.Path(tempfile.gettempdir()), main="com.ash.drishti.lakehost.DrishtiLakeCli")
+        stores.loader_command(pathlib.Path(tempfile.gettempdir()), main="com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli")
         return True
     except SystemExit:
         return False

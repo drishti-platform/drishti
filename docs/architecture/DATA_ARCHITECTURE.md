@@ -1716,7 +1716,7 @@ service, the cached answer, 250 days with promoted fields only, and the default 
 least 3× faster cold). It fails when the warm median passes 150 ms or the cold p95 passes 400 ms. One heavy job at a time.
 
 *Implementation:* a plain `main` (not JMH), run as
-`java -Xmx4g -cp <the module's class path> com.ash.drishti.benchmarks.HistoryBench [entities=10000] [days=30] [sample=200]`; it refuses more
+`java -Xmx4g -cp <the module's class path> com.ash.drishtiplatform.framework.benchmarks.HistoryBench [entities=10000] [days=30] [sample=200]`; it refuses more
 than 10,000 entities, deletes its folder at the end and exits 1 on a missed target. The numbers are in section 14.
 
 ### 22. Open questions
@@ -2341,7 +2341,7 @@ The generic `reactive` plugin implements `SourcePlugin` once; what differs per c
 the worker bridge (Python, Java worker) or by trusted in-process Java code:
 
 ```java
-// drishti-api, com.ash.drishti.api.compute (planned)
+// drishti-api, com.ash.drishtiplatform.api.compute (planned)
 public interface ComputeEngine extends AutoCloseable {
     ComputeManifest manifest();                                   // kinds, params, result schemas, incremental kinds
     ComputeResult compute(ComputeRequest request, ComputeInputs inputs, ProgressSink progress) throws ComputeException;
@@ -2445,8 +2445,8 @@ Built on the compute workers C1 to C3 ([README.md](../guides/bi/README.md)). The
 
 | Part | Implementation | Where |
 |---|---|---|
-| SPI | `ComputeEngine`, `EngineManifest`, `EngineRequest`, `EngineInputs` (documents by input name), `EngineResult` (rows, tables, meta), `EngineProgress`, `EngineException`, `ComputeEvent`, `Viewer`, `ComputeRef` (the id with its parameters). The names differ from section 4.16.1 (`Engine…` rather than `Compute…`) so they do not clash with drishti-compute's worker types | `drishti-api`, `com.ash.drishti.api.compute` |
-| Plugin | `reactive` (built-in, `ReactiveSourcePlugin`), `ReactiveConnector` (the lifecycle), `ReactiveSpec`, `ParamSpec`, `ResultCache`, `Coalescer`, `SeenEvents`, `Watermark`, `Triggers`, `Sandboxes`, `RequestEvents`, `ReactiveHub` (the host the server installs) | `drishti-compute`, `com.ash.drishti.compute.reactive` |
+| SPI | `ComputeEngine`, `EngineManifest`, `EngineRequest`, `EngineInputs` (documents by input name), `EngineResult` (rows, tables, meta), `EngineProgress`, `EngineException`, `ComputeEvent`, `Viewer`, `ComputeRef` (the id with its parameters). The names differ from section 4.16.1 (`Engine…` rather than `Compute…`) so they do not clash with drishti-compute's worker types | `drishti-api`, `com.ash.drishtiplatform.api.compute` |
+| Plugin | `reactive` (built-in, `ReactiveSourcePlugin`), `ReactiveConnector` (the lifecycle), `ReactiveSpec`, `ParamSpec`, `ResultCache`, `Coalescer`, `SeenEvents`, `Watermark`, `Triggers`, `Sandboxes`, `RequestEvents`, `ReactiveHub` (the host the server installs) | `drishti-compute`, `com.ash.drishtiplatform.framework.compute.reactive` |
 | Connector file | the design's keys at the top level (`mode`, `kinds` with `params`, `reads`, `engine`, `triggers`, `coalesce`, `cache`, `limits`, `history`, `incremental`); refused on any other plugin. Added: `kinds.<k>.compute` (the engine's name for the kind), `engine.split`/`chunk-rows`/`reduce` (fan-out), `engine.version`, `limits.wait`, `limits.max-input-rows`, `limits.dedupe-window` (the design's `triggers.dedupe-window`), `reads[].ids` and `{inputs.<as>.<FIELD>}` (a read takes its ids from an earlier one) | `ConnectorFiles` |
 | Templates | single braces: `{id}`, `{params.x}`, `{inputs.book.MEMBERS}`, `{payload.BOOK_ID}`, `{entity}`; `${NAME}` stays an environment variable | `Templates` |
 | Result rules | `result: { required, types, max-rows }` instead of a JSON schema file (`result.schema`: planned) | `Results` |
@@ -2483,7 +2483,7 @@ the same moment must never silently lose one of the edits.
 
 ### 5.2 The interface
 
-One small interface, `com.ash.drishti.identity.content.ContentStore` (drishti-identity, beside the Drishti database code that
+One small interface, `com.ash.drishtiplatform.framework.identity.content.ContentStore` (drishti-identity, beside the Drishti database code that
 already owns user state). Documents, not SQL: a key names one item; the store keeps its bytes and an opaque version.
 
 | Call | Does |
@@ -2590,14 +2590,14 @@ everything. Backends: filesystem, sqlite, postgres (Testcontainers), s3 on three
 | `S3MockContentStoreTest` | Adobe S3Mock 4.12.4 in the test JVM (a Maven test dependency: no Docker, no binary) | everywhere, Windows QA included | create-only, update-if-match, delete-if-match; racing creates are **not** atomic on S3Mock, so the race case is skipped there |
 | `MinioContentStoreTest` | the MinIO server binary | Linux only | all, when the binary can be had (below) |
 
-Each suite first probes its simulator (`com.ash.drishti.testkit.s3.ConditionalWrites`: a second `If-None-Match: *` create, a stale
+Each suite first probes its simulator (`com.ash.drishtiplatform.framework.testkit.s3.ConditionalWrites`: a second `If-None-Match: *` create, a stale
 `If-Match` put, a stale `If-Match` delete, then eight racing creates five times) and prints one line, for example
 `[S3 conditional writes] S3Mock 4.12.4 (in-process): create-only covered, update-if-match covered, delete-if-match covered, racing
 writers NOT atomic (skipped)`; a contract case that needs what the simulator does not honour is skipped with that reason, and the
 stand-in still covers it. The Iceberg native engine's table on S3 has the same pair (`NativeOnS3SimulatorTest`: S3Mock in-process,
 MinIO binary), beside the Docker-based `NativeOnS3Test`.
 
-MinIO: the test (`com.ash.drishti.testkit.s3.MinioServer`) takes the binary from `DRISHTI_MINIO_BIN`, else from the git-ignored tools
+MinIO: the test (`com.ash.drishtiplatform.framework.testkit.s3.MinioServer`) takes the binary from `DRISHTI_MINIO_BIN`, else from the git-ignored tools
 cache (`DRISHTI_TOOLS_CACHE`, default `tools/cache/minio/`), else downloads it from `DRISHTI_MINIO_URL` (default: the official
 release) and checks it against `DRISHTI_MINIO_SHA256` or the published `.sha256sum`. It starts it on a free port in 18750-18759 with
 its data under `target/` and stops it by PID. It skips with the reason on Windows, offline, or when no binary is served: MinIO stopped
@@ -2712,7 +2712,7 @@ are used:
 - **One document per thread** (`collab/threads/<id>.json`: the thread, its comments, the sealed revision chain, mentions, followers and
   note links). A reply is one compare-and-set of that document, so the hash chain can never fork between two nodes, and a conflict is
   retried on a fresh read (the work has no outside effect).
-- **Transactions across documents** (`com.ash.drishti.identity.content.TxContentStore`, what `CollabTx` runs on). Inside `run` every
+- **Transactions across documents** (`com.ash.drishtiplatform.framework.identity.content.TxContentStore`, what `CollabTx` runs on). Inside `run` every
   write is buffered and reads see it; a failure writes nothing. The commit checks each document still has the version the work read
   (else `409 DRS-5057`, nothing written), writes an **intent record** `system/tx/<time>-<uuid>.json` holding every write (key, expected
   version, bytes) when there is more than one, applies the writes in order (each a compare-and-set), and removes the record. When
@@ -3188,7 +3188,7 @@ Some feeds may not, by contract, be saved on a disk. How it is used, every setti
 ### 9.1 The idea
 
 A table of a memory-only feed is an ordinary **Delta table** (its `_delta_log` and its Parquet files) whose files live in the server's
-memory instead of on a disk or in S3. Every reader and writer reaches a lake through Drishti Lake's one storage interface, `com.ash.lake.spi.Storage`
+memory instead of on a disk or in S3. Every reader and writer reaches a lake through Drishti Lake's one storage interface, `com.ash.drishtiplatform.lake.spi.Storage`
 (local disk, S3, and a third implementation, **`MemoryStorage`**, which answers paths of the scheme **`mem://`**
 from off-heap memory under a **hard byte cap**). A server **replenish job** reads the feed (any connector) and writes the table with the
 Java lake writer, exactly as it writes a disk lake; the Delta connector reads it with `root: mem://…` like any other. When memory runs
@@ -3297,10 +3297,10 @@ The in-memory lake is one package, **`memlake`** of the module `lake-load` (load
 
 | Package | What is in it |
 |---|---|
-| `com.ash.drishti.memlake.store` | the storage, `mem://`: `MemoryStores` (the stores of the JVM by name), `MemoryStorage` (one store: the `Storage` contract over chunks), `ChunkPool` (off-heap chunks under the hard cap), `MemoryStoreFullException`, and `MemoryStorageProvider` (the scheme `mem` for the lake engines) |
-| `com.ash.drishti.memlake` | the service: `MemoryLake` (stores, tables, schedules, warm-up, the eviction ladder, what Admin shows), `MemoryTable`, `ReplenishSource` (what a job reads), `MemoryCompactor`, `MemoryUpkeep` (old versions expired), `MemoryBinding` (the owner node), `Retention` (the guard), `HostChecks`, `MemoryLakeSettings` (the `drishti.lake.memory.*` values, a plain record) |
+| `com.ash.drishtiplatform.framework.memlake.store` | the storage, `mem://`: `MemoryStores` (the stores of the JVM by name), `MemoryStorage` (one store: the `Storage` contract over chunks), `ChunkPool` (off-heap chunks under the hard cap), `MemoryStoreFullException`, and `MemoryStorageProvider` (the scheme `mem` for the lake engines) |
+| `com.ash.drishtiplatform.framework.memlake` | the service: `MemoryLake` (stores, tables, schedules, warm-up, the eviction ladder, what Admin shows), `MemoryTable`, `ReplenishSource` (what a job reads), `MemoryCompactor`, `MemoryUpkeep` (old versions expired), `MemoryBinding` (the owner node), `Retention` (the guard), `HostChecks`, `MemoryLakeSettings` (the `drishti.lake.memory.*` values, a plain record) |
 
-**The server keeps only the wiring**, in `com.ash.drishti.server.memlake`: `MemoryLakeConfiguration` binds `drishti.lake.memory.*` onto
+**The server keeps only the wiring**, in `com.ash.drishtiplatform.framework.server.memlake`: `MemoryLakeConfiguration` binds `drishti.lake.memory.*` onto
 `MemoryLakeSettings`, makes the beans (the lake, the guard, the controller), hands the lake the server's cron parser and joins it to the
 memory budget and busy protection; `MemoryLakeController` is Admin → Lakes' REST API. The engine switch (`config/engines/memory-lake.yaml`)
 acts there too.
@@ -3309,7 +3309,7 @@ acts there too.
 `ServiceLoader`; `Storage`) are Drishti Lake's: how a scheme such as `mem://` reaches every reader and writer, and why a build without the memory
 module fails closed (an error naming the missing module, never a detour through a disk), is described in Lake's design
 ([DRISHTI_LAKE_DESIGN](https://github.com/drishti-platform/drishti-lake/blob/main/docs/design/DRISHTI_LAKE_DESIGN.md)). Drishti's side is the wiring
-only: `com.ash.drishti.server.memlake` hands the lake the server's cron parser and its memory budget, and the Delta and Iceberg connectors ask the
+only: `com.ash.drishtiplatform.framework.server.memlake` hands the lake the server's cron parser and its memory budget, and the Delta and Iceberg connectors ask the
 lake runtime for a path's storage; none of them names a class of the memory lake's package.
 
 ### 9.9 Tests
@@ -3336,7 +3336,7 @@ lake runtime for a path's storage; none of them names a class of the memory lake
 
 ## 10. The parallel lake loader (lake-load)
 
-How the Java loader is built: module `lake-load`, main class `com.ash.drishti.lakehost.DrishtiLakeCli`, in the server's exec jar. How to
+How the Java loader is built: module `lake-load`, main class `com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli`, in the server's exec jar. How to
 run it: [DATA_LAKE_GUIDE.md 3.3](../guides/DATA_LAKE_GUIDE.md#33-the-parallel-loader); every key of a load file:
 [CLI_REFERENCE.md section 4.13](../guides/CLI_REFERENCE.md#713-the-parallel-lake-loader). Its target: a load of 2.3 million
 rows of about 510 doubles each (about 1.2 billion doubles, 20+ GB of JSON Lines) in at most 10 minutes on a real server, into Delta or

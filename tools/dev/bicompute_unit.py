@@ -18,7 +18,7 @@ holds the machine: javac and the JUnit launcher with -Xmx768m, against the jars 
 drishti-common) and this checkout's ErrorCode. Never a substitute for the module's Maven build; a quick compile and the named test classes only.
 
     python tools/drishti.py dev bicompute-unit                       compile the module's main and test sources
-    python tools/drishti.py dev bicompute-unit LivePivotTest ...     and run these test classes (simple names, package com.ash.drishti.bicompute)
+    python tools/drishti.py dev bicompute-unit LivePivotTest ...     and run these test classes (simple names, package com.ash.drishtiplatform.framework.bicompute)
     python tools/drishti.py dev bicompute-unit --server [Test ...]   also compile the server's pivot package against the installed release's jars
 
 DRISHTI_M2_VERSION picks the release (default: the newest installed drishti-common); Java is found as by every Drishti tool (--java,
@@ -40,10 +40,10 @@ if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 import javacmd  # noqa: E402  (the one way a Drishti tool starts Java)
 
-PKG = "com.ash.drishti.bicompute"
+PKG = "com.ash.drishtiplatform.framework.bicompute"
 HEAP = "-Xmx768m"
 #: the main class path: (group path, version or None for the newest installed)
-MAIN = [("com/ash/drishti/drishti-api", "@"), ("com/ash/drishti/drishti-common", "@"), ("org/duckdb/duckdb_jdbc", "1.5.6.0"),
+MAIN = [("com/ash/drishtiplatform/framework/drishti-api", "@"), ("com/ash/drishtiplatform/framework/drishti-common", "@"), ("org/duckdb/duckdb_jdbc", "1.5.6.0"),
         ("org/slf4j/slf4j-api", "2.0.17"), ("com/fasterxml/jackson/core/jackson-databind", "2.21.4"),
         ("com/fasterxml/jackson/core/jackson-core", "2.21.4"), ("com/fasterxml/jackson/core/jackson-annotations", None),
         ("com/fasterxml/jackson/dataformat/jackson-dataformat-yaml", "2.21.4"), ("org/yaml/snakeyaml", None)]
@@ -111,7 +111,7 @@ def run(tests: list[str], server: bool = False, java: str | None = None, m2: Pat
     env = os.environ if env is None else env
     m2 = m2 or (Path(env["DRISHTI_LOCAL_MAVEN_REPO"]).expanduser() if env.get("DRISHTI_LOCAL_MAVEN_REPO") else Path.home() / ".m2" / "repository")
     try:
-        ver = (env.get("DRISHTI_M2_VERSION") or "").strip() or newest(m2 / "com/ash/drishti/drishti-common")
+        ver = (env.get("DRISHTI_M2_VERSION") or "").strip() or newest(m2 / "com/ash/drishtiplatform/framework/drishti-common")
         cp, tcp = classpaths(m2, ver)
         java = javacmd.find_java(java)
         javac = str(Path(java).with_name("javac.exe" if os.name == "nt" else "javac"))
@@ -124,7 +124,7 @@ def run(tests: list[str], server: bool = False, java: str | None = None, m2: Pat
     with tempfile.TemporaryDirectory(prefix="drishti-bicompute-unit.") as tmp:
         work = Path(tmp)
         main_out, test_out = work / "main", work / "test"
-        main_src = [str(ROOT / "../drishti-api/java/drishti-api/src/main/java/com/ash/drishti/api/error/ErrorCode.java"),
+        main_src = [str(ROOT / "../drishti-api/java/drishti-api/src/main/java/com/ash/drishtiplatform/api/error/ErrorCode.java"),
                     *sources(ROOT / "compute/drishti-bicompute/src/main/java")]
         if subprocess.run([*compile_, "-d", str(main_out), "-cp", cp, *main_src]).returncode:
             return 1
@@ -147,8 +147,8 @@ def run(tests: list[str], server: bool = False, java: str | None = None, m2: Pat
 def _server(m2: Path, ver: str, work: Path, main_out: Path, compile_: list, say) -> int:
     """The server's pivot package (its sources come from the modules: PivotSourceProvider) against the installed release's executable jar
     (drishti-app's: the core with the domain modules) and its libraries."""
-    exec_jar = m2 / f"com/ash/drishti/drishti-app/{ver}/drishti-app-{ver}-exec.jar"
-    plain = m2 / f"com/ash/drishti/drishti-server/{ver}/drishti-server-{ver}.jar"
+    exec_jar = m2 / f"com/ash/drishtiplatform/framework/drishti-app/{ver}/drishti-app-{ver}-exec.jar"
+    plain = m2 / f"com/ash/drishtiplatform/framework/drishti-server/{ver}/drishti-server-{ver}.jar"
     libs_dir = work / "libs"
     say(f"server: unpacking the libraries of {exec_jar}")
     try:
@@ -165,9 +165,9 @@ def _server(m2: Path, ver: str, work: Path, main_out: Path, compile_: list, say)
         say("no libraries", file=sys.stderr)
         return 1
     say(f"server: compiling against {len(libs)} libraries")
-    srv = ROOT / "kernel/drishti-server/src/main/java/com/ash/drishti/server"
+    srv = ROOT / "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server"
     code = subprocess.run([*compile_, "-proc:none", "-d", str(work / "server"),
-                           "-cp", os.pathsep.join([str(main_out), str(plain), *libs, jar(m2, "com/ash/drishti/drishti-common", ver)]),
+                           "-cp", os.pathsep.join([str(main_out), str(plain), *libs, jar(m2, "com/ash/drishtiplatform/framework/drishti-common", ver)]),
                            *sources(srv / "pivot"), str(srv / "net" / "PeerCalls.java")]).returncode
     if code:
         say(f"server pivot package: javac failed ({code})", file=sys.stderr)

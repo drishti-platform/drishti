@@ -2079,14 +2079,14 @@ folder: `-Dlake.lakes.dir` or `LAKE_LAKES_DIR`); a key of the load file that say
 **On its own** (a scheduler, a container, a machine without the console's Python):
 
 ```bash
-java -Xmx40g -Djava.io.tmpdir=/mnt/nvme/tmp -Dloader.main=com.ash.drishti.lakehost.DrishtiLakeCli \
+java -Xmx40g -Djava.io.tmpdir=/mnt/nvme/tmp -Dloader.main=com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli \
     -jar lib/drishti-server-<version>-exec.jar load --config /etc/drishti/load-curves.yaml
-# development: java -cp <the module's class path> com.ash.drishti.lakehost.DrishtiLakeCli load --config load.yaml
+# development: java -cp <the module's class path> com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli load --config load.yaml
 ```
 
 ```powershell
 # Windows (PowerShell; Java only, no .exe)
-java -Xmx8g "-Djava.io.tmpdir=C:\drishti\data\tmp\server" "-Dloader.main=com.ash.drishti.lakehost.DrishtiLakeCli" `
+java -Xmx8g "-Djava.io.tmpdir=C:\drishti\data\tmp\server" "-Dloader.main=com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli" `
     -jar C:\drishti\kernel\drishti-server\target\drishti-server-<version>-exec.jar load --config C:\drishti\load-curves.yaml
 ```
 

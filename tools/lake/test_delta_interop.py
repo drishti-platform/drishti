@@ -82,7 +82,7 @@ def norm(v):
 # ---- the Java reader ----------------------------------------------------------------------------------------------------------------
 
 READER = r'''
-import com.ash.lake.delta.NativeEngine;
+import com.ash.drishtiplatform.lake.delta.NativeEngine;
 import io.delta.kernel.Scan;
 import io.delta.kernel.Table;
 import io.delta.kernel.data.FilteredColumnarBatch;
@@ -108,7 +108,7 @@ import java.util.TreeMap;
 public final class DeltaInteropRead {
     public static void main(String[] args) throws Exception {
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
-        Engine engine = NativeEngine.create(com.ash.lake.LakeRuntime.fromProcess());
+        Engine engine = NativeEngine.create(com.ash.drishtiplatform.lake.LakeRuntime.fromProcess());
         Scan scan = Table.forPath(engine, args[0]).getLatestSnapshot(engine).getScanBuilder().build();
         Row state = scan.getScanState(engine);
         StructType physical = ScanStateRow.getPhysicalDataReadSchema(state);

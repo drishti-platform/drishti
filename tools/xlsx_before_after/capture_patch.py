@@ -16,7 +16,7 @@ DRISHTI_XLSX_CAPTURE (testkit XlsxCapture.java is copied into the tree too). Run
 same on the new code, then compare the two folders with XlsxCompare.java. Never commit what it changes. Usage: python capture_patch.py <repo> XlsxCapture.java.
 (The old code's writer entry point was XlsxWriter.write; the new one is ExportWorkbook.write: edit the two names below for the old tree.)"""
 root=pathlib.Path(sys.argv[1])
-CAP="com.ash.drishti.testkit.XlsxCapture.save"
+CAP="com.ash.drishtiplatform.framework.testkit.XlsxCapture.save"
 def stmt_end(t,i):
     d=0;q=None
     while i<len(t):
@@ -65,8 +65,8 @@ def after_bytes(t,names=r'byte\[\] (\w+) = '):
     return t
 def scans(t):
     return re.sub(r'(\n[ \t]*)(assertThat\((?:XlsxFormulas|Formulas)\.scan\((\w+|write\([^;]*\))\)\)\.isEmpty\(\);)',lambda m:m.group(1)+CAP+"("+m.group(3)+");"+m.group(1)+m.group(2),t) if False else t
-B='modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/'
-K='kernel/drishti-server/src/test/java/com/ash/drishti/server/'
+B='modules/banking/java/banking-service/src/test/java/com/ash/drishtiplatform/banking/'
+K='kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/'
 # helper returns
 for f in ['var/VarPlaygroundWorkbookTest','var/PvarPlaygroundWorkbookTest','frtb/FrtbPlaygroundWorkbookTest','simm/SimmPlaygroundWorkbookTest']:
     edit(B+f+'.java',lambda t:re.sub(r'(static byte\[\] write\([^)]*\) \{.*?)return out\.toByteArray\(\);',lambda m:m.group(1)+'return '+CAP+'(out.toByteArray());',t,count=1,flags=re.S))
@@ -76,11 +76,11 @@ edit(K+'pivot/PivotApiTest.java',lambda t:after_bytes(t,r'byte\[\] (xlsx) = '))
 edit(K+'dist/RunExportTest.java',lambda t:wrap(t,'ExportWorkbook.write('))
 edit(K+'dist/ExportWritersTest.java',lambda t:wrap(t,'ExportWorkbook.write('))
 edit(K+'dist/XlsxChartsTest.java',lambda t:wrap(t,'ExportWorkbook.write('))
-edit('modules/banking/java/banking-service/src/test/java/com/ash/drishti/server/capacity/CapacityControllerTest.java',lambda t:wrap(t,'unzip('))
+edit('modules/banking/java/banking-service/src/test/java/com/ash/drishtiplatform/framework/server/capacity/CapacityControllerTest.java',lambda t:wrap(t,'unzip('))
 for f in ['dist/DistApiTest','dist/StatementApiTest','dist/StatementRowsTest']:
     edit(K+f+'.java',lambda t:wrap(t,'unzip('))
-edit('compute/drishti-bicompute/src/test/java/com/ash/drishti/bicompute/PivotExportTest.java',lambda t:wrap(t,'unzip('))
+edit('compute/drishti-bicompute/src/test/java/com/ash/drishtiplatform/framework/bicompute/PivotExportTest.java',lambda t:wrap(t,'unzip('))
 import shutil
-d=root/'compute/drishti-bicompute/src/test/java/com/ash/drishti/testkit';d.mkdir(parents=True,exist_ok=True)
+d=root/'compute/drishti-bicompute/src/test/java/com/ash/drishtiplatform/framework/testkit';d.mkdir(parents=True,exist_ok=True)
 shutil.copy(sys.argv[2],d/'XlsxCapture.java')
 

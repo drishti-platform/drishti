@@ -19,7 +19,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.drishti</groupId>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
     <artifactId>drishti-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -28,25 +28,25 @@
   <name>drishti-testkit</name>
   <description>Fixtures and contract tests every source plugin must pass</description>
   <dependencies>
-    <dependency><groupId>com.ash.tools</groupId><artifactId>tools-codec</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-codec</artifactId></dependency>
     <!-- Drishti Lake's row feed (the load rules) in the process's business zone -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-lake-host</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-lake-host</artifactId></dependency>
     <!-- G4 rehearsal: the pinned Drishti Lake jars -->
-    <dependency><groupId>com.ash.lake</groupId><artifactId>lake-tck</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-tck</artifactId></dependency>
     <!-- the TLS and proxy fixtures (TestPki, TlsFixture, FakeProxy): Drishti Tools' -->
-    <dependency><groupId>com.ash.tools</groupId><artifactId>tools-testkit</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-api</artifactId></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-common</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-testkit</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
     <!-- the one packager (ModuleFixtures.pack): optional, a test that packs modules has the module runtime on its class path -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-module-runtime</artifactId><optional>true</optional></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId><optional>true</optional></dependency>
     <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId><scope>compile</scope></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter-api</artifactId><scope>compile</scope></dependency>
     <!-- the fakes and the test PKI every connector's TLS and proxy tests use (Drishti Tools) -->
-    <dependency><groupId>com.ash.tools</groupId><artifactId>tools-testkit</artifactId></dependency>
-    <!-- the S3 simulators (com.ash.drishti.testkit.s3): optional, a test that uses them adds these itself -->
+    <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-testkit</artifactId></dependency>
+    <!-- the S3 simulators (com.ash.drishtiplatform.framework.testkit.s3): optional, a test that uses them adds these itself -->
     <dependency><groupId>software.amazon.awssdk</groupId><artifactId>s3</artifactId><version>${awssdk.version}</version><optional>true</optional></dependency>
     <dependency><groupId>com.adobe.testing</groupId><artifactId>s3mock</artifactId><version>${s3mock.version}</version><optional>true</optional></dependency>
-    <!-- the message-queue connectors' latest-state store (com.ash.drishti.messaging, in drishti-common) against the dated-source contract -->
+    <!-- the message-queue connectors' latest-state store (com.ash.drishtiplatform.framework.messaging, in drishti-common) against the dated-source contract -->
     <dependency><groupId>ch.qos.logback</groupId><artifactId>logback-classic</artifactId><scope>test</scope></dependency>
   </dependencies>
 </project>

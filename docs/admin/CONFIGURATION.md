@@ -202,7 +202,7 @@ tls.ca-file=/etc/drishti/tls/bank-ca.pem
 - **Origin.** The server knows which file each key came from (`SettingsFile.sourceOf`): the start's `resolved paths:` block names the file as
   the origin of each root and path setting it set, and Admin → Configuration → Resolved paths shows each with where it came from.
 - Java: `-Ddrishti.settings.file=/abs/a.ini[,/abs/b.ini]` (the IDE's VM options, Maven's `-D`, surefire's `argLine`); the loader is
-  `com.ash.drishti.api.DrishtiTools.applySettingsFile()` (`com.ash.tools.settings.SettingsFile` of the Drishti Tools library, reached through `drishti-common`).
+  `com.ash.drishtiplatform.api.DrishtiTools.applySettingsFile()` (`com.ash.drishtiplatform.tools.settings.SettingsFile` of the Drishti Tools library, reached through `drishti-common`).
 - The server applies them first thing in `main`, before anything reads a setting. `python tools/drishti.py --settings /abs/drishti.ini start server` (and
   `start cluster` the same way, or a cluster file's `settings-file:` or a node's `settings:`) passes them.
 - Python tools: `python tools/drishti.py --settings /abs/drishti.ini[,/abs/secrets.ini] ...` reads the same files (`tools/settingsfile.py`)
@@ -223,7 +223,7 @@ tls.ca-file=/etc/drishti/tls/bank-ca.pem
 
 A system has as many lakes, databases and brokers (Kafka, ActiveMQ, RabbitMQ) as it needs, each **named**, each its own section of the
 settings files, and everything that uses one refers to it by that name. There is no global lake, database or broker: changing one never
-moves another. The one helper is `com.ash.drishti.common.NamedResources`; every connector passes through it when it starts (the same place
+moves another. The one helper is `com.ash.drishtiplatform.framework.common.NamedResources`; every connector passes through it when it starts (the same place
 its secrets are read), whichever file or template it came from.
 
 | Section | Keys | Who names it | Default name |
@@ -415,7 +415,7 @@ Each row was tried against a scratch server. Points to know:
 * **Your own files** can use the syntax anywhere (`password: ${TRADES_DB_PASSWORD}`).
 
 **Every other file the server reads: the one resolver.** The files Spring does not read itself are resolved by one resolver,
-`com.ash.tools.settings.Placeholders` (Drishti Tools), with the same syntax: `${key}`, `${key:default}`, `${key:-default}` (the shell's form), nested
+`com.ash.drishtiplatform.tools.settings.Placeholders` (Drishti Tools), with the same syntax: `${key}`, `${key:default}`, `${key:-default}` (the shell's form), nested
 in the default (`${lake.risk.root:${DRISHTI_DELTA_ROOT:/srv/lake}}`), inside a longer value. `key` is a settings key (`lake.risk.root`,
 `broker.kafka-eu.sasl.password`) or an environment variable's name (`DRISHTI_DELTA_ROOT`). The order, first found wins:
 
@@ -462,7 +462,7 @@ from its own setting or from one anchor, the install folder:
 | inbox | `drishti.dataload.dir` | `<data>/dataload` |
 | extra pack folders | `drishti.packs.extra-dirs` | none; each named one must exist |
 
-The order of every site file is the same and is the one resolver (`com.ash.drishti.api.Roots`, Python `core.config.local_file`): the release's
+The order of every site file is the same and is the one resolver (`com.ash.drishtiplatform.api.Roots`, Python `core.config.local_file`): the release's
 defaults (templates, shipped module switches, the jars' engine files, shipped BI files), then the site's files over them, then secrets in
 memory; the server never rewrites a connector file. [PRODUCTION_STANDARD.md, Site configuration](PRODUCTION_STANDARD.md#2-site-configuration).
 
@@ -470,7 +470,7 @@ A relative value is taken under the install folder, never the working directory.
 `resolved paths:`, naming every root, its absolute path and where it came from. It refuses to start, with one message naming the
 setting and the folder it looked in, when the modules folder is not there or nothing names it, when a setting is relative and no
 install folder is named, or when a data folder nobody named holds no identity database. Every other default of the server
-(`application.yaml`, the engine files, the code's defaults through `com.ash.drishti.api.Roots`) sits under these roots:
+(`application.yaml`, the engine files, the code's defaults through `com.ash.drishtiplatform.api.Roots`) sits under these roots:
 `${drishti.config.dir}`, `${drishti.data.dir}`, `${drishti.home}`, `${drishti.modules.home}`. The static check
 `drishti-console/tests/test_no_relative_paths.py` (in the drill's gate) fails on any new path relative to the working directory.
 
@@ -2597,7 +2597,7 @@ DRISHTI_CONNECTORS_DIR=config/connectors.examples/postgres DRISHTI_PG_URL=jdbc:p
 | `drishti.security.token-never` | users, roles, tokens, sign-in, caches, reports, collaboration, `/me/**` | `METHOD path` patterns no token may ever write, whatever its scopes. `TokenScopeGuardTest` fails the build when a non-`GET` endpoint is in none of `token-read-posts`, a scope or this list. |
 | `drishti.security.token-write-max-days` | `90` | The longest life, in days, of a token with a write scope (which must expire). Read-only tokens keep 1-366 days or no expiry. |
 | `springdoc.api-docs.path` / `springdoc.swagger-ui.path` | `/api/docs` / `/api/docs/ui` | The OpenAPI description and its UI. |
-| `logging.level.<package>` | Spring default (`INFO`) | e.g. `--logging.level.com.ash.drishti=DEBUG` |
+| `logging.level.<package>` | Spring default (`INFO`) | e.g. `--logging.level.com.ash.drishtiplatform.framework=DEBUG` |
 
 ---
 

@@ -17,7 +17,7 @@
 <line x1='830.0' y1='52.0' x2='830.0' y2='320.0' stroke='#8a8a86' stroke-opacity='0.2' stroke-width='1'/>
 <text x='830.0' y='336.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='middle' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>60.0</text>
 <text x='322.0' y='71.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>VarPartTotals.of</text>
-<rect x='330.0' y='60.0' width='420.2' height='14.0' rx='2' fill='#1baf7a'><title>com.ash.drishti.server.var.VarPartTotals.of(VarService$Scoped, String, VarCalc, VarLens, ParallelSums): 50.4 % of samples</title></rect>
+<rect x='330.0' y='60.0' width='420.2' height='14.0' rx='2' fill='#1baf7a'><title>com.ash.drishtiplatform.framework.server.var.VarPartTotals.of(VarService$Scoped, String, VarCalc, VarLens, ParallelSums): 50.4 % of samples</title></rect>
 <text x='755.2' y='71.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>50.4</text>
 <text x='322.0' y='93.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>BitSet.nextClearBit</text>
 <rect x='330.0' y='82.0' width='318.5' height='14.0' rx='2' fill='#1baf7a'><title>java.util.BitSet.nextClearBit(int): 38.2 % of samples</title></rect>
@@ -47,7 +47,7 @@
 <rect x='330.0' y='258.0' width='2.4' height='14.0' rx='2' fill='#1baf7a'><title>java.util.BitSet.set(int, int): 0.29 % of samples</title></rect>
 <text x='337.4' y='269.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>0.29</text>
 <text x='322.0' y='291.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>VarMath.es</text>
-<rect x='330.0' y='280.0' width='2.0' height='14.0' rx='2' fill='#1baf7a'><title>com.ash.drishti.compute.var.VarMath.es(double[], int[], double): 0.24 % of samples</title></rect>
+<rect x='330.0' y='280.0' width='2.0' height='14.0' rx='2' fill='#1baf7a'><title>com.ash.drishtiplatform.framework.compute.var.VarMath.es(double[], int[], double): 0.24 % of samples</title></rect>
 <text x='337.0' y='291.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>0.24</text>
 <text x='322.0' y='313.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>RecordReaderImplementation.read</text>
 <rect x='330.0' y='302.0' width='1.8' height='14.0' rx='2' fill='#1baf7a'><title>org.apache.parquet.io.RecordReaderImplementation.read(): 0.22 % of samples</title></rect>

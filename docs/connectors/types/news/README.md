@@ -252,7 +252,7 @@ the in-memory lake ([DATA_LAKE_GUIDE.md section 13](../../../guides/DATA_LAKE_GU
 
 ## How it is built
 
-Everything is in `plugins/drishti-connectors/src/main/java/com/ash/drishti/plugin/news/`; the module depends on `drishti-api`, Jackson
+Everything is in `plugins/drishti-connectors/src/main/java/com/ash/drishtiplatform/framework/plugin/news/`; the module depends on `drishti-api`, Jackson
 and `drishti-common` (the shared retry policy), and is Spring-free.
 
 | Class | Job |

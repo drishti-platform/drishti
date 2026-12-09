@@ -654,7 +654,7 @@ loads.
 
 | Route | What runs | Needs | Use it when |
 |---|---|---|---|
-| `java` (default) | `drishti.py lake build --engine java`: the parallel loader `com.ash.drishti.lakehost.DrishtiLakeCli` from the server's exec jar (`-Dloader.main`), under the lake's lock, one commit per business date | Java 21 and the jar (`<home>/lib`) | always, unless one of the others fits better |
+| `java` (default) | `drishti.py lake build --engine java`: the parallel loader `com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli` from the server's exec jar (`-Dloader.main`), under the lake's lock, one commit per business date | Java 21 and the jar (`<home>/lib`) | always, unless one of the others fits better |
 | `python` | `drishti.py lake build` with its default writer | the console's Python and the jar | a machine where the parallel loader is not wanted |
 | `inbox` | the files dropped into the data inbox with their `.ready` files; the server loads them at its next cycle | the server running with the inbox on | the server should load (one place for every load, its Admin → Data loads screen) |
 

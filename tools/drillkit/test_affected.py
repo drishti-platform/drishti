@@ -36,7 +36,7 @@ def test_a_file_it_cannot_place_selects_everything():
 
 
 def test_java_reaches_its_users_and_the_mapped_console_tests():
-    plan = affected.classify(["compute/drishti-rachana/src/main/java/com/ash/X.java"])
+    plan = affected.classify(["compute/drishti-rachana/src/main/java/com/ash/drishtiplatform/X.java"])
     assert {"compute/drishti-rachana", "compute/drishti-bicompute", "packaging/dist"} <= plan.modules
     assert "net/drishti-net" not in plan.modules
     assert any("test_pivot" in c for c in plan.console) and not any("test_funds" in c for c in plan.console)
@@ -54,12 +54,12 @@ def test_a_module_file_without_maven_runs_the_modules_tests_on_the_packages():
 
 
 def test_a_modules_java_reaches_the_distribution():
-    plan = affected.classify(["modules/market_data/java/market-data-service/src/main/java/com/ash/X.java"])
+    plan = affected.classify(["modules/market_data/java/market-data-service/src/main/java/com/ash/drishtiplatform/X.java"])
     assert {"modules/market_data/java/market-data-service", "packaging/dist"} <= plan.modules
 
 
 def test_a_java_test_stays_in_its_module():
-    plan = affected.classify(["modules/market_data/java/market-data-service/src/test/java/com/ash/XTest.java"])
+    plan = affected.classify(["modules/market_data/java/market-data-service/src/test/java/com/ash/drishtiplatform/XTest.java"])
     assert plan.modules == {"modules/market_data/java/market-data-service"} and not plan.console and not plan.all_console
 
 

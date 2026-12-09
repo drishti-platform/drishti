@@ -34,10 +34,10 @@ The kernel API a module builds against is described in [K&M](KERNEL_AND_MODULES.
 
 ## 2. What each part may see
 
-An engine sees the JDK and the platform packages only: `com.ash.engine.`, `com.ash.tools.`, `com.ash.lake.`, `com.ash.rachana.` and
-`org.bytedeco.`, never the host's own packages (`com.ash.engine.host.`, `com.ash.engine.tck.`). A module's class loader sees
-`com.ash.drishti.kernel.api.` and `com.ash.drishti.api.` and asks the kernel first; anything else of the kernel's namespace
-(`com.ash.drishti.`) is hidden unless an allowance names it. Domain's wider reach is the listed allowance
+An engine sees the JDK and the platform packages only: `com.ash.drishtiplatform.api.engine.`, `com.ash.drishtiplatform.tools.`, `com.ash.drishtiplatform.lake.`, `com.ash.drishtiplatform.rachana.` and
+`org.bytedeco.`, never the host's own packages (`com.ash.drishtiplatform.api.engine.host.`, `com.ash.drishtiplatform.api.engine.tck.`). A module's class loader sees
+`com.ash.drishtiplatform.api.kernel.api.` and `com.ash.drishtiplatform.api.` and asks the kernel first; anything else of the kernel's namespace
+(`com.ash.drishtiplatform.framework.`) is hidden unless an allowance names it. Domain's wider reach is the listed allowance
 `modules/<domain>/java/kernel-internals.txt`, which only shrinks.
 
 ## 3. What the kernel guarantees
@@ -66,8 +66,8 @@ An engine sees the JDK and the platform packages only: `com.ash.engine.`, `com.a
 
 | Word | What it is |
 |---|---|
-| Hosted engine | `com.ash.engine.Engine`: a JAR in `lib/engines`, with health and a lifecycle; the subject of [ENGINES_IN_DRISHTI](ENGINES_IN_DRISHTI.md) |
-| Built-in engine | `com.ash.drishti.api.compute.ComputeEngine`: in-tree, a switch and a computation; a hosted engine is bridged to it by `HostedComputeEngine` and `KernelEngines`; see [ARCHITECTURE](ARCHITECTURE.md) section 27 |
+| Hosted engine | `com.ash.drishtiplatform.api.engine.Engine`: a JAR in `lib/engines`, with health and a lifecycle; the subject of [ENGINES_IN_DRISHTI](ENGINES_IN_DRISHTI.md) |
+| Built-in engine | `com.ash.drishtiplatform.api.compute.ComputeEngine`: in-tree, a switch and a computation; a hosted engine is bridged to it by `HostedComputeEngine` and `KernelEngines`; see [ARCHITECTURE](ARCHITECTURE.md) section 27 |
 | Python compute | the compute workers that run Python on the server's behalf |
 | `kernel/drishti-engine` | the Maven module of the view pipeline; not an engine in any of the senses above |
 
@@ -97,7 +97,7 @@ The table is generated from the `# reason:` line of each baseline, `ceilings.txt
 |---|---|---|---|---|
 | G1 | a module reaches only the kernel API, the engine API and its own code, never an engine host or server.compute (named or by wildcard import); a domain module's wider list is its own java/kernel-internals.txt, held by the module's reach test | `MicrokernelReachGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g1.baseline` | 0 |
 | G2 | source half only: a module takes only kernel-API beans from the kernel's context, so its sources import no ApplicationContext, Environment, DataSource or BeanFactory (the run-time half is not built yet) | `MicrokernelReachGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g2.baseline` | 0 |
-| G4 | a process is started only through com.ash.engine.host.process.Supervisor (drishti-api); no ProcessBuilder or Runtime.exec in Drishti; the Python and Java settings are read only in PythonSetting; find_java/find_jar/find_python only in tools/javacmd.py | `MicrokernelLauncherAndMemoryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g4.baseline` | 0 |
+| G4 | a process is started only through com.ash.drishtiplatform.api.engine.host.process.Supervisor (drishti-api); no ProcessBuilder or Runtime.exec in Drishti; the Python and Java settings are read only in PythonSetting; find_java/find_jar/find_python only in tools/javacmd.py | `MicrokernelLauncherAndMemoryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g4.baseline` | 0 |
 | G5 | methods of Engine and Session are invoked only through EngineInstance.request and Sessions (the boundary: ask pool, deadline, quarantine); the 2 HostedEngine lines are the calls inside the lambda passed to EngineInstance.request | `MicrokernelBoundaryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g5.baseline` | 5 |
 | G6 | health is answered only through the Health contract: no health() answering String or Map, no DEGRADED or DOWN literal outside Health and HealthView | `MicrokernelBoundaryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g6.baseline` | 12 |
 | G7 | a file is mapped and native memory is allocated (MapMode, Arena, invokeCleaner, allocateDirect) only in FileMaps (the image file class lives in drishti-api); the heap size is read only in KernelMemory (MemoryBudget.heapBytes asks it) | `MicrokernelLauncherAndMemoryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g7.baseline` | 2 |
@@ -114,10 +114,10 @@ The table is generated from the `# reason:` line of each baseline, `ceilings.txt
 
 | Guard | Limit |
 |---|---|
-| G1 | Reads sources: a named import and a wildcard import of `com.ash.drishti.<package>` are both seen. Domain is held by `BankingReachTest` and `modules/<domain>/java/kernel-internals.txt` instead of the general rule. |
+| G1 | Reads sources: a named import and a wildcard import of `com.ash.drishtiplatform.framework.<package>` are both seen. Domain is held by `BankingReachTest` and `modules/<domain>/java/kernel-internals.txt` instead of the general rule. |
 | G2 | The source half only: what a module imports. The run-time half (the types a module's beans take from the parent context) is not checked yet. |
 | G3 | Not in this repository: the engines are in the engine repositories. Its home is `NamesNoHostTest` in each of them (`drishti-api`, `drishti-platform-engines` and `drishti-<app>`). |
-| G4 | Drishti starts no process of its own; the one launcher is `com.ash.engine.host.process.Supervisor` in `drishti-api`, guarded there by `OneLauncherTest`. The baseline is empty: every launcher is folded into it. |
+| G4 | Drishti starts no process of its own; the one launcher is `com.ash.drishtiplatform.api.engine.host.process.Supervisor` in `drishti-api`, guarded there by `OneLauncherTest`. The baseline is empty: every launcher is folded into it. |
 | G5 | By byte-code calls. The two `HostedEngine` lines are the calls inside the lambda passed to `EngineInstance.request`: that lambda is the boundary. |
 | G6 | Source patterns: the health words are literals only in `Health` and `HealthView`; the baseline lists the others. |
 | G7 | One mapper (`FileMaps`) and one budget (`MemoryBudget`). `ByteBuffer.allocateDirect` counts as mapping. The baseline lists the files that read the heap size themselves, and the two native buffers outside `FileMaps`. |
@@ -146,7 +146,7 @@ The table is generated from the `# reason:` line of each baseline, `ceilings.txt
 | `drishti-console/tests/test_no_operator_writes.py` | the console's `core/` and `routes/` writing under an operator's roots | one entry: `core/config_editor.py`; it only shrinks |
 | `SiteFolderGuardTest` (`kernel/drishti-server`) | writing a site file through a path of the release's configuration folder; every Admin writer of a site file asks `Roots.guardWrite` first | none |
 | `NoSwitchFileWriteGuardTest` (`testing/drishti-it`) | any write of a module, engine or connector switch to a file: the switch ledger is the only store | none |
-| `ConnectorFilesWriteNothingTest` (`testing/drishti-it`) | a class of `com.ash.drishti.packs.ConnectorFiles` or the server's connectors package that writes, copies, moves or deletes a file: an Admin edit of a connector is a row of `drishti_override` | none |
+| `ConnectorFilesWriteNothingTest` (`testing/drishti-it`) | a class of `com.ash.drishtiplatform.framework.packs.ConnectorFiles` or the server's connectors package that writes, copies, moves or deletes a file: an Admin edit of a connector is a row of `drishti_override` | none |
 | `TempFolderGuardTest` (`testing/drishti-it`) | reading `java.io.tmpdir` outside `TempFiles`, `JvmTempDir` and the test kit's child launcher; naming `/tmp` in a source | none |
 | `tools/test_tmpguard.py` | a test session that leaves anything in the machine's temp folder | none |
 
@@ -154,11 +154,11 @@ Their facts are in [SWITCHES](SWITCHES.md) (section 8) and [MEMORY_AND_STATE](ME
 
 ## 7. The `drishti-api` surface
 
-A module's class loader sees two published packages roots: `com.ash.drishti.kernel.api.` (the kernel API: contracts only, pinned by
-`../drishti-api/java/drishti-kernel-api/src/test/java/com/ash/drishti/kernel/api/ApiSurfaceTest.java` against
-`../drishti-api/java/drishti-kernel-api/src/test/resources/kernel-api-surface.txt`) and `com.ash.drishti.api.` (`drishti-api`, which holds
+A module's class loader sees two published packages roots: `com.ash.drishtiplatform.api.kernel.api.` (the kernel API: contracts only, pinned by
+`../drishti-api/java/drishti-kernel-api/src/test/java/com/ash/drishtiplatform/api/kernel/api/ApiSurfaceTest.java` against
+`../drishti-api/java/drishti-kernel-api/src/test/resources/kernel-api-surface.txt`) and `com.ash.drishtiplatform.api.` (`drishti-api`, which holds
 contracts and implementation classes together). The second is pinned as it is, by
-`../drishti-api/java/drishti-api/src/test/java/com/ash/drishti/api/ApiSurfaceTest.java` against
+`../drishti-api/java/drishti-api/src/test/java/com/ash/drishtiplatform/api/ApiSurfaceTest.java` against
 `../drishti-api/java/drishti-api/src/test/resources/drishti-api-surface.txt`: every public type with its public constructors, methods and fields.
 A change to that file is a change a module can feel; regenerate it with `-Dsurface.write=true` and say so in the change.
 
@@ -166,9 +166,9 @@ Pinned does not mean promised. What `drishti-api` offers a module:
 
 | Part | Status |
 |---|---|
-| `com.ash.drishti.api.lifecycle`, `.error`, `.resolution`, `.write` | **Contract.** Modules may rely on these; a change is versioned. |
-| `com.ash.drishti.api.compute` (the compute engine SPI) and the SPI interfaces of the root package (`SourcePlugin`, `SourceContext`, `PluginManifest`, and the request and result types they carry) | **Contract.** |
-| Implementation classes of the root package (`FileMaps`, `VectorReads`, `StartPreparations`, `DatedHitIndex`, `IdMapFolder`, `MappedIdFile`, `ChannelIo`, ...) and `com.ash.drishti.api.pool` (`ResourcePool`, `SitePool`) | **Kernel implementation, visible to first-party modules; not promised.** A third-party module does not use them. Pinned so that a change is seen; narrowing the surface to the contract parts is later work. |
+| `com.ash.drishtiplatform.api.lifecycle`, `.error`, `.resolution`, `.write` | **Contract.** Modules may rely on these; a change is versioned. |
+| `com.ash.drishtiplatform.api.compute` (the compute engine SPI) and the SPI interfaces of the root package (`SourcePlugin`, `SourceContext`, `PluginManifest`, and the request and result types they carry) | **Contract.** |
+| Implementation classes of the root package (`FileMaps`, `VectorReads`, `StartPreparations`, `DatedHitIndex`, `IdMapFolder`, `MappedIdFile`, `ChannelIo`, ...) and `com.ash.drishtiplatform.api.pool` (`ResourcePool`, `SitePool`) | **Kernel implementation, visible to first-party modules; not promised.** A third-party module does not use them. Pinned so that a change is seen; narrowing the surface to the contract parts is later work. |
 
 ## 8. The module call guard
 

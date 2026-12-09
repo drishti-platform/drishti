@@ -16,7 +16,7 @@
 # Lifecycle and health: modules, packs, connectors and engines
 
 One lifecycle for every runtime part of Drishti. Modules, packs and connectors implement the kernel's one contract
-(`com.ash.drishti.api.lifecycle.Lifecycle`). Engines follow the engine specification
+(`com.ash.drishtiplatform.api.lifecycle.Lifecycle`). Engines follow the engine specification
 ([drishti-engine `spec/1/SPEC.md` section 7.1](https://github.com/drishti-platform/drishti-engine/blob/develop/spec/1/SPEC.md)),
 which uses the same states and the same five transitions, and are hosted as in [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md). This page says what each state means for each part, how the parts
 compose, and how an administrator drives them.
@@ -160,7 +160,7 @@ This section is the one home of health: the shape, how it is built, how it rolls
 
 ### 7.1 The shape
 
-Every part answers one shape, `com.ash.engine.Health`: a state (`UP`, `DEGRADED`, `SUSPENDED`, `DOWN`; severity UP 0, DEGRADED 1, SUSPENDED 2, DOWN 3), reasons (words, never row values) and `checkedAt`. Its JSON form is `{status, reasons,
+Every part answers one shape, `com.ash.drishtiplatform.api.engine.Health`: a state (`UP`, `DEGRADED`, `SUSPENDED`, `DOWN`; severity UP 0, DEGRADED 1, SUSPENDED 2, DOWN 3), reasons (words, never row values) and `checkedAt`. Its JSON form is `{status, reasons,
 checkedAt}`; the engine endpoints carry `state` beside `status` as well. One line of words serves the pages and the command line: `UP`,
 `UP (note)`, `DEGRADED: reason; reason`.
 

@@ -19,7 +19,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.engine</groupId>
+    <groupId>com.ash.drishtiplatform.api.engine</groupId>
     <artifactId>engine-parent</artifactId>
     <version>0.1.0</version>
     <relativePath/>
@@ -28,12 +28,12 @@
   <name>Drishti engine: changes (what changed since a cut-off, and why)</name>
   <description>Compares the measure values of a reference cut-off with now, by subject and measure, flags the moves above a threshold, lists the events beside them and names the drivers of each move from attribution rows the host supplies.</description>
   <properties>
-    <automatic.module.name>com.ash.drishti.engines.changes</automatic.module.name>
+    <automatic.module.name>com.ash.drishtiplatform.framework.engines.changes</automatic.module.name>
     <engine.api.built>0.1</engine.api.built>
   </properties>
   <dependencies>
-    <dependency><groupId>com.ash.engine</groupId><artifactId>engine-api</artifactId><scope>provided</scope></dependency>
-    <dependency><groupId>com.ash.engine</groupId><artifactId>engine-tck</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-api</artifactId><scope>provided</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-tck</artifactId><scope>test</scope></dependency>
   </dependencies>
   <build>
     <plugins>

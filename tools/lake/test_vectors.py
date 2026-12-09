@@ -37,7 +37,7 @@ def iceberg_loader() -> bool:
     """Whether the Iceberg loader can run here: Java and the server's exec jar (or LAKE_CLASSPATH)."""
     import stores
     try:
-        stores.loader_command(Path(tempfile.gettempdir()), main="com.ash.drishti.lakehost.DrishtiLakeCli")
+        stores.loader_command(Path(tempfile.gettempdir()), main="com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli")
         return True
     except SystemExit:
         return False

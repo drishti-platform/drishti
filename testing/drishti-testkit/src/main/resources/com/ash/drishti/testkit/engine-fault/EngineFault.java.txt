@@ -1,9 +1,0 @@
-// Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti. Proprietary: see LICENSE.
-package com.ash.drishti.faults;
-
-/** The faulty engine: {@code engine-fault}. */
-public final class EngineFault extends FaultBase {
-    public EngineFault() {
-        super("engine-fault", true);
-    }
-}

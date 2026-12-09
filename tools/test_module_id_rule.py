@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import settings_layers as sl  # noqa: E402
 
-RULE = ROOT / "kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/ModuleIds.java"
+RULE = ROOT / "kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/module/runtime/ModuleIds.java"
 SAMPLES_OK = ["a", "a1", "1a", "energy_markets", "x" * 64, "data_feeds", "a_b_c1"]
 SAMPLES_BAD = ["", "123", "_x", "-x", "Geo", "x" * 65, "a b", "energy-markets", "a-b", "external-data", "a.b"]
 
@@ -45,7 +45,7 @@ def test_settings_layers_matches_the_kernel_rule():
 
 
 def test_the_rename_map_new_ids_pass_and_old_ids_fail():
-    props = ROOT / "../drishti-api/java/drishti-api/src/main/resources/com/ash/drishti/api/module-id-renames.properties"
+    props = ROOT / "../drishti-api/java/drishti-api/src/main/resources/com/ash/drishtiplatform/api/module-id-renames.properties"
     java = re.compile(java_pattern())
     pairs = [l.split("=", 1) for l in props.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
     assert len(pairs) >= 30

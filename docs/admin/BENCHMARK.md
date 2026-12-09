@@ -250,7 +250,7 @@ this gate runs in every drill's Java lanes (a JUnit test, never in the gate's st
 
 ### 6.1 What it measures
 
-`BiScaleGateTest` (`kernel/drishti-server/src/test/java/com/ash/drishti/server/bi/mq/`) builds the BI test lake at the most a local test may
+`BiScaleGateTest` (`kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/bi/mq/`) builds the BI test lake at the most a local test may
 hold: two days of 10,000 rows (20,000 rows in all), with a dimension and a second fact. It asks a model for
 its measures by two fields (fields both facts reach), with the result cache off,
 so every warm query reads the columns layer:

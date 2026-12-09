@@ -662,12 +662,12 @@ connectors, starter workspaces, help guides and sample data.
 
 ## 13. Module layout (Java)
 
-Maven multi-module reactor on `spring-boot-starter-parent`, `groupId com.ash.drishti`, Java 21 or newer (production runs 21; 25 also supported), packages
-`com.ash.drishti.<module>…`, `package-info.java` everywhere.
+Maven multi-module reactor on `spring-boot-starter-parent`, `groupId com.ash.drishtiplatform.framework`, Java 21 or newer (production runs 21; 25 also supported), packages
+`com.ash.drishtiplatform.framework.<module>…`, `package-info.java` everywhere.
 
 The kernel's Maven modules and the four parts (kernel, module, engine, connector) are [MICROKERNEL.md](MICROKERNEL.md) section 1; the module layout a developer works in is [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md) section 1.
 
-**Inside `drishti-server`** (packages of `com.ash.drishti.server`): `api` (the controllers), `security`, `governance`, `collab` (shares, threads, compliance, bridges), `connectors` (connector files and the manager), `deploy` and `registry` (pack archives, the signed registry), `design` (the Build workbench's Designs), `explain` (About this page and Ask), `embed` (Drishti Elements), `loads` (data loads), `reports` (scheduled reports), `pivot`, `calc`, `layout`, `ai` (the AI and MCP endpoints), `cli` (the Java `sutra` tool), `net` (Drishti*net: the node, its endpoints, the call filter that checks the cluster key) and `bi` (Rūpaka: workspaces and catalogue, datasets and the DuckDB query engine, reports, boards, governance, live tables).
+**Inside `drishti-server`** (packages of `com.ash.drishtiplatform.framework.server`): `api` (the controllers), `security`, `governance`, `collab` (shares, threads, compliance, bridges), `connectors` (connector files and the manager), `deploy` and `registry` (pack archives, the signed registry), `design` (the Build workbench's Designs), `explain` (About this page and Ask), `embed` (Drishti Elements), `loads` (data loads), `reports` (scheduled reports), `pivot`, `calc`, `layout`, `ai` (the AI and MCP endpoints), `cli` (the Java `sutra` tool), `net` (Drishti*net: the node, its endpoints, the call filter that checks the cluster key) and `bi` (Rūpaka: workspaces and catalogue, datasets and the DuckDB query engine, reports, boards, governance, live tables).
 
 **Naming** (Pravaha convention): `XxxController`, `XxxProperties` (records bound via `@ConfigurationProperties`),
 DTO holders `ApiDtos`, `ApiExceptionHandler`, `XxxRegistry` / `XxxCatalog` instead of "Repository" (identity's
@@ -934,7 +934,7 @@ one panel, updates strip cells in place, and hands chart panels new data — so 
   before anything reads them; Rachana-EL carries the mask through (a value computed from it is masked, a condition on
   it is never true), so a masked field can be neither seen nor probed
   ([CONFIGURATION.md](../admin/CONFIGURATION.md#field-masks)).
-- **Collaboration** (share with a note, comment threads, the inbox; package `com.ash.drishti.server.collab`, records in `drishti-identity`).
+- **Collaboration** (share with a note, comment threads, the inbox; package `com.ash.drishtiplatform.framework.server.collab`, records in `drishti-identity`).
   What travels is a person's words and a pinned link, never data: every share, comment, notice and email is rendered **for the reader, when
   they look**, from what they may see now (`Entitlements.mayReach`, `maskedValues`, `CommentRenderer`), and the records are tamper-evident
   (`HashChain`). The whole path is worked through in [ARCHITECTURE.md §31, Share and Discussion end to end](#3111-share-and-discussion-end-to-end), the design and
@@ -1181,7 +1181,7 @@ DEGRADED and an alert when it falls back ([HIGH_PERFORMANCE_NATIVE.md section 6]
 SQLite, the default database of a single server, is required the same way (its driver registered for status and version; no third
 schema). LAPACK's first uses: Cholesky for correlated simulation and positive-definiteness checks, symmetric eigen for PCA and repairing a non-PSD correlation matrix, SVD for low-rank views, least squares for fitting.
 
-**The module.** `com.ash.drishti.nativ.core` (`Capability`, `Registry`, `Guard`, `Canary`, `NativeMode`, the status record), `.linalg`,
+**The module.** `com.ash.drishtiplatform.framework.nativ.core` (`Capability`, `Registry`, `Guard`, `Canary`, `NativeMode`, the status record), `.linalg`,
 `.maths`, `.codec`, `.store`, `.sql`; plain Java on `drishti-common` only, wired by the server from its settings. Its users:
 `drishti-compute` (the vector kernels), the lake modules and loaders (codecs), `drishti-common`'s disk cache (the store), the server (Health,
 Admin, settings). The Java 25 sources (FFM, Vector API) compile only under a Maven profile active on JDK 25 and are found by
@@ -1979,7 +1979,7 @@ hold.
 ### 28.7 BI runs: every BI query as a bounded, visible job
 
 Every BI question (report visuals, board tiles, model queries, SQL, statements, subscription sends) enters one asynchronous pipeline,
-`RunService` (`com.ash.drishti.server.bi.runs`):
+`RunService` (`com.ash.drishtiplatform.framework.server.bi.runs`):
 
 ```
  submit ──► plan ──► admit ──► run ──► store ──► notify
@@ -2502,7 +2502,7 @@ The change request carries `id` (a time-ordered ULID), `key` (`kind:id`), `kind`
 refused | conflicted | rejected | withdrawn`. A form's Submit (`POST /changes {draft}`) turns its draft into one request per record and
 keeps the draft id; the draft is closed with the change id when applied, and marked when refused or conflicted. `POST /changes/preview`
 fills the review and confirm sheet (the difference, the destination, the approvers, the triggers' `affects:` scopes) without computing.
-Code: `drishti-server` `com.ash.drishti.server.edit` (`EditLog`, `Lanes`, `EditHandler`), the router's overlay layer in `drishti-engine`
+Code: `drishti-server` `com.ash.drishtiplatform.framework.server.edit` (`EditLog`, `Lanes`, `EditHandler`), the router's overlay layer in `drishti-engine`
 (`DocumentLayer`), `form.save` in `drishti-rachana`, `tools/changecli.py`.
 
 ### 31.3 Lanes, the edit log and the transaction handler
@@ -2878,7 +2878,7 @@ of the data digest it serves, and the dates open. A change rebuilds the digest a
 the caller; the answer is labelled with shard, map digest, data digest and row
 count and refused when any differs. Exactly one answer per shard, added in shard order; a shard nobody answers fails the scope (`503
 DRS-5215`); a member at another data version answers `409 DRS-5216` and the next is asked. Never a partial answer. The machinery
-(`com.ash.drishti.compute.shard`, `com.ash.drishti.server.shard`) is measure-agnostic.
+(`com.ash.drishtiplatform.framework.compute.shard`, `com.ash.drishtiplatform.framework.server.shard`) is measure-agnostic.
 
 ### 32.10 Why no consensus protocol
 
@@ -2904,7 +2904,7 @@ do. A second site is a separate cluster, never one cluster over a WAN.
 - **A fixed reduction order** (`ParallelSums.sum`): a set under 1,024 rows in row order, a larger one in blocks aligned to the absolute
   ordinal (about 64 blocks, a power of two), each from zero, partials added in block order: any scope's bits depend on the set only, never on
   the thread count.
-- **Busy protection** (`AdmissionGate`, `com.ash.drishti.server.admission`) gates new sign-ins, date loads, exports, BI runs and bulk
+- **Busy protection** (`AdmissionGate`, `com.ash.drishtiplatform.framework.server.admission`) gates new sign-ins, date loads, exports, BI runs and bulk
   loads on the heap after collection, loads in flight, open dates' heap, requests in flight and free disk; reads of open dates are never
   gated.
 

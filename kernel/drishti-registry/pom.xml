@@ -19,7 +19,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.drishti</groupId>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
     <artifactId>drishti-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -28,8 +28,8 @@
   <name>drishti-registry</name>
   <description>The access registry (docs/architecture/KERNEL_AND_MODULES.md): licence, module, lens and permission, decided in one place and asked by every layer. The AccessRegistry interface with the embedded registry, and the AccessStore interface with the YAML store (the module manifests each module ships, config/modules/*.yaml and config/access/*.yaml). Plain Java and Jackson only, so every module can ask it; nothing else reads the access model</description>
   <dependencies>
-    <!-- the named roots (com.ash.drishti.api.Roots): a default folder is under the install folder, never the working folder -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-api</artifactId></dependency>
+    <!-- the named roots (com.ash.drishtiplatform.api.Roots): a default folder is under the install folder, never the working folder -->
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-api</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.dataformat</groupId><artifactId>jackson-dataformat-yaml</artifactId></dependency>
   </dependencies>

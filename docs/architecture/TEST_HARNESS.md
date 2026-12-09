@@ -719,7 +719,7 @@ Every full drill proves that a compute engine, a pack and a connector are added 
 - **5 removal**: with the JAR and the engine file deleted and a restart, the engine has no registration, no thread and no file under the work
   folders, and the pack that used it says which dependency is missing.
 - **6 pack and connector**: a pack and a connector dropped in the same way follow the kernel Lifecycle contract
-  (`com.ash.drishti.api.lifecycle.Lifecycle`): health UP, a counted request, suspend answers `DRS-1037` in words, resume answers again, an
+  (`com.ash.drishtiplatform.api.lifecycle.Lifecycle`): health UP, a counted request, suspend answers `DRS-1037` in words, resume answers again, an
   illegal transition is `DRS-1036`; removed, nothing is left.
 
 The routes the lane calls are one table, `api` in `tools/drillkit/dropin.json`; the lane has no other knowledge of the server.
@@ -866,7 +866,7 @@ in `testing/drishti-it` that scan the source for one rule each and compare what 
 - `guards/ceilings.txt` records each baseline's size (`mk-g<n>=<count>`); `GuardBaselinesNeverGrowTest` fails a baseline longer than its
   ceiling. Lower the ceiling when a baseline shrinks.
 - A baseline is recorded once, on purpose, in review: run the guard with `-Dguards.record=true` (`GuardBaseline`,
-  `testing/drishti-it/src/test/java/com/ash/drishti/it/GuardBaseline.java`) and read the diff. The same switch regenerates the guards table
+  `testing/drishti-it/src/test/java/com/ash/drishtiplatform/framework/it/GuardBaseline.java`) and read the diff. The same switch regenerates the guards table
   of MICROKERNEL.md (`MicrokernelDocTest`).
 - The same shape holds the other ratchets: the own-server lists (sections 3.34, 3.35), `OwnTestServersTest.CEILING`,
   `ExpectedRedTest.CEILING`, the duplicate-code baseline (`tools/cpd/baseline.txt`, duplicated lines per language: java, javascript and
@@ -874,7 +874,7 @@ in `testing/drishti-it` that scan the source for one rule each and compare what 
 
 ### 3.40 Fault cases
 
-The host's behaviour on a failing part is proved by tests that make a part fail, in `testing/drishti-modules-it/src/test/java/com/ash/drishti/it/`:
+The host's behaviour on a failing part is proved by tests that make a part fail, in `testing/drishti-modules-it/src/test/java/com/ash/drishtiplatform/framework/it/`:
 
 - **`EngineFaultsTest`** starts an own server (boot) with a test-only engine whose `init` hangs. The server becomes ready; that engine ends
   `failed` with `ENG-1017` ("did not start within"), inside its configured start bound; its healthy neighbour answers and Admin's health
@@ -945,7 +945,7 @@ old pauses and starts in the test's `BASELINE`, which may only go down.
 IntelliJ runs the Java tests, PyCharm the Python ones, VS Code either (the checked-in launchers and their setup are in [IDE_GUIDE.md](../guides/IDE_GUIDE.md)). The Java tests' roots:
 
 A Java test never reads the folder the JVM started in. It asks `TestRoots.repo()` (the repository) and `TestRoots.module()` (its own module),
-both absolute (`com.ash.lake.tck.TestRoots`, Drishti Lake's test kit, a test dependency every module inherits). Maven's surefire sets
+both absolute (`com.ash.drishtiplatform.lake.tck.TestRoots`, Drishti Lake's test kit, a test dependency every module inherits). Maven's surefire sets
 `lake.repo.root` and `lake.module.root`. Anywhere else (IntelliJ's own runner) they come, in this order, from an explicit `-D`, then the settings file named by
 `-Dlake.settings.file=/absolute/path/drishti.ini` ([the format](../admin/CONFIGURATION.md)), then the test class's own code location
 (its `target/test-classes` up to the nearest `pom.xml`, and from there to the folder holding `.mvn/`); never the working folder. Nothing needs

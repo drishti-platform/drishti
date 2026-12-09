@@ -1298,7 +1298,7 @@ and blotters work in every distribution.
 A **live table** (Rachana's live tables, `rachana-live`, served on the Data Protocol at `/api/v1/rdp`) is the snapshot of a kind's records
 from its durable store (Delta, Iceberg or files, through the bindings), plus the live changes of the kind's `live:` binding (Kafka,
 RabbitMQ, ActiveMQ), merged **by key and version**, plus an optional edit path and an optional retention. Drishti's adapter
-(`com.ash.drishti.server.live`) gives the engine its snapshots, streams, rights and write-back. What uses it:
+(`com.ash.drishtiplatform.framework.server.live`) gives the engine its snapshots, streams, rights and write-back. What uses it:
 
 | User | What it is |
 |---|---|
@@ -1448,7 +1448,7 @@ its checks, roles and approval rules are the write-back's own.
 
 ### The engine: snapshot, deltas, scale, retention
 
-One engine behind every blotter and every FORM result: Rachana's live tables, with Drishti's adapter (`com.ash.drishti.server.live`):
+One engine behind every blotter and every FORM result: Rachana's live tables, with Drishti's adapter (`com.ash.drishtiplatform.framework.server.live`):
 
 1. **Snapshot, paged from the store**: a kind a lake keeps as columns (Delta, Iceberg or files, through the bindings) is never read into
    memory (the source's tier `columns`). For each order, filter and audience the table keeps an *index*: the keys of the rows that hold the

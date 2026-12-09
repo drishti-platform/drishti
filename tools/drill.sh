@@ -161,7 +161,7 @@ if (( DRY )); then
   _m2=$(grep -o -e '-Dmaven\.repo\.local=[^ ]*' <<< "${MAVEN_OPTS:-} ${DRILL_MVN_ARGS:-}" | head -1 | cut -d= -f2-)
   _v "maven.config revision" "${_rev:-none}"
   if [[ -z "$_m2" ]]; then _v "maven repository" "FAIL no -Dmaven.repo.local (Maven would use its default repository)"
-  elif [[ -n "$_rev" ]] && compgen -G "$_m2/com/ash/drishti/*/$_rev" >/dev/null; then _v "maven repository" "FAIL $_m2 holds revision $_rev (delete com/ash/drishti/*/$_rev)"
+  elif [[ -n "$_rev" ]] && compgen -G "$_m2/com/ash/drishtiplatform/framework/*/$_rev" >/dev/null; then _v "maven repository" "FAIL $_m2 holds revision $_rev (delete com/ash/drishtiplatform/framework/*/$_rev)"
   else _v "maven repository" "ok $_m2 (holds no $_rev)"; fi
   [[ -d "${DRISHTI_LAKE_CACHE:-}" ]] && _v "lake cache" "ok $DRISHTI_LAKE_CACHE" || _v "lake cache" "MISSING ${DRISHTI_LAKE_CACHE:-DRISHTI_LAKE_CACHE not set}"
   _w="${PYTHONPATH%%:*}"
@@ -263,8 +263,8 @@ m2=$(grep -o -e '-Dmaven\.repo\.local=[^ ]*' <<< "${MAVEN_OPTS:-} ${DRILL_MVN_AR
 # a repository that holds this revision's own artefacts is read before the reactor's (and the SDK build test puts it ahead of the SDK's own)
 rev=$(sed -n 's/^-Drevision=//p' .mvn/maven.config | head -1)
 if [[ -n "$rev" ]]; then
-  held=$( { compgen -G "$m2/com/ash/drishti/*/$rev" || true; } | head -3 | tr '\n' ' ')   # (ls -d would list "." under nullglob)
-  [[ -z "$held" ]] || pre_fail "the Maven repository $m2 holds this revision ($rev): $held; delete those folders (the com/ash/drishti/*/$rev ones) and run again"
+  held=$( { compgen -G "$m2/com/ash/drishtiplatform/framework/*/$rev" || true; } | head -3 | tr '\n' ' ')   # (ls -d would list "." under nullglob)
+  [[ -z "$held" ]] || pre_fail "the Maven repository $m2 holds this revision ($rev): $held; delete those folders (the com/ash/drishtiplatform/framework/*/$rev ones) and run again"
 fi
 if [[ "$MODE" != docs ]]; then
   lw=$("$PY" tools/lake/lakewheel.py 2>&1 || true)

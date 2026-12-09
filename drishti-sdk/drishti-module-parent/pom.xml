@@ -20,7 +20,7 @@
      verify (the conformance checks C1-C17): each is the install's server jar (java -jar <home>/lib/drishti-server-VERSION-exec.jar module ...), no Python. Its version is the kernel's: a module built against this kernel version runs on kernel API 0.2. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>com.ash.drishti</groupId>
+  <groupId>com.ash.drishtiplatform.framework</groupId>
   <artifactId>drishti-module-parent</artifactId>
   <version>${revision}</version>
   <packaging>pom</packaging>
@@ -66,18 +66,18 @@
 
   <dependencyManagement>
     <dependencies>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-kernel-api</artifactId><version>${drishti.api.version}</version><scope>provided</scope></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId><version>${drishti.api.version}</version><scope>provided</scope></dependency>
       <dependency><groupId>org.springframework</groupId><artifactId>spring-context</artifactId><version>${spring-framework.version}</version><scope>provided</scope></dependency>
       <dependency><groupId>org.springframework</groupId><artifactId>spring-web</artifactId><version>${spring-framework.version}</version><scope>provided</scope></dependency>
       <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>${junit-jupiter.version}</version><scope>test</scope></dependency>
       <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId><version>${assertj.version}</version><scope>test</scope></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-testkit</artifactId><version>${drishti.sdk.version}</version><scope>test</scope></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><version>${drishti.sdk.version}</version><scope>test</scope></dependency>
       <!-- drishti-kernel-libraries -->
     </dependencies>
   </dependencyManagement>
 
   <dependencies>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
     <dependency><groupId>org.springframework</groupId><artifactId>spring-context</artifactId></dependency>
     <dependency><groupId>org.springframework</groupId><artifactId>spring-web</artifactId></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId></dependency>

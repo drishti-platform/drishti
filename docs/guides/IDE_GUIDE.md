@@ -339,8 +339,8 @@ profile, because browsers share sign-in cookies across the ports of one host. A 
    the modules' sources, `modules/*/java`, are both found). No *attach sources* is needed; a class from a library shows IntelliJ's
    decompiled view, or the library's sources after **Download Sources** in the Maven tool window.
 3. The console to pair with it (PyCharm): **Drishti: run console** (or **Drishti: run console (QA, port 17580)** for the QA server); sign in as in 3.3.
-4. Good breakpoints: `com.ash.drishti.engine.ViewPipeline` (a view being built), `com.ash.drishti.rachana.SutraRegistry` (which Sutra was chosen),
-   a plugin's `SourcePlugin.fetch(…)`, and the controllers under `com.ash.drishti.server`.
+4. Good breakpoints: `com.ash.drishtiplatform.framework.engine.ViewPipeline` (a view being built), `com.ash.drishtiplatform.framework.rachana.SutraRegistry` (which Sutra was chosen),
+   a plugin's `SourcePlugin.fetch(…)`, and the controllers under `com.ash.drishtiplatform.framework.server`.
 5. While it runs: **Run → Debugging Actions → Reload Changed Classes** reloads method bodies (a changed signature, field or class needs a restart);
    Sutras, packs and connector files reload by themselves; `application.yaml` and the environment need a restart.
 
@@ -668,7 +668,7 @@ token and no home-directory path in it (`tools/test_run_configs.py` guards the s
 ### 7.4 The Java `sutra` tool from IntelliJ IDEA
 
 `sutra lint|test|preview|shape|design` is the server's own jar started with `sutra` as its first argument, so IntelliJ can run it and debug the engine while it lints.
-**Run → Edit Configurations → + → Application**: main class `com.ash.drishti.server.DrishtiApplication`, *Use classpath of module* `drishti-server`, JRE 21, **Program arguments**
+**Run → Edit Configurations → + → Application**: main class `com.ash.drishtiplatform.framework.server.DrishtiApplication`, *Use classpath of module* `drishti-server`, JRE 21, **Program arguments**
 `sutra lint config/packs/my-bank --strict`, **Working directory** the repository root (paths in the arguments are relative to it here, unlike in `drishti.py`, which makes them absolute).
 Or **JAR Application** with `$PROJECT_DIR$/lib/drishti-server-exec.jar` as *Path to JAR*. It prints what the command line prints and ends with the exit code; breakpoints in `drishti-rachana` or
 `kernel/drishti-server/.../cli/SutraCli.java` stop as usual.

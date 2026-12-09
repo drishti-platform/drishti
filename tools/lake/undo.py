@@ -35,7 +35,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-UNDO = "com.ash.lake.load.LakeUndo"
+UNDO = "com.ash.drishtiplatform.lake.load.LakeUndo"
 
 
 def plan(lake: str, load_id: str, dry_run: bool, jar=None, java=None, runner=None) -> list[dict]:

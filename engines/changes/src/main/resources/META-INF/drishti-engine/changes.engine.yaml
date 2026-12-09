@@ -9,7 +9,7 @@ about: >-
   Compares the values of measures at a reference cut-off with their values now, by subject (desk, book, trade, counterparty, risk
   factor) and measure, keeps the moves above a threshold, adds the events that happened (new or amended trades, loads, limit state
   changes) and, where attribution rows are supplied, names the drivers of each move with their shares.
-publisher: { id: com.ash.drishti, name: Drishti }
+publisher: { id: com.ash.drishtiplatform.framework, name: Drishti }
 product: drishti-engines
 api: "0.1"
 platform: { tools: "1.1" }

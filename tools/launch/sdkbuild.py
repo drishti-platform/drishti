@@ -18,10 +18,10 @@ A third party builds a module from this folder alone, with no kernel source::
 
     <home>/sdk/repo/                     a Maven file repository: the kernel API (drishti-kernel-api and what it needs), the product's
                                          parent pom, drishti-module-parent and the archetype
-    <home>/sdk/repo/com/ash/{rachana,lake,tools}/   the pinned Drishti products (drishti-rachana, drishti-lake, drishti-tools): every jar and pom of
+    <home>/sdk/repo/com/ash/drishtiplatform/{rachana,lake,tools}/   the pinned Drishti products (drishti-rachana, drishti-lake, drishti-tools): every jar and pom of
                                          the version the product's pom pins, copied from the local Maven repository (the owner installs a
                                          released product there from its tag) - one rule for all three, never a build of them here
-    <home>/sdk/repo/com/ash/drishti/     with ``--framework``: every artifact of the reactor (the lockstep tier), and the ``-tests`` jar of each
+    <home>/sdk/repo/com/ash/drishtiplatform/framework/     with ``--framework``: every artifact of the reactor (the lockstep tier), and the ``-tests`` jar of each
                                          module that builds one (drishti-engine, drishti-server); an application builds against that exact revision.
                                          Every jar the install's exec jar carries is copied out of it (one build: the SDK's drishti-server jar
                                          is checked to be the exec jar's, byte for byte), the rest from the reactor's target/
@@ -60,7 +60,7 @@ ARTIFACTS = (("", "drishti-parent", "pom"),
 #: the reactor folders ``--framework`` leaves out: the application modules (they are not the framework's surface), the distribution
 #: and the packaging of the install (the exec jar comes from the install itself), the examples, the integration tests and the benchmarks
 FRAMEWORK_SKIP = ("modules/", "packaging/", "examples/", "testing/drishti-it", "testing/drishti-modules-it", "testing/drishti-benchmarks")
-GROUP = "com.ash.drishti"
+GROUP = "com.ash.drishtiplatform.framework"
 FLATTENED = "drishti-flattened-pom.xml"
 #: where the generated list of the kernel's libraries is in the server jar, and where it goes in the SDK
 KERNEL_LIBRARIES = "META-INF/drishti/kernel-libraries.txt"
@@ -70,9 +70,9 @@ MANAGED_MARKER = "<!-- drishti-kernel-libraries -->"
 TYPINGS_ELEMENTS = "vendor/drishti-elements"
 TYPINGS_RENDER = "drishti-console/web/static/render"
 #: the pinned products carried in repo/: (the property of the root pom that pins the version, the Maven group path; every artifact of the group)
-PINNED_PRODUCTS = (("drishti.rachana.version", "com.ash.rachana"),
-                   ("drishti.lake.version", "com.ash.lake"),
-                   ("drishti.tools.version", "com.ash.tools"))
+PINNED_PRODUCTS = (("drishti.rachana.version", "com.ash.drishtiplatform.rachana"),
+                   ("drishti.lake.version", "com.ash.drishtiplatform.lake"),
+                   ("drishti.tools.version", "com.ash.drishtiplatform.tools"))
 #: the files of a version folder that are not part of the repository (Maven's bookkeeping)
 _SKIP = re.compile(r"(_remote\.repositories|maven-metadata.*\.xml.*|.*\.lastUpdated|resolver-status\.properties|.*-(sources|javadoc|tests)\.jar.*)$")
 SCHEMAS = (("tools/contracts.schema.json", "contract.schema.json"),)

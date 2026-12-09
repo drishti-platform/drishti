@@ -52,10 +52,10 @@ cmd_data() {
   dcp="plugins/drishti-plugin-duckdb/target/classes:$(classpath plugins/drishti-plugin-duckdb)"
   rm -rf "$D/files" "$D/drishti.duckdb"
   mkdir -p "$D/tmp"                                  # the loaders' JVM temp folder: DuckDB unpacks its native library there, not in /tmp
-  "$JDK25/bin/java" -Djava.io.tmpdir="$D/tmp" -cp "$fcp" com.ash.drishti.plugin.file.JsonlLoader "$D/build/banking.tar" "$D/files"
-  "$JDK25/bin/java" -Djava.io.tmpdir="$D/tmp" -cp "$fcp" com.ash.drishti.plugin.file.JsonlLoader "$D/build/bulk-trades.tar" "$D/files"
-  "$JDK25/bin/java" -Djava.io.tmpdir="$D/tmp" -cp "$dcp" com.ash.drishti.plugin.duckdb.DuckDbLoader "$D/build/banking.tar" "$D/drishti.duckdb" --recreate
-  "$JDK25/bin/java" -Djava.io.tmpdir="$D/tmp" -cp "$dcp" com.ash.drishti.plugin.duckdb.DuckDbLoader "$D/build/bulk-trades.tar" "$D/drishti.duckdb"
+  "$JDK25/bin/java" -Djava.io.tmpdir="$D/tmp" -cp "$fcp" com.ash.drishtiplatform.framework.plugin.file.JsonlLoader "$D/build/banking.tar" "$D/files"
+  "$JDK25/bin/java" -Djava.io.tmpdir="$D/tmp" -cp "$fcp" com.ash.drishtiplatform.framework.plugin.file.JsonlLoader "$D/build/bulk-trades.tar" "$D/files"
+  "$JDK25/bin/java" -Djava.io.tmpdir="$D/tmp" -cp "$dcp" com.ash.drishtiplatform.framework.plugin.duckdb.DuckDbLoader "$D/build/banking.tar" "$D/drishti.duckdb" --recreate
+  "$JDK25/bin/java" -Djava.io.tmpdir="$D/tmp" -cp "$dcp" com.ash.drishtiplatform.framework.plugin.duckdb.DuckDbLoader "$D/build/bulk-trades.tar" "$D/drishti.duckdb"
   rm -f "$D/build/banking.tar" "$D/build/bulk-trades.tar"
   du -sh "$D"/lake "$D"/files "$D"/drishti.duckdb
 }

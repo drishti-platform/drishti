@@ -895,7 +895,7 @@ The mock-ups follow [the mock-up rules](#mock-ups); the lens menus mock-up (LX1)
 supports. **Code:** `market_landing.html`,
 `drishti_market-landing.js`,
 `drishti_market-landing.css`,
-[`MarketLanding.java`](../../modules/market_data/java/market-data-service/src/main/java/com/ash/drishti/marketdata/MarketLanding.java), [`market.yaml`](../../modules/market_data/lenses/market.yaml).
+[`MarketLanding.java`](../../modules/market_data/java/market-data-service/src/main/java/com/ash/drishtiplatform/framework/marketdata/MarketLanding.java), [`market.yaml`](../../modules/market_data/lenses/market.yaml).
 Curve names and shapes are the demo's; other figures illustrative.
 
 **Interactions.** Every tile, item and exception opens its command; Data exceptions opens C; hovering a move shows its dates and the

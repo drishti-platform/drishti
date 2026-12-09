@@ -42,7 +42,7 @@ intended:
     paths: ["tools/packgen/banking/make_docs.py", "tools/packgen/gleif/make.py", "tools/packgen/us_equities/make.py", "tools/packgen/funds/make.py",
             "tools/packgen/common/guide_data.py",
             "tools/packgen/common/packbuild.py", "tools/packgen/publicsector/make.py", "tools/testdata/publicsnap.py",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/explain/PackGuides.java"]
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/explain/PackGuides.java"]
   - decision: GENERATED
     why: "plan section 4: one example per kind on the contract pages (docs/contracts/samples deleted), one CSV_FORMATS page for the loader pages, the guides' data sections, the three kept PDFs"
     paths: ["tools/contracts.py", "tools/testdata/sample_docs.py", "tools/loaders/mrloader/kind_docs.py", "tools/docs/guide_data.py", "tools/docs/md_to_pdf.py"]
@@ -51,7 +51,7 @@ intended:
     paths: ["drishti-console/web/templates/help/about.html"]
   - decision: GATE_FIXES
     why: "the Fable gate's fixes: the about parser accepts intro: (the pack README's text); a generated Help address for each merged pack guide (tools/docs/generate.py runs it)"
-    paths: ["compute/drishti-rachana/src/main/java/com/ash/drishti/rachana/about/AboutParser.java", "tools/docs/generate.py"]
+    paths: ["compute/drishti-rachana/src/main/java/com/ash/drishtiplatform/framework/rachana/about/AboutParser.java", "tools/docs/generate.py"]
   - decision: PACK_HELP
     why: "a shipped pack has no help.yaml since i7k: console.help goes from its pack.yaml (the generators write it only for an example pack) and the unused PackSpec.overview field goes"
     paths: ["config/packs/*/*/pack.yaml", "modules/*/packs/*/pack.yaml", "tools/packgen/*/make.py", "tools/packgen/banking/make_packs.py"]
@@ -68,8 +68,8 @@ intended:
             "drishti-console/web/templates/terminal/_live_attrs.html", "kernel/drishti-server/src/main/resources/application.yaml"]
   - decision: I7N_GATE
     why: "i7n Fable gate: the write-back citation in a message and a setting's meaning names ADMIN_GUIDE section 28.4 (Writing to a source), where the merged approvals text now lives"
-    paths: ["kernel/drishti-packs/src/main/java/com/ash/drishti/packs/ConnectorFiles.java", "tools/settings_schemas.yaml",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/connectors/ConnectorManager.java"]
+    paths: ["kernel/drishti-packs/src/main/java/com/ash/drishtiplatform/framework/packs/ConnectorFiles.java", "tools/settings_schemas.yaml",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/connectors/ConnectorManager.java"]
   - decision: I7N_DATAMAP
     why: "i7n: the data map's link to a pack's guide follows help.yaml moved: when the pack guide merged into a feature guide (the pack guides went in i7k; the link had gone quiet)"
     paths: ["drishti-console/core/datamap.py"]
@@ -79,7 +79,7 @@ intended:
   - decision: I8
     why: "i8 (paused, caught up with main at i7n): the engine API, host and seam, the lifecycle, the role Homes and the R2 cut code; its Sutras carry the Home links and the doc fields"
     paths: ["compute/drishti-rachana/*",
-            "compute/drishti-rachana/src/main/java/com/ash/drishti/rachana/*",
+            "compute/drishti-rachana/src/main/java/com/ash/drishtiplatform/framework/rachana/*",
             "config/engines/*",
             "modules/banking/homes/*",
             "config/homes/external_data/*",
@@ -96,7 +96,7 @@ intended:
             "drishti-console/web/templates/*",
             "drishti-console/web/templates/admin/*",
             "engines/changes/*",
-            "engines/changes/src/main/java/com/ash/drishti/engines/changes/*",
+            "engines/changes/src/main/java/com/ash/drishtiplatform/framework/engines/changes/*",
             "engines/changes/src/main/resources/META-INF/drishti-engine/*",
             "engines/changes/tck/cases/changes/*",
             "examples/packs/finance/sutras/books/*",
@@ -106,27 +106,27 @@ intended:
             "examples/packs/finance/sutras/rates/*",
             "examples/packs/logistics/sutras/*",
             "examples/packs/retail-banking/sutras/retail-banking/*",
-            "kernel/drishti-common/src/main/java/com/ash/drishti/common/*",
+            "kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/*",
             "kernel/drishti-engine-host/*",
-            "kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/*",
+            "kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/*",
             "kernel/drishti-engine-host/src/main/resources/*",
-            "kernel/drishti-engine/src/main/java/com/ash/drishti/engine/source/*",
-            "kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/*",
-            "kernel/drishti-packs/src/main/java/com/ash/drishti/packs/*",
+            "kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/source/*",
+            "kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/module/runtime/*",
+            "kernel/drishti-packs/src/main/java/com/ash/drishtiplatform/framework/packs/*",
             "kernel/drishti-server/*",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/*",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/api/*",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/compute/*",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/enginehost/*",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/engines/*",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/home/*",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/kernelapi/*",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/lifecycle/*",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/security/*",
-            "modules/banking/java/banking-compute/src/main/java/com/ash/drishti/banking/compute/var/*",
-            "modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/*",
-            "modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/*",
-            "modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/compute/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/enginehost/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/engines/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/home/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/kernelapi/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/lifecycle/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/security/*",
+            "modules/banking/java/banking-compute/src/main/java/com/ash/drishtiplatform/banking/compute/var/*",
+            "modules/banking/java/banking-service/src/main/java/com/ash/drishtiplatform/banking/*",
+            "modules/banking/java/banking-service/src/main/java/com/ash/drishtiplatform/banking/exposure/*",
+            "modules/banking/java/banking-service/src/main/java/com/ash/drishtiplatform/banking/var/*",
             "modules/banking/java/banking-service/src/main/resources/engines/*",
             "modules/banking/packs/trading/sutras/calypso/*",
             "modules/banking/packs/trading/sutras/endur/*",
@@ -144,7 +144,7 @@ intended:
             "modules/external_data/packs/world-economy/sutras/economics/*",
             "modules/external_data/packs/world-economy/sutras/politics-and-society/*",
             "modules/market_data/packs/market_data/sutras/market_data/*",
-            "plugins/drishti-plugin-kafka/src/main/java/com/ash/drishti/plugin/kafka/*",
+            "plugins/drishti-plugin-kafka/src/main/java/com/ash/drishtiplatform/framework/plugin/kafka/*",
             "pom.xml",
             "testing/drishti-modules-it/*",
             "tools/*",

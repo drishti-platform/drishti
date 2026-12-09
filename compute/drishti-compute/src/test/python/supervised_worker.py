@@ -28,7 +28,7 @@ def host_lib(tmp_path):
     os.makedirs(to, exist_ok=True)
     with zipfile.ZipFile(jar) as z:
         for n in ("boot.py", "channel.py", "guard.py"):
-            (to / n).write_bytes(z.read("com/ash/engine/host/process/" + n))
+            (to / n).write_bytes(z.read("com/ash/drishtiplatform/api/engine/host/process/" + n))
     return str(to)
 
 

@@ -112,7 +112,7 @@ class FixPlan(unittest.TestCase):
 
 class FullContainerSuite(unittest.TestCase):
     def test_the_dockerfiles_the_jdk_and_native_code_need_the_full_suite(self):
-        for p in ("deploy/docker/server.Dockerfile", "pom.xml", ".java-version", "compute/drishti-compute/src/main/java/com/ash/drishti/compute/linalg/Blas.java",
+        for p in ("deploy/docker/server.Dockerfile", "pom.xml", ".java-version", "compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/linalg/Blas.java",
                   ".mvn/wrapper/maven-wrapper.properties"):
             self.assertTrue(C.full_reasons([p]), p)
 

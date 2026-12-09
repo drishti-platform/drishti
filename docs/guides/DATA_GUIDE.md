@@ -2251,7 +2251,7 @@ it.
   bins plus one id per entity in the index set (not the days kept). Add them up across connectors when sizing the heap (`-Xmx`).
 - **Database connections**: `pool-size` (20, the site default `drishti.db.pool.size`) per database connector, per server; the sum of the pools of all
   servers must fit the database's `max_connections` ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#148-capacity-figures-database-pools-and-bi-scale)).
-- **Writing a database connector**: do not open connections yourself. Build a `ResourcePool` from `com.ash.drishti.api.pool` with
+- **Writing a database connector**: do not open connections yourself. Build a `ResourcePool` from `com.ash.drishtiplatform.api.pool` with
   `PoolSettings.resolve(ctx.settings())` (it reads `pool-size`, the site default and the other `pool-*` keys), borrow in a try-with-resources
   (`try (var lease = pool.borrow()) { ... }`) for one unit of work, `lease.invalidate()` on a broken connection, and return `pool.stats()` from
   `SourcePlugin.poolStats()` so Admin and Prometheus show it. For a driver with its own pool (MongoDB, Aerospike) map the same settings onto it. `ConnectionDisciplineTest`
@@ -2346,9 +2346,9 @@ borrower's):
 ```
 WARNING: connection leak suspected in the pool-test pool: borrowed by thread main for 150 ms (pool-leak-threshold 150 ms); borrowed at
 java.lang.Throwable: borrowed by main
-	at com.ash.drishti.api.pool.ResourcePool$Lease.<init>(ResourcePool.java:99)
-	at com.ash.drishti.api.pool.ResourcePool.borrow(ResourcePool.java:178)
-	at com.ash.drishti.plugin.jdbc.JdbcPoolTest.aConnectionHeldPastTheLeakThresholdIsCountedAndReleasedWhenClosed(JdbcPoolTest.java:204)
+	at com.ash.drishtiplatform.api.pool.ResourcePool$Lease.<init>(ResourcePool.java:99)
+	at com.ash.drishtiplatform.api.pool.ResourcePool.borrow(ResourcePool.java:178)
+	at com.ash.drishtiplatform.framework.plugin.jdbc.JdbcPoolTest.aConnectionHeldPastTheLeakThresholdIsCountedAndReleasedWhenClosed(JdbcPoolTest.java:204)
 ```
 
 And when the pool is exhausted (`pool-size: 1`, `pool-connection-timeout: 250ms`):
@@ -2396,7 +2396,7 @@ Each plugin's README (`plugins/drishti-plugin-<x>/README.md`) holds that store's
 ## 10. TLS and the outbound proxy
 
 Every connector that talks to a server over the network reads its TLS configuration from the same keys, under the
-prefix `tls.`, and builds its secure connection with the same code (`com.ash.tools.net`, the Drishti Tools library, reached through `DrishtiTools` in the plugin API). You
+prefix `tls.`, and builds its secure connection with the same code (`com.ash.drishtiplatform.tools.net`, the Drishti Tools library, reached through `DrishtiTools` in the plugin API). You
 learn the settings once: a private CA, a PKCS12 or JKS store, a PEM file pair for mutual TLS, hostname verification and
 the rest work the same for Kafka, ActiveMQ and RabbitMQ, and for each connector that has taken the module on since.
 
@@ -2757,8 +2757,8 @@ The JVM can log the whole handshake: start the server with `-Djavax.net.debug=ss
 not leave it on).
 
 
-For plugin authors: the module is `com.ash.tools.net` (`TlsSettings`, `TlsContexts`, `TlsMaterial`) with `com.ash.tools.settings.Secrets`, from the
-Drishti Tools library (`tools-net`, `tools-settings`; no Spring, no dependencies beyond the JDK). `com.ash.drishti.api.DrishtiTools` gives
+For plugin authors: the module is `com.ash.drishtiplatform.tools.net` (`TlsSettings`, `TlsContexts`, `TlsMaterial`) with `com.ash.drishtiplatform.tools.settings.Secrets`, from the
+Drishti Tools library (`tools-net`, `tools-settings`; no Spring, no dependencies beyond the JDK). `com.ash.drishtiplatform.api.DrishtiTools` gives
 them Drishti's names: the variable that allows an insecure trust, the site proxy's keys, the settings file. See
 [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md#108-tls-for-a-connector-the-shared-module).
 
@@ -2767,7 +2767,7 @@ them Drishti's names: the variable that allows an insecure trust, the site proxy
 Some sites let a server reach the internet (or a vendor's API) only through a forward proxy. Drishti has **one mechanism** for that,
 shared by every HTTP-based connector (REST, feeds, news, yfinance, S3, Delta and Iceberg over S3, the Kafka schema registry), by the AI
 providers and by the MCP clients. It is configured the same way everywhere, under the prefix `proxy.`, next to the shared `tls.*`
-settings ([DATA_GUIDE.md section 10](#10-tls-and-the-outbound-proxy)). The code is `com.ash.tools.net` (`ProxySettings`, `SiteProxy`; the Drishti Tools library, Spring-free, like the TLS module); the console's
+settings ([DATA_GUIDE.md section 10](#10-tls-and-the-outbound-proxy)). The code is `com.ash.drishtiplatform.tools.net` (`ProxySettings`, `SiteProxy`; the Drishti Tools library, Spring-free, like the TLS module); the console's
 AI and MCP clients, which are Python, follow the same rules in `core/ai/proxy.py`.
 
 Contents: [1](#proxy-1-the-settings) the settings · [2](#proxy-2-where-the-effective-proxy-comes-from) where the effective proxy comes from ·

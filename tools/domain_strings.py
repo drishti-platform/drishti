@@ -44,7 +44,7 @@ NAMES = re.compile(
     | /api/v1/risk\b | /api/v1/(?:var|exposure|frtb|simm|sensitivities|risk-factors|pivot/mr)\b   # its API, new and old
     | ["'`]/(?:var|exposure|frtb|simm|smat|play|mcube)(?:[/?"'`]|$)                                # its console pages
     | /api/(?:var|exposure|frtb|simm|smat|play|pivot/mr|home/trading|home/market)/                 # its console APIs
-    | com\.ash\.drishti\.banking\b                                                                 # its packages
+    | com\.ash\.drishtiplatform\.banking\b                                                                 # its packages
     """)
 
 #: a line that is not about banking, marked so: the VAR of statistics, Excel's EXP (name the reason after the mark)

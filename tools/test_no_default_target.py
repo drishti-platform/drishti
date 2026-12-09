@@ -44,8 +44,8 @@ RETIRED = {"DRISHTI_BACKEND_URL": "DRISHTI_SERVER", "DRISHTI_BACKEND_URLS": "DRI
 #: the only tracked files that may spell a retired name: the list itself, its tests, the settings catalogue and the documents that say it is retired
 ALLOWED = {"drishti-console/core/settings_ini.py", "drishti-console/tests/test_production_profile.py", "tools/test_no_default_target.py",
            "tools/settings_schemas.yaml", "CHANGELOG.md", "docs/admin/PRODUCTION_STANDARD.md", "docs/admin/CONFIGURATION.md",
-           "kernel/drishti-server/src/main/java/com/ash/drishti/server/profile/ProductionProfile.java",
-           "kernel/drishti-server/src/test/java/com/ash/drishti/server/ProductionProfileStartTest.java"}
+           "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/profile/ProductionProfile.java",
+           "kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/ProductionProfileStartTest.java"}
 
 
 @pytest.fixture(autouse=True)

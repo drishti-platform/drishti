@@ -3,12 +3,12 @@
  */
 package ${package};
 
-import com.ash.drishti.api.AsOf;
-import com.ash.drishti.api.DataNode;
-import com.ash.drishti.api.EntityDocument;
-import com.ash.drishti.api.EntityRef;
-import com.ash.drishti.api.Provenance;
-import com.ash.drishti.kernel.api.data.KindProvider;
+import com.ash.drishtiplatform.api.AsOf;
+import com.ash.drishtiplatform.api.DataNode;
+import com.ash.drishtiplatform.api.EntityDocument;
+import com.ash.drishtiplatform.api.EntityRef;
+import com.ash.drishtiplatform.api.Provenance;
+import com.ash.drishtiplatform.api.kernel.api.data.KindProvider;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;

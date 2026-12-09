@@ -180,14 +180,14 @@ the whole surface, `kernelApi: MAJOR.MINOR`, separate from the product version (
   the major). A module declares a range, for example `kernel: ">=1.3 <2.0"`. A module is loadable when its range contains the kernel's `kernelApi` and its
   lowest bound is not older than `serves`' lowest (the `vermagic` check, section 4.3).
 - **The SDK jar is the contract**: anything not in `drishti-kernel-api` is not API, even if public in `drishti-server`. An architecture
-  test fails a module class that imports anything else of `com.ash.drishti..` (section 4.4).
+  test fails a module class that imports anything else of `com.ash.drishtiplatform.framework..` (section 4.4).
 - **API diffs are generated** each release (`japicmp` on the API jar, a `.d.ts` diff, a manifest-schema diff) and a MAJOR change without a
   MAJOR bump fails the gate.
 
 ### 2.3 The SPIs
 
 **Existing SPIs.** Each lives in `drishti-kernel-api` under
-`com.ash.drishti.kernel.api.*` or at its own home, as listed.
+`com.ash.drishtiplatform.api.kernel.api.*` or at its own home, as listed.
 
 In `drishti-kernel-api` (the jar is on the class path of the kernel modules, `ApiSurfaceTest` pins its surface):
 `PivotProvider` and `PivotSourceProvider` with their value types (`kernel.api.pivot`), `ViewAugmenter`
@@ -198,7 +198,7 @@ Still at their own homes, off this jar: `FunctionProvider` (its `EvalContext` ca
 
 | SPI (today's home) | What a module contributes | Example |
 |---|---|---|
-| `ComputeEngine` (`drishti-api`, `com.ash.drishti.api.compute`: the one engine interface, its switch and the reactive computation) | a compute engine with its switch, words and health | a module's compute engine |
+| `ComputeEngine` (`drishti-api`, `com.ash.drishtiplatform.api.compute`: the one engine interface, its switch and the reactive computation) | a compute engine with its switch, words and health | a module's compute engine |
 | `PivotProvider` (`drishti-bicompute` spi) | measures the pivot engine computes per cell (non-additive totals) | a measure that is not a plain sum, by any grouping |
 | `PivotSourceProvider` (`server.pivot`) | a source the pivot asks before the tabular provider | a module's own data source for the pivot |
 | `FunctionProvider` (`drishti-rachana` el) | Rachana functions | a module's own functions in BI and Sutras |
@@ -232,7 +232,7 @@ Still at their own homes, off this jar: `FunctionProvider` (its `EvalContext` ca
 The Java SPIs are discovered with `ServiceLoader` **inside the module's class loader** (`META-INF/services/…` in the module's jars) and,
 for Spring beans, through the module's own child application context (section 4.4).
 
-**The kernel's typed services** (`com.ash.drishti.kernel.api.services`, kernel API). A module reads what a client reads through one
+**The kernel's typed services** (`com.ash.drishtiplatform.api.kernel.api.services`, kernel API). A module reads what a client reads through one
 bean, `Kernel`, in process: no HTTP call to its own server. `Kernel.person()` copies the person of the request in hand (user, display
 name, administrator or not, roles, lens, date box and known-at, the scopes of a personal API token); the copy is usable from any thread,
 and every service takes it explicitly (no thread local, nothing per person in a static or a shared cache; `Kernel.cache` keys on
@@ -644,7 +644,7 @@ the module's `META-INF/DMOD.MF`, the sorted `<sha-256>  <path>` list with no tim
 same files have the same content hash whatever their zip bytes, file times or build machine. `first-party.yaml` lists it, and the
 cluster digest compares it.
 
-**The plain value.** The boot's result is projected into `com.ash.drishti.api.resolution.ModuleHomes` (`drishti-api`, below every
+**The plain value.** The boot's result is projected into `com.ash.drishtiplatform.api.resolution.ModuleHomes` (`drishti-api`, below every
 reader): id → *home* (`id`, `version`, `dir`, `contentHash`, `origin`: first-party, third-party or development). `ModuleBoot.remember`
 publishes it once per process; readers ask `ModuleHomes.current()`. `Home.identity()` is `<id> <version> <content hash>` (`development`
 without one), `fingerprint()` the SHA-256 of those lines in id order (equal on two processes exactly when they booted the same content),
@@ -842,10 +842,10 @@ the site's lib jars, and only then the module's own jars (`java/`, then `lib/`):
 - **A module's private libraries**: a library the kernel does not ship comes from the module's own jars (its `lib/`); two modules may carry
   different versions of one such library.
 - **Site jars** (`lib/ext`, `drishti.lib.path`) sit on the kernel side: a site jar wins over a module's copy.
-- **Kernel internals stay hidden**: a class of `com.ash.drishti.` outside the kernel API (`com.ash.drishti.kernel.api.`,
-  `com.ash.drishti.api.`) is never the kernel's (`ClassNotFoundException` unless the module's own jars define it), except a verified
+- **Kernel internals stay hidden**: a class of `com.ash.drishtiplatform.framework.` outside the kernel API (`com.ash.drishtiplatform.api.kernel.api.`,
+  `com.ash.drishtiplatform.api.`) is never the kernel's (`ClassNotFoundException` unless the module's own jars define it), except a verified
   first-party module's declared `kernel-internals:` allowance (section 3.3). The allowance lists kernel packages only: no library needs a
-  line in it. The conformance check C1 fails a module class that imports anything else of `com.ash.drishti.`.
+  line in it. The conformance check C1 fails a module class that imports anything else of `com.ash.drishtiplatform.framework.`.
 - **No module sees another module's classes**; modules talk through kinds, functions and events.
 - **Resources** follow the same order: `getResources` lists the kernel's, then the site's, then the module's; a kernel `META-INF/services`
   file is listed only when every provider it names is a class the module may take from the kernel (a `ServiceLoader` with a module's loader
@@ -1489,7 +1489,7 @@ command at every step.
 
 | Part | Contents |
 |---|---|
-| `drishti-kernel-api-<v>.jar` | the SPIs and service interfaces of section 2.3, Javadoc; Maven `com.ash.drishti.sdk:drishti-kernel-api`, always scope **`provided`** (the kernel supplies it at run time; never inside a `.dmod`) |
+| `drishti-kernel-api-<v>.jar` | the SPIs and service interfaces of section 2.3, Javadoc; Maven `com.ash.drishtiplatform.framework.sdk:drishti-kernel-api`, always scope **`provided`** (the kernel supplies it at run time; never inside a `.dmod`) |
 | `drishti-kernel-testkit-<v>.jar` | the harness (8.5), `ModuleConformanceSuite` (8.6) and `AbsenceSuite` (12.11); scope `test` |
 | `drishti-module-parent` (pom) | the parent every module project inherits: Java 21, the versions of the kernel's libraries (section 4.4), the plugin's defaults, the licence-header check |
 | `drishti-module-parent` executions | `exec-maven-plugin` runs `drishti.py module verify --manifest-only` (validate), `module pack` (package) and `module verify --conformance` (verify); signing and publishing are not built |
@@ -1522,7 +1522,7 @@ The complete example: `modules/market_data/` (a module with a server part).
 ### 8.3 Creating a module: the archetype
 
 ```
-$ mvn -s <home>/sdk/settings.xml archetype:generate -DarchetypeGroupId=com.ash.drishti.sdk -DarchetypeArtifactId=drishti-module-archetype \
+$ mvn -s <home>/sdk/settings.xml archetype:generate -DarchetypeGroupId=com.ash.drishtiplatform.framework.sdk -DarchetypeArtifactId=drishti-module-archetype \
       -DgroupId=com.example.sample -DartifactId=sample
 ```
 
@@ -1555,7 +1555,7 @@ Every module passes it before it is delivered: `module verify --conformance` (or
 
 | # | Check | How |
 |---|---|---|
-| C1 | **No kernel internals** | ArchUnit: no class imports `com.ash.drishti..` outside `kernel.api`; the jar's classes resolve against the API loader alone; the console jar's classes import only `drishti-console-api` and the module's own packages |
+| C1 | **No kernel internals** | ArchUnit: no class imports `com.ash.drishtiplatform.framework..` outside `kernel.api`; the jar's classes resolve against the API loader alone; the console jar's classes import only `drishti-console-api` and the module's own packages |
 | C2 | **No bespoke UI** | templates use only `kernel/*` layouts and `kernel/elements.html` macros plus the module's own Elements library; no `<table>`, `<canvas>`, `<svg>` drawing or hand-made widgets outside Elements components; JS imports only `@drishti/elements-*` public entry points |
 | C3 | **Theme tokens only** | CSS lint: colours, spacing, fonts and radii are `var(--…)` tokens; no hex, rgb or named colours; no `!important` over kernel classes |
 | C4 | **`drishti_` asset prefix** | every file under `static/` and `elements/` is `drishti_<name>` (the static-asset rule); vendor libraries are not allowed in a module (they belong to the console's vendored set; the hash scan of section 11.5) |
@@ -2176,7 +2176,7 @@ No setting is derived from another folder's position, and no folder's name chang
 
 ### 18.3 The resolver
 
-Plain Java in drishti-api (`com.ash.drishti.api.resolution`: the server, the loader process and the command line share it), held to
+Plain Java in drishti-api (`com.ash.drishtiplatform.api.resolution`: the server, the loader process and the command line share it), held to
 its fixture of file trees and expected answers. There is no second implementation: the console asks the server, and the Python tools
 read the Java resolver's answer through the kernel jar (`java -jar <home>/lib/drishti-server-*-exec.jar resolve --json [--root DIR |
 --site DIR] [--connectors DIR]`, read by `tools/resolved.py`, kept under the data folder by its inputs' modification times;
@@ -2791,7 +2791,7 @@ engines and screens documents them in that application's own guides.
 | Side | What belongs | How to tell |
 |---|---|---|
 | **Core** | everything generic: entities, packs and the pack loader, Sutras and Rachana, Pivot, BI, tables and models, lakes, loaders and the data inbox, connectors, search, Explain, approvals and changes, collaboration, security, the cluster, Flight, AI, the console shell, the generic compute (Python workers, the vector store) | no module's name appears in it |
-| **Modules with code** | a module's compute, services and API, its console screens and assets | `modules/<id>/java/`; the market_data module's server part is `com.ash.drishti.marketdata` |
+| **Modules with code** | a module's compute, services and API, its console screens and assets | `modules/<id>/java/`; the market_data module's server part is `com.ash.drishtiplatform.framework.marketdata` |
 | **Content modules** (no code of their own: `reference_data`, `external_data`, `news_and_events`) | the packs of public and reference data and the lenses | see [21.6](#216-the-content-modules-reference_data-external_data-and-news_and_events) |
 
 ### 21.2 The layout
@@ -2813,7 +2813,7 @@ top (`module.yaml`, `packs/`, `console/`, `data/`, `docs/` ...) and, only with c
 
 Rules 1 to 3 are enforced on the Java side by `ArchitectureRulesTest` (drishti-it) and the console import guard, and rule 4 by a string check:
 
-1. **The core never imports a module**: no class outside `com.ash.drishti.<module>..` depends on one inside it; no core template includes a module's template.
+1. **The core never imports a module**: no class outside `com.ash.drishtiplatform.framework.<module>..` depends on one inside it; no core template includes a module's template.
 2. **Modules never import each other**: their package roots are disjoint.
 3. **Modules reach the core only through its SPIs** (section 2.3) and public services; a module may use anything public of the core.
 4. **Strings count too**: the core names no domain word, engine id, source name or path in code (a static check over the core's
@@ -2859,7 +2859,7 @@ module's file).
 - **Strings count too**: `tools/domain_strings.py` counts domain names in the core's code against `tools/domain_strings_allowed.yaml`, which
   only shrinks.
 - **Token scopes** are the module's: `META-INF/drishti/token-scopes.yaml` in its jar, merged by `ModuleTokenScopes` only while the module is on.
-- **Packs by domain**: a packs root holds packs directly or one level down in domain folders (`com.ash.drishti.api.PackFolders`); a pack's
+- **Packs by domain**: a packs root holds packs directly or one level down in domain folders (`com.ash.drishtiplatform.api.PackFolders`); a pack's
   `domain:` names its folder; where a pack is found is [section 18](#18-configuration-resolution-packs-connectors-bindings-and-inbox-rules).
 - **Configuration by module**: a content folder holds a module's files one level down and a folder named after a module is read only while
   the module is on (`server.modules.DomainFolders`): `config/lakes/<module>/`, `config/reports/<module>/`, `config/tables/<module>/`.

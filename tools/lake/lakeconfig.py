@@ -15,7 +15,7 @@
 """The lake files (``config/lakes/<lake>.yaml``, docs/guides/DATA_LAKE_GUIDE.md) for the Python tools: ``lake build``, ``lake demo``,
 ``lake demo-all``, ``lake check`` and ``lake show``.
 
-There is ONE reader of the lake files, in Java (Drishti Lake's ``com.ash.lake.config.LakesCli``): this module runs it and
+There is ONE reader of the lake files, in Java (Drishti Lake's ``com.ash.drishtiplatform.lake.config.LakesCli``): this module runs it and
 reads its JSON, so the rules (defaults, ``${ENV}`` references, checks, the pack-entry rule) exist once. The Java is found as the parallel
 loader is: ``LAKE_CLASSPATH`` (development), else the server's exec jar (``-Dloader.main``)."""
 from __future__ import annotations
@@ -27,7 +27,7 @@ import pathlib
 import subprocess
 import sys
 
-MAIN = "com.ash.drishti.lakehost.DrishtiLakeCli"   # Drishti Lake's lake-file reader (LakesCli) with Drishti's catalog: `DrishtiLakeCli lakes ...`
+MAIN = "com.ash.drishtiplatform.framework.lakehost.DrishtiLakeCli"   # Drishti Lake's lake-file reader (LakesCli) with Drishti's catalog: `DrishtiLakeCli lakes ...`
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 NAME_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789_-")
 if str(ROOT / "tools" / "lake") not in sys.path:

@@ -19,7 +19,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.drishti</groupId>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
     <artifactId>drishti-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -28,16 +28,16 @@
   <name>drishti-rachana</name>
   <description>Sutra layout grammar, Rachana-EL, registry</description>
   <dependencies>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-common</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot</artifactId></dependency>
     <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></dependency>
-    <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-api</artifactId></dependency>
-    <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-core</artifactId></dependency>
-    <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-tools</artifactId></dependency>
-    <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-data</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-core</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-tools</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-data</artifactId></dependency>
     <!-- the jar that carries the bundled libraries (core, finance): only its META-INF/rachana/libs resources are read, so none of its dependencies come along -->
     <dependency>
-      <groupId>com.ash.rachana</groupId><artifactId>rachana-server</artifactId><scope>runtime</scope>
+      <groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-server</artifactId><scope>runtime</scope>
       <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions>
     </dependency>
   </dependencies>

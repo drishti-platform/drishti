@@ -19,7 +19,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.drishti</groupId>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
     <artifactId>drishti-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -31,7 +31,7 @@
     kernel/drishti-server/target/drishti-server-VERSION-exec.jar, and at package is installed into the lib folder (drishti.home.lib, default
     the repository's lib/), unless -Ddrishti.install.skip=true (the properties are the parent pom's)</description>
   <dependencies>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-server</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId></dependency>
   </dependencies>
   <build>
     <!-- named as the server's jar always was, and written beside it (kernel/drishti-server/target), so nothing that starts the server changes -->
@@ -49,7 +49,7 @@
         <artifactId>spring-boot-maven-plugin</artifactId>
         <configuration>
           <classifier>exec</classifier>
-          <mainClass>com.ash.drishti.server.DrishtiApplication</mainClass>
+          <mainClass>com.ash.drishtiplatform.framework.server.DrishtiApplication</mainClass>
           <layout>ZIP</layout>
           <outputDirectory>${project.basedir}/../../kernel/drishti-server/target</outputDirectory>
         </configuration>
@@ -85,7 +85,7 @@
             <phase>generate-resources</phase>
             <goals><goal>java</goal></goals>
             <configuration>
-              <mainClass>com.ash.drishti.module.runtime.KernelLibraries</mainClass>
+              <mainClass>com.ash.drishtiplatform.framework.module.runtime.KernelLibraries</mainClass>
               <arguments>
                 <argument>generate</argument>
                 <argument>${project.build.directory}/kernel-libraries.list</argument>
@@ -101,7 +101,7 @@
             <configuration>
               <!-- no exec jar to check when none is made (the profile modules-only) -->
               <skip>${spring-boot.repackage.skip}</skip>
-              <mainClass>com.ash.drishti.module.runtime.KernelLibraries</mainClass>
+              <mainClass>com.ash.drishtiplatform.framework.module.runtime.KernelLibraries</mainClass>
               <arguments>
                 <argument>check</argument>
                 <argument>${project.basedir}/../../kernel/drishti-server/target/drishti-server-${project.version}-exec.jar</argument>
@@ -117,7 +117,7 @@
             <goals><goal>java</goal></goals>
             <configuration>
               <skip>${drishti.install.jar.skip}</skip>
-              <mainClass>com.ash.drishti.server.cli.ModuleCli</mainClass>
+              <mainClass>com.ash.drishtiplatform.framework.server.cli.ModuleCli</mainClass>
               <blockSystemExit>true</blockSystemExit>
               <arguments>
                 <argument>module</argument><argument>install-jar</argument>

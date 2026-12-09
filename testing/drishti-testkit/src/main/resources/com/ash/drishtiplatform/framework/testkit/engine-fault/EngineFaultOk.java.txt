@@ -1,0 +1,9 @@
+// Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti. Proprietary: see LICENSE.
+package com.ash.drishtiplatform.framework.faults;
+
+/** The neighbour that never faults: {@code engine-fault-ok}. */
+public final class EngineFaultOk extends FaultBase {
+    public EngineFaultOk() {
+        super("engine-fault-ok", false);
+    }
+}

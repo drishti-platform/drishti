@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.testkit;
+package com.ash.drishtiplatform.framework.testkit;
 
 import java.io.IOException;
 import java.nio.file.Files;

@@ -2,13 +2,13 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
 # reason: catch (Throwable|Error|VirtualMachineError) only in ModuleCallGuard (server/modules/host, the module call guard) in this repository; EngineInstance and Supervisor are guarded in drishti-engine
 # Today's violations of the guard mk-g11 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
-compute/drishti-compute/src/main/java/com/ash/drishti/compute/linalg/GuardedBlas.java : catch Throwable/Error x6
-compute/drishti-compute/src/main/java/com/ash/drishti/compute/reactive/ReactiveConnector.java : catch Throwable/Error x1
-compute/drishti-rachana/src/main/java/com/ash/drishti/rachana/SutraRegistry.java : catch Throwable/Error x2
-kernel/drishti-engine/src/main/java/com/ash/drishti/engine/source/derived/DerivedSourcePlugin.java : catch Throwable/Error x2
-kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/LeakCheck.java : catch Throwable/Error x1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/flight/PushedBatches.java : catch Throwable/Error x1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/live/KindSnapshot.java : catch Throwable/Error x1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/node/DirectoryWatcher.java : catch Throwable/Error x1
-plugins/drishti-plugin-iceberg/src/main/java/com/ash/drishti/plugin/iceberg/IcebergSourcePlugin.java : catch Throwable/Error x1
-plugins/drishti-plugin-redis/src/main/java/com/ash/drishti/plugin/redis/RedisLoader.java : catch Throwable/Error x2
+compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/linalg/GuardedBlas.java : catch Throwable/Error x6
+compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/reactive/ReactiveConnector.java : catch Throwable/Error x1
+compute/drishti-rachana/src/main/java/com/ash/drishtiplatform/framework/rachana/SutraRegistry.java : catch Throwable/Error x2
+kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/source/derived/DerivedSourcePlugin.java : catch Throwable/Error x2
+kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/module/runtime/LeakCheck.java : catch Throwable/Error x1
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/flight/PushedBatches.java : catch Throwable/Error x1
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/live/KindSnapshot.java : catch Throwable/Error x1
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/node/DirectoryWatcher.java : catch Throwable/Error x1
+plugins/drishti-plugin-iceberg/src/main/java/com/ash/drishtiplatform/framework/plugin/iceberg/IcebergSourcePlugin.java : catch Throwable/Error x1
+plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/RedisLoader.java : catch Throwable/Error x2

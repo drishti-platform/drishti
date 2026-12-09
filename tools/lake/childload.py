@@ -16,7 +16,7 @@
 (docs/guides/DATA_LAKE_GUIDE.md section 5.7, docs/guides/BUILD_GUIDE.md section 8.1.4).
 
 The rules are the pack's ``ingest:`` block (``child-of``), read by tools/packgen/childkinds.py, the one implementation of the split in
-Python (its ``explode``); the parallel loader reads the same block (com.ash.drishti.lakeload.ChildKinds). This module only carries them
+Python (its ``explode``); the parallel loader reads the same block (com.ash.drishtiplatform.framework.lakeload.ChildKinds). This module only carries them
 out for a build: after the parent's load it writes each parent file's child rows to a scratch file named ``<child kind>.<business
 date>.jsonl`` (the business date the parent's file was loaded under: ``filedate.decide``, as the stager decides it) and builds each child
 kind from the scratch files with the same options (format, mode, lake, engine), so a child table has the layout, id, promoted columns

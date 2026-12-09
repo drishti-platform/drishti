@@ -15,7 +15,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.ash.drishti</groupId>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
     <artifactId>drishti-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -29,15 +29,15 @@
     Depends on Rachana (paths and expressions) and the pivot engine (the function catalogue); BI depends on this module, never the
     reverse (ArchitectureRulesTest).</description>
   <dependencies>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-common</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
     <dependency>
-      <groupId>com.ash.drishti</groupId><artifactId>drishti-rachana</artifactId>
+      <groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-rachana</artifactId>
       <exclusions>
         <exclusion><groupId>org.springframework.boot</groupId><artifactId>spring-boot</artifactId></exclusion>
         <exclusion><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></exclusion>
       </exclusions>
     </dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-bicompute</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-bicompute</artifactId></dependency>
     <!-- Rachana's expression cache is Caffeine; a compile from the checks needs it at run time -->
     <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>

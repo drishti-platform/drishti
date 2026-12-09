@@ -113,7 +113,7 @@ triggers:
 limits: { timeout: 30s, wait: 25ms, max-inflight-per-user: 4 }
 ```
 
-`path-sum-java.yaml` is the same computation with `engine: { type: java, class: com.ash.drishti.compute.reactive.samples.VectorSumEngine }`.
+`path-sum-java.yaml` is the same computation with `engine: { type: java, class: com.ash.drishtiplatform.framework.compute.reactive.samples.VectorSumEngine }`.
 The pack routes the kinds to them (`routes: { path-sum: path-sum-python, path-sum-java: path-sum-java }`) and nothing else in the pack
 knows how they are computed.
 

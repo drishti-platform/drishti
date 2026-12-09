@@ -1860,7 +1860,7 @@ propose and the BI model and tables it would write.
 The BI model (`<site>/tables/<pack>/<pack>.model.yaml`, with a table per kind beside it) relates `order_line.ORDER_ID` to `order.ORDER_ID`
 (`cardinality: many-to-one, direction: both`) and has a count per kind and a sum of each numeric column: *Order line QUANTITY* by
 `order_line.CURRENCY` sums every line once, by `order.ORDER_TYPE` joins each line to its order, and a filter on `order_line.CURRENCY` keeps the
-orders having any such line, each counted once (`kernel/drishti-server/src/test/java/com/ash/drishti/server/bi/engine/ChildTablesModelTest.java`).
+orders having any such line, each counted once (`kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/bi/engine/ChildTablesModelTest.java`).
 Only top-level arrays become child kinds; an array inside an element (a line's checkpoints) stays in the child row and is a sub-table of its screen.
 
 ### 8.2 The rules, one by one

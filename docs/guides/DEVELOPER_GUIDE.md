@@ -28,7 +28,7 @@ If you only want to run Drishti, read [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#
 [IDE_GUIDE.md](IDE_GUIDE.md). For the design and its reasons, read [ARCHITECTURE.md](../architecture/ARCHITECTURE.md), the BI model
 architecture [ARCHITECTURE.md section 28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer) and the [decision records](../architecture/DECISIONS.md).
 
-The API references are at **Help → Developer**, generated from the code: the Javadoc of the [plugin and connector SPI](/help/reference/latest/java/drishti-api/index.html) and the [shard machinery](/help/reference/latest/java/drishti-compute/index.html) with [`ShardedMeasure`](/help/reference/latest/java/drishti-server/com/ash/drishti/server/shard/ShardedMeasure.html), and the Python references of the [compute worker SDK](/help/reference/latest/python/drishti_compute/engine.html), [BI Python items](/help/reference/latest/python/core/python_items.html), [`drishti.py`](/help/reference/latest/python/drishti.html) and [`drishti_client`](/help/reference/latest/python/drishti_client.html), the pack generator helpers ([`readme`](/help/reference/latest/python/readme.html), [`packsamples`](/help/reference/latest/python/packsamples.html), [`upper`](/help/reference/latest/python/upper.html), [`walks`](/help/reference/latest/python/walks.html)) and the test-data helpers ([`samplegen`](/help/reference/latest/python/samplegen/dates.html)). What you add to these surfaces is documented as you write it: the drill fails on a public Java member without a comment, a broken `{@link}`, or a public Python function without a docstring and type hints (`python3 tools/api_docs.py check`; [Tools](CLI_REFERENCE.md#api-references)).
+The API references are at **Help → Developer**, generated from the code: the Javadoc of the [plugin and connector SPI](/help/reference/latest/java/drishti-api/index.html) and the [shard machinery](/help/reference/latest/java/drishti-compute/index.html) with [`ShardedMeasure`](/help/reference/latest/java/drishti-server/com/ash/drishtiplatform/framework/server/shard/ShardedMeasure.html), and the Python references of the [compute worker SDK](/help/reference/latest/python/drishti_compute/engine.html), [BI Python items](/help/reference/latest/python/core/python_items.html), [`drishti.py`](/help/reference/latest/python/drishti.html) and [`drishti_client`](/help/reference/latest/python/drishti_client.html), the pack generator helpers ([`readme`](/help/reference/latest/python/readme.html), [`packsamples`](/help/reference/latest/python/packsamples.html), [`upper`](/help/reference/latest/python/upper.html), [`walks`](/help/reference/latest/python/walks.html)) and the test-data helpers ([`samplegen`](/help/reference/latest/python/samplegen/dates.html)). What you add to these surfaces is documented as you write it: the drill fails on a public Java member without a comment, a broken `{@link}`, or a public Python function without a docstring and type hints (`python3 tools/api_docs.py check`; [Tools](CLI_REFERENCE.md#api-references)).
 
 ## Contents
 
@@ -56,7 +56,7 @@ which are content and configuration, not code: thirteen ship, in four modules (`
 
 ### 1.1 Java modules
 
-All Java code lives under the package `com.ash.drishti`. The parent POM (`pom.xml`, artifact `drishti-parent`) inherits from
+All Java code lives under the package `com.ash.drishtiplatform.framework`. The parent POM (`pom.xml`, artifact `drishti-parent`) inherits from
 `spring-boot-starter-parent`, which aligns library versions, so there is no separate BOM module.
 
 **Subject folders.** The modules sit in a handful of folders by subject, so the repository's root shows these instead of every module.
@@ -78,7 +78,7 @@ artifact id (`./mvnw -pl :drishti-server -am ...`), which works wherever its fol
 
 **A module per subject, not per class group.** A small part is a package of its neighbour rather than a module of its own: the disk
 cache (`diskcache`) and the message-queue connectors' state store (`messaging`) live in `drishti-common`, the entity links (`graph`) in
-`drishti-engine`, the lake files, the data inbox and the in-memory lake are packages of Drishti Lake (`com.ash.lake.config`, `.inbox`,
+`drishti-engine`, the lake files, the data inbox and the in-memory lake are packages of Drishti Lake (`com.ash.drishtiplatform.lake.config`, `.inbox`,
 `.memory`), and the light connectors in `drishti-connectors`. Where a module wall would keep two parts apart, an architecture
 rule does ([§3.4](#34-architecture-rules)): the lake files and the lake file access do not see each other, the loader sees neither the
 inbox nor the in-memory lake, the disk cache sees nothing of `common`, and so on.
@@ -108,7 +108,7 @@ The connectors live under `plugins/`. The light ones (no client library, no nati
 `plugins/drishti-connectors`, a package each (`plugin.file`, `plugin.rest`, ...), their READMEs with the other built-in types in
 `docs/connectors/types/<type>/`. Every connector with a driver or a native library is a **plugin** module of its own (it can then go
 in the `lib/` folder instead of the jar). Each depends on `drishti-api` (plus `drishti-common`, and `drishti-testkit` for tests) and
-registers itself in `src/main/resources/META-INF/services/com.ash.drishti.api.SourcePlugin`. The server depends on all of
+registers itself in `src/main/resources/META-INF/services/com.ash.drishtiplatform.api.SourcePlugin`. The server depends on all of
 them, so they are on its class path; each starts only when enabled or used by a named connector, one YAML file per connector in
 `config/connectors/` ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors), [section 10](#10-connectors-choosing-combining-and-writing-one)).
 
@@ -206,7 +206,7 @@ rt.unload("acme", ModuleRuntime.Leave.REMOVE, hot);  // the design's steps 1-9; 
 | Discovery | `ModuleDiscovery` | `<folder>/<id>/<version>/module.yaml` in folder order (first wins), the highest version |
 | Checks | `ModuleVerifier`, `Claims` | V1 (id and version name the folders), V2 (hashes; no executables; no kernel API classes in a jar; native code only when declared and allowed), V3 (the API ranges the host knows), V5 (licence), V6 (API prefix, aliases, words, kinds and lenses against the kernel's reserved names and every loaded module), V7 (data needs parse; satisfiable when the host knows its kinds), V8 (memory budget: a warning, a refusal when strict) |
 | Order | `DependencyResolver` | V4: topological by `requires`, then by id; a missing, out-of-range, refused or conflicting module refuses its dependants; a cycle is refused with its path |
-| Code | `ModuleClassLoader` | the kernel first, always (the JDK, the kernel API and every library the server jar ships), then the site's `lib/ext` jars, then the module's own jars (`java/`, then `lib/`); a class of `com.ash.drishti.` outside the kernel API is never the kernel's (unless in a first-party allowance). It is a Spring `SmartClassLoader`, so Spring keeps no cache of the module's classes |
+| Code | `ModuleClassLoader` | the kernel first, always (the JDK, the kernel API and every library the server jar ships), then the site's `lib/ext` jars, then the module's own jars (`java/`, then `lib/`); a class of `com.ash.drishtiplatform.framework.` outside the kernel API is never the kernel's (unless in a first-party allowance). It is a Spring `SmartClassLoader`, so Spring keeps no cache of the module's classes |
 | Context | `ModuleRuntime` | one `AnnotationConfigApplicationContext` per module, parent the host's, with the module's loader; `java.spring` classes and `java.entry` registered |
 | Routes | `RouteTable` | the API namespace `/api/v1/<prefix>/…` and the format-2 `plugin.yaml` routes under `/m/<id>/…`, with aliases; immutable snapshots swapped atomically, looked up without a lock |
 | Unload | `Contributions`, `LeakCheck` | a host records each surface with the action that withdraws it; unload runs the design's steps in order, a failing step does not stop the next (its entry stays for a retry); hot unload drops the loader and checks it is collected |
@@ -250,7 +250,7 @@ java -jar $DRISHTI_HOME/lib/drishti-server-*-exec.jar module pack . --jar java/g
 java -jar $DRISHTI_HOME/lib/drishti-server-*-exec.jar module verify java/greet/build/dmod/greet-0.1.0.dmod --conformance --project .
 ```
 
-For Maven the SDK is two more artifacts of this repository, `com.ash.drishti:*` at the product's version:
+For Maven the SDK is two more artifacts of this repository, `com.ash.drishtiplatform.framework:*` at the product's version:
 
 | Artifact | What it is |
 |---|---|
@@ -273,7 +273,7 @@ The parent's own `<repositories>` entry reads `${drishti.home}/sdk/repo` (`-Ddri
 
 ```bash
 python3 tools/drishti.py build sdk
-mvn -B -s sdk/settings.xml archetype:generate -DarchetypeGroupId=com.ash.drishti -DarchetypeArtifactId=drishti-module-archetype \
+mvn -B -s sdk/settings.xml archetype:generate -DarchetypeGroupId=com.ash.drishtiplatform.framework -DarchetypeArtifactId=drishti-module-archetype \
     -DarchetypeVersion=$(python3 tools/version.py) -DarchetypeRepository=file://$PWD/sdk/repo \
     -DgroupId=com.example.greet -DartifactId=greet -Dpackage=com.example.greet
 cd greet && mvn -s ../sdk/settings.xml -Ddrishti.home=.. verify    # the test, java/greet/target/dmod/greet-0.1.0.dmod, then "C1 No kernel internals: passed" ... C18
@@ -450,13 +450,13 @@ The design and every field are [KERNEL_AND_MODULES.md section 3.3](../architectu
 A loaded module's beans (of its Spring configuration) and the `META-INF/services` entries of its jars that are of one of the kernel's
 extension types are seen by the kernel while the module is loaded and gone when it unloads: each one is recorded in the registry of
 contributions and withdrawn in the unload's own step ([KERNEL_AND_MODULES.md section 12](../architecture/KERNEL_AND_MODULES.md)). Only
-the kernel API (`com.ash.drishti.kernel.api`) and the entity types its signatures use (`com.ash.drishti.api`: `EntityRef`,
+the kernel API (`com.ash.drishtiplatform.api.kernel.api`) and the entity types its signatures use (`com.ash.drishtiplatform.api`: `EntityRef`,
 `EntityDocument`, `AsOf`, `DataNode`) are visible to a module.
 
 | Type (kernel API) | What the kernel does with it |
 |---|---|
 | `data.KindProvider` | routes the kinds it computes like any source: views, Rachana, the pivot, BI |
-| `SourcePlugin` (the plugin API, `com.ash.drishti.api`): a **connector extension** | routed under its own name while the module is loaded, started with `module-dir` (the installed module) and `data-dir` (`<data>/modules/<id>`) (a module's own file reader, for example). A connector only one module's kinds use ships inside the module; a jar every part may use (a JDBC driver) goes in the lib folder |
+| `SourcePlugin` (the plugin API, `com.ash.drishtiplatform.api`): a **connector extension** | routed under its own name while the module is loaded, started with `module-dir` (the installed module) and `data-dir` (`<data>/modules/<id>`) (a module's own file reader, for example). A connector only one module's kinds use ships inside the module; a jar every part may use (a JDBC driver) goes in the lib folder |
 | `function.FunctionProvider` | adds its functions to Rachana (the archetype's `<id>_greet(name)` in any expression, Sutra or measure); a name already taken refuses the start |
 | `engines.ComputeEngine` | lists and starts it as the engine registry would at start (its switch and needs apply) |
 | `@ModuleApi` + `@RestController` | mounts its endpoints under `/api/v1/<prefix>/` (its manifest's `api.prefix`); off: 404 |
@@ -481,7 +481,7 @@ For the runtime checks `check` installs the modules it requires (transitively, n
 beans lazy there (the harness has no kernel beans).
 
 **What the bridge also connects for a first-party module's allowance** (a first-party module's own beans): a connector
-type (`com.ash.drishti.api.SourcePlugin` in `META-INF/services`: the connectors whose files name it start, and stop when it leaves), the
+type (`com.ash.drishtiplatform.api.SourcePlugin` in `META-INF/services`: the connectors whose files name it start, and stop when it leaves), the
 engines' catalogue entries (`META-INF/drishti/engines.yaml` in its jar) and their defaults (`engines/<id>.yaml`, added to the settings
 last, so the site's `config/engines/<id>.yaml` wins), engine caches (`CacheGroup`, joining the memory budget), readiness gates, drains,
 cache reports, ready rules and Flight forms, a REST controller whose every path is already in its namespace (`/api/v1/<prefix>/...`,
@@ -500,7 +500,7 @@ failure a sentence naming the file and the fix:
 
 | Check | How the tool (and so the plugin) checks it |
 |---|---|
-| C1 No kernel internals | every class file's constant pool: a type of `com.ash.drishti` outside `kernel.api`, the plugin API (`com.ash.drishti.api`) and the module's own packages fails, except a verified first-party module's declared allowance (below) |
+| C1 No kernel internals | every class file's constant pool: a type of `com.ash.drishtiplatform.framework` outside `kernel.api`, the plugin API (`com.ash.drishtiplatform.api`) and the module's own packages fails, except a verified first-party module's declared allowance (below) |
 | C2 No bespoke UI | pages draw no `<table>`, `<canvas>` or `<svg>`; scripts import only `@drishti/elements-*` and their own files |
 | C3 Theme tokens only | CSS: no hex, `rgb()`/`hsl()` or named colours outside `var(--…)`, no `!important` |
 | C4 `drishti_` asset prefix | every file under `console/static/` and `elements/` is `drishti_<name>`; no vendored library |
@@ -940,18 +940,18 @@ limit, split it by responsibility (a pack generator, for example, is a dozen foc
 
 ### 3.4 Architecture rules
 
-`testing/drishti-it/src/test/java/com/ash/drishti/it/ArchitectureRulesTest.java` checks the compiled main code (tests are excluded) with
+`testing/drishti-it/src/test/java/com/ash/drishtiplatform/framework/it/ArchitectureRulesTest.java` checks the compiled main code (tests are excluded) with
 ArchUnit:
 
 | Rule | Meaning |
 |---|---|
-| `apiIsSpringFree` | Nothing in `com.ash.drishti.api..` may use `org.springframework..`. A plugin must not need Spring. |
+| `apiIsSpringFree` | Nothing in `com.ash.drishtiplatform.api..` may use `org.springframework..`. A plugin must not need Spring. |
 | `apiDependsOnNothingInternal` | `api` may not use `common`, `rachana`, `engine` or `server`. |
 | `lowerLayersDoNotSeeEngine` | `common`, `rachana`, `inference`, `graph` and `identity` may not use `engine` or `server`. |
 | `engineDoesNotSeeServer` | `engine` may not use `server`. |
-| `controllersOnlyInServer` | `@RestController` classes live only in `com.ash.drishti.server..`. |
+| `controllersOnlyInServer` | `@RestController` classes live only in `com.ash.drishtiplatform.framework.server..`. |
 | `noFieldInjection` | No field is annotated `@Autowired`. Use constructor injection. |
-| `aiLayerDependsOneWay` | Nothing in `com.ash.drishti.ai..` may use `engine`, `server`, `identity`, `rachana` or `packs`: the AI layer sees only the SPI and `common`. |
+| `aiLayerDependsOneWay` | Nothing in `com.ash.drishtiplatform.framework.ai..` may use `engine`, `server`, `identity`, `rachana` or `packs`: the AI layer sees only the SPI and `common`. |
 | `noSerializable` | No class implements `java.io.Serializable`, except enums, throwables and JPA `@Embeddable` keys (JPA requires composite keys to be serialisable). |
 
 Tests may use `@Autowired` fields (`@Autowired MockMvc mvc;`), because test classes are not analysed.
@@ -1184,7 +1184,7 @@ snippets below leave it out to save space.
 **Goal:** `GET /api/v1/mnemonics` lists the mnemonics the caller may use; `GET /api/v1/mnemonics/{code}` gives one, or `404 DRS-4005`.
 (There is no such endpoint today: on the demo stack `GET /api/v1/mnemonics` answers `404`.)
 
-**1. Add the error code** to `../drishti-api/java/drishti-api/src/main/java/com/ash/drishti/api/error/ErrorCode.java`, in its group (4 = engine and graph),
+**1. Add the error code** to `../drishti-api/java/drishti-api/src/main/java/com/ash/drishtiplatform/api/error/ErrorCode.java`, in its group (4 = engine and graph),
 with the next free number. Never reuse a code.
 
 ```java
@@ -1192,19 +1192,19 @@ with the next free number. Never reuse a code.
     MNEMONIC_NOT_FOUND("DRS-4005", 404),
 ```
 
-**2. Write the controller** in `kernel/drishti-server/src/main/java/com/ash/drishti/server/api/MnemonicController.java`. Controllers live in
+**2. Write the controller** in `kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/MnemonicController.java`. Controllers live in
 `server.api` (an ArchUnit rule), take their collaborators in the constructor, read the caller from the request attribute, and check
 entitlements before doing anything:
 
 ```java
-package com.ash.drishti.server.api;
+package com.ash.drishtiplatform.framework.server.api;
 
-import com.ash.drishti.api.error.DrishtiException;
-import com.ash.drishti.api.error.ErrorCode;
-import com.ash.drishti.engine.command.CommandsProperties;
-import com.ash.drishti.engine.command.Mnemonics;
-import com.ash.drishti.server.security.Entitlements;
-import com.ash.drishti.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.error.DrishtiException;
+import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.framework.engine.command.CommandsProperties;
+import com.ash.drishtiplatform.framework.engine.command.Mnemonics;
+import com.ash.drishtiplatform.framework.server.security.Entitlements;
+import com.ash.drishtiplatform.api.kernel.api.security.Principal;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -1262,20 +1262,20 @@ Points to copy from the existing controllers:
 - A personal API token reads only, unless it was made with a scope that opens this `METHOD path`: a write endpoint adds its pattern to
   `drishti.security.token-scopes` in `application.yaml` (`TokenScopeGuardTest` fails when a write endpoint is in no scope).
 
-**3. Test it with MockMvc** in `kernel/drishti-server/src/test/java/com/ash/drishti/server/MnemonicApiTest.java`. With security off (the
+**3. Test it with MockMvc** in `kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/MnemonicApiTest.java`. With security off (the
 default), pass the user in `X-Drishti-User`. To test refusals, turn security on and mint a token with
 `TokenVerifier.mint(user, roles, ttlSeconds)`, as `CacheAdminTest` does. Name the shipped packs the test needs: here
 `world-economy`, whose `economist` role opens the economy kinds:
 
 ```java
-package com.ash.drishti.server;
+package com.ash.drishtiplatform.framework.server;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.ash.drishti.server.security.TokenVerifier;
+import com.ash.drishtiplatform.framework.server.security.TokenVerifier;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -1406,11 +1406,11 @@ and update the `doc:` paths in the console's `help.yaml`.
 
 **Goal:** a `drishti_notice` table: site-wide notices that administrators switch on and off.
 
-**1. The entity**, `kernel/drishti-identity/src/main/java/com/ash/drishti/identity/db/NoticeEntity.java`, in the style of `PackStateEntity`
+**1. The entity**, `kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/db/NoticeEntity.java`, in the style of `PackStateEntity`
 (public fields, explicit column names):
 
 ```java
-package com.ash.drishti.identity.db;
+package com.ash.drishtiplatform.framework.identity.db;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -1484,14 +1484,14 @@ table** is not added by `CREATE TABLE IF NOT EXISTS`; it needs its own idempoten
 new tables or nullable columns, and say in the release notes what an upgrade does. Hibernate validates the PostgreSQL schema at
 start-up, so a column the entity has and the file lacks stops the server.
 
-**4. The store**, `kernel/drishti-identity/src/main/java/com/ash/drishti/identity/NoticeStore.java`, in the style of `PackStateStore`: an
+**4. The store**, `kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/NoticeStore.java`, in the style of `PackStateStore`: an
 immutable snapshot for readers, a lock for writers, every change in a transaction and audited:
 
 ```java
-package com.ash.drishti.identity;
+package com.ash.drishtiplatform.framework.identity;
 
-import com.ash.drishti.identity.db.IdentityRepositories;
-import com.ash.drishti.identity.db.NoticeEntity;
+import com.ash.drishtiplatform.framework.identity.db.IdentityRepositories;
+import com.ash.drishtiplatform.framework.identity.db.NoticeEntity;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
@@ -1555,7 +1555,7 @@ public final class NoticeStore {
     }
 ```
 
-**6. The contract test.** Add a test to `kernel/drishti-identity/src/test/java/com/ash/drishti/identity/IdentityStoreContract.java`. It runs
+**6. The contract test.** Add a test to `kernel/drishti-identity/src/test/java/com/ash/drishtiplatform/framework/identity/IdentityStoreContract.java`. It runs
 twice: `SqliteIdentityStoreTest` (always) and `PostgresIdentityStoreTest` (PostgreSQL 18 in Docker; skipped without Docker). The
 contract's `schemaIsIdempotentSoAStartAgainstAnExistingDatabaseChangesNothing` already checks that a second start against the same
 database works.
@@ -1584,10 +1584,10 @@ Run it on both databases before you merge (Docker must be running for the Postgr
 recipe (apply that one first).
 
 **1. A record** with its defaults in the compact constructor and each key documented as a `@param`, in
-`kernel/drishti-identity/src/main/java/com/ash/drishti/identity/NoticeProperties.java`:
+`kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/NoticeProperties.java`:
 
 ```java
-package com.ash.drishti.identity;
+package com.ash.drishtiplatform.framework.identity;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -1625,8 +1625,8 @@ and inject it where it is used. The `noticeStore` bean takes it as one more para
     }
 ```
 
-and `NoticeStore` keeps the limit and checks it first in `set` (add the imports `com.ash.drishti.api.error.DrishtiException` and
-`com.ash.drishti.api.error.ErrorCode`):
+and `NoticeStore` keeps the limit and checks it first in `set` (add the imports `com.ash.drishtiplatform.api.error.DrishtiException` and
+`com.ash.drishtiplatform.api.error.ErrorCode`):
 
 ```java
     private final int maxLength;
@@ -1886,7 +1886,7 @@ A script that makes a rendered view interactive (sorting, charts, popovers) must
 Two small, Spring-light pieces in `drishti-common` serve every area that keeps something running from files (packs, connectors, AI
 providers, MCP servers, BI artifacts). Operator view: [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#138-retries-what-failed-is-tried-again-by-itself).
 
-**Retrying what failed** (`com.ash.drishti.common`, no Spring, virtual-thread friendly, locks are `ReentrantLock`, nothing blocks under
+**Retrying what failed** (`com.ash.drishtiplatform.framework.common`, no Spring, virtual-thread friendly, locks are `ReentrantLock`, nothing blocks under
 `synchronized`):
 
 | Class | Use |
@@ -2496,12 +2496,12 @@ the date the document is for (`null` for undated connectors); `live` says whethe
 
 A source plugin brings entity documents from one system into Drishti. Plugins depend only on `drishti-api` and the small `drishti-common` (no
 Spring, no Jackson), so they stay small and cannot clash with the server's libraries. The interface is
-`com.ash.drishti.api.SourcePlugin`; the types around it (`EntityRef`, `EntityDocument`, `AsOf`, `Provenance`,
+`com.ash.drishtiplatform.api.SourcePlugin`; the types around it (`EntityRef`, `EntityDocument`, `AsOf`, `Provenance`,
 `PluginManifest`, `SourceCapabilities`, `SourceContext`, `HitIndex`, `ColumnSet`, `DateCoverage`, `SettingSpec`, `ScanRequest`, `ArrowScan`, `SqlTarget`) are in the same
 package. Only two methods are abstract beyond `manifest`/`start`/`fetch`: everything else has a default that says "I do
 not do that", so a first plugin is three methods long.
 
-**The API reference.** Every public type and member of `drishti-api` is in the Javadoc at **Help → Developer**: [`SourcePlugin`](/help/reference/latest/java/drishti-api/com/ash/drishti/api/SourcePlugin.html), [`SourceContext`](/help/reference/latest/java/drishti-api/com/ash/drishti/api/SourceContext.html), [`PluginManifest`](/help/reference/latest/java/drishti-api/com/ash/drishti/api/PluginManifest.html), [`SourceCapabilities`](/help/reference/latest/java/drishti-api/com/ash/drishti/api/SourceCapabilities.html), [`EntityDocument`](/help/reference/latest/java/drishti-api/com/ash/drishti/api/EntityDocument.html), [`AsOf`](/help/reference/latest/java/drishti-api/com/ash/drishti/api/AsOf.html), [`ScanRequest`](/help/reference/latest/java/drishti-api/com/ash/drishti/api/ScanRequest.html), [`HitIndex`](/help/reference/latest/java/drishti-api/com/ash/drishti/api/HitIndex.html), the shared [TLS](/help/reference/latest/java/drishti-api/com/ash/drishti/api/tls/package-summary.html) and [proxy](/help/reference/latest/java/drishti-api/com/ash/drishti/api/proxy/package-summary.html) modules and the [compute engine SPI](/help/reference/latest/java/drishti-api/com/ash/drishti/api/compute/package-summary.html). The console builds it with `python3 tools/api_docs.py build --maven` (the links open the newest version built).
+**The API reference.** Every public type and member of `drishti-api` is in the Javadoc at **Help → Developer**: [`SourcePlugin`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/SourcePlugin.html), [`SourceContext`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/SourceContext.html), [`PluginManifest`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/PluginManifest.html), [`SourceCapabilities`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/SourceCapabilities.html), [`EntityDocument`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/EntityDocument.html), [`AsOf`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/AsOf.html), [`ScanRequest`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/ScanRequest.html), [`HitIndex`](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/HitIndex.html), the shared [TLS](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/tls/package-summary.html) and [proxy](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/proxy/package-summary.html) modules and the [compute engine SPI](/help/reference/latest/java/drishti-api/com/ash/drishtiplatform/api/compute/package-summary.html). The console builds it with `python3 tools/api_docs.py build --maven` (the links open the newest version built).
 
 ```java
 public interface SourcePlugin extends AutoCloseable {
@@ -2684,7 +2684,7 @@ default Optional<SqlTarget> sqlTarget()                                      // 
   null) and `with(work)`, which runs work on a connection borrowed from **your** pool. The engine compiles one SELECT over the relation, values bound as parameters, and runs it there (`mode: direct` tables). The DuckDB connector (the `entities` table of its
   file) and the PostgreSQL connector (table mode) provide it; Delta and files do not (their pushdown is the scan above). A connector wrapper (`ConnectorInstance`, the named connector) forwards both methods.
 
-Test it as the engine does: [`ColumnScansTest`](../../../drishti-api/java/drishti-api/src/test/java/com/ash/drishti/api/ColumnScansTest.java) is a stub source and the range, filter, batch and refusal cases; the engine's tests read a small generated lake through a stub connector.
+Test it as the engine does: [`ColumnScansTest`](../../../drishti-api/java/drishti-api/src/test/java/com/ash/drishtiplatform/api/ColumnScansTest.java) is a stub source and the range, filter, batch and refusal cases; the engine's tests read a small generated lake through a stub connector.
 
 #### `history(request)` and `days(ref, from, to)`: one entity over business dates
 
@@ -2733,7 +2733,7 @@ data is, and the connector's `stale-after` setting turns it into a warning.
 
 | Method | Contract |
 |---|---|
-| `health()` | a `com.ash.engine.Health`, the family's one shape ([LIFECYCLE.md](../architecture/LIFECYCLE.md)): `Health.up(now)`, `Health.degraded(now, reasons...)` (serving, but some data cannot be read: amber in Admin → Health, overall status `DEGRADED`) or `Health.down(now, reasons...)` (`DOWN: reason (reconnecting)`), one reason per failed check, each starting with the check's name. A field read: no I/O, no blocking, no secrets; the kernel asks it only through a bounded call (a throw or a late answer reads `DEGRADED`) |
+| `health()` | a `com.ash.drishtiplatform.api.engine.Health`, the family's one shape ([LIFECYCLE.md](../architecture/LIFECYCLE.md)): `Health.up(now)`, `Health.degraded(now, reasons...)` (serving, but some data cannot be read: amber in Admin → Health, overall status `DEGRADED`) or `Health.down(now, reasons...)` (`DOWN: reason (reconnecting)`), one reason per failed check, each starting with the check's name. A field read: no I/O, no blocking, no secrets; the kernel asks it only through a bounded call (a throw or a late answer reads `DEGRADED`) |
 | `cacheStats()` | a small `Map` for Admin → Caches (entry counts, sizes, hits); empty when nothing is cached |
 | `purgeCaches()` | drop everything cached (memory and disk) so the next reads refill from the source of truth. Called by an admin at any time; must be safe while reads are in flight. Never purge the only copy of data (the message-queue state stores do not) |
 | `close()` | stop background tasks and release connections; called at shutdown and when a connector is reloaded |
@@ -2756,7 +2756,7 @@ form, and the validator checks the file, from a description of those settings. T
 default List<SettingSpec> settingSpecs()      // the default declares none
 ```
 
-returning one `com.ash.tools.settings.SettingSpec` per setting:
+returning one `com.ash.drishtiplatform.tools.settings.SettingSpec` per setting:
 
 ```java
 public record SettingSpec(String name, String type, boolean required, String defaultValue,
@@ -2810,10 +2810,10 @@ store and has not yet reached it cannot tell what it holds, so it throws until i
 Drishti finds plugins with the JDK's `ServiceLoader` (`PluginDiscovery` in `drishti-engine`). Two steps:
 
 1. Put the plugin's fully qualified class name, one per line, in
-   `META-INF/services/com.ash.drishti.api.SourcePlugin` inside the jar:
+   `META-INF/services/com.ash.drishtiplatform.api.SourcePlugin` inside the jar:
 
    ```text
-   com.ash.drishti.examples.dayfolder.DayFolderSourcePlugin
+   com.ash.drishtiplatform.framework.examples.dayfolder.DayFolderSourcePlugin
    ```
 
    The class needs a public no-argument constructor.
@@ -2879,7 +2879,7 @@ Rules worth knowing when you write a plugin:
 ### 10.8 TLS for a connector: the shared module
 
 A connector that connects to a server over the network gets TLS from one shared module in the plugin API,
-`com.ash.tools.net` (the Drishti Tools library, reached through `com.ash.drishti.api.DrishtiTools`; pure JDK, no Spring, no extra dependency), so that every connector offers the
+`com.ash.drishtiplatform.tools.net` (the Drishti Tools library, reached through `com.ash.drishtiplatform.api.DrishtiTools`; pure JDK, no Spring, no extra dependency), so that every connector offers the
 same settings, the same source forms and the same start-up messages. Operators learn the `tls.*` keys once:
 [DATA_GUIDE.md section 10](DATA_GUIDE.md#10-tls-and-the-outbound-proxy). A connector that opens a TLS connection should use it instead of the JVM-wide `javax.net.ssl.*` properties.
 
@@ -2957,7 +2957,7 @@ Other shapes the shipped connectors show, for a library that wants something oth
 
 A plugin that speaks HTTP should honour the site's forward proxy the same way every shipped one does. The settings (`proxy.url`, `proxy.username`, `proxy.password`,
 `proxy.password-file`, `proxy.no-proxy`, `proxy.enabled`, or the bare `proxy: none`), the site default `drishti.http.proxy.*` and the rules are in
-[DATA_GUIDE.md section 10 (proxy)](DATA_GUIDE.md#outbound-http-proxy-for-connectors-ai-providers-and-mcp-servers); the code is `com.ash.tools.net.ProxySettings` in Drishti Tools (Spring-free, like the TLS module). In `start`:
+[DATA_GUIDE.md section 10 (proxy)](DATA_GUIDE.md#outbound-http-proxy-for-connectors-ai-providers-and-mcp-servers); the code is `com.ash.drishtiplatform.tools.net.ProxySettings` in Drishti Tools (Spring-free, like the TLS module). In `start`:
 
 ```java
 ProxySettings proxy = ProxySettings.resolve(ctx.settings(), baseUrl);   // connector block, else site default, else environment, else none
@@ -3093,7 +3093,7 @@ it is not one of the connectors that ship, and it exists to be copied.
 examples/connector/
   pom.xml                                          depends on drishti-api (+ drishti-common and testkit for tests)
   src/main/java/.../DayFolderSourcePlugin.java     the plugin (under 300 lines)
-  src/main/resources/META-INF/services/com.ash.drishti.api.SourcePlugin
+  src/main/resources/META-INF/services/com.ash.drishtiplatform.api.SourcePlugin
   src/test/java/.../DayFolderContractTest.java     the DatedSourceContract
   src/test/java/.../DayFolderFailureTest.java      discovery, not configured, unreadable data, a failed rescan
   sample/                                          a folder you can point it at
@@ -3242,7 +3242,7 @@ and Help ([HOW_IT_FITS.md section 3](../../HOW_IT_FITS.md#3-modules)). It never 
 **1. Start a project.** Either the archetype (Maven) or a plain folder. Run this in the folder where the project should be created:
 
 ```bash
-mvn -B archetype:generate -DarchetypeGroupId=com.ash.drishti -DarchetypeArtifactId=drishti-module-archetype \
+mvn -B archetype:generate -DarchetypeGroupId=com.ash.drishtiplatform.framework -DarchetypeArtifactId=drishti-module-archetype \
     -DarchetypeVersion=<the product's version> -DgroupId=com.example.freight -DartifactId=freight -Dpackage=com.example.freight -Ddomain=logistics
 ```
 
@@ -3351,7 +3351,7 @@ work that uses it is kept, marked *needs module freight*, and comes back with it
 | a library several connectors or modules share (a JDBC driver) | neither: put the jar in `lib/` | one class loader for everyone |
 
 **1. Start from the shipped pattern.** Each shipped plugin is `plugins/drishti-plugin-<name>/`: a `pom.xml` depending on `drishti-api`,
-the classes under `com.ash.drishti.plugin.<name>`, `src/main/resources/META-INF/services/com.ash.drishti.api.SourcePlugin`, contract
+the classes under `com.ash.drishtiplatform.framework.plugin.<name>`, `src/main/resources/META-INF/services/com.ash.drishtiplatform.api.SourcePlugin`, contract
 tests and a `README.md` in the connectors' README standard ([section 10.14](#1014-the-readme-standard-for-connectors)). For your own,
 copy the teaching plugin `examples/connector/` (the `dayfolder` plugin, [section 10.13](#1013-a-worked-example-the-dayfolder-plugin)).
 
@@ -3359,7 +3359,7 @@ copy the teaching plugin `examples/connector/` (the `dayfolder` plugin, [section
 `start(SourceContext)`, `fetch`, `coverage`, `search`, `health()` and the optional reads your store can do; every method and its failure
 semantics: [section 10.5](#105-the-sourceplugin-spi). Describe its settings with `settingSpecs()`, so Admin → Connectors draws its form.
 
-**3. Register it.** One line per class in `META-INF/services/com.ash.drishti.api.SourcePlugin`, a public no-argument constructor
+**3. Register it.** One line per class in `META-INF/services/com.ash.drishtiplatform.api.SourcePlugin`, a public no-argument constructor
 ([section 10.6](#106-registration-and-discovery)).
 
 **4. Test it** with `drishti-testkit`: extend `DatedSourceContract` (a dated store) or `MessageSourceContract` and `BrokerOutage` (a
@@ -3542,7 +3542,7 @@ the server's distribution.
 
 | Piece | Where | What it does |
 |---|---|---|
-| the engine | a bean implementing `com.ash.drishti.api.compute.ComputeEngine` (drishti-api): `id()`, `running(boolean)`, `running()`, and optionally `start()`, `stop()`, `memoryBytes()`, `threadPrefixes()` | attached to the engine registry while the module is loaded; started when its switch is on and its needs run |
+| the engine | a bean implementing `com.ash.drishtiplatform.api.compute.ComputeEngine` (drishti-api): `id()`, `running(boolean)`, `running()`, and optionally `start()`, `stop()`, `memoryBytes()`, `threadPrefixes()` | attached to the engine registry while the module is loaded; started when its switch is on and its needs run |
 | its catalogue entry | `META-INF/drishti/engines.yaml` in the module's jar: `engines:` with `id`, `title`, `about`, `file`, `switch`, `env`, `aliases`, `live-on` and the lists `needs`, `uses`, `api`, `console`, `words`, `menus`, `help`, `kinds`, `inputs` … | what Admin → Engines shows and what disappears for people when it is off; without one: title = id, file `<id>.yaml`, switch `drishti.engines.<id>.enabled` |
 | its settings | `engines/<id>.yaml` in the module's jar | joins the server's settings **last**, so the site's `config/engines/<id>.yaml` and every other setting win |
 | its declaration | `compute: {engines: [{id: <id>, required: true, version: '>=1.0'}]}` in `module.yaml` | the distribution reader's list: a distribution without the module switches them off. `required` and `version` (the engine API's range, `''` for any) are both written: under production a required engine that is missing or outside its range refuses the start, an optional one only turns its feature off; the old ids-only entry refuses the module ([DEPLOYMENT_AND_QA_GUIDE.md › Install the engines](../DEPLOYMENT_AND_QA_GUIDE.md#14a-install-the-engines)) |
@@ -3818,7 +3818,7 @@ in and the approval that gates them. The workers are generic: nothing in them kn
 
 | Package | Does |
 |---|---|
-| `com.ash.drishti.compute` | `ComputeService` (the supervisor: pools, submit, fan-out, cancel, Admin's overview), `ComputeSettings` and `PoolSettings` (`config/compute/compute.yaml`), `ComputeRequest` (correlation id, pool, engine, kind, params, Arrow inputs, viewer, class, budget, seed), `ComputeResult`, `ComputeHandle`, `ComputeException` (off, refused, busy, timeout, cancelled, crashed, limit, engine, failed, invalid, unavailable), `ProgressSink`; `Pool` (one pool's workers and fair queue) |
+| `com.ash.drishtiplatform.framework.compute` | `ComputeService` (the supervisor: pools, submit, fan-out, cancel, Admin's overview), `ComputeSettings` and `PoolSettings` (`config/compute/compute.yaml`), `ComputeRequest` (correlation id, pool, engine, kind, params, Arrow inputs, viewer, class, budget, seed), `ComputeResult`, `ComputeHandle`, `ComputeException` (off, refused, busy, timeout, cancelled, crashed, limit, engine, failed, invalid, unavailable), `ProgressSink`; `Pool` (one pool's workers and fair queue) |
 | `…compute.worker` | `WorkerProcess` (one process, JSON-lines control, wall-time and cancel from outside), `Scratch` (a request's folder: inputs in `in/`, results in `out/`, removed at the end), `Sdk` (extracts the Python SDK from this jar), `ReadOnly` |
 | `…compute.sched` | `FairQueue` (classes in order, users in turn, per-user in-flight limit, batch share, bounded queues), `Latencies` |
 | `…compute.cluster` | `FanOut` (split, spread by load over this node and peers, gather in order), `PeerTransport` (the server implements it over Drishti*net) |

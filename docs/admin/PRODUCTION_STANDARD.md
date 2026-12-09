@@ -78,7 +78,7 @@ Every line names the setting and the fix; the console does the same (`The consol
 | P17 | No published password signs in | none: a store made under demo or development keeps `drishti-dev-admin` and the demo users | any of them, enabled, still signs in with its published password (checked when the beans are built) | `ProductionAccountsCheck`; `ProductionAccountsCheckTest` |
 | P18 | The engines a module requires are installed, at the version it wants | none: the module's manifest (`compute.engines`, each `{id, required, version}`) says what it needs | a module needs an engine with `required: true` and it is not installed, or its version is outside the range (the line names the engine, the version found and the version wanted). An optional engine that is missing only turns its feature off | `ModuleEnginesCheck` (when the server is ready); `ModuleEnginesTest`, `ProductionProfileStartTest` |
 
-The checks run before any bean is built (`kernel/drishti-server`, `com.ash.drishti.server.profile.ProductionProfile`, run by
+The checks run before any bean is built (`kernel/drishti-server`, `com.ash.drishtiplatform.framework.server.profile.ProductionProfile`, run by
 `ProductionProfileProcessor`) and before the console's first request (`drishti-console/core/production.py`, called by
 `run_drishti_web.py`); a server and a console on the same settings file agree on the profile.
 Rules that need a place to look (a licence file, the cluster folder) read the folders the settings name; they never guess a path.

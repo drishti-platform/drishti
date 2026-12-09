@@ -30,7 +30,7 @@ doc: docs/connectors/types/reactive/README.md
 ---
 # The reactive connector
 
-Built-in plugin `reactive` (`compute/drishti-compute/src/main/java/com/ash/drishti/compute/reactive/`, `ReactiveSourcePlugin` and
+Built-in plugin `reactive` (`compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/reactive/`, `ReactiveSourcePlugin` and
 `ReactiveConnector`): a connector whose answer is a computation (DATA_ARCHITECTURE.md). Its file names the kinds it computes with
 their typed parameters, the inputs it reads, the engine, the triggers, coalescing, the cache and the limits. A pack routes the computed
 kinds to it like any kind; a Sutra panel reads them with `source: { kind, id, params }`.
@@ -111,7 +111,7 @@ kinds:
 reads:
   - { kind: path-book, as: book, id: "{id}" }
   - { kind: path-strip, as: values, ids: "{inputs.book.MEMBERS}", limit: 5000 }
-engine: { type: java, class: com.ash.drishti.compute.reactive.samples.VectorSumEngine, version: "1.0" }
+engine: { type: java, class: com.ash.drishtiplatform.framework.compute.reactive.samples.VectorSumEngine, version: "1.0" }
 triggers:
   - { on: data-version, kinds: [path-strip], affects: all }
   - { on: write-back, kinds: [path-strip], affects: "{payload.BOOK_ID}" }
@@ -220,7 +220,7 @@ chunks spread over every worker of the pool and of the other Drishti*net nodes t
 the stamp's `ran` says how many chunks, workers and nodes. The number of workers is configuration only (`compute.pools.<p>.workers.max`,
 per node).
 
-**Java** (`engine.type: java`): a class implementing `com.ash.drishti.api.compute.ComputeEngine` (drishti-api), run in the server on its
+**Java** (`engine.type: java`): a class implementing `com.ash.drishtiplatform.api.compute.ComputeEngine` (drishti-api), run in the server on its
 own virtual thread with the request's budget:
 
 ```java
@@ -237,7 +237,7 @@ public final class VectorSumEngine implements ComputeEngine {
 }
 ```
 
-Drishti's own engines (`com.ash.drishti.*`) always may run in the server; any other only with `compute.in-process-java: true` in
+Drishti's own engines (`com.ash.drishtiplatform.framework.*`) always may run in the server; any other only with `compute.in-process-java: true` in
 `config/compute/compute.yaml`. Throw `EngineException("words")` to refuse in words; any other exception is *the computation failed*
 with its text in the log only. A Java worker process for heavy or untrusted Java is planned.
 

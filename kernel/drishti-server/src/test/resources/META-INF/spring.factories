@@ -14,4 +14,4 @@
 
 
 # every test context names the run's folder (drishti.test.dir) and is closed before that folder is removed at the JVM's end
-org.springframework.test.context.ContextCustomizerFactory=com.ash.drishti.server.TestRun$Contexts
+org.springframework.test.context.ContextCustomizerFactory=com.ash.drishtiplatform.framework.server.TestRun$Contexts

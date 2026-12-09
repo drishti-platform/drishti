@@ -26,7 +26,7 @@ import api_home
 
 ROOT = Path(__file__).resolve().parents[1]
 #: the one list (a resource of drishti-api's jar, in the drishti-api checkout named by DRISHTI_API_HOME, else the sibling folder)
-LAYOUT = (api_home.module_folder() / "src" / "main" / "resources" / "com" / "ash" / "drishti" / "api" / "resolution" / "module-layout.yaml")
+LAYOUT = (api_home.module_folder() / "src" / "main" / "resources" / "com" / "ash" / "drishtiplatform" / "api" / "resolution" / "module-layout.yaml")
 
 
 def lists(path: Path = LAYOUT) -> tuple[frozenset, frozenset]:

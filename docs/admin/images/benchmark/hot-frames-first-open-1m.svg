@@ -43,10 +43,10 @@
 <rect x='330.0' y='214.0' width='57.8' height='14.0' rx='2' fill='#2a78d6'><title>org.apache.parquet.io.RecordReaderImplementation.read(): 2.31 % of samples</title></rect>
 <text x='392.8' y='225.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>2.31</text>
 <text x='322.0' y='247.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>IdIndex.mergeSort</text>
-<rect x='330.0' y='236.0' width='54.2' height='14.0' rx='2' fill='#2a78d6'><title>com.ash.drishti.compute.var.IdIndex.mergeSort(int[], int[], int, int, String[]): 2.17 % of samples</title></rect>
+<rect x='330.0' y='236.0' width='54.2' height='14.0' rx='2' fill='#2a78d6'><title>com.ash.drishtiplatform.framework.compute.var.IdIndex.mergeSort(int[], int[], int, int, String[]): 2.17 % of samples</title></rect>
 <text x='389.2' y='247.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>2.17</text>
 <text x='322.0' y='269.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>OrdinalSet.forEachRun</text>
-<rect x='330.0' y='258.0' width='50.7' height='14.0' rx='2' fill='#2a78d6'><title>com.ash.drishti.compute.vector.OrdinalSet.forEachRun(OrdinalSet$RunConsumer): 2.03 % of samples</title></rect>
+<rect x='330.0' y='258.0' width='50.7' height='14.0' rx='2' fill='#2a78d6'><title>com.ash.drishtiplatform.framework.compute.vector.OrdinalSet.forEachRun(OrdinalSet$RunConsumer): 2.03 % of samples</title></rect>
 <text x='385.8' y='269.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>2.03</text>
 <text x='322.0' y='291.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='end' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>HashMap.putVal</text>
 <rect x='330.0' y='280.0' width='46.5' height='14.0' rx='2' fill='#2a78d6'><title>java.util.HashMap.putVal(int, Object, Object, boolean, boolean): 1.86 % of samples</title></rect>

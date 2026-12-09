@@ -143,7 +143,7 @@ def _model_queries():
     """Every model query in the examples, the Python client and the Flight docs: (where, query)."""
     out = []
     sources = [(p.name, p.read_text(encoding="utf-8")) for p in [EXAMPLES / "excel" / "flight_to_excel.py",
-                                                                    REPO / "clients" / "python" / "drishti_flight.py",
+                                                                    REPO.parent / "drishti-api" / "python" / "drishti_flight.py",
                                                                     REPO / "docs" / "guides" / "INTEGRATION_GUIDE.md"]]   # the Python client section (§7) of the one Flight reference
     sources += [(nb.name, "\n".join("".join(c["source"]) for c in json.loads(nb.read_text(encoding="utf-8"))["cells"])) for nb in NOTEBOOKS]
     for where, text in sources:

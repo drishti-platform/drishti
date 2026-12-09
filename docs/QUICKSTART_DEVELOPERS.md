@@ -46,8 +46,8 @@ with which Drishti is stated in one place, the index repository's
 | [drishti-tools](https://github.com/drishti-platform/drishti-tools) | the shared Java utilities (settings and placeholders, TLS and the outbound proxy, single flight, the load guard, the one `.xlsx` writer) | Java 21 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
 | [drishti-rachana](https://github.com/drishti-platform/drishti-rachana) | the Rachana language (Sutras, the expression language and the compiler, the live tables, the data protocol and its SDKs) | Java 21, Python, JavaScript | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
 | [drishti-lake](https://github.com/drishti-platform/drishti-lake) | Drishti Lake: the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox | Java 21, Python | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
-| [drishti-engine](https://github.com/drishti-platform/drishti-engine) | the engine API (JDK only), its host library and the kit that proves an engine; Drishti hosts engines through it ([ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md)) | Java 21 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
-| [drishti-engines](https://github.com/drishti-platform/drishti-engines) | the first-party platform engines (`capacity`, `indicators`, `query` and `python`), built on the engine API | Java 21, Python | four engine JARs (`engine-<name>-<version>.jar`, `engines-python-<version>.jar`) |
+| [drishti-api](https://github.com/drishti-platform/drishti-api) | the engine API (JDK only), its host library and the kit that proves an engine; Drishti hosts engines through it ([ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md)) | Java 21 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-platform-engines](https://github.com/drishti-platform/drishti-platform-engines) | the first-party platform engines (`capacity`, `indicators`, `query` and `python`), built on the engine API | Java 21, Python | four engine JARs (`engine-<name>-<version>.jar`, `engines-python-<version>.jar`) |
 | [drishti-elements](https://github.com/drishti-platform/drishti-elements) | Drishti Elements, the JavaScript libraries every screen is made of | JavaScript | the release bundles (a WebJar) |
 | [drishti](https://github.com/drishti-platform/drishti) | the server, the console, the modules and the demo data | Java 21, Python | `lib/` and `modules/` |
 
@@ -79,7 +79,7 @@ The platform lives in one folder, every repository a sibling of the index reposi
 
 ```
 <platform folder>/                           (Windows: <platform folder>\)
-    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-engine/  drishti-engines/
+    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-api/  drishti-platform-engines/
 ```
 
 **A. From the source bundle** (no git needed): download the bundle ZIP from the index repository's release and unpack it into
@@ -140,9 +140,9 @@ chromium`); `md_to_pdf.py --check` and the other file checks of section 5 need n
 ## 2. Build
 
 The products install into `$DRISHTI_LOCAL_MAVEN_REPO` at the versions the root `pom.xml` pins (`drishti.tools.version`, `drishti.rachana.version`,
-`drishti.lake.version`, `drishti.engine.version`), in this order: **tools, Rachana, Lake, the engine API (drishti-engine), then Drishti** (each builds on
-the one before). **Drishti Engines** is built from its own tag the same way (`cd <platform folder>/drishti-engines/java && ./mvnw -q clean package -DskipTests`); its four engine JARs are
-files, never a Maven dependency of Drishti, and the Drishti build copies them from `<platform folder>/drishti-engines` into `lib/engines` (below): **build it before Drishti**, or the
+`drishti.lake.version`, `drishti.engine.version`), in this order: **tools, Rachana, Lake, the engine API (drishti-api), then Drishti** (each builds on
+the one before). **Drishti Engines** is built from its own tag the same way (`cd <platform folder>/drishti-platform-engines/java && ./mvnw -q clean package -DskipTests`); its four engine JARs are
+files, never a Maven dependency of Drishti, and the Drishti build copies them from `<platform folder>/drishti-platform-engines` into `lib/engines` (below): **build it before Drishti**, or the
 Drishti build stops and says where it looked (`-Ddrishti.engines.home=<folder>` names another checkout, `-Ddrishti.install.skip=true` leaves `lib/engines` alone). The index repository does the Maven part:
 
 ```bash
@@ -151,7 +151,7 @@ python3 build_all.py --release <release> [--skip-tests] [--repo-local]       # W
 ```
 
 `build_all.py` checks that each repository is at the release's tag (it stops and says so if not: `clone_all.py --release <release>` puts them there), then runs
-`mvnw -B clean install` in `drishti-tools/java`, `drishti-rachana/java`, `drishti-lake/java`, `drishti-engine/java` and `drishti-engines/java` in the order
+`mvnw -B clean install` in `drishti-tools/java`, `drishti-rachana/java`, `drishti-lake/java`, `drishti-api/java` and `drishti-platform-engines/java` in the order
 `platform.yaml` lists (their tests included unless `--skip-tests`), and then `mvnw -B clean verify` in `drishti`: the whole Drishti suite, not `build all`. It repeats what is already built (nothing is skipped), builds neither the
 Elements bundles (Drishti vendors them, [ELEMENTS_IN_DRISHTI.md](architecture/THIN_CONSOLE_DESIGN.md)) nor the Lake wheel, and does not start Drishti.
 `--repo-local` installs into `<parent>/.m2-drishti` instead of `$DRISHTI_LOCAL_MAVEN_REPO`; `--dry-run` prints the commands. For the Drishti jar and modules alone, with the products already
@@ -163,7 +163,7 @@ cd <platform folder>/drishti-tools/java && git checkout <tag> && ./mvnw -q insta
 cd <platform folder>/drishti-rachana/java                 && git checkout <tag> && ./mvnw -q install -DskipTests
 cd <platform folder>/drishti-lake/java                    && git checkout <tag> && ./mvnw -q install -DskipTests
 cd <platform folder>/drishti-engine/java                  && git checkout <tag> && ./mvnw -q install -DskipTests
-cd <platform folder>/drishti-engines/java                 && git checkout <tag> && ./mvnw -q package -DskipTests      # JARs only: Drishti copies them, nothing is installed to $DRISHTI_LOCAL_MAVEN_REPO
+cd <platform folder>/drishti-platform-engines/java                 && git checkout <tag> && ./mvnw -q package -DskipTests      # JARs only: Drishti copies them, nothing is installed to $DRISHTI_LOCAL_MAVEN_REPO
 cd <platform folder>/drishti                              && python tools/drishti.py build all
 ```
 

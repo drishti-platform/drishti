@@ -110,7 +110,7 @@ This is **Drishti 2.9.11.i9f** (tag `v2.9.11.i_9f`), the domain-free framework, 
 
 Counts from the file system are in [By the numbers](#by-the-numbers). Drishti is built on products that live in their own repositories
 under [github.com/drishti-platform](https://github.com/drishti-platform): drishti-tools, drishti-rachana (the language), drishti-lake,
-drishti-elements (the JavaScript libraries), drishti-engine, drishti-engines and drishti-<app>. The versions that go together are stated in the index repository's COMPATIBILITY.md.
+drishti-elements (the JavaScript libraries), drishti-api, drishti-platform-engines and drishti-<app>. The versions that go together are stated in the index repository's COMPATIBILITY.md.
 
 ## Requirements
 

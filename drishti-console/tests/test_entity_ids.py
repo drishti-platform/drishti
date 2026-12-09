@@ -22,7 +22,7 @@ import httpx
 
 from core.backend import BackendClient, entity_path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "clients" / "python"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "drishti-api" / "python"))
 from drishti_client import _entity  # noqa: E402
 
 

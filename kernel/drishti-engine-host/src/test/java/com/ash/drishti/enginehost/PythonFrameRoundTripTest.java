@@ -36,7 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * real worker supervisor with table files on a 256 MB direct-memory budget, and asks a transform over a 20-column frame twice at once: each
  * call reserves 65,536 x 20 x 64 = 80 MB of direct memory (a heap slice of the engines pool at 1024 MB could never hold it), the frame goes to
  * the worker as an Arrow file, the transform comes back as a table file and is read, the instance's heap slice holds none of it and
- * the budget and the allocator are empty after. Needs the built drishti-engines ({@code engines.python.jar}) and an interpreter with pyarrow and
+ * the budget and the allocator are empty after. Needs the built drishti-platform-engines ({@code engines.python.jar}) and an interpreter with pyarrow and
  * pandas ({@code DRISHTI_PYTHON}); without either the test fails in words (a lane that proved nothing is never green).
  */
 @Tag("kernel")
@@ -47,7 +47,7 @@ class PythonFrameRoundTripTest {
     @Test
     void aTwentyColumnFrameRoundTripsOnTheHostedPythonEngineAt1024m(@TempDir Path root) throws Exception {
         Path jar = Path.of(System.getProperty("engines.python.jar", ""));
-        assertThat(jar).as("the packaged python engine JAR (build drishti-engines; -Dengines.python.jar)").isRegularFile();
+        assertThat(jar).as("the packaged python engine JAR (build drishti-platform-engines; -Dengines.python.jar)").isRegularFile();
         String python = System.getenv("DRISHTI_PYTHON");
         assertThat(python).as("DRISHTI_PYTHON: an absolute interpreter with pyarrow and pandas").isNotBlank();
         Path site = Path.of(System.getProperty("python.engine.file", ""));

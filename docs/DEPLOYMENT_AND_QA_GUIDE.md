@@ -120,7 +120,7 @@ sizing planner (`drishti.py admin capacity-workbook`, and **Admin → Capacity**
 
 The platform's source is in `<platform folder>\` (one folder per repository,
 [QUICKSTART_DEVELOPERS.md section 1.2](QUICKSTART_DEVELOPERS.md#12-the-code-a-bundle-or-clone_allpy)); the products install into `%DRISHTI_LOCAL_MAVEN_REPO%`
-from their tags, in the order tools, Rachana, Lake, the engine API, Drishti ([section 2](QUICKSTART_DEVELOPERS.md#2-build)). The four platform engine JARs of drishti-engines are Java
+from their tags, in the order tools, Rachana, Lake, the engine API, Drishti ([section 2](QUICKSTART_DEVELOPERS.md#2-build)). The four platform engine JARs of drishti-platform-engines are Java
 files in `lib\engines` of the release: nothing to register or install on Windows. The linear algebra is OpenBLAS where the **server** provides it (one copy for the JVM); with no
 OpenBLAS on the machine, which is the usual case on Windows, the engines compute with Java and the results are the same. No `.exe` or DLL has to be placed for that; the engine's card (**Admin → Engines**) says `java` and why.
 Getting the release onto a Windows machine and running it: [4.2](#42-windows-from-the-release-bundle-to-a-running-server).
@@ -159,7 +159,7 @@ Every jar lives under the install folder, in two places that never mix:
 | On an upgrade | replaced with the release | kept: copy it into the new install |
 | Found by | every tool: `start`, `lake demo --engine java`, `doctor` (exactly one server jar: `start` refuses two) | the server at start (`drishti.lib.path`, `DRISHTI_LIB_PATH`) |
 
-**The engines are not in the jar either.** The four engine JARs of drishti-engines (`engine-capacity`, `engine-indicators`, `engine-query` and `engines-python`) sit in `<drishti>/lib/engines`, put there by the same build and replaced with the release; the server reads the folder at start only (`drishti.engine-lib.path`, `DRISHTI_ENGINE_LIB_PATH`). A JAR in `lib/ext` is not loaded as an engine. [OPERATIONS_GUIDE.md section 6.5](guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions) describes the engine path once.
+**The engines are not in the jar either.** The four engine JARs of drishti-platform-engines (`engine-capacity`, `engine-indicators`, `engine-query` and `engines-python`) sit in `<drishti>/lib/engines`, put there by the same build and replaced with the release; the server reads the folder at start only (`drishti.engine-lib.path`, `DRISHTI_ENGINE_LIB_PATH`). A JAR in `lib/ext` is not loaded as an engine. [OPERATIONS_GUIDE.md section 6.5](guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions) describes the engine path once.
 
 **Drishti's modules are not in the jar.** Each module is a package, `<module>-<version>.dmod`, in `<drishti>/modules`, with `first-party.yaml` (which packages are the product's own) beside them. `python tools/drishti.py build modules` (or `build all`, the jar and the modules in one Maven run; in IntelliJ **Drishti: build modules** and **Drishti: build all**) makes them: Maven builds the modules' jars, packs every module with the one packer (`module pack` of the server classes, Java; no Python), and installs each package through a `.part` file and one replace, an older file of the same module removed. A package built for a module with Java is stamped for one kernel build: the jar in `lib/`. `start server` (and `start cluster`, and a test session) **refuses a package older than its module folder** or stamped for another jar, naming the module and the command (`modules/<module> changed since <module>-<version>.dmod was built (packs/<pack>/...): python tools/drishti.py build modules <module>`); `build jar` alone says which modules are missing or stale instead of leaving one refused at the next start. A release carries the packages and no module folders: it is never stale. An empty modules folder starts a server with no module (Admin → Modules shows only the core).
 
@@ -479,7 +479,7 @@ the jar into `<drishti>/lib` (removing an older server jar there) and the packag
 | Path | What |
 |---|---|
 | `lib/drishti-server-<version>-exec.jar` | the server, every library inside; `lib/ext/` is for your site's jars ([1.4](#14-drishtis-jars-and-your-jars)) |
-| `lib/engines/` | the engine JARs: the four platform engines of drishti-engines (`engine-capacity`, `engine-indicators`, `engine-query` and `engines-python`) and any a module's application installs (files, read at start) |
+| `lib/engines/` | the engine JARs: the four platform engines of drishti-platform-engines (`engine-capacity`, `engine-indicators`, `engine-query` and `engines-python`) and any a module's application installs (files, read at start) |
 | `deploy/jvm/server-service.args` | the service unit's JVM options (generated from the function `start server` runs), copied to `<drishti>/lib/server.args` |
 | `modules/` | the modules (market data, reference data, external data and news and events): their packs, connector templates, Sutras and help. The server refuses to start without this folder |
 | `config/` | the kernel's packs, the lakes, the module switches, lenses, engines, tables, BI files and the example settings files (`config/settings.examples/`): the site's configuration |
@@ -571,7 +571,7 @@ connector with origin `pack` (a module's template), and nothing written to `conf
 For the machine that has Java 21 and Python 3.13 ([1.2](#12-what-to-install-per-operating-system)) and no source tree. Nothing is built, installed by Drishti or placed as an `.exe`. Commands are PowerShell; `<drishti>` is the folder you unpack into (`C:\drishti`).
 
 1. **Unpack the release bundle** into `<drishti>` (a new folder for a new release; on an upgrade keep the old one beside it until the new one passes). It holds
-   `lib\drishti-server-<version>-exec.jar`, `lib\engines\` (the four platform engine JARs of drishti-engines: `engine-capacity`, `engine-indicators`, `engine-query` and `engines-python`),
+   `lib\drishti-server-<version>-exec.jar`, `lib\engines\` (the four platform engine JARs of drishti-platform-engines: `engine-capacity`, `engine-indicators`, `engine-query` and `engines-python`),
    `lib\wheels\` (Drishti Lake's Python wheel, named by `lib\lake-wheel.pin`), `modules\` (the `.dmod` packages), `config\`, `tools\`, `drishti-console\` and `docs\`.
 2. **Check the files** against the checksum list that comes with the bundle (SHA-256), with PowerShell or with Python:
 

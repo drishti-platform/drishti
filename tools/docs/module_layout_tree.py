@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The module folder tree of docs/architecture/KERNEL_AND_MODULES.md section 3.2, generated from the one layout list
-(kernel/drishti-api/.../resolution/module-layout.yaml: its ``content`` names in order, each with its ``describe`` line).
+(../drishti-api/java/drishti-api/.../resolution/module-layout.yaml: its ``content`` names in order, each with its ``describe`` line).
 
     python3 tools/docs/module_layout_tree.py            write the tree between the ``<!-- module-layout:begin -->`` markers
     python3 tools/docs/module_layout_tree.py --check    fail on a stale tree, a name with no description or a description with no name

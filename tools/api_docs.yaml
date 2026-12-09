@@ -44,7 +44,7 @@ python:
   - name: cli
     title: "drishti.py and its client library"
     summary: "The command line's reusable parts (the server API client, the Java launcher, the parser) and drishti_client, the small library for scripts."
-    paths: [tools, clients/python]
+    paths: [tools, ../drishti-api/python]
     modules: [drishti, drishti_client]
   - name: pack-helpers
     title: "Pack generator helpers"

@@ -124,7 +124,7 @@ def run(tests: list[str], server: bool = False, java: str | None = None, m2: Pat
     with tempfile.TemporaryDirectory(prefix="drishti-bicompute-unit.") as tmp:
         work = Path(tmp)
         main_out, test_out = work / "main", work / "test"
-        main_src = [str(ROOT / "kernel/drishti-api/src/main/java/com/ash/drishti/api/error/ErrorCode.java"),
+        main_src = [str(ROOT / "../drishti-api/java/drishti-api/src/main/java/com/ash/drishti/api/error/ErrorCode.java"),
                     *sources(ROOT / "compute/drishti-bicompute/src/main/java")]
         if subprocess.run([*compile_, "-d", str(main_out), "-cp", cp, *main_src]).returncode:
             return 1

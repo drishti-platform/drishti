@@ -47,11 +47,11 @@ An upgrade keeps this folder; Drishti's server jar never goes here (one found he
 
 The build and the release bundle put the domain application's two engine JARs (`drishti-<app>-market-<version>.jar`, `drishti-<app>-counterparty-exposure-<version>.jar`) here: risk measure runs in the module's own code as shipped and asks these engines when `DRISHTI_VAR_ROUTE=engine` / `DRISHTI_VAR_CONSUMERS_ROUTE=engine`. An upgrade replaces these two (any older `drishti-<app>-*.jar` goes) and keeps every other JAR.
 
-An engine JAR is built outside Drishti against drishti-engine's `engine-api` (engine API 0.1.1; an engine whose descriptor says an older API than its classes use is refused), read once at start in a class loader of its own, and sees
+An engine JAR is built outside Drishti against drishti-api's `engine-api` (engine API 0.1.1; an engine whose descriptor says an older API than its classes use is refused), read once at start in a class loader of its own, and sees
 only the platform packages the server provides and its own classes. Each engine is bound from `config/engines/<id>.yaml`; Admin → Engines
 lists each JAR with its SHA-384, its engines and versions. A JAR that references `System.exit`, `Runtime.exit` or `Runtime.halt` is refused at discovery (`ENG-1018`). Restart after a change. Only administrators should write here: what is in it runs
 inside the server (trust `folder`); under `drishti.engine-lib.trust: pinned` an engine also needs its version and SHA-384 in its engine file.
-The build also places the four platform engines of drishti-engines here (six JARs with Risk's two) (`engine-capacity`, `engine-indicators`, `engine-query` and
-`engines-python`, version from `drishti.engines.version`; the checkout is `drishti.engines.home`, default `../drishti-engines`): the
+The build also places the four platform engines of drishti-platform-engines here (six JARs with Risk's two) (`engine-capacity`, `engine-indicators`, `engine-query` and
+`engines-python`, version from `drishti.engines.version`; the checkout is `drishti.engines.home`, default `../drishti-platform-engines`): the
 packaging build stops with words when one is missing, and replaces an older JAR of these names. `query` ships switched off.
 The repository keeps the folder empty. Details: docs/architecture/ENGINES_IN_DRISHTI.md (section 8).

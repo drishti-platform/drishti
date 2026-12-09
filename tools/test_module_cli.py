@@ -52,7 +52,7 @@ def module(modules: Path, mid: str, declare: list | None, version: str | None = 
 def test_the_cli_folder_is_part_of_the_one_module_layout_and_is_code():
     content, build = module_layout.lists()
     assert "cli" in content and "cli" not in build and "tools" in build
-    overrides = (ROOT / "kernel/drishti-api/src/main/java/com/ash/drishti/api/resolution/ModuleOverrides.java").read_text(encoding="utf-8")
+    overrides = (ROOT / "../drishti-api/java/drishti-api/src/main/java/com/ash/drishti/api/resolution/ModuleOverrides.java").read_text(encoding="utf-8")
     assert re.search(r'CODE = Set\.of\([^)]*"cli"', overrides)
 
 

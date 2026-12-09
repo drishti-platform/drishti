@@ -29,7 +29,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]                                      # examples/clients/python -> the repository
-CLIENT = REPO / "clients" / "python"                        # drishti_flight.py, the one-file client
+CLIENT = REPO.parent / "drishti-api" / "python"                      # drishti_flight.py, the one-file client
 if str(CLIENT) not in sys.path:
     sys.path.insert(0, str(CLIENT))
 

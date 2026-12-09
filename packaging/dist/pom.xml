@@ -178,7 +178,7 @@
         <version>3.1.0</version>
         <executions>
           <execution>
-            <!-- drishti-engines' four platform engines into <home>/lib/engines (drishti.engines.version, drishti.engines.home): capacity, indicators, query
+            <!-- drishti-platform-engines' four platform engines into <home>/lib/engines (drishti.engines.version, drishti.engines.home): capacity, indicators, query
                  and python are one JAR each (python's carries the pool, the descriptor and the worker package). The same copy-to-.part-then-move pattern; an older JAR of
                  these names is replaced; the build stops when a JAR is missing. -->
             <id>install-platform-engines</id>
@@ -194,7 +194,7 @@
                 <property name="indicators" value="${j}/engine-indicators/target/engine-indicators-${v}.jar"/>
                 <property name="query" value="${j}/engine-query/target/engine-query-${v}.jar"/>
                 <property name="worker" value="${p}/engine/target/engines-python-${v}.jar"/>
-                <fail message="drishti-engines ${v} is not built at ${drishti.engines.home}: build it (cd java; ./mvnw package -DskipTests) or pass -Ddrishti.engines.home=...">
+                <fail message="drishti-platform-engines ${v} is not built at ${drishti.engines.home}: build it (cd java; ./mvnw package -DskipTests) or pass -Ddrishti.engines.home=...">
                   <condition><not><and><available file="${capacity}"/><available file="${indicators}"/><available file="${query}"/><available file="${worker}"/></and></not></condition>
                 </fail>
                 <mkdir dir="${drishti.home.engines}"/>

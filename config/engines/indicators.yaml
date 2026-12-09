@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# config/engines/indicators.yaml: the indicators engine of drishti-engines (docs/architecture/ENGINES_IN_DRISHTI.md): derived figures over the
+# config/engines/indicators.yaml: the indicators engine of drishti-platform-engines (docs/architecture/ENGINES_IN_DRISHTI.md): derived figures over the
 # yearly observations of an indicator for an economy (latest, change, percentage change, compound growth, mean, spread, z-score, rank). It comes
 # from engine-indicators-<version>.jar in <home>/lib/engines; without the JAR this file reads "not installed" and nothing else is affected.
 # Its outputs are new tables, engine.indicators.series and engine.indicators.ranks: nothing in the economy module computes them today.

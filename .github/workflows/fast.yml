@@ -24,8 +24,8 @@ env:
   TOOLS_TAG: v1.1.0-ide2        # the product tags of the platform release (platform.yaml / COMPATIBILITY.md in drishti-platform/drishti-platform)
   RACHANA_TAG: v1.6.1
   LAKE_TAG: v0.9.4
-  ENGINE_REF: v0.1.3            # Drishti Engine: the ref of the platform release (platform.yaml)
-  ENGINES_REF: v0.1.0            # drishti-engines (the five platform engines), the released tag
+  ENGINE_REF: i10/api-split     # Drishti API (was Drishti Engine): the branch until the first tag (platform.yaml)
+  ENGINES_REF: v0.1.0            # drishti-platform-engines (the five platform engines), the released tag
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -52,12 +52,12 @@ jobs:
             git clone -q --depth 1 --branch "$tag" "https://github.com/drishti-platform/$repo.git" "$RUNNER_TEMP/$repo"
             (cd "$RUNNER_TEMP/$repo/java" && ./mvnw -B -q install -DskipTests)
           done
-      - name: Build Drishti Engine, then drishti-engines beside the checkout (their engine JARs go into lib/engines: packaging/dist, drishti.engines.home)
+      - name: Build Drishti API, then drishti-platform-engines beside the checkout (their engine JARs go into lib/engines: packaging/dist, drishti.engines.home)
         run: |
-          git clone -q --depth 1 --branch "$ENGINE_REF" "https://github.com/drishti-platform/drishti-engine.git" "$RUNNER_TEMP/drishti-engine"
-          (cd "$RUNNER_TEMP/drishti-engine/java" && ./mvnw -B -q install -DskipTests)
-          git clone -q --depth 1 --branch "$ENGINES_REF" "https://github.com/drishti-platform/drishti-engines.git" "$GITHUB_WORKSPACE/../drishti-engines"
-          (cd "$GITHUB_WORKSPACE/../drishti-engines/java" && ./mvnw -B -q package -DskipTests)
+          git clone -q --depth 1 --branch "$ENGINE_REF" "https://github.com/drishti-platform/drishti-api.git" "$RUNNER_TEMP/drishti-api"
+          (cd "$RUNNER_TEMP/drishti-api/java" && ./mvnw -B -q install -DskipTests)
+          git clone -q --depth 1 --branch "$ENGINES_REF" "https://github.com/drishti-platform/drishti-platform-engines.git" "$GITHUB_WORKSPACE/../drishti-platform-engines"
+          (cd "$GITHUB_WORKSPACE/../drishti-platform-engines/java" && ./mvnw -B -q package -DskipTests)
       - name: Build Drishti (packages the server jar and the modules, no tests)
         run: ./mvnw -B -q package -DskipTests
       - name: The Lake Python wheel (built from the Lake tag, as the pin in lib/lake-wheel.pin says) and the console's requirements
@@ -96,10 +96,10 @@ jobs:
           restore-keys: m2-25-${{ runner.os }}-${{ env.TOOLS_TAG }}-${{ env.RACHANA_TAG }}-${{ env.LAKE_TAG }}-
       - name: Build the products from their tags, then Drishti
         run: |
-          git clone -q --depth 1 --branch "$ENGINE_REF" "https://github.com/drishti-platform/drishti-engine.git" "$RUNNER_TEMP/drishti-engine"
-          (cd "$RUNNER_TEMP/drishti-engine/java" && ./mvnw -B -q install -DskipTests)
-          git clone -q --depth 1 --branch "$ENGINES_REF" "https://github.com/drishti-platform/drishti-engines.git" "$GITHUB_WORKSPACE/../drishti-engines"
-          (cd "$GITHUB_WORKSPACE/../drishti-engines/java" && ./mvnw -B -q package -DskipTests)
+          git clone -q --depth 1 --branch "$ENGINE_REF" "https://github.com/drishti-platform/drishti-api.git" "$RUNNER_TEMP/drishti-api"
+          (cd "$RUNNER_TEMP/drishti-api/java" && ./mvnw -B -q install -DskipTests)
+          git clone -q --depth 1 --branch "$ENGINES_REF" "https://github.com/drishti-platform/drishti-platform-engines.git" "$GITHUB_WORKSPACE/../drishti-platform-engines"
+          (cd "$GITHUB_WORKSPACE/../drishti-platform-engines/java" && ./mvnw -B -q package -DskipTests)
           for spec in "drishti-tools:$TOOLS_TAG" "drishti-rachana:$RACHANA_TAG" "drishti-lake:$LAKE_TAG"; do
             repo=${spec%%:*}; tag=${spec##*:}
             git clone -q --depth 1 --branch "$tag" "https://github.com/drishti-platform/$repo.git" "$RUNNER_TEMP/$repo"

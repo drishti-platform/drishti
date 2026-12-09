@@ -45,7 +45,7 @@ def test_settings_layers_matches_the_kernel_rule():
 
 
 def test_the_rename_map_new_ids_pass_and_old_ids_fail():
-    props = ROOT / "kernel/drishti-api/src/main/resources/com/ash/drishti/api/module-id-renames.properties"
+    props = ROOT / "../drishti-api/java/drishti-api/src/main/resources/com/ash/drishti/api/module-id-renames.properties"
     java = re.compile(java_pattern())
     pairs = [l.split("=", 1) for l in props.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
     assert len(pairs) >= 30

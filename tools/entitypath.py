@@ -17,7 +17,7 @@
 path cannot carry (one with ``/`` or ``\\``, or ``.``, ``..``, ``~``), which goes in the query as ``id`` with ``~`` in its place. Every
 ``{kind}/{id}`` endpoint of the server accepts that form (EntityIdInQuery); the servlet container refuses a ``%2F`` in a path with a bare
 400 (a risk factor ``CM/PRICE/BRENT``, an official-VaR scope ``VL-LEGAL~LE-FRA/DESK-SFT``). The console (core/backend.py entity_path) and
-the script client (clients/python/drishti_client.py) do the same."""
+the script client (../drishti-api/python/drishti_client.py) do the same."""
 from __future__ import annotations
 
 import urllib.parse

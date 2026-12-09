@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# config/engines/capacity.yaml: the capacity engine of drishti-engines (docs/architecture/ENGINES_IN_DRISHTI.md): the capacity planner's one
+# config/engines/capacity.yaml: the capacity engine of drishti-platform-engines (docs/architecture/ENGINES_IN_DRISHTI.md): the capacity planner's one
 # evaluator of capacity/planner.yaml (figures, lines, catalogue; the explanation and the workbook generated from its steps). It comes from
 # engine-capacity-<version>.jar in <home>/lib/engines; without the JAR this file reads "not installed" and nothing else is affected. It has no
 # inputs: it is a calculator over the request's parameters. Admin -> Capacity still evaluates in the browser (drishti_capacity.js); the engine

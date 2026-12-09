@@ -45,7 +45,7 @@ class SiteFolderGuardTest {
 
     static Path root() {
         Path p = Path.of(TestRoots.repo()).toAbsolutePath().normalize();
-        while (p != null && !Files.isRegularFile(p.resolve("kernel/drishti-api/src/main/java/com/ash/drishti/api/Roots.java"))) {
+        while (p != null && !Files.isRegularFile(p.resolve("../drishti-api/java/drishti-api/src/main/java/com/ash/drishti/api/Roots.java"))) {
             p = p.getParent();
         }
         assertThat(p).as("the repository root").isNotNull();
@@ -63,7 +63,7 @@ class SiteFolderGuardTest {
             }
         }
         assertThat(missing).as("writers that do not ask Roots.guardWrite").isEmpty();
-        assertThat(Files.readString(root.resolve("kernel/drishti-api/src/main/java/com/ash/drishti/api/FileReplace.java"))).contains("Roots.guardWrite(");
+        assertThat(Files.readString(root.resolve("../drishti-api/java/drishti-api/src/main/java/com/ash/drishti/api/FileReplace.java"))).contains("Roots.guardWrite(");
     }
 
     @Test

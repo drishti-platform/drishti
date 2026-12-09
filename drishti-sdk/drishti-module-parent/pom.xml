@@ -31,6 +31,8 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>21</maven.compiler.release>
     <drishti.sdk.version>${revision}</drishti.sdk.version>
+    <!-- the module API (drishti-kernel-api) is the drishti-api repository's: its own version, not the framework revision -->
+    <drishti.api.version>1.0.0-SNAPSHOT</drishti.api.version>
     <argLine></argLine>
     <drishti.test.heap>1g</drishti.test.heap>
     <!-- drishti.home, the Drishti install the module is packed and verified with (its lib/ server jar), comes ONLY from -Ddrishti.home=<folder>
@@ -64,7 +66,7 @@
 
   <dependencyManagement>
     <dependencies>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-kernel-api</artifactId><version>${drishti.sdk.version}</version><scope>provided</scope></dependency>
+      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-kernel-api</artifactId><version>${drishti.api.version}</version><scope>provided</scope></dependency>
       <dependency><groupId>org.springframework</groupId><artifactId>spring-context</artifactId><version>${spring-framework.version}</version><scope>provided</scope></dependency>
       <dependency><groupId>org.springframework</groupId><artifactId>spring-web</artifactId><version>${spring-framework.version}</version><scope>provided</scope></dependency>
       <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>${junit-jupiter.version}</version><scope>test</scope></dependency>

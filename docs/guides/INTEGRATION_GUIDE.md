@@ -1300,7 +1300,7 @@ One section per client: install, connect, read, stream, errors. Working examples
 ##### 2.14.7.1 Python
 
 **Install.** `pip install pyarrow` into a Python of your own, not Drishti's (16 or newer; it brings `pyarrow.flight`), and pandas or polars if you want them. Copy
-`clients/python/drishti_flight.py` next to your script or notebook: one file, no other dependency.
+`../drishti-api/python/drishti_flight.py` next to your script or notebook: one file, no other dependency.
 
 **Connect.**
 
@@ -1338,7 +1338,7 @@ Keep the last `seq`; `f.stream(req, resume=seq)` continues after it.
 **The command line.**
 
 ```bash
-python3 clients/python/drishti_flight.py --url grpc+tls://drishti-1.example.com:18815 --token "$DRISHTI_TOKEN" --ca ca.pem \
+python3 ../drishti-api/python/drishti_flight.py --url grpc+tls://drishti-1.example.com:18815 --token "$DRISHTI_TOKEN" --ca ca.pem \
     kind economy --paths ECONOMY_ID,NAME,GDP_USD_BN --where "REGION_NAME = Europe & Central Asia" > economies.csv
 ```
 
@@ -1585,7 +1585,7 @@ and revoke everyone's tokens in **Admin → Tokens**; every creation and revocat
 
 #### Python
 
-`clients/python/drishti_client.py` is one file that uses Python's standard library only: copy it next to your
+`../drishti-api/python/drishti_client.py` is one file that uses Python's standard library only: copy it next to your
 notebook, or put its folder on `PYTHONPATH`.
 
 ```python
@@ -1613,9 +1613,9 @@ From the shell, the same client writes CSV:
 
 ```bash
 export DRISHTI_URL=https://drishti.example.com:18480 DRISHTI_TOKEN=drk_…
-python3 clients/python/drishti_client.py search "ECON where GROWTH > 5" > economies.csv
-python3 clients/python/drishti_client.py field economy ECON-ABW GDP_USD_BN
-python3 clients/python/drishti_client.py --as-of 2026-10-14 document economy ECON-ABW
+python3 ../drishti-api/python/drishti_client.py search "ECON where GROWTH > 5" > economies.csv
+python3 ../drishti-api/python/drishti_client.py field economy ECON-ABW GDP_USD_BN
+python3 ../drishti-api/python/drishti_client.py --as-of 2026-10-14 document economy ECON-ABW
 ```
 
 #### Excel

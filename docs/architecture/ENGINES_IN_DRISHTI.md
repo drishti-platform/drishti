@@ -16,8 +16,8 @@
 
 # Engines in Drishti
 
-Drishti hosts engines. An engine is a JAR built without Drishti, against drishti-engine's `engine-api` (JDK only), and proven by its own
-kit ([drishti-engine](https://github.com/drishti-platform/drishti-engine), `spec/1/SPEC.md`). Deploying one is copying its JAR into the
+Drishti hosts engines. An engine is a JAR built without Drishti, against drishti-api's `engine-api` (JDK only), and proven by its own
+kit ([drishti-api](https://github.com/drishti-platform/drishti-api), `spec/1/SPEC.md`). Deploying one is copying its JAR into the
 server's engine lib folder and writing its engine file. Nothing is compiled into Drishti for it. The overview of the four parts and what each may see is [MICROKERNEL.md](MICROKERNEL.md); how to write an engine is [ENGINE_DEVELOPER_GUIDE.md](../guides/ENGINE_DEVELOPER_GUIDE.md).
 
 ## 1. The parts
@@ -25,7 +25,7 @@ server's engine lib folder and writing its engine file. Nothing is compiled into
 | Part | Where | Does |
 |---|---|---|
 | Engine lib folder | `<home>/lib/engines` (`drishti.engine-lib.path`) | one self-contained JAR per product, read once at start, kept on an upgrade |
-| `engine-host` (drishti-engine) | in the server jar, shared | a class loader per JAR (platform packages from the server, everything else from the JAR only), discovery by `ServiceLoader`, the version and licence checks with their sentences, the strict engine-file reader, the lifecycle (`EngineInstance`), sessions, admission, budgets, `HealthBoard` |
+| `engine-host` (drishti-api) | in the server jar, shared | a class loader per JAR (platform packages from the server, everything else from the JAR only), discovery by `ServiceLoader`, the version and licence checks with their sentences, the strict engine-file reader, the lifecycle (`EngineInstance`), sessions, admission, budgets, `HealthBoard` |
 | `drishti-engine-host` (kernel module, `com.ash.drishti.enginehost`) | plain Java behind ports | binding by contract, inputs over the read API, the output gate (`OutputGate`), answer shapes (`AnswerShapes`), live and stored outputs, triggers, the licence file; `HostedEngine` is one engine's instance and `CallsInFlight` counts the calls running in it |
 | `server.enginehost` | the server | the ports wired to the router, the access rules, the EL compiler, the packs and the audit log; the REST API; the `engineHost` health entry; the metrics; each engine attached to the engine switches |
 
@@ -289,8 +289,8 @@ host refused before the engine). A pack whose `uses.engines` names an engine tha
 
 ## 8. The engines the build ships
 
-`<home>/lib/engines` of a build holds the four platform engines of drishti-engines (`packaging/dist`: the execution
-`install-platform-engines`; the engines checkout is `drishti.engines.home`, default `<platform folder>/drishti-engines`). A module that brings its own engines installs them beside these; see that application's guide. Each has its engine file in
+`<home>/lib/engines` of a build holds the four platform engines of drishti-platform-engines (`packaging/dist`: the execution
+`install-platform-engines`; the engines checkout is `drishti.engines.home`, default `<platform folder>/drishti-platform-engines`). A module that brings its own engines installs them beside these; see that application's guide. Each has its engine file in
 `config/engines/<id>.yaml`, one switch in Admin → Engines, a floor in the engines pool (the four floors together are 0.018 of the heap, inside the
 pool's quarter at 1024m and 1536m, so the host never scales them) and a kit that proves it against this host. They are hosted: shipped, switchable, healthy and
 asked through the engine routes. Moving a consumer onto its engine is a lane of its own with a parity test first.

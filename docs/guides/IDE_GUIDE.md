@@ -715,10 +715,10 @@ side by side under one folder:
 
 ```
 <platform folder>/            (Windows <platform folder>\)
-    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-engine/  drishti-engines/
+    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-api/  drishti-platform-engines/
 ```
 
-`drishti-engine` is the engine API and its kit; `drishti-engines` holds the platform engines (`capacity`, `indicators`, `query`, `python`) ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
+`drishti-api` is the engine API and its kit; `drishti-platform-engines` holds the platform engines (`capacity`, `indicators`, `query`, `python`) ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
 
 ### 9.1 One window per repository, the usual way
 
@@ -734,7 +734,7 @@ tag, never on a branch ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVEL
 To search, navigate and refactor across repositories, open Drishti and attach the others as modules of the same window:
 
 1. **File, Open** the `drishti/` folder, then **File, Project Structure, Modules, +, Import Module**: choose `drishti-tools/java/pom.xml`, then
-   `drishti-rachana/java/pom.xml`, `drishti-lake/java/pom.xml`, `drishti-engine/java/pom.xml`, and `drishti-engines/java/pom.xml`, each as a **Maven** project (or, in the Maven tool window, **+** and choose the pom).
+   `drishti-rachana/java/pom.xml`, `drishti-lake/java/pom.xml`, `drishti-api/java/pom.xml`, and `drishti-platform-engines/java/pom.xml`, each as a **Maven** project (or, in the Maven tool window, **+** and choose the pom).
    The engine's modules (`engine-api`, `engine-host`, `engine-tck`, ...) then appear beside Drishti's own, and a search or a rename reaches all of them.
    Elements, which has no Java, is attached with **Import Module, Create module from existing sources** on its `js/` folder.
 2. Set the one project SDK to JDK 21 (section 1.2) and **Maven, Runner, JRE: Use Project JDK**.
@@ -748,7 +748,7 @@ To search, navigate and refactor across repositories, open Drishti and attach th
 
 PyCharm: open the `drishti/` root; add the other repositories' Python parts as content roots (**Settings, Project, Project Structure, Add Content
 Root**: `drishti-rachana/python`, `drishti-lake/python`), mark each `src` or package folder as sources, and keep one interpreter, the Python you
-run Drishti with (its libraries from `setup`), for Drishti; a product with its own requirements names its own in its guide. `drishti-engine` and `drishti-engines` are Java
+run Drishti with (its libraries from `setup`), for Drishti; a product with its own requirements names its own in its guide. `drishti-api` and `drishti-platform-engines` are Java
 (their `tools/` folder holds sample-data generators only), so PyCharm needs nothing of them.
 
 ### 9.4 Windows
@@ -772,7 +772,7 @@ this guide's server and console launchers run Drishti (sections 2.1, 3.1, 2.4, 3
 The platform engines run as JARs in the server's `lib/engines` folder (`<home>/lib/engines`; without them the server still starts and says which engine is missing). The folder holds the four JARs of Drishti Engines (`capacity`, `indicators`, `query`, `python`); an application that brings engines of its own adds its JARs there (see that application's guide).
 
 - **A release or a normal build:** build Engines first (**Engines: build all**, in its own project), then `Drishti: build all` (or `Platform build all`, which does all in order):
-  the Drishti build copies the JARs from `<platform folder>/drishti-engines` into `lib/engines` and stops with the folder it looked in when one is not built.
+  the Drishti build copies the JARs from `<platform folder>/drishti-platform-engines` into `lib/engines` and stops with the folder it looked in when one is not built.
 - **A change of your own in an engine:** build it in its own project, copy its JAR into `drishti/lib/engines/` (replace the old one; never leave two
   JARs for one engine: the server blocks it, `ENG-1006`), and restart the server launcher. The JARs are files, so no Maven install of a branch is involved.
 
@@ -841,7 +841,7 @@ debugger, `debugpy`). To start both without a debugger, run their tasks. Both re
 
 To work across the platform (a change in Drishti that needs one in Lake), use one **multi-root workspace**: **File, Open Workspace from File**
 on any one product's workspace, then **File, Add Folder to Workspace** for each of the others under `<platform folder>/`
-(`drishti`, `drishti-rachana`, `drishti-elements`, `drishti-lake`, `drishti-tools`, `drishti-engine`, `drishti-engines`; the workspace `drishti-engine.code-workspace` carries the task `Engine: build all`, ...), then **File, Save Workspace As** into
+(`drishti`, `drishti-rachana`, `drishti-elements`, `drishti-lake`, `drishti-tools`, `drishti-api`, `drishti-platform-engines`; the workspace `drishti-api.code-workspace` carries the task `Engine: build all`, ...), then **File, Save Workspace As** into
 `<platform folder>/` itself (beside the clones, outside every repository, so it is never committed; the index repository `drishti-platform` also ships a ready `drishti-platform.code-workspace`). The
 tasks and launches of the workspaces you did not open are not merged into it; run them from their own workspace (a second VS Code window
 costs nothing), and use the multi-root one for searching, reading and editing across repositories. A change in a product repository reaches Drishti only

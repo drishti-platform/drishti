@@ -75,8 +75,8 @@ An engine sees the JDK and the platform packages only: `com.ash.engine.`, `com.a
 
 | What | Value | Where it is stated |
 |---|---|---|
-| Kernel API | 0.7 | `kernel/drishti-kernel-api/src/main/resources/META-INF/drishti/kernel-api.properties`; a module states the range it accepts in `module.yaml` (`kernel:`) |
-| Engine API | 0.1.3 (the version of the `drishti-engine` artefact) | the root `pom.xml` (`drishti.engine.version`); `EngineApi.VERSION` |
+| Kernel API | 0.7 | `drishti-api` repository, `java/drishti-kernel-api/src/main/resources/META-INF/drishti/kernel-api.properties`; a module states the range it accepts in `module.yaml` (`kernel:`) |
+| Engine API | 0.1.3 (the contract version, `engine.api.contract.version` in drishti-api; its artefacts are 1.0.0-SNAPSHOT) | `drishti-api/java/pom.xml`; `EngineApi.VERSION` |
 | Elements, Rachana, Tools, Lake | the pins `drishti.elements.version`, `drishti.rachana.version`, `drishti.tools.version` and `drishti.lake.version` | the root `pom.xml` |
 
 A host that provides engine API a.b.c runs the engines built for a.b.x with x not above c.
@@ -97,14 +97,14 @@ The table is generated from the `# reason:` line of each baseline, `ceilings.txt
 |---|---|---|---|---|
 | G1 | a module reaches only the kernel API, the engine API and its own code, never an engine host or server.compute (named or by wildcard import); a domain module's wider list is its own java/kernel-internals.txt, held by the module's reach test | `MicrokernelReachGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g1.baseline` | 0 |
 | G2 | source half only: a module takes only kernel-API beans from the kernel's context, so its sources import no ApplicationContext, Environment, DataSource or BeanFactory (the run-time half is not built yet) | `MicrokernelReachGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g2.baseline` | 0 |
-| G4 | a process is started only through com.ash.engine.host.process.Supervisor (drishti-engine); no ProcessBuilder or Runtime.exec in Drishti; the Python and Java settings are read only in PythonSetting; find_java/find_jar/find_python only in tools/javacmd.py | `MicrokernelLauncherAndMemoryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g4.baseline` | 0 |
+| G4 | a process is started only through com.ash.engine.host.process.Supervisor (drishti-api); no ProcessBuilder or Runtime.exec in Drishti; the Python and Java settings are read only in PythonSetting; find_java/find_jar/find_python only in tools/javacmd.py | `MicrokernelLauncherAndMemoryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g4.baseline` | 0 |
 | G5 | methods of Engine and Session are invoked only through EngineInstance.request and Sessions (the boundary: ask pool, deadline, quarantine); the 2 HostedEngine lines are the calls inside the lambda passed to EngineInstance.request | `MicrokernelBoundaryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g5.baseline` | 5 |
 | G6 | health is answered only through the Health contract: no health() answering String or Map, no DEGRADED or DOWN literal outside Health and HealthView | `MicrokernelBoundaryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g6.baseline` | 12 |
-| G7 | a file is mapped and native memory is allocated (MapMode, Arena, invokeCleaner, allocateDirect) only in FileMaps (the image file class lives in drishti-engine); the heap size is read only in KernelMemory (MemoryBudget.heapBytes asks it) | `MicrokernelLauncherAndMemoryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g7.baseline` | 2 |
+| G7 | a file is mapped and native memory is allocated (MapMode, Arena, invokeCleaner, allocateDirect) only in FileMaps (the image file class lives in drishti-api); the heap size is read only in KernelMemory (MemoryBudget.heapBytes asks it) | `MicrokernelLauncherAndMemoryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g7.baseline` | 2 |
 | G8 | no thread outside the kernel's executors: no Thread.of*, Executors.*, new Thread, common pool or parallelStream in a module or the engine host | `MicrokernelThreadGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g8.baseline` | 5 |
 | G9 | ratchet, not proof (a source regex: it cannot tell a host-map lock from a wait on engine code, and misses synchronized): the kernel never waits on engine or module code without a time-out (no Future.get(), join(), lock(), await(), take() without a bound) | `MicrokernelThreadGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g9.baseline` | 4 |
 | G10 | SwitchLedger.set and merge, and OverrideStore.set and merge (an Admin edit of a connector or a setting), are called only from Admin controllers (and the settings proposals they front) and, for merge, SwitchSync (gossip); every Change names a SwitchLedger scope constant, so run-time states never enter the ledger | `MicrokernelBoundaryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g10.baseline` | 2 |
-| G11 | catch (Throwable\|Error\|VirtualMachineError) only in ModuleCallGuard (server/modules/host, the module call guard) in this repository; EngineInstance and Supervisor are guarded in drishti-engine | `MicrokernelThreadGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g11.baseline` | 13 |
+| G11 | catch (Throwable\|Error\|VirtualMachineError) only in ModuleCallGuard (server/modules/host, the module call guard) in this repository; EngineInstance and Supervisor are guarded in drishti-api | `MicrokernelThreadGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g11.baseline` | 13 |
 | G12 | an engine is found and loaded only in EngineJar; the literal module.yaml appears only in DmodManifest (the one constant, DmodManifest.FILE) | `MicrokernelLauncherAndMemoryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g12.baseline` | 8 |
 | G13 | each containment code has a sentence in the codes file (docs/architecture/ENGINES_IN_DRISHTI.md) | `MicrokernelBoundaryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g13.baseline` | 0 |
 | Ga-doc | every shipped Sutra carries a valid doc block (summary + description; Rachana doc schema) | `SutraDocBlockGuardTest` | `testing/drishti-it/src/test/resources/guards/sutra-doc.baseline` | 0 |
@@ -116,15 +116,15 @@ The table is generated from the `# reason:` line of each baseline, `ceilings.txt
 |---|---|
 | G1 | Reads sources: a named import and a wildcard import of `com.ash.drishti.<package>` are both seen. Domain is held by `BankingReachTest` and `modules/<domain>/java/kernel-internals.txt` instead of the general rule. |
 | G2 | The source half only: what a module imports. The run-time half (the types a module's beans take from the parent context) is not checked yet. |
-| G3 | Not in this repository: the engines are in the engine repositories. Its home is `NamesNoHostTest` in each of them (`drishti-engine`, `drishti-engines` and `drishti-<app>`). |
-| G4 | Drishti starts no process of its own; the one launcher is `com.ash.engine.host.process.Supervisor` in `drishti-engine`, guarded there by `OneLauncherTest`. The baseline is empty: every launcher is folded into it. |
+| G3 | Not in this repository: the engines are in the engine repositories. Its home is `NamesNoHostTest` in each of them (`drishti-api`, `drishti-platform-engines` and `drishti-<app>`). |
+| G4 | Drishti starts no process of its own; the one launcher is `com.ash.engine.host.process.Supervisor` in `drishti-api`, guarded there by `OneLauncherTest`. The baseline is empty: every launcher is folded into it. |
 | G5 | By byte-code calls. The two `HostedEngine` lines are the calls inside the lambda passed to `EngineInstance.request`: that lambda is the boundary. |
 | G6 | Source patterns: the health words are literals only in `Health` and `HealthView`; the baseline lists the others. |
 | G7 | One mapper (`FileMaps`) and one budget (`MemoryBudget`). `ByteBuffer.allocateDirect` counts as mapping. The baseline lists the files that read the heap size themselves, and the two native buffers outside `FileMaps`. |
 | G8 | Sources of modules and the engine host only. |
 | G9 | A ratchet, not proof: a source pattern that cannot tell a host-map lock from a wait on engine code and does not see `synchronized`. A byte-code rule would replace it. |
 | G10 | Two rules: only Admin controllers call `SwitchLedger.set`, and `SwitchSync` alone calls `merge` (gossip); and every `SwitchLedger.Change` names one of the ledger's scope constants, so a run-time state never enters the ledger. |
-| G11 | Errors are caught in three places across the family: `EngineInstance` and `Supervisor` (guarded in `drishti-engine`) and, here, only `ModuleCallGuard` (`kernel/drishti-server/.../server/modules/host/`), the module call guard of section 8. The baseline lists the older catches still to remove. |
+| G11 | Errors are caught in three places across the family: `EngineInstance` and `Supervisor` (guarded in `drishti-api`) and, here, only `ModuleCallGuard` (`kernel/drishti-server/.../server/modules/host/`), the module call guard of section 8. The baseline lists the older catches still to remove. |
 | G12 | The literal `module.yaml` appears only in `DmodManifest` (`DmodManifest.FILE` is the one constant); an engine is found and loaded only in `EngineJar`. |
 | G13 | Each containment code (`ENG-xxxx`) has a sentence in `docs/architecture/ENGINES_IN_DRISHTI.md`. |
 
@@ -132,11 +132,11 @@ The table is generated from the `# reason:` line of each baseline, `ceilings.txt
 
 | Repository | Class | Holds |
 |---|---|---|
-| drishti-engine | `OneLauncherTest` | a process is started only by the supervisor (G4) |
-| drishti-engine | `ApiSurfaceTest` | the engine API surface |
-| drishti-engine | `NoMutableStaticsTest` | no mutable static state in the library |
-| drishti-engine, drishti-engines, drishti-<app> | `NamesNoHostTest` | an engine reaches nothing of a host (G3) |
-| drishti-engines | `EnginesOnTheBaseTest` | the platform engines stand on the engine base |
+| drishti-api | `OneLauncherTest` | a process is started only by the supervisor (G4) |
+| drishti-api | `ApiSurfaceTest` | the engine API surface |
+| drishti-api | `NoMutableStaticsTest` | no mutable static state in the library |
+| drishti-api, drishti-platform-engines, drishti-<app> | `NamesNoHostTest` | an engine reaches nothing of a host (G3) |
+| drishti-platform-engines | `EnginesOnTheBaseTest` | the platform engines stand on the engine base |
 
 ### Guards of operator files and temp folders
 
@@ -155,11 +155,11 @@ Their facts are in [SWITCHES](SWITCHES.md) (section 8) and [MEMORY_AND_STATE](ME
 ## 7. The `drishti-api` surface
 
 A module's class loader sees two published packages roots: `com.ash.drishti.kernel.api.` (the kernel API: contracts only, pinned by
-`kernel/drishti-kernel-api/src/test/java/com/ash/drishti/kernel/api/ApiSurfaceTest.java` against
-`kernel/drishti-kernel-api/src/test/resources/kernel-api-surface.txt`) and `com.ash.drishti.api.` (`drishti-api`, which holds
+`../drishti-api/java/drishti-kernel-api/src/test/java/com/ash/drishti/kernel/api/ApiSurfaceTest.java` against
+`../drishti-api/java/drishti-kernel-api/src/test/resources/kernel-api-surface.txt`) and `com.ash.drishti.api.` (`drishti-api`, which holds
 contracts and implementation classes together). The second is pinned as it is, by
-`kernel/drishti-api/src/test/java/com/ash/drishti/api/ApiSurfaceTest.java` against
-`kernel/drishti-api/src/test/resources/drishti-api-surface.txt`: every public type with its public constructors, methods and fields.
+`../drishti-api/java/drishti-api/src/test/java/com/ash/drishti/api/ApiSurfaceTest.java` against
+`../drishti-api/java/drishti-api/src/test/resources/drishti-api-surface.txt`: every public type with its public constructors, methods and fields.
 A change to that file is a change a module can feel; regenerate it with `-Dsurface.write=true` and say so in the change.
 
 Pinned does not mean promised. What `drishti-api` offers a module:

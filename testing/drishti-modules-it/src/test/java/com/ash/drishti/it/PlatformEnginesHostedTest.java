@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Lane P5 (i9c): the platform engines of drishti-engines are hosted, not only shipped. On the lane server (the one shared server of the lane,
+ * Lane P5 (i9c): the platform engines of drishti-platform-engines are hosted, not only shipped. On the lane server (the one shared server of the lane,
  * no server of this class's own): each engine that is on reads running and UP on {@code /api/v1/engines}; capacity answers the table its kit
  * recorded from the browser evaluator it will replace (the first case, {@code production}, as the kit file holds it); the two engines that
  * read lake tables answer a table, or say in words which table they did not find; {@code query} is shipped off (decision W-2) and is not

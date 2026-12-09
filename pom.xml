@@ -36,9 +36,7 @@
   </developers>
 
   <modules>
-    <module>kernel/drishti-api</module>
     <module>kernel/drishti-common</module>
-    <module>kernel/drishti-kernel-api</module>
     <module>kernel/drishti-module-runtime</module>
     <module>drishti-sdk/drishti-module-parent</module>
     <module>drishti-sdk/drishti-module-archetype</module>
@@ -108,13 +106,16 @@
     <drishti.lake.version>0.9.4</drishti.lake.version>
     <!-- Drishti Engine (github.com/drishti-platform/drishti-engine, docs/architecture/ENGINES_IN_DRISHTI.md): engine-api and engine-host, the
          server's own, shared with every engine JAR of <home>/lib/engines; provided in each module (the exec jar carries them). the released tag v0.1.3 (every artefact and engine-api 0.1.3: the split ends). -->
-    <drishti.engine.version>0.1.3</drishti.engine.version>
-    <!-- engine-api is 0.1.3 too: one version for every artefact again -->
-    <drishti.engine.api.version>0.1.3</drishti.engine.api.version>
-    <!-- drishti-engines (github.com/drishti-platform/drishti-engines): the four platform engines (capacity, indicators, query, python) the build places in
-         <home>/lib/engines beside Risk's two (packaging/dist, execution install-platform-engines). Pinned to the released tag v0.1.0 (version 0.1.0). drishti.engines.home is the built drishti-engines checkout (java/engine-*/target and python/*/target hold the JARs). -->
+    <!-- Drishti API (github.com/drishti-platform/drishti-api): ONE version for the whole extension API: drishti-api (plugin/connector SPI), drishti-kernel-api
+         (the module API), engine-api, engine-host, engine-host-arrow and the engine kit (i10 groundwork; was drishti-engine 0.1.3 and the framework's own drishti-api and drishti-kernel-api). Installed from its checkout beside this one. -->
+    <drishti.api.version>1.0.0-SNAPSHOT</drishti.api.version>
+    <drishti.engine.version>${drishti.api.version}</drishti.engine.version>
+    <!-- the engine API artefact has the one drishti-api version too (its CONTRACT version, 0.1.3, is engine.api.contract.version in drishti-api) -->
+    <drishti.engine.api.version>${drishti.api.version}</drishti.engine.api.version>
+    <!-- drishti-platform-engines (github.com/drishti-platform/drishti-platform-engines): the four platform engines (capacity, indicators, query, python) the build places in
+         <home>/lib/engines beside Risk's two (packaging/dist, execution install-platform-engines). Pinned to the released tag v0.1.0 (version 0.1.0). drishti.engines.home is the built drishti-platform-engines checkout (java/engine-*/target and python/*/target hold the JARs). -->
     <drishti.engines.version>0.1.0</drishti.engines.version>
-    <drishti.engines.home>${maven.multiModuleProjectDirectory}/../drishti-engines</drishti.engines.home>
+    <drishti.engines.home>${maven.multiModuleProjectDirectory}/../drishti-platform-engines</drishti.engines.home>
     <drishti.home.engines>${drishti.home.lib}/engines</drishti.home.engines>
     <java.version>21</java.version>
     <maven.compiler.release>21</maven.compiler.release>
@@ -211,9 +212,9 @@
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-variant</artifactId><version>${parquet.version}</version></dependency>
       <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-bom</artifactId><version>${spring-ai.version}</version><type>pom</type><scope>import</scope></dependency>
       <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-ai</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-api</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-api</artifactId><version>${drishti.api.version}</version></dependency>
       <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-common</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-kernel-api</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-kernel-api</artifactId><version>${drishti.api.version}</version></dependency>
       <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-module-runtime</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-rachana</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-api</artifactId><version>${drishti.rachana.version}</version></dependency>

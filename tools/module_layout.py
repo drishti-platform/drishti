@@ -14,7 +14,7 @@
 
 
 """The one module layout (docs/architecture/KERNEL_AND_MODULES.md sections 3.2 and 8.10) on the Python side: the names a module folder's
-top may hold, read from the ONE list the Java side reads too (kernel/drishti-api/.../resolution/module-layout.yaml, ModuleLayout.java).
+top may hold, read from the ONE list the Java side reads too (../drishti-api/java/drishti-api/.../resolution/module-layout.yaml, ModuleLayout.java).
 Used by tools/test_module_layout.py and `drishti.py setup` (which reports leftovers of an older checkout, never deletes them)."""
 from __future__ import annotations
 

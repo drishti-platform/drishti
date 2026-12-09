@@ -29,7 +29,7 @@ export DRISHTI_FLIGHT_CA=/path/to/ca.pem                              # the CA o
 
 ## Python notebooks (`python/`)
 
-`python3 -m pip install -r examples/clients/python/requirements.txt jupyterlab`, then `cd examples/clients/python && jupyter lab`. They use the one-file client [`clients/python/drishti_flight.py`](../../clients/python/drishti_flight.py); outputs are not stored.
+`python3 -m pip install -r examples/clients/python/requirements.txt jupyterlab`, then `cd examples/clients/python && jupyter lab`. They use the one-file client [`../drishti-api/python/drishti_flight.py`](../../clients/python/drishti_flight.py); outputs are not stored.
 
 - [01 Connect and catalogue](python/01_connect_and_catalogue.ipynb): a token, `whoami`, the catalogue, a node's health, what a refusal looks like
 - [02 A kind into pandas and polars](python/02_kind_to_pandas_and_polars.ipynb): the `trade` kind on the latest date; a filter applied on the server

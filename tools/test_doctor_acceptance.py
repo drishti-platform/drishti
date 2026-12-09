@@ -437,3 +437,35 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def _installed_application(module="banking"):
+    """A resolution stand-in that holds one application's acceptance file (the module's own declared checks)."""
+    from types import SimpleNamespace
+    res = SimpleNamespace(module=module, path=f"/x/{module}/tests/sample.acceptance.yaml")
+    return SimpleNamespace(resources=SimpleNamespace(all=lambda kind: [res] if kind == doctor.ACCEPTANCE_KIND else []))
+
+
+def test_the_application_check_is_skipped_only_without_a_secret_and_without_modules():
+    """Item 3 (i10): no module named by the server and no DRISHTI_TOKEN_SECRET: the installed application's checks are reported as skipped."""
+    installed = _installed_application()
+    assert doctor.application_skipped([], {}, installed) == ["banking"]
+    assert doctor.application_skipped([], {"DRISHTI_TOKEN_SECRET": "s3cret"}, installed) == []      # the secret lets the server name them
+    assert doctor.application_skipped(["banking"], {}, installed) == []                           # the server named them: nothing skipped
+    assert doctor.application_skipped([], {}, _installed_application(module=None)) == []          # no application declares checks
+
+
+def test_a_kernel_only_pass_says_the_application_check_was_skipped(stand, monkeypatch):
+    """Item 3 (i10): an installed application with no DRISHTI_TOKEN_SECRET is said plainly, in the skip line and in the final PASS line."""
+    import resolved
+    s = stand()
+    monkeypatch.setattr(doctor, "loaded_modules", lambda op, srv: [])
+    monkeypatch.setattr(doctor, "declared_checks", lambda modules, resolution=None: KERNEL_CHECKS)
+    monkeypatch.setattr(resolved, "current", lambda: _installed_application())
+    res = doctor.acceptance(f"http://127.0.0.1:{s.cport}", PASSWORD, server=f"http://127.0.0.1:{s.sport}", settings=DEMO, keys={}, env={})
+    out = lines(res)
+    assert doctor.exit_code(res) == 0, res
+    assert out[0].startswith("application check skipped: DRISHTI_TOKEN_SECRET not set"), out
+    assert out[-1].startswith("PASS (kernel only; application check skipped)"), out
+    assert len(out) == 2, out
+    assert not [x for x in s.seen if x[2].startswith("/m/")], "no module's answer is asked"

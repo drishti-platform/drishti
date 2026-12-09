@@ -432,11 +432,17 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
     out.append(_a("ok", "sign-in", f"{user} signed in to the console"))
     if checks is None:
         try:
-            checks = declared_checks(loaded_modules(op, srv))
+            seen = loaded_modules(op, srv)
+            checks = declared_checks(seen)
         except _sc().Refused as e:                                   # the service credential: said in words, no traceback
             return out + [_a("fail", "service credential", str(e))]
         except Exception as e:                                       # noqa: BLE001 - said in words, with the fix
             return out + [_a("fail", "acceptance checks", f"the declared checks could not be read: {str(e)[:300]}", cmd("build", "jar"))]
+        skipped = application_skipped(seen, env)
+        if skipped:                                                  # said plainly, never a silent kernel-only PASS
+            out.append(_a("skip", "application check", "DRISHTI_TOKEN_SECRET not set; the modules " + ", ".join(skipped)
+                          + " were not asked for their checks (the server names its modules only to the service identity)",
+                          "set DRISHTI_TOKEN_SECRET to the token secret the server runs with, then run again"))
     restart = "   then restart:   " + cmd("stop", "all") + "   then   " + start_line
     for c in checks:
         out += run_check(op, base, srv, c, cmd, restart, expect or {})
@@ -454,6 +460,17 @@ def loaded_modules(op, server: str) -> list[str]:
         doc = {}
     mods = doc.get("modules") if isinstance(doc, dict) else None
     return [str(m) for m in mods] if isinstance(mods, list) else []
+
+
+def application_skipped(seen: list[str], env=None, resolution=None) -> list[str]:
+    """The application modules (installed here, with declared checks) whose checks were not asked: the server named none (``seen`` empty)
+    because no service credential is configured. [] when the server named modules, when a secret is set, or when no application declares checks."""
+    if seen or _sc().secret(env):
+        return []
+    import resolved
+    if resolution is None:
+        resolution = resolved.current()
+    return sorted({r.module for r in resolution.resources.all(ACCEPTANCE_KIND) if r.module})
 
 
 def declared_checks(modules: list[str], resolution=None) -> list[dict]:
@@ -549,8 +566,12 @@ def render_acceptance(results: list[dict], say=print) -> None:
         for r in bad:
             say(procs.fail(r["name"], r["detail"], r["fix"] or "see the line above"))
         return
+    skips = [r for r in results if r["level"] == "skip"]
+    for r in skips:
+        say(f"{r['name']} skipped: {r['detail']}")
     got = {r["name"]: r["detail"] for r in results}
     who = next((d.split(" signed in")[0] for n, d in got.items() if n == "sign-in"), ACCEPT_USER)
-    declared = [f"{r['name']} {r['detail']}" for r in results if r["name"] not in _KERNEL_STEPS]
-    say(f"PASS  Drishti acceptance: {' and '.join(declared) or 'the kernel steps'}; "
+    declared = [f"{r['name']} {r['detail']}" for r in results if r["name"] not in _KERNEL_STEPS and r["level"] == "ok"]
+    head = "PASS (kernel only; application check skipped)" if skips else "PASS"
+    say(f"{head}  Drishti acceptance: {' and '.join(declared) or 'the kernel steps'}; "
         f"{got.get('server', '')}, console {got.get('console', '')}, signed in as {who}")

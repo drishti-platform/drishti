@@ -46,14 +46,17 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+import api_home
 import procs
 from procs import LaunchError, say
 
 #: the artifacts of the SDK: (module folder under the repository root, artifactId, packaging); the pom of the product's parent comes with them
+#: a folder that starts with this mark is under the drishti-api checkout (tools/api_home.py), not under the repository root
+API_MARK = "@api/"
 ARTIFACTS = (("", "drishti-parent", "pom"),
-             ("../drishti-api/java/drishti-api", "drishti-api", "jar"),
+             (API_MARK + "java/drishti-api", "drishti-api", "jar"),
              ("kernel/drishti-common", "drishti-common", "jar"),
-             ("../drishti-api/java/drishti-kernel-api", "drishti-kernel-api", "jar"),
+             (API_MARK + "java/drishti-kernel-api", "drishti-kernel-api", "jar"),
              ("testing/drishti-testkit", "drishti-testkit", "jar"),
              ("drishti-sdk/drishti-module-parent", "drishti-module-parent", "pom"),
              ("drishti-sdk/drishti-module-archetype", "drishti-module-archetype", "jar"))
@@ -81,6 +84,13 @@ SCHEMAS = (("tools/contracts.schema.json", "contract.schema.json"),)
 def maven_projects(artifacts=None) -> str:
     """The ``-pl`` list that builds every SDK artifact (and what they need)."""
     return ",".join(":" + a for _, a, _ in (artifacts or ARTIFACTS) if a != "drishti-parent")
+
+
+def artifact_folder(root: Path, rel: str) -> Path:
+    """The folder of one artifact: under the repository root, or (``API_MARK``) under the drishti-api checkout named by DRISHTI_API_HOME."""
+    if rel.startswith(API_MARK):
+        return api_home.home() / rel[len(API_MARK):]
+    return root / rel if rel else root
 
 
 def framework_artifacts(root: Path) -> tuple:
@@ -276,7 +286,7 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
         shutil.rmtree(sdk)
     written = []
     for rel, artifact, packaging in artifacts:
-        folder = root / rel if rel else root
+        folder = artifact_folder(root, rel)
         out = repo.joinpath(*GROUP.split("."), artifact, version)
         out.mkdir(parents=True, exist_ok=True)
         (out / f"{artifact}-{version}.pom").write_text(_pom_text(folder, version), encoding="utf-8")

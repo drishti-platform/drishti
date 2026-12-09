@@ -84,6 +84,10 @@ def setUpModule():
     _DATA["was"] = os.environ.get("DRISHTI_DATA_DIR")
     _DATA["tmp"] = tempfile.TemporaryDirectory(prefix="drishti-test-data-")
     os.environ["DRISHTI_DATA_DIR"] = _DATA["tmp"].name
+    # the commands' own scratch (pack regenerate's drishti-regen-*, the JVM temp folders) goes under that scratch too, never <checkout>/data/tmp/cli
+    _DATA["was_tmp"] = os.environ.get("DRISHTI_TMP_DIR")
+    pathlib.Path(_DATA["tmp"].name, "cli-tmp").mkdir()
+    os.environ["DRISHTI_TMP_DIR"] = str(pathlib.Path(_DATA["tmp"].name, "cli-tmp"))
 
 
 def tearDownModule():
@@ -91,6 +95,10 @@ def tearDownModule():
         os.environ.pop("DRISHTI_DATA_DIR", None)
     else:
         os.environ["DRISHTI_DATA_DIR"] = _DATA["was"]
+    if _DATA.get("was_tmp") is None:
+        os.environ.pop("DRISHTI_TMP_DIR", None)
+    else:
+        os.environ["DRISHTI_TMP_DIR"] = _DATA["was_tmp"]
     _DATA.pop("tmp").cleanup()
 
 

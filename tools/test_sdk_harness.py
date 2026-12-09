@@ -122,6 +122,7 @@ def test_the_sdk_leak_words_come_from_the_one_reviewed_list(tmp_path):
 
 
 @pytest.mark.skipif(not list((ROOT / "lib").glob("drishti-server-*-exec.jar")), reason="needs the server jar in lib/ (python tools/drishti.py build jar)")
+@pytest.mark.slow_test(seconds=100, reason="JVM catalogue commands: a Spring boot of the whole server (modules, connectors) per JVM command, about 20 s each alone on a quiet machine (measured 25 s); over 60 s only under load")
 def test_leak_kernel_only_shows_no_domain_in_any_catalogue(tmp_path):
     """The kernel with no module: the BI catalogue, Homes, commands (mnemonics), UI kit, lake tables, GenUI fragments and the console facts name
     no word of either class. Heavy (one JVM): one at a time, in the drill's tools part."""

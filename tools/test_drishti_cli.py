@@ -27,6 +27,8 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import drishti as D  # noqa: E402
 import javacmd  # noqa: E402
@@ -468,6 +470,7 @@ class History(unittest.TestCase):
 
 
 class RealJar(unittest.TestCase):
+    @pytest.mark.slow_test(seconds=150, reason="two JVM commands (the lint, then the missing-file exit code), each a Spring boot of the whole server (modules, connectors) per JVM command, about 20 s each alone on a quiet machine (measured 37 s for both)")
     def test_sutra_lint_on_a_shipped_pack(self):
         try:
             javacmd.server_jar()

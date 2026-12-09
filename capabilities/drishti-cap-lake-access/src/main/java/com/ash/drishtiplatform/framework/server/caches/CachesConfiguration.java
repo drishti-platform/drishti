@@ -37,7 +37,7 @@ public class CachesConfiguration {
         MemoryBudget b = new MemoryBudget(props.cacheShare(), props.weights(), props.squeezeAt(), com.ash.drishtiplatform.framework.server.caches.MemoryBudget.heapBytes(),
                 props.inFlightShare());
         // the Delta connectors' shared caches: each pool's share is their maximum (a connector with a size of its own keeps it)
-        com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin.sharedCaches().forEach((pool, c) -> b.join(pool, MemoryBudget.of("delta." + pool, c, 0)));
+        com.ash.drishtiplatform.framework.common.SharedCaches.allCaches().forEach((pool, c) -> b.join(pool, MemoryBudget.of("delta." + pool, c, 0)));
         b.watchHeap();
         return b;
     }

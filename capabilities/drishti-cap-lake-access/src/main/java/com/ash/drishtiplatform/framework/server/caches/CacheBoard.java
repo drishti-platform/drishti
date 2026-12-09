@@ -70,7 +70,7 @@ public final class CacheBoard {
                     null, null, null, "data-version", false, h.cache().stats()));
         }
         out.add(new CacheReport("memory-budget", "connectors", "Shared by the Delta connectors", "heap", null, null, null, null, null, null,
-                null, null, null, "data-version", false, com.ash.drishtiplatform.framework.plugin.delta.DeltaSourcePlugin.sharedBudget()));
+                null, null, null, "data-version", false, com.ash.drishtiplatform.framework.common.SharedCaches.allBudgets()));
         for (SourcePlugin s : sources.plugins()) {
             Map<String, Object> stats = s.cacheStats();
             if (!stats.isEmpty()) {

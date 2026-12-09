@@ -18,7 +18,7 @@ package com.ash.drishti.lakehost;
 import com.ash.drishti.api.PackFolders;
 import com.ash.drishti.api.resolution.ConfigResolution;
 import com.ash.drishti.api.resolution.ModuleHomes;
-import com.ash.drishti.common.Extensions;
+import com.ash.drishti.api.Extensions;
 import com.ash.drishti.common.ModuleLoaders;
 import com.ash.drishti.kernel.api.vocabulary.DomainVocabulary;
 import com.ash.lake.config.Lakes;

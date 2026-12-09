@@ -80,7 +80,7 @@ public final class ApprovalQueue {
 
     /** The sources by kind: the beans, then a loaded module's (a kind already taken keeps its bean). */
     private Map<String, ApprovalSource> sources() {
-        List<ApprovalSource> live = com.ash.drishti.common.Extensions.of(ApprovalSource.class);
+        List<ApprovalSource> live = com.ash.drishti.api.Extensions.of(ApprovalSource.class);
         if (live.isEmpty()) {
             return sources;
         }

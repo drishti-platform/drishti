@@ -121,7 +121,7 @@ public final class ServerFlightBackend implements FlightBackend {
 
     /** The forms served here: the server's, then a loaded module's (its own engine's form wins over none). */
     private Map<FlightRequest.Form, FlightForm> served() {
-        List<FlightForm> live = com.ash.drishti.common.Extensions.of(FlightForm.class);
+        List<FlightForm> live = com.ash.drishti.api.Extensions.of(FlightForm.class);
         if (live.isEmpty()) {
             return forms;
         }

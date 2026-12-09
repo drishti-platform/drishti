@@ -165,7 +165,7 @@ public final class PivotCore {
     }
 
     public List<PivotProvider> providers() {
-        List<com.ash.drishti.kernel.api.pivot.PivotSourceProvider> live = com.ash.drishti.common.Extensions.of(
+        List<com.ash.drishti.kernel.api.pivot.PivotSourceProvider> live = com.ash.drishti.api.Extensions.of(
                 com.ash.drishti.kernel.api.pivot.PivotSourceProvider.class);
         if (live.isEmpty()) {
             return providers;

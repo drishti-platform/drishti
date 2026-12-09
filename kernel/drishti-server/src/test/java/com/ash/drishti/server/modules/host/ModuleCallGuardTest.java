@@ -18,7 +18,7 @@ package com.ash.drishti.server.modules.host;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishti.common.Extensions;
+import com.ash.drishti.api.Extensions;
 import com.ash.drishti.kernel.api.health.HealthFigures;
 import com.ash.drishti.kernel.api.pivot.PivotProvider;
 import com.ash.drishti.kernel.api.pivot.PivotSourceProvider;

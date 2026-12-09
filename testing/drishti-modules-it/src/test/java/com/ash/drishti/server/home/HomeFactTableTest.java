@@ -20,7 +20,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.ash.drishti.common.Extensions;
+import com.ash.drishti.api.Extensions;
 import com.ash.drishti.kernel.api.home.FactSource;
 import com.ash.drishti.kernel.api.home.HomeTable;
 import com.ash.drishti.kernel.api.security.Principal;

@@ -390,14 +390,14 @@ class PackReloaderTest {
     void theWatchStartsOnceTheModulesHaveLoadedAndFindsNothingChanged() {
         // the server is ready: its modules have loaded (ModuleHostConfiguration#startModules), the first load is no change under way any
         // more, and the watch compares with what the folders hold now, so its first look reloads nothing
-        assertThat(com.ash.drishti.common.Extensions.settled()).isTrue();
+        assertThat(com.ash.drishti.api.Extensions.settled()).isTrue();
         assertThat(reloader.watchState()).isNotEqualTo("OFF");
         assertThat(reloader.fingerprints()).isEqualTo(reloader.seen());
     }
 
     @Test
     void explainAnswersContinuouslyThroughPackReloadsAndResolutionFollows() throws Exception {
-        Runnable withdraw = com.ash.drishti.common.Extensions.add(com.ash.drishti.kernel.api.explain.Explainer.class, "banking",
+        Runnable withdraw = com.ash.drishti.api.Extensions.add(com.ash.drishti.kernel.api.explain.Explainer.class, "banking",
                 new ModuleExplainer("reload-kind"));
         java.util.concurrent.atomic.AtomicInteger answers = new java.util.concurrent.atomic.AtomicInteger();
         List<String> failures = new CopyOnWriteArrayList<>();

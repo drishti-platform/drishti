@@ -15,7 +15,7 @@
  */
 package com.ash.drishti.server.home;
 
-import com.ash.drishti.common.Extensions;
+import com.ash.drishti.api.Extensions;
 import com.ash.drishti.kernel.api.home.HomeTable;
 import com.ash.drishti.kernel.api.home.MeasureSource;
 import java.util.ArrayList;

@@ -432,7 +432,11 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
     out.append(_a("ok", "sign-in", f"{user} signed in to the console"))
     if checks is None:
         try:
-            checks = declared_checks(loaded_modules(op, srv))
+            mods = loaded_modules(op, srv)
+            checks = declared_checks(mods)
+            if not mods and not _sc().secret(env):          # the server names its modules only to the service identity: none known, none asked
+                out.append(_a("warn", "application check", f"SKIPPED: {_sc().SECRET} is not set, so the server's modules are unknown and only "
+                              f"the kernel checks ran; set it to the server's token secret to run the application's checks"))
         except _sc().Refused as e:                                   # the service credential: said in words, no traceback
             return out + [_a("fail", "service credential", str(e))]
         except Exception as e:                                       # noqa: BLE001 - said in words, with the fix
@@ -549,8 +553,11 @@ def render_acceptance(results: list[dict], say=print) -> None:
         for r in bad:
             say(procs.fail(r["name"], r["detail"], r["fix"] or "see the line above"))
         return
+    skipped = next((r for r in results if r["name"] == "application check" and r["level"] == "warn"), None)
+    results = [r for r in results if r is not skipped]
     got = {r["name"]: r["detail"] for r in results}
     who = next((d.split(" signed in")[0] for n, d in got.items() if n == "sign-in"), ACCEPT_USER)
     declared = [f"{r['name']} {r['detail']}" for r in results if r["name"] not in _KERNEL_STEPS]
-    say(f"PASS  Drishti acceptance: {' and '.join(declared) or 'the kernel steps'}; "
+    mark = f" (app check skipped: {_sc().SECRET} not set)" if skipped else ""
+    say(f"PASS{mark}  Drishti acceptance: {' and '.join(declared) or 'the kernel steps'}; "
         f"{got.get('server', '')}, console {got.get('console', '')}, signed in as {who}")

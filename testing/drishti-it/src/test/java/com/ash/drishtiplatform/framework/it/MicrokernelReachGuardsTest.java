@@ -67,7 +67,7 @@ class MicrokernelReachGuardsTest {
                 }
             }
         }
-        GuardBaseline.check("mk-g1", "a module reaches only the kernel API, the engine API and its own code, never an engine host or server.compute (named or by wildcard import); banking's wider list is modules/banking/java/kernel-internals.txt, held by BankingReachTest", found);
+        GuardBaseline.check("mk-g1", "a module reaches only the kernel API, the engine API and its own code, never an engine host or server.compute (named or by wildcard import); a domain module's wider list is its own java/kernel-internals.txt, held by the module's reach test", found);
     }
 
     /** MK-G2 (source half): a module takes nothing of the kernel's Spring context but kernel-API beans: no ApplicationContext, Environment, DataSource, BeanFactory. */

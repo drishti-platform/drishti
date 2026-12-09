@@ -147,7 +147,7 @@ matching recipes 1.5 times higher, and a recipe result lists its slots with the 
 **Filters.** `library`, `category`, `kind` (`fragment` or `recipe`) and the operator's list of allowed libraries. `limit` sets how
 many results (default 10).
 
-**Gates.** From the kit: `python -m rachana_genui.gates <libraries folder> [library ...]`; it exits 1 on a failure.
+**Gates.** From the kit: `python -m drishti_rachana_genui.gates <libraries folder> [library ...]`; it exits 1 on a failure.
 
 - **LG10 retrieval:** every question of a fragment finds that fragment in the first three results of a search within its library.
 - **LG11 distinctness:** two fragments of a library with the same data shape and close doc words fail unless each names the other in
@@ -201,7 +201,7 @@ never adds up a risk figure itself.
 2. Give every fragment one to eight `questions`, an `avoid-when` that names the neighbour it is mistaken for, and a `data.sample-row`.
 3. Put the domain's words in `vocabulary.yaml` and name the term in each column's doc.
 4. Add an example Sutra under `examples/` and its golden under `goldens/`.
-5. Run `rachana lib build`, then the gates (`rachana lib gate`, then `python -m rachana_genui.gates`), then pack with `rachana lib pack`
+5. Run `rachana lib build`, then the gates (`rachana lib gate`, then `python -m drishti_rachana_genui.gates`), then pack with `rachana lib pack`
    and sign with `rachana lib sign`.
 
 A fragment major is append-only: its output is frozen once released, so a page published against `finance@1` paints the same after a

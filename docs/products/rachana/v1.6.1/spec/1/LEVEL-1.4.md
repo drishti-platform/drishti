@@ -544,7 +544,7 @@ What the first domain libraries asked of the language. Items 1 to 6 hold in a ty
    domain that shares a word or two returns nothing. A recipe comes first for a page-shaped request (page, dashboard, overview, …)
    and lists per slot its suggested fragments; each result carries its `combines-with`.
 
-   **Gates** (`python -m rachana_genui.gates <libraries>`, the kit's ranker): **LG10 retrieval**, every question of a fragment finds it
+   **Gates** (`python -m drishti_rachana_genui.gates <libraries>`, the kit's ranker): **LG10 retrieval**, every question of a fragment finds it
    in the first three results of a search within its library; **LG11 distinctness**, two fragments of a library with the same data
    shape and close doc words fail unless each names the other in `avoid-when`.
 

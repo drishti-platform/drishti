@@ -128,7 +128,7 @@ this is what it still has to deliver beyond them.
   `publish_ui`; owner decision, 2026-11-28). There is no standalone Rachana MCP server and no `drishti-rachana-mcp` package: the
   governed tool catalogue is the one host, and what is still to build (`describe_table`, `update_dashboard`, a check of a Sutra against
   the host's table schemas without reading data, resources for the prompt kit, an MCP prompt carrying the system block) is added to that
-  plugin. A host with its own MCP surface calls the same functions in process (`tools/sajha/rachana_genui`).
+  plugin. A host with its own MCP surface calls the same functions in process (`tools/sajha/drishti_rachana_genui`).
 - A **prompt kit** generated from the specification so it can never describe a language the compiler does not accept: a grammar card
   (about 1,500 tokens), one card per panel kind, a function list, reviewed examples by intent (each one a conformance case), a system
   block, a fix guide and the JSON Schema for structured output; every snippet in every card is compiled by a test.

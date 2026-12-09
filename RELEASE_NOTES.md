@@ -100,6 +100,7 @@ Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Tools 1.1.0, Gen
 - **Adding or removing a module on a cluster is not available** (`409 DRS-1033`); a cluster installs by file and restart, node by node. Placement, drift and routing are as before.
 - **The feed refresh recomputes on the data-version event** of the module's computed kinds; a per-kind Python recompute is not separate yet. A required module's ignored `activation` setting is logged, not yet shown on Health.
 - **`--go-without NODE`** of `module add` is accepted and has no effect.
+- **`python3 tools/testdata/make_testdata.py --check` fails on a framework-only checkout** with `FileNotFoundError`: it reads `modules/banking/packs/counterparty-risk/config/maturity-buckets.yaml`, a file of the Banking application. The Banking test-data generators move to the Banking repository in i10; until then run the check only in a checkout that has Banking installed.
 - **Banking** (TODO-5): Banking's parity pass is on this candidate; a site that runs banking stays on `v2.9.11.i_9d` until the Banking release that pins this one.
 - **Develop reds being closed** (TODO-7, from the lead's 2026-12-07 evening lists): the Banking module not on at start in the application's test server; `SutraCliTest` (two) with `RCH-2048` for pack-qualified fragments;
   the domain-boundary guard's G20 ceiling (1863 against 1861); the 360 px top bar of the Views panel; about twenty approved-screenshot diffs; the docs corpus rules.

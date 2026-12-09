@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.placement;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.module.runtime.placement.ModuleParts;
 import com.ash.drishtiplatform.framework.server.net.NetCallFilter;
 import com.ash.drishtiplatform.framework.server.net.NetCaller;

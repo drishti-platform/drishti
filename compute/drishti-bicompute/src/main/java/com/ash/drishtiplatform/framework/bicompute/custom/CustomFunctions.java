@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.bicompute.custom;
 
 import com.ash.drishtiplatform.tools.codec.Hashes;
-import com.ash.drishtiplatform.api.kernel.api.vocabulary.DomainVocabulary;
+import com.ash.drishtiplatform.api.kernel.vocabulary.DomainVocabulary;
 import com.ash.drishtiplatform.framework.bicompute.custom.FunctionDef.Input;
 import com.ash.drishtiplatform.framework.bicompute.custom.FunctionDef.Language;
 import com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction;
@@ -25,10 +25,10 @@ import com.ash.drishtiplatform.framework.bicompute.functions.Functions;
 import com.ash.drishtiplatform.framework.bicompute.harness.FunctionCheck;
 import com.ash.drishtiplatform.framework.bicompute.python.PythonFunction;
 import com.ash.drishtiplatform.framework.bicompute.python.PythonFunctionClient;
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggFunction;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Batch;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Kind;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
+import com.ash.drishtiplatform.api.kernel.pivot.Batch;
+import com.ash.drishtiplatform.api.kernel.pivot.Kind;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import java.time.Instant;

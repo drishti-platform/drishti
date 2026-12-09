@@ -38,7 +38,7 @@ import com.ash.drishtiplatform.framework.server.collab.snapshot.SnapshotService;
 import com.ash.drishtiplatform.framework.server.collab.thread.ThreadService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Duration;
 import java.time.Instant;

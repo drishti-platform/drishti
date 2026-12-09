@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.ApiTokenStore;
 import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
 import com.ash.drishtiplatform.framework.server.security.TokenScopes;
 import java.util.List;

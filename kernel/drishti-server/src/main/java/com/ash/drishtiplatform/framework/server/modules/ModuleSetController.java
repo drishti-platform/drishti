@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.modules;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import java.util.LinkedHashMap;
 import java.util.List;

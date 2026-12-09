@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.framework.server.collab.InboxService;
 import com.ash.drishtiplatform.framework.server.collab.Principals;
 import com.ash.drishtiplatform.framework.server.collab.mail.EmailNotifier;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;

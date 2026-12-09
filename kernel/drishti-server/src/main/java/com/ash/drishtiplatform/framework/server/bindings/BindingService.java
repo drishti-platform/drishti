@@ -259,7 +259,7 @@ public final class BindingService {
         // the one answer: the packs' samples are read only for the kinds this resolution puts in DEMO (demo off: none, each kind says no source)
         Set<String> demo = new LinkedHashSet<>();
         r.kinds().forEach((k, res) -> {
-            if (res.state() == com.ash.drishtiplatform.api.kernel.api.data.BindingState.DEMO) {
+            if (res.state() == com.ash.drishtiplatform.api.kernel.data.BindingState.DEMO) {
                 demo.add(k);
             }
         });
@@ -293,7 +293,7 @@ public final class BindingService {
         out.put("etag", file.etag());
         out.put("fileProblem", fileProblem);
         Map<String, Long> counts = new LinkedHashMap<>();
-        for (com.ash.drishtiplatform.api.kernel.api.data.BindingState s : com.ash.drishtiplatform.api.kernel.api.data.BindingState.values()) {
+        for (com.ash.drishtiplatform.api.kernel.data.BindingState s : com.ash.drishtiplatform.api.kernel.data.BindingState.values()) {
             counts.put(s.name(), r.count(s));
         }
         out.put("counts", counts);
@@ -357,10 +357,10 @@ public final class BindingService {
         BindingResolver.Result r = last;
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("file", file.exists() ? file.path().toString() : null);
-        m.put("bound", r.count(com.ash.drishtiplatform.api.kernel.api.data.BindingState.BOUND));
-        m.put("auto", r.count(com.ash.drishtiplatform.api.kernel.api.data.BindingState.AUTO));
-        m.put("demo", r.count(com.ash.drishtiplatform.api.kernel.api.data.BindingState.DEMO));
-        m.put("computed", r.count(com.ash.drishtiplatform.api.kernel.api.data.BindingState.COMPUTED));
+        m.put("bound", r.count(com.ash.drishtiplatform.api.kernel.data.BindingState.BOUND));
+        m.put("auto", r.count(com.ash.drishtiplatform.api.kernel.data.BindingState.AUTO));
+        m.put("demo", r.count(com.ash.drishtiplatform.api.kernel.data.BindingState.DEMO));
+        m.put("computed", r.count(com.ash.drishtiplatform.api.kernel.data.BindingState.COMPUTED));
         m.put("unboundRequired", r.kinds().values().stream().filter(k -> k.required() && !k.state().usable()).map(k -> k.kind() + ": " + k.reason()).toList());
         m.put("functionsOff", r.off());
         m.put("problems", fileProblem == null ? r.problems() : java.util.stream.Stream.concat(java.util.stream.Stream.of(fileProblem), r.problems().stream()).toList());

@@ -28,7 +28,7 @@ import com.ash.drishtiplatform.framework.compute.reactive.RequestEvents;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;

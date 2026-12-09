@@ -27,7 +27,7 @@ import com.ash.drishtiplatform.framework.engine.command.SuggestionService;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.rachana.view.ViewModel;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

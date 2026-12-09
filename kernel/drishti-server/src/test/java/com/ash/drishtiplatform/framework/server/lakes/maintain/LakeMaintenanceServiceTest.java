@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.lakehost.LakeRowsLoad;
 import com.ash.drishtiplatform.api.engine.host.process.Supervisor;
 import java.nio.file.Files;

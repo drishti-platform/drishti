@@ -15,11 +15,11 @@
  */
 package com.ash.drishtiplatform.framework.server.kernelapi;
 
-import com.ash.drishtiplatform.api.kernel.api.module.InlineFigures;
-import com.ash.drishtiplatform.api.kernel.api.services.CellSet;
-import com.ash.drishtiplatform.api.kernel.api.services.InlineRequest;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
-import com.ash.drishtiplatform.api.kernel.api.services.Pivots;
+import com.ash.drishtiplatform.api.kernel.module.InlineFigures;
+import com.ash.drishtiplatform.api.kernel.services.CellSet;
+import com.ash.drishtiplatform.api.kernel.services.InlineRequest;
+import com.ash.drishtiplatform.api.kernel.services.Person;
+import com.ash.drishtiplatform.api.kernel.services.Pivots;
 import com.ash.drishtiplatform.framework.module.runtime.InlinePivotFigures;
 import com.ash.drishtiplatform.framework.server.modules.host.RequestPerson;
 import com.ash.drishtiplatform.framework.server.pivot.PivotInline;

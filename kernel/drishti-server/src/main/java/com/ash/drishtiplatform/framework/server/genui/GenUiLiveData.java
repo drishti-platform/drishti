@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.genui;
 
 import com.ash.drishtiplatform.framework.engine.ViewerContext;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.data.DataViewService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.tables.TablesService;

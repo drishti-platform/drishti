@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.rachana.view.ViewModel;
 import com.ash.drishtiplatform.framework.server.collab.snapshot.SnapshotLayout;
 import com.ash.drishtiplatform.framework.server.collab.snapshot.SnapshotModel;
 import com.ash.drishtiplatform.framework.server.collab.snapshot.SnapshotPainter;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.time.Clock;

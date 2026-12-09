@@ -35,7 +35,7 @@
     <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-tck</artifactId></dependency>
     <!-- the TLS and proxy fixtures (TestPki, TlsFixture, FakeProxy): Drishti Tools' -->
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-testkit</artifactId></dependency>
-    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
     <!-- the one packager (ModuleFixtures.pack): optional, a test that packs modules has the module runtime on its class path -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId><optional>true</optional></dependency>

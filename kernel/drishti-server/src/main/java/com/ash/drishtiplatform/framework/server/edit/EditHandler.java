@@ -24,7 +24,7 @@ import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.rachana.model.Form;
 import com.ash.drishtiplatform.rachana.model.FormExpr;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;

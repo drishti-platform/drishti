@@ -30,7 +30,7 @@
   <dependencies>
     <!-- Drishti Lake's row feed (the load rules) in the process's business zone -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-lake-host</artifactId></dependency>
-    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-core</artifactId></dependency>
     <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>   <!-- RowFeed: the load rules of the loader -->

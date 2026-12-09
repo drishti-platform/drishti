@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.bicompute;
 
 import com.ash.drishtiplatform.framework.bicompute.cache.StateCache;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularProvider;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;
@@ -190,7 +190,7 @@ final class PivotFixture implements AutoCloseable {
         java.util.function.BinaryOperator<String> names = (dim, value) -> null;
 
         @Override
-        public java.util.function.BinaryOperator<String> memberNames(com.ash.drishtiplatform.api.kernel.api.pivot.Viewer v, String source, String date) {
+        public java.util.function.BinaryOperator<String> memberNames(com.ash.drishtiplatform.api.kernel.pivot.Viewer v, String source, String date) {
             return names;
         }
 
@@ -230,19 +230,19 @@ final class PivotFixture implements AutoCloseable {
         }
 
         @Override
-        public Estimate estimate(Viewer v, com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan plan) {
+        public Estimate estimate(Viewer v, com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan plan) {
             return d.estimate(v, plan);
         }
 
         @Override
-        public com.ash.drishtiplatform.api.kernel.api.pivot.Partials evaluate(Viewer v, com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan plan) {
-            com.ash.drishtiplatform.api.kernel.api.pivot.Partials p = d.evaluate(v, plan);
+        public com.ash.drishtiplatform.api.kernel.pivot.Partials evaluate(Viewer v, com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan plan) {
+            com.ash.drishtiplatform.api.kernel.pivot.Partials p = d.evaluate(v, plan);
             statements.addAll(p.stats().statements());
             return p;
         }
 
         @Override
-        public Rows drill(Viewer v, com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan plan, com.ash.drishtiplatform.api.kernel.api.pivot.CellKey key, int offset,
+        public Rows drill(Viewer v, com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan plan, com.ash.drishtiplatform.api.kernel.pivot.CellKey key, int offset,
                 int limit) {
             return d.drill(v, plan, key, offset, limit);
         }

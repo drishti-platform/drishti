@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.lakes.maintain;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.loads.LoadService;
 import com.ash.drishtiplatform.api.engine.EngineException;
 import com.ash.drishtiplatform.api.engine.WorkerSpec;

@@ -25,7 +25,7 @@ import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqService;
 import com.ash.drishtiplatform.framework.server.bi.mq.TransformInputs;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;

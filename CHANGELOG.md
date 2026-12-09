@@ -2904,7 +2904,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   partitions, promoted columns, `computed: true`) in all 125 contracts, the schema, `drishti.py contract` and the generated contract, sample
   and pack-guide pages.
 - **Kernel API 0.2:** `DrishtiModule`, `ModuleContext` (`Kinds`, `KindWriter`), `ModuleSettings`, `KindProvider`, `BindingState`,
-  `AiToolProvider`, `@ModuleApi`; `ApprovalSource` moved into the kernel API (`com.ash.drishtiplatform.api.kernel.api.approvals`). Banking's
+  `AiToolProvider`, `@ModuleApi`; `ApprovalSource` moved into the kernel API (`com.ash.drishtiplatform.api.kernel.approvals`). Banking's
   `var-positions` and `var-system-baskets` are `KindProvider`s (computed kinds) instead of source plugins; banking declares its data needs.
 - **Explain → Why it moved answers in about a second, not a minute** (the drill's failing Explain test, and "Why it moved looks broken"):
   opening the earlier date ran the load's maturity check, which read every trade (about 8,000) one document at a time because one union

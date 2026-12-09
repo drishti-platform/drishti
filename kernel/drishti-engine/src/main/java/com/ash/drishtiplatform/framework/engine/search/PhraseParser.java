@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.engine.search;
 
-import com.ash.drishtiplatform.api.kernel.api.vocabulary.DomainVocabulary;
+import com.ash.drishtiplatform.api.kernel.vocabulary.DomainVocabulary;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

@@ -26,7 +26,7 @@ import com.ash.drishtiplatform.framework.rachana.SutraRegistry;
 import com.ash.drishtiplatform.rachana.SutraWriter;
 import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.io.IOException;
 import java.util.Map;
 import org.springframework.http.MediaType;

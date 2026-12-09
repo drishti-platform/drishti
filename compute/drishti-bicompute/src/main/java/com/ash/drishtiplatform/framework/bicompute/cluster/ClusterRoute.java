@@ -15,14 +15,14 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.cluster;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Partials;
+import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan;
+import com.ash.drishtiplatform.api.kernel.pivot.Partials;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
 import com.ash.drishtiplatform.framework.bicompute.core.ScaleOptions;
 import com.ash.drishtiplatform.framework.bicompute.functions.Hll;
 import com.ash.drishtiplatform.framework.bicompute.rollup.RollupSource;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -181,7 +181,7 @@ public final class ClusterRoute implements PivotCore.Hooks {
     public static Map<String, Object> answer(PivotCore core, Map<String, RollupSource> parted, Viewer v, Map<String, Object> req) {
         Map<String, Object> pm = (Map<String, Object>) req.get("plan");
         if (pm == null) {
-            throw com.ash.drishtiplatform.api.kernel.api.pivot.PivotView.bad("no plan was sent");
+            throw com.ash.drishtiplatform.api.kernel.pivot.PivotView.bad("no plan was sent");
         }
         PivotProvider p = core.provider(String.valueOf(pm.get("source")));
         AggregationPlan plan = PartialCodec.plan(pm, p);

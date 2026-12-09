@@ -15,13 +15,13 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot.functions;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan.FunctionCall;
+import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
 import com.ash.drishtiplatform.framework.bicompute.custom.CustomFunctions;
 import com.ash.drishtiplatform.framework.bicompute.custom.JavaPlugins;
 import com.ash.drishtiplatform.framework.bicompute.custom.SqlMacroFunction;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularProvider;
 import com.ash.drishtiplatform.framework.compute.worker.Sdk;
@@ -30,7 +30,7 @@ import com.ash.drishtiplatform.framework.identity.content.ContentStore;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.api.engine.host.process.Supervisor;
 import org.springframework.beans.factory.ObjectProvider;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

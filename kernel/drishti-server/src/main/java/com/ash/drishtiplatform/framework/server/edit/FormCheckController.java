@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.edit;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.rachana.SutraRegistry;
 import com.ash.drishtiplatform.rachana.model.Form;
 import com.ash.drishtiplatform.rachana.model.FormExpr;

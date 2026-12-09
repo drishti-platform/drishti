@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.alerts;
 
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.LocalDate;
 
 /**

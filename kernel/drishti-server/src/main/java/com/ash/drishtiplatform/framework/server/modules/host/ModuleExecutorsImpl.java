@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.modules.host;
 
-import com.ash.drishtiplatform.api.kernel.api.services.ModuleExecutors;
+import com.ash.drishtiplatform.api.kernel.services.ModuleExecutors;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.framework.net.config.NetFolder;
 import com.ash.drishtiplatform.framework.net.config.NetSchema;
 import com.ash.drishtiplatform.framework.net.member.Member;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.RoleCatalog;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;

@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.rollup;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Dim;
+import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
+import com.ash.drishtiplatform.api.kernel.pivot.Dim;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;

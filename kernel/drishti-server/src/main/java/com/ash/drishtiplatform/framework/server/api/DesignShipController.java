@@ -24,7 +24,7 @@ import com.ash.drishtiplatform.framework.server.design.DesignBinding;
 import com.ash.drishtiplatform.framework.server.design.DesignRebase;
 import com.ash.drishtiplatform.framework.server.design.DesignShip;
 import com.ash.drishtiplatform.framework.server.design.PackFragment;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.console;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.packs.Pack;
 import com.ash.drishtiplatform.framework.server.api.CatalogController;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;

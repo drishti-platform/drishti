@@ -33,7 +33,7 @@ import com.ash.drishtiplatform.framework.server.bi.runs.RunSharing;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunState;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunStore;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunsProperties;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Path;
 import java.time.Clock;

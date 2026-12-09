@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.framework.engine.explain.ExplainService;
 import com.ash.drishtiplatform.framework.server.explain.AskService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.List;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;

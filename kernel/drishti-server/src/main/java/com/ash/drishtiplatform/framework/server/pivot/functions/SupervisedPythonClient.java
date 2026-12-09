@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.bicompute.python.PythonFunctionClient;
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowIpc;
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowTable;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Batch;
+import com.ash.drishtiplatform.api.kernel.pivot.Batch;
 import com.ash.drishtiplatform.api.engine.Answer;
 import com.ash.drishtiplatform.api.engine.Control;
 import com.ash.drishtiplatform.api.engine.EngineException;

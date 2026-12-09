@@ -15,15 +15,15 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.rollup;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan;
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan.FunctionCall;
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellSet;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Partials;
+import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan;
+import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall;
+import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
+import com.ash.drishtiplatform.api.kernel.pivot.CellSet;
+import com.ash.drishtiplatform.api.kernel.pivot.Partials;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
 import com.ash.drishtiplatform.framework.bicompute.core.ScaleOptions;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -223,7 +223,7 @@ public final class AggregateAwareness implements PivotCore.Hooks {
         });
         Set<String> fns = new java.util.TreeSet<>();
         for (FunctionCall f : plan.functions()) {
-            if (f.fn().sqlStateMergeable() && f.fn().kind() != com.ash.drishtiplatform.api.kernel.api.pivot.Kind.HOLISTIC) {
+            if (f.fn().sqlStateMergeable() && f.fn().kind() != com.ash.drishtiplatform.api.kernel.pivot.Kind.HOLISTIC) {
                 fns.add(f.id());
             }
         }

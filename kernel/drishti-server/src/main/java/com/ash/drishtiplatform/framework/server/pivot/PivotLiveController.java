@@ -15,15 +15,15 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotView;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
 import com.ash.drishtiplatform.framework.bicompute.core.ScaleOptions;
 import com.ash.drishtiplatform.framework.bicompute.live.LivePivots;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.server.net.PeerCalls;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;

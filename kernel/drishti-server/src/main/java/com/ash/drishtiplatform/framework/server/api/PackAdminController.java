@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.framework.packs.Pack;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;

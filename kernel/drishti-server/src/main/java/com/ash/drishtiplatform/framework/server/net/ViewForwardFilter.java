@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.net;
 import com.ash.drishtiplatform.framework.identity.AccessLog;
 import com.ash.drishtiplatform.framework.net.security.NetHeaders;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.RequestPaths;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

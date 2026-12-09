@@ -15,15 +15,15 @@
  */
 package com.ash.drishtiplatform.framework.server.home;
 
-import com.ash.drishtiplatform.api.kernel.api.home.HomeData;
-import com.ash.drishtiplatform.api.kernel.api.home.MeasureSource;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeDefinition;
+import com.ash.drishtiplatform.api.kernel.home.HomeData;
+import com.ash.drishtiplatform.api.kernel.home.MeasureSource;
+import com.ash.drishtiplatform.api.kernel.home.HomeDefinition;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDateProperties;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import java.io.IOException;
@@ -291,7 +291,7 @@ class RoleHomesTest {
         Principal p = new Principal("u", List.of("desk-lead"));
         assertTrue(t.rows("home_kpis", p, d).orElseThrow().isEmpty(), "no source of the engine sample yet");
         Runnable w1 = com.ash.drishtiplatform.api.extension.Extensions.add(MeasureSource.class, "test-module", new FakeVar());
-        Runnable w2 = com.ash.drishtiplatform.api.extension.Extensions.add(com.ash.drishtiplatform.api.kernel.api.home.HomeTable.class, "test-module", new com.ash.drishtiplatform.api.kernel.api.home.HomeTable() {
+        Runnable w2 = com.ash.drishtiplatform.api.extension.Extensions.add(com.ash.drishtiplatform.api.kernel.home.HomeTable.class, "test-module", new com.ash.drishtiplatform.api.kernel.home.HomeTable() {
             public String name() {
                 return "home_test_live";
             }
@@ -496,7 +496,7 @@ class RoleHomesTest {
     }
 
     /** A module's own table, served to its own Home only. */
-    record OwnTable(String name, List<String> homes) implements com.ash.drishtiplatform.api.kernel.api.home.HomeTable {
+    record OwnTable(String name, List<String> homes) implements com.ash.drishtiplatform.api.kernel.home.HomeTable {
         public List<Map<String, Object>> rows(Context c) {
             return List.of(Map.of("SINCE", String.valueOf(c.since())));
         }
@@ -575,9 +575,9 @@ class RoleHomesTest {
             }
 
             public List<com.ash.drishtiplatform.framework.server.approvals.ApprovalQueue.Entry> inbox(Principal p) {
-                var mine = new com.ash.drishtiplatform.api.kernel.api.approvals.ApprovalSource.Item("sutra", "s1", "Change X", "bob", Instant.parse("2026-11-20T10:00:00Z"), "pending", "", null,
+                var mine = new com.ash.drishtiplatform.api.kernel.approvals.ApprovalSource.Item("sutra", "s1", "Change X", "bob", Instant.parse("2026-11-20T10:00:00Z"), "pending", "", null,
                         true, false, false, "/approvals", null, null, null);
-                var own = new com.ash.drishtiplatform.api.kernel.api.approvals.ApprovalSource.Item("sutra", "s2", "My own", "ann", Instant.parse("2026-11-20T10:00:00Z"), "pending", "", null,
+                var own = new com.ash.drishtiplatform.api.kernel.approvals.ApprovalSource.Item("sutra", "s2", "My own", "ann", Instant.parse("2026-11-20T10:00:00Z"), "pending", "", null,
                         false, true, true, "/approvals", null, null, null);
                 return p.user().equals("ann") ? List.of(new com.ash.drishtiplatform.framework.server.approvals.ApprovalQueue.Entry(mine, "Sutra", "screens", false, 0),
                         new com.ash.drishtiplatform.framework.server.approvals.ApprovalQueue.Entry(own, "Sutra", "screens", false, 0)) : List.of();

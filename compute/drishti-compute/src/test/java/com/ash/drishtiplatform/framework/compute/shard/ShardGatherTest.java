@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.compute.shard;
 
-import com.ash.drishtiplatform.api.kernel.api.shard.ShardGather;
+import com.ash.drishtiplatform.api.kernel.shard.ShardGather;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

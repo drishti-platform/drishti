@@ -31,7 +31,7 @@ import com.ash.drishtiplatform.framework.server.bi.report.DatasetSet;
 import com.ash.drishtiplatform.framework.server.bi.report.Report;
 import com.ash.drishtiplatform.framework.server.bi.report.ReportParser;
 import com.ash.drishtiplatform.framework.server.bi.report.ReportValidator;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

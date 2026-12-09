@@ -15,11 +15,11 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.pivot;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan;
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan.FunctionCall;
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellSet;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Dim;
+import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan;
+import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall;
+import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
+import com.ash.drishtiplatform.api.kernel.pivot.CellSet;
+import com.ash.drishtiplatform.api.kernel.pivot.Dim;
 import com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction;
 import com.ash.drishtiplatform.framework.bicompute.sql.GroupingSetsCompiler;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;

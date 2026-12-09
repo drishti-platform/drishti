@@ -22,7 +22,7 @@ import com.ash.drishtiplatform.rachana.control.ViewState;
 import com.ash.drishtiplatform.rachana.view.ViewModel.PanelView;
 import com.ash.drishtiplatform.rachana.view.ViewModel;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;

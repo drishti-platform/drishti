@@ -26,7 +26,7 @@ import com.ash.drishtiplatform.framework.server.bi.report.Report;
 import com.ash.drishtiplatform.framework.server.bi.report.ReportParser;
 import com.ash.drishtiplatform.framework.server.deploy.PackArchive;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.RoleCatalog;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

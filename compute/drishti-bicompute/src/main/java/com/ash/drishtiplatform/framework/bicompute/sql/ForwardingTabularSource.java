@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.sql;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotProvider;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
 import java.util.List;
 
 /** A tabular source that wraps another: what it shows of the relation is the wrapped one's, and the subclass changes how it is read. */

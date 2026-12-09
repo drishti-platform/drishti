@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.genui;
 
-import com.ash.drishtiplatform.api.kernel.api.vocabulary.DomainVocabulary;
+import com.ash.drishtiplatform.api.kernel.vocabulary.DomainVocabulary;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.python;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.Batch;
+import com.ash.drishtiplatform.api.kernel.pivot.Batch;
 import java.util.List;
 import java.util.Map;
 

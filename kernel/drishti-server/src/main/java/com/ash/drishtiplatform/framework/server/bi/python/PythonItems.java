@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.framework.server.bi.BiAccess;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportProperties;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

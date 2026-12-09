@@ -26,7 +26,7 @@ import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqService;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;

@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.registry.AccessRegistry;
 import com.ash.drishtiplatform.framework.registry.ModuleManifest;
 import com.ash.drishtiplatform.framework.registry.Subject;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.module.runtime.Contributions;
 import com.ash.drishtiplatform.framework.server.modules.host.ModuleCallGuard;
 import com.ash.drishtiplatform.framework.server.security.RequestPaths;

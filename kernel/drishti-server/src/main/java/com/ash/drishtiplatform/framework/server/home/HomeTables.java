@@ -16,13 +16,13 @@
 package com.ash.drishtiplatform.framework.server.home;
 
 import com.ash.drishtiplatform.api.engine.Health;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeFigures;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeData;
-import com.ash.drishtiplatform.api.kernel.api.home.MeasureSource;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeTable;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeDefinition;
+import com.ash.drishtiplatform.api.kernel.home.HomeFigures;
+import com.ash.drishtiplatform.api.kernel.home.HomeData;
+import com.ash.drishtiplatform.api.kernel.home.MeasureSource;
+import com.ash.drishtiplatform.api.kernel.home.HomeTable;
+import com.ash.drishtiplatform.api.kernel.home.HomeDefinition;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.loads.ExpectationService;
 import java.time.Duration;
 import java.time.Instant;

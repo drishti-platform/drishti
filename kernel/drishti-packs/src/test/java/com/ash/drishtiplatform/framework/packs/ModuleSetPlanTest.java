@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.packs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.kernel.api.ledger.StampedDocument;
+import com.ash.drishtiplatform.api.kernel.ledger.StampedDocument;
 import com.ash.drishtiplatform.framework.module.runtime.Dmod;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleSet;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleSetDocument;

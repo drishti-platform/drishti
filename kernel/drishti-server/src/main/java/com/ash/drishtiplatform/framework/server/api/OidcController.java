@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.framework.identity.User;
 import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.identity.UserView;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
 import com.ash.drishtiplatform.framework.server.security.oidc.IdTokenVerifier;
 import com.ash.drishtiplatform.framework.server.security.oidc.OidcProperties;

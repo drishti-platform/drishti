@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.modules.host;
 
-import com.ash.drishtiplatform.api.kernel.api.services.Operation;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
+import com.ash.drishtiplatform.api.kernel.services.Operation;
+import com.ash.drishtiplatform.api.kernel.services.Person;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;

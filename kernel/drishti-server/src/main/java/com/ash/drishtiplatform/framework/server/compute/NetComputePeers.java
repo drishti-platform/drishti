@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.framework.compute.ComputeResult;
 import com.ash.drishtiplatform.framework.compute.cluster.PeerTransport;
 import com.ash.drishtiplatform.framework.net.transport.PeerHttp;
 import com.ash.drishtiplatform.framework.server.net.RunCluster;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;

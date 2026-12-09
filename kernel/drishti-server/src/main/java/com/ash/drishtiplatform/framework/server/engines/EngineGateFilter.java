@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.engines;
 
 import com.ash.drishtiplatform.framework.net.transport.PeerHttp;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.RequestPaths;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;

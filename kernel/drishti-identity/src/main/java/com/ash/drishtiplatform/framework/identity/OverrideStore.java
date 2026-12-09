@@ -61,7 +61,7 @@ public final class OverrideStore {
      * A module set document ({@code scope module}): the name is the module id, the document the JSON of one add, stage or leave of the
      * cluster's module set ({@code ModuleSetDocument} in the module runtime), {@code removed} the module taken out of the set.
      */
-    public static final String MODULE = com.ash.drishtiplatform.api.kernel.api.ledger.StampedDocument.MODULE_SCOPE;
+    public static final String MODULE = com.ash.drishtiplatform.api.kernel.ledger.StampedDocument.MODULE_SCOPE;
     private static final java.util.Set<String> SCOPES = java.util.Set.of(CONNECTOR, SETTING, MODULE);
     /** How many earlier texts of a document are kept. */
     public static final int DEFAULT_KEEP = 50;
@@ -81,7 +81,7 @@ public final class OverrideStore {
      * @param at when, on that node's clock
      */
     public record Doc(String scope, String name, String document, boolean removed, long version, long stamp, String node, String actor, String reason,
-            Instant at) implements com.ash.drishtiplatform.api.kernel.api.ledger.StampedDocument {
+            Instant at) implements com.ash.drishtiplatform.api.kernel.ledger.StampedDocument {
 
         public Doc {
             name = com.ash.drishtiplatform.api.ModuleIdMap.name(scope, name);                       // a module row of before i9f names a hyphen id: the current id

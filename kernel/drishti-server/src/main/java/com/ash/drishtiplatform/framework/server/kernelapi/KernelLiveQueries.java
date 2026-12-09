@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.kernelapi;
 
-import com.ash.drishtiplatform.api.kernel.api.services.LivePage;
-import com.ash.drishtiplatform.api.kernel.api.services.LiveQueries;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
+import com.ash.drishtiplatform.api.kernel.services.LivePage;
+import com.ash.drishtiplatform.api.kernel.services.LiveQueries;
+import com.ash.drishtiplatform.api.kernel.services.Person;
 import com.ash.drishtiplatform.framework.server.live.FormResults;
 import com.ash.drishtiplatform.framework.server.modules.host.RequestPerson;
 import java.util.ArrayList;

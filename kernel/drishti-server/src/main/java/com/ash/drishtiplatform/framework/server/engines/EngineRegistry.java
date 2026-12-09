@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.engines;
 
 import com.ash.drishtiplatform.api.compute.ComputeEngine;
-import com.ash.drishtiplatform.api.kernel.api.vocabulary.DomainVocabulary;
+import com.ash.drishtiplatform.api.kernel.vocabulary.DomainVocabulary;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.AuditLog;

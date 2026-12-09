@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.mq;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;

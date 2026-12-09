@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.home;
 
-import com.ash.drishtiplatform.api.kernel.api.home.MeasureSource;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeTable;
+import com.ash.drishtiplatform.api.kernel.home.MeasureSource;
+import com.ash.drishtiplatform.api.kernel.home.HomeTable;
 
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.server.loads.ExpectationService;
@@ -100,7 +100,7 @@ public class HomeConfiguration {
     }
 
     /** One kernel home table served from the platform's picture. */
-    private record PlatformTable(String name, java.util.function.Function<com.ash.drishtiplatform.api.kernel.api.home.HomeTable.Context, List<java.util.Map<String, Object>>> read)
+    private record PlatformTable(String name, java.util.function.Function<com.ash.drishtiplatform.api.kernel.home.HomeTable.Context, List<java.util.Map<String, Object>>> read)
             implements HomeTable {
         @Override
         public List<java.util.Map<String, Object>> rows(Context c) {
@@ -165,19 +165,19 @@ public class HomeConfiguration {
             ObjectProvider<com.ash.drishtiplatform.framework.server.api.MySettings> settings, com.ash.drishtiplatform.framework.server.security.Entitlements entitlements) {
         return new HomePersonal() {
             @Override
-            public List<java.util.Map<String, Object>> alerts(com.ash.drishtiplatform.api.kernel.api.security.Principal p) {
+            public List<java.util.Map<String, Object>> alerts(com.ash.drishtiplatform.api.kernel.security.Principal p) {
                 var a = alerts.getIfAvailable();
                 return a == null ? List.of() : a.raised(p.user(), entitlements.isAdmin(p), true);
             }
 
             @Override
-            public List<com.ash.drishtiplatform.framework.server.approvals.ApprovalQueue.Entry> inbox(com.ash.drishtiplatform.api.kernel.api.security.Principal p) {
+            public List<com.ash.drishtiplatform.framework.server.approvals.ApprovalQueue.Entry> inbox(com.ash.drishtiplatform.api.kernel.security.Principal p) {
                 var q = queue.getIfAvailable();
                 return q == null ? List.of() : q.list(p, "inbox", null, null, 50).items();
             }
 
             @Override
-            public List<java.util.Map<String, Object>> pinned(com.ash.drishtiplatform.api.kernel.api.security.Principal p) {
+            public List<java.util.Map<String, Object>> pinned(com.ash.drishtiplatform.api.kernel.security.Principal p) {
                 var s = settings.getIfAvailable();
                 List<java.util.Map<String, Object>> out = new java.util.ArrayList<>();
                 if (s != null) {

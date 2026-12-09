@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.lakehost;
 
-import com.ash.drishtiplatform.api.kernel.api.vocabulary.DomainVocabulary;
+import com.ash.drishtiplatform.api.kernel.vocabulary.DomainVocabulary;
 import java.util.Set;
 
 /** A module's lake writers for this module's tests, which have no module on the class path. */

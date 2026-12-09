@@ -26,7 +26,7 @@ import com.ash.drishtiplatform.framework.ai.ProviderConfigLoader;
 import com.ash.drishtiplatform.framework.ai.ProviderFactories;
 import com.ash.drishtiplatform.framework.ai.llm.LLMFactory;
 import com.ash.drishtiplatform.framework.identity.AccessLog;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;

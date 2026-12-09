@@ -35,11 +35,11 @@ public final class PluginDiscovery {
         List<SourcePlugin> found = new ArrayList<>();
         ServiceLoader.load(SourcePlugin.class, SourcePlugin.class.getClassLoader()).forEach(found::add);
         // modules bring computed kinds as KindProviders (KERNEL_AND_MODULES.md section 5.7); the kernel routes them as sources of their kinds
-        ServiceLoader.load(com.ash.drishtiplatform.api.kernel.api.data.KindProvider.class, SourcePlugin.class.getClassLoader()).forEach(k -> found.add(new ComputedKindSource(k)));
+        ServiceLoader.load(com.ash.drishtiplatform.api.kernel.data.KindProvider.class, SourcePlugin.class.getClassLoader()).forEach(k -> found.add(new ComputedKindSource(k)));
         // the shared lib folder (drishti.lib.path): connector plugins the site added, in the one lib class loader under the kernel's
         com.ash.drishtiplatform.framework.common.SharedLib lib = com.ash.drishtiplatform.framework.common.SharedLib.get();
         found.addAll(lib.services(SourcePlugin.class));
-        lib.services(com.ash.drishtiplatform.api.kernel.api.data.KindProvider.class).forEach(k -> found.add(new ComputedKindSource(k)));
+        lib.services(com.ash.drishtiplatform.api.kernel.data.KindProvider.class).forEach(k -> found.add(new ComputedKindSource(k)));
         found.forEach(p -> LOG.info("source plugin found: {} {}", p.manifest().name(), p.manifest().version()));
         return found;
     }

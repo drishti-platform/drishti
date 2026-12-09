@@ -21,11 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ash.drishtiplatform.framework.engine.time.BusinessDateProperties;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeData;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeDefinition;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeTable;
-import com.ash.drishtiplatform.api.kernel.api.home.MeasureSource;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.home.HomeData;
+import com.ash.drishtiplatform.api.kernel.home.HomeDefinition;
+import com.ash.drishtiplatform.api.kernel.home.HomeTable;
+import com.ash.drishtiplatform.api.kernel.home.MeasureSource;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.approvals;
 
-import com.ash.drishtiplatform.api.kernel.api.approvals.ApprovalSource;
+import com.ash.drishtiplatform.api.kernel.approvals.ApprovalSource;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.PreferenceStore;
 import com.ash.drishtiplatform.framework.identity.collab.Notice;

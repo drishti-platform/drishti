@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.module.runtime;
 
-import com.ash.drishtiplatform.api.kernel.api.ledger.StampedDocument;
+import com.ash.drishtiplatform.api.kernel.ledger.StampedDocument;
 import com.ash.drishtiplatform.tools.codec.Hashes;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;

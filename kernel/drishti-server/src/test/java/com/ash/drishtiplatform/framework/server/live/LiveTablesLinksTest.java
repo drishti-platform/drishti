@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.graph.GraphProperties;
 import com.ash.drishtiplatform.framework.graph.ReferenceCatalog;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.links.EntityLinks;
 import com.ash.drishtiplatform.framework.server.links.MiniSchema;
 import com.ash.drishtiplatform.rachana.live.LiveTables;

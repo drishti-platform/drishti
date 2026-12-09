@@ -245,7 +245,7 @@ class ComputeWritesApiTest {
     /** A call as another node of the cluster makes it (the attribute the cluster-credential filter sets; the filter itself is proved on a real cluster). */
     private MvcResult asPeer(String url, Object body, String user) throws Exception {
         var b = post(url).header("X-Drishti-User", user).requestAttr(com.ash.drishtiplatform.framework.server.net.NetCallFilter.PEER, "n-other")
-                .requestAttr(com.ash.drishtiplatform.api.kernel.api.security.Principal.ATTRIBUTE, new com.ash.drishtiplatform.api.kernel.api.security.Principal(user, List.of()));
+                .requestAttr(com.ash.drishtiplatform.api.kernel.security.Principal.ATTRIBUTE, new com.ash.drishtiplatform.api.kernel.security.Principal(user, List.of()));
         if (body != null) {
             b.contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body));
         }

@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.module.runtime;
 
-import com.ash.drishtiplatform.api.kernel.api.module.Answers;
-import com.ash.drishtiplatform.api.kernel.api.module.InlineFigures;
-import com.ash.drishtiplatform.api.kernel.api.module.InlineFigures.Field;
+import com.ash.drishtiplatform.api.kernel.module.Answers;
+import com.ash.drishtiplatform.api.kernel.module.InlineFigures;
+import com.ash.drishtiplatform.api.kernel.module.InlineFigures.Field;
 
 import java.util.ArrayList;
 import java.util.HashMap;

@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.genui;
 
 import com.ash.drishtiplatform.framework.identity.AccessLog;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

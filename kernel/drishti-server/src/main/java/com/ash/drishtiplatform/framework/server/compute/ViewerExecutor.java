@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.compute;
 
 import com.ash.drishtiplatform.api.compute.Viewer;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.List;
 import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.ExecutorService;

@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.framework.identity.collab.CollabProperties;
 import com.ash.drishtiplatform.framework.identity.collab.FileOutboxStore;
 import com.ash.drishtiplatform.framework.identity.collab.OutboxItem;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;

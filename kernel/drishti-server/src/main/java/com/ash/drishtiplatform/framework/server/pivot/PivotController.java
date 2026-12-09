@@ -15,17 +15,17 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellKey;
+import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotView;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
 import com.ash.drishtiplatform.framework.bicompute.export.PivotExport;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.OutputStream;

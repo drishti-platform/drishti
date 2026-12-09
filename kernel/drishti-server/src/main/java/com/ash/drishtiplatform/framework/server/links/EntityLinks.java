@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.links;
 
 import com.ash.drishtiplatform.framework.common.LiveSettings;
 import com.ash.drishtiplatform.framework.graph.ReferenceCatalog;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.net.config.HostAddress;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;

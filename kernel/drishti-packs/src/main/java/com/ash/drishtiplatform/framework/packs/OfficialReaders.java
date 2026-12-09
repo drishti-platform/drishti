@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.packs;
 
-import com.ash.drishtiplatform.api.kernel.api.official.OfficialResults;
+import com.ash.drishtiplatform.api.kernel.official.OfficialResults;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

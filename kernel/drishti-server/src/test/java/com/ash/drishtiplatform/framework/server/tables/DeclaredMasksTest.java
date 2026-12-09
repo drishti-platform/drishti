@@ -24,7 +24,7 @@ import com.ash.drishtiplatform.framework.engine.ViewerContext;
 import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
 import com.ash.drishtiplatform.framework.tables.read.TableReads;
 import java.nio.file.Files;

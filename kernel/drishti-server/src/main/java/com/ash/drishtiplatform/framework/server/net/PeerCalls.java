@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.framework.net.member.MemberState;
 import com.ash.drishtiplatform.framework.net.security.NetHeaders;
 import com.ash.drishtiplatform.framework.net.security.OnBehalfOf;
 import com.ash.drishtiplatform.framework.net.transport.PeerHttp;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.engine.GenerationBus;
 import com.ash.drishtiplatform.framework.server.bi.engine.Incremental;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.explain;
 
-import com.ash.drishtiplatform.api.kernel.api.explain.Explanation;
+import com.ash.drishtiplatform.api.kernel.explain.Explanation;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

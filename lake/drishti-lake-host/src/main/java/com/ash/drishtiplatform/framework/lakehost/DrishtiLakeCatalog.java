@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.api.resolution.ConfigResolution;
 import com.ash.drishtiplatform.api.resolution.ModuleHomes;
 import com.ash.drishtiplatform.api.extension.Extensions;
 import com.ash.drishtiplatform.framework.common.ModuleLoaders;
-import com.ash.drishtiplatform.api.kernel.api.vocabulary.DomainVocabulary;
+import com.ash.drishtiplatform.api.kernel.vocabulary.DomainVocabulary;
 import com.ash.drishtiplatform.lake.config.Lakes;
 import com.ash.drishtiplatform.lake.spi.LakeCatalog;
 import java.io.InputStream;

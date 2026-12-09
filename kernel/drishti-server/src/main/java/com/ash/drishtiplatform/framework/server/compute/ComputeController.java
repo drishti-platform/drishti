@@ -28,7 +28,7 @@ import com.ash.drishtiplatform.framework.compute.env.Environments;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.server.net.NetCaller;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;

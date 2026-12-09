@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.genui;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.registry.AccessRegistry;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
@@ -111,7 +111,7 @@ public class GenUiConfiguration {
 
     @Bean
     GenUiVisibility genUiVisibility(AccessRegistry registry, PackAccess packs, Entitlements entitlements,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.api.kernel.api.module.ActiveModules> activation) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.api.kernel.module.ActiveModules> activation) {
         return new GenUiVisibility(new GenUiVisibility.Access() {
             @Override
             public boolean moduleOn(String module) {
@@ -125,7 +125,7 @@ public class GenUiConfiguration {
 
             @Override
             public boolean moduleActive(Principal who, String module) {
-                com.ash.drishtiplatform.api.kernel.api.module.ActiveModules act = activation == null ? null : activation.getIfAvailable();
+                com.ash.drishtiplatform.api.kernel.module.ActiveModules act = activation == null ? null : activation.getIfAvailable();
                 return act == null || act.active(who).contains(module);
             }
 

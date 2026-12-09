@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.framework.identity.collab.Pin;
 import com.ash.drishtiplatform.framework.identity.collab.Share;
 import com.ash.drishtiplatform.framework.server.collab.NoteText;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.ArrayList;
 import java.util.List;

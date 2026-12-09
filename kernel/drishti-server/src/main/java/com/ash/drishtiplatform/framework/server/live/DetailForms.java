@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.live;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.live.api.DetailForm;
 import java.util.List;
 import java.util.Map;

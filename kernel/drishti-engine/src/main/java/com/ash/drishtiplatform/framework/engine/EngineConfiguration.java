@@ -171,7 +171,7 @@ public class EngineConfiguration {
             Formats formats, Mnemonics mnemonics, ForkJoinPool drishtiBindPool, EngineProperties props,
             com.ash.drishtiplatform.framework.engine.rachana.PanelSettings panels, com.ash.drishtiplatform.framework.engine.pivot.PivotProperties pivot,
             com.ash.drishtiplatform.framework.engine.time.BusinessDates businessDates,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.api.kernel.api.view.ViewAugmenter> augmenters) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.api.kernel.view.ViewAugmenter> augmenters) {
         ViewPipeline p = new ViewPipeline(router, matcher, registry, merger, fingerprinter, catalog, graph,
                 c -> com.ash.drishtiplatform.framework.engine.rachana.DrishtiBinder.binder(c, formats, catalog, badges, mnemonics, panels.limits(), pivot), el,
                 formats, mnemonics, drishtiBindPool, props, businessDates);

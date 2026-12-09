@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.engine;
 
-import com.ash.drishtiplatform.api.kernel.api.view.ViewAugmenter;
+import com.ash.drishtiplatform.api.kernel.view.ViewAugmenter;
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;

@@ -36,7 +36,7 @@ The kernel API a module builds against is described in [K&M](KERNEL_AND_MODULES.
 
 An engine sees the JDK and the platform packages only: `com.ash.drishtiplatform.api.engine.`, `com.ash.drishtiplatform.tools.`, `com.ash.drishtiplatform.lake.`, `com.ash.drishtiplatform.rachana.` and
 `org.bytedeco.`, never the host's own packages (`com.ash.drishtiplatform.api.engine.host.`, `com.ash.drishtiplatform.api.engine.tck.`). A module's class loader sees
-`com.ash.drishtiplatform.api.kernel.api.` and `com.ash.drishtiplatform.api.` and asks the kernel first; anything else of the kernel's namespace
+`com.ash.drishtiplatform.api.kernel.` and `com.ash.drishtiplatform.api.` and asks the kernel first; anything else of the kernel's namespace
 (`com.ash.drishtiplatform.framework.`) is hidden unless an allowance names it. Domain's wider reach is the listed allowance
 `modules/<domain>/java/kernel-internals.txt`, which only shrinks.
 
@@ -154,8 +154,8 @@ Their facts are in [SWITCHES](SWITCHES.md) (section 8) and [MEMORY_AND_STATE](ME
 
 ## 7. The `drishti-api` surface
 
-A module's class loader sees two published packages roots: `com.ash.drishtiplatform.api.kernel.api.` (the kernel API: contracts only, pinned by
-`../drishti-api/java/drishti-kernel-api/src/test/java/com/ash/drishtiplatform/api/kernel/api/ApiSurfaceTest.java` against
+A module's class loader sees two published packages roots: `com.ash.drishtiplatform.api.kernel.` (the kernel API: contracts only, pinned by
+`../drishti-api/java/drishti-kernel-api/src/test/java/com/ash/drishtiplatform/api/kernel/ApiSurfaceTest.java` against
 `../drishti-api/java/drishti-kernel-api/src/test/resources/kernel-api-surface.txt`) and `com.ash.drishtiplatform.api.` (`drishti-api`, which holds
 contracts and implementation classes together). The second is pinned as it is, by
 `../drishti-api/java/drishti-api/src/test/java/com/ash/drishtiplatform/api/ApiSurfaceTest.java` against

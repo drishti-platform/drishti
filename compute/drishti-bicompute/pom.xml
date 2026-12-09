@@ -36,7 +36,7 @@
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-codec</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-xlsx</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
-    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
     <!-- Rachana's grammar (docs/architecture/ARCHITECTURE.md): the engine registers every aggregate into its function table (one direction only:
          Rachana never depends on the engine). Rachana's Spring wiring stays out of the engine; the tests that load Sutras add it. -->

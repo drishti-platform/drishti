@@ -36,7 +36,7 @@ import com.ash.drishtiplatform.framework.server.bi.runs.RunService;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunState;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunStore;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunsProperties;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;

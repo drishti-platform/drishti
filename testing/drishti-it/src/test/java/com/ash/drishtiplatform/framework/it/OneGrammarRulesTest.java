@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.it;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggFunction;
+import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
 import com.ash.drishtiplatform.rachana.el.FunctionProvider;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;

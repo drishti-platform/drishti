@@ -301,7 +301,7 @@ class ModuleConformanceModelTest {
         m.spring = "test.cat_mod.FnConfig";
         m.extraJarClasses.put("test/cat_mod/FnConfig.java", """
                 package test.cat_mod;
-                import com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider;
+                import com.ash.drishtiplatform.api.kernel.function.FunctionProvider;
                 import java.util.List;
                 import org.springframework.context.annotation.Bean;
                 import org.springframework.context.annotation.Configuration;

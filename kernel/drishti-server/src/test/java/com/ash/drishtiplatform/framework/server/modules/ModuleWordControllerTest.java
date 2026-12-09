@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.identity.PreferenceStore;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.module.runtime.DmodManifest;
 import com.ash.drishtiplatform.framework.module.runtime.LoadedModule;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleRuntime;

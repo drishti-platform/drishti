@@ -40,7 +40,7 @@ final class ClassFiles {
     }
 
     /** The kernel API's mark of engine-wide state on purpose ({@code @EngineWide}). */
-    static final String ENGINE_WIDE = "Lcom/ash/drishti/kernel/api/module/EngineWide;";
+    static final String ENGINE_WIDE = "Lcom/ash/drishtiplatform/api/kernel/module/EngineWide;";
 
     /** True when an annotations attribute holds an annotation of the type. */
     private static boolean annotated(byte[] body, String[] utf8, String type) throws IOException {

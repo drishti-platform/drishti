@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.bi;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.RoleDefinition;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.RoleCatalog;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
 import java.util.List;

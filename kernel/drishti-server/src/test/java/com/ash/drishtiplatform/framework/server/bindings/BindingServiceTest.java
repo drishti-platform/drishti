@@ -33,7 +33,7 @@ import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.engine.source.SourcesProperties;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.api.kernel.api.data.BindingState;
+import com.ash.drishtiplatform.api.kernel.data.BindingState;
 import com.ash.drishtiplatform.framework.packs.ConnectorFiles;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
 import com.ash.drishtiplatform.framework.packs.bindings.BindingsFile;

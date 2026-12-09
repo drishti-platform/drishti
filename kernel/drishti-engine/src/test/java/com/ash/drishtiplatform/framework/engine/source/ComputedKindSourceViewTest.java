@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.kernel.api.data.KindProvider;
+import com.ash.drishtiplatform.api.kernel.data.KindProvider;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;

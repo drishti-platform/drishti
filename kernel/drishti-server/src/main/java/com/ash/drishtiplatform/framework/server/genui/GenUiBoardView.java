@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.framework.common.JsonCodec;
 import com.ash.drishtiplatform.framework.engine.ViewPipeline;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.rachana.DrishtiRachana;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.rachana.SutraException;

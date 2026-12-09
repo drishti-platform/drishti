@@ -1,7 +1,7 @@
 package test.@ID@;
 
-import com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider;
-import com.ash.drishtiplatform.api.kernel.api.health.HealthFigures;
+import com.ash.drishtiplatform.api.kernel.function.FunctionProvider;
+import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

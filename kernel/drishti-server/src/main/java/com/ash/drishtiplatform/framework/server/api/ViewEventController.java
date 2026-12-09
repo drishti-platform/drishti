@@ -26,7 +26,7 @@ import com.ash.drishtiplatform.rachana.control.ControlValues;
 import com.ash.drishtiplatform.rachana.view.ViewModel;
 import com.ash.drishtiplatform.rachana.wire.ScreenWire;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.Duration;

@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.pivot;
 
 import com.ash.drishtiplatform.tools.codec.Hashes;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotView;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
 import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
 import com.ash.drishtiplatform.rachana.el.ElException;
 import com.ash.drishtiplatform.rachana.el.Expr;

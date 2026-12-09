@@ -22,7 +22,7 @@ import com.ash.drishtiplatform.framework.identity.design.StoredDesign;
 import com.ash.drishtiplatform.framework.rachana.RachanaProperties;
 import com.ash.drishtiplatform.framework.rachana.SutraRegistry;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;

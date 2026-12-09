@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.live;
 
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.Map;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;

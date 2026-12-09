@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.kernelapi;
 
-import com.ash.drishtiplatform.api.kernel.api.services.Lenses;
+import com.ash.drishtiplatform.api.kernel.services.Lenses;
 import java.util.Map;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;

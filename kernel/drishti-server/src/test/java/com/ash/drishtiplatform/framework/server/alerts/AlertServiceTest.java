@@ -26,7 +26,7 @@ import com.ash.drishtiplatform.framework.identity.FilePreferenceStore;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
 import com.ash.drishtiplatform.framework.server.bi.board.Board;
 import com.ash.drishtiplatform.framework.server.dist.SubscriptionService.Person;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;

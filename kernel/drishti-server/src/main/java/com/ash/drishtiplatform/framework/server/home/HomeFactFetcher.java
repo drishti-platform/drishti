@@ -16,8 +16,8 @@
 package com.ash.drishtiplatform.framework.server.home;
 
 import com.ash.drishtiplatform.api.AsOf;
-import com.ash.drishtiplatform.api.kernel.api.home.FactSource;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.home.FactSource;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.api.RecordReads;
 import com.ash.drishtiplatform.framework.server.api.Searches;
 import com.ash.drishtiplatform.framework.server.facts.FactFetcher;

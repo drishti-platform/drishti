@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.sql;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import java.util.List;
 import java.util.Map;
 
@@ -68,12 +68,12 @@ public interface TabularSource {
      * The relation one plan reads: a document source unnests the lists the plan's grain steps into (one row per leg) and extracts its
      * path fields; every other source reads the same relation for every plan.
      */
-    default Relation relation(DuckDbExecutor exec, com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan plan) {
+    default Relation relation(DuckDbExecutor exec, com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan plan) {
         return relation(exec);
     }
 
     /** The view as this source answers it ({@link PivotProvider#prepare}); the default: as it is. */
-    default com.ash.drishtiplatform.api.kernel.api.pivot.PivotView prepare(com.ash.drishtiplatform.api.kernel.api.pivot.PivotView view) {
+    default com.ash.drishtiplatform.api.kernel.pivot.PivotView prepare(com.ash.drishtiplatform.api.kernel.pivot.PivotView view) {
         return view;
     }
 

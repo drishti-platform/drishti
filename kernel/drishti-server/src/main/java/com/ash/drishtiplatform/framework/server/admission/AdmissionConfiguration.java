@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.admission;
 
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.nio.file.Path;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

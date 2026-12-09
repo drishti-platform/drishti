@@ -36,7 +36,7 @@
     <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED</argLine>
   </properties>
   <dependencies>
-    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
     <!-- SharedLib: the one test of an engine JAR found in the shared folder (lib/ext) -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
     <!-- stored outputs: written the one way Drishti Lake offers a host (LakeRowsLoad) -->
@@ -97,7 +97,7 @@
             <engine.sample.jar>${project.build.directory}/engines/engine-sample-1.0.0.jar</engine.sample.jar>
             <engines.python.jar>${drishti.engines.home}/python/engine/target/engines-python-${drishti.engines.version}.jar</engines.python.jar>
             <python.engine.file>${maven.multiModuleProjectDirectory}/config/engines/python.yaml</python.engine.file>
-            <engine.bom.pom>${settings.localRepository}/com/ash/drishtiplatform/api/engine/engine-bom/${drishti.engine.version}/engine-bom-${drishti.engine.version}.pom</engine.bom.pom>
+            <engine.bom.pom>${settings.localRepository}/com/ash/drishtiplatform/api/engine/drishti-api-bom/${drishti.engine.version}/drishti-api-bom-${drishti.engine.version}.pom</engine.bom.pom>
           </systemPropertyVariables>
         </configuration>
       </plugin>

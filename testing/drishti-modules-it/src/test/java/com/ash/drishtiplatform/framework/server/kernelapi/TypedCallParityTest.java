@@ -18,10 +18,10 @@ package com.ash.drishtiplatform.framework.server.kernelapi;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.kernel.api.module.InlineFigures;
-import com.ash.drishtiplatform.api.kernel.api.services.InlineRequest;
-import com.ash.drishtiplatform.api.kernel.api.services.Kernel;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
+import com.ash.drishtiplatform.api.kernel.module.InlineFigures;
+import com.ash.drishtiplatform.api.kernel.services.InlineRequest;
+import com.ash.drishtiplatform.api.kernel.services.Kernel;
+import com.ash.drishtiplatform.api.kernel.services.Person;
 import com.ash.drishtiplatform.framework.module.runtime.InlinePivotFigures;
 import com.ash.drishtiplatform.framework.server.http.AsOfResolver;
 import com.ash.drishtiplatform.framework.server.edition.EditionContext;

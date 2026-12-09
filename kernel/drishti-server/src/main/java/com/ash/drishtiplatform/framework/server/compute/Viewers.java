@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.compute;
 
 import com.ash.drishtiplatform.api.compute.Viewer;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 
 /**
  * The reactive connectors' viewer of a principal (user, roles, the hash of their rights), for a service that asks a computed kind itself

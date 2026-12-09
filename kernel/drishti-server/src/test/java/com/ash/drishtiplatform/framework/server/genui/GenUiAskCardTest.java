@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.genui;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.rachana.LibraryProperties;
 import java.nio.file.Files;
 import java.nio.file.Path;

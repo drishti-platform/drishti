@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.pivot.api;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import java.util.Map;
 
 /**

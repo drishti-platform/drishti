@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.core;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellSet;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Dim;
+import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
+import com.ash.drishtiplatform.api.kernel.pivot.CellSet;
+import com.ash.drishtiplatform.api.kernel.pivot.Dim;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

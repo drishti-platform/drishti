@@ -43,7 +43,7 @@ public final class ModuleClassLoader extends URLClassLoader implements SmartClas
     }
 
     /** The kernel API packages (and below) every module sees: {@code drishti-kernel-api} and {@code drishti-api}. */
-    public static final List<String> KERNEL_API = List.of("com.ash.drishtiplatform.api.kernel.api.", "com.ash.drishtiplatform.api.");
+    public static final List<String> KERNEL_API = List.of("com.ash.drishtiplatform.api.kernel.", "com.ash.drishtiplatform.api.");
 
     /** The kernel's own namespace: hidden from a module except {@link #KERNEL_API} and an allowance. */
     public static final String KERNEL_NAMESPACE = "com.ash.drishtiplatform.framework.";

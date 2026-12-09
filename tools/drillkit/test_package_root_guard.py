@@ -13,14 +13,16 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Guard (i10 wave 0): every Java package root and Maven groupId lives under com.ash.drishtiplatform.
-Fails on any tracked text file that names com.ash.<x> (or com/ash/<x>) where <x> is not drishtiplatform."""
+Fails on any tracked text file that names com.ash.<x> (or com/ash/<x>, or the JVM descriptor Lcom/ash/<x>) where <x> is not drishtiplatform.
+The one guard of this rule: every repository of the platform keeps its packages and groupIds under com.ash.drishtiplatform.
+The Python side follows the same naming rule: distributed packages are prefixed drishti_<product>; packages internal to one application are not."""
 import re
 import subprocess
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OLD = re.compile(r"(?<![A-Za-z0-9_])com(?:\\*\.|/)ash(?:\\*\.|/)(?!drishtiplatform(?![A-Za-z0-9_]))")
+OLD = re.compile(r"(?<![A-Za-z0-9_])L?com(?:\\*\.|/)ash(?:\\*\.|/)(?!drishtiplatform(?![A-Za-z0-9_]))")
 SELF = "tools/drillkit/test_package_root_guard.py"
 
 

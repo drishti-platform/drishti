@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.framework.server.collab.mail.ItemRenderer;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailRenderer;
 import com.ash.drishtiplatform.framework.server.collab.mail.NotifyPrefs;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 
 /**
  * The email for a data load or for late data ({@code load} outbox rows): the one-line summary, and a link to the pack's Data loads page.

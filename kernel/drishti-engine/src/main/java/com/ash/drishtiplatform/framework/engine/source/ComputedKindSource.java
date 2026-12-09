@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.SourceCapabilities;
 import com.ash.drishtiplatform.api.SourceContext;
 import com.ash.drishtiplatform.api.SourcePlugin;
-import com.ash.drishtiplatform.api.kernel.api.data.KindProvider;
+import com.ash.drishtiplatform.api.kernel.data.KindProvider;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;

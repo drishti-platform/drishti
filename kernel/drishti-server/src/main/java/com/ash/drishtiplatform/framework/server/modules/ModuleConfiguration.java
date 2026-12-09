@@ -259,8 +259,8 @@ public class ModuleConfiguration {
 
     /** Health's module set row: the last add or remove, readers that were late, refusals, leaks and the packages available to add. */
     @Bean
-    public com.ash.drishtiplatform.api.kernel.api.health.HealthFigures moduleSetHealth(ModuleSets sets) {
-        return new com.ash.drishtiplatform.api.kernel.api.health.HealthFigures() {
+    public com.ash.drishtiplatform.api.kernel.health.HealthFigures moduleSetHealth(ModuleSets sets) {
+        return new com.ash.drishtiplatform.api.kernel.health.HealthFigures() {
             @Override
             public String key() {
                 return "moduleSet";

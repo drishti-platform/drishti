@@ -15,11 +15,11 @@
  */
 package com.ash.drishtiplatform.framework.server.capacity;
 
-import com.ash.drishtiplatform.api.kernel.api.capacity.CapacityFigures;
+import com.ash.drishtiplatform.api.kernel.capacity.CapacityFigures;
 import com.ash.drishtiplatform.framework.server.api.ProcessResources;
 import com.ash.drishtiplatform.framework.server.http.RequestActivity;
 import com.ash.drishtiplatform.framework.server.disk.DiskBudget;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.lang.management.ManagementFactory;

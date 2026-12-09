@@ -30,7 +30,7 @@ import com.ash.drishtiplatform.framework.identity.collab.Share;
 import com.ash.drishtiplatform.framework.server.collab.Principals;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailRenderer;
 import com.ash.drishtiplatform.framework.server.collab.mail.ShareItemRenderer;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.TokenVerifier;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

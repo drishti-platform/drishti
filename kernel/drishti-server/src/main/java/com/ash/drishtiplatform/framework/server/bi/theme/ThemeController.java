@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.theme;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.List;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;

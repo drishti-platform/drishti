@@ -83,7 +83,7 @@ class GenUiSwitchOnTest {
                 .andReturn().getResponse().getContentAsString());
         assertThat(all.get("count").asInt()).as("the UI kit's fragments are offered as library kit").isGreaterThan(0);
         // the running server's own switches, read through the rule the controller uses (no installed pack ships a fragment folder here)
-        var ana = new com.ash.drishtiplatform.api.kernel.api.security.Principal("ana", List.of("*"));
+        var ana = new com.ash.drishtiplatform.api.kernel.security.Principal("ana", List.of("*"));
         var rule = visibility.of(ana);
         var text = "fragment: f\nversion: 1\n";
         var inPack = new GenUiCatalogue.Entry(new GenUiSource.Raw("finance", "f", 1, "pack", "finance", null, "", "finance/f@1", java.util.Map.of(), text));

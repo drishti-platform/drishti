@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.framework.net.security.NetHeaders;
 import com.ash.drishtiplatform.framework.net.security.OnBehalfOf;
 import com.ash.drishtiplatform.framework.net.transport.PeerHttp;
 import com.ash.drishtiplatform.framework.server.http.AsOfResolver;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.net.URLEncoder;

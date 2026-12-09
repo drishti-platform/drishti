@@ -33,7 +33,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 @Tag("kernel")
 class ModuleGateFilterTest {
 
-    static final java.util.function.Function<com.ash.drishtiplatform.api.kernel.api.security.Principal, com.ash.drishtiplatform.framework.registry.Subject> SUBJECT =
+    static final java.util.function.Function<com.ash.drishtiplatform.api.kernel.security.Principal, com.ash.drishtiplatform.framework.registry.Subject> SUBJECT =
             p -> new com.ash.drishtiplatform.framework.registry.Subject(p.user(), java.util.Set.of(), java.util.Set.copyOf(p.roles()), false);
 
     @Test

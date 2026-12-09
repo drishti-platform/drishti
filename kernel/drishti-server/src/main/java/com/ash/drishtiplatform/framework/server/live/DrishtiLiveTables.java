@@ -185,7 +185,7 @@ public class DrishtiLiveTables {
      */
     static void audit(com.ash.drishtiplatform.framework.identity.AuditLog a, Map<String, Object> e) {
         Object caller = e.get("caller");
-        String who = caller instanceof com.ash.drishtiplatform.api.kernel.api.security.Principal p ? p.user() : caller == null ? "-" : String.valueOf(caller);
+        String who = caller instanceof com.ash.drishtiplatform.api.kernel.security.Principal p ? p.user() : caller == null ? "-" : String.valueOf(caller);
         Object change = e.get("change");
         Object key = e.get("key") != null ? e.get("key") : change;
         StringBuilder detail = new StringBuilder(e.get("reason") == null ? "" : String.valueOf(e.get("reason")));
@@ -295,7 +295,7 @@ public class DrishtiLiveTables {
     static final Map<LiveTables, DrishtiAuthoriser> AUTHORISERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /** Why a person may not edit a table (the site's switches, their rights), or null when they may or it cannot be told. */
-    public static String readOnly(LiveTables lt, String name, com.ash.drishtiplatform.api.kernel.api.security.Principal p) {
+    public static String readOnly(LiveTables lt, String name, com.ash.drishtiplatform.api.kernel.security.Principal p) {
         DrishtiAuthoriser a = AUTHORISERS.get(lt);
         if (a == null) {
             return null;
@@ -406,7 +406,7 @@ public class DrishtiLiveTables {
     }
 
     /** What decides what a person sees: roles and embedding app, masks, administrator. */
-    static String signature(Entitlements entitlements, com.ash.drishtiplatform.api.kernel.api.security.Principal p) {
+    static String signature(Entitlements entitlements, com.ash.drishtiplatform.api.kernel.security.Principal p) {
         return p.securitySignature() + "|masks=" + entitlements.masks(p) + "|admin=" + entitlements.isAdmin(p);
     }
 
@@ -414,23 +414,23 @@ public class DrishtiLiveTables {
     static DrishtiAuthoriser.Rights rights(Entitlements entitlements, EditRuntime rt, Set<String> editsOff) {
         return new DrishtiAuthoriser.Rights() {
             @Override
-            public boolean mayOpen(com.ash.drishtiplatform.api.kernel.api.security.Principal p, String kind) {
+            public boolean mayOpen(com.ash.drishtiplatform.api.kernel.security.Principal p, String kind) {
                 return entitlements.mayOpen(p, kind);
             }
 
             @Override
-            public String signature(com.ash.drishtiplatform.api.kernel.api.security.Principal p) {
+            public String signature(com.ash.drishtiplatform.api.kernel.security.Principal p) {
                 return DrishtiLiveTables.signature(entitlements, p);
             }
 
             @Override
-            public DrishtiAuthoriser.RowRule rows(com.ash.drishtiplatform.api.kernel.api.security.Principal p, String kind) {
+            public DrishtiAuthoriser.RowRule rows(com.ash.drishtiplatform.api.kernel.security.Principal p, String kind) {
                 return entitlements.rowRule(p, kind).map(r -> new DrishtiAuthoriser.RowRule(r.text(), row -> r.test(DataNode.of(row)))).orElse(null);
             }
 
             @Override
             @SuppressWarnings("unchecked")
-            public UnaryOperator<Map<String, Object>> redact(com.ash.drishtiplatform.api.kernel.api.security.Principal p) {
+            public UnaryOperator<Map<String, Object>> redact(com.ash.drishtiplatform.api.kernel.security.Principal p) {
                 if (!entitlements.masks(p)) {
                     return null;
                 }
@@ -439,12 +439,12 @@ public class DrishtiLiveTables {
             }
 
             @Override
-            public boolean masked(com.ash.drishtiplatform.api.kernel.api.security.Principal p, String field) {
+            public boolean masked(com.ash.drishtiplatform.api.kernel.security.Principal p, String field) {
                 return entitlements.masked(p, field);
             }
 
             @Override
-            public String readOnly(com.ash.drishtiplatform.api.kernel.api.security.Principal p, LiveTableSpec spec) {
+            public String readOnly(com.ash.drishtiplatform.api.kernel.security.Principal p, LiveTableSpec spec) {
                 if (rt == null || !rt.settings().enabled()) {
                     return "editing is off on this server (edit.enabled in config/edit/edit.yaml)";
                 }
@@ -469,7 +469,7 @@ public class DrishtiLiveTables {
             }
 
             @Override
-            public List<String> formRoles(com.ash.drishtiplatform.api.kernel.api.security.Principal p) {
+            public List<String> formRoles(com.ash.drishtiplatform.api.kernel.security.Principal p) {
                 return entitlements.formRoles(p);
             }
         };

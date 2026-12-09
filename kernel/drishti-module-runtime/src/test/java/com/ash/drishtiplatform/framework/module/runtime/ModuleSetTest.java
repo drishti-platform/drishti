@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.ash.drishtiplatform.api.kernel.api.ledger.StampedDocument;
+import com.ash.drishtiplatform.api.kernel.ledger.StampedDocument;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleSet.Offered;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleSet.Status;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleSetDocument.State;

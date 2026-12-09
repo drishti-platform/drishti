@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.flight;
 
 import com.ash.drishtiplatform.framework.flight.FlightBackend;
 import com.ash.drishtiplatform.framework.flight.FlightRequest;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.List;
 
 /**

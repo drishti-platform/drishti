@@ -459,7 +459,7 @@ public final class ModuleNode implements AutoCloseable {
     }
 
     /** A loaded module's started entries ({@code DrishtiModule}), for the lifecycle board's health; none when it is not loaded here. */
-    public List<com.ash.drishtiplatform.api.kernel.api.module.DrishtiModule> entries(String id) {
+    public List<com.ash.drishtiplatform.api.kernel.module.DrishtiModule> entries(String id) {
         return wiring == null ? List.of() : wiring.entries(id);
     }
 

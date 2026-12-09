@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.security;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 
 /**
  * A kind of bearer token the token filter does not know itself (the embed token of Drishti Elements). The filter asks the schemes in bean order

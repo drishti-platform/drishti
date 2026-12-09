@@ -53,7 +53,7 @@ public class SutraLibraryController {
      * Whether the caller sees the block: the UI kit's and the site's are everyone's; a pack's namespaced block follows the pack and the
      * module that owns it (switches and the caller's rights, as the GenUI catalogue): unseen is absent.
      */
-    public boolean sees(com.ash.drishtiplatform.api.kernel.api.security.Principal who, SutraBlocks.Block b) {
+    public boolean sees(com.ash.drishtiplatform.api.kernel.security.Principal who, SutraBlocks.Block b) {
         int slash = b.name().indexOf('/');
         if (slash < 0 || com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().fromKit(b)) {
             return true;
@@ -64,8 +64,8 @@ public class SutraLibraryController {
 
     @GetMapping
     public Map<String, Object> library(@RequestParam(name = "blocks", defaultValue = "false") boolean blocks,
-            @org.springframework.web.bind.annotation.RequestAttribute(com.ash.drishtiplatform.api.kernel.api.security.Principal.ATTRIBUTE)
-            com.ash.drishtiplatform.api.kernel.api.security.Principal who) {
+            @org.springframework.web.bind.annotation.RequestAttribute(com.ash.drishtiplatform.api.kernel.security.Principal.ATTRIBUTE)
+            com.ash.drishtiplatform.api.kernel.security.Principal who) {
         List<Map<String, Object>> out = new ArrayList<>();
         com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().blocks().stream().filter(b -> blocks || b.fragment()).filter(b -> sees(who, b))
                 .forEach(b -> out.add(describe(b, false)));
@@ -75,8 +75,8 @@ public class SutraLibraryController {
 
     @GetMapping("/{name}/{version}")
     public Map<String, Object> fragment(@PathVariable String name, @PathVariable int version,
-            @org.springframework.web.bind.annotation.RequestAttribute(com.ash.drishtiplatform.api.kernel.api.security.Principal.ATTRIBUTE)
-            com.ash.drishtiplatform.api.kernel.api.security.Principal who) {
+            @org.springframework.web.bind.annotation.RequestAttribute(com.ash.drishtiplatform.api.kernel.security.Principal.ATTRIBUTE)
+            com.ash.drishtiplatform.api.kernel.security.Principal who) {
         return com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().find(name + "@" + version).filter(b -> sees(who, b)).map(b -> describe(b, true))
                 .or(() -> com.ash.drishtiplatform.framework.rachana.DrishtiLibraries.fragments(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.libraries()).stream()
                         .filter(m -> (name + "@" + version).equals(m.get("ref"))).findFirst())

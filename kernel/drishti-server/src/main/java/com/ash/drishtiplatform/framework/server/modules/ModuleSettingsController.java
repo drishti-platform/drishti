@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.server.modules;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.api.kernel.api.health.HealthFigures;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.packs.module.ModuleSettingsEnvironmentPostProcessor;
 import com.ash.drishtiplatform.framework.packs.module.ModuleSettingsSchema;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;

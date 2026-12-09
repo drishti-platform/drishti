@@ -287,7 +287,7 @@ public final class ModuleCallGuard implements AutoCloseable {
                 }
             });
             Class<?> returns = method.getReturnType();
-            if (result != null && returns.isInterface() && returns.getName().startsWith("com.ash.drishtiplatform.api.kernel.api.") && unwrap(result) == result) {
+            if (result != null && returns.isInterface() && returns.getName().startsWith("com.ash.drishtiplatform.api.kernel.") && unwrap(result) == result) {
                 @SuppressWarnings("unchecked")
                 Class<Object> kind = (Class<Object>) returns;
                 return view(module, surface, kind, result, false);

@@ -16,15 +16,15 @@
 package com.ash.drishtiplatform.framework.bicompute.rows;
 
 import com.ash.drishtiplatform.api.ListValues;
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan;
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan.FunctionCall;
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellSet;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Dim;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Partials;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Batch;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan;
+import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall;
+import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
+import com.ash.drishtiplatform.api.kernel.pivot.CellSet;
+import com.ash.drishtiplatform.api.kernel.pivot.Dim;
+import com.ash.drishtiplatform.api.kernel.pivot.Partials;
+import com.ash.drishtiplatform.api.kernel.pivot.Batch;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;

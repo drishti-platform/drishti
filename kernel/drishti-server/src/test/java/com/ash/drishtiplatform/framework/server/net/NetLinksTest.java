@@ -102,7 +102,7 @@ class NetLinksTest {
 
     @Test
     void aReadThatGoesToThePeersWaitsThePeerBudgetAndAForwardedOneTheLocalOne() {
-        var rita = new com.ash.drishtiplatform.api.kernel.api.security.Principal("rita", List.of("risk"));
+        var rita = new com.ash.drishtiplatform.api.kernel.security.Principal("rita", List.of("risk"));
         var local = java.time.Duration.ofMillis(40);
         var trade = com.ash.drishtiplatform.api.EntityRef.of("trade", "IRS-48213");
         var latest = com.ash.drishtiplatform.api.AsOf.LATEST;

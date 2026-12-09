@@ -17,9 +17,9 @@ package com.ash.drishtiplatform.framework.server.kernelapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.kernel.api.services.Kernel;
-import com.ash.drishtiplatform.api.kernel.api.services.Operation;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
+import com.ash.drishtiplatform.api.kernel.services.Kernel;
+import com.ash.drishtiplatform.api.kernel.services.Operation;
+import com.ash.drishtiplatform.api.kernel.services.Person;
 import com.ash.drishtiplatform.framework.module.runtime.placement.ModuleParts;
 import com.ash.drishtiplatform.framework.module.runtime.placement.PartClass;
 import com.ash.drishtiplatform.framework.server.modules.host.OperationRegistry;

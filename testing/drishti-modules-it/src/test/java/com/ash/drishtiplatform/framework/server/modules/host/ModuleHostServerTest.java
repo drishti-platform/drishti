@@ -27,7 +27,7 @@ import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.extension.Extensions;
 import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
-import com.ash.drishtiplatform.api.kernel.api.health.HealthFigures;
+import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleHealth;
 import com.ash.drishtiplatform.framework.server.modules.ModuleNode;
 import com.ash.drishtiplatform.rachana.el.EvalContext;
@@ -285,9 +285,9 @@ class ModuleHostServerTest {
         service.put("test/demo/DemoConfig.java", """
                 package test.demo;
                 import com.ash.drishtiplatform.api.*;
-                import com.ash.drishtiplatform.api.kernel.api.data.KindProvider;
-                import com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider;
-                import com.ash.drishtiplatform.api.kernel.api.health.HealthFigures;
+                import com.ash.drishtiplatform.api.kernel.data.KindProvider;
+                import com.ash.drishtiplatform.api.kernel.function.FunctionProvider;
+                import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
                 import java.util.*;
                 import java.util.function.Consumer;
                 import org.springframework.context.annotation.Bean;
@@ -333,7 +333,7 @@ class ModuleHostServerTest {
                 """);
         service.put("test/demo/ShoutController.java", """
                 package test.demo;
-                import com.ash.drishtiplatform.api.kernel.api.module.ModuleApi;
+                import com.ash.drishtiplatform.api.kernel.module.ModuleApi;
                 import java.util.Map;
                 import org.springframework.web.bind.annotation.*;
                 @RestController
@@ -347,8 +347,8 @@ class ModuleHostServerTest {
                 """);
         service.put("test/demo/DemoEntry.java", """
                 package test.demo;
-                import com.ash.drishtiplatform.api.kernel.api.module.DrishtiModule;
-                import com.ash.drishtiplatform.api.kernel.api.module.ModuleContext;
+                import com.ash.drishtiplatform.api.kernel.module.DrishtiModule;
+                import com.ash.drishtiplatform.api.kernel.module.ModuleContext;
                 public class DemoEntry implements DrishtiModule {
                     public String id() { return "demo"; }
                     public void start(ModuleContext context) {

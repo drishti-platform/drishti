@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.enginehost;
 import com.ash.drishtiplatform.framework.enginehost.EngineHost;
 import com.ash.drishtiplatform.framework.enginehost.HostedEngine;
 import com.ash.drishtiplatform.framework.enginehost.InputBinder;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
 import com.ash.drishtiplatform.framework.server.engines.EngineRegistry;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;

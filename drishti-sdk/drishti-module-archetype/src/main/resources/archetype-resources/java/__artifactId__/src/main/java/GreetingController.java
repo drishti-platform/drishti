@@ -3,7 +3,7 @@
  */
 package ${package};
 
-import com.ash.drishtiplatform.api.kernel.api.module.ModuleApi;
+import com.ash.drishtiplatform.api.kernel.module.ModuleApi;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

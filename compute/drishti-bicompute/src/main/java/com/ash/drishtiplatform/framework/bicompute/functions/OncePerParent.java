@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.functions;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggFunction;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Batch;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Kind;
+import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
+import com.ash.drishtiplatform.api.kernel.pivot.Batch;
+import com.ash.drishtiplatform.api.kernel.pivot.Kind;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;

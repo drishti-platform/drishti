@@ -63,9 +63,9 @@ class ViewPipelineTest {
     /** An augmenter of a kind adds to every view of it (an engine's figures computed as the page opens); the stored document never has it. */
     @Test
     void anAugmenterAddsToTheViewNeverToTheStoredDocument() {
-        java.util.List<com.ash.drishtiplatform.api.kernel.api.view.ViewAugmenter> before = pipeline.augmenters();
+        java.util.List<com.ash.drishtiplatform.api.kernel.view.ViewAugmenter> before = pipeline.augmenters();
         java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
-        pipeline.augmenters(java.util.List.of(new com.ash.drishtiplatform.api.kernel.api.view.ViewAugmenter() {
+        pipeline.augmenters(java.util.List.of(new com.ash.drishtiplatform.api.kernel.view.ViewAugmenter() {
             @Override
             public boolean augments(String kind) {
                 return kind.equals("trade");

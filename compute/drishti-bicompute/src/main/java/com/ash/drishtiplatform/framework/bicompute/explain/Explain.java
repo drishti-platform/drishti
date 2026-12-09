@@ -15,16 +15,16 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.explain;
 
-import com.ash.drishtiplatform.api.kernel.api.vocabulary.DomainVocabulary;
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan.FunctionCall;
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellSet;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Dim;
+import com.ash.drishtiplatform.api.kernel.vocabulary.DomainVocabulary;
+import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall;
+import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
+import com.ash.drishtiplatform.api.kernel.pivot.CellSet;
+import com.ash.drishtiplatform.api.kernel.pivot.Dim;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotView;
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggFunction;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Kind;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
+import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
+import com.ash.drishtiplatform.api.kernel.pivot.Kind;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import java.util.ArrayList;

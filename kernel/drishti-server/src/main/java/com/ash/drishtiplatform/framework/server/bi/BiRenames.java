@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.framework.server.bi.gov.ImpactAnalyzer;
 import com.ash.drishtiplatform.framework.server.bi.gov.ReportRenamer;
 import com.ash.drishtiplatform.framework.server.bi.gov.Surface;
 import com.ash.drishtiplatform.framework.server.bi.report.ReportParser;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;

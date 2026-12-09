@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.packs;
 import com.ash.drishtiplatform.api.lifecycle.DependencyGraph;
 import com.ash.drishtiplatform.api.lifecycle.LifecycleMachine;
 import com.ash.drishtiplatform.api.lifecycle.LifecycleState;
-import com.ash.drishtiplatform.api.kernel.api.data.BindingState;
+import com.ash.drishtiplatform.api.kernel.data.BindingState;
 import com.ash.drishtiplatform.framework.packs.bindings.BindingResolver;
 import com.ash.drishtiplatform.api.engine.Health;
 import java.time.Instant;

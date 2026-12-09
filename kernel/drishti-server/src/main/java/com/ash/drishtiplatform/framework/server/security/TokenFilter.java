@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.security;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

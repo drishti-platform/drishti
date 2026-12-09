@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.module.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishtiplatform.api.kernel.api.services.InlineRequest;
+import com.ash.drishtiplatform.api.kernel.services.InlineRequest;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -334,7 +334,7 @@ class ModuleRuntimeTest {
     @Test
     void refusesBundledKernelApiClasses() {
         TestModule t = new TestModule("hello");
-        t.extraJarClasses.put("com/ash/drishtiplatform/api/kernel/api/Fake.java", "package com.ash.drishtiplatform.api.kernel.api; public class Fake {}");
+        t.extraJarClasses.put("com/ash/drishtiplatform/api/kernel/Fake.java", "package com.ash.drishtiplatform.api.kernel; public class Fake {}");
         t.install(tmp, modules());
         assertThat(refused(KernelFacts.ofKernel(), "hello").reason()).contains("bundles kernel API classes");
     }

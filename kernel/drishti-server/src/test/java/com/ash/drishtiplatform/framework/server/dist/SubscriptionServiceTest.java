@@ -28,7 +28,7 @@ import com.ash.drishtiplatform.framework.identity.FilePreferenceStore;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailRenderer;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailTemplates;
 import com.ash.drishtiplatform.framework.server.collab.mail.RenderedMail;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Path;

@@ -25,7 +25,7 @@ import com.ash.drishtiplatform.framework.server.collab.mail.MailFailures;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailRenderer;
 import com.ash.drishtiplatform.framework.server.collab.mail.MailTransport;
 import com.ash.drishtiplatform.framework.server.collab.mail.RenderedMail;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;

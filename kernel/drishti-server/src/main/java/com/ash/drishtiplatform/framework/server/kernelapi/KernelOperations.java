@@ -16,10 +16,10 @@
 package com.ash.drishtiplatform.framework.server.kernelapi;
 
 import com.ash.drishtiplatform.framework.identity.AccessLog;
-import com.ash.drishtiplatform.api.kernel.api.services.Kernel;
-import com.ash.drishtiplatform.api.kernel.api.services.Operation;
-import com.ash.drishtiplatform.api.kernel.api.services.Operations;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
+import com.ash.drishtiplatform.api.kernel.services.Kernel;
+import com.ash.drishtiplatform.api.kernel.services.Operation;
+import com.ash.drishtiplatform.api.kernel.services.Operations;
+import com.ash.drishtiplatform.api.kernel.services.Person;
 import com.ash.drishtiplatform.framework.server.engines.EngineCluster;
 import com.ash.drishtiplatform.framework.server.engines.EngineGateFilter;
 import com.ash.drishtiplatform.framework.server.engines.EngineOffException;

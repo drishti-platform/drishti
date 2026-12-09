@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.framework.net.member.Member;
 import com.ash.drishtiplatform.framework.server.net.NetService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.RoleCatalog;
 import java.time.Instant;
 import java.util.ArrayList;

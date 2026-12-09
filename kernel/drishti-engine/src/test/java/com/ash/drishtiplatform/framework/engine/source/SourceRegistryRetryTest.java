@@ -152,7 +152,7 @@ class SourceRegistryRetryTest {
     }
 
     /** A module's computed kind (sample's var-system-baskets): the connector file naming it waits for the module, then serves. */
-    public static final class Baskets implements com.ash.drishtiplatform.api.kernel.api.data.KindProvider {
+    public static final class Baskets implements com.ash.drishtiplatform.api.kernel.data.KindProvider {
         public String name() {
             return "baskets";
         }

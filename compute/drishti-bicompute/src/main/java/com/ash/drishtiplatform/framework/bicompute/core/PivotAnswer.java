@@ -15,12 +15,12 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.core;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.CellKey;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Dim;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotView;
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan.FunctionCall;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Kind;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotProvider;
+import com.ash.drishtiplatform.api.kernel.pivot.CellKey;
+import com.ash.drishtiplatform.api.kernel.pivot.Dim;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
+import com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall;
+import com.ash.drishtiplatform.api.kernel.pivot.Kind;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

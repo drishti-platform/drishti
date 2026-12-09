@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.framework.net.transport.PeerHttp;
 import com.ash.drishtiplatform.framework.server.net.NetCallFilter;
 import com.ash.drishtiplatform.framework.server.net.NetCaller;
 import com.ash.drishtiplatform.framework.server.net.RunCluster;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.RequestPaths;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

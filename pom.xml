@@ -115,7 +115,8 @@
     <!-- drishti-platform-engines (github.com/drishti-platform/drishti-platform-engines): the four platform engines (capacity, indicators, query, python) the build places in
          <home>/lib/engines beside Risk's two (packaging/dist, execution install-platform-engines). Pinned to the released tag v0.1.0 (version 0.1.0). drishti.engines.home is the built drishti-platform-engines checkout (java/engine-*/target and python/*/target hold the JARs). -->
     <drishti.engines.version>0.1.0</drishti.engines.version>
-    <drishti.engines.home>${maven.multiModuleProjectDirectory}/../drishti-platform-engines</drishti.engines.home>
+    <drishti.engines.dir>drishti-platform-engines</drishti.engines.dir>   <!-- the folder of the engines checkout: platform.yaml engines: dir -->
+    <drishti.engines.home>${maven.multiModuleProjectDirectory}/../${drishti.engines.dir}</drishti.engines.home>
     <drishti.home.engines>${drishti.home.lib}/engines</drishti.home.engines>
     <java.version>21</java.version>
     <maven.compiler.release>21</maven.compiler.release>
@@ -201,6 +202,7 @@
       <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-api</artifactId><version>${drishti.engine.api.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host</artifactId><version>${drishti.engine.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host-arrow</artifactId><version>${drishti.engine.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-guards</artifactId><version>${drishti.engine.version}</version></dependency>
       <!-- one Parquet version everywhere: Delta Kernel brings parquet-hadoop 1.16, Iceberg parquet-column 1.18; mixed, the page index fails -->
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-hadoop</artifactId><version>${parquet.version}</version></dependency>
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-column</artifactId><version>${parquet.version}</version></dependency>
@@ -212,7 +214,7 @@
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-variant</artifactId><version>${parquet.version}</version></dependency>
       <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-bom</artifactId><version>${spring-ai.version}</version><type>pom</type><scope>import</scope></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-ai</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-api</artifactId><version>${drishti.api.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId><version>${drishti.api.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId><version>${drishti.api.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId><version>${project.version}</version></dependency>

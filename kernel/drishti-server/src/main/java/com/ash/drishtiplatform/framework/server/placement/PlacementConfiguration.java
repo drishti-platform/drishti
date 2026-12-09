@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.server.placement;
 
 import com.ash.drishtiplatform.framework.engine.source.SourcesProperties;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.api.kernel.api.health.HealthFigures;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.module.runtime.placement.ModuleParts;
 import com.ash.drishtiplatform.framework.module.runtime.placement.NodeView;
 import com.ash.drishtiplatform.framework.net.member.MemberState;

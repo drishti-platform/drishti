@@ -21,9 +21,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.ash.drishtiplatform.api.extension.Extensions;
-import com.ash.drishtiplatform.api.kernel.api.home.FactSource;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeTable;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.home.FactSource;
+import com.ash.drishtiplatform.api.kernel.home.HomeTable;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.packs.Pack;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
 import com.ash.drishtiplatform.framework.server.api.RecordReads;

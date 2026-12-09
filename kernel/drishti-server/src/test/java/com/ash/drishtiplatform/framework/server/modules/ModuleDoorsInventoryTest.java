@@ -29,7 +29,7 @@ import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.PreferenceStore;
 import com.ash.drishtiplatform.framework.identity.RoleDefinition;
 import com.ash.drishtiplatform.framework.identity.SwitchLedger;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleCandidate;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleRuntime;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleWord;

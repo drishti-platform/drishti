@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.modules;
 
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.PreferenceStore;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.registry.AccessRegistry;
 import com.ash.drishtiplatform.framework.registry.ModuleManifest;
 import com.ash.drishtiplatform.framework.registry.ModuleState;
@@ -48,7 +48,7 @@ import org.springframework.core.env.Environment;
  * policy and the person's document (the preference store, replicated across a cluster's nodes), so two people at once cannot see each other's
  * set. The person's document {@code modules/activation} is {@code {on: [], off: [], version}} and keeps only what differs from the policy.
  */
-public final class ModuleActivation implements com.ash.drishtiplatform.api.kernel.api.module.ActiveModules {
+public final class ModuleActivation implements com.ash.drishtiplatform.api.kernel.module.ActiveModules {
 
     /** The preference namespace and name of the person's document. */
     public static final String NS = "modules";

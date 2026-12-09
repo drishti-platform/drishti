@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.modules;
 
 import com.ash.drishtiplatform.framework.module.runtime.KernelFacts;
-import com.ash.drishtiplatform.api.kernel.api.health.HealthFigures;
+import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
 import com.ash.drishtiplatform.framework.server.modules.host.ApiMounts;
 import com.ash.drishtiplatform.framework.server.modules.host.ModuleSpi;
 import com.ash.drishtiplatform.framework.server.placement.PlacementService;
@@ -86,7 +86,7 @@ public class ModuleHostConfiguration {
                 () -> ctx.getBeanProvider(com.ash.drishtiplatform.framework.server.caches.MemoryBudget.class).getIfAvailable())
                 .bindings(() -> ctx.getBeanProvider(com.ash.drishtiplatform.framework.server.bindings.BindingService.class).getIfAvailable())
                 .spis(() -> ctx.getBeanProvider(ModuleSpi.class).orderedStream().toList())
-                .kernel(() -> ctx.getBeanProvider(com.ash.drishtiplatform.api.kernel.api.services.Kernel.class).getIfAvailable())
+                .kernel(() -> ctx.getBeanProvider(com.ash.drishtiplatform.api.kernel.services.Kernel.class).getIfAvailable())
                 .packs(() -> ctx.getBeanProvider(com.ash.drishtiplatform.framework.server.lifecycle.PackReloader.class).getIfAvailable())
                 .feeds(() -> ctx.getBeanProvider(com.ash.drishtiplatform.framework.server.feeds.ModuleFeedRefresh.class).getIfAvailable())
                 .sutras(() -> ctx.getBeanProvider(com.ash.drishtiplatform.framework.rachana.SutraRegistry.class).getIfAvailable())
@@ -176,12 +176,12 @@ public class ModuleHostConfiguration {
      * loaded (each module's domain module, today).
      */
     @Bean
-    public com.ash.drishtiplatform.api.kernel.api.health.HealthFigures distributionHealth(Environment env,
+    public com.ash.drishtiplatform.api.kernel.health.HealthFigures distributionHealth(Environment env,
             org.springframework.beans.factory.ObjectProvider<ModuleConfiguration.Started> started,
             org.springframework.beans.factory.ObjectProvider<ModuleNode> node,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.edition.EditionContext> editionContext) {
         String info = com.ash.drishtiplatform.framework.packs.edition.EditionEnvironmentPostProcessor.INFO;
-        return new com.ash.drishtiplatform.api.kernel.api.health.HealthFigures() {
+        return new com.ash.drishtiplatform.api.kernel.health.HealthFigures() {
             @Override
             public String key() {
                 return "distribution";

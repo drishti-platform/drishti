@@ -64,7 +64,7 @@ public class UiKitController {
 
     @GetMapping
     public Map<String, Object> summary(@org.springframework.web.bind.annotation.RequestAttribute(
-            com.ash.drishtiplatform.api.kernel.api.security.Principal.ATTRIBUTE) com.ash.drishtiplatform.api.kernel.api.security.Principal who) {
+            com.ash.drishtiplatform.api.kernel.security.Principal.ATTRIBUTE) com.ash.drishtiplatform.api.kernel.security.Principal who) {
         List<Map<String, Object>> fragments = new ArrayList<>();
         List<Map<String, Object>> packFragments = new ArrayList<>();
         for (SutraBlocks.Block b : com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks().blocks()) {

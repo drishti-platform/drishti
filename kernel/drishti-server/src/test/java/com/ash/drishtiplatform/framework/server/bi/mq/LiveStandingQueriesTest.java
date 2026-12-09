@@ -26,7 +26,7 @@ import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
 import com.ash.drishtiplatform.framework.server.bi.plan.PlanProperties;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;

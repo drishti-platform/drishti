@@ -15,13 +15,13 @@
  */
 package com.ash.drishtiplatform.framework.server.home;
 
-import com.ash.drishtiplatform.api.kernel.api.home.HomeData;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeDefinition;
+import com.ash.drishtiplatform.api.kernel.home.HomeData;
+import com.ash.drishtiplatform.api.kernel.home.HomeDefinition;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.PreferenceStore;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.modules.ModuleNode;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.switches.CommandCatalog;
@@ -121,7 +121,7 @@ public class HomeController {
     public Map<String, Object> facts(@RequestParam(required = false) String asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         java.time.LocalDate day = factDay(asOf, clock.today());
         java.util.Optional<List<Map<String, Object>>> rows = facts == null ? java.util.Optional.of(List.of())
-                : facts.rowsWithin(new com.ash.drishtiplatform.api.kernel.api.home.HomeTable.Context(p, null, day, clock.previous()), FACTS_WAIT_MILLIS);
+                : facts.rowsWithin(new com.ash.drishtiplatform.api.kernel.home.HomeTable.Context(p, null, day, clock.previous()), FACTS_WAIT_MILLIS);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("date", day.toString());
         out.put("facts", rows.orElse(List.of()));

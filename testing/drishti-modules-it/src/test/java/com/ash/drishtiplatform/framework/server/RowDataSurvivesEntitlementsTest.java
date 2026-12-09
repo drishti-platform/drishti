@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.rachana.view.PanelData;
 import com.ash.drishtiplatform.rachana.view.ViewModel;

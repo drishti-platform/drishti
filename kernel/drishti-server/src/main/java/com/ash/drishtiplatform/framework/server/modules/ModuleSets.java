@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.modules;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.resolution.ModuleHomes;
-import com.ash.drishtiplatform.api.kernel.api.ledger.StampedDocument;
+import com.ash.drishtiplatform.api.kernel.ledger.StampedDocument;
 import com.ash.drishtiplatform.framework.module.runtime.DmodManifest;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleBoot;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleSet;

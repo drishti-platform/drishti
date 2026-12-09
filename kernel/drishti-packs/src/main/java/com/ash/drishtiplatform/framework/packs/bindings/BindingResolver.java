@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.packs.bindings;
 
-import com.ash.drishtiplatform.api.kernel.api.data.BindingState;
+import com.ash.drishtiplatform.api.kernel.data.BindingState;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;

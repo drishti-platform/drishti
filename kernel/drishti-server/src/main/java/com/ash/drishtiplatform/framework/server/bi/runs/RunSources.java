@@ -28,7 +28,7 @@ import com.ash.drishtiplatform.framework.server.bi.plan.SecuritySignature;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.bi.sql.DsqlException;
 import com.ash.drishtiplatform.framework.server.bi.sql.SqlService;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;

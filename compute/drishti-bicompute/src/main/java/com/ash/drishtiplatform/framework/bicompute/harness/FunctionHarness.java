@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.harness;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggFunction;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Batch;
+import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
+import com.ash.drishtiplatform.api.kernel.pivot.Batch;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;

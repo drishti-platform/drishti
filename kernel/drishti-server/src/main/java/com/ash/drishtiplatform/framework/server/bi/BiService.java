@@ -27,7 +27,7 @@ import com.ash.drishtiplatform.framework.server.bi.gov.ImpactAnalyzer;
 import com.ash.drishtiplatform.framework.server.governance.GovernanceProperties;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.RoleCatalog;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
 import com.fasterxml.jackson.databind.JsonNode;

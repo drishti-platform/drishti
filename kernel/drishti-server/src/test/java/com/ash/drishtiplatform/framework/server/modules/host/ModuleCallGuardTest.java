@@ -19,9 +19,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.extension.Extensions;
-import com.ash.drishtiplatform.api.kernel.api.health.HealthFigures;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotSourceProvider;
+import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotSourceProvider;
 import com.ash.drishtiplatform.framework.module.runtime.Contributions.Surface;
 import com.ash.drishtiplatform.framework.server.modules.host.ModuleCallGuard.Fault;
 import com.ash.drishtiplatform.framework.server.modules.host.ModuleCallGuard.Refused;

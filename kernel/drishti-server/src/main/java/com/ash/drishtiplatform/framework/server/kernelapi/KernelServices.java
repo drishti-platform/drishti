@@ -16,19 +16,19 @@
 package com.ash.drishtiplatform.framework.server.kernelapi;
 
 import com.ash.drishtiplatform.api.AsOf;
-import com.ash.drishtiplatform.api.kernel.api.module.PersonCache;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
-import com.ash.drishtiplatform.api.kernel.api.services.Access;
-import com.ash.drishtiplatform.api.kernel.api.services.BusinessDates;
-import com.ash.drishtiplatform.api.kernel.api.services.History;
-import com.ash.drishtiplatform.api.kernel.api.services.Kernel;
-import com.ash.drishtiplatform.api.kernel.api.services.Lenses;
-import com.ash.drishtiplatform.api.kernel.api.services.LiveQueries;
-import com.ash.drishtiplatform.api.kernel.api.services.Operations;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
-import com.ash.drishtiplatform.api.kernel.api.services.PersonSettings;
-import com.ash.drishtiplatform.api.kernel.api.services.Pivots;
-import com.ash.drishtiplatform.api.kernel.api.services.Records;
+import com.ash.drishtiplatform.api.kernel.module.PersonCache;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.api.kernel.services.Access;
+import com.ash.drishtiplatform.api.kernel.services.BusinessDates;
+import com.ash.drishtiplatform.api.kernel.services.History;
+import com.ash.drishtiplatform.api.kernel.services.Kernel;
+import com.ash.drishtiplatform.api.kernel.services.Lenses;
+import com.ash.drishtiplatform.api.kernel.services.LiveQueries;
+import com.ash.drishtiplatform.api.kernel.services.Operations;
+import com.ash.drishtiplatform.api.kernel.services.Person;
+import com.ash.drishtiplatform.api.kernel.services.PersonSettings;
+import com.ash.drishtiplatform.api.kernel.services.Pivots;
+import com.ash.drishtiplatform.api.kernel.services.Records;
 import com.ash.drishtiplatform.framework.module.runtime.KernelPersonCache;
 import com.ash.drishtiplatform.framework.server.http.AsOfResolver;
 import com.ash.drishtiplatform.framework.server.edition.EditionContext;
@@ -61,12 +61,12 @@ public class KernelServices implements Kernel {
     private final KernelLenses lenses;
     private final KernelAccess access;
     private final KernelOperations operations;
-    private final ObjectProvider<com.ash.drishtiplatform.api.kernel.api.services.Engines> engines;
+    private final ObjectProvider<com.ash.drishtiplatform.api.kernel.services.Engines> engines;
 
     public KernelServices(com.ash.drishtiplatform.framework.engine.time.BusinessDates calendar, Entitlements entitlements,
             ObjectProvider<com.ash.drishtiplatform.framework.identity.UserService> users, KernelRecords records, KernelHistory history, KernelDates dates,
             KernelSettings settings, KernelLiveQueries live, KernelPivots pivots, KernelLenses lenses, KernelAccess access,
-            KernelOperations operations, ObjectProvider<com.ash.drishtiplatform.api.kernel.api.services.Engines> engines) {
+            KernelOperations operations, ObjectProvider<com.ash.drishtiplatform.api.kernel.services.Engines> engines) {
         this.calendar = calendar;
         this.entitlements = entitlements;
         this.users = users;
@@ -83,8 +83,8 @@ public class KernelServices implements Kernel {
     }
 
     @Override
-    public com.ash.drishtiplatform.api.kernel.api.services.Engines engines() {
-        com.ash.drishtiplatform.api.kernel.api.services.Engines e = engines.getIfAvailable();
+    public com.ash.drishtiplatform.api.kernel.services.Engines engines() {
+        com.ash.drishtiplatform.api.kernel.services.Engines e = engines.getIfAvailable();
         if (e == null) {
             throw new Refused(503, "ENG-5030", "this server hosts no engines");
         }

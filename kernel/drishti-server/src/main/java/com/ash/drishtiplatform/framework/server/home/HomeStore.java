@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.home;
 
-import com.ash.drishtiplatform.api.kernel.api.home.HomeData;
+import com.ash.drishtiplatform.api.kernel.home.HomeData;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;

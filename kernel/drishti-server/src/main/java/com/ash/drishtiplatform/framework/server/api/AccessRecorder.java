@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.api;
 
 import com.ash.drishtiplatform.framework.server.http.AsOfResolver;
 import com.ash.drishtiplatform.framework.identity.AccessLog;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Instant;

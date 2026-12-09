@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.packs;
 
-import com.ash.drishtiplatform.api.kernel.api.official.OfficialResults;
+import com.ash.drishtiplatform.api.kernel.official.OfficialResults;
 import java.util.Map;
 
 /** A domain module's official results, as its provider declares them (neutral names), for this module's own tests. */

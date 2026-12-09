@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.module.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.kernel.api.ledger.StampedDocument;
+import com.ash.drishtiplatform.api.kernel.ledger.StampedDocument;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -43,7 +43,7 @@ import com.ash.drishtiplatform.rachana.design.ops.Ops;
 import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.ash.drishtiplatform.framework.server.design.DesignRebase;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.core.StreamReadConstraints;

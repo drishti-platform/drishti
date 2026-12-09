@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.server.modules.host;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider;
-import com.ash.drishtiplatform.api.kernel.api.health.HealthFigures;
+import com.ash.drishtiplatform.api.kernel.function.FunctionProvider;
+import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
 import com.ash.drishtiplatform.framework.module.runtime.LoadedModule;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;

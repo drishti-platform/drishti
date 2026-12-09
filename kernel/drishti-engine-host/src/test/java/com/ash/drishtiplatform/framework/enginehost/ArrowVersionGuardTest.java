@@ -46,6 +46,6 @@ class ArrowVersionGuardTest {
         assertThat(bom).as("the engine BOM of the pinned engine release is in the local repository").exists();
         Matcher m = Pattern.compile("<arrow.version>([^<]+)</arrow.version>").matcher(Files.readString(bom));
         assertThat(m.find()).isTrue();
-        assertThat(m.group(1)).as("engine-bom's arrow.version").isEqualTo(pinned);
+        assertThat(m.group(1)).as("drishti-api-bom's arrow.version").isEqualTo(pinned);
     }
 }

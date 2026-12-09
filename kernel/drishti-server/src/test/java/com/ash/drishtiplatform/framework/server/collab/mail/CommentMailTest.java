@@ -40,7 +40,7 @@ import com.ash.drishtiplatform.framework.server.collab.thread.CommentRenderer;
 import com.ash.drishtiplatform.framework.server.collab.thread.PinnedDocs;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Instant;

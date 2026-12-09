@@ -54,7 +54,7 @@ from procs import LaunchError, say
 #: a folder that starts with this mark is under the drishti-api checkout (tools/api_home.py), not under the repository root
 API_MARK = "@api/"
 ARTIFACTS = (("", "drishti-parent", "pom"),
-             (API_MARK + "java/drishti-api", "drishti-api", "jar"),
+             (API_MARK + "java/drishti-api", "drishti-plugin-api", "jar"),
              ("kernel/drishti-common", "drishti-common", "jar"),
              (API_MARK + "java/drishti-kernel-api", "drishti-kernel-api", "jar"),
              ("testing/drishti-testkit", "drishti-testkit", "jar"),

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.modules.host;
 
-import com.ash.drishtiplatform.api.kernel.api.module.ModuleApi;
+import com.ash.drishtiplatform.api.kernel.module.ModuleApi;
 import com.ash.drishtiplatform.framework.module.runtime.Contributions;
 import com.ash.drishtiplatform.framework.module.runtime.LoadedModule;
 import java.lang.reflect.Field;

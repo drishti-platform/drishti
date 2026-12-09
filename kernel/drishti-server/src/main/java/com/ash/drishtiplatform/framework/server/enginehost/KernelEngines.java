@@ -18,10 +18,10 @@ package com.ash.drishtiplatform.framework.server.enginehost;
 import com.ash.drishtiplatform.framework.server.engines.EngineRegistry;
 import com.ash.drishtiplatform.framework.enginehost.EngineHost;
 import com.ash.drishtiplatform.framework.enginehost.HostedEngine;
-import com.ash.drishtiplatform.api.kernel.api.services.EngineAnswer;
-import com.ash.drishtiplatform.api.kernel.api.services.Engines;
-import com.ash.drishtiplatform.api.kernel.api.services.Kernel;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
+import com.ash.drishtiplatform.api.kernel.services.EngineAnswer;
+import com.ash.drishtiplatform.api.kernel.services.Engines;
+import com.ash.drishtiplatform.api.kernel.services.Kernel;
+import com.ash.drishtiplatform.api.kernel.services.Person;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.api.engine.EngineException;
@@ -71,13 +71,13 @@ public class KernelEngines implements Engines {
     }
 
     @Override
-    public EngineAnswer ask(com.ash.drishtiplatform.api.kernel.api.security.Principal p, String engine, List<String> outputs, Map<String, Object> params,
+    public EngineAnswer ask(com.ash.drishtiplatform.api.kernel.security.Principal p, String engine, List<String> outputs, Map<String, Object> params,
             Map<String, String> snapshot) {
         return ask(p, engine, outputs, params, snapshot, Map.of());
     }
 
     @Override
-    public EngineAnswer ask(com.ash.drishtiplatform.api.kernel.api.security.Principal p, String engine, List<String> outputs, Map<String, Object> params,
+    public EngineAnswer ask(com.ash.drishtiplatform.api.kernel.security.Principal p, String engine, List<String> outputs, Map<String, Object> params,
             Map<String, String> snapshot, Map<String, String> rowRules) {
         try {
             HostedEngine h = host.require(engine);

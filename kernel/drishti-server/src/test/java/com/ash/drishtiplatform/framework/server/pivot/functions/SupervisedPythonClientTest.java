@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.bicompute.python.PythonFunctionClient.Spec;
 import com.ash.drishtiplatform.framework.compute.worker.Sdk;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Batch;
+import com.ash.drishtiplatform.api.kernel.pivot.Batch;
 import com.ash.drishtiplatform.api.engine.host.process.Supervisor;
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -450,7 +450,7 @@ The design and every field are [KERNEL_AND_MODULES.md section 3.3](../architectu
 A loaded module's beans (of its Spring configuration) and the `META-INF/services` entries of its jars that are of one of the kernel's
 extension types are seen by the kernel while the module is loaded and gone when it unloads: each one is recorded in the registry of
 contributions and withdrawn in the unload's own step ([KERNEL_AND_MODULES.md section 12](../architecture/KERNEL_AND_MODULES.md)). Only
-the kernel API (`com.ash.drishtiplatform.api.kernel.api`) and the entity types its signatures use (`com.ash.drishtiplatform.api`: `EntityRef`,
+the kernel API (`com.ash.drishtiplatform.api.kernel`) and the entity types its signatures use (`com.ash.drishtiplatform.api`: `EntityRef`,
 `EntityDocument`, `AsOf`, `DataNode`) are visible to a module.
 
 | Type (kernel API) | What the kernel does with it |
@@ -500,7 +500,7 @@ failure a sentence naming the file and the fix:
 
 | Check | How the tool (and so the plugin) checks it |
 |---|---|
-| C1 No kernel internals | every class file's constant pool: a type of `com.ash.drishtiplatform.framework` outside `kernel.api`, the plugin API (`com.ash.drishtiplatform.api`) and the module's own packages fails, except a verified first-party module's declared allowance (below) |
+| C1 No kernel internals | every class file's constant pool: a type of `com.ash.drishtiplatform.framework` outside `api.kernel`, the plugin API (`com.ash.drishtiplatform.api`) and the module's own packages fails, except a verified first-party module's declared allowance (below) |
 | C2 No bespoke UI | pages draw no `<table>`, `<canvas>` or `<svg>`; scripts import only `@drishti/elements-*` and their own files |
 | C3 Theme tokens only | CSS: no hex, `rgb()`/`hsl()` or named colours outside `var(--…)`, no `!important` |
 | C4 `drishti_` asset prefix | every file under `console/static/` and `elements/` is `drishti_<name>`; no vendored library |
@@ -1204,7 +1204,7 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.engine.command.CommandsProperties;
 import com.ash.drishtiplatform.framework.engine.command.Mnemonics;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -3286,9 +3286,9 @@ is in [section 1.7](#17-what-a-module-can-contribute).
 
 | To add | Write | The archetype's example |
 |---|---|---|
-| a kind it computes | a `KindProvider` (`kernel.api.data`): `name()`, `kinds()`, `fetch(ref, asOf)`, `documents(kind, asOf, sink)`, plus the contract `packs/<pack>/contracts/<kind>.yaml` (`contract-format: 1`, `kind`, `version`, `binding-hint`, `fields`) | `GreetingKinds` |
-| a function | a `FunctionProvider` (`kernel.api.function`): `functions()` returns `Provided(name, minArgs, maxArgs, signature, description, fn)`; the name is usable in any Rachana expression, Sutra or measure | `GreetingFunctions` |
-| a REST API | a `@RestController` with `@ModuleApi("<prefix>")` (`kernel.api.module`); mounted under `/api/v1/<prefix>/` | `GreetingController` |
+| a kind it computes | a `KindProvider` (`kernel.data`): `name()`, `kinds()`, `fetch(ref, asOf)`, `documents(kind, asOf, sink)`, plus the contract `packs/<pack>/contracts/<kind>.yaml` (`contract-format: 1`, `kind`, `version`, `binding-hint`, `fields`) | `GreetingKinds` |
+| a function | a `FunctionProvider` (`kernel.function`): `functions()` returns `Provided(name, minArgs, maxArgs, signature, description, fn)`; the name is usable in any Rachana expression, Sutra or measure | `GreetingFunctions` |
+| a REST API | a `@RestController` with `@ModuleApi("<prefix>")` (`kernel.module`); mounted under `/api/v1/<prefix>/` | `GreetingController` |
 | start and stop | the `java.entry` class, a `DrishtiModule`: `start(ModuleContext)` gives the kinds as rows (`kinds()`), a writer, its settings (`drishti.module.<id>.*`), its data folder, audit and the business date | `HelloModule` |
 | a page | `console/plugin.yaml` (`format: 2`, `routes:`, `menus:`, `home:`, `ai:`) and a template extending `kernel/page.html`: [section 1.7a, the console part](#17a-a-modules-console-part) | `console/pages/hello.html` |
 | Help | `docs/README.md` with front matter (`title`, `domain`, `summary`), `docs/help.yaml` (`sections:` of `pages:` with `file:`), a guide and a tutorial (C7); shown as `/help/section/module-<id>` | `docs/` |
@@ -3312,7 +3312,7 @@ python3 tools/drishti.py module inspect java/freight/build/dmod/freight-0.1.0.dm
 
 | A failure of | Usually means | The fix |
 |---|---|---|
-| C1 | a class uses a kernel type outside `kernel.api` and the plugin API | use the kernel API; ask for an extension point |
+| C1 | a class uses a kernel type outside `api.kernel` and the plugin API | use the kernel API; ask for an extension point |
 | C2, C3, C4, C5 | a page draws its own `<table>`, `<canvas>` or `<svg>`; a colour literal or `!important`; a static file not named `drishti_<name>`; an inline script or handler | the Elements macros and libraries; theme tokens; rename; move the script to a static file |
 | C6 | `plugin.yaml` is not format 2, a route id repeats, a page file is missing | fix `console/plugin.yaml` |
 | C7, C8 | a README without front matter, a missing Help file, guide, tutorial or link; a provided kind without its contract, a contract without `binding-hint` or with `storage:`, a need without a contract range | add the file or field it names |

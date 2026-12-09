@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.api;
 
 import com.ash.drishtiplatform.framework.server.http.RequestActivity;
-import com.ash.drishtiplatform.api.kernel.api.health.HealthFigures;
+import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.framework.engine.live.LiveMetrics;
 import com.ash.drishtiplatform.framework.engine.live.TopicHub;
@@ -28,7 +28,7 @@ import com.ash.drishtiplatform.framework.server.connectors.PoolReport;
 import com.ash.drishtiplatform.rachana.SutraProblem;
 import com.ash.drishtiplatform.framework.rachana.SutraRegistry;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;

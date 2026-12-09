@@ -25,7 +25,7 @@ import com.ash.drishtiplatform.framework.server.bi.board.ReportBoards;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.server.collab.Principals;
 import com.ash.drishtiplatform.framework.server.dist.SubscriptionService.Person;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;

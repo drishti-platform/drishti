@@ -430,7 +430,7 @@ class ModuleHotAddRemoveTest {
         String id = "hotfollow";
         add(pkg(id, null), 200);
         added.add(id);
-        com.ash.drishtiplatform.api.kernel.api.ledger.StampedDocument before = store.row(id).orElseThrow();
+        com.ash.drishtiplatform.api.kernel.ledger.StampedDocument before = store.row(id).orElseThrow();
         System.setProperty(ModuleSets.GRACE_SETTING, "1");
         CompletableFuture<Integer> inside = CompletableFuture.supplyAsync(() -> call(() -> slow(id, true)));
         await(() -> traffic.inside(id) == 1);
@@ -618,12 +618,12 @@ class ModuleHotAddRemoveTest {
         node.runtime().unload(id, true);                                  // as at a start: not loaded yet
         ModuleSetStore down = new ModuleSetStore(new ModuleSetStore.Ledger() {
             @Override
-            public List<? extends com.ash.drishtiplatform.api.kernel.api.ledger.StampedDocument> entries() {
+            public List<? extends com.ash.drishtiplatform.api.kernel.ledger.StampedDocument> entries() {
                 throw new IllegalStateException("the override store is down");
             }
 
             @Override
-            public com.ash.drishtiplatform.api.kernel.api.ledger.StampedDocument set(String scope, String name, String document, boolean removed, String reason,
+            public com.ash.drishtiplatform.api.kernel.ledger.StampedDocument set(String scope, String name, String document, boolean removed, String reason,
                     String actor) {
                 throw new IllegalStateException("the override store is down");
             }

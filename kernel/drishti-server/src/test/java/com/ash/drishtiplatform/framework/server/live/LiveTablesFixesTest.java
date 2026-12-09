@@ -143,7 +143,7 @@ class LiveTablesFixesTest {
             }
         };
         Map<String, Object> e = new java.util.LinkedHashMap<>();
-        e.put("caller", new com.ash.drishtiplatform.api.kernel.api.security.Principal("ann", List.of("trader")));
+        e.put("caller", new com.ash.drishtiplatform.api.kernel.security.Principal("ann", List.of("trader")));
         e.put("table", "trade");
         e.put("event", "write-held");
         e.put("reason", "waiting for approval (1 needed)");

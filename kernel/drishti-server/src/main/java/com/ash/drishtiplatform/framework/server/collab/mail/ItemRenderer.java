@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.collab.mail;
 
 import com.ash.drishtiplatform.framework.identity.collab.OutboxItem;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 
 /**
  * Turns one outbox row of a template into a message, at send time, for the recipient's rights then. A new kind of email (a mention,

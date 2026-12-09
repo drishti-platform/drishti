@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.modules.host;
 import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.api.kernel.api.module.DrishtiModule;
+import com.ash.drishtiplatform.api.kernel.module.DrishtiModule;
 import com.ash.drishtiplatform.framework.module.runtime.Contributions;
 import com.ash.drishtiplatform.framework.module.runtime.LoadedModule;
 import com.ash.drishtiplatform.framework.server.engines.EngineRegistry;
@@ -35,7 +35,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 /**
  * The kernel's part of a loaded module beyond its routes (docs/architecture/KERNEL_AND_MODULES.md sections 2.3 and 12.3), called by the
  * module host ({@code ModuleNode}): when a module starts, its provider beans go through the registration bridge to the kernel's collection
- * points and its entry ({@link DrishtiModule}) is started with the kernel's {@link com.ash.drishtiplatform.api.kernel.api.module.ModuleContext}; when it
+ * points and its entry ({@link DrishtiModule}) is started with the kernel's {@link com.ash.drishtiplatform.api.kernel.module.ModuleContext}; when it
  * stops, the entry is stopped (the bridge's withdrawals run in the unload's own steps, from the registry of contributions).
  */
 public final class ModuleWiring {
@@ -74,10 +74,10 @@ public final class ModuleWiring {
         return guard;
     }
 
-    private volatile Supplier<com.ash.drishtiplatform.api.kernel.api.services.Kernel> kernel = () -> null;
+    private volatile Supplier<com.ash.drishtiplatform.api.kernel.services.Kernel> kernel = () -> null;
 
     /** The typed kernel services a started module's {@code ModuleContext.kernel()} answers. */
-    public ModuleWiring kernel(Supplier<com.ash.drishtiplatform.api.kernel.api.services.Kernel> services) {
+    public ModuleWiring kernel(Supplier<com.ash.drishtiplatform.api.kernel.services.Kernel> services) {
         this.kernel = services == null ? () -> null : services;
         return this;
     }

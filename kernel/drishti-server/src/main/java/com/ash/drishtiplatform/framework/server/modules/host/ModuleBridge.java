@@ -19,17 +19,17 @@ import com.ash.drishtiplatform.api.compute.ComputeEngine;
 import com.ash.drishtiplatform.api.extension.Extensions;
 import com.ash.drishtiplatform.framework.engine.source.ComputedKindSource;
 import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
-import com.ash.drishtiplatform.api.kernel.api.ai.AiToolProvider;
-import com.ash.drishtiplatform.api.kernel.api.approvals.ApprovalSource;
-import com.ash.drishtiplatform.api.kernel.api.capacity.CapacityFigures;
-import com.ash.drishtiplatform.api.kernel.api.data.KindProvider;
-import com.ash.drishtiplatform.api.kernel.api.explain.Explainer;
-import com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider;
-import com.ash.drishtiplatform.api.kernel.api.health.HealthFigures;
-import com.ash.drishtiplatform.api.kernel.api.official.OfficialResults;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotSourceProvider;
-import com.ash.drishtiplatform.api.kernel.api.view.ViewAugmenter;
-import com.ash.drishtiplatform.api.kernel.api.vocabulary.DomainVocabulary;
+import com.ash.drishtiplatform.api.kernel.ai.AiToolProvider;
+import com.ash.drishtiplatform.api.kernel.approvals.ApprovalSource;
+import com.ash.drishtiplatform.api.kernel.capacity.CapacityFigures;
+import com.ash.drishtiplatform.api.kernel.data.KindProvider;
+import com.ash.drishtiplatform.api.kernel.explain.Explainer;
+import com.ash.drishtiplatform.api.kernel.function.FunctionProvider;
+import com.ash.drishtiplatform.api.kernel.health.HealthFigures;
+import com.ash.drishtiplatform.api.kernel.official.OfficialResults;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotSourceProvider;
+import com.ash.drishtiplatform.api.kernel.view.ViewAugmenter;
+import com.ash.drishtiplatform.api.kernel.vocabulary.DomainVocabulary;
 import com.ash.drishtiplatform.framework.module.runtime.Contributions;
 import com.ash.drishtiplatform.framework.module.runtime.LoadedModule;
 import com.ash.drishtiplatform.framework.server.engines.EngineRegistry;
@@ -123,9 +123,9 @@ final class ModuleBridge {
         live(DomainVocabulary.class, Contributions.Surface.GLOSSARY);
         live(OfficialResults.class, Contributions.Surface.SPI);
         live(AiToolProvider.class, Contributions.Surface.AI_TOOL);
-        live(com.ash.drishtiplatform.api.kernel.api.home.HomeTable.class, Contributions.Surface.SPI);       // a module's own home tables and measure sources (ROLE_HOME_SUTRAS.md 2):
-        live(com.ash.drishtiplatform.api.kernel.api.home.MeasureSource.class, Contributions.Surface.SPI);   // the Homes ask Extensions when they need one
-        live(com.ash.drishtiplatform.api.kernel.api.home.FactSource.class, Contributions.Surface.SPI);      // an engine's answers for the Home facts (F12)
+        live(com.ash.drishtiplatform.api.kernel.home.HomeTable.class, Contributions.Surface.SPI);       // a module's own home tables and measure sources (ROLE_HOME_SUTRAS.md 2):
+        live(com.ash.drishtiplatform.api.kernel.home.MeasureSource.class, Contributions.Surface.SPI);   // the Homes ask Extensions when they need one
+        live(com.ash.drishtiplatform.api.kernel.home.FactSource.class, Contributions.Surface.SPI);      // an engine's answers for the Home facts (F12)
     }
 
     /** The module's own catalogue entry of an engine ({@code META-INF/drishti/engines.yaml} in its jars), or null. */

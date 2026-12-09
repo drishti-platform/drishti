@@ -22,7 +22,7 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.Provenance;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.rachana.data.ProtocolError;
 import com.ash.drishtiplatform.rachana.data.Subscription;
 import com.ash.drishtiplatform.rachana.data.TableProvider;

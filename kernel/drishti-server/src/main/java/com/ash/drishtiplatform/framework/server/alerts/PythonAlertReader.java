@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.framework.server.bi.engine.QueryRequest;
 import com.ash.drishtiplatform.framework.server.bi.python.PythonItems;
 import com.ash.drishtiplatform.framework.server.bi.transform.TransformRunner;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;

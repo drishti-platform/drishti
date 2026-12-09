@@ -180,7 +180,7 @@ public final class TestModule {
                 package %s;
                 import org.springframework.context.annotation.Bean;
                 import org.springframework.context.annotation.Configuration;
-                import com.ash.drishtiplatform.api.kernel.api.services.InlineRequest;
+                import com.ash.drishtiplatform.api.kernel.services.InlineRequest;
                 @Configuration
                 public class HelloConfig {
                     @Bean public String greeting() { return "hello from %s"; }

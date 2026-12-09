@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.bicompute.functions;
 
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggFunction;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Batch;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Kind;
+import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
+import com.ash.drishtiplatform.api.kernel.pivot.Batch;
+import com.ash.drishtiplatform.api.kernel.pivot.Kind;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -94,8 +94,8 @@ public final class Sketches {
     }
 
     /** The ≈ form of a call (same inputs and label, its id marked), or empty when it has none. */
-    public static java.util.Optional<com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan.FunctionCall> approximate(
-            com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan.FunctionCall f) {
+    public static java.util.Optional<com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall> approximate(
+            com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall f) {
         AggFunction<Object> s;
         com.ash.drishtiplatform.rachana.agg.Aggregate<Object> core = f.fn() instanceof CoreAggregate c ? c.core() : null;
         if (core instanceof com.ash.drishtiplatform.rachana.agg.Builtins.Distinct) {
@@ -105,17 +105,17 @@ public final class Sketches {
         } else {
             return java.util.Optional.empty();
         }
-        return java.util.Optional.of(new com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan.FunctionCall(f.id() + MARK, f.label(), s, f.inputs()));
+        return java.util.Optional.of(new com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall(f.id() + MARK, f.label(), s, f.inputs()));
     }
 
     /**
      * A call's text as written in a rollup or sent between nodes: the function's own text, or that text with {@link #MARK} for its ≈ form.
      */
-    public static com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan.FunctionCall parse(String text, com.ash.drishtiplatform.api.kernel.api.pivot.PivotProvider p) {
+    public static com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall parse(String text, com.ash.drishtiplatform.api.kernel.pivot.PivotProvider p) {
         String t = text.strip();
         if (t.endsWith(MARK.strip())) {
-            com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan.FunctionCall exact = Functions.parse(t.substring(0, t.length() - 1).strip(), null, p);
-            return approximate(exact).orElseThrow(() -> com.ash.drishtiplatform.api.kernel.api.pivot.PivotView.bad(exact.id() + " has no ≈ form; "
+            com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan.FunctionCall exact = Functions.parse(t.substring(0, t.length() - 1).strip(), null, p);
+            return approximate(exact).orElseThrow(() -> com.ash.drishtiplatform.api.kernel.pivot.PivotView.bad(exact.id() + " has no ≈ form; "
                     + "distinct, median and percentile have"));
         }
         return Functions.parse(t, null, p);

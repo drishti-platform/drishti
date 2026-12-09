@@ -187,12 +187,12 @@ the whole surface, `kernelApi: MAJOR.MINOR`, separate from the product version (
 ### 2.3 The SPIs
 
 **Existing SPIs.** Each lives in `drishti-kernel-api` under
-`com.ash.drishtiplatform.api.kernel.api.*` or at its own home, as listed.
+`com.ash.drishtiplatform.api.kernel.*` or at its own home, as listed.
 
 In `drishti-kernel-api` (the jar is on the class path of the kernel modules, `ApiSurfaceTest` pins its surface):
-`PivotProvider` and `PivotSourceProvider` with their value types (`kernel.api.pivot`), `ViewAugmenter`
-(`kernel.api.view`), `Explainer`, `ExplainRequest`, `Explanation` (`kernel.api.explain`), `Principal` (`kernel.api.security`), `ShardedMeasure` and
-`ShardGather` (`kernel.api.shard`), `CapacityFigures`, `HealthFigures`, `OfficialResults`, and `DomainVocabulary` (`kernel.api.vocabulary`).
+`PivotProvider` and `PivotSourceProvider` with their value types (`kernel.pivot`), `ViewAugmenter`
+(`kernel.view`), `Explainer`, `ExplainRequest`, `Explanation` (`kernel.explain`), `Principal` (`kernel.security`), `ShardedMeasure` and
+`ShardGather` (`kernel.shard`), `CapacityFigures`, `HealthFigures`, `OfficialResults`, and `DomainVocabulary` (`kernel.vocabulary`).
 Still at their own homes, off this jar: `FunctionProvider` (its `EvalContext` carries the formats), `CacheGroup`/`CacheReport` (Caffeine and
 `MemoryBudget` in their shape), `ApprovalSource`, `FlightForm` (Arrow types); `SourcePlugin`, `StorageProvider` and `ProviderFactory` are kernel-only.
 
@@ -205,7 +205,7 @@ Still at their own homes, off this jar: `FunctionProvider` (its `EvalContext` ca
 | `ViewAugmenter` (`drishti-engine`) | fields added to a kind's view as the page opens | a module's computed fields on an entity page |
 | `Explainer` (`server.explain`) | the Explain drawer's formula, inputs and lineage for its numbers | a module's own figures |
 | `CacheGroup` / `CacheReport.Owner` (`server.caches`) | caches the kernel reports and clears in order | a module's date caches |
-| `ApprovalSource` (`kernel.api.approvals`) | items in the Approvals inbox | a module's sign-offs |
+| `ApprovalSource` (`kernel.approvals`) | items in the Approvals inbox | a module's sign-offs |
 | `ShardedMeasure` (`server.shard`) | a measure computed across shards | a module's measure across a cluster's shards |
 | `FlightForm` (`server.flight`) | an Arrow Flight descriptor it serves | a module's tables out over Flight |
 | `CapacityFigures` (`server.capacity`) | its rows in the capacity planner | a module's memory and time per date |
@@ -232,7 +232,7 @@ Still at their own homes, off this jar: `FunctionProvider` (its `EvalContext` ca
 The Java SPIs are discovered with `ServiceLoader` **inside the module's class loader** (`META-INF/services/…` in the module's jars) and,
 for Spring beans, through the module's own child application context (section 4.4).
 
-**The kernel's typed services** (`com.ash.drishtiplatform.api.kernel.api.services`, kernel API). A module reads what a client reads through one
+**The kernel's typed services** (`com.ash.drishtiplatform.api.kernel.services`, kernel API). A module reads what a client reads through one
 bean, `Kernel`, in process: no HTTP call to its own server. `Kernel.person()` copies the person of the request in hand (user, display
 name, administrator or not, roles, lens, date box and known-at, the scopes of a personal API token); the copy is usable from any thread,
 and every service takes it explicitly (no thread local, nothing per person in a static or a shared cache; `Kernel.cache` keys on
@@ -842,7 +842,7 @@ the site's lib jars, and only then the module's own jars (`java/`, then `lib/`):
 - **A module's private libraries**: a library the kernel does not ship comes from the module's own jars (its `lib/`); two modules may carry
   different versions of one such library.
 - **Site jars** (`lib/ext`, `drishti.lib.path`) sit on the kernel side: a site jar wins over a module's copy.
-- **Kernel internals stay hidden**: a class of `com.ash.drishtiplatform.framework.` outside the kernel API (`com.ash.drishtiplatform.api.kernel.api.`,
+- **Kernel internals stay hidden**: a class of `com.ash.drishtiplatform.framework.` outside the kernel API (`com.ash.drishtiplatform.api.kernel.`,
   `com.ash.drishtiplatform.api.`) is never the kernel's (`ClassNotFoundException` unless the module's own jars define it), except a verified
   first-party module's declared `kernel-internals:` allowance (section 3.3). The allowance lists kernel packages only: no library needs a
   line in it. The conformance check C1 fails a module class that imports anything else of `com.ash.drishtiplatform.framework.`.
@@ -1555,7 +1555,7 @@ Every module passes it before it is delivered: `module verify --conformance` (or
 
 | # | Check | How |
 |---|---|---|
-| C1 | **No kernel internals** | ArchUnit: no class imports `com.ash.drishtiplatform.framework..` outside `kernel.api`; the jar's classes resolve against the API loader alone; the console jar's classes import only `drishti-console-api` and the module's own packages |
+| C1 | **No kernel internals** | ArchUnit: no class imports `com.ash.drishtiplatform.framework..` outside `api.kernel`; the jar's classes resolve against the API loader alone; the console jar's classes import only `drishti-console-api` and the module's own packages |
 | C2 | **No bespoke UI** | templates use only `kernel/*` layouts and `kernel/elements.html` macros plus the module's own Elements library; no `<table>`, `<canvas>`, `<svg>` drawing or hand-made widgets outside Elements components; JS imports only `@drishti/elements-*` public entry points |
 | C3 | **Theme tokens only** | CSS lint: colours, spacing, fonts and radii are `var(--…)` tokens; no hex, rgb or named colours; no `!important` over kernel classes |
 | C4 | **`drishti_` asset prefix** | every file under `static/` and `elements/` is `drishti_<name>` (the static-asset rule); vendor libraries are not allowed in a module (they belong to the console's vendored set; the hash scan of section 11.5) |

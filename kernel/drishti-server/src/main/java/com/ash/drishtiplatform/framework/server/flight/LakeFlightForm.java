@@ -26,7 +26,7 @@ import com.ash.drishtiplatform.lake.config.LakeTable;
 import com.ash.drishtiplatform.lake.config.Lakes;
 import com.ash.drishtiplatform.lake.memory.MemoryLake;
 import com.ash.drishtiplatform.framework.server.data.DataViewController;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;

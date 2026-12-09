@@ -16,8 +16,8 @@
 package com.ash.drishtiplatform.framework.bicompute.sql;
 
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotProvider;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotProvider;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -98,12 +98,12 @@ public final class SampledResolver implements TabularSource.Resolver {
 
             /** A document plan's relation (its lists unnested) sampled the same way: its rows, not its documents. */
             @Override
-            public Relation relation(DuckDbExecutor exec, com.ash.drishtiplatform.api.kernel.api.pivot.AggregationPlan plan) {
+            public Relation relation(DuckDbExecutor exec, com.ash.drishtiplatform.api.kernel.pivot.AggregationPlan plan) {
                 return sampled(s.relation(exec, plan));
             }
 
             @Override
-            public com.ash.drishtiplatform.api.kernel.api.pivot.PivotView prepare(com.ash.drishtiplatform.api.kernel.api.pivot.PivotView view) {
+            public com.ash.drishtiplatform.api.kernel.pivot.PivotView prepare(com.ash.drishtiplatform.api.kernel.pivot.PivotView view) {
                 return s.prepare(view);
             }
 

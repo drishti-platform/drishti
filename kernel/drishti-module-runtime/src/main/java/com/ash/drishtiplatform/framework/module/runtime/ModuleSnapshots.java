@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.module.runtime;
 
 import com.ash.drishtiplatform.api.resolution.ModuleHomes;
-import com.ash.drishtiplatform.api.kernel.api.ledger.StampedDocument;
+import com.ash.drishtiplatform.api.kernel.ledger.StampedDocument;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;

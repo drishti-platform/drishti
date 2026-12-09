@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.bi.mq;
 import com.ash.drishtiplatform.framework.server.shard.ShardDirectory;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.server.bi.engine.GenerationBus;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

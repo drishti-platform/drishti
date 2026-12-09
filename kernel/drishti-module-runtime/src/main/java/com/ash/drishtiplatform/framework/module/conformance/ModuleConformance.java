@@ -70,7 +70,7 @@ public final class ModuleConformance {
 
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
     private static final String KERNEL = "com/ash/drishtiplatform/framework/";
-    private static final String KERNEL_API = "com/ash/drishtiplatform/api/kernel/api/";
+    private static final String KERNEL_API = "com/ash/drishtiplatform/api/kernel/";
     /** The entity types the kernel API's signatures use (EntityRef, EntityDocument, AsOf): part of the kernel API. */
     private static final String ENTITY_API = "com/ash/drishtiplatform/api/";
     private static final Set<String> TEXT = Set.of("yaml", "yml", "md", "html", "js", "css", "json", "txt", "py", "jsonl", "csv", "properties");
@@ -201,7 +201,7 @@ public final class ModuleConformance {
                 if (t.startsWith(KERNEL) && !t.startsWith(KERNEL_API) && !t.startsWith(ENTITY_API) && !own.contains(pkg(t))
                         && !FirstParty.allowed(allowance, t.replace('/', '.'))) {
                     out.add(c.name().replace('/', '.') + " uses " + t.replace('/', '.') + ", a kernel internal: a module may use only "
-                            + "drishti-kernel-api (com.ash.drishtiplatform.api.kernel.api) and its own classes" + (allowance.isEmpty() ? ""
+                            + "drishti-kernel-api (com.ash.drishtiplatform.api.kernel) and its own classes" + (allowance.isEmpty() ? ""
                             : ", and this one its declared kernel-internals allowance"));
                 }
             }
@@ -228,7 +228,7 @@ public final class ModuleConformance {
                 }
                 if (what != null) {
                     out.add(c.name().replace('/', '.') + " refers to " + what + ": a module makes no thread of its own; take named executors from "
-                            + "com.ash.drishtiplatform.api.kernel.api.services.ModuleExecutors (a bean of its context)");
+                            + "com.ash.drishtiplatform.api.kernel.services.ModuleExecutors (a bean of its context)");
                 }
             }
         }
@@ -974,7 +974,7 @@ public final class ModuleConformance {
     }
 
     /** The harness's {@code Kernel}: there is no person of a request here, and no lens file; every service refuses (the cache is the kernel's own). */
-    private static final com.ash.drishtiplatform.api.kernel.api.services.Kernel NO_KERNEL = refusing(com.ash.drishtiplatform.api.kernel.api.services.Kernel.class, true);
+    private static final com.ash.drishtiplatform.api.kernel.services.Kernel NO_KERNEL = refusing(com.ash.drishtiplatform.api.kernel.services.Kernel.class, true);
 
     @SuppressWarnings("unchecked")
     private static <T> T refusing(Class<T> type, boolean services) {
@@ -1010,7 +1010,7 @@ public final class ModuleConformance {
         @Override
         public void preparing(ModuleCandidate candidate, org.springframework.context.support.GenericApplicationContext context) {
             // the kernel's typed API: no request is ever in hand here, so every call is refused
-            context.registerBean(com.ash.drishtiplatform.api.kernel.api.services.Kernel.class, () -> NO_KERNEL);
+            context.registerBean(com.ash.drishtiplatform.api.kernel.services.Kernel.class, () -> NO_KERNEL);
             // its named threads: the harness makes them daemon and drops them with the context (the server's own are the kernel's)
             context.registerBean("drishtiModuleExecutors", HarnessExecutors.class, HarnessExecutors::new, bd -> bd.setDestroyMethodName("close"));
             if (!candidate.manifest().kernelInternals().isEmpty()) {
@@ -1023,8 +1023,8 @@ public final class ModuleConformance {
         }
     };
 
-    /** The harness's {@link com.ash.drishtiplatform.api.kernel.api.services.ModuleExecutors}: daemon threads, shut down when the module's context closes. */
-    static final class HarnessExecutors implements com.ash.drishtiplatform.api.kernel.api.services.ModuleExecutors, AutoCloseable {
+    /** The harness's {@link com.ash.drishtiplatform.api.kernel.services.ModuleExecutors}: daemon threads, shut down when the module's context closes. */
+    static final class HarnessExecutors implements com.ash.drishtiplatform.api.kernel.services.ModuleExecutors, AutoCloseable {
         private final List<java.util.concurrent.ExecutorService> made = new java.util.concurrent.CopyOnWriteArrayList<>();
 
         private java.util.concurrent.ThreadFactory named(String name) {
@@ -1092,7 +1092,7 @@ public final class ModuleConformance {
 
     /**
      * C11, the worked lines: every {@code calc} and {@code engines} row of the catalogue has a {@code worked} line; a {@code calc} line is run
-     * against the module's {@link com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider}s and must give its result. (An engine's line is
+     * against the module's {@link com.ash.drishtiplatform.api.kernel.function.FunctionProvider}s and must give its result. (An engine's line is
      * checked for its form only: a Python engine runs in the kernel's pool, which the harness does not have.)
      */
     private static List<String> workedLines(Path dir, DmodManifest m, ModuleRuntime rt) {
@@ -1106,7 +1106,7 @@ public final class ModuleConformance {
         if (f == null) {
             return out;
         }
-        Map<String, com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider.Provided> provided = providedFunctions(rt, m, out);
+        Map<String, com.ash.drishtiplatform.api.kernel.function.FunctionProvider.Provided> provided = providedFunctions(rt, m, out);
         for (String section : List.of("calc", "engines")) {
             for (Map<String, Object> row : f.rows(section)) {
                 String name = str(row.get("name"));
@@ -1143,16 +1143,16 @@ public final class ModuleConformance {
         return out;
     }
 
-    private static Map<String, com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider.Provided> providedFunctions(ModuleRuntime rt, DmodManifest m, List<String> problems) {
-        Map<String, com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider.Provided> out = new LinkedHashMap<>();
+    private static Map<String, com.ash.drishtiplatform.api.kernel.function.FunctionProvider.Provided> providedFunctions(ModuleRuntime rt, DmodManifest m, List<String> problems) {
+        Map<String, com.ash.drishtiplatform.api.kernel.function.FunctionProvider.Provided> out = new LinkedHashMap<>();
         var loaded = rt.loaded(m.id());
         if (loaded.isEmpty() || loaded.get().context() == null) {
             return out;
         }
-        List<com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider> providers = new ArrayList<>();
+        List<com.ash.drishtiplatform.api.kernel.function.FunctionProvider> providers = new ArrayList<>();
         try {
-            providers.addAll(loaded.get().context().getBeansOfType(com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider.class).values());
-            java.util.ServiceLoader.load(com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider.class, loaded.get().loader()).forEach(providers::add);
+            providers.addAll(loaded.get().context().getBeansOfType(com.ash.drishtiplatform.api.kernel.function.FunctionProvider.class).values());
+            java.util.ServiceLoader.load(com.ash.drishtiplatform.api.kernel.function.FunctionProvider.class, loaded.get().loader()).forEach(providers::add);
         } catch (RuntimeException | LinkageError e) {
             problems.add("the module's FunctionProviders do not start: " + e);
         }

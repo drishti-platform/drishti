@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.modules.host;
 
-import com.ash.drishtiplatform.api.kernel.api.function.FunctionProvider;
+import com.ash.drishtiplatform.api.kernel.function.FunctionProvider;
 import com.ash.drishtiplatform.framework.module.runtime.Contributions;
 
 /** A module's functions (the kernel API's {@link FunctionProvider}) as Rachana's table entries: scalars, their arguments evaluated. */

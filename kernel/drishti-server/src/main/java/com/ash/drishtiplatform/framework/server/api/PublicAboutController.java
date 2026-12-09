@@ -67,7 +67,7 @@ public class PublicAboutController {
 
     @GetMapping("/public/about")
     public Map<String, Object> about(@org.springframework.web.bind.annotation.RequestAttribute(
-            value = com.ash.drishtiplatform.api.kernel.api.security.Principal.ATTRIBUTE, required = false) com.ash.drishtiplatform.api.kernel.api.security.Principal who) {
+            value = com.ash.drishtiplatform.api.kernel.security.Principal.ATTRIBUTE, required = false) com.ash.drishtiplatform.api.kernel.security.Principal who) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("product", branding.product());
         m.put("version", build.map(BuildProperties::getVersion).orElse("dev"));

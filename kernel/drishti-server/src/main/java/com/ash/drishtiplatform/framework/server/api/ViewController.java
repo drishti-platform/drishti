@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.rachana.control.ControlValues;
 import com.ash.drishtiplatform.framework.engine.command.RecentEntities;
 import com.ash.drishtiplatform.rachana.view.ViewModel;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import org.springframework.web.bind.annotation.GetMapping;

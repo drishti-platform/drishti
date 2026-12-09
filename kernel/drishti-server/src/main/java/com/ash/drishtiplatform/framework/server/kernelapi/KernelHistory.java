@@ -16,9 +16,9 @@
 package com.ash.drishtiplatform.framework.server.kernelapi;
 
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.api.kernel.api.services.History;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
-import com.ash.drishtiplatform.api.kernel.api.services.Series;
+import com.ash.drishtiplatform.api.kernel.services.History;
+import com.ash.drishtiplatform.api.kernel.services.Person;
+import com.ash.drishtiplatform.api.kernel.services.Series;
 import com.ash.drishtiplatform.framework.server.api.AccessRecorder;
 import com.ash.drishtiplatform.framework.server.api.HistoryController;
 import com.ash.drishtiplatform.framework.server.api.RecordReads;

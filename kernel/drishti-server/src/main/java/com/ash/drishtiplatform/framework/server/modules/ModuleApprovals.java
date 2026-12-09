@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.server.modules;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.api.kernel.api.approvals.ApprovalSource;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.approvals.ApprovalSource;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.modules.ModuleSetProposals.Proposal;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import java.time.Instant;

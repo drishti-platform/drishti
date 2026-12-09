@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.lifecycle;
 import com.ash.drishtiplatform.api.lifecycle.ComponentStats;
 import com.ash.drishtiplatform.api.lifecycle.Lifecycle;
 import com.ash.drishtiplatform.api.lifecycle.Transition;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.net.DigestService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import java.util.ArrayList;

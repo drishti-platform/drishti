@@ -16,8 +16,8 @@
 package com.ash.drishtiplatform.framework.server.kernelapi;
 
 import com.ash.drishtiplatform.api.DataNode;
-import com.ash.drishtiplatform.api.kernel.api.services.Access;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
+import com.ash.drishtiplatform.api.kernel.services.Access;
+import com.ash.drishtiplatform.api.kernel.services.Person;
 import com.ash.drishtiplatform.framework.server.modules.host.RequestPerson;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import java.util.Map;

@@ -49,7 +49,7 @@ public final class ModuleLifecycles {
     private final Map<String, LifecycleMachine> machines = new ConcurrentHashMap<>();
     private final List<LifecycleMachine.Listener> listeners = new CopyOnWriteArrayList<>();
     /** Each loaded module's entries ({@code DrishtiModule}), whose own checks are asked through {@link #checks}. */
-    private final Function<String, List<com.ash.drishtiplatform.api.kernel.api.module.DrishtiModule>> entries;
+    private final Function<String, List<com.ash.drishtiplatform.api.kernel.module.DrishtiModule>> entries;
     /** What the module call guard says of a module (null: nothing of it is failed): a surface out makes it DEGRADED, every surface DOWN. */
     private volatile java.util.function.BiFunction<String, Instant, Health> guard = (i, t) -> null;
 
@@ -68,7 +68,7 @@ public final class ModuleLifecycles {
 
     /** As above, with each loaded module's entries (the module host's), so the module's own check counts. */
     public ModuleLifecycles(Supplier<ModuleRuntime> runtime, PackLifecycles packs, SourceRegistry sources,
-            Function<String, List<com.ash.drishtiplatform.api.kernel.api.module.DrishtiModule>> entries) {
+            Function<String, List<com.ash.drishtiplatform.api.kernel.module.DrishtiModule>> entries) {
         this.runtime = runtime;
         this.packs = packs;
         this.sources = sources;
@@ -258,7 +258,7 @@ public final class ModuleLifecycles {
         if (gh != null) {
             h = h.with(gh, null);
         }
-        List<com.ash.drishtiplatform.api.kernel.api.module.DrishtiModule> own = entries.apply(id);
+        List<com.ash.drishtiplatform.api.kernel.module.DrishtiModule> own = entries.apply(id);
         for (int i = 0; i < own.size(); i++) {
             h = h.with(checks.bounded("module:" + id + (i == 0 ? "" : "#" + i), own.get(i)::health), null);
         }

@@ -29,7 +29,7 @@ import com.ash.drishtiplatform.framework.server.bi.report.BiReportProperties;
 import com.ash.drishtiplatform.framework.server.bi.transform.TransformProperties;
 import com.ash.drishtiplatform.framework.server.bi.transform.TransformRunner;
 import com.ash.drishtiplatform.framework.server.compute.Viewers;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;

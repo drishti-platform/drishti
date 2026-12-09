@@ -368,7 +368,7 @@ class PackReloaderTest {
     @Autowired ResolutionFollower follower;
 
     /** A module's explainer (as banking's VaR one), contributed the way the module host contributes it (Extensions). */
-    record ModuleExplainer(String kind) implements com.ash.drishtiplatform.api.kernel.api.explain.Explainer {
+    record ModuleExplainer(String kind) implements com.ash.drishtiplatform.api.kernel.explain.Explainer {
         @Override
         public String title() {
             return "a module's number";
@@ -380,9 +380,9 @@ class PackReloaderTest {
         }
 
         @Override
-        public com.ash.drishtiplatform.api.kernel.api.explain.Explanation explain(com.ash.drishtiplatform.api.kernel.api.security.Principal p,
-                com.ash.drishtiplatform.api.kernel.api.explain.ExplainRequest r) {
-            return new com.ash.drishtiplatform.api.kernel.api.explain.Explanation(kind, "v", "BANK", "V").value(1.0, "USD", "2026-11-06").formula("V = 1");
+        public com.ash.drishtiplatform.api.kernel.explain.Explanation explain(com.ash.drishtiplatform.api.kernel.security.Principal p,
+                com.ash.drishtiplatform.api.kernel.explain.ExplainRequest r) {
+            return new com.ash.drishtiplatform.api.kernel.explain.Explanation(kind, "v", "BANK", "V").value(1.0, "USD", "2026-11-06").formula("V = 1");
         }
     }
 
@@ -397,7 +397,7 @@ class PackReloaderTest {
 
     @Test
     void explainAnswersContinuouslyThroughPackReloadsAndResolutionFollows() throws Exception {
-        Runnable withdraw = com.ash.drishtiplatform.api.extension.Extensions.add(com.ash.drishtiplatform.api.kernel.api.explain.Explainer.class, "banking",
+        Runnable withdraw = com.ash.drishtiplatform.api.extension.Extensions.add(com.ash.drishtiplatform.api.kernel.explain.Explainer.class, "banking",
                 new ModuleExplainer("reload-kind"));
         java.util.concurrent.atomic.AtomicInteger answers = new java.util.concurrent.atomic.AtomicInteger();
         List<String> failures = new CopyOnWriteArrayList<>();
@@ -408,7 +408,7 @@ class PackReloaderTest {
                 pool.submit(() -> {
                     while (!stop.get()) {
                         try {
-                            explain.explain(null, new com.ash.drishtiplatform.api.kernel.api.explain.ExplainRequest("reload-kind", "v", "all", java.util.Map.of("scope", "BANK")));
+                            explain.explain(null, new com.ash.drishtiplatform.api.kernel.explain.ExplainRequest("reload-kind", "v", "all", java.util.Map.of("scope", "BANK")));
                             answers.incrementAndGet();
                         } catch (RuntimeException e) {
                             failures.add(e.toString());

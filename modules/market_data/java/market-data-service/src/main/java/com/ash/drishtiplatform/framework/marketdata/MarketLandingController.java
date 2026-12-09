@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.marketdata;
 
-import com.ash.drishtiplatform.api.kernel.api.module.Asker;
+import com.ash.drishtiplatform.api.kernel.module.Asker;
 import java.util.Map;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;

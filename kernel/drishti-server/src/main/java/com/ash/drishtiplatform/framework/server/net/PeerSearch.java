@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.net;
 
 import com.ash.drishtiplatform.api.AsOf;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.Map;
 
 /**

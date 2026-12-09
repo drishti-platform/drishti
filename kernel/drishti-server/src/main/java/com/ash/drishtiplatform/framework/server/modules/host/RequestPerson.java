@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.server.modules.host;
 
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.api.kernel.services.Person;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;

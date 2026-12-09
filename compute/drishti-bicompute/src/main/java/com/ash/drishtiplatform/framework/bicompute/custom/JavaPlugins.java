@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.bicompute.custom;
 
 import com.ash.drishtiplatform.tools.codec.Hashes;
-import com.ash.drishtiplatform.api.kernel.api.pivot.AggFunction;
+import com.ash.drishtiplatform.api.kernel.pivot.AggFunction;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import java.io.IOException;

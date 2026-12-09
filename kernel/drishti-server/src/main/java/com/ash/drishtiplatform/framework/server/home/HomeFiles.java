@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.home;
 
-import com.ash.drishtiplatform.api.kernel.api.home.HomeDefinition;
+import com.ash.drishtiplatform.api.kernel.home.HomeDefinition;
 
 import java.io.IOException;
 import java.io.Reader;

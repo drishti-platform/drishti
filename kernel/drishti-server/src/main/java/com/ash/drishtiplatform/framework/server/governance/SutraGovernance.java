@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.rachana.SutraRegistry;
 import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
 import java.io.IOException;
 import java.io.UncheckedIOException;

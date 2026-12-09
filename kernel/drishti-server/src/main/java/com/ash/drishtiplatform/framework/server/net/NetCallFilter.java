@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.framework.net.security.ClusterKey;
 import com.ash.drishtiplatform.framework.net.security.NetHeaders;
 import com.ash.drishtiplatform.framework.net.security.OnBehalfOf;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.RequestPaths;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.genui;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.rachana.DrishtiRachana;
 import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
 import com.ash.drishtiplatform.rachana.SutraException;

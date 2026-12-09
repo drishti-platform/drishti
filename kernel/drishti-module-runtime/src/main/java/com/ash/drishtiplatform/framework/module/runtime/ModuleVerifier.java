@@ -37,7 +37,7 @@ import java.util.zip.ZipFile;
 public final class ModuleVerifier {
 
     private static final Set<String> EXECUTABLES = Set.of(".exe", ".so", ".dll", ".dylib", ".bat", ".cmd", ".com", ".msi");
-    private static final String KERNEL_API_PATH = "com/ash/drishtiplatform/api/kernel/api/";
+    private static final String KERNEL_API_PATH = "com/ash/drishtiplatform/api/kernel/";
 
     private final KernelFacts facts;
 

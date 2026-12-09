@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.live;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.data.DataViewController;
 import com.ash.drishtiplatform.framework.server.live.api.Detail;
 import com.ash.drishtiplatform.framework.server.live.api.DetailForm;

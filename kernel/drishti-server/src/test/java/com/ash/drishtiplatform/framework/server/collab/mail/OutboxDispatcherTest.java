@@ -25,7 +25,7 @@ import com.ash.drishtiplatform.framework.identity.collab.FileOutboxStore;
 import com.ash.drishtiplatform.framework.identity.collab.OutboxItem;
 import com.ash.drishtiplatform.framework.identity.collab.OutboxStore;
 import com.ash.drishtiplatform.framework.server.collab.Principals;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;

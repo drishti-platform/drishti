@@ -21,9 +21,9 @@ import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.Subscription;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.api.kernel.api.data.BindingState;
-import com.ash.drishtiplatform.api.kernel.api.module.ModuleContext;
-import com.ash.drishtiplatform.api.kernel.api.module.ModuleSettings;
+import com.ash.drishtiplatform.api.kernel.data.BindingState;
+import com.ash.drishtiplatform.api.kernel.module.ModuleContext;
+import com.ash.drishtiplatform.api.kernel.module.ModuleSettings;
 import java.lang.reflect.RecordComponent;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -38,7 +38,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.EnumerablePropertySource;
 
 /**
- * What the kernel gives a loaded module's entry ({@link com.ash.drishtiplatform.api.kernel.api.module.DrishtiModule#start}): the kinds as rows through the
+ * What the kernel gives a loaded module's entry ({@link com.ash.drishtiplatform.api.kernel.module.DrishtiModule#start}): the kinds as rows through the
  * kernel's router (never a connection), its settings ({@code drishti.module.<id>.*}), its own folder under the data folder, the audit log
  * and the business date. A produced kind has no write binding yet, so a write is refused in words.
  */
@@ -49,10 +49,10 @@ final class KernelModuleContext implements ModuleContext {
     private final Supplier<AuditLog> audit;
     private final Path dataDir;
     private final Settings settings;
-    private final Supplier<com.ash.drishtiplatform.api.kernel.api.services.Kernel> kernel;
+    private final Supplier<com.ash.drishtiplatform.api.kernel.services.Kernel> kernel;
 
     KernelModuleContext(String id, Supplier<SourceRouter> router, Supplier<AuditLog> audit, Path dataDir, ConfigurableEnvironment env,
-            Supplier<com.ash.drishtiplatform.api.kernel.api.services.Kernel> kernel) {
+            Supplier<com.ash.drishtiplatform.api.kernel.services.Kernel> kernel) {
         this.kernel = kernel;
         this.id = id;
         this.router = router;
@@ -62,8 +62,8 @@ final class KernelModuleContext implements ModuleContext {
     }
 
     @Override
-    public com.ash.drishtiplatform.api.kernel.api.services.Kernel kernel() {
-        com.ash.drishtiplatform.api.kernel.api.services.Kernel k = kernel.get();
+    public com.ash.drishtiplatform.api.kernel.services.Kernel kernel() {
+        com.ash.drishtiplatform.api.kernel.services.Kernel k = kernel.get();
         if (k == null) {
             throw new IllegalStateException("the kernel's typed services are not up yet");
         }

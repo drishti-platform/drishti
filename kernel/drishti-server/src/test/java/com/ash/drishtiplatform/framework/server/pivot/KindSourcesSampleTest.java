@@ -24,8 +24,8 @@ import static org.mockito.Mockito.when;
 
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.data.DataViewService;
 import com.ash.drishtiplatform.framework.server.edition.EditionCommands;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;

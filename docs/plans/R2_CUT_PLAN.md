@@ -109,7 +109,7 @@ Each step is small commits, each green on its targeted tests; tests and document
 ## 4c. Switching a route (the template; lanes D and E follow it)
 
 The seam is owned by lane A and does not change under the other lanes (ask lane A through the lead): the kernel's
-`com.ash.drishtiplatform.api.kernel.api.services.Engines` (`Kernel.engines()`, or the bean injected), `KernelEngines` in the server, `engine-api`'s
+`com.ash.drishtiplatform.api.kernel.services.Engines` (`Kernel.engines()`, or the bean injected), `KernelEngines` in the server, `engine-api`'s
 view types. The first route switched end to end is the risk measure headline (`GET /api/v1/risk/var/scope`, one node); copy it.
 
 1. **One family switch.** A module setting per route family, `drishti.module.<module>.<family>.path`: `in-tree` (the default until the

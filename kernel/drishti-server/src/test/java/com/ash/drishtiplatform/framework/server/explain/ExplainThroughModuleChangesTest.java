@@ -20,10 +20,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.extension.Extensions;
-import com.ash.drishtiplatform.api.kernel.api.explain.ExplainRequest;
-import com.ash.drishtiplatform.api.kernel.api.explain.Explainer;
-import com.ash.drishtiplatform.api.kernel.api.explain.Explanation;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.explain.ExplainRequest;
+import com.ash.drishtiplatform.api.kernel.explain.Explainer;
+import com.ash.drishtiplatform.api.kernel.explain.Explanation;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;

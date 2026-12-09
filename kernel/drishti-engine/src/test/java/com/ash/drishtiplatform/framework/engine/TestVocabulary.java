@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.engine;
 
-import com.ash.drishtiplatform.api.kernel.api.vocabulary.DomainVocabulary;
+import com.ash.drishtiplatform.api.kernel.vocabulary.DomainVocabulary;
 import java.util.List;
 import java.util.Set;
 

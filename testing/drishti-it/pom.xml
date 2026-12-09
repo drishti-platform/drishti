@@ -35,6 +35,8 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-app</artifactId><version>${project.version}</version><type>pom</type><scope>test</scope>
       <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-guards</artifactId><type>test-jar</type><scope>test</scope></dependency>
+    <!-- the guard scans the API repository owns (one scan, called from both repositories) -->
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-guards</artifactId><scope>test</scope></dependency>
     <dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
   </dependencies>

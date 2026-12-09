@@ -24,7 +24,7 @@ import com.ash.drishtiplatform.framework.identity.collab.OutboxStore;
 import com.ash.drishtiplatform.framework.server.collab.Notifier;
 import com.ash.drishtiplatform.framework.server.collab.Principals;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;

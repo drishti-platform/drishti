@@ -16,19 +16,19 @@
 package com.ash.drishtiplatform.framework.server.pivot;
 
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotView;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
 import com.ash.drishtiplatform.framework.bicompute.custom.CustomFunctions;
 import com.ash.drishtiplatform.framework.bicompute.custom.FunctionDef;
 import com.ash.drishtiplatform.framework.bicompute.harness.FunctionCheck;
 import com.ash.drishtiplatform.framework.bicompute.harness.Playground;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Batch;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.Batch;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import com.ash.drishtiplatform.framework.bicompute.whatif.Overlay;
 import com.ash.drishtiplatform.framework.bicompute.whatif.WhatIf;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

@@ -16,9 +16,9 @@
 package com.ash.drishtiplatform.framework.server.enginehost;
 
 import com.ash.drishtiplatform.framework.enginehost.HostedEngine;
-import com.ash.drishtiplatform.api.kernel.api.services.EngineAnswer;
-import com.ash.drishtiplatform.api.kernel.api.services.EngineColumn;
-import com.ash.drishtiplatform.api.kernel.api.services.EngineTable;
+import com.ash.drishtiplatform.api.kernel.services.EngineAnswer;
+import com.ash.drishtiplatform.api.kernel.services.EngineColumn;
+import com.ash.drishtiplatform.api.kernel.services.EngineTable;
 import com.ash.drishtiplatform.api.engine.Answer;
 import com.ash.drishtiplatform.api.engine.ColumnSchema;
 import com.ash.drishtiplatform.api.engine.Missing;

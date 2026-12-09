@@ -16,14 +16,14 @@
 package com.ash.drishtiplatform.framework.server.pivot;
 
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotView;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
 import com.ash.drishtiplatform.framework.bicompute.explain.Explain;
 import com.ash.drishtiplatform.framework.server.explain.ExplainPanels;
-import com.ash.drishtiplatform.api.kernel.api.explain.ExplainRequest;
-import com.ash.drishtiplatform.api.kernel.api.explain.Explainer;
-import com.ash.drishtiplatform.api.kernel.api.explain.Explanation;
+import com.ash.drishtiplatform.api.kernel.explain.ExplainRequest;
+import com.ash.drishtiplatform.api.kernel.explain.Explainer;
+import com.ash.drishtiplatform.api.kernel.explain.Explanation;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

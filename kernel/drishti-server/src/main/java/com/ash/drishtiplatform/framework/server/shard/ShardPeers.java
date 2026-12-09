@@ -24,7 +24,7 @@ import com.ash.drishtiplatform.framework.net.security.OnBehalfOf;
 import com.ash.drishtiplatform.framework.net.transport.PeerHttp;
 import com.ash.drishtiplatform.framework.server.net.DigestService;
 import com.ash.drishtiplatform.framework.server.net.NetService;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.http.HttpResponse;

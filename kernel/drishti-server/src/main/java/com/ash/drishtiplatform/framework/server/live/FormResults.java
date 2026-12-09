@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.framework.engine.search.SearchFilter;
 import com.ash.drishtiplatform.framework.engine.search.SearchQuery;
 import com.ash.drishtiplatform.framework.engine.search.StructuredSearch;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.data.FieldLabels;
 import com.ash.drishtiplatform.framework.server.net.PeerSources;
 import com.ash.drishtiplatform.framework.server.net.SearchScatter;

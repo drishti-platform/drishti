@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.approvals;
 
-import com.ash.drishtiplatform.api.kernel.api.approvals.ApprovalSource;
+import com.ash.drishtiplatform.api.kernel.approvals.ApprovalSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -24,7 +24,7 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.FilePreferenceStore;
 import com.ash.drishtiplatform.framework.identity.collab.Notice;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;

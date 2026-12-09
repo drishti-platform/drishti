@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.kernelapi;
 
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
-import com.ash.drishtiplatform.api.kernel.api.services.PersonSettings;
+import com.ash.drishtiplatform.api.kernel.services.Person;
+import com.ash.drishtiplatform.api.kernel.services.PersonSettings;
 import com.ash.drishtiplatform.framework.server.api.MySettings;
 import com.ash.drishtiplatform.framework.server.modules.host.RequestPerson;
 import com.fasterxml.jackson.core.type.TypeReference;

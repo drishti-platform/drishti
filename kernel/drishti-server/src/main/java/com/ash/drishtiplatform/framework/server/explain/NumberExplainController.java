@@ -15,12 +15,12 @@
  */
 package com.ash.drishtiplatform.framework.server.explain;
 
-import com.ash.drishtiplatform.api.kernel.api.explain.ExplainRequest;
-import com.ash.drishtiplatform.api.kernel.api.explain.Explainer;
+import com.ash.drishtiplatform.api.kernel.explain.ExplainRequest;
+import com.ash.drishtiplatform.api.kernel.explain.Explainer;
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.framework.rachana.UnderConstruction;
 import com.ash.drishtiplatform.framework.server.engines.EngineRegistry;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

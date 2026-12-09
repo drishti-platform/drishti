@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.capacity;
 
-import com.ash.drishtiplatform.api.kernel.api.capacity.CapacityFigures;
+import com.ash.drishtiplatform.api.kernel.capacity.CapacityFigures;
 import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.server.http.RequestActivity;
 import com.ash.drishtiplatform.framework.server.disk.DiskBudget;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;

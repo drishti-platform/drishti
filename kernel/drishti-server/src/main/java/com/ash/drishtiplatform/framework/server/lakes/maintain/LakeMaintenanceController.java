@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.lakes.maintain;
 
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;

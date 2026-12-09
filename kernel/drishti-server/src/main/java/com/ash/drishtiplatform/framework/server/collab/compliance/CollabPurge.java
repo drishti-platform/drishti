@@ -28,7 +28,7 @@ import com.ash.drishtiplatform.framework.identity.collab.ShareStore;
 import com.ash.drishtiplatform.framework.identity.collab.ThreadStore;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

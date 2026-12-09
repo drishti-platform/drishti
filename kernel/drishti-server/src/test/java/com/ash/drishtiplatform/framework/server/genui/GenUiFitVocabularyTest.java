@@ -43,6 +43,6 @@ class GenUiFitVocabularyTest {
     @Test
     void theKernelCarriesNoBankingWord() {
         // the kernel's test class path has no module, so no domain synonym is on offer
-        assertThat(com.ash.drishtiplatform.api.kernel.api.vocabulary.DomainVocabulary.allColumnSynonyms()).isEmpty();
+        assertThat(com.ash.drishtiplatform.api.kernel.vocabulary.DomainVocabulary.allColumnSynonyms()).isEmpty();
     }
 }

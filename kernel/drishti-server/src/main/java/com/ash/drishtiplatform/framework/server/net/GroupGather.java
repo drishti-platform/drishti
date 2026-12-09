@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.framework.common.JsonCodec;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.engine.source.derived.GroupShares;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;

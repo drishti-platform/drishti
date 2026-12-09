@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bindings;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;

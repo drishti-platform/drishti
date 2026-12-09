@@ -39,7 +39,7 @@ import com.ash.drishtiplatform.framework.server.bi.layer.ModelDefParser;
 import com.ash.drishtiplatform.framework.server.bi.layer.PackDatasets;
 import com.ash.drishtiplatform.framework.server.bi.layer.ResolvedDataset;
 import com.ash.drishtiplatform.framework.server.bi.layer.Semver;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;

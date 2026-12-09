@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.bicompute.cache.StateCache;
 import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.api.kernel.api.pivot.PivotView;
+import com.ash.drishtiplatform.api.kernel.pivot.PivotView;
 import com.ash.drishtiplatform.framework.bicompute.core.ScaleOptions;
 import com.ash.drishtiplatform.framework.bicompute.functions.SpaceSaving;
 import com.ash.drishtiplatform.framework.bicompute.rollup.AggregateAwareness;
@@ -27,7 +27,7 @@ import com.ash.drishtiplatform.framework.bicompute.rollup.RollupDef;
 import com.ash.drishtiplatform.framework.bicompute.rollup.Rollups;
 import com.ash.drishtiplatform.framework.bicompute.rollup.TabularRollupSource;
 import com.ash.drishtiplatform.framework.bicompute.scale.ScalePolicy;
-import com.ash.drishtiplatform.api.kernel.api.pivot.Viewer;
+import com.ash.drishtiplatform.api.kernel.pivot.Viewer;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -179,7 +179,7 @@ class ScaleSwitchesTest {
             }
             Map<String, Object> others = rows.stream().filter(r -> Boolean.TRUE.equals(r.get("approximateTop"))).findFirst().orElseThrow();
             assertThat(String.valueOf(others.get("label"))).startsWith("Others (≈");
-            Map<String, Object> oc = cells.values().stream().filter(c -> com.ash.drishtiplatform.api.kernel.api.pivot.CellKey.OTHERS.equals(
+            Map<String, Object> oc = cells.values().stream().filter(c -> com.ash.drishtiplatform.api.kernel.pivot.CellKey.OTHERS.equals(
                     ((Map<String, Object>) c.get("coords")).get("CPTY"))).findFirst().orElseThrow();
             assertThat(PivotCoreTest.val(oc, "C")).as("Others: its own members, exactly").isEqualTo(20_000 - shown);
             // ranked by a sum: never by the summary, said in words

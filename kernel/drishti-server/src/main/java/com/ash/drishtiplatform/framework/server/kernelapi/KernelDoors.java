@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.kernelapi;
 
-import com.ash.drishtiplatform.api.kernel.api.services.Kernel;
+import com.ash.drishtiplatform.api.kernel.services.Kernel;
 import com.ash.drishtiplatform.framework.server.api.ApiExceptionHandler;
 import com.ash.drishtiplatform.framework.server.modules.host.RequestPerson;
 import com.ash.drishtiplatform.framework.server.security.TokenScopes;

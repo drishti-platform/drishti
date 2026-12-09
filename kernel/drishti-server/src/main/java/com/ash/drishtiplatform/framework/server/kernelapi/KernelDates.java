@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.kernelapi;
 
-import com.ash.drishtiplatform.api.kernel.api.services.BusinessDates;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
+import com.ash.drishtiplatform.api.kernel.services.BusinessDates;
+import com.ash.drishtiplatform.api.kernel.services.Person;
 import com.ash.drishtiplatform.framework.server.modules.host.RequestPerson;
 import java.time.LocalDate;
 import org.springframework.stereotype.Component;

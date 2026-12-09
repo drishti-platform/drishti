@@ -91,7 +91,7 @@ class PackLifecycleServerTest {
     @Autowired AuditLog audit;
     @Autowired HealthIndicator lifecycleHealthIndicator;
 
-    private static final com.ash.drishtiplatform.api.kernel.api.security.Principal ADMIN = com.ash.drishtiplatform.api.kernel.api.security.Principal.anonymous("ops");
+    private static final com.ash.drishtiplatform.api.kernel.security.Principal ADMIN = com.ash.drishtiplatform.api.kernel.security.Principal.anonymous("ops");
 
     @Test
     void suspendResumeShutdownAndStartAgain() {

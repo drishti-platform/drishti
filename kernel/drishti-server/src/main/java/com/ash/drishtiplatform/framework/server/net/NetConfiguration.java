@@ -228,7 +228,7 @@ public class NetConfiguration {
         // a live relay from a peer is masked there for the user it was opened for: while the cluster runs, viewers share an upstream only
         // with viewers of the same roles (CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, section 8, as built)
         java.util.function.Supplier<String> partition = () -> !net.running() ? "" : NetCaller.current().map(NetCaller.Caller::principal)
-                .map(com.ash.drishtiplatform.api.kernel.api.security.Principal::securitySignature).orElse("");
+                .map(com.ash.drishtiplatform.api.kernel.security.Principal::securitySignature).orElse("");
         hub.partition(partition);
         router.partition(partition);           // the map panels' cache of documents read through peers (SOAK2-01)
         PeerSources sources = new PeerSources(routing, net, codec, log, router);

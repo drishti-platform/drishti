@@ -23,7 +23,7 @@ import com.ash.drishtiplatform.framework.identity.collab.Hold;
 import com.ash.drishtiplatform.framework.identity.collab.HoldStore;
 import com.ash.drishtiplatform.framework.identity.collab.ThreadStore;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;

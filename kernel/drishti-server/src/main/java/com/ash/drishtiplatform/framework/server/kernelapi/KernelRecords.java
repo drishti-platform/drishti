@@ -17,11 +17,11 @@ package com.ash.drishtiplatform.framework.server.kernelapi;
 
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.api.kernel.api.services.Kernel;
-import com.ash.drishtiplatform.api.kernel.api.services.Person;
-import com.ash.drishtiplatform.api.kernel.api.services.RawRecord;
-import com.ash.drishtiplatform.api.kernel.api.services.Records;
-import com.ash.drishtiplatform.api.kernel.api.services.SearchAnswer;
+import com.ash.drishtiplatform.api.kernel.services.Kernel;
+import com.ash.drishtiplatform.api.kernel.services.Person;
+import com.ash.drishtiplatform.api.kernel.services.RawRecord;
+import com.ash.drishtiplatform.api.kernel.services.Records;
+import com.ash.drishtiplatform.api.kernel.services.SearchAnswer;
 import com.ash.drishtiplatform.framework.server.api.AccessRecorder;
 import com.ash.drishtiplatform.framework.server.api.ApiDtos;
 import com.ash.drishtiplatform.framework.server.api.RecordReads;

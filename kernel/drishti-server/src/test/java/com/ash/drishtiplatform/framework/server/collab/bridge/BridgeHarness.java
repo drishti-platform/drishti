@@ -40,7 +40,7 @@ import com.ash.drishtiplatform.framework.server.collab.mail.MailTemplates;
 import com.ash.drishtiplatform.framework.server.collab.mail.OutboxDispatcher;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.sun.net.httpserver.HttpServer;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;

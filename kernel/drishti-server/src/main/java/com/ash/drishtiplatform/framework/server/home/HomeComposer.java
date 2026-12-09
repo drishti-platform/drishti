@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.server.home;
 
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.framework.engine.ViewPipeline;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeDefinition;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.home.HomeDefinition;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.rachana.SutraRegistry;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.fasterxml.jackson.databind.JsonNode;

@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.reports;
 
 import com.ash.drishtiplatform.api.AsOf;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 
 /** A saved search run as a person and written out, for a scheduled report; given by the search API. */
 public interface SearchExport {

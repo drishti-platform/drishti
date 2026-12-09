@@ -29,7 +29,7 @@ import com.ash.drishtiplatform.framework.engine.live.ViewStream;
 import com.ash.drishtiplatform.rachana.view.PanelData;
 import com.ash.drishtiplatform.rachana.view.ViewModel;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

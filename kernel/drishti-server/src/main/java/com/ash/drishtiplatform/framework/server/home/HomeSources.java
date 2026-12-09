@@ -16,8 +16,8 @@
 package com.ash.drishtiplatform.framework.server.home;
 
 import com.ash.drishtiplatform.api.extension.Extensions;
-import com.ash.drishtiplatform.api.kernel.api.home.HomeTable;
-import com.ash.drishtiplatform.api.kernel.api.home.MeasureSource;
+import com.ash.drishtiplatform.api.kernel.home.HomeTable;
+import com.ash.drishtiplatform.api.kernel.home.MeasureSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -75,13 +75,13 @@ final class HomeSources {
         }
 
         @Override
-        public java.util.OptionalDouble kpi(com.ash.drishtiplatform.api.kernel.api.security.Principal p, String measure, Map<String, Object> args,
+        public java.util.OptionalDouble kpi(com.ash.drishtiplatform.api.kernel.security.Principal p, String measure, Map<String, Object> args,
                 java.time.LocalDate date) {
             return holds(date) ? source.kpi(p, measure, args, date) : java.util.OptionalDouble.empty();
         }
 
         @Override
-        public List<com.ash.drishtiplatform.api.kernel.api.home.HomeData.MeasureValue> values(com.ash.drishtiplatform.api.kernel.api.security.Principal p, String measure,
+        public List<com.ash.drishtiplatform.api.kernel.home.HomeData.MeasureValue> values(com.ash.drishtiplatform.api.kernel.security.Principal p, String measure,
                 String subjectKind, java.time.LocalDate date) {
             return holds(date) ? source.values(p, measure, subjectKind, date) : List.of();
         }
@@ -92,13 +92,13 @@ final class HomeSources {
         }
 
         @Override
-        public List<com.ash.drishtiplatform.api.kernel.api.home.HomeData.LimitRow> limits(com.ash.drishtiplatform.api.kernel.api.security.Principal p, String measure,
+        public List<com.ash.drishtiplatform.api.kernel.home.HomeData.LimitRow> limits(com.ash.drishtiplatform.api.kernel.security.Principal p, String measure,
                 String subjectKind, java.time.LocalDate date) {
             return holds(date) ? source.limits(p, measure, subjectKind, date) : List.of();
         }
 
         @Override
-        public List<com.ash.drishtiplatform.api.kernel.api.home.HomeData.Driver> drivers(com.ash.drishtiplatform.api.kernel.api.security.Principal p, String measure,
+        public List<com.ash.drishtiplatform.api.kernel.home.HomeData.Driver> drivers(com.ash.drishtiplatform.api.kernel.security.Principal p, String measure,
                 String subjectKind, String subject, java.time.LocalDate then, java.time.LocalDate now, List<String> groups) {
             return holds(then) && holds(now) ? source.drivers(p, measure, subjectKind, subject, then, now, groups) : List.of();
         }

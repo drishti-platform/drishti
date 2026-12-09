@@ -88,7 +88,7 @@ class MicrokernelReachGuardsTest {
     }
 
     private static boolean kernelApi(String pkg) {
-        return pkg.equals("com.ash.drishtiplatform.api") || pkg.startsWith("com.ash.drishtiplatform.api.") || pkg.startsWith("com.ash.drishtiplatform.api.kernel.api");
+        return pkg.equals("com.ash.drishtiplatform.api") || pkg.startsWith("com.ash.drishtiplatform.api.") || pkg.startsWith("com.ash.drishtiplatform.api.kernel");
     }
 
     /** A module's own code: the packages its sources declare (found on first use, per module). */

@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.kernelapi;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
-import com.ash.drishtiplatform.api.kernel.api.services.Kernel;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.api.kernel.services.Kernel;
 import com.ash.drishtiplatform.framework.server.modules.host.RequestPerson;
 import com.ash.drishtiplatform.framework.server.net.NetCallFilter;
 import com.fasterxml.jackson.databind.JsonNode;

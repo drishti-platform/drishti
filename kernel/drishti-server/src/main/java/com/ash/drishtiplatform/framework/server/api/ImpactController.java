@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.framework.engine.impact.ImpactService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestAttribute;

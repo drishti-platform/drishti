@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.live;
 
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.rachana.live.spi.Change;
 import com.ash.drishtiplatform.rachana.live.spi.ChangeSink;
 import com.ash.drishtiplatform.rachana.table.LiveTableSpec;

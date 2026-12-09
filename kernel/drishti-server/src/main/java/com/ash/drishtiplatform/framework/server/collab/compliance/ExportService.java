@@ -38,7 +38,7 @@ import com.ash.drishtiplatform.framework.identity.collab.Share;
 import com.ash.drishtiplatform.framework.identity.collab.ShareStore;
 import com.ash.drishtiplatform.framework.identity.collab.ThreadStore;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.api.kernel.api.security.Principal;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ArrayNode;

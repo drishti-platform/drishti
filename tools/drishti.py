@@ -1290,10 +1290,12 @@ def _fail_line(e, what: str = "", fix_args: str = "") -> str:
 def main(argv: list[str] | None = None) -> int:
     """Runs one command (``_main``) with ``tempfile`` restored afterwards (a test calls main() in its own process)."""
     before = tempfile.tempdir
+    was = javacmd.settings()                  # the settings files a command names are this command's: a later caller in the process never inherits them
     try:
         return _main(argv)
     finally:
         tempfile.tempdir = before
+        javacmd.set_settings(was[0] or None, was[1])
 
 
 def _main(argv: list[str] | None = None) -> int:

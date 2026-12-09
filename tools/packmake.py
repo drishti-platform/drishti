@@ -354,7 +354,10 @@ def make(a, cli) -> int:
     if pfj.run(ns):
         raise MakeError("pack generation failed (see above)", 1)
 
-    tool_args = ["--jar", ns.jar, "--java", ns.java]
+    # the settings files this command was started with go on to each nested command: without them it would resolve the checkout's own data folder
+    # (and leave its bundle extraction under <checkout>/data/tmp/cli) instead of the site the settings name
+    named = javacmd.settings()[0]
+    tool_args = ["--jar", ns.jar, "--java", ns.java, *(["--settings", named] if named else [])]
     print("\n== pack check")
     chk = cli.main(["pack", "check", str(pack_dir), *tool_args])
     bundle_dir = out / "bundle"

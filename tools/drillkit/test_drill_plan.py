@@ -70,6 +70,14 @@ class FailedIds(unittest.TestCase):
                                                  "drishti-console/tests/test_b_browser.py::test_y",
                                                  "drishti-console/tests/test_c_browser.py::test_z[chromium]"])   # pytest 9.2's form
 
+    def test_a_test_in_its_own_xdist_group_has_both_suffixes_dropped(self):
+        # a test with its own xdist_group (own-livestack) is printed with the file's group after it: the drill's re-run found no such test (exit 4)
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "out.txt"
+            f.write_text("FAILED drishti-console/tests/test_a_browser.py::test_x@own-livestack@own-livestack\n"
+                         "FAILED drishti-console/tests/test_b_browser.py::test_y@test_b_browser.py@test_b_browser.py\n", encoding="utf-8")
+            self.assertEqual(P.failed_ids([f]), ["drishti-console/tests/test_a_browser.py::test_x", "drishti-console/tests/test_b_browser.py::test_y"])
+
 
 class LaneEstimate(unittest.TestCase):
     def test_spread_work_fills_the_workers_after_the_groups(self):

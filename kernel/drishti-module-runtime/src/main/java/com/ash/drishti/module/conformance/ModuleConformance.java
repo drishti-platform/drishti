@@ -1166,10 +1166,23 @@ public final class ModuleConformance {
 
     private static List<String> files(Path dir) {
         try {
-            return Dmod.files(dir);
+            return Dmod.files(dir).stream().filter(f -> !inBuildOutput(dir, f)).toList();   // a package made before the packer left build output out
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** A file under a Maven {@code target/} folder (beside a pom.xml): build output, not the module's. */
+    private static boolean inBuildOutput(Path dir, String f) {
+        String[] part = f.split("/");
+        Path at = dir;
+        for (int i = 0; i < part.length - 1; i++) {
+            if (com.ash.drishti.module.runtime.ModulePack.isBuildOutput(at, part[i])) {
+                return true;
+            }
+            at = at.resolve(part[i]);
+        }
+        return false;
     }
 
     private static boolean isText(String f) {

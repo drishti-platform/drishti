@@ -268,13 +268,18 @@ public final class ModulePack {
                 continue;
             }
             if (isDir(p)) {
-                if (!n.equals(SKIP_DIR)) {
+                if (!n.equals(SKIP_DIR) && !isBuildOutput(dir, n)) {
                     walk(p, prefix + "/" + n, leave, entries);
                 }
             } else if (!n.endsWith(".pyc")) {
                 entries.put(prefix + "/" + n, new FileSource(p));
             }
         }
+    }
+
+    /** A Maven project's build output: a folder {@code target} beside a {@code pom.xml}. It is never packed (a test cache of an earlier build lives there). */
+    public static boolean isBuildOutput(Path parent, String name) {
+        return name.equals("target") && Files.isRegularFile(parent.resolve("pom.xml"));
     }
 
     private static List<Path> sortedChildren(Path dir) throws IOException {

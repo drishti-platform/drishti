@@ -23,8 +23,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-#: the one list (a resource of the kernel's API jar)
-LAYOUT = ROOT / "kernel" / "drishti-api" / "src" / "main" / "resources" / "com" / "ash" / "drishti" / "api" / "resolution" / "module-layout.yaml"
+#: the one list (a resource of drishti-api's jar, in the drishti-api checkout beside this one; sdkbuild.py reads the same sibling)
+LAYOUT = (ROOT.parent / "drishti-api" / "java" / "drishti-api" / "src" / "main" / "resources" / "com" / "ash" / "drishti" / "api"
+          / "resolution" / "module-layout.yaml")
 
 
 def lists(path: Path = LAYOUT) -> tuple[frozenset, frozenset]:

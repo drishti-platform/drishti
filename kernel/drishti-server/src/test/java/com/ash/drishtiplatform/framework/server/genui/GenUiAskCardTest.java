@@ -123,7 +123,7 @@ class GenUiAskCardTest {
     @Test
     void everyServerCodeHasAFixRowAndEveryRowCodeIsReal() throws Exception {
         Set<String> server = new TreeSet<>();
-        Path dir = Path.of(System.getProperty("lake.module.root")).resolve("src/main/java/com/ash/drishtiplatform/framework/server/genui");
+        Path dir = com.ash.drishtiplatform.framework.server.ServerSources.resolve("genui");
         for (String f : List.of("GenUiRules.java", "GenUiCheck.java", "GenUiBoardController.java", "GenUiAsk.java", "GenUiHostRules.java", "GenUiLinkRules.java")) {
             Matcher m = Pattern.compile("RGK-\\d{3}").matcher(Files.readString(dir.resolve(f)).replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("(?m)//.*$", ""));
             while (m.find()) {

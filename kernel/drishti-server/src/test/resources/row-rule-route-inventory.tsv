@@ -5,7 +5,7 @@
 # format: class<TAB>path<TAB>note
 gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/admin/ArtifactAdminController.java	
 gated	capabilities/drishti-cap-entitlements/src/main/java/com/ash/drishtiplatform/framework/server/admission/AdmissionController.java	
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/alerts/AlertController.java	
+gated	capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/alerts/AlertController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/AccessController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/AiController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/ApiTokenController.java	
@@ -64,18 +64,18 @@ delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/
 delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/BiController.java	gate in a called service: prove in the i10 matrix test
 delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/BiGovController.java	gate in a called service: prove in the i10 matrix test
 delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/board/BiBoardController.java	gate in a called service: prove in the i10 matrix test
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/DatasetController.java	
-delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/expr/web/ExprController.java	gate in a called service: prove in the i10 matrix test
+gated	capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/bi/DatasetController.java	
+delegated	capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/bi/expr/web/ExprController.java	gate in a called service: prove in the i10 matrix test
 gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/mq/MqController.java	
 delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/mq/PreviewAsController.java	gate in a called service: prove in the i10 matrix test
 delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/mq/TransformInputController.java	gate in a called service: prove in the i10 matrix test
 gated	capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/bindings/BindingController.java	
 delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/python/PythonController.java	gate in a called service: prove in the i10 matrix test
 delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/report/BiReportController.java	gate in a called service: prove in the i10 matrix test
-delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/runs/RunsController.java	gate in a called service: prove in the i10 matrix test
-delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/sql/SqlController.java	gate in a called service: prove in the i10 matrix test
+delegated	capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/bi/runs/RunsController.java	gate in a called service: prove in the i10 matrix test
+delegated	capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/bi/sql/SqlController.java	gate in a called service: prove in the i10 matrix test
 delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/theme/ThemeController.java	gate in a called service: prove in the i10 matrix test
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/calc/CalcController.java	
+gated	capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/calc/CalcController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/capacity/CapacityController.java	
 gated	capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/bridge/BridgeAdminController.java	
 gated	capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/compliance/ComplianceController.java	
@@ -84,8 +84,8 @@ delegated	capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/
 gated	capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/mail/OutboxAdminController.java	
 gated	capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/ShareController.java	
 delegated	capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/thread/ThreadController.java	gate in a called service: prove in the i10 matrix test
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/compute/ComputeController.java	
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/compute/ReactiveController.java	
+gated	capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/compute/ComputeController.java	
+gated	capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/compute/ReactiveController.java	
 gated	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/connectors/ConnectorAdminController.java	
 gated	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/connectors/ConnectorTypeReadmeController.java	
 gated	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/connectors/IndexReloadController.java	
@@ -94,28 +94,28 @@ gated	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform
 gated	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/dataload/DataLoadController.java	
 gated	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/dataload/ReadyController.java	
 gated	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/datamap/DataMapController.java	
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/dist/DistController.java	
+gated	capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/dist/DistController.java	
 delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/dist/StatementController.java	gate in a called service: prove in the i10 matrix test
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/edit/ChangesController.java	
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditAdminController.java	
-delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditPeerController.java	gate in a called service: prove in the i10 matrix test
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/edit/FormCheckController.java	
+gated	capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/ChangesController.java	
+gated	capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditAdminController.java	
+delegated	capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditPeerController.java	gate in a called service: prove in the i10 matrix test
+gated	capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/FormCheckController.java	
 gated	capabilities/drishti-cap-links/src/main/java/com/ash/drishtiplatform/framework/server/embed/EmbedController.java	
 gated	capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/enginehost/EngineHostController.java	
 gated	capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/engines/EngineAdminController.java	
 delegated	capabilities/drishti-cap-rachana-host/src/main/java/com/ash/drishtiplatform/framework/server/explain/NumberExplainController.java	gate in a called service: prove in the i10 matrix test
 gated	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/feeds/DataFeedsController.java	
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/flight/DataOutController.java	
-none	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/genui/GenUiController.java	no row of data: fragment names and shapes only, filtered per caller by GenUiVisibility (pack and module switches, the caller's kinds)
-none	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/genui/GenUiDataController.java	no row of data: table names, columns and the contract's words as the caller sees them (GenUiLiveData: entitlement, hidden-for, masks) and the problems of a check; never a value
-delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/genui/GenUiBoardController.java	GET /boards/{id}/view carries table rows and entity lists as the reader: GenUiBoardView builds the ViewModel through ViewPipeline as the reader (Entitlements.viewer, restrict); every other route is the Sutra text, hash and table names of its author only (owner check)
-none	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/genui/GenUiAskController.java	no row of data: the Ask loop sends the model names and shapes only (GenUiTables, the catalogue) as the caller, checks and stores a board of the caller own (GenUiCheck, GenUiBoards); rows are read by the viewer through the ordinary views
+gated	capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/flight/DataOutController.java	
+none	capabilities/drishti-cap-genui/src/main/java/com/ash/drishtiplatform/framework/server/genui/GenUiController.java	no row of data: fragment names and shapes only, filtered per caller by GenUiVisibility (pack and module switches, the caller's kinds)
+none	capabilities/drishti-cap-genui/src/main/java/com/ash/drishtiplatform/framework/server/genui/GenUiDataController.java	no row of data: table names, columns and the contract's words as the caller sees them (GenUiLiveData: entitlement, hidden-for, masks) and the problems of a check; never a value
+delegated	capabilities/drishti-cap-genui/src/main/java/com/ash/drishtiplatform/framework/server/genui/GenUiBoardController.java	GET /boards/{id}/view carries table rows and entity lists as the reader: GenUiBoardView builds the ViewModel through ViewPipeline as the reader (Entitlements.viewer, restrict); every other route is the Sutra text, hash and table names of its author only (owner check)
+none	capabilities/drishti-cap-genui/src/main/java/com/ash/drishtiplatform/framework/server/genui/GenUiAskController.java	no row of data: the Ask loop sends the model names and shapes only (GenUiTables, the catalogue) as the caller, checks and stores a board of the caller own (GenUiCheck, GenUiBoards); rows are read by the viewer through the ordinary views
 gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/home/HomeController.java	
 delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/kernelapi/OperationController.java	gate in a called service: prove in the i10 matrix test
 gated	capabilities/drishti-cap-rachana-host/src/main/java/com/ash/drishtiplatform/framework/server/layout/LayoutController.java	
 gated	capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/lifecycle/LifecycleController.java	
-delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/live/LiveDetailController.java	gate in the forms (the Data view's checks, the engine's viewer): LiveDetailApiTest proves masks
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/live/LiveTablesController.java	
+delegated	capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/live/LiveDetailController.java	gate in the forms (the Data view's checks, the engine's viewer): LiveDetailApiTest proves masks
+gated	capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/live/LiveTablesController.java	
 gated	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/loads/LoadController.java	
 gated	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/loads/PackDataController.java	
 gated	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/memlake/MemoryLakeController.java	
@@ -132,19 +132,19 @@ gated	capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/fra
 none	capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/node/LauncherStopController.java	local stop signal, token-guarded
 gated	capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/node/NodeController.java	
 delegated	capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/notify/NotifyController.java	gate in a called service: prove in the i10 matrix test
-delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotCommentsController.java	gate in a called service: prove in the i10 matrix test
-delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotBlocksController.java	gate in the engine and BlockForm: PivotBlocksApiTest proves masks, row rules are the provider's
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotController.java	
-delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotFunctionsController.java	gate in a called service: prove in the i10 matrix test
-delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveController.java	gate in a called service: prove in the i10 matrix test
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotPromoteController.java	
-gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleController.java	
+delegated	capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotCommentsController.java	gate in a called service: prove in the i10 matrix test
+delegated	capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotBlocksController.java	gate in the engine and BlockForm: PivotBlocksApiTest proves masks, row rules are the provider's
+gated	capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotController.java	
+delegated	capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotFunctionsController.java	gate in a called service: prove in the i10 matrix test
+delegated	capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveController.java	gate in a called service: prove in the i10 matrix test
+gated	capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotPromoteController.java	
+gated	capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleController.java	
 gated	capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/placement/PlacementController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/settings/SettingProposalsController.java	
 gated	capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/switches/CommandAdminController.java	
 gated	capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/switches/FunctionsController.java	
 none	capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/switches/SwitchPeerController.java	cluster peer switch sync (net token)
-delegated	kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/tables/EditorController.java	gate in a called service: prove in the i10 matrix test
+delegated	capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/tables/EditorController.java	gate in a called service: prove in the i10 matrix test
 none	modules/market_data/java/market-data-service/src/main/java/com/ash/drishtiplatform/framework/marketdata/MarketLandingController.java	landing page
 none	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/lakes/maintain/LakeMaintenanceController.java	administrators only; settings, schedules and runs of lake maintenance, no row data
 gated	capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/memlake/LakeTablesController.java	

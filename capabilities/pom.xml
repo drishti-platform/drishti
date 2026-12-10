@@ -28,6 +28,10 @@
     <module>drishti-cap-rachana-host</module>
     <module>drishti-cap-model</module>
     <module>drishti-cap-analytics-host</module>
+    <module>drishti-cap-live-tables</module>
+    <module>drishti-cap-bi</module>
+    <module>drishti-cap-pivot</module>
+    <module>drishti-cap-genui</module>
   </modules>
   <!-- dependencies are declared per capability (i10 W3 follow-up); the aggregator holds the modules, the plugins and the version management -->
 </project>

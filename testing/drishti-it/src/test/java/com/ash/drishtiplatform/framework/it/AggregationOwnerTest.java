@@ -59,7 +59,7 @@ class AggregationOwnerTest {
             if (rel.endsWith(".java") && GROUPING_SETS.matcher(text).find()) {
                 found.add(rel + ": writes GROUPING SETS (the grouping-sets compiler is engines.analytics')");
             }
-            boolean pivotCode = rel.startsWith("kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/") || rel.endsWith("VarPivotProvider.java")
+            boolean pivotCode = rel.startsWith("capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/") || rel.endsWith("VarPivotProvider.java")
                     || rel.contains("/static/js/drishti_pivot") || rel.contains("routes/pivot");
             if (pivotCode && GROUP_BY.matcher(text).find()) {
                 found.add(rel + ": writes GROUP BY in pivot code (ask the engine)");

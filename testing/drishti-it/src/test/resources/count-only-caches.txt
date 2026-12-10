@@ -20,8 +20,8 @@ capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/
 capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/snapshot/SnapshotService.java#pictures  snapshot pictures, 50, TTL
 capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/snapshot/SnapshotService.java#views  snapshot views, small, TTL
 capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/thread/PinnedDocs.java#cache  200 pinned docs' refs, TTL
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRecords.java#overlayCache  an entity's overlays (usually none), 100,000, idle an hour (A6)
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRecords.java#ownedCache  an entity's owned values, 100,000, idle an hour (A6)
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRecords.java#overlayCache  an entity's overlays (usually none), 100,000, idle an hour (A6)
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRecords.java#ownedCache  an entity's owned values, 100,000, idle an hour (A6)
 capabilities/drishti-cap-entitlements/src/main/java/com/ash/drishtiplatform/framework/server/security/PackAccess.java#effectiveByUser  one small record a user, TTL 5 s
 plugins/drishti-plugin-delta/src/main/java/com/ash/drishtiplatform/framework/plugin/delta/DeltaSourcePlugin.java#travelled  time-travel layouts, 256: to weigh (3.9 item 13)
 plugins/drishti-plugin-iceberg/src/main/java/com/ash/drishtiplatform/framework/plugin/iceberg/IcebergSourcePlugin.java#layouts  64 layouts

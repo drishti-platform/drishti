@@ -105,9 +105,11 @@ class NoBiProductInKernelGuardTest {
         List<String> found = new ArrayList<>();
         for (String kind : List.of("main", "test")) {
             for (String p : PRODUCT_PACKAGES) {
-                Path d = repo().resolve("kernel/drishti-server/src").resolve(kind).resolve("java/com/ash/drishtiplatform/framework/server/bi").resolve(p);
-                if (Files.exists(d)) {
-                    found.add(repo().relativize(d).toString());
+                for (String home : List.of("kernel/drishti-server/src", "capabilities/drishti-cap-bi/src")) {
+                    Path d = repo().resolve(home).resolve(kind).resolve("java/com/ash/drishtiplatform/framework/server/bi").resolve(p);
+                    if (Files.exists(d)) {
+                        found.add(repo().relativize(d).toString());
+                    }
                 }
             }
         }
@@ -128,7 +130,7 @@ class NoBiProductInKernelGuardTest {
 
     @Test
     void theBiPackageHoldsOnlyTheItemStoreOnTheCeilingList() throws IOException {
-        Path bi = repo().resolve("kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi");
+        Path bi = repo().resolve("capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/bi");
         List<String> extra = new ArrayList<>();
         try (Stream<Path> s = Files.list(bi)) {
             for (Path f : s.filter(p -> p.toString().endsWith(".java")).toList()) {

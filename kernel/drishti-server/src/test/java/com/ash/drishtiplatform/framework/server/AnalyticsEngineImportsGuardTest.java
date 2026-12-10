@@ -50,26 +50,26 @@ class AnalyticsEngineImportsGuardTest {
     private static final Set<String> DOORS = Set.of(
             "compute/drishti-tables/src/main/java/com/ash/drishtiplatform/framework/tables/answer/ModelAnswers.java",
             "kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/rachana/DrishtiBinder.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/functions/PivotFunctionsConfiguration.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotConfiguration.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotController.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotFunctionsController.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveConfiguration.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveController.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleConfiguration.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleController.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/tables/EditorService.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/tables/MeasureFacts.java");
+            "capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/functions/PivotFunctionsConfiguration.java",
+            "capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotConfiguration.java",
+            "capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotController.java",
+            "capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotFunctionsController.java",
+            "capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveConfiguration.java",
+            "capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveController.java",
+            "capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleConfiguration.java",
+            "capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleController.java",
+            "capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/tables/EditorService.java",
+            "capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/tables/MeasureFacts.java");
 
     /**
      * The exceptions to "doors only": four server classes that are more than a door (they hold the engine's forms and table sources for the pivot
      * screens). Named here so the guard does not hide them; they move into the host (i11) and leave this list. It never grows.
      */
     private static final Set<String> EXCEPTIONS = Set.of(
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/BinsForm.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/M4Form.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotDetailForm.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/TableSources.java");
+            "capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/BinsForm.java",
+            "capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/M4Form.java",
+            "capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotDetailForm.java",
+            "capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/TableSources.java");
 
     @Test
     void onlyTheAnalyticsHostNamesTheEngine() throws IOException {

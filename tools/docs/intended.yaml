@@ -116,7 +116,7 @@ intended:
             "kernel/drishti-server/*",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/*",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/*",
-            "capabilities/drishti-cap-bi/src/main/java/com/ash/drishtiplatform/framework/server/compute/*",
+            "capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/compute/*",
             "capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/enginehost/*",
             "capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/engines/*",
             "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/home/*",

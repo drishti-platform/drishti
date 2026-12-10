@@ -39,7 +39,7 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-model</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-analytics-host</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-live-tables</artifactId></dependency>
-    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-bi</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-analytics-items</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-pivot</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-genui</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-csv</artifactId></dependency>

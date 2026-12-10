@@ -29,7 +29,7 @@
     <module>drishti-cap-model</module>
     <module>drishti-cap-analytics-host</module>
     <module>drishti-cap-live-tables</module>
-    <module>drishti-cap-bi</module>
+    <module>drishti-cap-analytics-items</module>
     <module>drishti-cap-pivot</module>
     <module>drishti-cap-genui</module>
   </modules>

@@ -14,8 +14,8 @@
     <version>${revision}</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
-  <artifactId>drishti-cap-bi</artifactId>
-  <name>drishti-cap-bi</name>
+  <artifactId>drishti-cap-analytics-items</artifactId>
+  <name>drishti-cap-analytics-items</name>
   <description>Capability bi: the platform item store and what hangs on it: the packages bi, bi.expr.web, dist, reports, alerts, compute, calc, tables of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, model, analytics-host, cluster, collab, lake-access, module-host, rachana-host, live-tables</description>
   <dependencies>
     <!-- capabilities below -->

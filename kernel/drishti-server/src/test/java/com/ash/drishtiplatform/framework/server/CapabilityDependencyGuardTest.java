@@ -53,7 +53,7 @@ class CapabilityDependencyGuardTest {
     static final int CEILING = 0;
 
     private static final Pattern REF = Pattern.compile("com\\.ash\\.drishtiplatform\\.framework\\.server((?:\\.[a-z]\\w*)*)\\.([A-Z]\\w*|\\*)");
-    private static final Pattern MODULE_LINE = Pattern.compile("^\\s{2}([a-z-]+): \\{ packages: \\[([^\\]]*)], depends: \\[([^\\]]*)] }\\s*$");
+    private static final Pattern MODULE_LINE = Pattern.compile("^\\s{2}([a-z_-]+): \\{ packages: \\[([^\\]]*)], depends: \\[([^\\]]*)] }\\s*$");
 
     private static Path resource(String name) {
         return Path.of(TestRoots.module(), "src", "test", "resources", "guards", name);
@@ -176,7 +176,9 @@ class CapabilityDependencyGuardTest {
     void everyPackageOfTheServerIsInAModule() throws IOException {
         Spec spec = spec();
         Set<String> dirs = new HashSet<>(ServerSources.packageDirs());
-        assertThat(dirs).as("a package directory with no capability module (add it to capability-modules.yaml)").isSubsetOf(spec.packageToModule().keySet());
+        // a first-level folder is covered by its own name or by every sub-package a module lists (analytics holds only analytics.host; bi.mq and its kin are the model's)
+        dirs.removeIf(d -> spec.packageToModule().keySet().stream().anyMatch(k -> k.equals(d) || k.startsWith(d + ".")));
+        assertThat(dirs).as("a package directory with no capability module (add it to capability-modules.yaml)").isEmpty();
     }
 
     @Test

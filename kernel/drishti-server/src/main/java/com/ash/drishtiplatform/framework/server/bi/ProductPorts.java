@@ -98,32 +98,6 @@ public class ProductPorts {
     }
 
     @Bean
-    ModuleSpi packBiContentSpi() {
-        return new ModuleSpi(com.ash.drishtiplatform.framework.server.api.PackBiContent.class, Contributions.Surface.SPI);
-    }
-
-    /** The BI items a pack carries: loaded through the product's bundle import; on a site without it, not loaded. */
-    @Bean
-    com.ash.drishtiplatform.framework.server.api.PackBiContent packBiContent() {
-        return facade(com.ash.drishtiplatform.framework.server.api.PackBiContent.class, new com.ash.drishtiplatform.framework.server.api.PackBiContent() {
-            @Override
-            public boolean present() {
-                return false;
-            }
-
-            @Override
-            public Map<String, Object> preview(com.ash.drishtiplatform.api.kernel.security.Principal p, java.nio.file.Path packRoot, String pack, String version) {
-                return Map.of();
-            }
-
-            @Override
-            public Map<String, Object> load(com.ash.drishtiplatform.api.kernel.security.Principal p, java.nio.file.Path packRoot, String pack, String version, boolean force) {
-                return Map.of("items", 0);
-            }
-        });
-    }
-
-    @Bean
     ModuleSpi pythonTableRunsSpi() {
         return new ModuleSpi(com.ash.drishtiplatform.framework.server.tables.PythonTableRuns.class, Contributions.Surface.SPI);
     }

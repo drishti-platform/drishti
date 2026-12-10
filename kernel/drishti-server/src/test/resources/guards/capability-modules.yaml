@@ -27,7 +27,7 @@ modules:
   live-tables: { packages: [live, edit], depends: [entitlements, cluster, collab, links, lake-access, module-host] }
   model: { packages: [bi.mq, bi.layer, bi.dataset, bi.model, bi.expr], depends: [entitlements, lake-access] }
   analytics-host: { packages: [analytics.host], depends: [entitlements, cluster, collab, model, lake-access, rachana-host] }
-  bi: { packages: [bi, dist, reports, alerts, compute, calc, tables], depends: [entitlements, model, analytics-host, cluster, collab, lake-access, module-host, rachana-host, live-tables] }
+  bi: { packages: [bi, bi.expr.web, dist, reports, alerts, compute, calc, tables], depends: [entitlements, model, analytics-host, cluster, collab, lake-access, module-host, rachana-host, live-tables] }
   pivot: { packages: [pivot, flight], depends: [entitlements, model, analytics-host, cluster, links, lake-access, module-host, rachana-host, live-tables, bi] }
   genui: { packages: [genui], depends: [entitlements, model, analytics-host, links, lake-access, rachana-host, live-tables, bi] }
   host_app: { packages: [api, home, console, admin, capacity, settings, playground], depends: [entitlements, model, analytics-host, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, bi, pivot, genui] }

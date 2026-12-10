@@ -114,7 +114,7 @@ def test_every_consumer_has_the_time_picker_the_chip_and_follows_pushed_answers(
     for word in ("Live", "Throttled", "Stale", "Every few seconds"):
         assert word in consume, word
     for name in ("drishti_bi-report.js", "drishti_bi-report-board.js", "drishti_alerts-live.js"):
-        assert "B.consume.follow(" in (JS / name).read_text(encoding="utf-8"), name
+        assert "B.consume.follow(" in RA.asset(name).read_text(encoding="utf-8"), name
 
 
 # ---- task 5: explain and usage ----------------------------------------------------------------------------------------------

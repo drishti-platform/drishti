@@ -80,8 +80,8 @@ requires_rupaka = pytest.mark.skipif(plugin_root() is None, reason="the rupaka c
 
 def served() -> bool:
     """Whether the consoles these tests start serve the rupaka pages: its part is wired in as a plugin folder (``APP_TEST_RUPAKA`` in conftest.py) or installed under ``plugins/``."""
-    wired = os.environ.get("DRISHTI_CONSOLE__PLUGINS__DIRS", "")
-    return plugin_root() is not None and (bool(os.environ.get("APP_TEST_RUPAKA")) and "rupaka-plugins" in wired or (CONSOLE / "plugins" / "rupaka" / "plugin.yaml").is_file())
+    # conftest.py wires the folder in for APP_TEST_RUPAKA, but it imports this module first (the mark below is made at import): the variable itself is the answer
+    return plugin_root() is not None and (bool(os.environ.get("APP_TEST_RUPAKA")) or (CONSOLE / "plugins" / "rupaka" / "plugin.yaml").is_file())
 
 
 #: a test that opens the module's pages (/bi/catalogue, /bi/r/..., /bi/designer, /admin/bi/runs ...) through a console: skipped where the module's console part is not served

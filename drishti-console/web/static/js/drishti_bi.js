@@ -480,7 +480,7 @@
       // a table or a model is written in Build › Tables & models (docs/architecture/THIN_CONSOLE_DESIGN.md): one way per job
       if (mod) { mod.hidden = !(it.kind === 'table' || it.kind === 'model'); mod.href = drishti_url('/build/tables?kind=' + it.kind + '&item=' + encodeURIComponent(it.id).replace(/%3A/g, ':')); }
       if (open && (it.kind === 'table' || it.kind === 'dataset' && /^rachana:\s*2\b/m.test(it.body || ''))) { open.href = drishti_url('/bi/ds/' + enc); }   // a model-layer dataset has its own page
-      document.dispatchEvent(new CustomEvent('drishti:bi-item', { detail: x }));          // drishti_bi-govern.js draws history, review, impact and lineage
+      document.dispatchEvent(new CustomEvent('drishti:bi-item', { detail: x }));          // the rupaka module draws history, review, impact and lineage
     }
     function act(label, run, cls) {
       var b = h('button', { type: 'button', class: 'btn-pill ' + (cls || 'btn-ghost') }, label);
@@ -715,7 +715,7 @@
   });
 
   // -- start ------------------------------------------------------------------------------------------------------------
-  /** The rail's Runs count: the person's runs queued or running (ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 7.1); drishti_bi-runs-tab.js keeps it live on the Runs tab. Quiet on an older server. */
+  /** The rail's Runs count: the person's runs queued or running (ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 7.1); the rupaka module keeps it live on the Runs tab. Quiet on an older server. */
   function runsCount() {
     var badge = q('[data-runs-count]');
     if (!badge) { return; }

@@ -240,8 +240,12 @@ class ArchitectureRulesTest {
     @ArchTest
     static final ArchRule registryIsPlainJava = noClasses()
             .that().resideInAPackage("com.ash.drishtiplatform.framework.registry..")
-            .should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "com.ash.drishtiplatform.framework.server..", "com.ash.drishtiplatform.framework.common..",
-                    "com.ash.drishtiplatform.framework.engine..", "com.ash.drishtiplatform.framework.packs..");
+            // common.resolution and common.support are the plugin API's plain-Java helpers (module homes, switches), in drishti-common since i10 W3: the registry may use them
+            .should().dependOnClassesThat(com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage("org.springframework..", "com.ash.drishtiplatform.framework.server..",
+                    "com.ash.drishtiplatform.framework.engine..", "com.ash.drishtiplatform.framework.packs..")
+                    .or(com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage("com.ash.drishtiplatform.framework.common..")
+                            .and(com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackages("com.ash.drishtiplatform.framework.common.resolution..",
+                                    "com.ash.drishtiplatform.framework.common.support.."))));
 
     @ArchTest
     static final ArchRule noFieldInjection = fields()
@@ -324,7 +328,7 @@ class ArchitectureRulesTest {
     @ArchTest
     static final ArchRule noCopyOfARachanaClass = noClasses()
             .that().haveSimpleName("RelativeDates").or().haveSimpleName("SourceFailures")
-            .and().resideOutsideOfPackage("com.ash.drishtiplatform.rupaka.report")        // the BI report's own date words are a different class
+            .and().resideOutsideOfPackages("com.ash.drishtiplatform.rupaka.report", "com.ash.drishtiplatform.framework.server.bi.mq")   // the BI report's and the model layer's own date words are a different class
             .should().resideInAPackage("com.ash.drishtiplatform.framework..")
             .allowEmptyShould(true)
             .because("Rachana Core's RelativeDates (com.ash.drishtiplatform.rachana.control) and SourceFailures (com.ash.drishtiplatform.rachana.bind) are the one copy (F6)");

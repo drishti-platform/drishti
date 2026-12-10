@@ -12,9 +12,9 @@ kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/Vie
 kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/ViewPipeline.java#layouts  layouts: to weigh with the benchmark's histogram (3.9 item 13)
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/FormController.java#parentValues  a form's value lists, 12 h
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/api/FormController.java#specs  form specs, 500, small
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/DatasetService.java#parsed  parsed dataset definitions, 5,000, idle a day (A6)
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/engine/Layers.java#bounded()  per-date generation counters: one AtomicLong each (A6)
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/plan/ResultCache.java#ResultCache()  BI plan answers, TTL and idle; to weigh (3.9 item 12)
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/DatasetService.java#parsed  parsed dataset definitions, 5,000, idle a day (A6)
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/Layers.java#bounded()  per-date generation counters: one AtomicLong each (A6)
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/plan/ResultCache.java#ResultCache()  BI plan answers, TTL and idle; to weigh (3.9 item 12)
 capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/PanelTitles.java#cache  500 titles, TTL
 capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/Principals.java#cache  principals, TTL 1 min
 capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/snapshot/SnapshotService.java#pictures  snapshot pictures, 50, TTL

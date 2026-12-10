@@ -12,3 +12,6 @@ capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/frame
 capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/node/DirectoryWatcher.java : catch Throwable/Error x1
 plugins/drishti-plugin-iceberg/src/main/java/com/ash/drishtiplatform/framework/plugin/iceberg/IcebergSourcePlugin.java : catch Throwable/Error x1
 plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/RedisLoader.java : catch Throwable/Error x2
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/pool/ResourcePool.java : catch Throwable/Error x1
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/support/FileMaps.java : catch Throwable/Error x1
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/support/VectorReads.java : catch Throwable/Error x1

@@ -7,3 +7,6 @@ kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/mo
 kernel/drishti-packs/src/main/java/com/ash/drishtiplatform/framework/packs/distribution/ModuleManifests.java : module.yaml x2
 kernel/drishti-registry/src/main/java/com/ash/drishtiplatform/framework/registry/YamlAccessStore.java : module.yaml x1
 capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/modules/ModulePublicController.java : module.yaml x1
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/resolution/ModuleHomes.java : module.yaml x1
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/resolution/ModuleOverrides.java : module.yaml x1
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/resolution/PackResolver.java : module.yaml x2

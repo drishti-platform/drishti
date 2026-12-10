@@ -29,7 +29,9 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-packs</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-registry</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
-    <dependency><groupId>org.apache.tomcat.embed</groupId><artifactId>tomcat-embed-core</artifactId></dependency>
+    <dependency><groupId>org.apache.tomcat.embed</groupId><artifactId>tomcat-embed-core</artifactId>
+      <exclusions><exclusion><groupId>org.apache.tomcat</groupId><artifactId>tomcat-annotations-api</artifactId></exclusion></exclusions><!-- as spring-boot-starter-tomcat does: jakarta.annotation-api is the one -->
+    </dependency>
     <dependency><groupId>org.springframework</groupId><artifactId>spring-webmvc</artifactId></dependency>
     <dependency><groupId>org.springframework</groupId><artifactId>spring-beans</artifactId></dependency>
     <dependency><groupId>org.springframework</groupId><artifactId>spring-core</artifactId></dependency>

@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Built from the Drishti UI kit only (config/ui-kit/fragments): no screen code of its own.
-rachana: 1.3
+rachana: 1.6
 sutra: central-bank
 version: 1
 libraries: [core@1]

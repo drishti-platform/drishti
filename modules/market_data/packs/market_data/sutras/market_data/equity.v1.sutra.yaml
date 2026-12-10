@@ -14,7 +14,7 @@
 
 # Hand-written since 2.9.2 (make_sutras.py (tools/packgen) HAND_WRITTEN). An application that computes an equity's beta from the price
 # histories brings its own page for it; this page states no beta.
-rachana: 1.3
+rachana: 1.6
 sutra: equity
 version: 1
 description: "A listed stock: price, dividends, sector and identifiers."

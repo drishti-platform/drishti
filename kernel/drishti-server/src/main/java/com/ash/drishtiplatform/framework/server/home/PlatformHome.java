@@ -138,7 +138,8 @@ public final class PlatformHome implements MeasureSource {
         if (b == null) {
             return List.of();
         }
-        return b.components().stream().filter(c -> c.type() == com.ash.drishtiplatform.api.lifecycle.Lifecycle.Type.ENGINE
+        // an engine that is off or not configured has nothing to be up: the counts on Home leave it out (as they did before the analytics engine was hosted)
+        return b.components().stream().filter(c -> (c.type() == com.ash.drishtiplatform.api.lifecycle.Lifecycle.Type.ENGINE && !b.idleEngine(c.type(), c.name()))
                 || c.type() == com.ash.drishtiplatform.api.lifecycle.Lifecycle.Type.MODULE).toList();
     }
 

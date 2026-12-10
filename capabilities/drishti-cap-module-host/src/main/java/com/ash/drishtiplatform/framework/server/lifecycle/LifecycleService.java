@@ -162,6 +162,11 @@ public final class LifecycleService {
         return out;
     }
 
+    /** True for a hosted engine that is off, not configured or not installed: Home's counts of engines up leave it out (Admin's Health board lists it). */
+    public boolean idleEngine(Lifecycle.Type type, String name) {
+        return type == Lifecycle.Type.ENGINE && engines.idle(name);
+    }
+
     /** Every part's verdict, worst first ({@link Health.State#severity}), then by type and name: the Components table of Admin → Health. */
     public List<Component> components() {
         List<Component> out = new ArrayList<>();

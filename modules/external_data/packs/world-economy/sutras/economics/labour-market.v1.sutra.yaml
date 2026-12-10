@@ -16,7 +16,7 @@
 # Hand-written since 2.7.0 (Sutra Next phase 1): built from the Drishti UI kit (config/ui-kit/fragments, loaded by every server).
 # tools/packgen/world/make.py leaves it alone (hand_written); SutraNextEquivalenceTest proves it draws exactly what the generated
 # layout drew.
-rachana: 1.3
+rachana: 1.6
 sutra: labour-market
 version: 1
 description: "Unemployment, participation, youth and female labour, and employment and output by sector."

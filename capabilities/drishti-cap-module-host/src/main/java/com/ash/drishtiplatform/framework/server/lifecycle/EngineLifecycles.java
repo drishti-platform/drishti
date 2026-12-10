@@ -48,6 +48,14 @@ final class EngineLifecycles {
         return h == null ? List.of() : h.engines().stream().map(HostedEngine::id).sorted().toList();
     }
 
+    /** True when the engine is switched off or is not configured or installed here: it has nothing to report, so a count of what is up leaves it out. */
+    boolean idle(String id) {
+        return engine(id).map(e -> {
+            String w = e.state();
+            return "off".equals(w) || "not configured".equals(w) || "not installed".equals(w);
+        }).orElse(false);
+    }
+
     LifecycleState state(String id) {
         return engine(id).map(e -> LifecycleState.valueOf(e.lifecycle().name())).orElse(LifecycleState.NEW);
     }

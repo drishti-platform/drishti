@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Hand-written from the Drishti UI kit (config/ui-kit/fragments).
-rachana: 1.3
+rachana: 1.6
 sutra: financial-fact
 version: 1
 libraries: [core@1]

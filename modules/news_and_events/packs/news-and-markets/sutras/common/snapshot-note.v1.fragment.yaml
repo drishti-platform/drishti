@@ -14,7 +14,7 @@
 
 
 # The news-and-markets pack's own fragment (RACHANA_REFERENCE.md 3a), hand-written, used as { use: news-and-markets/snapshot-note@1 }.
-rachana: 1.3
+rachana: 1.6
 fragment: snapshot-note
 version: 1
 description: "A note, only on a snapshot, that the data is served offline from the demo lake, not live."

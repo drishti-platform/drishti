@@ -82,7 +82,7 @@ class NoAiCodeInFrameworkTest {
                 }
             }
         }
-        assertThat(root.resolve("drishti-console/core/ai")).as("the console calls the server's AI layer only (THIN_CONSOLE_DESIGN.md step S7)").doesNotExist();
+        assertThat(root.resolve("drishti-console").resolve("core/ai")).as("the console calls the server's AI layer only (THIN_CONSOLE_DESIGN.md step S7)").doesNotExist();
     }
 
     @Test

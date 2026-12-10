@@ -74,7 +74,7 @@ class ServicesFileNamesResolveTest {
 
     private static List<Path> walk(Path root) {
         try (Stream<Path> s = Files.walk(root)) {
-            return s.filter(p -> Files.isRegularFile(p) && !root.relativize(p).toString().matches(".*(^|/)(target|\\.git|node_modules|vendor|\\.venv)/.*")).toList();
+            return s.filter(p -> Files.isRegularFile(p) && !root.relativize(p).toString().matches(".*(^|/)(target|node_modules|vendor|\\.[^/]+)/.*")).toList();
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

@@ -23,12 +23,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * {@code POST /api/v1/forms/check} (RACHANA_REFERENCE.md section 10): the cases of the form expressions through the endpoint's own answer
  * (issues, computed defaults, hints, typed values) and the time budget of ten fields, on an inline form with no application data.
  */
+@Tag("kernel")
 class FormCheckAnswerTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 16);

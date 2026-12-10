@@ -40,8 +40,7 @@ import org.junit.jupiter.api.Test;
  * {@link ModuleAdminController}, then {@link ModuleSetView#extend} as the endpoint does) over the mock-up's example: three nodes, ten modules; trading booted with other content on drishti-c,
  * capitalmarkets stale, source_swapone refused, library copies in market_data and economy. {@code -Ddrishti.record=true} writes it again.
  */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class AdminModulesRecordTest {
 
     /** The recorded answer is the framework console's: {@code drishti-console/tests/answers/admin-modules.json} of this repository. */

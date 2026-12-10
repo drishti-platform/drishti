@@ -16,8 +16,8 @@
 package com.ash.drishtiplatform.framework.server.bi;
 
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
-import com.ash.drishtiplatform.framework.server.bi.mqhost.StandingQueries;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingQueries;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.springframework.beans.factory.ObjectProvider;

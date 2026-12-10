@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mqhost.StandingQueries;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingQueries;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;

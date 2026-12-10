@@ -66,7 +66,7 @@ public final class ServerAlertSources implements AlertEnvironment.Checker, Alert
     private final Map<String, Cached> watches = new ConcurrentHashMap<>();
     private final Map<EntityRef, FieldWatch> fieldWatches = new ConcurrentHashMap<>();
     private volatile com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models;
-    private volatile com.ash.drishtiplatform.framework.server.bi.mqhost.MqService mq;
+    private volatile com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq;
 
     @SuppressWarnings("java:S107")
     public ServerAlertSources(BiReportService reports, DatasetService datasets, BiBoardService boards, BiService bi, Entitlements entitlements, FieldValueReader fields,
@@ -83,7 +83,7 @@ public final class ServerAlertSources implements AlertEnvironment.Checker, Alert
     }
 
     /** The model layer, for {@code type: model} sources (set once at start-up). */
-    public ServerAlertSources withModels(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.bi.mqhost.MqService mq) {
+    public ServerAlertSources withModels(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog models, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
         this.models = models;
         this.mq = mq;
         return this;

@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.mqhost;
+package com.ash.drishtiplatform.framework.server.analytics.host.mq;
 
 import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
@@ -26,15 +26,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A Python measure of a model query run on the server's compute pool ({@link com.ash.drishtiplatform.framework.server.bi.python.PythonRuns}): the item as the
+ * A Python measure of a model query run on the server's compute pool ({@code PythonRuns}): the item as the
  * reader may run it (its manifest and parameters), its inputs by their column names, the rows grouped by the answer's fields (wave B, R8).
  */
-final class PythonMeasureRunner implements MqService.PythonMeasures {
+public final class PythonMeasureRunner implements MqService.PythonMeasures {
 
     private final PythonItemSource items;
     private final TransformRunner runner;
 
-    PythonMeasureRunner(PythonItemSource items, TransformRunner runner) {
+  public   PythonMeasureRunner(PythonItemSource items, TransformRunner runner) {
         this.items = items;
         this.runner = runner;
     }

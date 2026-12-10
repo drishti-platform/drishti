@@ -37,6 +37,7 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 
 /**
  * Preview as a role (docs/guides/API_REFERENCE.md "Models"; the model designer's *Preview as a role*): {@code POST /bi/models/{ref}/preview-as} with

@@ -28,7 +28,7 @@ import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
-import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.pivot.PivotController;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -89,9 +89,9 @@ final class AnswerFlightForms {
         private final MqService mq;
         private final BiService bi;
 
-        private final com.ash.drishtiplatform.framework.server.bi.sql.SqlService sql;
+        private final com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService sql;
 
-        Model(ModelCatalog catalog, MqService mq, BiService bi, com.ash.drishtiplatform.framework.server.bi.sql.SqlService sql) {
+        Model(ModelCatalog catalog, MqService mq, BiService bi, com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService sql) {
             this.catalog = catalog;
             this.mq = mq;
             this.bi = bi;
@@ -100,7 +100,7 @@ final class AnswerFlightForms {
 
         /**
          * A DSQL statement over the model ({@code {"model": …, "sql": …}}, what Flight SQL sends): the server's own SQL path
-         * ({@link com.ash.drishtiplatform.framework.server.bi.sql.SqlService#answer}: parse, bind as the reader, one model query or a composite over model
+         * ({@link com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService#answer}: parse, bind as the reader, one model query or a composite over model
          * queries), never a second SQL engine.
          */
         private Answer statement(Principal p, String model, String text) {

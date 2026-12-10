@@ -34,6 +34,12 @@ import java.util.concurrent.ExecutorService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.ConsumerQueries;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.LayerLineage;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.ModelRuntimeImpl;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.PythonMeasureRunner;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingQueries;
 
 /** The model layer's beans (docs/architecture/ARCHITECTURE.md §28): the pack-generated datasets, the model catalogue, the query language and standing queries. */
 @Configuration

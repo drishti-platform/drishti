@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.bi.engine.BiFoundationLive;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;

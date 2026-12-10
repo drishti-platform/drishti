@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -27,7 +27,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.plan.PlanProperti
 import com.ash.drishtiplatform.framework.server.analytics.host.sql.DsqlException;
 import com.ash.drishtiplatform.framework.server.analytics.host.sql.DsqlParser;
 import com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlProperties;
-import com.ash.drishtiplatform.framework.server.bi.sql.SqlService;
+import com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;

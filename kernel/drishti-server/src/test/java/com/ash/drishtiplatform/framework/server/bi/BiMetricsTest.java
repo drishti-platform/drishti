@@ -30,7 +30,7 @@ import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqProperties;
-import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.nio.file.Path;
 import java.time.Clock;

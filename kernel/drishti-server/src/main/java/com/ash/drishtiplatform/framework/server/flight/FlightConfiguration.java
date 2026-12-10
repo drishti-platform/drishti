@@ -26,7 +26,7 @@ import com.ash.drishtiplatform.lake.memory.MemoryLake;
 import com.ash.drishtiplatform.framework.server.admission.AdmissionGate;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.data.DataViewController;
 import com.ash.drishtiplatform.framework.server.engines.BasicEngine;
 import com.ash.drishtiplatform.framework.server.engines.EngineSwitches;
@@ -118,7 +118,7 @@ public class FlightConfiguration {
     public ServerFlightBackend flightBackend(FlightSettings settings, FlightNodes nodes, ApiTokenStore tokens, UserService users,
             ObjectProvider<AuditLog> audit, ObjectProvider<AdmissionGate> gate, ObjectProvider<DataViewController> data,
             ObjectProvider<ModelCatalog> catalog, ObjectProvider<MqService> mq, ObjectProvider<BiService> bi, ObjectProvider<PivotController> pivot,
-            ObjectProvider<com.ash.drishtiplatform.framework.server.bi.sql.SqlService> sql,
+            ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService> sql,
             ObjectProvider<MemoryLake> memory, ObjectProvider<FlightForm> measures,
             ObjectProvider<com.ash.drishtiplatform.framework.server.embed.EmbedTokenService> embed) {
         List<FlightForm> forms = new ArrayList<>(measures.orderedStream().toList());                 // the engines' own forms (VaR's measure form)
@@ -141,7 +141,7 @@ public class FlightConfiguration {
 
     @Bean(destroyMethod = "close")
     public FlightService flightService(FlightSettings settings, ServerFlightBackend backend, ObjectProvider<ModelCatalog> catalog,
-            ObjectProvider<BiService> bi, ObjectProvider<com.ash.drishtiplatform.framework.server.bi.sql.SqlService> sql) {
+            ObjectProvider<BiService> bi, ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService> sql) {
         // Flight SQL on the same port: read-only DSQL over the BI models, answered as a model read (INTEGRATION_GUIDE.md, Flight SQL)
         FlightSqlCatalog models = catalog.getIfAvailable() != null && bi.getIfAvailable() != null && sql.getIfAvailable() != null
                 ? new ServerFlightSqlCatalog(catalog.getObject(), bi.getObject()) : null;

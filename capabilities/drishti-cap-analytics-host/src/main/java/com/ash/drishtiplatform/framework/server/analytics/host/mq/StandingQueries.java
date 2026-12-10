@@ -13,9 +13,8 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.mqhost;
+package com.ash.drishtiplatform.framework.server.analytics.host.mq;
 
-import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingId;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
@@ -154,7 +153,7 @@ public final class StandingQueries implements AutoCloseable {
     }
 
     /** The live subscriptions on a model (one entry each, for the model's Used by). */
-    List<Map<String, Object>> on(java.util.function.Predicate<String> names) {
+    public List<Map<String, Object>> on(java.util.function.Predicate<String> names) {
         return subs.values().stream().filter(s -> names.test(s.query.model()))
                 .map(s -> Map.<String, Object>of("kind", "subscription", "id", s.id, "title", "live query (" + s.deliver + ")", "status", state(s), "owner", s.owner.user())).toList();
     }

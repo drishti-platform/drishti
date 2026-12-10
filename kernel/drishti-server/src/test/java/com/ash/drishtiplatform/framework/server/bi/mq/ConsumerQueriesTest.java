@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mqhost.ConsumerQueries;
-import com.ash.drishtiplatform.framework.server.bi.mqhost.DatasetSources;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.ConsumerQueries;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.DatasetSources;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.error.ErrorCode;

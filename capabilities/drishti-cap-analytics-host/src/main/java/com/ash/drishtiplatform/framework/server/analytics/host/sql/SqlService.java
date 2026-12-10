@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.sql;
+package com.ash.drishtiplatform.framework.server.analytics.host.sql;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
@@ -24,7 +24,7 @@ import com.ash.drishtiplatform.framework.server.bi.mq.ModelFields;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
-import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.analytics.host.plan.Explain;
 import com.ash.drishtiplatform.framework.server.analytics.host.plan.LogicalPlan;
 import com.ash.drishtiplatform.framework.server.analytics.host.plan.PlanNode;
@@ -44,12 +44,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import com.ash.drishtiplatform.framework.server.analytics.host.sql.DsqlException;
-import com.ash.drishtiplatform.framework.server.analytics.host.sql.DsqlParser;
-import com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlAst;
-import com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlBinder;
-import com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlComposer;
-import com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlProperties;
 
 /**
  * Drishti SQL over a model (docs/architecture/ARCHITECTURE.md §28 section 3.4): parse ({@link DsqlParser}), bind as the reader ({@link SqlBinder}), and answer.

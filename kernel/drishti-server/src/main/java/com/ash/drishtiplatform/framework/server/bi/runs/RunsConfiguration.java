@@ -23,9 +23,9 @@ import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsProperti
 import com.ash.drishtiplatform.framework.server.analytics.host.BiNotifier;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.ExecProperties;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
-import com.ash.drishtiplatform.framework.server.bi.sql.SqlService;
+import com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService;
 import com.ash.drishtiplatform.framework.server.collab.Principals;
 import com.zaxxer.hikari.HikariDataSource;
 import io.micrometer.core.instrument.MeterRegistry;

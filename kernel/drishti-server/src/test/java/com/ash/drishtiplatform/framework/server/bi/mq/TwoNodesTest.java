@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
-import com.ash.drishtiplatform.framework.server.bi.mqhost.ShardPeer;
-import com.ash.drishtiplatform.framework.server.bi.mqhost.StandingQueries;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.ShardPeer;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingQueries;
 import com.ash.drishtiplatform.framework.server.shard.ShardDirectory;
 import static org.assertj.core.api.Assertions.assertThat;
 

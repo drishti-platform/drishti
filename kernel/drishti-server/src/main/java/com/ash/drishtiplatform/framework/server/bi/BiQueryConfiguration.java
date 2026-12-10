@@ -159,7 +159,7 @@ public class BiQueryConfiguration {
     }
 
     @Bean
-    public com.ash.drishtiplatform.framework.server.bi.python.PythonFrames pythonFrames(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog, com.ash.drishtiplatform.framework.server.bi.mqhost.MqService mq,
+    public com.ash.drishtiplatform.framework.server.bi.python.PythonFrames pythonFrames(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq,
             BiReportService reports) {
         return new com.ash.drishtiplatform.framework.server.bi.python.PythonFrames(catalog, mq, reports);
     }

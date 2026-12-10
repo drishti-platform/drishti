@@ -34,4 +34,18 @@ public record QueryMeta(String layer, String rollup, int rows, double millis, bo
             List<String> warnings, String sql, long generation) {
         this(layer, rollup, rows, millis, cached, dates, tables, masked, warnings, sql, generation, Map.of());
     }
+
+    /**
+     * The dates a model answer's tables stood at, for the page to say so: {@code asked}, the date the reader asked for (null: the latest), {@code tables},
+     * each table's date, and {@code aligned}, whether they all stand at one date. Each table reads its latest date on or before the asked one, so a fact
+     * and a dimension may differ; the console says so in one line.
+     */
+    public static java.util.Map<String, Object> dataAsOf(java.time.LocalDate asked, QueryMeta mm) {
+        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+        java.util.Map<String, String> tables = mm == null ? java.util.Map.of() : mm.tableDates();
+        out.put("asked", asked == null ? null : asked.toString());
+        out.put("tables", tables);
+        out.put("aligned", new java.util.HashSet<>(tables.values()).size() <= 1);
+        return out;
+    }
 }

@@ -28,7 +28,7 @@ import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.framework.server.ai.AiErrors;
 import com.ash.drishtiplatform.framework.server.bi.BiAccess;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.framework.server.bi.DatasetService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;

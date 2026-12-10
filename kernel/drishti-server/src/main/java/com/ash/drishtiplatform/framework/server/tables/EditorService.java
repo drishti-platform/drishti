@@ -614,7 +614,7 @@ public final class EditorService {
             if (at < 0) {
                 checks.add(check("error", "the contract's column " + c.getKey() + " is not in what the code returned"));
                 ok = false;
-            } else if (!com.ash.drishtiplatform.framework.server.bi.transform.TransformService.fits(String.valueOf(cols.get(at).get("type")), c.getValue().type())) {
+            } else if (!com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformService.fits(String.valueOf(cols.get(at).get("type")), c.getValue().type())) {
                 checks.add(check("error", c.getKey() + " is " + cols.get(at).get("type") + ", the contract says " + c.getValue().type()));
                 ok = false;
             }

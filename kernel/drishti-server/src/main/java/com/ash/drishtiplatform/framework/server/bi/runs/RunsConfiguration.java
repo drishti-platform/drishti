@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunRecords;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunShares;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunStore;
 import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsProperties;
-import com.ash.drishtiplatform.framework.server.bi.BiNotifier;
+import com.ash.drishtiplatform.framework.server.analytics.host.BiNotifier;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.ExecProperties;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;

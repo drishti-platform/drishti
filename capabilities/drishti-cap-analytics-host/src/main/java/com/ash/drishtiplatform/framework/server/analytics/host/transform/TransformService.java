@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.transform;
+package com.ash.drishtiplatform.framework.server.analytics.host.transform;
 
 import com.ash.drishtiplatform.tools.codec.Hashes;
 import com.ash.drishtiplatform.api.error.DrishtiException;
@@ -40,7 +40,7 @@ import java.util.function.Supplier;
  * Runs the Python Transform of a derived dataset (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 20.10) and keeps its result: one Parquet file per reader and version of the inputs, so the
  * Transform runs once for a reader until the inputs change or the result expires ({@code drishti.bi.transform.cache-ttl}). A run waits for a place
  * ({@code max-concurrent}), is limited in time, rows and bytes, and is checked against the columns the dataset declares. The columns of the last good result are
- * remembered, so a dataset that declares none still has a typed table ({@link com.ash.drishtiplatform.framework.server.bi.gov.ImpactAnalyzer#learned}).
+ * remembered, so a dataset that declares none still has a typed table ({@code ImpactAnalyzer.learned}).
  */
 public final class TransformService implements AutoCloseable {
 

@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
-import com.ash.drishtiplatform.framework.server.bi.DatasetService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.board.Board;
 import com.ash.drishtiplatform.framework.server.bi.board.BiBoardService;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;

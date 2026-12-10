@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi;
+package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.EntityDocument;
@@ -25,8 +25,6 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.SourceGateway;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;

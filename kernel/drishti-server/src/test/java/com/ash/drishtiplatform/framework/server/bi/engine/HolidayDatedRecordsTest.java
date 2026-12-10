@@ -29,7 +29,7 @@ import com.ash.drishtiplatform.api.SourceContext;
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDateProperties;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
-import com.ash.drishtiplatform.framework.server.bi.ServerSourceGateway;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.ServerSourceGateway;
 import com.ash.drishtiplatform.framework.server.bi.Tables;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import java.nio.file.Path;

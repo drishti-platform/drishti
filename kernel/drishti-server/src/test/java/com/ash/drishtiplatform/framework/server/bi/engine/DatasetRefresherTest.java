@@ -32,7 +32,7 @@ import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDateProperties;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.framework.server.bi.DatasetRefresher;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetRefresher;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.server.bi.dataset.RefreshSpec;

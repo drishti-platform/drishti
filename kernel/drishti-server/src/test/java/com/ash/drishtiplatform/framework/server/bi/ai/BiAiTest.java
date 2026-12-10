@@ -35,7 +35,7 @@ import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.server.ai.AiProperties;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.framework.server.bi.DatasetService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.security.TokenVerifier;

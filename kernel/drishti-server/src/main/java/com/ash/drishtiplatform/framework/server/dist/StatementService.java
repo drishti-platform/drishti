@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.dist;
 import com.ash.drishtiplatform.tools.xlsx.PrintSetup;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.DatasetService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.bi.report.FieldParams;

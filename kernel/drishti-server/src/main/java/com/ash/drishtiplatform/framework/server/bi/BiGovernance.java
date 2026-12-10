@@ -40,6 +40,8 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import com.ash.drishtiplatform.framework.server.bi.mq.Layered;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.ConnectorSource;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 
 /**
  * The read side of publishing and governance (docs/guides/bi/README.md): the history of saved states, the side-by-side diff, what a reviewer is shown

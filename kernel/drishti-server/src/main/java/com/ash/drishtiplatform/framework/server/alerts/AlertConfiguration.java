@@ -25,7 +25,7 @@ import com.ash.drishtiplatform.framework.identity.collab.CollabProperties;
 import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
 import com.ash.drishtiplatform.rachana.format.Formats;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.framework.server.bi.DatasetService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.board.BiBoardService;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.collab.InboxHub;
@@ -63,7 +63,7 @@ public class AlertConfiguration {
 
     @Bean
     public PythonAlertReader pythonAlertReader(DatasetService datasets, BiReportService reports, com.ash.drishtiplatform.framework.server.bi.python.PythonItems items,
-            com.ash.drishtiplatform.framework.server.bi.transform.TransformRunner runner, com.ash.drishtiplatform.framework.server.bi.report.BiReportProperties report) {
+            com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformRunner runner, com.ash.drishtiplatform.framework.server.bi.report.BiReportProperties report) {
         return new PythonAlertReader(datasets, reports, items, runner, report.pythonRows());
     }
 

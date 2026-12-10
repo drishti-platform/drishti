@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi;
+package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.framework.server.connectors.ConnectorManager;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;

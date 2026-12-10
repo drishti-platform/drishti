@@ -29,7 +29,7 @@ import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.StagedTables;
-import com.ash.drishtiplatform.framework.server.bi.DatasetService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
 import com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels;
 import com.ash.drishtiplatform.api.kernel.security.Principal;

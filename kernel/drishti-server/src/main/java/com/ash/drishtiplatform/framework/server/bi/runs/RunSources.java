@@ -28,7 +28,7 @@ import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
 import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
 import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
-import com.ash.drishtiplatform.framework.server.bi.sql.DsqlException;
+import com.ash.drishtiplatform.framework.server.analytics.host.sql.DsqlException;
 import com.ash.drishtiplatform.framework.server.bi.sql.SqlService;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;

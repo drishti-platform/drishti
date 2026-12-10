@@ -24,9 +24,9 @@ import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProper
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
 import com.ash.drishtiplatform.framework.server.analytics.host.plan.PlanProperties;
-import com.ash.drishtiplatform.framework.server.bi.sql.DsqlException;
-import com.ash.drishtiplatform.framework.server.bi.sql.DsqlParser;
-import com.ash.drishtiplatform.framework.server.bi.sql.SqlProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.sql.DsqlException;
+import com.ash.drishtiplatform.framework.server.analytics.host.sql.DsqlParser;
+import com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlProperties;
 import com.ash.drishtiplatform.framework.server.bi.sql.SqlService;
 import java.nio.file.Path;
 import java.time.Clock;

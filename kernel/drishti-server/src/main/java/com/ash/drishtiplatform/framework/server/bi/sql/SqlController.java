@@ -38,6 +38,7 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.ash.drishtiplatform.framework.server.analytics.host.sql.DsqlException;
 
 /**
  * Drishti SQL over HTTP (docs/guides/API_REFERENCE.md, Drishti SQL, docs/guides/API_REFERENCE.md "Drishti SQL"): {@code POST /bi/sql} answers one read-only statement over a model as the

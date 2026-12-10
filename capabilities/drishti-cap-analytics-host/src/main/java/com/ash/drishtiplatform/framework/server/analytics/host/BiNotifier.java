@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi;
+package com.ash.drishtiplatform.framework.server.analytics.host;
 
 import com.ash.drishtiplatform.framework.identity.User;
 import com.ash.drishtiplatform.framework.identity.UserService;
@@ -43,18 +43,26 @@ public final class BiNotifier {
     public static final String KIND = "bi";
     private static final Logger LOG = LoggerFactory.getLogger(BiNotifier.class);
 
-    private final BiGovProperties props;
+    private final java.util.function.BooleanSupplier tellPeople;
     private final InboxService inbox;
     private final InboxHub hub;
     private final UserService users;
     private final Principals principals;
-    private final BiAccess access;
+    private final java.util.function.BiPredicate<com.ash.drishtiplatform.api.kernel.security.Principal, String> access;
+    private final java.util.function.Predicate<String> reviewerRole;
     private final Entitlements entitlements;
     private final BiStore store;
 
-    public BiNotifier(BiGovProperties props, InboxService inbox, InboxHub hub, UserService users, Principals principals, BiAccess access, Entitlements entitlements,
-            BiStore store) {
-        this.props = props;
+    /**
+     * @param tellPeople whether people are told at all (the governance setting {@code tell-people})
+     * @param access whether a principal holds a power (the platform's {@link AnalyticsAccess#has})
+     * @param reviewerRole whether a member's workspace role may review (the role {@code member} and above)
+     */
+    public BiNotifier(java.util.function.BooleanSupplier tellPeople, InboxService inbox, InboxHub hub, UserService users, Principals principals,
+            java.util.function.BiPredicate<com.ash.drishtiplatform.api.kernel.security.Principal, String> access,
+            java.util.function.Predicate<String> reviewerRole, Entitlements entitlements, BiStore store) {
+        this.tellPeople = tellPeople;
+        this.reviewerRole = reviewerRole;
         this.inbox = inbox;
         this.hub = hub;
         this.users = users;
@@ -68,13 +76,13 @@ public final class BiNotifier {
     public Set<String> reviewers(BiStore.Item i, String author) {
         Set<String> out = new LinkedHashSet<>();
         Set<String> members = new LinkedHashSet<>();
-        store.members(i.workspace()).stream().filter(m -> BiAccess.rank(m.role()) >= BiAccess.rank("member")).forEach(m -> members.add(m.username()));
+        store.members(i.workspace()).stream().filter(m -> reviewerRole.test(m.role())).forEach(m -> members.add(m.username()));
         for (User u : users.list("")) {
             if (!u.enabled() || u.username().equals(author)) {
                 continue;
             }
             var p = principals.of(u.username());
-            if (access.has(p, BiAccess.STEWARD) || members.contains(u.username()) && entitlements.mayApprove(p)) {
+            if (access.test(p, AnalyticsAccess.STEWARD) || members.contains(u.username()) && entitlements.mayApprove(p)) {
                 out.add(u.username());
             }
         }
@@ -83,7 +91,7 @@ public final class BiNotifier {
 
     /** One inbox row each; returns how many people were told. */
     public int tell(Collection<String> to, String type, String itemId, String summary, String actor) {
-        if (!props.tellPeople()) {
+        if (!tellPeople.getAsBoolean()) {
             return 0;
         }
         int n = 0;

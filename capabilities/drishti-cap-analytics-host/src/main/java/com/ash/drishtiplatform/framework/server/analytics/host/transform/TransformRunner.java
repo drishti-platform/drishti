@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.transform;
+package com.ash.drishtiplatform.framework.server.analytics.host.transform;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -21,7 +21,7 @@ import java.util.Map;
 
 /**
  * Runs a Python Transform: some frames in (Arrow IPC streams, masked and row-ruled for the reader), one frame out (a Parquet file). The one
- * implementation is {@link com.ash.drishtiplatform.framework.server.bi.python.PythonRuns}, the server's compute pool {@code python}; a test supplies its own.
+ * implementation is {@code PythonRuns}, the server's compute pool {@code python}; a test supplies its own.
  */
 @FunctionalInterface
 public interface TransformRunner {

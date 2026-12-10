@@ -19,6 +19,7 @@ import com.ash.drishtiplatform.framework.server.bi.mqhost.MqService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlProperties;
 
 /** Drishti SQL's beans: the service that parses, binds and answers statements over models. */
 @Configuration

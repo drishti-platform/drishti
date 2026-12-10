@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.transform;
+package com.ash.drishtiplatform.framework.server.analytics.host.transform;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -21,7 +21,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Settings of Python Transforms and of composed datasets, {@code drishti.bi.transform.*} (docs/admin/CONFIGURATION.md): how long a Transform's result
  * is kept for a reader and the size limits on what goes in and comes out. The Transform itself runs on the server's compute pool {@code python}
- * ({@link com.ash.drishtiplatform.framework.server.bi.python.PythonRuns}; the pool's workers, sandbox and time budget are config/compute/compute.yaml's).
+ * ({@code PythonRuns}; the pool's workers, sandbox and time budget are config/compute/compute.yaml's).
  *
  * @param enabled false: every Python run (Transforms, Python measures and visuals, Notebook cells) answers {@code DRS-9074}
  * @param cacheTtl how long a Transform's result is served to the reader it was made for

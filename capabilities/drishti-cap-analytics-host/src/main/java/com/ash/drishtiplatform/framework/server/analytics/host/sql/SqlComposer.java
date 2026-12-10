@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.sql;
+package com.ash.drishtiplatform.framework.server.analytics.host.sql;
 
 import com.ash.drishtiplatform.framework.common.Branding;
 import java.util.ArrayList;
@@ -31,16 +31,16 @@ import java.util.Set;
  * SQL over the leaves' answers and run on the Java tier in an in-memory DuckDB that can read nothing else. So a composite statement can never see more than its
  * leaves. Aggregating answers again is refused (a measure belongs in the model); every literal is a bound parameter. One composer per statement.
  */
-final class SqlComposer {
+public final class SqlComposer {
 
     /** A leaf and the table its answer is loaded as. */
-    record LeafUse(String table, SqlBinder.Leaf leaf) {}
+    public record LeafUse(String table, SqlBinder.Leaf leaf) {}
 
     /**
      * The composite: its leaves, the outer SQL over their tables with its parameters, the output columns, and the columns of each table the outer query joins,
      * filters, sorts or partitions on (refused when one is masked for the reader: {@code DRS-9161}).
      */
-    record Composite(List<LeafUse> leaves, String sql, List<Object> params, Map<String, Set<String>> sensitive, String shape) {}
+    public record Composite(List<LeafUse> leaves, String sql, List<Object> params, Map<String, Set<String>> sensitive, String shape) {}
 
     private final SqlBinder binder;
     private final List<LeafUse> leaves = new ArrayList<>();
@@ -51,12 +51,12 @@ final class SqlComposer {
     private Map<String, String> scope = Map.of();
     private final Set<String> shapes = new LinkedHashSet<>();
 
-    SqlComposer(SqlBinder binder) {
+  public   SqlComposer(SqlBinder binder) {
         this.binder = binder;
     }
 
     /** True when the statement needs more than one model query (or a window over the answer). */
-    static boolean composite(SqlAst.Query q) {
+    public static boolean composite(SqlAst.Query q) {
         if (!q.with().isEmpty() || !(q.body() instanceof SqlAst.Select s)) {
             return true;
         }
@@ -64,7 +64,7 @@ final class SqlComposer {
                 && c.over() != null));
     }
 
-    Composite compose(SqlAst.Query q) {
+    public Composite compose(SqlAst.Query q) {
         String sql = query(q, true);
         return new Composite(List.copyOf(leaves), sql, List.copyOf(params), sensitive, String.join("+", shapes));
     }
@@ -389,7 +389,7 @@ final class SqlComposer {
         }
     }
 
-    static String q(String name) {
+    public static String q(String name) {
         return "\"" + name.replace("\"", "\"\"") + "\"";
     }
 }

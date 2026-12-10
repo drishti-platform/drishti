@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi.sql;
+package com.ash.drishtiplatform.framework.server.analytics.host.sql;
 
 import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.rachana.el.check.Fields;
@@ -454,7 +454,7 @@ public final class SqlBinder {
 
     // ---- time --------------------------------------------------------------------------------------------------------------
 
-    static ModelQuery.Time time(SqlAst.TimeClause t) {
+    public static ModelQuery.Time time(SqlAst.TimeClause t) {
         if (t == null) {
             return ModelQuery.Time.DEFAULT;
         }

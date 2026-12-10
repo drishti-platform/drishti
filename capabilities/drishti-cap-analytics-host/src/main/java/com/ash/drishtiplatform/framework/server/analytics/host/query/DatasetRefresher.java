@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi;
+package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelReader;
@@ -22,9 +22,6 @@ import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.RefreshSpec;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.BiRefreshProperties;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
 import java.time.Clock;
 import java.time.Instant;

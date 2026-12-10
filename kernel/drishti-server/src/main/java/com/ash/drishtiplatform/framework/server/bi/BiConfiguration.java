@@ -30,6 +30,7 @@ import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import com.ash.drishtiplatform.framework.server.analytics.host.BiNotifier;
 
 /** Beans of business intelligence phases 1 and 4: the powers, the BI folder reader, the service, and publishing and governance. */
 @Configuration
@@ -96,7 +97,7 @@ public class BiConfiguration {
     @Bean
     public BiNotifier biNotifier(BiGovProperties props, InboxService inbox, InboxHub hub, UserService users, Principals principals, BiAccess access, Entitlements entitlements,
             BiStore store) {
-        return new BiNotifier(props, inbox, hub, users, principals, access, entitlements, store);
+        return new BiNotifier(props::tellPeople, inbox, hub, users, principals, access::has, r -> BiAccess.rank(r) >= BiAccess.rank("member"), entitlements, store);
     }
 
     @Bean

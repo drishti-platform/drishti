@@ -50,6 +50,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import com.ash.drishtiplatform.framework.server.analytics.host.BiNotifier;
 
 /**
  * Business intelligence, Rupaka phase 1 (docs/architecture/ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, sections 3, 10, 11): workspaces (a personal one per user and shared
@@ -677,7 +678,12 @@ public final class BiService implements com.ash.drishtiplatform.framework.server
         return out;
     }
 
-    /** Every published dataset, whoever may read it (no caller): what a data-load signal concerns. */
+    @Override
+    public boolean personalWorkspace(String workspaceId) {
+        return workspaceOf(workspaceId).personal();
+    }
+
+    @Override
     public List<BiStore.Item> allDatasets() {
         List<BiStore.Item> all = new ArrayList<>(store.published());
         all.addAll(folder.items());

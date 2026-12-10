@@ -13,12 +13,13 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.bi;
+package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
 import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelReader;
 import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelItems;
 import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;
 import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.tools.codec.Hashes;
@@ -34,11 +35,7 @@ import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.server.security.UserAttributes;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.SourceGateway;
 import com.ash.drishtiplatform.framework.server.bi.model.PackModels;
 import com.ash.drishtiplatform.framework.server.loads.LoadRecord;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
@@ -56,7 +53,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Datasets for the people who use them (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, sections 6 and 7): finds the dataset item the caller may read, parses it (once per version of
  * its text), checks it, and runs queries against it as that caller: their row rules, their masks, the kinds they may open. The BI shell's
- * catalogue and workspaces decide who sees which item ({@link BiService#readableItem}); this class decides what the data shows them.
+ * catalogue and workspaces decide who sees which item ({@link ModelItems#readableItem}); this class decides what the data shows them.
  */
 public final class DatasetService {
 
@@ -64,7 +61,7 @@ public final class DatasetService {
 
     private record Parsed(String hash, DatasetParser.Result result) {}
 
-    private final BiService bi;
+    private final ModelItems bi;
     private final QueryService queries;
     private final QueryProperties props;
     private final Entitlements entitlements;
@@ -80,7 +77,7 @@ public final class DatasetService {
     private volatile DatasetRefresher refresher;
     private volatile FrameService frames;
 
-    public DatasetService(BiService bi, QueryService queries, QueryProperties props, Entitlements entitlements, SecurityProperties security, UserService users, AuditLog audit,
+    public DatasetService(ModelItems bi, QueryService queries, QueryProperties props, Entitlements entitlements, SecurityProperties security, UserService users, AuditLog audit,
             PackRegistry packs, ReferenceCatalog graph, SourceGateway sources) {
         this.bi = bi;
         this.queries = queries;
@@ -678,11 +675,11 @@ public final class DatasetService {
             m.put("description", i.description());
             m.put("endorsement", i.endorsement());
             m.put("tags", i.tags());
-            m.put("sample", i.tags().contains(BiFolder.SAMPLE_TAG));
-            m.put("shipped", BiFolder.isShipped(i.id()));
+            m.put("sample", i.tags().contains(ModelItems.SAMPLE_TAG));
+            m.put("shipped", ModelItems.isShipped(i.id()));
             m.put("valid", r.ok());
             m.put("status", i.status());
-            m.put("personal", !BiFolder.isShipped(i.id()) && bi.workspaceOf(i.workspace()).personal());
+            m.put("personal", !ModelItems.isShipped(i.id()) && bi.personalWorkspace(i.workspace()));
             m.put("errors", r.problems().stream().filter(DatasetParser.Problem::error).count());
             if (r.dataset() != null) {
                 m.put("tables", r.dataset().tables().size());
@@ -1036,7 +1033,7 @@ public final class DatasetService {
         out.put("millis", m.millis());
         out.put("cached", m.cached());
         out.put("dates", m.dates());
-        out.put("dataAsOf", com.ash.drishtiplatform.framework.server.bi.mqhost.MqService.dataAsOf(null, m));   // each table's date (2.6.7 patch); the asked date is the page's
+        out.put("dataAsOf", QueryMeta.dataAsOf(null, m));   // each table's date (2.6.7 patch); the asked date is the page's
         out.put("tables", m.tables());
         out.put("masked", m.masked());
         out.put("warnings", m.warnings());

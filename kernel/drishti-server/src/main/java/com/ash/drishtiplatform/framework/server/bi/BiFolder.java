@@ -56,7 +56,7 @@ public final class BiFolder implements AutoCloseable {
     /** The id of the virtual workspace that holds the folder's items. */
     public static final String WORKSPACE = "shipped";
     /** The tag a shipped file with {@code sample: true} carries; the sample-visibility setting hides tagged items from those who may not see samples. */
-    public static final String SAMPLE_TAG = "sample";
+    public static final String SAMPLE_TAG = com.ash.drishtiplatform.framework.server.bi.mq.ModelItems.SAMPLE_TAG;
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
     private static final Map<String, String> KINDS = Map.of("reports", "report", "boards", "board", "notebooks", "notebook", "python", "python", "themes", "theme");
     /** BI's old folders of dataset and model files: a file there is refused with the migration's command (docs/architecture/ARCHITECTURE.md §28 Q18). */
@@ -294,7 +294,7 @@ public final class BiFolder implements AutoCloseable {
     }
 
     public static boolean isShipped(String id) {
-        return id != null && id.startsWith("file:");
+        return com.ash.drishtiplatform.framework.server.bi.mq.ModelItems.isShipped(id);
     }
 
     /** Looks at the folder now: adds, changes and removes what the files say. One pass at a time; a pass already running makes this a no-op. */

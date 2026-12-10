@@ -26,6 +26,20 @@ import java.util.Optional;
  */
 public interface ModelItems {
 
+    /** The tag a shipped file with {@code sample: true} carries; the sample-visibility setting hides tagged items from those who may not see samples. */
+    String SAMPLE_TAG = "sample";
+
+    /** True for an item shipped as a file (its id starts {@code file:}). */
+    static boolean isShipped(String id) {
+        return id != null && id.startsWith("file:");
+    }
+
+    /** Every published dataset and table, whoever may read it (no caller): what a data-load signal concerns. */
+    List<BiStore.Item> allDatasets();
+
+    /** True when the workspace is a person's own (not a shared one). */
+    boolean personalWorkspace(String workspaceId);
+
     /** The item the caller may read; {@code DrishtiException} when there is none or it is not theirs to read. */
     BiStore.Item readableItem(Principal p, String id);
 

@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 
 /**
  * A declared mask always holds (a leak otherwise): with an installation that masks no field of its own ({@code drishti.security.redact}

@@ -22,7 +22,7 @@ import com.ash.drishtiplatform.framework.server.bi.mq.MqProperties;
 import com.ash.drishtiplatform.framework.graph.ReferenceCatalog;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.framework.server.bi.DatasetService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.BiLiveProperties;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.SourceGateway;
@@ -83,11 +83,11 @@ public class MqConfiguration {
     @Bean
     public MqService mqService(MqProperties props, com.ash.drishtiplatform.framework.server.analytics.host.plan.PlanProperties plan,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.python.PythonItems> items,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.bi.transform.TransformRunner> runner,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformRunner> runner,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService> queries) {
         MqService mq = new MqService(props, plan);
         com.ash.drishtiplatform.framework.server.bi.python.PythonItems pi = items.getIfAvailable();
-        com.ash.drishtiplatform.framework.server.bi.transform.TransformRunner tr = runner.getIfAvailable();
+        com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformRunner tr = runner.getIfAvailable();
         if (pi != null && tr != null) {
             mq.python(new PythonMeasureRunner(pi, tr));                       // wave B (R8): Python measures in any grouped query, run on the console
         }

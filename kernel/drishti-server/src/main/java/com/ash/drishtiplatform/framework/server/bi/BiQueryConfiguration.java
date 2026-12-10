@@ -41,6 +41,11 @@ import java.time.Clock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.ConnectorSource;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetRefresher;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.FrameService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.ServerSourceGateway;
 
 /**
  * Rupaka phase 2: the beans of the dataset query engine (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, sections 6 and 7). The engine is an embedded DuckDB and starts its
@@ -48,7 +53,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 @EnableConfigurationProperties({QueryProperties.class, BiReportProperties.class, BiLiveProperties.class, BiRefreshProperties.class,
-        com.ash.drishtiplatform.framework.server.bi.transform.TransformProperties.class, com.ash.drishtiplatform.framework.server.analytics.host.query.ExecProperties.class})
+        com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties.class, com.ash.drishtiplatform.framework.server.analytics.host.query.ExecProperties.class})
 public class BiQueryConfiguration {
 
     @Bean(destroyMethod = "close")
@@ -95,14 +100,14 @@ public class BiQueryConfiguration {
     /** The one Python runtime (bi/NOTEBOOK_AND_PYTHON.md section 19): every Python run of BI, tables and the Notebook, on the compute pool {@code python}; also the Transform runner. */
     @Bean
     public com.ash.drishtiplatform.framework.server.bi.python.PythonRuns pythonRuns(com.ash.drishtiplatform.framework.compute.ComputeService compute, BiReportProperties report,
-            com.ash.drishtiplatform.framework.server.bi.transform.TransformProperties props, org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.identity.AuditLog> audit) {
+            com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties props, org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.identity.AuditLog> audit) {
         return new com.ash.drishtiplatform.framework.server.bi.python.PythonRuns(compute, report, props, audit.getIfAvailable());
     }
 
     @Bean(destroyMethod = "close")
-    public com.ash.drishtiplatform.framework.server.bi.transform.TransformService transformService(com.ash.drishtiplatform.framework.server.bi.transform.TransformProperties props,
-            com.ash.drishtiplatform.framework.server.bi.transform.TransformRunner runner, QueryProperties query, ImpactAnalyzer impact) {
-        com.ash.drishtiplatform.framework.server.bi.transform.TransformService service = new com.ash.drishtiplatform.framework.server.bi.transform.TransformService(props, runner,
+    public com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformService transformService(com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties props,
+            com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformRunner runner, QueryProperties query, ImpactAnalyzer impact) {
+        com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformService service = new com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformService(props, runner,
                 java.nio.file.Path.of(query.storeDir()).toAbsolutePath().resolve("transform"), Clock.systemUTC());
         impact.learnedColumns(service::learned);
         return service;
@@ -110,9 +115,9 @@ public class BiQueryConfiguration {
 
     @Bean
     public FrameService frameService(BiService bi, QueryService queries, com.ash.drishtiplatform.framework.server.bi.python.PythonItems pythonItems,
-            com.ash.drishtiplatform.framework.server.bi.transform.TransformService transforms, com.ash.drishtiplatform.framework.server.bi.transform.TransformProperties props, Entitlements entitlements,
+            com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformService transforms, com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties props, Entitlements entitlements,
             DatasetService datasets, DatasetRefresher refresher) {
-        FrameService frames = new FrameService(bi, queries, pythonItems, transforms, props, entitlements);
+        FrameService frames = new FrameService(queries, pythonItems, transforms, props, entitlements);
         datasets.attach(frames);
         refresher.attach(frames);
         return frames;
@@ -170,7 +175,7 @@ public class BiQueryConfiguration {
     @Bean
     public com.ash.drishtiplatform.framework.server.bi.python.PythonController pythonController(com.ash.drishtiplatform.framework.server.bi.python.PythonItems items, com.ash.drishtiplatform.framework.server.bi.python.PythonRuns runs,
             com.ash.drishtiplatform.framework.server.bi.python.PythonFrames frames, com.ash.drishtiplatform.framework.server.bi.python.PythonTestRuns tests, BiService bi, BiReportService reports,
-            com.ash.drishtiplatform.framework.server.bi.transform.TransformProperties transform) {
+            com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties transform) {
         return new com.ash.drishtiplatform.framework.server.bi.python.PythonController(items, runs, frames, tests, bi, reports, transform);
     }
 

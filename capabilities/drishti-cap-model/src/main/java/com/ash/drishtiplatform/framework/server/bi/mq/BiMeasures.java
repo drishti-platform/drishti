@@ -15,8 +15,6 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.mq;
 
-import com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction;
-import com.ash.drishtiplatform.framework.bicompute.formula.FormulaLowering;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.rachana.el.Expr;
 import com.ash.drishtiplatform.rachana.el.Functions;
@@ -96,9 +94,9 @@ public final class BiMeasures {
             throw new NotPivot(measure + " reads " + tables + ": a pivot function reads one fact's rows");
         }
         try {
-            FormulaFunction f = FormulaFunction.of(measure, formula, new ArrayList<>(fields));
-            return new Translated(measure, formula, fields, tables, f.plainSum());
-        } catch (FormulaLowering.FormulaException e) {
+            boolean plainSum = FormulaProbe.engine().plainSum(measure, formula, new ArrayList<>(fields));
+            return new Translated(measure, formula, fields, tables, plainSum);
+        } catch (FormulaProbe.Refused e) {
             throw new NotPivot(measure + ": " + e.getMessage());
         }
     }
@@ -217,7 +215,7 @@ public final class BiMeasures {
             }
             return agg + "(" + String.join(", ", args) + ")";
         }
-        if (FormulaLowering.SCALARS.containsKey(name)) {
+        if (FormulaProbe.engine().scalar(name)) {
             List<String> args = new ArrayList<>();
             for (Expr a : positional) {
                 args.add(print(ds, a, fields, tables, path, inAgg));

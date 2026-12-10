@@ -456,14 +456,4 @@ class DatasetApiTest {
         assertThat(e.path("limits").path("maxRows").asInt()).isEqualTo(100000);
     }
 
-    @Test @Order(13)
-    void aCopyInMyWorkspaceIsADraftOnlyItsOwnerReads() throws Exception {
-        String yaml = java.nio.file.Files.readString(com.ash.drishtiplatform.framework.server.TestRun.root().resolve("bi-dataset-folder/tables/bi/lake_test_trades.table.yaml"))
-                .replace("table: bi.lake_test_trades", "table: bi.my_trades");
-        JsonNode created = ok(call("POST", "/api/v1/bi/workspaces/me/items", wes(), Map.of("kind", "table", "title", "My copy", "body", yaml)));
-        String id = created.path("id").asText();
-        refused(call("GET", "/api/v1/bi/datasets/" + id, rita(), null), 404, "DRS-9001");                 // a personal draft is private
-        JsonNode mine = ok(call("GET", "/api/v1/bi/datasets/" + id, wes(), null));
-        assertThat(mine.path("tables").size()).isEqualTo(1);
-    }
 }

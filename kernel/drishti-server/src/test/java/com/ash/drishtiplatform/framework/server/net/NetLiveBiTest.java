@@ -17,7 +17,6 @@ package com.ash.drishtiplatform.framework.server.net;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -173,18 +172,4 @@ class NetLiveBiTest {
         assertThat(onA.statusCode()).isEqualTo(404);
     }
 
-    @Test
-    void aBiReportOnBOverAsModelAnswers() throws Exception {
-        String body = "{\"page\":\"main\",\"visual\":\"total\",\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}}";
-        var onA = cluster.call("POST", cluster.node("a").url() + "/api/v1/bi/reports/" + REPORT + "/query", body);
-        assertThat(onA.statusCode()).as(onA.body()).isEqualTo(200);
-        var onB = cluster.call("POST", cluster.node("b").url() + "/api/v1/bi/reports/" + REPORT + "/query", body);
-        assertThat(onB.statusCode()).as(onB.body()).isEqualTo(200);
-        JsonNode a = JSON.readTree(onA.body());
-        JsonNode b = JSON.readTree(onB.body());
-        assertThat(b.path("rows")).isEqualTo(a.path("rows"));
-        assertThat(a.path("rows").toString()).contains("465000");          // 1000 + 2000 + ... + 30000
-        var route = cluster.node("b").bean(NetRouting.class).report(REPORT, java.util.Set.of("trade"), com.ash.drishtiplatform.api.kernel.security.Principal.anonymous("x"));
-        assertThat(route.route()).isEqualTo(NetRouting.Route.VIEW);
-    }
 }

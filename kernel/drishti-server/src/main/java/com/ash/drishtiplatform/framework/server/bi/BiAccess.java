@@ -41,6 +41,24 @@ public final class BiAccess {
     /** Workspace roles, lowest first. */
     public static final List<String> ROLES = List.of("viewer", "contributor", "member", "admin");
 
+    /** The permission names modules give to the powers ({@code rupaka:author} is {@code bi-author}): registered while the module is on. */
+    private static final java.util.Map<String, String> ALIASES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A module's permission name for a stored power; a check naming the permission asks for the power. */
+    public static void alias(String permission, String power) {
+        ALIASES.put(permission, power);
+    }
+
+    /** Withdraws a module's permission name (the module is removed). */
+    public static void unalias(String permission) {
+        ALIASES.remove(permission);
+    }
+
+    private static String power(String name) {
+        String platform = AnalyticsAccess.powerOf(name);
+        return ALIASES.getOrDefault(platform, platform);
+    }
+
     private final SecurityProperties props;
     private final RoleCatalog roles;
 
@@ -64,14 +82,15 @@ public final class BiAccess {
         return out;
     }
 
-    public boolean has(Principal p, String power) {
+    public boolean has(Principal p, String permission) {
+        String power = power(permission);
         Set<String> held = powers(p);
         return held.contains(ADMIN) || held.contains(power);
     }
 
     public void require(Principal p, String power) {
         if (!has(p, power)) {
-            throw new DrishtiException(ErrorCode.BI_FORBIDDEN, p.user() + " does not hold the " + power + " power (an administrator grants it on a role)");
+            throw new DrishtiException(ErrorCode.BI_FORBIDDEN, p.user() + " does not hold the " + power(power) + " power (an administrator grants it on a role)");
         }
     }
 

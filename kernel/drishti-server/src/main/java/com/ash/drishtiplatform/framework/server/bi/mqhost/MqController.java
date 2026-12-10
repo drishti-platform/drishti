@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.mqhost;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingHolders;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingId;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelRoles;

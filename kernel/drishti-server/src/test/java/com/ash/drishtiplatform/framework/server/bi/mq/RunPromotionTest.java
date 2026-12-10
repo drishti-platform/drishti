@@ -29,14 +29,14 @@ import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser;
-import com.ash.drishtiplatform.framework.server.bi.runs.Run;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.Run;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunMetrics;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunPromotion;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunRecords;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunRecords;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunService;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunState;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunStore;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunsProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunState;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunStore;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsProperties;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -184,7 +184,7 @@ class RunPromotionTest {
 
     @Test
     void aReportVisualRunCannotBePromoted() {
-        Run report = Run.planned("r-java-1-01JA0000000000000000000000", "rita", "rita", "report", "{}", "k", "s", com.ash.drishtiplatform.framework.server.bi.runs.Tier.INTERACTIVE,
+        Run report = Run.planned("r-java-1-01JA0000000000000000000000", "rita", "rita", "report", "{}", "k", "s", com.ash.drishtiplatform.framework.server.analytics.host.runs.Tier.INTERACTIVE,
                 "local", "{}", "java-1", java.time.Instant.now());
         assertThatThrownBy(() -> promotion.promote(report, new Principal("rita", List.of("risk")), "x", null, "dataset"))
                 .isInstanceOf(DrishtiException.class).hasMessageContaining("cannot be promoted");

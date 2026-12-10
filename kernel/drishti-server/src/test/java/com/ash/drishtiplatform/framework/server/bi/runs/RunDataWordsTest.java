@@ -15,6 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.DataVersionVector;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.Run;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.Tier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.bi.engine.Footprints;

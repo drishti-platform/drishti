@@ -15,8 +15,11 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.PlannerSettings;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimate;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.Tier;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.runs.RunEstimate.Basis;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunEstimate.Basis;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;

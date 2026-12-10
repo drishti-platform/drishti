@@ -811,7 +811,7 @@ class ModelAcceptanceTest {
         String visual = "{\"page\":\"main\",\"visual\":\"by-desk\",\"state\":{\"dates\":{\"from\":\"" + DAY + "\",\"to\":\"" + DAY + "\"}}}";
         JsonNode sync = reportVisual("rita", "by-desk");                         // its layers are built: the planner knows its size
         com.ash.drishtiplatform.framework.server.bi.runs.RunPlanner before = runService.planner();
-        var tight = new com.ash.drishtiplatform.framework.server.bi.runs.PlannerSettings(10, 0, 2, 0, 0, true, 5_000_000_000L, 0.5, 2.0, 20, 50_000_000, 300_000, 2_000, 0.05, 32);
+        var tight = new com.ash.drishtiplatform.framework.server.analytics.host.runs.PlannerSettings(10, 0, 2, 0, 0, true, 5_000_000_000L, 0.5, 2.0, 20, 50_000_000, 300_000, 2_000, 0.05, 32);
         runService.planner(new com.ash.drishtiplatform.framework.server.bi.runs.RunPlanner(tight, new com.ash.drishtiplatform.framework.server.bi.runs.RunRates(tight)));
         try {
             var first = callPrefer("/api/v1/bi/reports/" + REPORT + "/query", reader("rita"), visual).andReturn().getResponse();

@@ -15,7 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
-import com.ash.drishtiplatform.framework.server.bi.mqhost.StandingHolders;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingHolders;
 import com.ash.drishtiplatform.framework.server.net.ForwardLog;
 import com.ash.drishtiplatform.framework.server.net.NetCallFilter;
 import com.ash.drishtiplatform.framework.server.net.NetCaller;

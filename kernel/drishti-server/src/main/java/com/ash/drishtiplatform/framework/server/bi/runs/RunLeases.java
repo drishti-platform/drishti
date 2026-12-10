@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsProperties;
 import com.ash.drishtiplatform.framework.server.net.RunCluster;
 import java.time.Duration;
 import org.slf4j.Logger;

@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.Run;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsProperties;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;

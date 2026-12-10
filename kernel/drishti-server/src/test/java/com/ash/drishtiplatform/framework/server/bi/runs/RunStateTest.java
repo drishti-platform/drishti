@@ -15,10 +15,14 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.Run;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunId;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunState;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.Tier;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishtiplatform.framework.server.bi.runs.RunState.IllegalTransition;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunState.IllegalTransition;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Map;

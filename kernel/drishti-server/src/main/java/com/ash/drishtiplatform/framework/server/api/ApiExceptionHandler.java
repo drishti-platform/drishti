@@ -62,7 +62,7 @@ public class ApiExceptionHandler {
         if (e instanceof com.ash.drishtiplatform.framework.server.bi.mq.MqException x) {
             return modelQuery(x);
         }
-        if (e instanceof com.ash.drishtiplatform.framework.server.bi.runs.RunProblem x) {
+        if (e instanceof com.ash.drishtiplatform.framework.server.analytics.host.runs.RunProblem x) {
             return run(x).getBody();
         }
         if (e instanceof com.ash.drishtiplatform.api.error.EnginePreparing x) {
@@ -143,8 +143,8 @@ public class ApiExceptionHandler {
     }
 
     /** A BI run refusal (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 16): its extra properties (estimate, confirmToken, run hint) and {@code Retry-After}. */
-    @ExceptionHandler(com.ash.drishtiplatform.framework.server.bi.runs.RunProblem.class)
-    org.springframework.http.ResponseEntity<ProblemDetail> run(com.ash.drishtiplatform.framework.server.bi.runs.RunProblem e) {
+    @ExceptionHandler(com.ash.drishtiplatform.framework.server.analytics.host.runs.RunProblem.class)
+    org.springframework.http.ResponseEntity<ProblemDetail> run(com.ash.drishtiplatform.framework.server.analytics.host.runs.RunProblem e) {
         ProblemDetail p = drishti(e);
         e.properties().forEach(p::setProperty);
         var b = org.springframework.http.ResponseEntity.status(p.getStatus()).contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)

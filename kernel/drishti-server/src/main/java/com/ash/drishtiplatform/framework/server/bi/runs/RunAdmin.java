@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunsProperties;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

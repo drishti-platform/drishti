@@ -35,6 +35,7 @@ import pytest
 from core import elements_pin
 
 from conftest import CONSOLE
+import rupaka_assets as RA  # noqa: E402
 
 pytestmark = pytest.mark.static   # a quick file check: the drill's gate runs it
 
@@ -185,8 +186,8 @@ def test_the_kit_is_where_the_designers_live():
         assert (kit / name).is_file(), name
     assert elements_pin.static_path("elements/drishti-tree-core/src/drishti_tree-outline.js").is_file()   # the one outline; the kit re-exports it
     assert not (kit / "drishti_outline.js").exists()                                                       # never a second one beside it
-    for page in ("build/design.html", "build/tables.html", "bi/design.html"):
-        assert '{% include "_designer_kit.html" %}' in (WEB / "templates" / page).read_text(encoding="utf-8"), page
+    for page in ("build/design.html", "build/tables.html", "bi/design.html"):          # bi/design.html is the rupaka module's console part
+        assert '{% include "_designer_kit.html" %}' in (RA.overlay("templates") / page).read_text(encoding="utf-8"), page
 
 
 # --- test tags (tools/test_tags.py) ---

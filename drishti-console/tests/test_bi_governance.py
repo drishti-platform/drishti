@@ -23,6 +23,7 @@ from conftest import CONSOLE
 from core.app import create_app
 from core.config import load_settings
 from routes.collab_routes import _row_href
+import rupaka_assets as RA  # noqa: E402
 
 
 def make(powers=("bi", "bi-author", "bi-steward")):
@@ -84,6 +85,9 @@ def test_a_bi_notice_in_the_inbox_opens_the_item():
     assert _row_href(row) == "/bi/i/bi-1a2b"
     assert _row_href({"type": "bi-certification", "kind": "bi", "id": "file:report:x"}) == "/bi/i/file:report:x"
     assert _row_href({"type": "bi-decision", "id": None}) == ""
+
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 
 # --- test tags (tools/test_tags.py) ---

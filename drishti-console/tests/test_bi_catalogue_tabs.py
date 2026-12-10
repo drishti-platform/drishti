@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The BI catalogue by kind (core/bi_catalogue_tabs.py): ?kind= names a tab (old singular links too, Reports otherwise); each item kind lands in one
+"""The BI catalogue by kind (the rupaka console part, bi_catalogue_tabs.py): ?kind= names a tab (old singular links too, Reports otherwise); each item kind lands in one
 tab (a report with board pages under Boards, Transforms and notebooks under Python); the counts follow the search; All groups the items by kind; the
 console asks the server for every kind and for the boards, and passes the search, filters and sort on. Synthetic items only."""
 import pytest
@@ -21,7 +21,17 @@ from fastapi.testclient import TestClient
 from bi_backend import BiBackend
 from conftest import CONSOLE
 from core.app import create_app
-from core.bi_catalogue_tabs import DEFAULT_TAB, split, tab_key, tab_of
+import importlib.util as _ilu
+
+import rupaka_assets as RA
+
+_root = RA.plugin_root()
+if _root is None:
+    pytest.skip("the rupaka console part is not found (set APP_TEST_RUPAKA to the rupaka checkout)", allow_module_level=True)
+_spec = _ilu.spec_from_file_location("rupaka_bi_catalogue_tabs", _root / "bi_catalogue_tabs.py")      # the module's own file: the console part's package is plugins.rupaka
+_tabs = _ilu.module_from_spec(_spec)
+_spec.loader.exec_module(_tabs)
+DEFAULT_TAB, split, tab_key, tab_of = _tabs.DEFAULT_TAB, _tabs.split, _tabs.tab_key, _tabs.tab_of
 from core.config import load_settings
 
 
@@ -121,6 +131,9 @@ def test_the_page_carries_the_tabs_and_a_refusal_is_passed_back(bi):
     backend.refuse = ("DRS-9001", 403, "no")
     r = client.get("/bi/api/catalogue-tabs", params={"kind": "all"})
     assert r.status_code == 403 and r.json()["code"] == "DRS-9001"
+
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 
 # --- test tags (tools/test_tags.py) ---

@@ -29,6 +29,7 @@ from conftest import CONSOLE
 from core.app import CSP, create_app
 from core.channel import ChannelSession
 from core.config import load_settings
+import rupaka_assets as RA  # noqa: E402
 
 LIVE = "file:report:live-desk"
 PLAIN = "file:report:plain"
@@ -192,12 +193,15 @@ def test_the_live_settings_reach_the_page_and_are_bounded(live):
 
 
 def test_the_new_scripts_open_no_stream_no_blob_and_no_markup_of_their_own():
-    js = CONSOLE / "web/static/js"
+    js = RA.overlay("static") / "js"
     for name in ("drishti_bi-live.js", "drishti_bi-report-board.js"):
         text = (js / name).read_text(encoding="utf-8")
         assert "EventSource(" not in text and "createObjectURL" not in text and "new Blob" not in text and "innerHTML" not in text and "eval(" not in text, name
         assert "http://" not in text and "https://" not in text, name                                         # nothing from outside
     assert not (js / "bi-perspective.js").exists() and not (CONSOLE / "web/static/vendor/perspective").exists()
+
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 
 # --- test tags (tools/test_tags.py) ---

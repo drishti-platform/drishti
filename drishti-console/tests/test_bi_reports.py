@@ -21,6 +21,7 @@ from pathlib import Path
 from bi_backend import REPORT_ID
 from test_bi import go, make
 from code_cap import CODE_LINE_CAP  # noqa: E402  (tools/code_cap.py: the one line cap of a code file)
+import rupaka_assets as RA  # noqa: E402
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 
@@ -51,7 +52,7 @@ def test_the_designer_start_and_one_draft_and_the_model_view_are_real_pages():
     assert d.status_code == 200 and 'data-item="bi-77"' in d.text
     for hook in ("data-canvas-grid", "data-fields-tree", "data-types", "data-build", "data-format", "data-filters", "data-yaml"):
         assert hook in d.text, hook
-    studio = (WEB / "static" / "js" / "drishti_bi-studio.js").read_text(encoding="utf-8")   # the header actions are the Studio shell actions
+    studio = (RA.asset("drishti_bi-studio.js")).read_text(encoding="utf-8")   # the header actions are the Studio shell actions
     for hook in ("data-undo", "data-redo", "data-check", "data-save", "data-preview"):
         assert "'" + hook + "': ''" in studio, hook
     scripts = re.findall(r"/static/js/drishti_([a-z-]+)\.js", d.text)
@@ -109,29 +110,32 @@ def test_the_servers_refusals_for_reports_come_back_with_their_codes():
 def test_the_new_scripts_and_stylesheets_exist_and_carry_no_cdn_or_inline_code():
     for rel in ("js/drishti_bi-lib.js", "js/drishti_bi-visuals.js", "js/drishti_bi-grids.js", "js/drishti_bi-frame.js", "js/drishti_bi-report.js", "js/drishti_bi-design.js", "js/drishti_bi-design-canvas.js", "js/drishti_bi-design-panes.js",
                 "css/drishti_bi-report.css", "css/drishti_bi-design.css"):
-        text = (WEB / "static" / rel).read_text(encoding="utf-8")
+        text = (RA.overlay("static") / rel).read_text(encoding="utf-8")
         assert "http://" not in text.replace("http://www.w3.org/2000/svg", "") and "https://" not in text, rel
         assert "innerHTML" not in text and "document.write" not in text and "eval(" not in text, rel
         assert len(text.splitlines()) <= CODE_LINE_CAP, rel
     for rel in ("report.html", "design.html", "designer.html"):
-        html = (WEB / "templates" / "bi" / rel).read_text(encoding="utf-8")
+        html = (RA.overlay("templates") / "bi" / rel).read_text(encoding="utf-8")
         assert " onclick=" not in html and "<style" not in html and " style=" not in html, rel
         assert not re.search(r"<script(?![^>]*\bsrc=)", html), rel
 
 
 def test_no_class_the_bi_pages_define_is_a_bootstrap_icons_glyph():
     """``bi-`` is also the icon prefix: a class named like an icon (``bi-grid``, ``bi-type``) paints that glyph on the element; the pages use their own names."""
-    glyphs = set(re.findall(r"\.(bi-[a-z0-9-]+)::before", (WEB / "static" / "vendor" / "bootstrap-icons" / "bootstrap-icons.css").read_text(encoding="utf-8")))
+    glyphs = set(re.findall(r"\.(bi-[a-z0-9-]+)::before", (RA.overlay("static") / "vendor" / "bootstrap-icons" / "bootstrap-icons.css").read_text(encoding="utf-8")))
     used: set[str] = set()
     for rel in ("js/drishti_bi-visuals.js", "js/drishti_bi-grids.js", "js/drishti_bi-frame.js", "js/drishti_bi-report.js", "js/drishti_bi-design.js", "js/drishti_bi-design-canvas.js", "js/drishti_bi-design-panes.js"):
-        text = (WEB / "static" / rel).read_text(encoding="utf-8")
+        text = (RA.overlay("static") / rel).read_text(encoding="utf-8")
         for m in re.finditer(r"class: '([^']+)'", text):                      # an element's own class list, not the icon helper's names
             used.update(c for c in m.group(1).split() if c.startswith("bi-"))
     for rel in ("report.html", "design.html", "designer.html"):
-        for m in re.finditer(r'<(?!i\b)[a-z0-9]+[^>]*class="([^"]+)"', (WEB / "templates" / "bi" / rel).read_text(encoding="utf-8")):         # not the <i class="bi bi-x"> icons
+        for m in re.finditer(r'<(?!i\b)[a-z0-9]+[^>]*class="([^"]+)"', (RA.overlay("templates") / "bi" / rel).read_text(encoding="utf-8")):         # not the <i class="bi bi-x"> icons
             used.update(c for c in m.group(1).split() if c.startswith("bi-") and c != "bi")
     clashes = sorted(c for c in used & glyphs if c != "bi")
     assert not clashes, f"classes that are also icon names: {clashes}"
+
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 
 # --- test tags (tools/test_tags.py) ---

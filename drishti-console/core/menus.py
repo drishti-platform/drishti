@@ -509,7 +509,7 @@ def admin_tabs(request, ctx: dict) -> list[dict]:
 
 
 def bi_rail(request, ctx: dict) -> list[dict]:
-    """The BI rail: the BI menu's items but those with ``rail: false``, then its ``also:`` (the Pivot, the Build home)."""
+    """The BI rail (the platform's Models, Datasets, Notebook and Data prep pages): the bi menu's items but those with ``rail: false``, then its ``also:`` (the Pivot, the Build home). The rupaka module's pages (catalogue, workspaces, designer) carry ``module:rupaka`` and are drawn only while it is on."""
     return _strip(request, ctx, "bi", rail_only=True)
 
 

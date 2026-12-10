@@ -25,6 +25,7 @@ from core import export
 from core import elements_pin
 from routes.api_routes import _view_event
 from test_embed import HOST, make_client
+import rupaka_assets as RA  # noqa: E402
 
 CONSOLE = Path(__file__).resolve().parents[1]
 MAPS = elements_pin.ROOT / "vendor" / "echarts" / "maps"   # the shapes come with Drishti Elements (vendored)
@@ -166,10 +167,10 @@ def test_the_bi_map_has_level_and_drill_in_the_format_pane_and_the_scripts_load_
     assert "map" in schema["x-types"]
     assert props["level"]["x-hook"] == "format-level" and props["level"]["type"] == "string" and props["level"]["x-types"] == ["map"]
     assert props["drill"]["x-hook"] == "format-drill" and props["drill"]["type"] == "boolean" and props["drill"]["x-types"] == ["map"]
-    pane = (CONSOLE / "web" / "static" / "js" / "drishti_bi-format-pane.js").read_text(encoding="utf-8")
+    pane = (RA.asset("drishti_bi-format-pane.js")).read_text(encoding="utf-8")
     assert "prop['x-hook'] ? prop['x-hook']" in pane and "hook: hook" in pane, "the pane gives each control (a Form field's hook: data-<hook>) the data attribute its x-hook names"
     for page in ("bi/report.html", "bi/design.html"):           # a board is a report page since 2.4.0 (no bi/board.html); BI's maps are drishti-chart's (its geo and report parts)
-        text = (CONSOLE / "web" / "templates" / page).read_text(encoding="utf-8")
+        text = (RA.overlay("templates") / page).read_text(encoding="utf-8")
         assert "drishti_geomap.js" not in text and text.index("drishti_chart-geohelper.js") < text.index("drishti_chart-report.js") < text.index("drishti_bi-visuals.js"), page
     for page in ("terminal/view.html", "build/design.html", "build/shared.html"):               # the Sutra panels' maps: the same geo part, before the panel charts
         text = (CONSOLE / "web" / "templates" / page).read_text(encoding="utf-8")

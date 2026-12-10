@@ -130,8 +130,6 @@ IMPORTANT_ALLOW = {
     "drishti_bi-notebook.css|.bx-check|gap": _CHECKROW,
     "drishti_bi-notebook.css|.bx-inline|flex-direction": _CHECKROW,
     "drishti_bi-notebook.css|.bx-inline|gap": _CHECKROW,
-    "drishti_bi-report.css|@media (max-width: 760px) .bi-rgrid .bi-vis|grid-column": _INLINE,
-    "drishti_bi-report.css|@media (max-width: 760px) .bi-rgrid .bi-vis|grid-row": _INLINE,
     "drishti_bi-transform.css|.tx-radio|flex-direction": _CHECKROW,
     "drishti_bi-transform.css|.tx-radio|gap": _CHECKROW,
     "drishti_bi.css|.bi-form[hidden]|display": _HIDDEN_EMBED,
@@ -208,7 +206,7 @@ IMPORTANT_ALLOW = {
     "drishti_theme.css|@media (prefers-reduced-motion: reduce) *|animation": _MOTION,
     "drishti_theme.css|@media (prefers-reduced-motion: reduce) *|transition": _MOTION,
 }
-IMPORTANT_CEILING = 88   # 2.9.11.e: 149 before the token pass; i6: drishti-core's resize sheet went with Drishti Elements; lower it with every entry that leaves the list
+IMPORTANT_CEILING = 86   # 2.9.11.e: 149 before the token pass; i6: drishti-core's resize sheet went with Drishti Elements; lower it with every entry that leaves the list
 
 
 def important_keys(name: str, text: str) -> list:

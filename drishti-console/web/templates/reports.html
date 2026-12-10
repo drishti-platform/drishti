@@ -27,7 +27,7 @@
   <nav class="rep-links" aria-label="Reports">
     <a href="#subscriptions"><i class="bi bi-envelope-paper" aria-hidden="true"></i> My subscriptions</a>
     <a href="{{ BASE }}/alerts#measure"><i class="bi bi-bell" aria-hidden="true"></i> My alerts</a>
-    {% if bi_me and bi_me.enabled %}<a href="{{ BASE }}/bi/catalogue?kind=report"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> BI reports and boards</a>{% endif %}
+    {% if bi_me and bi_me.enabled and module_on('rupaka') %}<a href="{{ BASE }}/bi/catalogue?kind=report"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> BI reports and boards</a>{% endif %}
     {% if me and me.is_admin %}<a href="{{ BASE }}/reports/all"><i class="bi bi-envelope-paper-heart" aria-hidden="true"></i> All subscriptions</a>
     <a href="{{ BASE }}/alerts/all"><i class="bi bi-bell-fill" aria-hidden="true"></i> All alerts</a>{% endif %}
   </nav>

@@ -21,6 +21,9 @@
 #   classes     the generic CSS classes our sheets define; rename = every use is one the rewriter recognises, manual = not proven
 #   data_attrs  data- attributes other libraries also use; same statuses
 #   storage, elements   checked only: every key starts drishti, every custom element drishti-
+# i10 W6/W7: the BI product's own scripts and sheets (drishti_bi-design*, -report*, -runs*, -studio, -visuals*, -live, -govern, ... ) moved to the rupaka
+# repository (console-plugin/rupaka/static). Their entries below are kept on purpose (a name stays mapped for the branches still to merge); the scan of this
+# tree no longer lists them, and the rupaka repository's files already carry the prefix.
 files:
   calc/quant.py: calc/drishti_quant.py
   css/about.css: css/drishti_about.css

@@ -85,14 +85,17 @@ async def rupaka(request: Request, rest: str):
     word = rest.upper()
     if not rest:                                                      # BI's own home is the one Build home
         return RedirectResponse("/build", status_code=303)
+    if word in ("SETTINGS",):
+        return RedirectResponse("/admin/bi", status_code=303)
+    from core import modules as _modules
+    if not _modules.module_on("rupaka"):                              # the catalogue, workspaces, runs and reports are the rupaka module's: said in words, no 404
+        return RedirectResponse(f"/t?error={quote('Rupaka (reports and boards) is not installed or is switched off on this site: ask your administrator.')}", status_code=303)
     if word in ("WORKSPACE", "WORKSPACES"):
         return RedirectResponse("/bi/w/me", status_code=303)
     if word in ("RUNS", "RUN"):                                       # BI RUNS <GO>: my runs (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 7.1)
         return RedirectResponse("/bi/w/me?tab=runs", status_code=303)
     if word in ("CATALOGUE", "CATALOG"):
         return RedirectResponse("/bi/catalogue", status_code=303)
-    if word in ("SETTINGS",):
-        return RedirectResponse("/admin/bi", status_code=303)
     try:
         found = (await request.app.state.backend.bi("GET", "/catalogue", ident(request), q=rest)).get("items") or []
     except BackendError:

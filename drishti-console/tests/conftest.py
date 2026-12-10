@@ -78,6 +78,14 @@ if not os.environ.get("DRISHTI_CONSOLE_TMP_DIR"):
     _TMP = tempfile.mkdtemp(prefix="drishti-console-tmp-")
     os.environ["DRISHTI_CONSOLE_TMP_DIR"] = _TMP
     atexit.register(shutil.rmtree, _TMP, True)
+if os.environ.get("APP_TEST_RUPAKA") and not os.environ.get("DRISHTI_CONSOLE__PLUGINS__DIRS"):
+    # the rupaka module's console part (APP_TEST_RUPAKA = the rupaka checkout): named to the consoles the tests start as a plugin folder, so its pages answer; unset (the
+    # framework alone, or an application's own conftest that names its plugin folder) nothing is added, and the tests that need its pages skip (tests/rupaka_assets.py)
+    import rupaka_assets as _ra
+
+    _rup = _ra.plugin_dirs(Path(os.environ["DRISHTI_CONSOLE_TMP_DIR"]) / "rupaka-plugins")
+    if _rup:
+        os.environ["DRISHTI_CONSOLE__PLUGINS__DIRS"] = _rup
 if not os.environ.get("DRISHTI_RESOLVED_CACHE"):
     # the Java resolver's answers the tools read (tools/resolved.py) are cached in the test run's own folder, shared by its workers and
     # the tools it starts, never under the repository's data/tmp/resolved, which the drill checks is left unchanged

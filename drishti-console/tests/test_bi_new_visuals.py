@@ -26,9 +26,10 @@ from core import elements_pin
 
 from test_embed import HOST, make_client
 from code_cap import CODE_LINE_CAP  # noqa: E402  (tools/code_cap.py: the one line cap of a code file)
+import rupaka_assets as RA  # noqa: E402
 
 WEB = Path(__file__).resolve().parent.parent / "web"
-STATIC = WEB / "static"
+STATIC = RA.overlay("static")
 ROOT = WEB.parent.parent
 WORLD = elements_pin.static_path("vendor/echarts/maps/world-countries.json")
 node = shutil.which("node")
@@ -81,7 +82,7 @@ def run(script: str):
                "global.window = { drishtiBi: { h: () => ({}), visuals: {}, fmt: (v) => String(v), compact: (v) => String(v), label: (x) => x, clear: (x) => x, column: () => null } };"
                # drishti-chart's report part (vendored), which draws the charts: what the page loads beside the bundle
                "window.Drishti = { elements: { chart_report: require(%s) } };" % json.dumps(str(elements_pin.static_path("elements/drishti-chart/drishti_chart-report.js"))) +
-               "for (const f of ['drishti_bi-visuals.js', 'drishti_bi-grids.js']) { require(%s + '/' + f); } const V = window.drishtiBi.visuals;" % json.dumps(str(STATIC / "js")))
+               "for (const f of ['drishti_bi-visuals.js', 'drishti_bi-grids.js']) { require(%s + '/' + f); } const V = window.drishtiBi.visuals;" % json.dumps(str(RA.asset("drishti_bi-visuals.js").parent)))
     out = subprocess.run([node, "-e", prelude + script], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)

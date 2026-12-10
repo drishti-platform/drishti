@@ -25,6 +25,7 @@ from core import elements_pin
 from core.history_rows import MASK, build_page, chart_data
 from table_chart_backend import SEARCH_ROWS, ChartBackend
 from test_contrast import THEMES, _ratio, _theme
+import rupaka_assets as RA  # noqa: E402
 
 JS = CONSOLE / "web" / "static" / "js"
 SEARCH = {"kind": "trade", "mnemonic": "TRD", "columns": ["desk", "notional", "mtm", "legs"], "matched": 120,
@@ -84,8 +85,8 @@ def test_tables_load_the_chart_on_first_use_and_k_is_bound_on_the_table_only():
 
 
 def test_a_bi_table_takes_k_before_the_kiosk_and_the_kiosk_respects_it():
-    report = (JS / "drishti_bi-report.js").read_text()
-    board = (JS / "drishti_bi-report-board.js").read_text()
+    report = (RA.asset("drishti_bi-report.js")).read_text()
+    board = (RA.asset("drishti_bi-report-board.js")).read_text()
     assert "(e.key === 'k' || e.key === 'K') && chartable(spec)) { e.preventDefault();" in report
     assert "id: 'bi.kiosk', keys: ['K', 'Shift+K']" in board                         # the kiosk's K is the keymap's, which leaves a key a table took
     assert "if (e.defaultPrevented || e.isComposing) { return; }" in (JS / "drishti_keys.js").read_text()

@@ -85,16 +85,16 @@ menus:
     columns:
       - title: Business intelligence
         items:
-          - { id: bi-catalogue, href: /bi/catalogue, icon: collection, label: Catalogue, desc: "Every published report and board you may open. Also: RUPAKA CATALOGUE", match: /bi/catalogue, requires: [bi, word:BI] }
-          - { id: bi-workspace, href: /bi/w/me, icon: person-workspace, label: My workspace, desc: "Your drafts, and the shared workspaces you belong to. Also: RUPAKA WORKSPACE", match: /bi/w/, requires: [bi, word:BI] }
-          - { id: bi-runs, href: "/bi/w/me?tab=runs", icon: activity, label: My runs, desc: "Your BI questions queued or running, and the last ones answered", requires: [bi, word:BI] }
-          - { id: bi-workspaces, href: /bi/workspaces, icon: diagram-3, label: Workspaces, desc: "Every shared workspace you belong to, and its members", match: /bi/workspaces, requires: [bi, word:BI] }
+          - { id: bi-catalogue, href: /bi/catalogue, icon: collection, label: Catalogue, desc: "Every published report and board you may open. Also: RUPAKA CATALOGUE", match: /bi/catalogue, requires: [bi, word:BI, module:rupaka] }
+          - { id: bi-workspace, href: /bi/w/me, icon: person-workspace, label: My workspace, desc: "Your drafts, and the shared workspaces you belong to. Also: RUPAKA WORKSPACE", match: /bi/w/, requires: [bi, word:BI, module:rupaka] }
+          - { id: bi-runs, href: "/bi/w/me?tab=runs", icon: activity, label: My runs, desc: "Your BI questions queued or running, and the last ones answered", requires: [bi, word:BI, module:rupaka] }
+          - { id: bi-workspaces, href: /bi/workspaces, icon: diagram-3, label: Workspaces, desc: "Every shared workspace you belong to, and its members", match: /bi/workspaces, requires: [bi, word:BI, module:rupaka] }
       - title: Analyse
         items:
           - { id: bi-models, href: /bi/models, icon: boxes, label: Models, desc: "Semantic models: their tables, relationships and measures", match: /bi/models, requires: [bi, word:BI] }
           - { id: bi-datasets, href: /bi/datasets, icon: hdd-stack, label: Datasets, desc: "The datasets reports read, with their refresh", match: /bi/datasets, requires: [bi, word:BI] }
-          - { id: bi-designer, href: /bi/designer, icon: bounding-box, label: Report designer, desc: "Drag fields onto a canvas: a report or a board", match: /bi/designer, requires: [bi, word:BI] }
-          - { id: bi-environments, href: /bi/environments, icon: arrow-left-right, label: "Promotion (test to live)", desc: "Move reports and models from one environment to the next", match: /bi/environments, requires: [bi, word:BI] }
+          - { id: bi-designer, href: /bi/designer, icon: bounding-box, label: Report designer, desc: "Drag fields onto a canvas: a report or a board", match: /bi/designer, requires: [bi, word:BI, module:rupaka] }
+          - { id: bi-environments, href: /bi/environments, icon: arrow-left-right, label: "Promotion (test to live)", desc: "Move reports and models from one environment to the next", match: /bi/environments, requires: [bi, word:BI, module:rupaka] }
           - { id: bi-notebook, href: /bi/notebook, icon: journal-code, label: Notebook, desc: "Questions in Python over the models, step by step", match: /bi/notebook, requires: [bi, word:BI] }
           - { id: bi-transform, href: /bi/transform, icon: funnel, label: Data prep, desc: "Python data preparation, step by step, with a snippets library", match: /bi/transform, requires: [bi, word:BI] }
       - title: Administer

@@ -90,6 +90,7 @@ public class RoleController {
             m.put("edit", r.edit());
             m.put("bi", new java.util.TreeSet<>(r.bi()));
             m.put("permissions", new java.util.TreeSet<>(r.admin() ? RoleDefinition.PERMISSIONS : r.permissions()));
+            m.put("displayedPermissions", RoleDefinition.displayedPermissions(r.admin() ? RoleDefinition.BI_POWERS : r.bi()));   // analytics:* and rupaka:* for display; the roles store the bi powers
             m.put("builtIn", r.builtIn());
             m.put("updatedAt", r.updatedAt());
             m.put("updatedBy", r.updatedBy());

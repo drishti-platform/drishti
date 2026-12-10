@@ -30,6 +30,7 @@ from core.app import create_app
 from core.bi_usage import summarise
 from core.channel import ChannelSession
 from core.config import load_settings
+import rupaka_assets as RA  # noqa: E402
 
 JS = CONSOLE / "web/static/js"
 
@@ -118,7 +119,7 @@ def test_every_consumer_has_the_time_picker_the_chip_and_follows_pushed_answers(
 
 # ---- task 5: explain and usage ----------------------------------------------------------------------------------------------
 def test_each_visual_has_the_explain_panel():
-    report = (JS / "drishti_bi-report.js").read_text(encoding="utf-8")
+    report = (RA.asset("drishti_bi-report.js")).read_text(encoding="utf-8")
     assert "explain-plan" in report and "B.consume.explain(" in report
     consume = (JS / "drishti_bi-consume.js").read_text(encoding="utf-8")
     assert "explain: true" in consume and "m.tiers" in consume and "m.explainText" in consume and "m.timings" in consume
@@ -160,6 +161,9 @@ def test_the_usage_page_for_a_bi_administrator():
     assert "data-usage-link" in c.get("/admin/bi").text
     reader = app_with(BiBackend(("bi",)))
     assert reader.get("/admin/bi/usage").status_code == 403
+
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 
 # --- test tags (tools/test_tags.py) ---

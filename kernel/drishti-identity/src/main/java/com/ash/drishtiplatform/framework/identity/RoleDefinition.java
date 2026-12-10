@@ -50,6 +50,26 @@ public record RoleDefinition(String name, String description, List<String> kinds
      */
     public static final List<String> PERMISSIONS = List.of("var:system-baskets", "modules:install");
 
+    /**
+     * The permission names the stored business-intelligence powers are known by, for display only (Admin, Roles): the platform's {@code analytics:*} on every site
+     * and the rupaka module's {@code rupaka:*} while that module is on. A role keeps storing the powers {@link #BI_POWERS} (no migration: the same people hold
+     * the same access), so these names are never stored or accepted by a save: {@link #PERMISSIONS} stays the list of the permissions a role stores under their own name.
+     */
+    public static final java.util.Map<String, List<String>> DISPLAYED_PERMISSIONS = java.util.Map.of(
+            "bi", List.of("analytics:use", "rupaka:open"),
+            "bi-author", List.of("analytics:author", "rupaka:author", "rupaka:passage"),
+            "bi-steward", List.of("analytics:steward", "rupaka:steward"),
+            "bi-admin", List.of("analytics:admin", "rupaka:admin"));
+
+    /** The display names of the permissions a set of stored business-intelligence powers stands for, sorted (an administrator's powers are all of them). */
+    public static java.util.SortedSet<String> displayedPermissions(java.util.Collection<String> biPowers) {
+        java.util.SortedSet<String> out = new java.util.TreeSet<>();
+        for (String power : biPowers) {
+            out.addAll(DISPLAYED_PERMISSIONS.getOrDefault(power, List.of()));
+        }
+        return out;
+    }
+
     /** A role without module permissions. */
     public RoleDefinition(String name, String description, List<String> kinds, boolean raw, boolean author, boolean approve, boolean admin,
             boolean calc, boolean layout, boolean collaborate, boolean compliance, boolean builtIn, Instant updatedAt, String updatedBy,

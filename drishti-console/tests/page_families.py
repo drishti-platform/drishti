@@ -75,11 +75,9 @@ FAMILIES: dict[str, list[str]] = {
         "web/admin/net.html", "web/admin/pack_detail.html", "web/admin/packs.html", "web/admin/roles.html",
         "web/admin/tokens.html", "web/admin/upload.html", "web/admin/users.html", "web/admin/white_label.html",
     ],
-    "bi": [  # 17
-        "web/bi/catalogue.html", "web/bi/datasets.html", "web/bi/design.html", "web/bi/design_theme.html",
-        "web/bi/designer.html", "web/bi/environments.html", "web/bi/item.html", "web/bi/layer_dataset.html",
-        "web/bi/models.html", "web/bi/notebook.html", "web/bi/report.html", "web/bi/runs_admin.html", "web/bi/settings.html",
-        "web/bi/transform.html", "web/bi/usage.html", "web/bi/workspace.html", "web/bi/workspaces.html",
+    "bi": [  # 7: the platform's (the report, designer, catalogue and workspace pages are the rupaka module's console part)
+        "web/bi/datasets.html", "web/bi/layer_dataset.html", "web/bi/models.html", "web/bi/notebook.html", "web/bi/settings.html",
+        "web/bi/transform.html", "web/bi/usage.html",
     ],
     "build-designer": [  # 18
         "web/_designer_kit.html", "web/build/_designs.html", "web/build/_diff.html", "web/build/_evidence.html",

@@ -27,6 +27,7 @@ from conftest import CONSOLE
 from core.app import create_app
 from core.config import load_settings
 from routes import bi_routes
+import rupaka_assets as RA  # noqa: E402
 
 JS = CONSOLE / "web/static/js"
 QUERY = f"/bi/api/reports/{REPORT_ID}/query"
@@ -137,17 +138,17 @@ def test_b_ask_sends_prefer_and_sorts_the_four_outcomes():
 
 
 def test_a_report_visual_asks_with_the_inline_wait_interaction_and_supersedes():
-    rep = (JS / "drishti_bi-report.js").read_text(encoding="utf-8")
+    rep = (RA.asset("drishti_bi-report.js")).read_text(encoding="utf-8")
     fn = rep[rep.index("function ask(spec, entry, token, quiet)"):]
     fn = fn[:fn.index("\n  }\n")]
     assert "B.ask(path" in fn and "interaction" in fn and "supersedes: reportId + '/' + pageId + '/' + spec.id" in fn
     assert "R.seconds(st.inlineWait)" in fn and "R.fromUrl(spec.id" in fn and "quiet" in fn          # a live redraw stays synchronous
-    board = (JS / "drishti_bi-report-board.js").read_text(encoding="utf-8")
+    board = (RA.asset("drishti_bi-report-board.js")).read_text(encoding="utf-8")
     assert "B.ask(path" in board and "R.settle(" in board
 
 
 def test_the_run_card_says_every_state_in_words_never_a_code_alone():
-    runs = (JS / "drishti_bi-runs.js").read_text(encoding="utf-8")
+    runs = (RA.asset("drishti_bi-runs.js")).read_text(encoding="utf-8")
     for code in [f"DRS-90{n}" for n in range(80, 90)]:
         assert f"'{code}'" in runs, code                          # every code of section 16 has its words
     for words in ("We'll put it on the bell when it is ready", "Open in Runs", "Run in background", "Narrow the dates", "Not now",

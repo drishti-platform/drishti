@@ -120,6 +120,13 @@ BI_ENTRIES = (("", "Build home", "Everything you build, BI's reports, boards, ta
               ("CATALOGUE", "Catalogue", "Every published report and board you may open", "/bi/catalogue"))
 
 
+def _rupaka_on() -> bool:
+    """Whether the rupaka module is on here: its pages (catalogue, workspace, reports) are listed and searched only then; a site without it shows none and offers none."""
+    from core import modules
+
+    return modules.module_on("rupaka")
+
+
 async def _bi_open(request: Request) -> bool:
     me = _ident(request)
     return bool(me is not None and request.app.state.bi_on and (await request.app.state.bi_me.get(request.app.state.backend, me)).get("enabled"))
@@ -127,7 +134,7 @@ async def _bi_open(request: Request) -> bool:
 
 async def catalogue(request: Request, want: str, limit: int = 8) -> list:
     """Published reports and boards whose id or title matches, as the BI catalogue lists them for this person (it decides who sees what)."""
-    if not want or not await _bi_open(request):
+    if not want or not _rupaka_on() or not await _bi_open(request):
         return []
     try:
         return (await request.app.state.backend.bi("GET", "/catalogue", _ident(request), q=want, limit=limit)).get("items") or []
@@ -142,7 +149,7 @@ async def rupaka_words(request: Request, word: str, rest: str | None) -> list:
     want = (rest or "").strip().lower()
     kw = (word or RUPAKA).upper()                # echo the keyword as typed: BI or its alias RUPAKA
     out = [{"mnemonic": kw, "title": title, "subtitle": sub, "complete": f"{kw} {key}".strip(), "href": href, "type": "bi"}
-           for key, title, sub, href in BI_ENTRIES if rest is None or not want or key.lower().startswith(want)]
+           for key, title, sub, href in BI_ENTRIES if (not key or _rupaka_on()) and (rest is None or not want or key.lower().startswith(want))]
     if rest is not None and want:
         out += [{"mnemonic": kw, "title": i["title"], "subtitle": f"{i['kind']} · {i['workspaceName']} · {i['owner']}", "complete": f"{kw} {i['title']}",
                  "href": f"/bi/i/{i['id']}", "type": "bi"} for i in await catalogue(request, want)]

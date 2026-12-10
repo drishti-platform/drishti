@@ -22,8 +22,9 @@ from bi_backend import BiBackend
 from conftest import CONSOLE
 from core.app import create_app
 from core.config import load_settings
+import rupaka_assets as RA  # noqa: E402
 
-STATIC = CONSOLE / "web" / "static"
+STATIC = RA.overlay("static")
 
 
 class Backend(BiBackend):
@@ -48,8 +49,8 @@ def test_the_report_designer_has_a_publish_action_pane_tabs_and_a_collapsible_fi
     assert page.status_code == 200
     for marker in ("data-mpanes", "data-hide-filters", "data-dmain", "data-published-note"):
         assert marker in page.text, marker
-    studio = (CONSOLE / "web" / "static" / "js" / "drishti_bi-studio.js").read_text(encoding="utf-8")   # the header's Publish is the Studio shell's action
-    assert "'data-publish': ''" in studio and "setLabel('propose'" in (CONSOLE / "web" / "static" / "js" / "drishti_bi-design.js").read_text(encoding="utf-8")
+    studio = (RA.asset("drishti_bi-studio.js")).read_text(encoding="utf-8")   # the header's Publish is the Studio shell's action
+    assert "'data-publish': ''" in studio and "setLabel('propose'" in (RA.asset("drishti_bi-design.js")).read_text(encoding="utf-8")
 
 
 def test_the_subscribe_page_searches_recipients_and_keeps_the_bi_links(client):
@@ -75,6 +76,9 @@ def test_a_force_and_a_base_state_pass_through_the_proxy_unchanged(client):
     sent = {(c[0], c[1]): c[2] for c in client.app.state.backend.calls}
     assert sent[("POST", "/items/bi-1/propose")] == {"force": True, "note": "go"}
     assert sent[("PUT", "/items/bi-1")] == {"body": "x", "baseEtag": "2026-10-12T10:00:00Z"}
+
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 
 # --- test tags (tools/test_tags.py) ---

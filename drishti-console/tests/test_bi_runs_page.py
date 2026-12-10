@@ -26,6 +26,7 @@ from conftest import CONSOLE
 from core.app import create_app
 from core.config import load_settings
 from code_cap import CODE_LINE_CAP  # noqa: E402  (tools/code_cap.py: the one line cap of a code file)
+import rupaka_assets as RA  # noqa: E402
 
 
 def make(powers=("bi", "bi-author", "bi-admin")):
@@ -189,7 +190,7 @@ def test_the_settings_page_links_to_runs(bi):
 
 def test_every_runs_script_has_the_licence_and_no_markup_strings():
     for name in ("drishti_bi-runs.js", "drishti_bi-runs-tab.js", "drishti_bi-runs-admin.js"):
-        text = (CONSOLE / "web/static/js" / name).read_text(encoding="utf-8")
+        text = (RA.overlay("static") / "js" / name).read_text(encoding="utf-8")
         assert "PROPRIETARY AND CONFIDENTIAL" in text[:600], name
         assert "innerHTML" not in text and "insertAdjacentHTML" not in text, name            # text only, never markup (the strict policy)
         assert len(text.splitlines()) <= CODE_LINE_CAP, name
@@ -252,9 +253,12 @@ def test_suggestions_are_accepted_or_dismissed_through_the_console():
 def test_the_query_panel_asks_sql_with_the_inline_wait_when_runs_are_on_the_page():
     text = (CONSOLE / "web/static/js/drishti_bi-query-panel.js").read_text(encoding="utf-8")
     assert "B.ask('/sql', body, 2)" in text and "B.runs.settle(" in text
-    page = (CONSOLE / "web/templates/bi/design.html").read_text(encoding="utf-8")
+    page = RA.template("bi/design.html").read_text(encoding="utf-8")
     scripts = re.findall(r"/static/js/drishti_([a-z-]+)\.js", page)
     assert scripts.index("bi-lib") < scripts.index("bi-runs") < scripts.index("bi-query-panel") and "drishti_bi-runs.css" in page
+
+
+pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
 
 # --- test tags (tools/test_tags.py) ---

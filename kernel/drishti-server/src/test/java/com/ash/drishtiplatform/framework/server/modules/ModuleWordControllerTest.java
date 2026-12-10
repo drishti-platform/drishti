@@ -54,8 +54,18 @@ class ModuleWordControllerTest {
     private ModuleWordController controller;
     private ModuleActivation activation;
 
+    /** Branding is JVM-wide: another test class's product name must not reach the words here (i9f carry-in): unbranded in each test, put back after. */
+    private com.ash.drishtiplatform.framework.common.Branding branding;
+
+    @org.junit.jupiter.api.AfterEach
+    void putBrandingBack() {
+        com.ash.drishtiplatform.framework.common.Branding.install(branding);
+    }
+
     @BeforeEach
     void setUp() {
+        branding = com.ash.drishtiplatform.framework.common.Branding.current();
+        com.ash.drishtiplatform.framework.common.Branding.install(new com.ash.drishtiplatform.framework.common.Branding(null, null, null, null, null));
         ModuleNode node = mock(ModuleNode.class);
         ModuleRuntime runtime = mock(ModuleRuntime.class);
         when(node.runtime()).thenReturn(runtime);

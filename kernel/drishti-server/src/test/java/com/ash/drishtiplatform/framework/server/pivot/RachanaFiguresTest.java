@@ -47,6 +47,12 @@ class RachanaFiguresTest {
         return new PivotCore(List.of(new RowsProvider("trades", "trades", fields, rows)), StateCache.none(), PivotCore.Settings.defaults());
     }
 
+    /** The person of the request, as PivotConfiguration reads it (the capability holds no web types). */
+    private static Principal person() {
+        var a = RequestContextHolder.getRequestAttributes();
+        return a != null && a.getAttribute(Principal.ATTRIBUTE, org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST) instanceof Principal p ? p : null;
+    }
+
     private static void signedIn() {
         MockHttpServletRequest r = new MockHttpServletRequest();
         r.setAttribute(Principal.ATTRIBUTE, new Principal("ann", List.of("trader")));
@@ -60,11 +66,11 @@ class RachanaFiguresTest {
 
     @Test
     void aFigureIsAnsweredForAPersonOnlyAndNeverWithThePivotEngineOff() {
-        RachanaFigures figures = new RachanaFigures(core(), null, () -> true);
+        RachanaFigures figures = new RachanaFigures(core(), null, () -> true, RachanaFiguresTest::person);
         assertThatThrownBy(() -> figures.measure("VAR", "DESK:DESK-COMM", Map.of())).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("signed-in person");
         signedIn();
-        RachanaFigures off = new RachanaFigures(core(), null, () -> false);
+        RachanaFigures off = new RachanaFigures(core(), null, () -> false, RachanaFiguresTest::person);
         assertThatThrownBy(() -> off.measure("VAR", "", Map.of())).hasMessageContaining("switched off");
         assertThatThrownBy(() -> off.cell("ann/desk-pnl", Map.of())).hasMessageContaining("switched off");
     }
@@ -72,7 +78,7 @@ class RachanaFiguresTest {
     @Test
     void onlyAComputeEnginesOwnMeasureIsAMeasureAndAScopeIsLevelColonMember() {
         signedIn();
-        RachanaFigures figures = new RachanaFigures(core(), null, () -> true);
+        RachanaFigures figures = new RachanaFigures(core(), null, () -> true, RachanaFiguresTest::person);
         assertThatThrownBy(() -> figures.measure("MTM", "DESK:DESK-COMM", Map.of())).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("no compute engine on this server offers the measure 'mtm'");
         assertThatThrownBy(() -> figures.measure("sum", "DESK", Map.of())).isInstanceOf(IllegalArgumentException.class);

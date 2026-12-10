@@ -121,8 +121,9 @@ class StudioTest {
         String body = mvc.perform(get("/api/v1/rachana/schema")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         var schema = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body);
         org.assertj.core.api.Assertions.assertThat(schema.path("required").toString()).contains("rachana", "sutra", "version", "match");
-        // the server reads levels 1.2, 1.3 and 1.4 (a Sutra declares its own, at most the server's): a number (1 or 1.4) or the text "1.2" / "1.3" / "1.4"
-        org.assertj.core.api.Assertions.assertThat(schema.at("/properties/rachana/anyOf/1/enum").toString()).isEqualTo("[\"1.2\",\"1.3\",\"1.4\"]");
+        // the server reads every level of the Rachana it carries (a Sutra declares its own, at most the server's): the text "1.2" ... up to the grammar's last
+        org.assertj.core.api.Assertions.assertThat(schema.at("/properties/rachana/anyOf/1/enum").toString())
+                .isEqualTo(com.ash.drishtiplatform.rachana.profile.Grammar.LEVELS.stream().map(l -> "\"" + l + "\"").collect(java.util.stream.Collectors.joining(",", "[", "]")));
         org.assertj.core.api.Assertions.assertThat(schema.at("/properties/match/properties/kind/enum").toString()).contains("trade");
         // the kinds AT THE SERVER'S DECLARED LEVEL (the same filter as ViewModelSchemaTest.levelKinds): a missing one fails, a later-level one fails
         String level = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.current().language();

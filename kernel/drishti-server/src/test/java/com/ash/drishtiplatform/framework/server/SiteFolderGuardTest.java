@@ -45,7 +45,7 @@ class SiteFolderGuardTest {
 
     static Path root() {
         Path p = Path.of(TestRoots.repo()).toAbsolutePath().normalize();
-        while (p != null && !Files.isRegularFile(p.resolve("kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/support/Roots.java"))) {
+        while (p != null && !Files.isRegularFile(p.resolve("kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/admin/ArtifactService.java"))) {
             p = p.getParent();
         }
         assertThat(p).as("the repository root").isNotNull();
@@ -63,7 +63,10 @@ class SiteFolderGuardTest {
             }
         }
         assertThat(missing).as("writers that do not ask Roots.guardWrite").isEmpty();
-        assertThat(Files.readString(root.resolve("kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/support/FileReplace.java"))).contains("Roots.guardWrite(");
+        // FileReplace and Roots live in drishti-api's plugin kit since i10 (their source is not in this checkout): the compiled class names the guard
+        try (java.io.InputStream in = com.ash.drishtiplatform.api.pluginkit.FileReplace.class.getResourceAsStream("FileReplace.class")) {
+            assertThat(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1)).contains("guardWrite");
+        }
     }
 
     @Test

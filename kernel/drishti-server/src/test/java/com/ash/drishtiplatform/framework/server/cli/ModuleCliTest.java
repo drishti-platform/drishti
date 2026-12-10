@@ -205,7 +205,7 @@ class ModuleCliTest {
                     public String name() { return com.ash.drishtiplatform.framework.module.runtime.Dmod.fileName("a", "1.0.0"); }
                 }
                 """);
-        Files.writeString(project.resolve("kernel-internals.txt"), "# the kernel packages insider reaches\ncom.ash.drishti.module.runtime\n");
+        Files.writeString(project.resolve("kernel-internals.txt"), "# the kernel packages insider reaches\ncom.ash.drishtiplatform.framework.module.runtime\n");
         String manifest = Files.readString(project.resolve("module.yaml"));
         Files.writeString(project.resolve("module.yaml"), manifest + "origin: first-party\nkernel-internals: kernel-internals.txt\n");
         Path jar = jar(project, "insider");

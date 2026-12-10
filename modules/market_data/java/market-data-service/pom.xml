@@ -33,7 +33,8 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
     <!-- the landing tests' stand-in server answers /pivot/inline with the engine's own reading (InlinePivot): never packed into the .dmod -->
-    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-bicompute</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.engines</groupId><artifactId>engine-analytics</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.duckdb</groupId><artifactId>duckdb_jdbc</artifactId><scope>test</scope></dependency>
     <!-- and the kernel's own Caller.figures (InlinePivotFigures) and person cache, as the server and the conformance harness give them -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId><scope>test</scope></dependency>
   </dependencies>

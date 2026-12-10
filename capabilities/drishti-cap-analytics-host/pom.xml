@@ -25,10 +25,10 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-collab</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-cluster</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-rachana-host</artifactId><version>${project.version}</version></dependency>
-    <!-- the pivot engine (drishti-platform-engines): exact pin, ONE copy, on the class path; nothing calls it yet (W5.3 moves the callers in) -->
+    <!-- the pivot engine (drishti-platform-engines): exact pin, ONE copy, on the class path; the host code calls it in process (import switch, W5.3 step 10) -->
     <dependency><groupId>com.ash.drishtiplatform.engines</groupId><artifactId>engine-analytics</artifactId></dependency>
-    <!-- the old pivot engine in the framework: the host code still imports framework.bicompute until the import switch (W5.3 step 10) -->
-    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-bicompute</artifactId></dependency>
+    <!-- the engine's DuckDB is provided: the host carries it -->
+    <dependency><groupId>org.duckdb</groupId><artifactId>duckdb_jdbc</artifactId></dependency>
     <!-- kernel artefacts and libraries this capability's code uses -->
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-codec</artifactId></dependency>

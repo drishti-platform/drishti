@@ -16,8 +16,8 @@
 package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
-import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;
-import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;
+import com.ash.drishtiplatform.engines.analytics.sql.DuckDbExecutor;
+import com.ash.drishtiplatform.engines.analytics.sql.TabularSource;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

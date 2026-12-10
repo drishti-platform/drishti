@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
-import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
+import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
 import com.ash.drishtiplatform.api.analytics.preview.FigureSource;
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;

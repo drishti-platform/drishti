@@ -17,12 +17,12 @@ package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
-import com.ash.drishtiplatform.framework.bicompute.cluster.ClusterRoute;
-import com.ash.drishtiplatform.framework.bicompute.rollup.AggregateAwareness;
-import com.ash.drishtiplatform.framework.bicompute.rollup.RollupSource;
-import com.ash.drishtiplatform.framework.bicompute.rollup.Rollups;
-import com.ash.drishtiplatform.framework.bicompute.scale.Progressive;
-import com.ash.drishtiplatform.framework.bicompute.scale.ScanRates;
+import com.ash.drishtiplatform.engines.analytics.cluster.ClusterRoute;
+import com.ash.drishtiplatform.engines.analytics.rollup.AggregateAwareness;
+import com.ash.drishtiplatform.engines.analytics.rollup.RollupSource;
+import com.ash.drishtiplatform.engines.analytics.rollup.Rollups;
+import com.ash.drishtiplatform.engines.analytics.scale.Progressive;
+import com.ash.drishtiplatform.engines.analytics.scale.ScanRates;
 import com.ash.drishtiplatform.framework.server.net.PeerCalls;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;

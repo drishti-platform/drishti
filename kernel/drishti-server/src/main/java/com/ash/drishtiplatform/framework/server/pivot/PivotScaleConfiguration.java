@@ -17,21 +17,21 @@ package com.ash.drishtiplatform.framework.server.pivot;
 
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotScale;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotScaleProperties;
-import com.ash.drishtiplatform.framework.bicompute.cluster.ClusterRoute;
-import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.framework.bicompute.functions.Sketches;
-import com.ash.drishtiplatform.framework.bicompute.rollup.AggregateAwareness;
-import com.ash.drishtiplatform.framework.bicompute.rollup.RollupDef;
-import com.ash.drishtiplatform.framework.bicompute.rollup.RollupSource;
-import com.ash.drishtiplatform.framework.bicompute.rollup.Rollups;
-import com.ash.drishtiplatform.framework.bicompute.rollup.TabularRollupSource;
-import com.ash.drishtiplatform.framework.bicompute.scale.Progressive;
-import com.ash.drishtiplatform.framework.bicompute.scale.ScalePolicy;
-import com.ash.drishtiplatform.framework.bicompute.scale.ScanRates;
+import com.ash.drishtiplatform.engines.analytics.cluster.ClusterRoute;
+import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
+import com.ash.drishtiplatform.engines.analytics.functions.Sketches;
+import com.ash.drishtiplatform.engines.analytics.rollup.AggregateAwareness;
+import com.ash.drishtiplatform.engines.analytics.rollup.RollupDef;
+import com.ash.drishtiplatform.engines.analytics.rollup.RollupSource;
+import com.ash.drishtiplatform.engines.analytics.rollup.Rollups;
+import com.ash.drishtiplatform.engines.analytics.rollup.TabularRollupSource;
+import com.ash.drishtiplatform.engines.analytics.scale.Progressive;
+import com.ash.drishtiplatform.engines.analytics.scale.ScalePolicy;
+import com.ash.drishtiplatform.engines.analytics.scale.ScanRates;
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
-import com.ash.drishtiplatform.framework.bicompute.sql.SampledResolver;
-import com.ash.drishtiplatform.framework.bicompute.sql.TabularProvider;
+import com.ash.drishtiplatform.engines.analytics.sql.SampledResolver;
+import com.ash.drishtiplatform.engines.analytics.sql.TabularProvider;
 import com.ash.drishtiplatform.framework.server.net.PeerCalls;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Path;
@@ -70,6 +70,8 @@ public class PivotScaleConfiguration {
         }
         String dir = props.rollups().dir();
         Path rollupDir = dir == null || dir.isBlank() ? Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data()), "pivot", "rollups") : Path.of(dir);
+        // the engine writes the rollup files with the tools' FileReplace, which knows no site-folder policy: the framework's write policy is applied here, to the folder
+        com.ash.drishtiplatform.framework.common.support.Roots.guardWrite(rollupDir);
         Rollups rollups = new Rollups(sources, rollupDir);
         for (Map<String, Object> d : props.definitions()) {
             try {

@@ -16,8 +16,8 @@
 package com.ash.drishtiplatform.framework.server.pivot;
 
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
-import com.ash.drishtiplatform.framework.bicompute.core.ScaleOptions;
-import com.ash.drishtiplatform.framework.bicompute.live.LivePivots;
+import com.ash.drishtiplatform.engines.analytics.core.ScaleOptions;
+import com.ash.drishtiplatform.engines.analytics.live.LivePivots;
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;

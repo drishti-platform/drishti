@@ -23,11 +23,11 @@ import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotCellCo
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.RachanaFigures;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotProperties;
 import com.ash.drishtiplatform.api.analytics.preview.PivotSourceProvider;
-import com.ash.drishtiplatform.framework.bicompute.cache.StateCache;
-import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
+import com.ash.drishtiplatform.engines.analytics.cache.StateCache;
+import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
-import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;
-import com.ash.drishtiplatform.framework.bicompute.sql.TabularProvider;
+import com.ash.drishtiplatform.engines.analytics.sql.DuckDbExecutor;
+import com.ash.drishtiplatform.engines.analytics.sql.TabularProvider;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.identity.content.ContentStore;
 import com.ash.drishtiplatform.framework.server.admission.AdmissionGate;
@@ -123,8 +123,8 @@ public class PivotConfiguration {
     }
 
     /** The Data view's tables, the virtual tables and the panels' rows, one resolver for the tabular provider. */
-    static com.ash.drishtiplatform.framework.bicompute.sql.TabularSource.Resolver both(KindSources kinds, PanelSources panels, TableSources tables) {
-        return new com.ash.drishtiplatform.framework.bicompute.sql.TabularSource.Resolver() {
+    static com.ash.drishtiplatform.engines.analytics.sql.TabularSource.Resolver both(KindSources kinds, PanelSources panels, TableSources tables) {
+        return new com.ash.drishtiplatform.engines.analytics.sql.TabularSource.Resolver() {
             @Override
             public java.util.Map<String, String> sources(com.ash.drishtiplatform.api.analytics.preview.Viewer v) {
                 java.util.Map<String, String> out = new java.util.LinkedHashMap<>(kinds.sources(v));
@@ -140,7 +140,7 @@ public class PivotConfiguration {
             }
 
             @Override
-            public com.ash.drishtiplatform.framework.bicompute.sql.TabularSource open(com.ash.drishtiplatform.api.analytics.preview.Viewer v, String source, String date) {
+            public com.ash.drishtiplatform.engines.analytics.sql.TabularSource open(com.ash.drishtiplatform.api.analytics.preview.Viewer v, String source, String date) {
                 if (panels.serves(source)) {
                     return panels.open(v, source, date);
                 }
@@ -226,7 +226,7 @@ public class PivotConfiguration {
             com.ash.drishtiplatform.framework.server.engines.EngineRegistry r = engines.getIfAvailable();
             return r == null || !r.known("pivot") || r.running("pivot");
         });
-        scope.hold(com.ash.drishtiplatform.framework.bicompute.rachana.EngineFunctions.figures(figures));
+        scope.hold(com.ash.drishtiplatform.engines.analytics.rachana.EngineFunctions.figures(figures));
         return figures;
     }
 }

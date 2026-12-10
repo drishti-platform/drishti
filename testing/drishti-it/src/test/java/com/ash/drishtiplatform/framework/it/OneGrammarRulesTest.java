@@ -71,14 +71,14 @@ class OneGrammarRulesTest {
 
     @ArchTest
     static final ArchRule onlyTheEngineImplementsAnAggregate = noClasses()
-            .that().resideOutsideOfPackage("com.ash.drishtiplatform.framework.bicompute..")
+            .that().resideOutsideOfPackage("com.ash.drishtiplatform.engines.analytics..")
             .should().implement(AggFunction.class)
             .because("every aggregate over values is the pivot engine's (docs/architecture/ARCHITECTURE.md section 5): use its SPI through PivotCore, a "
                     + "provider's nativeFunction made by the engine, or Rachana's aggregates, which the engine registers");
 
     @ArchTest
     static final ArchRule onlyTheEngineAddsFunctionsToRachana = noClasses()
-            .that().resideOutsideOfPackage("com.ash.drishtiplatform.framework.bicompute..")
+            .that().resideOutsideOfPackage("com.ash.drishtiplatform.engines.analytics..")
             .and().haveNameNotMatching("com\\.ash\\.drishtiplatform\\.framework\\.server\\.modules\\.host\\.RachanaFunctions.*|com\\.ash\\.drishtiplatform\\.framework\\.rachana\\.FactFunctions")   // scalar list functions (a started module's, the Home facts'), never an aggregate
             .should().implement(FunctionProvider.class)
             .orShould().implement(FunctionProvider.Grouping.class)
@@ -88,7 +88,7 @@ class OneGrammarRulesTest {
     @ArchTest
     static final ArchRule rachanaNeverDependsOnTheEngine = noClasses()
             .that().resideInAPackage("com.ash.drishtiplatform.framework.rachana..")
-            .should().dependOnClassesThat().resideInAPackage("com.ash.drishtiplatform.framework.bicompute..")
+            .should().dependOnClassesThat().resideInAPackage("com.ash.drishtiplatform.engines.analytics..")
             .because("the engine depends on Rachana for paths and expressions, never the reverse (docs/architecture/ARCHITECTURE.md section 2)");
 
     @ArchTest

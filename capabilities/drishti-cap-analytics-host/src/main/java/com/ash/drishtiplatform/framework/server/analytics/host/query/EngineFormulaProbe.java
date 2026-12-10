@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction;
-import com.ash.drishtiplatform.framework.bicompute.formula.FormulaLowering;
+import com.ash.drishtiplatform.engines.analytics.formula.FormulaFunction;
+import com.ash.drishtiplatform.engines.analytics.formula.FormulaLowering;
 import com.ash.drishtiplatform.framework.server.bi.mq.FormulaProbe;
 import java.util.List;
 

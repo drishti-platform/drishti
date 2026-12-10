@@ -18,9 +18,9 @@ package com.ash.drishtiplatform.framework.server.pivot;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.RachanaFigures;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishtiplatform.framework.bicompute.cache.StateCache;
-import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.framework.bicompute.rows.RowsProvider;
+import com.ash.drishtiplatform.engines.analytics.cache.StateCache;
+import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
+import com.ash.drishtiplatform.engines.analytics.rows.RowsProvider;
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.List;

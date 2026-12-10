@@ -24,7 +24,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;
+import com.ash.drishtiplatform.engines.analytics.sql.TabularSource;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.kernel.security.Principal;

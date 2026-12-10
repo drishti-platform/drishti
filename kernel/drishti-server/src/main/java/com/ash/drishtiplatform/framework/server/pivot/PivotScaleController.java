@@ -17,12 +17,12 @@ package com.ash.drishtiplatform.framework.server.pivot;
 
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotScale;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotViews;
-import com.ash.drishtiplatform.framework.bicompute.cluster.ClusterRoute;
-import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
+import com.ash.drishtiplatform.engines.analytics.cluster.ClusterRoute;
+import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
-import com.ash.drishtiplatform.framework.bicompute.core.ScaleOptions;
-import com.ash.drishtiplatform.framework.bicompute.rollup.RollupDef;
-import com.ash.drishtiplatform.framework.bicompute.rollup.Rollups;
+import com.ash.drishtiplatform.engines.analytics.core.ScaleOptions;
+import com.ash.drishtiplatform.engines.analytics.rollup.RollupDef;
+import com.ash.drishtiplatform.engines.analytics.rollup.Rollups;
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;

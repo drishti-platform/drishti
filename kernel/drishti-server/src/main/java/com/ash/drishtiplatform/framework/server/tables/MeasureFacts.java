@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.tables;
 
-import com.ash.drishtiplatform.framework.bicompute.functions.Functions;
+import com.ash.drishtiplatform.engines.analytics.functions.Functions;
 import com.ash.drishtiplatform.api.analytics.AggFunction;
 import com.ash.drishtiplatform.api.analytics.Kind;
 import com.ash.drishtiplatform.rachana.el.Expr;

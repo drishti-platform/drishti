@@ -21,9 +21,9 @@ import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotSessio
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotViews;
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotProperties;
 import com.ash.drishtiplatform.api.analytics.preview.CellKey;
-import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
+import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
-import com.ash.drishtiplatform.framework.bicompute.export.PivotExport;
+import com.ash.drishtiplatform.engines.analytics.export.PivotExport;
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
@@ -129,7 +129,7 @@ public class PivotController implements PivotSessions {
     public Map<String, Object> query(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @RequestBody Map<String, Object> body) {
         Viewer v = on(p);
         PivotView view = view(p, body);
-        Map<String, Object> a = core.query(v, view, com.ash.drishtiplatform.framework.bicompute.core.ScaleOptions.parse(body));   // "exact": exact on request
+        Map<String, Object> a = core.query(v, view, com.ash.drishtiplatform.engines.analytics.core.ScaleOptions.parse(body));   // "exact": exact on request
         if (body.get("view") instanceof String id) {
             a.put("savedView", id);
         }
@@ -142,7 +142,7 @@ public class PivotController implements PivotSessions {
     /** One split of a decomposition tree: the node's figure, each member's own, and the gap (Σ members − node) for a measure that does not add. */
     @PostMapping("/decompose")
     public Map<String, Object> decompose(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @RequestBody Map<String, Object> body) {
-        Map<String, Object> a = com.ash.drishtiplatform.framework.bicompute.core.PivotDecomposition.answer(core, on(p), body);
+        Map<String, Object> a = com.ash.drishtiplatform.engines.analytics.core.PivotDecomposition.answer(core, on(p), body);
         audit.record(p.user(), "pivot.decompose", String.valueOf(a.get("source")), "measure=" + a.get("measure") + "; split=" + a.get("split") + "; path=" + a.get("path"));
         return a;
     }
@@ -249,8 +249,8 @@ public class PivotController implements PivotSessions {
 
     /**
      * A pivot of rows the caller already holds and may see (a chart of a table's shown rows: bi/TABLES_AND_MODELS.md, Rows held in memory):
-     * {@code {fields: [{name, type}], rows: [[...]], view}} ({@link com.ash.drishtiplatform.framework.bicompute.rows.InlinePivot}, at most
-     * {@link com.ash.drishtiplatform.framework.bicompute.rows.InlinePivot#MAX_ROWS} rows), aggregated here by the engine's own functions so the browser never
+     * {@code {fields: [{name, type}], rows: [[...]], view}} ({@link com.ash.drishtiplatform.engines.analytics.rows.InlinePivot}, at most
+     * {@link com.ash.drishtiplatform.engines.analytics.rows.InlinePivot#MAX_ROWS} rows), aggregated here by the engine's own functions so the browser never
      * adds up a figure. The rows come from the caller, so nothing is read and no mask is needed beyond the ones they already carry.
      */
     @PostMapping("/inline")

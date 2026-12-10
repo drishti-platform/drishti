@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
-import com.ash.drishtiplatform.framework.bicompute.live.LivePivots;
+import com.ash.drishtiplatform.engines.analytics.live.LivePivots;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**

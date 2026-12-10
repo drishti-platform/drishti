@@ -42,8 +42,28 @@ class AnalyticsEngineImportsGuardTest {
     private static final String ENGINE = "com.ash.drishtiplatform.engines.analytics";
     /** The one module that may import the engine. */
     private static final String HOST = "capabilities/drishti-cap-analytics-host/";
-    /** drishti-server's wiring that may import it until the doors move (paths from the repository root); empty now. */
-    private static final Set<String> WIRING = Set.of();
+    /**
+     * The wiring that may import it until the doors move into the host (paths from the repository root; drishti-server's pivot doors, the two table
+     * editors, and two lower modules that read the engine's models: drishti-engine's panel binder and drishti-tables' model answers). Fixed at the
+     * import switch (i10 W5.3 step 10); it shrinks, it never grows.
+     */
+    private static final Set<String> WIRING = Set.of(
+            "compute/drishti-tables/src/main/java/com/ash/drishtiplatform/framework/tables/answer/ModelAnswers.java",
+            "kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/rachana/DrishtiBinder.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/BinsForm.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/functions/PivotFunctionsConfiguration.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/M4Form.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotConfiguration.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotController.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotDetailForm.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotFunctionsController.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveConfiguration.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveController.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleConfiguration.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleController.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/pivot/TableSources.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/tables/EditorService.java",
+            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/tables/MeasureFacts.java");
 
     @Test
     void onlyTheAnalyticsHostNamesTheEngine() throws IOException {

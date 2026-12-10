@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
-import com.ash.drishtiplatform.framework.bicompute.cluster.ClusterRoute;
-import com.ash.drishtiplatform.framework.bicompute.functions.Sketches;
-import com.ash.drishtiplatform.framework.bicompute.scale.Progressive;
+import com.ash.drishtiplatform.engines.analytics.cluster.ClusterRoute;
+import com.ash.drishtiplatform.engines.analytics.functions.Sketches;
+import com.ash.drishtiplatform.engines.analytics.scale.Progressive;
 import java.util.List;
 import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;

@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.analytics.host.pivot.functions;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.bicompute.python.PythonFunctionClient;
+import com.ash.drishtiplatform.engines.analytics.python.PythonFunctionClient;
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowIpc;
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowTable;
 import com.ash.drishtiplatform.api.analytics.Batch;

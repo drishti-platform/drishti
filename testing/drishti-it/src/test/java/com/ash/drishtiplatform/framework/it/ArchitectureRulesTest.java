@@ -94,7 +94,7 @@ class ArchitectureRulesTest {
     /** Nothing beneath the table layer sees it: Rachana, the pivot engine, the SPI and common know nothing of tables. */
     @ArchTest
     static final ArchRule nothingBeneathTheTableLayerSeesIt = noClasses()
-            .that().resideInAnyPackage("com.ash.drishtiplatform.framework.rachana..", "com.ash.drishtiplatform.framework.bicompute..", "com.ash.drishtiplatform.api..", "com.ash.drishtiplatform.framework.common..")
+            .that().resideInAnyPackage("com.ash.drishtiplatform.framework.rachana..", "com.ash.drishtiplatform.engines.analytics..", "com.ash.drishtiplatform.api..", "com.ash.drishtiplatform.framework.common..")
             .should().dependOnClassesThat().resideInAPackage("com.ash.drishtiplatform.framework.tables..")
             .because("the layer depends on Rachana and the engine, never the reverse");
 

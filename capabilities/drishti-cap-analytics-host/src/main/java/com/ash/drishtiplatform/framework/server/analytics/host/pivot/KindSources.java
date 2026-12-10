@@ -18,8 +18,8 @@ package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 import com.ash.drishtiplatform.api.analytics.preview.CellKey;
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
-import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;
-import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;
+import com.ash.drishtiplatform.engines.analytics.sql.DuckDbExecutor;
+import com.ash.drishtiplatform.engines.analytics.sql.TabularSource;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
@@ -302,7 +302,7 @@ public final class KindSources implements TabularSource.Resolver {
     }
 
     /** One table opened for one person on one date. */
-    private final class Kind implements TabularSource, com.ash.drishtiplatform.framework.bicompute.rollup.TabularRollupSource.Parted {
+    private final class Kind implements TabularSource, com.ash.drishtiplatform.engines.analytics.rollup.TabularRollupSource.Parted {
         final DataViewService.Dataset d;
         final LocalDate day;
         final List<PivotProvider.Field> fields;
@@ -404,7 +404,7 @@ public final class KindSources implements TabularSource.Resolver {
             }
             m.put("masks", masked == 0 ? "none" : masked + " column(s) masked for you: not read, not usable");
             m.put("rowRules", "the Data view's: you see the rows of " + d.kind() + " your role may open");
-            m.put(com.ash.drishtiplatform.framework.bicompute.sql.TabularSource.USER_CODE, !memoryOnly);   // decision 4: no Python functions on memory-only data
+            m.put(com.ash.drishtiplatform.engines.analytics.sql.TabularSource.USER_CODE, !memoryOnly);   // decision 4: no Python functions on memory-only data
             Map<String, Object> dv = defaultView(d.kind(), date());
             if (dv != null) {
                 m.put("defaultView", dv);
@@ -535,11 +535,11 @@ public final class KindSources implements TabularSource.Resolver {
          * assigns files to nodes. A file's partition is its {@code date=} (or last {@code key=value}) folder, else the business day.
          */
         @Override
-        public List<com.ash.drishtiplatform.framework.bicompute.rollup.RollupSource.Part> parts() {
+        public List<com.ash.drishtiplatform.engines.analytics.rollup.RollupSource.Part> parts() {
             if (lake == null) {
                 return List.of();
             }
-            List<com.ash.drishtiplatform.framework.bicompute.rollup.RollupSource.Part> out = new ArrayList<>();
+            List<com.ash.drishtiplatform.engines.analytics.rollup.RollupSource.Part> out = new ArrayList<>();
             for (String f : lake.files()) {
                 String partition = day == null ? "*" : day.toString();
                 for (String seg : f.replace('\\', '/').split("/")) {
@@ -556,7 +556,7 @@ public final class KindSources implements TabularSource.Resolver {
                 } catch (java.io.IOException | RuntimeException e) {
                     bytes = -1;
                 }
-                out.add(new com.ash.drishtiplatform.framework.bicompute.rollup.RollupSource.Part(f, partition, -1, bytes));
+                out.add(new com.ash.drishtiplatform.engines.analytics.rollup.RollupSource.Part(f, partition, -1, bytes));
             }
             return out;
         }

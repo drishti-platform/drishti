@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
-import com.ash.drishtiplatform.framework.bicompute.custom.CustomFunctions;
-import com.ash.drishtiplatform.framework.bicompute.custom.FunctionDef;
+import com.ash.drishtiplatform.engines.analytics.custom.CustomFunctions;
+import com.ash.drishtiplatform.engines.analytics.custom.FunctionDef;
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;

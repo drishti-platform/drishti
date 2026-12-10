@@ -65,11 +65,11 @@ public class PivotInline {
 
     /**
      * A pivot of rows the caller already holds and may see: {@code {fields: [{name, type}], rows: [[...]], view}}
-     * ({@link com.ash.drishtiplatform.framework.bicompute.rows.InlinePivot}), aggregated by the engine's own functions; audited as {@code pivot.inline}.
+     * ({@link com.ash.drishtiplatform.engines.analytics.rows.InlinePivot}), aggregated by the engine's own functions; audited as {@code pivot.inline}.
      */
     public Map<String, Object> inline(Principal p, Map<String, Object> body) {
         Viewer v = on(p);
-        com.ash.drishtiplatform.framework.bicompute.rows.InlinePivot inline = com.ash.drishtiplatform.framework.bicompute.rows.InlinePivot.of(body);
+        com.ash.drishtiplatform.engines.analytics.rows.InlinePivot inline = com.ash.drishtiplatform.engines.analytics.rows.InlinePivot.of(body);
         Map<String, Object> a = inline.query(v);
         PivotView view = inline.view();
         audit.record(p.user(), "pivot.inline", view.source(), "rows=" + view.rows() + "; columns=" + view.columns() + "; values="

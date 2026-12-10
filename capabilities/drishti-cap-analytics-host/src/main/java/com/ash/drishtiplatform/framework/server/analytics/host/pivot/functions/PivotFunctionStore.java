@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.pivot.functions;
 
-import com.ash.drishtiplatform.framework.bicompute.custom.FunctionDef;
-import com.ash.drishtiplatform.framework.bicompute.custom.FunctionStore;
+import com.ash.drishtiplatform.engines.analytics.custom.FunctionDef;
+import com.ash.drishtiplatform.engines.analytics.custom.FunctionStore;
 import com.ash.drishtiplatform.framework.identity.content.ContentDocs;
 import com.ash.drishtiplatform.framework.identity.content.ContentStore;
 import java.util.ArrayList;

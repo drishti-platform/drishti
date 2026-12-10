@@ -16,10 +16,10 @@
 package com.ash.drishtiplatform.framework.tables.answer;
 
 import com.ash.drishtiplatform.api.DataNode;
-import com.ash.drishtiplatform.framework.bicompute.lang.Compiler;
-import com.ash.drishtiplatform.framework.bicompute.lang.Lowered;
-import com.ash.drishtiplatform.framework.bicompute.lang.RowsEvaluator;
-import com.ash.drishtiplatform.framework.bicompute.lang.SqlLowering;
+import com.ash.drishtiplatform.engines.analytics.lang.Compiler;
+import com.ash.drishtiplatform.engines.analytics.lang.Lowered;
+import com.ash.drishtiplatform.engines.analytics.lang.RowsEvaluator;
+import com.ash.drishtiplatform.engines.analytics.lang.SqlLowering;
 import com.ash.drishtiplatform.rachana.el.EvalContext;
 import com.ash.drishtiplatform.rachana.el.Expr;
 import com.ash.drishtiplatform.rachana.el.Values;

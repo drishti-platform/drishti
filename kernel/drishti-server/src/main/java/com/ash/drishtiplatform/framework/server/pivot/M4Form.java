@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.pivot;
 
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotInline;
-import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
+import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;

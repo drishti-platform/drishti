@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.framework.bicompute.context.FilterContext;
-import com.ash.drishtiplatform.framework.bicompute.context.Periods;
+import com.ash.drishtiplatform.engines.analytics.context.FilterContext;
+import com.ash.drishtiplatform.engines.analytics.context.Periods;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.rachana.el.DatePartFunctions;

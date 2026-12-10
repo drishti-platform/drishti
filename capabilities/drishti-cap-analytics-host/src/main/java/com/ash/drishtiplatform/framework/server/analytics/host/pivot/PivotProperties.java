@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
-import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;
+import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
+import com.ash.drishtiplatform.engines.analytics.sql.DuckDbExecutor;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**

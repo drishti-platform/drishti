@@ -137,10 +137,10 @@ public final class DrishtiBinder {
         public Map<String, Map<String, Object>> cells(Map<String, Object> view, List<Field> fields, List<Object[]> rows) {
             List<com.ash.drishtiplatform.api.analytics.preview.PivotProvider.Field> fs = fields.stream()
                     .map(f -> new com.ash.drishtiplatform.api.analytics.preview.PivotProvider.Field(f.name(), f.type(), f.label(), f.description())).toList();
-            com.ash.drishtiplatform.framework.bicompute.core.PivotCore core = new com.ash.drishtiplatform.framework.bicompute.core.PivotCore(
-                    List.of(new com.ash.drishtiplatform.framework.bicompute.rows.RowsProvider("panel", "panel", fs, rows)),
-                    com.ash.drishtiplatform.framework.bicompute.cache.StateCache.none(),
-                    new com.ash.drishtiplatform.framework.bicompute.core.PivotCore.Settings(5_000_000, 5_000_000, Integer.MAX_VALUE, 1, 10, 1, 60, Long.MAX_VALUE));
+            com.ash.drishtiplatform.engines.analytics.core.PivotCore core = new com.ash.drishtiplatform.engines.analytics.core.PivotCore(
+                    List.of(new com.ash.drishtiplatform.engines.analytics.rows.RowsProvider("panel", "panel", fs, rows)),
+                    com.ash.drishtiplatform.engines.analytics.cache.StateCache.none(),
+                    new com.ash.drishtiplatform.engines.analytics.core.PivotCore.Settings(5_000_000, 5_000_000, Integer.MAX_VALUE, 1, 10, 1, 60, Long.MAX_VALUE));
             Map<String, Object> answer = core.query(com.ash.drishtiplatform.api.analytics.preview.Viewer.of(""),
                     com.ash.drishtiplatform.api.analytics.preview.PivotView.parse(view));
             return (Map<String, Map<String, Object>>) answer.get("cells");

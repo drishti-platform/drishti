@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.framework.bicompute.core.ScaleOptions;
+import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
+import com.ash.drishtiplatform.engines.analytics.core.ScaleOptions;
 import com.ash.drishtiplatform.api.analytics.preview.CellKey;
 import com.ash.drishtiplatform.api.analytics.preview.Dim;
 import com.ash.drishtiplatform.api.analytics.preview.PivotProvider;

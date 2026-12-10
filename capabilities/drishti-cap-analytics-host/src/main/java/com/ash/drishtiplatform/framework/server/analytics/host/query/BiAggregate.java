@@ -20,9 +20,9 @@ import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan.FunctionCal
 import com.ash.drishtiplatform.api.analytics.preview.CellKey;
 import com.ash.drishtiplatform.api.analytics.preview.CellSet;
 import com.ash.drishtiplatform.api.analytics.preview.Dim;
-import com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction;
-import com.ash.drishtiplatform.framework.bicompute.sql.GroupingSetsCompiler;
-import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;
+import com.ash.drishtiplatform.engines.analytics.formula.FormulaFunction;
+import com.ash.drishtiplatform.engines.analytics.sql.GroupingSetsCompiler;
+import com.ash.drishtiplatform.engines.analytics.sql.TabularSource;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.mq.BiMeasures;
 import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;

@@ -16,8 +16,8 @@
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.bicompute.context.FilterContext;
-import com.ash.drishtiplatform.framework.bicompute.context.FilterContext.Kind;
+import com.ash.drishtiplatform.engines.analytics.context.FilterContext;
+import com.ash.drishtiplatform.engines.analytics.context.FilterContext.Kind;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;

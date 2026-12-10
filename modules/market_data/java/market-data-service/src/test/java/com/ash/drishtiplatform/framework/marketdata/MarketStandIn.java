@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.marketdata;
 
-import com.ash.drishtiplatform.framework.bicompute.rows.InlinePivot;
+import com.ash.drishtiplatform.engines.analytics.rows.InlinePivot;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.kernel.module.InlineFigures;
 import com.ash.drishtiplatform.api.kernel.services.Kernel;

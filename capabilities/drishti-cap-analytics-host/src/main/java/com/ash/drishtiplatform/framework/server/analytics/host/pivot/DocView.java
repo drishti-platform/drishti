@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 import com.ash.drishtiplatform.api.analytics.preview.AggregationPlan;
 import com.ash.drishtiplatform.api.analytics.preview.Dim;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
-import com.ash.drishtiplatform.framework.bicompute.sql.DuckDbExecutor;
+import com.ash.drishtiplatform.engines.analytics.sql.DuckDbExecutor;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -118,7 +118,7 @@ public final class DocView {
 
     /** {@code fn(arg, arg)} with each path argument as its id (commas inside brackets, parentheses and quotes are the path's own). */
     private String measure(String text) {
-        if (text != null && (text.strip().startsWith("fn:") || com.ash.drishtiplatform.framework.bicompute.formula.FormulaLowering.isFormula(paths(text))
+        if (text != null && (text.strip().startsWith("fn:") || com.ash.drishtiplatform.engines.analytics.formula.FormulaLowering.isFormula(paths(text))
                 && !simpleCall(text))) {
             return paths(text);                     // a custom function's call or a formula: every path in it as its id
         }
@@ -205,7 +205,7 @@ public final class DocView {
             return open < 0 || !t.endsWith(")") ? List.of() : split(t.substring(open + 1, t.length() - 1));
         }
         try {
-            return com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction.of(t).fields();
+            return com.ash.drishtiplatform.engines.analytics.formula.FormulaFunction.of(t).fields();
         } catch (RuntimeException e) {
             return args(t);
         }

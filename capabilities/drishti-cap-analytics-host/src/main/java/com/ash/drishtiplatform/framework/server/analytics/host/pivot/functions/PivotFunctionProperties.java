@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.pivot.functions;
 
-import com.ash.drishtiplatform.framework.bicompute.custom.CustomFunctions;
-import com.ash.drishtiplatform.framework.bicompute.harness.FunctionCheck;
+import com.ash.drishtiplatform.engines.analytics.custom.CustomFunctions;
+import com.ash.drishtiplatform.engines.analytics.harness.FunctionCheck;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**

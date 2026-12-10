@@ -16,16 +16,16 @@
 package com.ash.drishtiplatform.framework.server.pivot;
 
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotViewVersions;
-import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
+import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
-import com.ash.drishtiplatform.framework.bicompute.custom.CustomFunctions;
-import com.ash.drishtiplatform.framework.bicompute.custom.FunctionDef;
-import com.ash.drishtiplatform.framework.bicompute.harness.FunctionCheck;
-import com.ash.drishtiplatform.framework.bicompute.harness.Playground;
+import com.ash.drishtiplatform.engines.analytics.custom.CustomFunctions;
+import com.ash.drishtiplatform.engines.analytics.custom.FunctionDef;
+import com.ash.drishtiplatform.engines.analytics.harness.FunctionCheck;
+import com.ash.drishtiplatform.engines.analytics.harness.Playground;
 import com.ash.drishtiplatform.api.analytics.Batch;
 import com.ash.drishtiplatform.api.analytics.preview.Viewer;
-import com.ash.drishtiplatform.framework.bicompute.whatif.Overlay;
-import com.ash.drishtiplatform.framework.bicompute.whatif.WhatIf;
+import com.ash.drishtiplatform.engines.analytics.whatif.Overlay;
+import com.ash.drishtiplatform.engines.analytics.whatif.WhatIf;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.AuditLog;

@@ -748,9 +748,9 @@ public final class EditorService {
         Map<String, Object> spec = new LinkedHashMap<>();
         spec.put("source", "inline");
         spec.put("values", values);
-        com.ash.drishtiplatform.framework.bicompute.core.PivotCore core = new com.ash.drishtiplatform.framework.bicompute.core.PivotCore(
-                List.of(new com.ash.drishtiplatform.framework.bicompute.rows.RowsProvider("inline", "Preview", fields, rows)),
-                com.ash.drishtiplatform.framework.bicompute.cache.StateCache.none(), com.ash.drishtiplatform.framework.bicompute.core.PivotCore.Settings.defaults());
+        com.ash.drishtiplatform.engines.analytics.core.PivotCore core = new com.ash.drishtiplatform.engines.analytics.core.PivotCore(
+                List.of(new com.ash.drishtiplatform.engines.analytics.rows.RowsProvider("inline", "Preview", fields, rows)),
+                com.ash.drishtiplatform.engines.analytics.cache.StateCache.none(), com.ash.drishtiplatform.engines.analytics.core.PivotCore.Settings.defaults());
         Map<String, Object> answer = core.query(new com.ash.drishtiplatform.api.analytics.preview.Viewer(p.user(), p),
                 com.ash.drishtiplatform.api.analytics.preview.PivotView.parse(spec));
         if (answer.get("cells") instanceof Map<?, ?> cells && cells.get("*|*") instanceof Map<?, ?> grand && grand.get("values") instanceof Map<?, ?> v) {

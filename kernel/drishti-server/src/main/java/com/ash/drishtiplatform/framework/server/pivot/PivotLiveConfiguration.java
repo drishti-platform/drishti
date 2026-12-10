@@ -20,9 +20,9 @@ import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PanelSource
 import com.ash.drishtiplatform.framework.server.analytics.host.pivot.PivotLiveProperties;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.Subscription;
-import com.ash.drishtiplatform.framework.bicompute.core.PivotCore;
-import com.ash.drishtiplatform.framework.bicompute.live.LivePivots;
-import com.ash.drishtiplatform.framework.bicompute.rollup.RollupDef;
+import com.ash.drishtiplatform.engines.analytics.core.PivotCore;
+import com.ash.drishtiplatform.engines.analytics.live.LivePivots;
+import com.ash.drishtiplatform.engines.analytics.rollup.RollupDef;
 import com.ash.drishtiplatform.framework.engine.live.TopicHub;
 import com.ash.drishtiplatform.framework.server.loads.LoadRecord;
 import com.ash.drishtiplatform.framework.server.loads.LoadService;

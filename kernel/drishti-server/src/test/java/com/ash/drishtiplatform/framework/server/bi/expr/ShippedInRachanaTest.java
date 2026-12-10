@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.server.bi.expr;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.framework.bicompute.lang.Compiler;
-import com.ash.drishtiplatform.framework.bicompute.lang.SqlLowering;
+import com.ash.drishtiplatform.engines.analytics.lang.Compiler;
+import com.ash.drishtiplatform.engines.analytics.lang.SqlLowering;
 import com.ash.drishtiplatform.rachana.el.CheckedMode;
 import com.ash.drishtiplatform.rachana.el.Printer;
 import com.ash.drishtiplatform.rachana.el.check.Fields;

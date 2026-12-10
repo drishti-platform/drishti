@@ -34,13 +34,15 @@ import java.util.Map;
 import java.util.Optional;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 /**
  * The ports the BI product (the {@code rupaka} module) implements for the platform, in one place. Each port is a platform interface
  * ({@link BiItemHooks}, {@link PythonItemSource}, {@link TransformRunner}, {@link RunQuestionSource}, {@link ReportModels}); the module provides an
  * object of the type and the module host collects it live ({@link Extensions}); the platform's own users hold a {@linkplain #facade facade} that asks the
  * module each time and, on a site where the module is off, answers as the port's {@code none} does: a refusal in words, or the answer of a site with no
- * reports. Nothing here names a class of the module.
+ * reports. Each facade is the primary bean of its type: the platform's users inject the port and reach the module through the facade, never past it to the one candidate
+ * the module declares. Nothing here names a class of the module.
  */
 @Configuration
 public class ProductPorts {
@@ -114,6 +116,7 @@ public class ProductPorts {
 
     /** Alerts on a report's visual or a board tile: an error that says so on a site without the module; every other source is the platform's. */
     @Bean
+    @Primary
     com.ash.drishtiplatform.framework.server.alerts.ReportAlertReader reportAlertReader() {
         return facade(com.ash.drishtiplatform.framework.server.alerts.ReportAlertReader.class, new com.ash.drishtiplatform.framework.server.alerts.ReportAlertReader() {
             private static final String OFF = "an alert on a report visual or a board tile needs the rupaka module, which is off on this site";
@@ -150,6 +153,7 @@ public class ProductPorts {
 
     /** The board tiles that notify, as alerts: none without the module. */
     @Bean
+    @Primary
     com.ash.drishtiplatform.framework.server.alerts.AlertEnvironment.Boards boardAlerts() {
         return facade(com.ash.drishtiplatform.framework.server.alerts.AlertEnvironment.Boards.class, new com.ash.drishtiplatform.framework.server.alerts.AlertEnvironment.Boards() {
             @Override
@@ -171,12 +175,14 @@ public class ProductPorts {
 
     /** A report as an export or subscription target (statements included): refused in words on a site without the module. */
     @Bean
+    @Primary
     ReportExports reportExports() {
         return facade(ReportExports.class, ReportExports.NONE);
     }
 
     /** The AI narrative of a subscription mail (the product's BI AI): none, and said so, on a site without the module. */
     @Bean
+    @Primary
     SubscriptionService.Narrator subscriptionNarrator() {
         return facade(SubscriptionService.Narrator.class, new SubscriptionService.Narrator() {
             @Override
@@ -193,6 +199,7 @@ public class ProductPorts {
 
     /** Python items (a Python measure of a model query, a Transform behind a derived dataset): refused in words on a site without the module. */
     @Bean
+    @Primary
     PythonItemSource pythonItemSource() {
         return facade(PythonItemSource.class, new PythonItemSource() {
             @Override
@@ -208,6 +215,7 @@ public class ProductPorts {
     }
 
     @Bean
+    @Primary
     TransformRunner transformRunner() {
         return facade(TransformRunner.class, new TransformRunner() {
             @Override
@@ -218,6 +226,7 @@ public class ProductPorts {
     }
 
     @Bean
+    @Primary
     RunQuestionSource reportQuestions() {
         return facade(RunQuestionSource.class, new RunQuestionSource() {
             @Override
@@ -251,6 +260,7 @@ public class ProductPorts {
     }
 
     @Bean
+    @Primary
     ReportModels reportModels() {
         return facade(ReportModels.class, new ReportModels() {
             @Override

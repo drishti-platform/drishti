@@ -36,7 +36,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Runs a Java {@link ComputeEngine} in the server's own process (bi/README.md section 10): only for trusted, light code. Drishti's own
- * engines ({@code com.ash.drishtiplatform.framework.*}, shipped with the server) always may; any other class only when the site allows it
+ * engines ({@code com.ash.drishtiplatform.*}, shipped with the server) always may; any other class only when the site allows it
  * ({@code compute.in-process-java: true}); heavy or untrusted Java belongs in a Java worker (planned, C6). Each computation runs on its own
  * virtual thread with the request's budget; a computation past its budget is interrupted.
  */
@@ -54,7 +54,7 @@ public final class JavaRunner implements EngineRunner {
 
     /** The engine of class {@code className}, if this server lets it run in process; refused in words otherwise. */
     public static JavaRunner of(String className, boolean inProcessAllowed, String connector) {
-        boolean shipped = className.startsWith("com.ash.drishtiplatform.framework.");
+        boolean shipped = className.startsWith("com.ash.drishtiplatform.");
         if (!shipped && !inProcessAllowed) {
             throw new IllegalArgumentException(connector + ": engine " + className + " would run inside the server; this server allows only "
                     + "the server's own Java engines there (compute.in-process-java: false)");

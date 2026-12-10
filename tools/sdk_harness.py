@@ -79,7 +79,8 @@ def environment(base: dict, port: int, distribution: str) -> dict:
 
 
 #: The catalogue answers a leak test reads: (method, path, required). A required one must answer 200; an optional one may be absent (404, 405, 501).
-DEFAULT_PROBES = [("GET", "/api/v1/bi/catalogue", True), ("GET", "/api/v1/homes", True), ("GET", "/api/v1/admin/commands", True),
+#: The BI catalogue is Rūpaka's since i10 (the kernel alone has no BI): optional.
+DEFAULT_PROBES = [("GET", "/api/v1/bi/catalogue", False), ("GET", "/api/v1/homes", True), ("GET", "/api/v1/admin/commands", True),
                   ("GET", "/api/v1/ui-kit", True), ("GET", "/api/v1/admin/lakes/tables", False), ("GET", "/api/v1/bi/reports/catalogue", False),
                   ("GET", "/api/v1/bi/home", False), ("GET", "/api/v1/me/console", False), ("GET", "/api/v1/admin/distributions", False),
                   ("GET", "/api/v1/command/suggest?q=", False), ("POST", "/api/v1/genui/fragments/search", False)]

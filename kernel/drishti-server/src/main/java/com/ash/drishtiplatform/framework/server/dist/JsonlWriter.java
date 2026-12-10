@@ -81,7 +81,7 @@ public final class JsonlWriter {
                 w.write(line(r));
             }
         }
-        com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, file);
+        com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, file);
     }
 
     /** One object as one line, newline included. */

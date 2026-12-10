@@ -304,7 +304,7 @@ public final class Rollups {
             Files.createDirectories(f.getParent());
             Path tmp = f.resolveSibling(f.getFileName() + ".part");
             Files.write(tmp, r.encode());
-            com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, f);
+            com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, f);
         } catch (IOException e) {
             LOG.warn("pivot rollup {} not saved: {}", r.def.id(), e.getMessage());
         }

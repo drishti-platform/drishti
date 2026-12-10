@@ -15,14 +15,14 @@
  */
 package com.ash.drishtiplatform.framework.plugin.s3;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.AsOf;
-import com.ash.drishtiplatform.framework.common.support.DatedHitIndex;
-import com.ash.drishtiplatform.framework.common.support.HitIndex;
+import com.ash.drishtiplatform.api.pluginkit.DatedHitIndex;
+import com.ash.drishtiplatform.api.pluginkit.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;

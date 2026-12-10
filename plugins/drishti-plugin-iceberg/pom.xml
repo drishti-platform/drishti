@@ -31,6 +31,7 @@
     <!-- G4 rehearsal: the pinned Drishti Lake jars -->
     <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-iceberg</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-kit</artifactId></dependency>
     <!-- documents already read, on disk across restarts (as the Delta connector) -->
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-core</artifactId></dependency>
     <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></dependency>

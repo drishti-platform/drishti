@@ -138,7 +138,7 @@ public final class BindingsFile {
             Path tmp = out.resolveSibling(out.getFileName() + ".tmp");
             Files.writeString(tmp, render(b), StandardCharsets.UTF_8);
             try {
-                com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, out);
+                com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, out);
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(tmp, out, StandardCopyOption.REPLACE_EXISTING);
             }

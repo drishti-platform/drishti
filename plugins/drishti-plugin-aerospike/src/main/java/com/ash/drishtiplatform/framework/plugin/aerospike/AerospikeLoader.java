@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.plugin.aerospike;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.framework.common.LoadLine;
 import com.ash.drishtiplatform.framework.lakehost.DrishtiLake;
 import com.ash.drishtiplatform.lake.load.RowFeed;

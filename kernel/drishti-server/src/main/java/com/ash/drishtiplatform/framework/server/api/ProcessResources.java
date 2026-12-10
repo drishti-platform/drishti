@@ -69,7 +69,7 @@ public final class ProcessResources {
         int percent = directMax > 0 ? (int) Math.min(100, directUsed * 100 / directMax) : 0;
         m.put("directPercent", percent);
         m.put("directWarning", percent >= WARN_PERCENT);
-        m.put("ioPoolBytes", (long) com.ash.drishtiplatform.framework.common.support.ChannelIo.pooledBuffers() * com.ash.drishtiplatform.framework.common.support.ChannelIo.CHUNK_BYTES);
+        m.put("ioPoolBytes", (long) com.ash.drishtiplatform.api.pluginkit.ChannelIo.pooledBuffers() * com.ash.drishtiplatform.api.pluginkit.ChannelIo.CHUNK_BYTES);
         OperatingSystemMXBean os = ManagementFactory.getOperatingSystemMXBean();
         if (os instanceof com.sun.management.UnixOperatingSystemMXBean unix) {
             m.put("openFiles", unix.getOpenFileDescriptorCount());

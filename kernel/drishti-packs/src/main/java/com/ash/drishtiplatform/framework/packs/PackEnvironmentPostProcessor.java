@@ -58,8 +58,8 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
             }
             return keys;
         });
-        if (System.getProperty(com.ash.drishtiplatform.framework.common.support.DataDir.PROPERTY) == null) {           // plugins have no Spring environment: hand them the umbrella
-            System.setProperty(com.ash.drishtiplatform.framework.common.support.DataDir.PROPERTY, PackPaths.dataDir(env));
+        if (System.getProperty(com.ash.drishtiplatform.api.pluginkit.DataDir.PROPERTY) == null) {           // plugins have no Spring environment: hand them the umbrella
+            System.setProperty(com.ash.drishtiplatform.api.pluginkit.DataDir.PROPERTY, PackPaths.dataDir(env));
         }
         // the one LakeRuntime of the server (Drishti's catalog, the mem:// storage): its options and the lake files' references read through
         // the same settings
@@ -98,8 +98,8 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
                     "edition {0} is allow-only: not loading {1} (named by DRISHTI_PACKS, drishti.packs.enabled or Admin -> Packs)", edition.name(), notInEdition);
             names.removeAll(notInEdition);
         }
-        String connDir = env.getProperty("drishti.sources.connectors-dir", System.getenv().getOrDefault("DRISHTI_CONNECTORS_DIR", com.ash.drishtiplatform.framework.common.support.Roots.site("connectors")));
-        ConnectorFiles files = new ConnectorFiles(com.ash.drishtiplatform.framework.common.support.Roots.anchored(connDir), com.ash.drishtiplatform.framework.common.support.Roots.anchored(PackPaths.dataDir(env)).resolve("connectors"));
+        String connDir = env.getProperty("drishti.sources.connectors-dir", System.getenv().getOrDefault("DRISHTI_CONNECTORS_DIR", com.ash.drishtiplatform.api.pluginkit.Roots.site("connectors")));
+        ConnectorFiles files = new ConnectorFiles(com.ash.drishtiplatform.api.pluginkit.Roots.anchored(connDir), com.ash.drishtiplatform.api.pluginkit.Roots.anchored(PackPaths.dataDir(env)).resolve("connectors"));
         PackLoader loader = new PackLoader(files);
         // where every pack is: the one resolution (KERNEL_AND_MODULES.md section 18), installed for every reader of this process
         com.ash.drishtiplatform.framework.common.resolution.ConfigResolution resolution = PackPaths.resolve(env);

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.plugin.jdbc;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.tools.time.LoadGuard;
 import com.ash.drishtiplatform.framework.common.LoadLine;
 import com.fasterxml.jackson.core.JsonFactory;

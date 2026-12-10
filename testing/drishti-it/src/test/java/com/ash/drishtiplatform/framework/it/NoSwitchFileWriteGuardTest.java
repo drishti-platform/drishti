@@ -55,7 +55,7 @@ class NoSwitchFileWriteGuardTest {
                 String m = c.getTarget().getName();
                 return owner.equals("java.nio.file.Files") && (m.startsWith("write") || m.equals("move") || m.equals("copy") || m.startsWith("delete")
                         || m.startsWith("create") || m.startsWith("newOutputStream") || m.startsWith("newBufferedWriter"))
-                        || owner.equals("com.ash.drishtiplatform.framework.common.support.FileReplace");
+                        || owner.equals("com.ash.drishtiplatform.api.pluginkit.FileReplace");
             }))
             .because("a module switch is a ledger entry (S1): config/modules and config/access are read-only to the server");
 

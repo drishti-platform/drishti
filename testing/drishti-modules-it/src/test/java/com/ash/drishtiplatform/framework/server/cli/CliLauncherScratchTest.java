@@ -50,7 +50,7 @@ class CliLauncherScratchTest {
         assertThat(p.get("DRISHTI_CACHE_ROOT")).startsWith(scratch.toString());
         assertThat(p).doesNotContainKeys("drishti.var.official.enabled", "drishti.ccr.exposure.official.enabled")
                 .containsEntry("drishti.sources.plugins.demo.settings.ticking", "false");
-        Path site = Path.of(com.ash.drishtiplatform.framework.common.support.DataDir.root()).toAbsolutePath().normalize();
+        Path site = Path.of(com.ash.drishtiplatform.api.pluginkit.DataDir.root()).toAbsolutePath().normalize();
         assertThat(p).as("the site's lakes are read where they are").containsEntry("DRISHTI_DELTA_ROOT", site.resolve("delta/demo").toString());
         assertThat(p).as("the modules are the module boot's: no folder setting of its own").doesNotContainKey("drishti.packs.modules-dir");
         assertThat(p).as("a lake the environment names is left to it").doesNotContainKey("DRISHTI_FILES_ROOT");

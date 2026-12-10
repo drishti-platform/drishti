@@ -249,7 +249,7 @@ public final class FileDesignStore implements DesignStore {
             }
             Files.write(tmp, bytes);
             try {
-                com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, file);
+                com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, file);
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
             }

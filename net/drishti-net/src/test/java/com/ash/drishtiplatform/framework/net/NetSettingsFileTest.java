@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.net;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.net.config.NetSchema;

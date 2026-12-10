@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.engine.source;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.tools.settings.SettingSpec;
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.fasterxml.jackson.core.type.TypeReference;

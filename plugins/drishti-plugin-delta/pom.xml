@@ -31,6 +31,7 @@
     <!-- Drishti Lake: the Delta table layer, read through its public read API (com.ash.drishtiplatform.lake.read) -->
     <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-delta</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-kit</artifactId></dependency>
     <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers</artifactId><version>${testcontainers.version}</version><scope>test</scope></dependency>
     <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-junit-jupiter</artifactId><version>${testcontainers.version}</version><scope>test</scope></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-core</artifactId></dependency>

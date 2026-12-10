@@ -63,7 +63,7 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
             new Root("data", List.of("drishti.data.dir"), HOME, "data", false),
             new Root("config", List.of("drishti.config.dir"), HOME, "config", false),
             // the site folder: where every site file is read and every Admin change is written; none named: the config folder (the developer layout)
-            new Root("site", List.of(com.ash.drishtiplatform.framework.common.support.Roots.SITE), "config", "", false),
+            new Root("site", List.of(com.ash.drishtiplatform.api.pluginkit.Roots.SITE), "config", "", false),
             new Root("packs", List.of("drishti.packs.site-dir", "drishti.packs.dir"), "config", "packs", false),
             new Root("kernel packs", List.of("drishti.kernel.packs-dir"), "packs", "core", false),
             new Root("modules", List.of(com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.HOME_SETTING), HOME, "modules", true),
@@ -207,7 +207,7 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
         synchronized (SNAPSHOTS) {
             SNAPSHOTS.put(env, new Snapshot(r.roots(), List.copyOf(shown)));
         }
-        List<String> published = new ArrayList<>(List.of(HOME, MODULES, com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.ADDED_SETTING, "drishti.config.dir", com.ash.drishtiplatform.framework.common.support.Roots.SITE));
+        List<String> published = new ArrayList<>(List.of(HOME, MODULES, com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.ADDED_SETTING, "drishti.config.dir", com.ash.drishtiplatform.api.pluginkit.Roots.SITE));
         for (String k : published) {   // for code with no Spring environment (a record's default) and the child processes
             Object v = values.get(k);
             if (v != null && System.getProperty(k) == null) {
@@ -514,7 +514,7 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
             List<String> fixed = new ArrayList<>();
             boolean changed = false;
             for (String part : list ? v.split(",", -1) : new String[] {v}) {
-                String r = com.ash.drishtiplatform.framework.common.support.Roots.anchorValue(k, part, home, problems);    // the one rule (docs/admin/CONFIGURATION.md, "Launch roots")
+                String r = com.ash.drishtiplatform.api.pluginkit.Roots.anchorValue(k, part, home, problems);    // the one rule (docs/admin/CONFIGURATION.md, "Launch roots")
                 fixed.add(r);
                 changed |= !r.equals(part);
             }
@@ -666,7 +666,7 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
         }
         for (String k : IMPORTED) {   // read by spring.config.import before this runs: a relative value there would be the process's folder
             String v = property.apply(k);
-            if (!blank(v) && !com.ash.drishtiplatform.framework.common.support.Roots.isAbsolute(v)) {
+            if (!blank(v) && !com.ash.drishtiplatform.api.pluginkit.Roots.isAbsolute(v)) {
                 problems.add(k + " is '" + v.strip() + "', a relative path: the configuration files it names (the engines' files, the packs overlay)"
                         + " are read before the roots are resolved, so give it as an absolute path");
             }

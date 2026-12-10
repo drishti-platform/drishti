@@ -20,7 +20,7 @@ import org.springframework.core.env.Environment;
 /**
  * Where the pack folders and the pack runtime files are, from the environment: the packs folder
  * ({@code drishti.packs.dir}, default {@code <config>/packs}) and the files under the data umbrella
- * ({@code drishti.data.dir}, default {@code <home>/data}), each absolute (com.ash.drishtiplatform.framework.common.support.Roots) that each have their own setting. One place, so every reader agrees.
+ * ({@code drishti.data.dir}, default {@code <home>/data}), each absolute (com.ash.drishtiplatform.api.pluginkit.Roots) that each have their own setting. One place, so every reader agrees.
  */
 public final class PackPaths {
 
@@ -71,13 +71,13 @@ public final class PackPaths {
 
     /** The data umbrella ({@code drishti.data.dir}). */
     public static String dataDir(Environment env) {
-        String d = env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data());
+        String d = env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data());
         return d.endsWith("/") || d.endsWith("\\") ? d.substring(0, d.length() - 1) : d;
     }
 
     /** The packs folder: {@code drishti.packs.dir}, else config/packs of the home. */
     public static String packsDir(Environment env) {
-        return env.getProperty("drishti.packs.dir", com.ash.drishtiplatform.framework.common.support.Roots.config("packs"));
+        return env.getProperty("drishti.packs.dir", com.ash.drishtiplatform.api.pluginkit.Roots.config("packs"));
     }
 
     /**

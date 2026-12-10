@@ -85,7 +85,7 @@ public final class SamplePolicy {
                 Files.createDirectories(file.getParent());
                 Path tmp = com.ash.drishtiplatform.framework.common.TempFiles.createFile(file.getParent(), "samples-", ".tmp");
                 Files.writeString(tmp, m + "\n", StandardCharsets.UTF_8);
-                com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, file);
+                com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, file);
             } catch (IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }

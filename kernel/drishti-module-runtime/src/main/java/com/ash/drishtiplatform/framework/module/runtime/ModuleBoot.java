@@ -102,7 +102,7 @@ public final class ModuleBoot {
      */
     public static List<Path> foldersOf(java.util.function.Function<String, String> property) {
         String v = property.apply(HOME_SETTING);
-        String home = v == null || v.isBlank() ? com.ash.drishtiplatform.framework.common.support.Roots.named(HOME_SETTING, HOME_ENV, "modules").toString() : v.strip();
+        String home = v == null || v.isBlank() ? com.ash.drishtiplatform.api.pluginkit.Roots.named(HOME_SETTING, HOME_ENV, "modules").toString() : v.strip();
         return parseFolders(home);
     }
 
@@ -151,7 +151,7 @@ public final class ModuleBoot {
         List<Path> out = new ArrayList<>();
         for (String part : parts) {
             Path p = Path.of(part);
-            if (parts.size() > 1 && !com.ash.drishtiplatform.framework.common.support.Roots.isAbsolute(part)) {
+            if (parts.size() > 1 && !com.ash.drishtiplatform.api.pluginkit.Roots.isAbsolute(part)) {
                 throw new IllegalArgumentException(HOME_SETTING + " names '" + part + "', a relative path, in a list of " + parts.size()
                         + " folders: give each folder as an absolute path (a list is never anchored)");
             }

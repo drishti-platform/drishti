@@ -69,7 +69,7 @@ public final class DuckDbSourcePlugin implements SourcePlugin {
     private DuckDbCatalog catalog;
 
     /** The multi-day index (tests). */
-    com.ash.drishtiplatform.framework.common.support.DatedHitIndex datedIndexForTest() {
+    com.ash.drishtiplatform.api.pluginkit.DatedHitIndex datedIndexForTest() {
         return catalog.dated();
     }
     private String table;

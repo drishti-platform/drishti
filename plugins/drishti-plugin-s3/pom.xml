@@ -29,6 +29,7 @@
   <description>Entity documents in Amazon S3 or any S3-compatible store (MinIO, on-prem), undated and by business date</description>
   <dependencies>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-kit</artifactId></dependency>
     <dependency><groupId>com.github.ben-manes.caffeine</groupId><artifactId>caffeine</artifactId></dependency>
     <!-- the S3 module and the JDK's HTTP client only: no Netty, no Apache client, no multi-hundred-megabyte bundle -->
     <dependency>

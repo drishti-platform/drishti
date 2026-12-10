@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.http;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.tools.net.ProxySettings;
 import com.ash.drishtiplatform.tools.net.SiteProxy;
 import java.util.LinkedHashMap;

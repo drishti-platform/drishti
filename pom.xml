@@ -219,6 +219,7 @@
       <!-- the implementation: optional at run time (the AI add-on); the tests of the AI features use it at test scope -->
       <dependency><groupId>com.ash.drishtiplatform.ai</groupId><artifactId>drishti-ai</artifactId><version>${drishti.ai.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId><version>${drishti.api.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-kit</artifactId><version>${drishti.api.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId><version>${drishti.api.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-analytics-api</artifactId><version>${drishti.api.version}</version></dependency>

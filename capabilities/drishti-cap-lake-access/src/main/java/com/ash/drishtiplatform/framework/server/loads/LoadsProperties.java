@@ -38,7 +38,7 @@ public record LoadsProperties(String dir, Integer keep, Duration checkInterval, 
         Integer lookbackDays, List<String> defaultNotifyRoles, Integer smokeMax, Duration refreshWindow) {
 
     public LoadsProperties {
-        dir = dir == null || dir.isBlank() ? com.ash.drishtiplatform.framework.common.support.DataDir.under("loads") : dir;
+        dir = dir == null || dir.isBlank() ? com.ash.drishtiplatform.api.pluginkit.DataDir.under("loads") : dir;
         keep = keep == null ? 2000 : Math.max(10, keep);
         checkInterval = checkInterval == null ? Duration.ofSeconds(60) : checkInterval;
         scheduler = scheduler == null || scheduler;

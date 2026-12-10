@@ -20,7 +20,7 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.framework.common.support.HitIndex;
+import com.ash.drishtiplatform.api.pluginkit.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -62,7 +62,7 @@ public final class FeedSourcePlugin implements SourcePlugin {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final Map<EntityRef, Feed.Series> series = new ConcurrentHashMap<>();
     private final HitIndex index = new HitIndex();
-    private HttpClient http = com.ash.drishtiplatform.api.DrishtiTools.httpBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
+    private HttpClient http = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
     private com.ash.drishtiplatform.tools.net.TlsMaterial tls;
     private com.ash.drishtiplatform.tools.net.ProxySettings proxy = com.ash.drishtiplatform.tools.net.ProxySettings.none();
     private String proxyTarget;
@@ -101,10 +101,10 @@ public final class FeedSourcePlugin implements SourcePlugin {
         // the proxy (proxy.* or the site default) applies to the built-in feeds too; https targets are tunnelled with CONNECT
         this.proxyTarget = override.startsWith("http") ? override : "https://";
         this.proxy = com.ash.drishtiplatform.tools.net.ProxySettings.resolve(ctx.settings(), proxyTarget);
-        HttpClient.Builder hb = com.ash.drishtiplatform.api.DrishtiTools.httpBuilder(proxy).connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL);
+        HttpClient.Builder hb = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder(proxy).connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL);
         if (override.startsWith("http") || com.ash.drishtiplatform.tools.net.TlsSettings.anyGiven(ctx.settings(), "tls.")) {
             // an https mirror on a private CA: the shared tls.* settings; the built-in feeds use the JVM's authorities
-            this.tls = com.ash.drishtiplatform.api.DrishtiTools.tlsMaterial(ctx.settings(), override.isEmpty() ? "https://(the built-in feed)" : override, "url");
+            this.tls = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.tlsMaterial(ctx.settings(), override.isEmpty() ? "https://(the built-in feed)" : override, "url");
             if (tls != null) {
                 hb = com.ash.drishtiplatform.tools.net.TlsHttp.apply(hb, tls);
             }

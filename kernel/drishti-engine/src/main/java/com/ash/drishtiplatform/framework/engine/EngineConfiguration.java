@@ -89,8 +89,8 @@ public class EngineConfiguration {
             }
         }, EngineConfiguration.class.getClassLoader());
         // the site's shared lib folder (Tomcat's lib/; default <home>/lib/ext): read once, at start, before any plugin is looked for
-        String homeSetting = env.getProperty(com.ash.drishtiplatform.framework.common.support.Roots.HOME);
-        java.nio.file.Path home = homeSetting == null || homeSetting.isBlank() ? com.ash.drishtiplatform.framework.common.support.Roots.home() : java.nio.file.Path.of(homeSetting.strip());
+        String homeSetting = env.getProperty(com.ash.drishtiplatform.api.pluginkit.Roots.HOME);
+        java.nio.file.Path home = homeSetting == null || homeSetting.isBlank() ? com.ash.drishtiplatform.api.pluginkit.Roots.home() : java.nio.file.Path.of(homeSetting.strip());
         String libSetting = env.getProperty("drishti.lib.path");
         java.nio.file.Path lib = libSetting == null || libSetting.isBlank() ? home.resolve(com.ash.drishtiplatform.framework.common.SharedLib.DEFAULT)
                 : (java.nio.file.Path.of(libSetting.strip()).isAbsolute() ? java.nio.file.Path.of(libSetting.strip()) : home.resolve(libSetting.strip()));

@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.plugin.file;
 
 import com.ash.drishtiplatform.api.AsOf;
-import com.ash.drishtiplatform.framework.common.support.DatedHitIndex;
+import com.ash.drishtiplatform.api.pluginkit.DatedHitIndex;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
 import java.io.IOException;

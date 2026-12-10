@@ -96,7 +96,7 @@ public class ModuleHostConfiguration {
                                 com.ash.drishtiplatform.framework.common.support.PythonSetting.interpreter(env::getProperty, System::getenv), names,
                                 new com.ash.drishtiplatform.framework.server.modules.host.HostPythonProbe(
                                         () -> ctx.getBeanProvider(com.ash.drishtiplatform.api.engine.host.process.Supervisor.class).getIfAvailable(),
-                                        java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data()), "modules", "probe"),
+                                        java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data()), "modules", "probe"),
                                         java.time.Duration.ofSeconds(30))));
         // the kernel facts of the start's snapshot; each later apply verifies with the facts of its own snapshot (ModuleNode.apply)
         KernelFacts facts = com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.current().map(com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.Result::facts)

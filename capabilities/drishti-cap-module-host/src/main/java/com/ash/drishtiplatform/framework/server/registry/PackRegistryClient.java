@@ -76,7 +76,7 @@ public final class PackRegistryClient {
     private final RegistryProperties props;
     private final Path installed;
     private final ObjectMapper json = new ObjectMapper();
-    private final HttpClient http = com.ash.drishtiplatform.api.DrishtiTools.httpBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build();
+    private final HttpClient http = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build();
 
     public PackRegistryClient(RegistryProperties props, Path installedDir) {
         this.props = props;

@@ -21,7 +21,7 @@ import com.ash.drishtiplatform.api.DateCoverage;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.framework.common.support.HitIndex;
+import com.ash.drishtiplatform.api.pluginkit.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -101,7 +101,7 @@ public final class FileSourcePlugin implements SourcePlugin {
     @Override
     public void start(SourceContext ctx) {
         this.context = ctx;
-        this.root = com.ash.drishtiplatform.framework.common.resolution.TableCatalogue.locateLocal(ctx.setting("root", com.ash.drishtiplatform.framework.common.support.DataDir.under("feeds")),
+        this.root = com.ash.drishtiplatform.framework.common.resolution.TableCatalogue.locateLocal(ctx.setting("root", com.ash.drishtiplatform.api.pluginkit.DataDir.under("feeds")),
                 ctx.setting("domain", ""));
         this.idField = ctx.setting("id-field", "id");
         this.businessZone = ctx.setting("business-zone", "America/New_York");
@@ -613,7 +613,7 @@ public final class FileSourcePlugin implements SourcePlugin {
     }
 
     /** The multi-day index (tests). */
-    com.ash.drishtiplatform.framework.common.support.DatedHitIndex datedIndexForTest() {
+    com.ash.drishtiplatform.api.pluginkit.DatedHitIndex datedIndexForTest() {
         return datedIdx.index();
     }
 

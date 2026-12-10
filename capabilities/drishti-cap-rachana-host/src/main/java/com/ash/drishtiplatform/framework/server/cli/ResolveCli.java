@@ -108,8 +108,8 @@ public final class ResolveCli {
         }
         if (connectors == null) {
             String given = System.getProperty("drishti.sources.connectors-dir", System.getenv().getOrDefault("DRISHTI_CONNECTORS_DIR", ""));
-            connectors = !given.isBlank() ? com.ash.drishtiplatform.framework.common.support.Roots.anchored(given)
-                    : root != null ? root.resolve("config/connectors") : com.ash.drishtiplatform.framework.common.support.Roots.anchored(com.ash.drishtiplatform.framework.common.support.Roots.site("connectors"));
+            connectors = !given.isBlank() ? com.ash.drishtiplatform.api.pluginkit.Roots.anchored(given)
+                    : root != null ? root.resolve("config/connectors") : com.ash.drishtiplatform.api.pluginkit.Roots.anchored(com.ash.drishtiplatform.api.pluginkit.Roots.site("connectors"));
         }
         try {
             ObjectMapper json = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
@@ -142,8 +142,8 @@ public final class ResolveCli {
         boolean sources = Boolean.parseBoolean(String.valueOf(process.apply(com.ash.drishtiplatform.framework.packs.LaunchRoots.DEV)).strip())
                 || com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.sourcesAsked(process.apply(com.ash.drishtiplatform.framework.module.runtime.ModuleBoot.SOURCES_SETTING));
         String dataSetting = process.apply("drishti.data.dir");
-        Path data = Path.of(dataSetting == null || dataSetting.isBlank() ? com.ash.drishtiplatform.framework.common.support.Roots.data() : dataSetting.strip()).toAbsolutePath().normalize();
-        java.util.List<Path> dirs = com.ash.drishtiplatform.framework.common.resolution.ModuleOverrides.dirs(setting, com.ash.drishtiplatform.framework.common.support.Roots.home());
+        Path data = Path.of(dataSetting == null || dataSetting.isBlank() ? com.ash.drishtiplatform.api.pluginkit.Roots.data() : dataSetting.strip()).toAbsolutePath().normalize();
+        java.util.List<Path> dirs = com.ash.drishtiplatform.framework.common.resolution.ModuleOverrides.dirs(setting, com.ash.drishtiplatform.api.pluginkit.Roots.home());
         com.ash.drishtiplatform.framework.packs.LaunchRoots.Booted b = com.ash.drishtiplatform.framework.packs.LaunchRoots.bootModules(folders, added, data, sources, dirs,
                 data.resolve("tmp").resolve("resolve").resolve("overrides").resolve("modules"), false);
         Map<String, String> published = new java.util.HashMap<>(b.properties());

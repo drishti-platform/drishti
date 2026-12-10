@@ -292,7 +292,7 @@ class ArchitectureRulesTest {
     @ArchTest
     static final ArchRule httpClientsStartInDrishtiTools = noClasses()
             .that().resideInAPackage("com.ash.drishtiplatform.framework..")
-            .and().doNotHaveFullyQualifiedName("com.ash.drishtiplatform.api.DrishtiTools")
+            .and().doNotHaveFullyQualifiedName("com.ash.drishtiplatform.api.pluginkit.DrishtiTools")
             .should().callMethodWhere(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
                     com.tngtech.archunit.base.DescribedPredicate.describe("is HttpClient.newBuilder or HttpClient.newHttpClient",
                             (com.tngtech.archunit.core.domain.AccessTarget.CodeUnitCallTarget t) ->

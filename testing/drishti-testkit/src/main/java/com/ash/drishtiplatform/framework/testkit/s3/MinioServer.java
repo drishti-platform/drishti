@@ -74,7 +74,7 @@ public final class MinioServer implements AutoCloseable {
         Process p = pb.start();
         MinioServer m = new MinioServer(p.pid(), port);
         Runtime.getRuntime().addShutdownHook(new Thread(m::close));
-        HttpClient http = com.ash.drishtiplatform.api.DrishtiTools.httpBuilder(null, null).connectTimeout(Duration.ofSeconds(2)).build();
+        HttpClient http = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder(null, null).connectTimeout(Duration.ofSeconds(2)).build();
         long until = System.currentTimeMillis() + 30_000;
         while (System.currentTimeMillis() < until && p.isAlive()) {
             try {
@@ -105,7 +105,7 @@ public final class MinioServer implements AutoCloseable {
         if (Files.isExecutable(cached)) {
             return cached;
         }
-        HttpClient http = com.ash.drishtiplatform.api.DrishtiTools.httpBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(10)).build();
+        HttpClient http = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(10)).build();
         String expected = System.getenv("DRISHTI_MINIO_SHA256");
         try {
             if (expected == null || expected.isBlank()) {
@@ -132,7 +132,7 @@ public final class MinioServer implements AutoCloseable {
                 throw new IllegalStateException("the MinIO download from " + url + " has SHA-256 " + actual + ", expected " + expected);
             }
             part.toFile().setExecutable(true);
-            com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(part, cached);
+            com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(part, cached);
             return cached;
         } catch (IOException offline) {
             skipUnless(false, "cannot download MinIO (offline?): " + offline);

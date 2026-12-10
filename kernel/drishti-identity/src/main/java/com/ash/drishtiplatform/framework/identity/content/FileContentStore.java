@@ -80,7 +80,7 @@ public final class FileContentStore implements ContentStore {
         Path f = file(items, key);
         for (int attempt = 0; ; attempt++) {
             try {
-                byte[] b = com.ash.drishtiplatform.framework.common.support.ChannelIo.readAllBytes(f);  // no temporary direct buffer the item's size
+                byte[] b = com.ash.drishtiplatform.api.pluginkit.ChannelIo.readAllBytes(f);  // no temporary direct buffer the item's size
                 return Optional.of(new Item(b, hash(b)));
             } catch (NoSuchFileException e) {
                 return Optional.empty();
@@ -256,7 +256,7 @@ public final class FileContentStore implements ContentStore {
         for (int attempt = 0; ; attempt++) {
             try {
                 try {
-                    com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(from, to);
+                    com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(from, to);
                 } catch (AtomicMoveNotSupportedException e) {
                     Files.move(from, to, StandardCopyOption.REPLACE_EXISTING);
                 }
@@ -394,7 +394,7 @@ public final class FileContentStore implements ContentStore {
             java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(64 << 10);
             long at = 0;
             int n;
-            while ((n = com.ash.drishtiplatform.framework.common.support.ChannelIo.read(ch, b.clear(), at)) > 0) {
+            while ((n = com.ash.drishtiplatform.api.pluginkit.ChannelIo.read(ch, b.clear(), at)) > 0) {
                 md.update(b.array(), 0, n);
                 at += n;
             }

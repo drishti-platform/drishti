@@ -38,7 +38,7 @@ public final class TlsSummary {
             if (!ts.enabled()) {
                 return out;
             }
-            var material = com.ash.drishtiplatform.api.DrishtiTools.tls(ts);
+            var material = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.tls(ts);
             Instant now = Instant.now();
             out.put("certificates", material.certificates().stream().map(c -> {
                 Map<String, Object> x = new LinkedHashMap<>();

@@ -159,9 +159,9 @@ public final class PeerHttp implements GossipTransport {
 
     private static HttpClient build(String baseUrl, Map<String, String> tls, HttpClient.Version v, Duration connect,
             java.util.concurrent.Executor executor) {
-        var material = com.ash.drishtiplatform.api.DrishtiTools.tlsMaterial(tls, baseUrl, "the peer's url");
+        var material = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.tlsMaterial(tls, baseUrl, "the peer's url");
         // the cluster's own peers: no proxy (the site proxy is for outbound calls), the node's mutual TLS
-        HttpClient.Builder b = com.ash.drishtiplatform.api.DrishtiTools.httpBuilder(null, material).connectTimeout(connect).followRedirects(HttpClient.Redirect.NEVER).version(v);
+        HttpClient.Builder b = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder(null, material).connectTimeout(connect).followRedirects(HttpClient.Redirect.NEVER).version(v);
         if (executor != null) {
             b.executor(executor);
         }

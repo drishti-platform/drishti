@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.plugin.redis;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.tools.net.TlsException;
 import com.ash.drishtiplatform.tools.net.TlsMaterial;
 import com.ash.drishtiplatform.tools.net.TlsSettings;

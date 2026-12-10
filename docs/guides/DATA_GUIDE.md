@@ -2758,7 +2758,7 @@ not leave it on).
 
 
 For plugin authors: the module is `com.ash.drishtiplatform.tools.net` (`TlsSettings`, `TlsContexts`, `TlsMaterial`) with `com.ash.drishtiplatform.tools.settings.Secrets`, from the
-Drishti Tools library (`tools-net`, `tools-settings`; no Spring, no dependencies beyond the JDK). `com.ash.drishtiplatform.api.DrishtiTools` gives
+Drishti Tools library (`tools-net`, `tools-settings`; no Spring, no dependencies beyond the JDK). `com.ash.drishtiplatform.api.pluginkit.DrishtiTools` gives
 them Drishti's names: the variable that allows an insecure trust, the site proxy's keys, the settings file. See
 [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md#108-tls-for-a-connector-the-shared-module).
 

@@ -78,7 +78,7 @@ public final class PeersFile {
             Path tmp = com.ash.drishtiplatform.framework.common.TempFiles.createFile(file.getParent(), "peers-", ".tmp");
             try {
                 Files.writeString(tmp, json.writeValueAsString(s), StandardCharsets.UTF_8);
-                com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, file);
+                com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, file);
             } finally {
                 Files.deleteIfExists(tmp);
             }

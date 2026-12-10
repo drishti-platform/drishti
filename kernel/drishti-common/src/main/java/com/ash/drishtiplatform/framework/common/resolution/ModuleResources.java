@@ -268,11 +268,11 @@ public final class ModuleResources {
      * configuration folder when no site folder is named).
      */
     public static Map<String, Dirs> dirs(Function<String, String> property) {
-        String config = set(property.apply(com.ash.drishtiplatform.framework.common.support.Roots.CONFIG));
-        String site = set(property.apply(com.ash.drishtiplatform.framework.common.support.Roots.SITE));
-        Function<String, Path> configDir = sub -> config != null ? abs(config).resolve(sub) : rooted(() -> com.ash.drishtiplatform.framework.common.support.Roots.config(sub));
+        String config = set(property.apply(com.ash.drishtiplatform.api.pluginkit.Roots.CONFIG));
+        String site = set(property.apply(com.ash.drishtiplatform.api.pluginkit.Roots.SITE));
+        Function<String, Path> configDir = sub -> config != null ? abs(config).resolve(sub) : rooted(() -> com.ash.drishtiplatform.api.pluginkit.Roots.config(sub));
         Function<String, Path> siteDir = sub -> site != null ? abs(site).resolve(sub) : config != null ? abs(config).resolve(sub)
-                : rooted(() -> com.ash.drishtiplatform.framework.common.support.Roots.site(sub));
+                : rooted(() -> com.ash.drishtiplatform.api.pluginkit.Roots.site(sub));
         Map<String, Dirs> out = new LinkedHashMap<>();
         for (Kind k : KINDS) {
             Path s = folder(k.site(), property, configDir, siteDir);
@@ -285,7 +285,7 @@ public final class ModuleResources {
     /** The folders of a checkout or a site whose configuration folder is {@code config} (the developer layout: the site is that folder). */
     public static Map<String, Dirs> dirsOf(Path config) {
         Path c = config.toAbsolutePath().normalize();
-        return dirs(k -> com.ash.drishtiplatform.framework.common.support.Roots.CONFIG.equals(k) || com.ash.drishtiplatform.framework.common.support.Roots.SITE.equals(k) ? c.toString() : null);
+        return dirs(k -> com.ash.drishtiplatform.api.pluginkit.Roots.CONFIG.equals(k) || com.ash.drishtiplatform.api.pluginkit.Roots.SITE.equals(k) ? c.toString() : null);
     }
 
     /**
@@ -473,7 +473,7 @@ public final class ModuleResources {
         Path p = Path.of(v);
         if (!p.isAbsolute()) {
             try {
-                return com.ash.drishtiplatform.framework.common.support.Roots.anchored(v).toAbsolutePath().normalize();
+                return com.ash.drishtiplatform.api.pluginkit.Roots.anchored(v).toAbsolutePath().normalize();
             } catch (RuntimeException e) {
                 return p.toAbsolutePath().normalize();
             }

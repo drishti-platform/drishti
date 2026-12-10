@@ -368,9 +368,9 @@ public final class Blas {
     public static Path defaultCacheDir() {
         String c = setting("drishti.native.cache-dir", "DRISHTI_NATIVE_CACHE_DIR");
         if (c != null && !c.isBlank()) {
-            return com.ash.drishtiplatform.framework.common.support.Roots.anchored(c.strip());     // a relative value: under the install folder
+            return com.ash.drishtiplatform.api.pluginkit.Roots.anchored(c.strip());     // a relative value: under the install folder
         }
-        return Path.of(com.ash.drishtiplatform.framework.common.support.Roots.data("native-cache"));
+        return Path.of(com.ash.drishtiplatform.api.pluginkit.Roots.data("native-cache"));
     }
 
     private static String setting(String property, String env) {

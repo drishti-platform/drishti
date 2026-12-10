@@ -68,8 +68,8 @@ public record PivotFunctionProperties(Boolean formula, Boolean sqlMacros, Boolea
                 python.timeoutSeconds() == null || python.timeoutSeconds() <= 0 ? 30 : python.timeoutSeconds(),
                 python.memoryMb() == null || python.memoryMb() <= 0 ? 1024 : python.memoryMb(),
                 python.batchRows() == null || python.batchRows() <= 0 ? 65_536 : python.batchRows());
-        java = java == null ? new Java(false, com.ash.drishtiplatform.framework.common.support.Roots.home("plugins/pivot-functions")) : java;
-        java = new Java(Boolean.TRUE.equals(java.enabled()), java.dir() == null || java.dir().isBlank() ? com.ash.drishtiplatform.framework.common.support.Roots.home("plugins/pivot-functions") : java.dir());
+        java = java == null ? new Java(false, com.ash.drishtiplatform.api.pluginkit.Roots.home("plugins/pivot-functions")) : java;
+        java = new Java(Boolean.TRUE.equals(java.enabled()), java.dir() == null || java.dir().isBlank() ? com.ash.drishtiplatform.api.pluginkit.Roots.home("plugins/pivot-functions") : java.dir());
     }
 
     /** The module's settings. */

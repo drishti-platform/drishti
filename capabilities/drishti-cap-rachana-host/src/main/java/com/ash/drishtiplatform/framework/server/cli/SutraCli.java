@@ -665,9 +665,9 @@ public final class SutraCli {
     static Path uiKit(java.util.Collection<Path> dirs) {
         String set = System.getProperty("drishti.ui-kit.dir", System.getenv("DRISHTI_UI_KIT_DIR"));
         if (set != null && !set.isBlank()) {
-            return com.ash.drishtiplatform.framework.common.support.Roots.anchored(set);
+            return com.ash.drishtiplatform.api.pluginkit.Roots.anchored(set);
         }
-        Path here = Path.of(com.ash.drishtiplatform.framework.common.support.Roots.config("ui-kit"));   // the install's own kit (drishti.home), never the working folder's
+        Path here = Path.of(com.ash.drishtiplatform.api.pluginkit.Roots.config("ui-kit"));   // the install's own kit (drishti.home), never the working folder's
         if (Files.isDirectory(here.resolve("fragments"))) {
             return here;
         }

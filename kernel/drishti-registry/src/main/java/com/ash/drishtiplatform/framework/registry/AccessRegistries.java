@@ -20,7 +20,7 @@ import java.util.function.Function;
 
 /**
  * Makes the registry from a server's settings, so the server's wiring never names the store: {@code drishti.modules.dir} (default
- * {@code <config>/modules}), {@code drishti.access.dir} (default {@code <config>/access}), each absolute (com.ash.drishtiplatform.framework.common.support.Roots) and each module's {@code drishti.modules.<id>.enabled}
+ * {@code <config>/modules}), {@code drishti.access.dir} (default {@code <config>/access}), each absolute (com.ash.drishtiplatform.api.pluginkit.Roots) and each module's {@code drishti.modules.<id>.enabled}
  * (set on the command line or in the environment, {@code DRISHTI_MODULES_<ID>_ENABLED}: it wins over the site's file).
  */
 public final class AccessRegistries {
@@ -35,11 +35,11 @@ public final class AccessRegistries {
      * @param loader   where the modules' shipped manifests are looked for (the server's class loader)
      */
     public static EmbeddedAccessRegistry embedded(Function<String, String> property, ClassLoader loader) {
-        String modules = orDefault(property.apply("drishti.modules.dir"), com.ash.drishtiplatform.framework.common.support.Roots.site("modules"));
-        String access = orDefault(property.apply("drishti.access.dir"), com.ash.drishtiplatform.framework.common.support.Roots.site("access"));
+        String modules = orDefault(property.apply("drishti.modules.dir"), com.ash.drishtiplatform.api.pluginkit.Roots.site("modules"));
+        String access = orDefault(property.apply("drishti.access.dir"), com.ash.drishtiplatform.api.pluginkit.Roots.site("access"));
         Function<String, Boolean> overrides = id -> com.ash.drishtiplatform.framework.common.resolution.ModuleSwitches.setting(property, id);
         // the module snapshot (the launch publishes it, a swap replaces it), asked at every read: each module's manifest is read from its folder
-        return new EmbeddedAccessRegistry(new YamlAccessStore(com.ash.drishtiplatform.framework.common.support.Roots.anchored(com.ash.drishtiplatform.framework.common.support.Roots.config("modules")), com.ash.drishtiplatform.framework.common.support.Roots.anchored(modules), com.ash.drishtiplatform.framework.common.support.Roots.anchored(access), loader,
+        return new EmbeddedAccessRegistry(new YamlAccessStore(com.ash.drishtiplatform.api.pluginkit.Roots.anchored(com.ash.drishtiplatform.api.pluginkit.Roots.config("modules")), com.ash.drishtiplatform.api.pluginkit.Roots.anchored(modules), com.ash.drishtiplatform.api.pluginkit.Roots.anchored(access), loader,
                 () -> com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.of(property).orElse(null)), overrides, Clock.systemUTC());
     }
 

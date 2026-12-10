@@ -36,6 +36,7 @@
     <!-- Drishti Lake's row feed (the load rules) in the process's business zone -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-lake-host</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-kit</artifactId></dependency>
     <dependency>
       <groupId>org.apache.cassandra</groupId><artifactId>java-driver-core</artifactId><version>${cassandra-driver.version}</version>
       <exclusions>

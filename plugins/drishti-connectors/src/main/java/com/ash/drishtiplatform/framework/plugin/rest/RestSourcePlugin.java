@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.plugin.rest;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.PluginManifest;
@@ -95,7 +95,7 @@ public final class RestSourcePlugin implements SourcePlugin {
             }
         });
         this.proxy = ProxySettings.resolve(ctx.settings(), baseUrl);          // proxy.* / the site default; https targets are tunnelled with CONNECT
-        HttpClient.Builder hb = com.ash.drishtiplatform.api.DrishtiTools.httpBuilder(proxy).connectTimeout(timeout);
+        HttpClient.Builder hb = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder(proxy).connectTimeout(timeout);
         this.tls = DrishtiTools.tlsMaterial(ctx.settings(), baseUrl, "base-url");      // fails the start, naming the setting and the file
         this.http = (tls == null ? hb : TlsHttp.apply(hb, tls)).build();
     }

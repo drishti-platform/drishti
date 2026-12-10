@@ -2879,7 +2879,7 @@ Rules worth knowing when you write a plugin:
 ### 10.8 TLS for a connector: the shared module
 
 A connector that connects to a server over the network gets TLS from one shared module in the plugin API,
-`com.ash.drishtiplatform.tools.net` (the Drishti Tools library, reached through `com.ash.drishtiplatform.api.DrishtiTools`; pure JDK, no Spring, no extra dependency), so that every connector offers the
+`com.ash.drishtiplatform.tools.net` (the Drishti Tools library, reached through `com.ash.drishtiplatform.api.pluginkit.DrishtiTools`; pure JDK, no Spring, no extra dependency), so that every connector offers the
 same settings, the same source forms and the same start-up messages. Operators learn the `tls.*` keys once:
 [DATA_GUIDE.md section 10](DATA_GUIDE.md#10-tls-and-the-outbound-proxy). A connector that opens a TLS connection should use it instead of the JVM-wide `javax.net.ssl.*` properties.
 

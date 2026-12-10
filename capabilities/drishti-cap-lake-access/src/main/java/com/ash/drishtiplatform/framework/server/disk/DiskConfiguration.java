@@ -40,7 +40,7 @@ public class DiskConfiguration {
      */
     @org.springframework.context.annotation.Bean(destroyMethod = "")
     public DiskBudget diskBudget(org.springframework.beans.factory.ObjectProvider<DiskBudget.Folder> folders) {
-        java.nio.file.Path root = java.nio.file.Path.of(com.ash.drishtiplatform.framework.common.support.DataDir.root()).toAbsolutePath().normalize();
+        java.nio.file.Path root = java.nio.file.Path.of(com.ash.drishtiplatform.api.pluginkit.DataDir.root()).toAbsolutePath().normalize();
         DiskBudget b = new DiskBudget(props, root);
         b.register(DiskBudget.measured("dumps", Dumps.folder(props.dumpsDir()), () -> 0));
         b.register(DiskBudget.measured("tmp/server", java.nio.file.Path.of(com.ash.drishtiplatform.framework.common.TempFiles.configuredBase()), () -> 0));

@@ -29,6 +29,7 @@
   <description>Kafka live source: compacted topics of entity documents, pushed to open views as they arrive</description>
   <dependencies>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-kit</artifactId></dependency>
     <dependency><groupId>org.apache.kafka</groupId><artifactId>kafka-clients</artifactId></dependency>
     <!-- Avro: decodes Confluent-wire-format messages (Schema Registry). Apache-2.0; its file codecs (snappy, xz, zstd) are not needed
          for decoding a single message and are left out -->

@@ -79,7 +79,7 @@ public final class Distributions {
 
     /** The folder of the distribution files. */
     public static Path dir(Environment env) {
-        return com.ash.drishtiplatform.framework.common.support.Roots.anchored(env.getProperty(DIR, com.ash.drishtiplatform.framework.common.support.Roots.config("distributions")));
+        return com.ash.drishtiplatform.api.pluginkit.Roots.anchored(env.getProperty(DIR, com.ash.drishtiplatform.api.pluginkit.Roots.config("distributions")));
     }
 
     /**
@@ -105,7 +105,7 @@ public final class Distributions {
         if (!Files.isRegularFile(f) && !named(env)) {
             return builtInAll();                                       // a server with no config/distributions folder: today's product
         }
-        String packsDir = env.getProperty("drishti.packs.dir", com.ash.drishtiplatform.framework.common.support.Roots.config("packs"));
+        String packsDir = env.getProperty("drishti.packs.dir", com.ash.drishtiplatform.api.pluginkit.Roots.config("packs"));
         return read(f, dir.resolve(KERNEL), homes(env), Path.of(packsDir));
     }
 

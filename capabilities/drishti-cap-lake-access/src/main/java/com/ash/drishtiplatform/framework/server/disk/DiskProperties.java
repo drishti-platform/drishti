@@ -36,7 +36,7 @@ public record DiskProperties(Double minFreePercent, Double minFreeGb, Duration c
         minFreeGb = minFreeGb == null || minFreeGb < 0 ? 20.0 : minFreeGb;
         checkInterval = checkInterval == null || checkInterval.isNegative() || checkInterval.isZero() ? Duration.ofSeconds(60) : checkInterval;
         maxDumps = maxDumps == null || maxDumps < 0 ? 2 : maxDumps;
-        dumpsDir = dumpsDir == null || dumpsDir.isBlank() ? com.ash.drishtiplatform.framework.common.support.DataDir.under("dumps") : dumpsDir;
+        dumpsDir = dumpsDir == null || dumpsDir.isBlank() ? com.ash.drishtiplatform.api.pluginkit.DataDir.under("dumps") : dumpsDir;
     }
 
     /** The defaults (tests). */

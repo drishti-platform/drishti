@@ -36,6 +36,7 @@
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-time</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-core</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-kit</artifactId></dependency>
     <!-- SettingsFile (-Ddrishti.settings.file): the server reads the optional settings file through this (Drishti Tools) -->
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-settings</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>

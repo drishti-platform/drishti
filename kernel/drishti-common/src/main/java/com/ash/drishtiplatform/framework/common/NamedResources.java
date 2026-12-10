@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.common;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.tools.settings.Placeholders;
 import com.ash.drishtiplatform.tools.settings.SettingsFile;
 import java.nio.file.Path;
@@ -248,7 +248,7 @@ public final class NamedResources {
     public static Map<String, String> anchored(Map<String, String> settings) {
         Path home;
         try {
-            home = com.ash.drishtiplatform.framework.common.support.Roots.home();
+            home = com.ash.drishtiplatform.api.pluginkit.Roots.home();
         } catch (IllegalStateException e) {
             return settings;                                   // a unit test with no install folder: nothing to anchor against
         }
@@ -257,7 +257,7 @@ public final class NamedResources {
         for (Map.Entry<String, String> e : settings.entrySet()) {
             String k = e.getKey();
             if (e.getValue() != null && PATH_KEY.matcher(k).find() && !k.startsWith("client.") && !k.contains(".routes.")) {
-                out.put(k, com.ash.drishtiplatform.framework.common.support.Roots.anchorValue(k, e.getValue(), home, problems));
+                out.put(k, com.ash.drishtiplatform.api.pluginkit.Roots.anchorValue(k, e.getValue(), home, problems));
             }
         }
         return out;

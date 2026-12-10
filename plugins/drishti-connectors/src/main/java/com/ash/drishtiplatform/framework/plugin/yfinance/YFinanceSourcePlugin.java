@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.plugin.yfinance;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.framework.common.support.HitIndex;
+import com.ash.drishtiplatform.api.pluginkit.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -87,9 +87,9 @@ public final class YFinanceSourcePlugin implements SourcePlugin {
         this.settings = YFinanceSettings.of(ctx.settings());
         this.cache = new BoundedCache<>(settings.cacheMax());
         this.proxy = com.ash.drishtiplatform.tools.net.ProxySettings.resolve(ctx.settings(), settings.baseUrl());   // proxy.* or the site default
-        HttpClient.Builder b = com.ash.drishtiplatform.api.DrishtiTools.httpBuilder(proxy).connectTimeout(settings.timeout()).followRedirects(HttpClient.Redirect.NORMAL);
+        HttpClient.Builder b = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder(proxy).connectTimeout(settings.timeout()).followRedirects(HttpClient.Redirect.NORMAL);
         if (com.ash.drishtiplatform.tools.net.TlsSettings.anyGiven(ctx.settings(), "tls.")) {          // a proxy or mirror on a private CA
-            var tls = com.ash.drishtiplatform.api.DrishtiTools.tlsMaterial(ctx.settings(), settings.baseUrl(), "base-url");
+            var tls = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.tlsMaterial(ctx.settings(), settings.baseUrl(), "base-url");
             if (tls != null) {
                 b = com.ash.drishtiplatform.tools.net.TlsHttp.apply(b, tls);
             }

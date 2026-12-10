@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.plugin.file;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.framework.lakehost.DrishtiLake;
 import com.ash.drishtiplatform.lake.load.RowFeed;
 import com.ash.drishtiplatform.tools.time.LoadGuard;
@@ -52,7 +52,7 @@ public final class JsonlLoader {
 
     public static void main(String[] args) throws IOException {
         String file = args[0];
-        Path root = Path.of(args.length > 1 && !args[1].startsWith("--") ? args[1] : com.ash.drishtiplatform.framework.common.support.DataDir.under("files"));
+        Path root = Path.of(args.length > 1 && !args[1].startsWith("--") ? args[1] : com.ash.drishtiplatform.api.pluginkit.DataDir.under("files"));
         LoadGuard guard = DrishtiTools.loadGuard(args);
         JsonFactory json = new JsonFactory();
         Set<Path> written = new LinkedHashSet<>();

@@ -284,7 +284,7 @@ public record LoadsConfig(List<String> notifyRoles, List<String> notifyUsers, bo
                 Files.createDirectories(f.getParent());
                 Path tmp = com.ash.drishtiplatform.framework.common.TempFiles.createFile(f.getParent(), pack + "-", ".tmp");
                 Files.writeString(tmp, HEADER + yaml.writeValueAsString(doc));
-                com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, f);
+                com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, f);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }

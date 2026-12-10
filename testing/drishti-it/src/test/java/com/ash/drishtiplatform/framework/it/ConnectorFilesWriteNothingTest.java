@@ -47,7 +47,7 @@ class ConnectorFilesWriteNothingTest {
                 String m = call.getTarget().getName();
                 boolean write = owner.equals("java.nio.file.Files") && (m.startsWith("write") || m.equals("move") || m.equals("copy") || m.startsWith("delete")
                         || m.startsWith("create") || m.startsWith("newOutputStream") || m.startsWith("newBufferedWriter"))
-                        || owner.equals("com.ash.drishtiplatform.framework.common.support.FileReplace");
+                        || owner.equals("com.ash.drishtiplatform.api.pluginkit.FileReplace");
                 if (write) {
                     violations.add(call.getOriginOwner().getSimpleName() + "." + call.getOrigin().getName() + " -> Files." + m + " (line " + call.getLineNumber() + ")");
                 }

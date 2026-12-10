@@ -69,9 +69,9 @@ public class PivotScaleConfiguration {
             }
         }
         String dir = props.rollups().dir();
-        Path rollupDir = dir == null || dir.isBlank() ? Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data()), "pivot", "rollups") : Path.of(dir);
+        Path rollupDir = dir == null || dir.isBlank() ? Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data()), "pivot", "rollups") : Path.of(dir);
         // the engine writes the rollup files with the tools' FileReplace, which knows no site-folder policy: the framework's write policy is applied here, to the folder
-        com.ash.drishtiplatform.framework.common.support.Roots.guardWrite(rollupDir);
+        com.ash.drishtiplatform.api.pluginkit.Roots.guardWrite(rollupDir);
         Rollups rollups = new Rollups(sources, rollupDir);
         for (Map<String, Object> d : props.definitions()) {
             try {

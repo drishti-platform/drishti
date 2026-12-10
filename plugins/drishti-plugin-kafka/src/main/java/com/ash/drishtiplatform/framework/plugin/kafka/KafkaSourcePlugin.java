@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.framework.common.support.HitIndex;
+import com.ash.drishtiplatform.api.pluginkit.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -218,7 +218,7 @@ public final class KafkaSourcePlugin implements SourcePlugin {
                 }).build();
         if (!ticksOnly && Boolean.parseBoolean(ctx.setting("disk-cache.enabled", "false"))) {
             try {
-                String dir = ctx.setting("disk-cache.dir", ctx.setting("disk-cache.root", com.ash.drishtiplatform.framework.common.support.DataDir.under("cache")) + "/" + sourceName);
+                String dir = ctx.setting("disk-cache.dir", ctx.setting("disk-cache.root", com.ash.drishtiplatform.api.pluginkit.DataDir.under("cache")) + "/" + sourceName);
                 String at = ctx.setting("disk-cache.reset-at", "02:00");
                 disk = new com.ash.drishtiplatform.framework.diskcache.DiskCache(java.nio.file.Path.of(dir),
                         (long) (Double.parseDouble(ctx.setting("disk-cache.max-gb", "10")) * 1024 * 1024 * 1024),

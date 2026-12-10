@@ -60,7 +60,7 @@ public class ReactiveConfiguration {
      * application context of the process; a server has one, a test run of several contexts calls this again to take the hub back.
      */
     public static Runnable install(ReactiveHostImpl host, Environment env) {
-        return ReactiveHub.get().install(host, Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data())));
+        return ReactiveHub.get().install(host, Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data())));
     }
 
     @Bean(destroyMethod = "shutdownNow")

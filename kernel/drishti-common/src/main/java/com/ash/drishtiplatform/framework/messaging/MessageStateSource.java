@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.framework.common.support.HitIndex;
+import com.ash.drishtiplatform.api.pluginkit.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -129,7 +129,7 @@ public abstract class MessageStateSource implements SourcePlugin {
                         weights.remove(r);                             // 2.9.7: an evicted entity's weight goes with it
                     }
                 }).build();
-        String dir = ctx.setting("state.dir", Path.of(ctx.setting("state.root", com.ash.drishtiplatform.framework.common.support.DataDir.under("state")), sourceName).toString());
+        String dir = ctx.setting("state.dir", Path.of(ctx.setting("state.root", com.ash.drishtiplatform.api.pluginkit.DataDir.under("state")), sourceName).toString());
         String reset = ctx.setting("state.reset-at", "never");
         this.store = new DiskCache(Path.of(dir), (long) (Double.parseDouble(ctx.setting("state.max-gb", "10")) * 1024 * 1024 * 1024),
                 "never".equals(reset) ? null : LocalTime.parse(reset), ZoneId.of(ctx.setting("state.zone", "America/New_York")),

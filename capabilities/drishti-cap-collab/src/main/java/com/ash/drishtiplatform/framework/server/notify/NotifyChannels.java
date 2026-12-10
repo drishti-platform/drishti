@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.notify;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.tools.net.ProxySettings;
 import com.ash.drishtiplatform.tools.net.TlsHttp;
 import com.ash.drishtiplatform.tools.net.TlsMaterial;
@@ -232,7 +232,7 @@ public final class NotifyChannels {
     private static HttpClient build(URI uri, Map<String, String> http, Duration timeout) {
         try {
             ProxySettings proxy = ProxySettings.resolve(http, uri.toString());
-            HttpClient.Builder b = com.ash.drishtiplatform.api.DrishtiTools.httpBuilder(proxy).connectTimeout(timeout).followRedirects(HttpClient.Redirect.NEVER).version(HttpClient.Version.HTTP_1_1);
+            HttpClient.Builder b = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder(proxy).connectTimeout(timeout).followRedirects(HttpClient.Redirect.NEVER).version(HttpClient.Version.HTTP_1_1);
             TlsMaterial tls = DrishtiTools.tlsMaterial(http, uri.toString(), "the URL");
             return (tls == null ? b : TlsHttp.apply(b, tls)).build();
         } catch (RuntimeException e) {

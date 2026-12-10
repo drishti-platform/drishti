@@ -55,7 +55,7 @@ public class ConnectorTypeReadmeController {
 
     public ConnectorTypeReadmeController(Entitlements entitlements) {
         this.entitlements = entitlements;
-        this.base = com.ash.drishtiplatform.framework.common.support.Roots.home();   // the install folder (drishti.home), never the working folder
+        this.base = com.ash.drishtiplatform.api.pluginkit.Roots.home();   // the install folder (drishti.home), never the working folder
     }
 
     @GetMapping("/{type}/readme")

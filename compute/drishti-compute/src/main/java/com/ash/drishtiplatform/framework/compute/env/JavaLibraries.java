@@ -72,7 +72,7 @@ public final class JavaLibraries {
                 throw new ComputeException(ComputeException.Code.REFUSED, lib.coords() + " carries a native library (" + natives.get(0)
                         + ") but does not say native: true; it could only run in a Java worker");
             }
-            com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, target);
+            com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, target);
             ReadOnly.apply(dir);
             return new Staged(lib, target, natives);
         } catch (IOException e) {
@@ -95,7 +95,7 @@ public final class JavaLibraries {
         String rel = lib.group().replace('.', '/') + "/" + lib.artifact() + "/" + lib.version() + "/" + lib.fileName();
         if (repo.startsWith("http://") || repo.startsWith("https://")) {
             try {
-                HttpClient c = com.ash.drishtiplatform.api.DrishtiTools.httpBuilder().connectTimeout(Duration.ofSeconds(20)).followRedirects(HttpClient.Redirect.NORMAL).build();
+                HttpClient c = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder().connectTimeout(Duration.ofSeconds(20)).followRedirects(HttpClient.Redirect.NORMAL).build();
                 HttpResponse<byte[]> r = c.send(HttpRequest.newBuilder(URI.create(repo.replaceAll("/+$", "") + "/" + rel)).timeout(Duration.ofMinutes(5)).build(),
                         HttpResponse.BodyHandlers.ofByteArray());
                 if (r.statusCode() != 200) {

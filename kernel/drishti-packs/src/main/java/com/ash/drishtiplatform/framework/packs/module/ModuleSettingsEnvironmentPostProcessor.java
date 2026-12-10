@@ -88,7 +88,7 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
             retired.addAll(s.retiredLines(check::whereSet));
         }
         String modulesDir = env.getProperty("drishti.modules.dir");   // the site's module switch files (config/modules unless set)
-        retired.addAll(RetiredModules.lines(com.ash.drishtiplatform.framework.common.support.Roots.anchored(modulesDir == null || modulesDir.isBlank() ? com.ash.drishtiplatform.framework.common.support.Roots.config("modules") : modulesDir.strip()),
+        retired.addAll(RetiredModules.lines(com.ash.drishtiplatform.api.pluginkit.Roots.anchored(modulesDir == null || modulesDir.isBlank() ? com.ash.drishtiplatform.api.pluginkit.Roots.config("modules") : modulesDir.strip()),
                 check::whereSet, retiredModules(env)));
         RetiredNames.refuse(retired);
         return schemas;
@@ -128,8 +128,8 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
             if (!declared.isEmpty()) {
                 String modulesDir = env.getProperty("drishti.modules.dir");
                 RetiredNames.Check check = RetiredNames.in(env, List.of(moduleDir));
-                List<String> lines = RetiredModules.lines(com.ash.drishtiplatform.framework.common.support.Roots.anchored(modulesDir == null || modulesDir.isBlank()
-                        ? com.ash.drishtiplatform.framework.common.support.Roots.config("modules") : modulesDir.strip()), check::whereSet, declared);
+                List<String> lines = RetiredModules.lines(com.ash.drishtiplatform.api.pluginkit.Roots.anchored(modulesDir == null || modulesDir.isBlank()
+                        ? com.ash.drishtiplatform.api.pluginkit.Roots.config("modules") : modulesDir.strip()), check::whereSet, declared);
                 lines.stream().filter(l -> declared.keySet().stream().anyMatch(l::contains)).forEach(out::add);
             }
         }

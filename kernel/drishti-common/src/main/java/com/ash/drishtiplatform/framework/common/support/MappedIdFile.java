@@ -187,7 +187,7 @@ public final class MappedIdFile {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         Files.write(tmp, out.array());
         DOOMED.remove(file.toAbsolutePath().normalize());            // written again: a drop still waiting for readers leaves this one
-        com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, file);
+        com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, file);
         MappedIdFile mapped = open(file);
         if (mapped == null) {
             throw new IOException("the id map just written cannot be read: " + file);

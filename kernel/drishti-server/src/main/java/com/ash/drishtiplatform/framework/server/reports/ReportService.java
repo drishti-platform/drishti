@@ -71,7 +71,7 @@ public final class ReportService implements AutoCloseable {
     private final ReportProperties props;
     private final boolean security;
     private final ObjectMapper json = new ObjectMapper();
-    private final HttpClient http = com.ash.drishtiplatform.api.DrishtiTools.httpBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build();
+    private final HttpClient http = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build();
     private final Set<String> running = ConcurrentHashMap.newKeySet();
     private final ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("drishti-reports").factory());
 
@@ -233,7 +233,7 @@ public final class ReportService implements AutoCloseable {
         Path file = dir.resolve(safe + "-" + day + "-" + ZonedDateTime.now(dates.zone()).format(STAMP) + (jsonl ? ".jsonl" : ".csv"));
         Path tmp = com.ash.drishtiplatform.framework.common.TempFiles.createFile(dir, "report-", ".part");
         Files.writeString(tmp, body, StandardCharsets.UTF_8);
-        com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, file);
+        com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, file);
         return file.toString();
     }
 

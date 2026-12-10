@@ -22,7 +22,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Which kinds of a lake connector (Delta, Iceberg, the file store) hold their ids in the {@link HitIndex}: one rule for every
+ * Which kinds of a lake connector (Delta, Iceberg, the file store) hold their ids in the {@link com.ash.drishtiplatform.api.pluginkit.HitIndex}: one rule for every
  * connector, read from the connector's settings.
  *
  * <ul>

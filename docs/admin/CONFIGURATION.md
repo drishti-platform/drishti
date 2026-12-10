@@ -202,7 +202,7 @@ tls.ca-file=/etc/drishti/tls/bank-ca.pem
 - **Origin.** The server knows which file each key came from (`SettingsFile.sourceOf`): the start's `resolved paths:` block names the file as
   the origin of each root and path setting it set, and Admin → Configuration → Resolved paths shows each with where it came from.
 - Java: `-Ddrishti.settings.file=/abs/a.ini[,/abs/b.ini]` (the IDE's VM options, Maven's `-D`, surefire's `argLine`); the loader is
-  `com.ash.drishtiplatform.api.DrishtiTools.applySettingsFile()` (`com.ash.drishtiplatform.tools.settings.SettingsFile` of the Drishti Tools library, reached through `drishti-common`).
+  `com.ash.drishtiplatform.api.pluginkit.DrishtiTools.applySettingsFile()` (`com.ash.drishtiplatform.tools.settings.SettingsFile` of the Drishti Tools library, reached through `drishti-common`).
 - The server applies them first thing in `main`, before anything reads a setting. `python tools/drishti.py --settings /abs/drishti.ini start server` (and
   `start cluster` the same way, or a cluster file's `settings-file:` or a node's `settings:`) passes them.
 - Python tools: `python tools/drishti.py --settings /abs/drishti.ini[,/abs/secrets.ini] ...` reads the same files (`tools/settingsfile.py`)
@@ -462,7 +462,7 @@ from its own setting or from one anchor, the install folder:
 | inbox | `drishti.dataload.dir` | `<data>/dataload` |
 | extra pack folders | `drishti.packs.extra-dirs` | none; each named one must exist |
 
-The order of every site file is the same and is the one resolver (`com.ash.drishtiplatform.framework.common.support.Roots`, Python `core.config.local_file`): the release's
+The order of every site file is the same and is the one resolver (`com.ash.drishtiplatform.api.pluginkit.Roots`, Python `core.config.local_file`): the release's
 defaults (templates, shipped module switches, the jars' engine files, shipped BI files), then the site's files over them, then secrets in
 memory; the server never rewrites a connector file. [PRODUCTION_STANDARD.md, Site configuration](PRODUCTION_STANDARD.md#2-site-configuration).
 
@@ -470,7 +470,7 @@ A relative value is taken under the install folder, never the working directory.
 `resolved paths:`, naming every root, its absolute path and where it came from. It refuses to start, with one message naming the
 setting and the folder it looked in, when the modules folder is not there or nothing names it, when a setting is relative and no
 install folder is named, or when a data folder nobody named holds no identity database. Every other default of the server
-(`application.yaml`, the engine files, the code's defaults through `com.ash.drishtiplatform.framework.common.support.Roots`) sits under these roots:
+(`application.yaml`, the engine files, the code's defaults through `com.ash.drishtiplatform.api.pluginkit.Roots`) sits under these roots:
 `${drishti.config.dir}`, `${drishti.data.dir}`, `${drishti.home}`, `${drishti.modules.home}`. The static check
 `drishti-console/tests/test_no_relative_paths.py` (in the drill's gate) fails on any new path relative to the working directory.
 

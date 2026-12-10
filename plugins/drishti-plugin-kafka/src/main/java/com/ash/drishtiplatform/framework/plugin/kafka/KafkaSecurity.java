@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.plugin.kafka;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.tools.net.PemReader;
 import com.ash.drishtiplatform.tools.settings.Secrets;
 import com.ash.drishtiplatform.tools.net.TlsException;

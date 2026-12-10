@@ -82,7 +82,7 @@ public final class PackOverlay {
             Files.createDirectories(file.getParent());
             Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
             Files.writeString(tmp, y, StandardCharsets.UTF_8);
-            com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, file);
+            com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, file);
             return before;
         } catch (IOException e) {
             throw new UncheckedIOException(e);

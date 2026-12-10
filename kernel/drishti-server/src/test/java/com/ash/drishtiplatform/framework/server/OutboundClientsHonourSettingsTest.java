@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.framework.server.collab.bridge.BridgeClient;
 import com.ash.drishtiplatform.framework.server.registry.PackRegistryClient;
 import com.ash.drishtiplatform.framework.server.registry.RegistryProperties;

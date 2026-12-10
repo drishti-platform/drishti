@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.server.enginehost;
 
 import com.ash.drishtiplatform.framework.common.support.PythonSetting;
-import com.ash.drishtiplatform.framework.common.support.Roots;
+import com.ash.drishtiplatform.api.pluginkit.Roots;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.enginehost.EngineHost;
 import com.ash.drishtiplatform.framework.enginehost.EngineHostSettings;

@@ -255,7 +255,7 @@ public class ConsoleAnswers {
         try {
             return com.ash.drishtiplatform.framework.packs.distribution.Distributions.read(f, dir.resolve(com.ash.drishtiplatform.framework.packs.distribution.Distributions.KERNEL),
                     com.ash.drishtiplatform.framework.packs.distribution.Distributions.homes(env),
-                    Path.of(env.getProperty("drishti.packs.dir", com.ash.drishtiplatform.framework.common.support.Roots.config("packs"))));
+                    Path.of(env.getProperty("drishti.packs.dir", com.ash.drishtiplatform.api.pluginkit.Roots.config("packs"))));
         } catch (IllegalStateException e) {
             throw new IllegalArgumentException(e.getMessage());
         }

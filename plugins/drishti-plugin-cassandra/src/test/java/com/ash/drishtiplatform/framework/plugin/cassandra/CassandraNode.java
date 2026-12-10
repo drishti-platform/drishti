@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.plugin.cassandra;
 
-import com.ash.drishtiplatform.api.DrishtiTools;
+import com.ash.drishtiplatform.api.pluginkit.DrishtiTools;
 import com.ash.drishtiplatform.framework.testkit.LoaderRows;
 import com.ash.drishtiplatform.framework.testkit.DatedSourceContract;
 import com.datastax.oss.driver.api.core.CqlSession;

@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.framework.plugin.iceberg;
 
 import com.ash.drishtiplatform.framework.lakehost.MappedIdMap;
-import com.ash.drishtiplatform.framework.common.support.DataDir;
+import com.ash.drishtiplatform.api.pluginkit.DataDir;
 import com.ash.drishtiplatform.api.SourceContext;
 import com.ash.drishtiplatform.framework.diskcache.DiskCache;
 import com.ash.drishtiplatform.lake.read.DayFiles;

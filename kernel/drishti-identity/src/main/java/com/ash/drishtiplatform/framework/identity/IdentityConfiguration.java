@@ -70,12 +70,12 @@ public class IdentityConfiguration {
     @Bean(destroyMethod = "close")
     @org.springframework.context.annotation.Primary
     public com.ash.drishtiplatform.framework.identity.content.ContentStore contentStore(org.springframework.core.env.Environment env) {
-        java.nio.file.Path file = java.nio.file.Path.of(env.getProperty("drishti.store.file", com.ash.drishtiplatform.framework.common.support.Roots.config("store/store.yaml")));
-        java.nio.file.Path data = java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data()));
+        java.nio.file.Path file = java.nio.file.Path.of(env.getProperty("drishti.store.file", com.ash.drishtiplatform.api.pluginkit.Roots.config("store/store.yaml")));
+        java.nio.file.Path data = java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data()));
         com.ash.drishtiplatform.framework.identity.content.ContentStoreSettings s = com.ash.drishtiplatform.framework.identity.content.ContentStoreSettings.load(file, data, env::resolvePlaceholders);
         String root = env.getProperty("drishti.store.root", "");
         if (!root.isBlank()) {
-            s = s.withFsRoot(com.ash.drishtiplatform.framework.common.support.Roots.anchored(root));   // relative: under the install folder
+            s = s.withFsRoot(com.ash.drishtiplatform.api.pluginkit.Roots.anchored(root));   // relative: under the install folder
         }
         com.ash.drishtiplatform.framework.identity.content.ContentStore store = s.open();
         String node = env.getProperty("drishti.net.node-id", "");

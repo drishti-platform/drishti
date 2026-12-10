@@ -233,7 +233,7 @@ public final class Sandboxes {
             Files.createDirectories(f.getParent());
             Path tmp = f.resolveSibling(s.id() + ".json.part");
             Files.writeString(tmp, JSON.writeValueAsString(m), StandardCharsets.UTF_8);
-            com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, f);
+            com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, f);
         } catch (IOException e) {
             throw new UncheckedIOException("could not keep sandbox " + s.id(), e);
         }

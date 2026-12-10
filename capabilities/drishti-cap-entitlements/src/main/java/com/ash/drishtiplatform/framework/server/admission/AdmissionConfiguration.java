@@ -51,7 +51,7 @@ public class AdmissionConfiguration {
      */
     @Bean
     public Signals admissionSignals(RequestsInFlight inFlight) {
-        Path data = Path.of(com.ash.drishtiplatform.framework.common.support.DataDir.root()).toAbsolutePath().normalize();
+        Path data = Path.of(com.ash.drishtiplatform.api.pluginkit.DataDir.root()).toAbsolutePath().normalize();
         return Signals.live(inFlight.counter(), data);
     }
 

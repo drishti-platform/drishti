@@ -138,7 +138,7 @@ public final class CliLauncher {
      * are, unless {@code given} (the command line's packs), a system property or {@code env} names them already.
      */
     static java.util.Map<String, String> scratchProperties(java.nio.file.Path scratch, java.util.Map<String, String> given, java.util.Map<String, String> env) {
-        java.nio.file.Path site = java.nio.file.Path.of(com.ash.drishtiplatform.framework.common.support.DataDir.root());   // absolute (Roots)
+        java.nio.file.Path site = java.nio.file.Path.of(com.ash.drishtiplatform.api.pluginkit.DataDir.root());   // absolute (Roots)
         java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
         for (String[] r : READ_FROM_SITE) {
             boolean named = given.containsKey(r[0]) || System.getProperty(r[0]) != null || env.get(r[0]) != null
@@ -148,7 +148,7 @@ public final class CliLauncher {
                 out.put(r[0], site.resolve(r[1]).toString());
             }
         }
-        out.put(com.ash.drishtiplatform.framework.common.support.DataDir.PROPERTY, scratch.resolve("data").toString());
+        out.put(com.ash.drishtiplatform.api.pluginkit.DataDir.PROPERTY, scratch.resolve("data").toString());
         for (String[] w : WRITTEN_TO_SCRATCH) {
             out.put(w[0], scratch.resolve(w[1]).toString());
         }
@@ -182,8 +182,8 @@ public final class CliLauncher {
         java.util.Set<String> names = new java.util.LinkedHashSet<>();
         java.nio.file.Path outside = null;
         String named = System.getProperty("drishti.packs.dir", System.getenv("DRISHTI_PACKS_DIR"));
-        java.nio.file.Path packsDir = named != null && !named.isBlank() ? com.ash.drishtiplatform.framework.common.support.Roots.anchored(named)
-                : java.nio.file.Path.of(com.ash.drishtiplatform.framework.common.support.Roots.config("packs"));   // under the install folder only when no packs folder is named
+        java.nio.file.Path packsDir = named != null && !named.isBlank() ? com.ash.drishtiplatform.api.pluginkit.Roots.anchored(named)
+                : java.nio.file.Path.of(com.ash.drishtiplatform.api.pluginkit.Roots.config("packs"));   // under the install folder only when no packs folder is named
         for (String arg : rest) {
             if (arg.startsWith("-")) {
                 continue;

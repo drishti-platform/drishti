@@ -33,8 +33,8 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
-import com.ash.drishtiplatform.framework.common.support.DatedHitIndex;
-import com.ash.drishtiplatform.framework.common.support.HitIndex;
+import com.ash.drishtiplatform.api.pluginkit.DatedHitIndex;
+import com.ash.drishtiplatform.api.pluginkit.HitIndex;
 import com.ash.drishtiplatform.api.PluginManifest;
 import com.ash.drishtiplatform.api.Provenance;
 import com.ash.drishtiplatform.api.SourceCapabilities;
@@ -1471,7 +1471,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
 
     /** Opens the RocksDB document cache; null when it opened, else why it did not (it is a cache: reads go on without it). */
     private String openDiskDocs(SourceContext ctx) {
-        java.nio.file.Path dir = java.nio.file.Path.of(ctx.setting("doc-disk-cache.dir", com.ash.drishtiplatform.framework.common.support.DataDir.under("cache/" + sourceName + "/docs")));
+        java.nio.file.Path dir = java.nio.file.Path.of(ctx.setting("doc-disk-cache.dir", com.ash.drishtiplatform.api.pluginkit.DataDir.under("cache/" + sourceName + "/docs")));
         try {
             this.diskDocs = com.ash.drishtiplatform.framework.diskcache.DiskCache.bounded(dir, (long) (Double.parseDouble(ctx.setting("doc-disk-cache.max-gb", "1")) * 1024 * 1024 * 1024),
                 duration(ctx.setting("doc-disk-cache.ttl", "12h")), true,

@@ -56,19 +56,19 @@ public final class TempFiles {
         if (p == null || p.isBlank()) {
             p = System.getenv("DRISHTI_TMP_DIR");
         }
-        return p == null || p.isBlank() ? com.ash.drishtiplatform.framework.common.support.DataDir.under("tmp/library") : com.ash.drishtiplatform.framework.common.support.Roots.anchored(p.strip()).toString();
+        return p == null || p.isBlank() ? com.ash.drishtiplatform.api.pluginkit.DataDir.under("tmp/library") : com.ash.drishtiplatform.api.pluginkit.Roots.anchored(p.strip()).toString();
     }
 
     /**
      * The configured base: the {@code drishti.tmp-dir} system property, then {@code DRISHTI_TMP_DIR}, then {@code <data dir>/tmp/server}
-     * ({@link com.ash.drishtiplatform.framework.common.support.DataDir}: never the system temp folder, which may be a small in-memory file system).
+     * ({@link com.ash.drishtiplatform.api.pluginkit.DataDir}: never the system temp folder, which may be a small in-memory file system).
      */
     public static String configuredBase() {
         String p = System.getProperty("drishti.tmp-dir");
         if (p == null || p.isBlank()) {
             p = System.getenv("DRISHTI_TMP_DIR");
         }
-        return p == null || p.isBlank() ? com.ash.drishtiplatform.framework.common.support.DataDir.under("tmp/server") : com.ash.drishtiplatform.framework.common.support.Roots.anchored(p.strip()).toString();
+        return p == null || p.isBlank() ? com.ash.drishtiplatform.api.pluginkit.DataDir.under("tmp/server") : com.ash.drishtiplatform.api.pluginkit.Roots.anchored(p.strip()).toString();
     }
 
     /**

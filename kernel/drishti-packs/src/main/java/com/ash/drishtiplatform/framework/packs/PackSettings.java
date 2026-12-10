@@ -126,7 +126,7 @@ public final class PackSettings {
             Files.createDirectories(dir);
             Path tmp = com.ash.drishtiplatform.framework.common.TempFiles.createFile(dir, pack + "-", ".tmp");
             Files.writeString(tmp, text, StandardCharsets.UTF_8);
-            com.ash.drishtiplatform.framework.common.support.FileReplace.atomically(tmp, f);
+            com.ash.drishtiplatform.api.pluginkit.FileReplace.atomically(tmp, f);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

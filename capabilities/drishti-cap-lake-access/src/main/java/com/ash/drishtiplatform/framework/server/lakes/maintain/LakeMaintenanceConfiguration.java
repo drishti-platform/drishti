@@ -45,8 +45,8 @@ public class LakeMaintenanceConfiguration {
     @Bean(destroyMethod = "stop")
     public LakeMaintenanceService lakeMaintenanceService(Environment env, Supervisor workerSupervisor, ObjectProvider<LoadService> loads,
             ObjectProvider<PeerCalls> peers, ObjectProvider<PlacementService> placement) {
-        Path root = java.util.Optional.ofNullable(env.getProperty(com.ash.drishtiplatform.framework.common.support.Roots.HOME)).filter(s -> !s.isBlank()).map(Path::of)
-                .orElseGet(com.ash.drishtiplatform.framework.common.support.Roots::home);
+        Path root = java.util.Optional.ofNullable(env.getProperty(com.ash.drishtiplatform.api.pluginkit.Roots.HOME)).filter(s -> !s.isBlank()).map(Path::of)
+                .orElseGet(com.ash.drishtiplatform.api.pluginkit.Roots::home);
         LoadForwarding forwarding = new LoadForwarding(peers.getIfAvailable());
         LakeMaintenanceService.Signals signals = (pack, body, by) -> {
             LoadService l = loads.getIfAvailable();
@@ -59,7 +59,7 @@ public class LakeMaintenanceConfiguration {
             }
             return Map.of("duplicate", o.duplicate());
         };
-        LakeMaintenanceService s = new LakeMaintenanceService(Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.framework.common.support.Roots.data())), root, workerSupervisor,
+        LakeMaintenanceService s = new LakeMaintenanceService(Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data())), root, workerSupervisor,
                 new LakeMaintenanceService.Tables() {
                     @Override
                     public List<Map<String, Object>> figures() {

@@ -2339,7 +2339,7 @@ curl -s -H "Authorization: Bearer $T" -H 'Content-Type: application/json' "$S/ap
 ## 23. Pivot engine: `/api/v1/pivot`
 
 The pivot engine ([PIVOT.md](bi/PIVOT.md), design [ARCHITECTURE.md section 26](../architecture/ARCHITECTURE.md#26-the-pivot-engine)): any table of Export data,
-as a pivot. Every figure is computed by the engine (module `drishti-bicompute`); every total is
+as a pivot. Every figure is computed by the analytics engine (`engine-analytics`); every total is
 made from its own members; masks apply before aggregation. Every view run and export is audited, never with its values.
 
 | Call | Does |

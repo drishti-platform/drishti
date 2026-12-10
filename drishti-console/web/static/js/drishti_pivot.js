@@ -20,7 +20,7 @@
    names the mode. The catalogue of the source becomes the grid's fields with their metadata (group, display folder, hidden under More
    fields, the functions valid for each, the hierarchies as one item each: the server's), the wells build the view, and the grid asks the
    server for every answer through its serverPivot hook (/api/pivot/query, every figure computed by the
-   drishti-bicompute engine; the console's policy clientAggregation: false, so VaR and ES are never summed in the browser). A cell's
+   analytics engine (engine-analytics); the console's policy clientAggregation: false, so VaR and ES are never summed in the browser). A cell's
    Explain is its provenance; the screen keeps the scan estimate, compare, slicers, the chart of a selection, export, save and share, and
    the switches (drishti_pivot-switches.js). Nothing here aggregates. */
 (function () {

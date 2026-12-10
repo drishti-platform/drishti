@@ -605,7 +605,7 @@ the scale keys of [section 23.6](PIVOT_SCALE_AND_CUBES.md#16-settings); and `dri
 
 ### 18. How it is built
 
-The engine is the Maven module `drishti-bicompute` (plain Java, no Spring): the pivot model (views, cell keys, nested axes), the provider
+The engine is `engine-analytics` of drishti-platform-engines (plain Java, no Spring; the host calls it in process): the pivot model (views, cell keys, nested axes), the provider
 SPI (`PivotProvider`: catalogue, estimate, evaluate a plan of declarative cell sets into partial states, drill), the function SPI
 (`AggFunction`: start, add a columnar batch, merge, finish; mergeable, sketch or holistic; each with its SQL state form), the built-ins,
 the `GROUP BY GROUPING SETS` compiler and the DuckDB tabular provider, the in-memory provider (`RowsProvider`: rows held in memory, the

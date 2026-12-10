@@ -526,7 +526,7 @@ def code_env() -> dict[str, str]:
     """``DRISHTI_*`` variables the main code reads by name (Java, Python, shell), with the first file that reads each."""
     out: dict[str, str] = {}
     roots = ["kernel/drishti-server", "capabilities", "kernel/drishti-engine", "kernel/drishti-common", "kernel/drishti-packs", "drishti-console", "net/drishti-net",
-             "compute/drishti-compute", "compute/drishti-bicompute", "compute/drishti-tables", "kernel/drishti-identity", "lake/drishti-lake-host", "plugins", "tools"]
+             "compute/drishti-compute", "compute/drishti-tables", "kernel/drishti-identity", "lake/drishti-lake-host", "plugins", "tools"]
     for r in roots:
         for p in sorted((ROOT / r).rglob("*")):
             if p.suffix not in (".java", ".py") or not p.is_file():

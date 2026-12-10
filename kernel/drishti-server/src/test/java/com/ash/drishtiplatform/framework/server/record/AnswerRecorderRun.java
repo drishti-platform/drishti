@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.framework.server.record;
 
-import com.ash.drishtiplatform.lake.tck.TestRoots;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -27,10 +26,19 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * {@code -Ddrishti.record.big-rows} the scale table (1200000; never more than 10 million), {@code -Ddrishti.record.label},
  * {@code -Ddrishti.record.against=<folder>} a recording this run is compared with (the preflight fails the run on another DuckDB version or thread count),
  * {@code -Ddrishti.record.adapter=<class>} the adapter (default {@link I10Adapter}), {@code -Ddrishti.record.corpus=<file>} the
- * formula corpus (default: the framework's bicompute test resource).
+ * formula corpus (default: engine-analytics' test resource in the engines checkout, {@code drishti.engines.home}).
  */
 @Tag("kernel")
 class AnswerRecorderRun {
+
+    /** The engines checkout: {@code -Ddrishti.engines.home} (the surefire fork gets the pom property of that name). */
+    private static String engines() {
+        String home = System.getProperty("drishti.engines.home");
+        if (home == null || home.isBlank()) {
+            throw new IllegalStateException("harness preflight: drishti.engines.home is not set (the drishti-platform-engines checkout)");
+        }
+        return home;
+    }
 
     @Test
     @EnabledIfSystemProperty(named = "drishti.record.out", matches = ".+")
@@ -46,8 +54,9 @@ class AnswerRecorderRun {
         if (big > 10_000_000) {
             throw new IllegalArgumentException("drishti.record.big-rows is capped at 10 million");
         }
-        Path corpus = Path.of(System.getProperty("drishti.record.corpus", Path.of(TestRoots.repo(), "compute", "drishti-bicompute", "src", "test", "resources",
+        Path corpus = Path.of(System.getProperty("drishti.record.corpus", Path.of(engines(), "java", "engine-analytics", "src", "test", "resources",
                 "formula-parity", "corpus.yaml").toString()));
+        Preflight.requireCorpus(corpus);                                     // before any case: the file is there and holds the recording's 76 formulas
         AnswerRecorder.record(a, new AnswerRecorder.Config(Path.of(System.getProperty("drishti.record.out")), Integer.getInteger("drishti.record.threads", 1),
                 Integer.getInteger("drishti.record.rows", 10_000), big, corpus, System.getProperty("drishti.record.label", "")));
     }

@@ -19,8 +19,10 @@ import com.ash.drishtiplatform.framework.server.bi.mq.FormulaProbe;
 import com.ash.drishtiplatform.framework.server.bi.mq.QueryPlanCheck;
 import com.ash.drishtiplatform.rachana.el.FunctionProvider;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.IOException;
 import java.net.URL;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -45,11 +47,9 @@ public final class Preflight {
 
     /** The engine's package: the services of the new code live here. */
     static final String ENGINE = "com.ash.drishtiplatform.engines.analytics.";
-    /** The framework's old engine package, whose services must not resolve. */
-    static final String OLD_ENGINE = "com.ash.drishtiplatform.framework.bicompute.";
     private static final String HOST_QUERY = "com.ash.drishtiplatform.framework.server.analytics.host.query.";
-    /** What {@link #describe} compares between the two sides. */
-    static final List<String> SAME = List.of("duckdb", "duckdbThreads", "duckdbMemory", "pivotDefaults", "localShards");
+    /** The recording's count of formulas in the corpus: the corpus the run reads must have as many. */
+    static final int FORMULAS_IN_CORPUS = 76;
 
     private Preflight() {}
 
@@ -86,7 +86,6 @@ public final class Preflight {
         if (functions.stream().filter(n -> n.equals(ENGINE + "rachana.EngineFunctions")).count() != 1) {
             problems.add("the rachana FunctionProvider of the engine (" + ENGINE + "rachana.EngineFunctions) is not found exactly once in " + functions);
         }
-        functions.stream().filter(n -> n.startsWith(OLD_ENGINE)).forEach(n -> problems.add("a FunctionProvider of the OLD engine is registered: " + n));
         try {
             FormulaProbe.engine();
         } catch (IllegalStateException e) {
@@ -101,16 +100,19 @@ public final class Preflight {
         }
     }
 
-    /** Fails when the two sides' {@code describe()} differ in a setting that changes figures. */
-    public static void sameSides(Map<String, Object> old, Map<String, Object> now) {
-        List<String> problems = new ArrayList<>();
-        for (String key : SAME) {
-            if (!String.valueOf(old.get(key)).equals(String.valueOf(now.get(key)))) {
-                problems.add(key + ": old " + old.get(key) + ", new " + now.get(key));
-            }
+    /**
+     * Fails when the formula corpus is missing or does not hold the recording's {@value #FORMULAS_IN_CORPUS} formulas (a changed corpus is another
+     * run's cases, and every comparison with the recording after it proves nothing). Called before any case.
+     */
+    public static void requireCorpus(Path corpus) throws IOException {
+        if (!Files.isRegularFile(corpus)) {
+            throw new IllegalStateException("harness preflight: the formula corpus is missing: " + corpus
+                    + " (set -Ddrishti.engines.home to the drishti-platform-engines checkout, or -Ddrishti.record.corpus to the file)");
         }
-        if (!problems.isEmpty()) {
-            throw new IllegalStateException("harness preflight: the two sides differ: " + String.join("; ", problems));
+        Object formulas = new ObjectMapper(new YAMLFactory()).readValue(corpus.toFile(), Map.class).get("formulas");
+        int count = formulas instanceof List<?> l ? l.size() : formulas instanceof Map<?, ?> m ? m.size() : -1;
+        if (count != FORMULAS_IN_CORPUS) {
+            throw new IllegalStateException("harness preflight: " + corpus + " holds " + count + " formulas, the recording's corpus " + FORMULAS_IN_CORPUS);
         }
     }
 

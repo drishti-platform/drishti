@@ -33,7 +33,7 @@ import java.util.Map;
  * One grammar, one engine (docs/architecture/ARCHITECTURE.md section 5), as rules over the compiled classes:
  *
  * <ul>
- *   <li>every aggregate over values is the pivot engine's: no class outside {@code drishti-bicompute} implements its aggregation SPI
+ *   <li>every aggregate over values is the pivot engine's: no class outside the analytics engine ({@code engines.analytics}) implements its aggregation SPI
  *       ({@link AggFunction}: start, add, merge, finish), and no class outside it adds functions to Rachana's table
  *       ({@link FunctionProvider}); a compute engine's measure reaches the engine through its pivot provider's
  *       {@code nativeFunction}, made by the engine ({@code Final.function}), never implemented beside it;</li>

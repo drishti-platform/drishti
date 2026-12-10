@@ -529,7 +529,6 @@ def build_parser(h) -> argparse.ArgumentParser:
     load_module("dataloadcli", "dataloadcli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "ApiError": ApiError, "say_json": say_json})   # dataload status|run|retry
     load_module("feedcli", "loaders/common/cli.py").register(groups)                                                          # feed list|run|status|schedule (2.9.11.g)
     load_module("calcruntime", "calcruntime.py").register(groups)                                                    # calc install (Pyodide for Calc)
-    load_module("bicompute_unit", "dev/bicompute_unit.py").register(groups)                                          # dev bicompute-unit
     load_module("contracts", "contracts.py").register(groups)                                                       # contract list|show|check|docs|bootstrap
     load_module("tablescli", "tablescli.py").register(groups, {"CliError": CliError})   # tables list|check|preview|lineage|offer (2.9.11.e)
     vw = group("view", "A rendered entity view in the terminal, as the caller's token sees it (masks apply)")

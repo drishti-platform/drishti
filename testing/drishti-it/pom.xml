@@ -49,7 +49,11 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <!-- G1 (ServerJarHoldsNoModuleTest): the server jar of this reactor -->
-          <systemPropertyVariables><drishti.exec.jar>${project.basedir}/../../kernel/drishti-server/target/drishti-server-${project.version}-exec.jar</drishti.exec.jar></systemPropertyVariables>
+          <systemPropertyVariables>
+            <drishti.exec.jar>${project.basedir}/../../kernel/drishti-server/target/drishti-server-${project.version}-exec.jar</drishti.exec.jar>
+            <!-- AggregationOwnerTest: the engines checkout, where the aggregation SPI lives -->
+            <drishti.engines.home>${drishti.engines.home}</drishti.engines.home>
+          </systemPropertyVariables>
         </configuration>
       </plugin>
     </plugins>

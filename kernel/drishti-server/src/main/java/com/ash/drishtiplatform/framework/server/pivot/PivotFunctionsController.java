@@ -47,7 +47,7 @@ import org.springframework.web.bind.annotation.RestController;
  * what-if"), under {@code /api/v1/pivot}: functions listed, read, tested in the playground (the harness, the states after each part and
  * merge, the cost, a pivot of the sample), saved as versions after the harness passes, submitted, approved by someone other than the
  * author, withdrawn; the difference between two cells or one cell on two dates in steps that add up; a view with a what-if overlay beside
- * the original. Everything is audited; figures come from the {@code drishti-bicompute} engine.
+ * the original. Everything is audited; figures come from the analytics engine ({@code engine-analytics}).
  */
 @RestController
 @RequestMapping("/api/v1/pivot")

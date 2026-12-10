@@ -263,20 +263,6 @@ def test_calc_install_unpacks_only_the_wanted_closure_and_refuses_another_hash(t
     assert CR.install(dest, tarball, say=lambda *a, **k: said.append(a[0])) == 0 and "already installed" in said[-1]
 
 
-def test_bicompute_unit_picks_the_newest_release_and_names_a_missing_jar(tmp_path):
-    sys.path.insert(0, str(ROOT / "tools" / "dev"))
-    import bicompute_unit as BU
-    common = tmp_path / "com/ash/drishtiplatform/framework/drishti-common"
-    for v in ("2.9.8", "2.9.11", "2.9.11.c", "2.9.11.1", "maven-metadata"):
-        (common / v).mkdir(parents=True)
-    assert BU.newest(common) == "2.9.11.c"
-    (common / "2.9.11.c" / "drishti-common-2.9.11.c.jar").write_bytes(b"")
-    (common / "2.9.11.c" / "drishti-common-2.9.11.c-sources.jar").write_bytes(b"")
-    assert BU.jar(tmp_path, "com/ash/drishtiplatform/framework/drishti-common", "2.9.11.c").endswith("drishti-common-2.9.11.c.jar")
-    with pytest.raises(BU.UnitError, match="no jar in"):
-        BU.classpaths(tmp_path, "2.9.11.c")
-
-
 class SampleFeed(unittest.TestCase):
     """The file connector's sample feed (tools/lake/samplefeed.py), which lake demo writes beside the lake."""
 

@@ -16,7 +16,7 @@
 computes, the console displays). The console has read the rows as the person (a search, raw documents, a field's history); it sends them
 to ``POST /api/v1/pivot/inline`` with the measures it needs (``sum(MTM)``, ``median(S)``, ``stddev_pop(H)``, a formula of aggregates
 such as ``median(TO) - median(FROM)``) and reads the engine's cells back. The engine is the one that aggregates every pivot cell
-(drishti-bicompute: compensated sums, exact medians, Welford's deviations); nothing here adds up a figure.
+(engine-analytics: compensated sums, exact medians, Welford's deviations); nothing here adds up a figure.
 
 ``ask`` returns :class:`Figures`: ``at(row, column)`` is a cell's figures by their ``as`` names (``None`` for the total along an axis),
 ``members()`` the members of the rows in the engine's order. With no rows nothing is asked and every figure is None."""

@@ -52,7 +52,6 @@
     <module>lake/drishti-lake-host</module>
     <module>net/drishti-net</module>
     <module>compute/drishti-compute</module>
-    <module>compute/drishti-bicompute</module>
     <module>net/drishti-flight</module>
     <module>compute/drishti-tables</module>
     <module>plugins/drishti-connectors</module>
@@ -295,7 +294,6 @@
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-lake-host</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-net</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-compute</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-bicompute</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-tables</artifactId><version>${project.version}</version></dependency>
       <!-- pinned here: Spring Boot's dependency management would otherwise pick older clients -->
       <dependency><groupId>com.rabbitmq</groupId><artifactId>amqp-client</artifactId><version>${rabbitmq.version}</version></dependency>

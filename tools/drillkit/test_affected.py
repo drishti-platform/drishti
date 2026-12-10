@@ -37,7 +37,7 @@ def test_a_file_it_cannot_place_selects_everything():
 
 def test_java_reaches_its_users_and_the_mapped_console_tests():
     plan = affected.classify(["compute/drishti-rachana/src/main/java/com/ash/drishtiplatform/X.java"])
-    assert {"compute/drishti-rachana", "compute/drishti-bicompute", "packaging/dist"} <= plan.modules
+    assert {"compute/drishti-rachana", "capabilities/drishti-cap-analytics-host", "packaging/dist"} <= plan.modules
     assert "net/drishti-net" not in plan.modules
     assert any("test_pivot" in c for c in plan.console) and not any("test_funds" in c for c in plan.console)
     assert not plan.all_console and not plan.everything

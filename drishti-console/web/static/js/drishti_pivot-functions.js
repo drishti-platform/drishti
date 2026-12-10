@@ -18,7 +18,7 @@
    difference between two cells (or a cell on two dates) in steps that add up and draws them as a waterfall; a what-if sends an overlay and
    lists the cells it changes; the playground checks a custom function (the harness, the states after each part and merge, the cost, a
    little pivot of the sample) and saves it as a version; the list shows the functions and lets an approver withdraw one (a submitted version is approved in the one Approvals queue).
-   Nothing here computes a figure: every number is the drishti-bicompute engine's. */
+   Nothing here computes a figure: every number is the analytics engine's. */
 (function () {
   "use strict";
   var root = document.querySelector("[data-pivot-screen]");

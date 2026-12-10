@@ -143,7 +143,7 @@ def _api_reactor_artifacts() -> set:
 
 def test_the_framework_tier_lists_the_reactor_without_the_application_and_the_packaging():
     arts = {a for _, a, _ in sdkbuild.framework_artifacts(ROOT)}
-    assert {"drishti-parent", "drishti-server", "drishti-engine", "drishti-compute", "drishti-bicompute", "drishti-testkit",
+    assert {"drishti-parent", "drishti-server", "drishti-engine", "drishti-compute", "drishti-testkit",
             "drishti-testroots", "drishti-module-runtime", "drishti-plugin-kafka"} <= arts
     api = {a for rel, a, _ in sdkbuild.ARTIFACTS if rel.startswith(sdkbuild.API_MARK)}
     assert {a for rel, a, _ in sdkbuild.ARTIFACTS if not rel.startswith(sdkbuild.API_MARK)} <= arts

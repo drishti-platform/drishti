@@ -50,8 +50,6 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-net</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-compute</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.engines</groupId><artifactId>engine-analytics</artifactId></dependency>
-    <!-- the OLD pivot engine, for the answer harness only (i10 W5.4): the jar without its META-INF/services, so its functions are not registered a second time -->
-    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-bicompute</artifactId><version>${project.version}</version><classifier>harness</classifier><scope>test</scope></dependency>
     <!-- the table layer (docs/architecture/ARCHITECTURE.md §28): BI depends on it, never the reverse -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-tables</artifactId></dependency>
     <!-- Drishti Lake: the loader, the in-memory lake (mem://), the files store; the server keeps its wiring (server.memlake, server.dataload) -->
@@ -165,6 +163,8 @@
             <drishti.disk.min-free-percent>1</drishti.disk.min-free-percent>
             <spring.test.context.cache.maxSize>4</spring.test.context.cache.maxSize>
             <drishti.packs.dir>${project.basedir}/../../config/packs</drishti.packs.dir>
+            <!-- the engines checkout: the answer harness reads the formula corpus from engine-analytics' test resources there -->
+            <drishti.engines.home>${drishti.engines.home}</drishti.engines.home>
             <!-- no shipped modules: the root's drishti.modules.home = none -->
             <drishti.ui-kit.dir>${project.basedir}/../../config/ui-kit</drishti.ui-kit.dir>
             <drishti.ui-kit.site-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/ui-kit</drishti.ui-kit.site-dir>

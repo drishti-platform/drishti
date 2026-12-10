@@ -22,7 +22,7 @@ import java.util.Map;
 /**
  * The one seam between the answer recorder and the code whose answers it records (i10 W5.0). The recorder (cases, canonical encoding,
  * files) is written once and never names a class of the BI, pivot or Calc code; only an implementation of this interface does
- * ({@link I10Adapter} for the i10 code, {@link I9fAdapter} for the framework's old pivot engine). When the code moves in W5 the new engine gets its own adapter and the same recorder runs
+ * ({@link I10Adapter} for the i10 code). When the code moves in W5 the new engine gets its own adapter and the same recorder runs
  * against it unchanged: every method takes and returns plain Java values (maps, lists, strings, numbers, booleans).
  *
  * <p>Visibilities are named by the recorder, not by the code: {@code full} (every row, every column), {@code rowrule} (a row rule: only

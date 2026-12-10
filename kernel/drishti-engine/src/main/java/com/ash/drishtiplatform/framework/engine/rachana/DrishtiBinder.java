@@ -46,7 +46,7 @@ import java.util.Optional;
  * links (an id's kind from the {@link ReferenceCatalog}, a kind's mnemonic from {@link Mnemonics}), the {@code links} panel (the document's
  * {@link LinkRef}s with their badges and resolved, pending or missing), the {@code provenance} panel (layout, fingerprint, source and
  * generation), field labels ({@code Semantics.humanize}), the panel and pivot limits from {@code drishti.panels} and {@code drishti.pivot},
- * and the pivot engine (bicompute's {@code PivotCore}) for a pivot panel's figures. What a host panel reads, the pipeline puts in
+ * and the pivot engine (engine-analytics' {@code PivotCore}) for a pivot panel's figures. What a host panel reads, the pipeline puts in
  * {@link BindContext#host()} as a {@link Host}.
  */
 public final class DrishtiBinder {

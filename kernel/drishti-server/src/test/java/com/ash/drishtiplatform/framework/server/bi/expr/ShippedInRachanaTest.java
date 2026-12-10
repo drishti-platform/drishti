@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Test;
  * (docs/architecture/ARCHITECTURE.md §28 2.4, 2.6 and 7.1): read as Rachana ({@link Printer}: the printed text reads back as the same text), checked in
  * its scope (measures in aggregate scope, rules in rule scope, the rest in row scope) and lowered by the one compiler without a problem;
  * The values of the same expressions in Java and in SQL are compared by
- * drishti-bicompute's DifferentialTest; the parity of BI's figures is part B's.
+ * the analytics engine's DifferentialTest (kernel/drishti-server tests); the parity of BI's figures is part B's.
  */
 @Tag("kernel")
 class ShippedInRachanaTest {

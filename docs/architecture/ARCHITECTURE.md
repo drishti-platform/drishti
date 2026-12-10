@@ -1000,14 +1000,14 @@ table, an alert or the pivot screen asks for it. The server computes; the consol
 | Layer | Module | Owns | Never does |
 |---|---|---|---|
 | **The grammar** | `drishti-rachana` | the one expression language: paths, operators, filters, templates, links and the scalar functions (`fmt`, `upper`, `days`, `coalesce` …); the parser and the type checker (checked mode) every caller uses | implement an aggregate |
-| **The aggregation engine** | `drishti-bicompute` | every aggregate (built-in, once-per-parent, sketch, custom), grouping, pivots, totals, windows and the filter-context functions; the one function catalogue with each function's documentation | parse a language of its own |
+| **The aggregation engine** | `engine-analytics` | every aggregate (built-in, once-per-parent, sketch, custom), grouping, pivots, totals, windows and the filter-context functions; the one function catalogue with each function's documentation | parse a language of its own |
 | **Measures with their own engines** | the compute engines of the modules that bring them | their figures, exactly; reached through their pivot providers and through `measure(...)` | be summed by anyone |
 | **Callers** | Sutras, BI, the table layer, the pivot screen, alerts, playgrounds, the API, the command line | write Rachana and ask the engine | carry their own parser or aggregate |
 
 ### 23.1 How Rachana reaches the engine
 
 `drishti-rachana` keeps one function table (`rachana.el.Functions`) open to providers (`rachana.el.FunctionProvider`), found once by
-`ServiceLoader` when the table is built. `drishti-bicompute` provides every aggregate (`bicompute.rachana.EngineFunctions`, listed in
+`ServiceLoader` when the table is built. `engine-analytics` provides every aggregate (`engines.analytics.rachana.EngineFunctions`, listed in
 `META-INF/services`): a list aggregate in an expression (`sum($.LEGS[*].NOTIONAL)`, `percentile(@.PNL, 0.99)`) turns the list's values into
 a `Batch` and runs the very `AggFunction` a pivot cell runs (`ListAggregates`); `group(list, key, aggregate)` is a Rachana form (it binds
 `@`) that hands the grouping to the engine (`ListGrouping`). The dependency is one way: the engine depends on Rachana for paths and
@@ -1022,7 +1022,7 @@ expressions, never the reverse. Without the engine on the class path an aggregat
 | `cell(view, field, member, ...)` | one cell of a saved pivot view, as the view computes it | `cell('<owner>/<view>', '<field>', '<member>', 'month', '2026-09')` |
 | a Sutra **pivot panel** | groupings as Rachana paths, the value an engine aggregate | `by: "@.BOOK"`, `across: "@.CURRENCY"`, `value: sum(@.VALUE)` |
 
-`measure` and `cell` go through the engine's SPI `bicompute.spi.FigureSource`, which the server implements (`server.pivot.RachanaFigures`):
+`measure` and `cell` go through the engine's SPI `api.analytics.preview.FigureSource`, which the server implements (`server.pivot.RachanaFigures`):
 `measure` asks the compute engine whose pivot provider offers the name for one cell; `cell` opens a saved view the person may open. Both
 answer for the person of the request (entitlements and masks) and are refused with the reason when the pivot engine is switched off.
 
@@ -1030,14 +1030,14 @@ answer for the person of the request (entitlements and masks) and are refused wi
 
 BI's measures, a virtual table's columns and filters, row rules and the pivot's formulas are Rachana, checked by Rachana's **checked
 mode** (the type checker run wherever types are known: a table's source contract, a model's tables, a typed pivot; it only refuses more,
-never means something else) and compiled by one compiler in the engine (`bicompute.lang`: `Compiler`, `SqlLowering` for scans,
+never means something else) and compiled by one compiler in the engine (`engines.analytics.lang`: `Compiler`, `SqlLowering` for scans,
 `RowsEvaluator` for rows in memory, `ScanEvaluator` for SQL over a scan). A row expression becomes the engine's row expression (DuckDB SQL
 for a scan); an aggregate an `AggFunction` call (a formula of built-ins the engine's `FormulaFunction`, mergeable when its parts are); a
-filter-context function (`calc`, `share_of`, `parent_of`, `as_of`) the engine's sub-plan (`bicompute.context.FilterContext`, with
+filter-context function (`calc`, `share_of`, `parent_of`, `as_of`) the engine's sub-plan (`engines.analytics.context.FilterContext`, with
 `Periods` for balances); a window, a window over the answer. A differential test runs every operator, every scalar function, the
 aggregates with and without a condition (`calc(agg, where = c)`) and every shipped expression through the Java and the SQL forms on a table of edge cases (nulls,
 empty lists, masks, zero divisors, mixed currencies) and compares value for value. The pivot's custom formulas are read by the same parser
-(`bicompute.formula.FormulaLowering`). How BI uses it, the scopes and the filter-context algebra: [ARCHITECTURE.md §28 section
+(`engines.analytics.formula.FormulaLowering`). How BI uses it, the scopes and the filter-context algebra: [ARCHITECTURE.md §28 section
 18](#281-the-table-layer-and-models-in-rachana).
 
 ### 23.3 The function catalogue
@@ -1068,13 +1068,13 @@ frequency tables with chi-square, regression with several variables, `forecast` 
 
 ### 23.4 Guards, so it stays one
 
-- `OneGrammarRulesTest` (`drishti-it`, ArchUnit): no class outside `drishti-bicompute` implements `AggFunction` or `FunctionProvider`;
+- `OneGrammarRulesTest` (`drishti-it`, ArchUnit): no class outside `engine-analytics` implements `AggFunction` or `FunctionProvider`;
   Rachana never depends on the engine; only `drishti-rachana` parses expressions. The listed exception is the migration tool's reader of BI's old expression language (it reads the texts it rewrites, never evaluates them).
 - **The browser computes nothing.** `test_console_does_not_aggregate.py` finds every aggregation idiom in console Python and JavaScript
   (strings and comments left out) and lets through plain counting, sizes and layout arithmetic only. A figure the console needs over rows
   it read (a landing page's total by group, a market median, a column filter's average) is asked of the pivot engine through
   `POST /api/v1/pivot/inline` (`drishti-console/core/engine_figures.py`) and shown as the engine answers; with the engine switched off the
-  figure is left empty with the reason. `ConsoleFiguresTest` (`drishti-bicompute`) proves each on the console tests' fixtures.
+  figure is left empty with the reason. `ConsoleFiguresTest` (`engine-analytics`) proves each on the console tests' fixtures.
 
 ## 24. Virtual tables: the central table layer
 
@@ -1092,13 +1092,13 @@ Every key, check and command: [TABLES_AND_MODELS.md](../guides/bi/TABLES_AND_MOD
   ┌──────────────────────┴───────────────────────────────┐
   │ the table layer (drishti-tables)                     │  catalogue · virtual tables · models · checks · materialisation
   │   expressions: Rachana (drishti-rachana, checked)    │  one parser, one checker, one lowering
-  │   aggregation: the pivot engine (drishti-bicompute)  │  one function catalogue
+  │   aggregation: the pivot engine (engine-analytics)   │  one function catalogue
   └──────────────────────┬───────────────────────────────┘
         kinds through connectors · lake tables · the in-memory lake · other tables
   consumers beside BI: the pivot · Sutras · Arrow Flight · alerts
 ```
 
-**The module.** `drishti-tables` is plain Java on `drishti-rachana` and `drishti-bicompute`; `drishti-server` and BI depend on it, never the
+**The module.** `drishti-tables` is plain Java on `drishti-rachana` and `engine-analytics`; `drishti-server` and BI depend on it, never the
 reverse (`ArchitectureRulesTest` holds both directions). Its packages: `def` and `yaml` (definitions read by key and written in one
 canonical form, `rachana: 3`), `lang` and `check` (Rachana's tree and checked mode with the fields a table's source paths or a model's
 `alias.COLUMN` give; `LateBound` turns `fx(...)` and `related(...)` into columns worked out before the expression runs), `catalog` (files
@@ -1497,11 +1497,10 @@ in the warnings). A dataset read directly from its source (`mode: direct`) gets 
 against figures recorded from the code it replaced (`BiParityTest`, `TrueTotalsTest`), then the old aggregation code deleted in the same
 change. Not built: models as sources of the pivot screen, and BI's rollups as rollups of partial states.
 
-### 26.10 The module: drishti-bicompute
+### 26.10 The module: engine-analytics
 
-A plain Java 21 library, no Spring, holding everything that aggregates; its dependencies are `drishti-api`, `drishti-common`, DuckDB
-(`duckdb_jdbc`) and `arrow-format`. **No other module re-implements aggregation**: a build test (`AggregationOwnerTest`) fails any class
-outside it that implements the function SPI's steps or emits `GROUP BY` for a pivot.
+A plain Java 21 library of drishti-platform-engines (`engine-analytics`, package `engines.analytics`), no Spring, holding everything that aggregates; the analytics host calls it in process, one copy on the class path. Its dependencies are `drishti-api`, the tools, Rachana's core and DuckDB (`duckdb_jdbc`, provided by the host). **No other module re-implements aggregation**: a build test (`AggregationOwnerTest`) fails any class
+in the framework that implements the function SPI's steps or emits `GROUP BY` for a pivot.
 
 | Package | Holds |
 |---|---|
@@ -1742,8 +1741,8 @@ Principles that shape every part below:
 
 | Concern | Owner |
 |---|---|
-| Aggregation, totals, rollups | the pivot engine (`drishti-bicompute`) |
-| Expressions (measures, computed columns, filters, row rules, the pivot's formulas) | Rachana (`drishti-rachana`) in checked mode; one compiler in the engine (`bicompute.lang`) |
+| Aggregation, totals, rollups | the pivot engine (`engine-analytics`) |
+| Expressions (measures, computed columns, filters, row rules, the pivot's formulas) | Rachana (`drishti-rachana`) in checked mode; one compiler in the engine (`engines.analytics.lang`) |
 | Tables (BI's "datasets") | virtual tables of the table layer (`drishti-tables`; `config/tables/<domain>/` and stored items of kind `table`) |
 | Models (relationships, measures, hierarchies, parameters, model security, contract) | the layer's models (`.model.yaml`, items of kind `model`) |
 | Cached, rollup and live layers | the layer's materialisation: `on-load`, a model's `rollups:`, `{ live: { rows, age } }`, a model's `history:` |
@@ -1757,7 +1756,7 @@ How BI reads the layer:
 | A table in BI's compiler | the layer's reader (`TableYaml`) and checks, then the table in BI's terms: paths as columns, the grain as BI's `each`, `keep: { latest }` as one row per key, rules and masked columns as BI's security, a table over a table as a narrowing, `materialize: { live }` as live mode | `bi.layer.LayerTables` |
 | A model | read with `tables:` (aliases to tables and roles); `history:` samples the model's live facts | `bi.layer.ModelDefParser`, `Flattener.withHistory` |
 | One parser | Rachana's parser; its tree lowered to BI's compiler tree (`NodeLowering`); what BI composes written back as Rachana (`NodeText`); calculation-group items read without a parser of their own | `bi.dataset`, `bi.mq.ExpressionCheck`, `CalculationGroups` |
-| The pivot's measures and formulas | BI hands the engine its measures from Rachana's tree; the pivot's formulas are lowered from the same parser | `bi.pivot.BiMeasures`, `bicompute.formula.FormulaLowering` |
+| The pivot's measures and formulas | BI hands the engine its measures from Rachana's tree; the pivot's formulas are lowered from the same parser | `bi.pivot.BiMeasures`, `engines.analytics.formula.FormulaLowering` |
 | Pack-generated tables | the layer generates a pack's kinds as tables with the same columns, roles, meanings, references, grain, time mode and entitlements, and the lists it names as grain tables; regenerated, never migrated | `tables.catalog.PackTables` |
 
 **Three layers.** A **table** is one governed table over a root (a pack kind, a SQL source, a Python transform, a model's answer, another
@@ -1838,7 +1837,7 @@ are a Sutra's display concerns and are refused in tables and models.
 **query** (filters, slicers, drill, cross-filter); (3) the **group** (the current group's values); (4) the **measure**'s own `where` and `calc`
 edits. `calc` edits layers 2 and 3 only (`where`, `ignore = [fields] | ALL`, `keep`, `via` for an inactive relationship), so `ignore = ALL` means
 "all *you* may see"; nesting depth at most three; no context transition (iteration is explicit). It lives in the engine
-(`bicompute.context.FilterContext`, `context.Periods`); BI's `Contexts` and `ContextFunctions` bind it to BI's SQL compiler. `share_of` and
+(`engines.analytics.context.FilterContext`, `context.Periods`); BI's `Contexts` and `ContextFunctions` bind it to BI's SQL compiler. `share_of` and
 `parent_of` drop filters (of everything the reader may see); the pivot's `pct_of_*` are of the visible totals, so the two families keep
 different names.
 

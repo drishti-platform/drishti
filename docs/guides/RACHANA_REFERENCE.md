@@ -2429,7 +2429,7 @@ form compared with a date is that date. The signatures checked mode knows are th
 | aggregate | a model's measures, MQ `define` and `having`, a report's local measures | `alias.COLUMN` inside an aggregate, `measure('name')`, `param.x` | yes; a bare column is refused ("wrap it: sum(rows.AMOUNT)") |
 | context | the first argument of `calc`, `share_of`, `parent_of`, `as_of` | as aggregate | yes, in an edited filter context |
 
-**The filter-context functions** (computed by the pivot engine, `drishti-bicompute` `context.FilterContext`). A measure is evaluated per
+**The filter-context functions** (computed by the pivot engine, `engine-analytics` `context.FilterContext`). A measure is evaluated per
 group of the answer in four layers: (1) security, the reader's row rules and masks, which no function can touch; (2) the query's filters,
 slicers and drill; (3) the group's values; (4) the measure's own `where =` and `calc` edits.
 
@@ -2487,7 +2487,7 @@ function's Excel and SAS equivalents and what is still to come, is [FUNCTION_CAT
 the list generated from the registries, every function once with where it runs, is [FUNCTIONS.md](FUNCTIONS.md) (Help → Functions).
 
 **Aggregates come from the pivot engine.** Rachana's own functions are scalars (one value from values). Every aggregate is the pivot
-engine's (`drishti-bicompute`), registered into Rachana's one table when it starts ([ONE_GRAMMAR.md](../architecture/ARCHITECTURE.md#23-one-grammar-one-engine)
+engine's (`engine-analytics`), registered into Rachana's one table when it starts ([ONE_GRAMMAR.md](../architecture/ARCHITECTURE.md#23-one-grammar-one-engine)
 parts 1 to 3): the same function a pivot cell runs, with one treatment of empty values and masks. They are `sum`, `count`, `avg`,
 `min` and `max` over one list (with several arguments `min` and `max` are the old spelling of `least` and `greatest`), `median`,
 `percentile`, `distinct`, `wavg`, `variance`, `stddev`, `variance_pop`, `stddev_pop`, the once-per-parent `sum_once`, `count_once`
@@ -2500,7 +2500,7 @@ value makes the result masked; `sum` and `count` of nothing are `0`, every other
 its pack, before and after, and finds the same figures (a total of fractional numbers is now compensated, so it can differ from the old
 plain sum in the last binary digit, never in a figure shown). Where the engine is not on the class path (a tool that loads Rachana
 alone), an aggregate still compiles, so a Sutra loads, and is refused with the reason when evaluated (`DRS-2102 sum: an aggregate …
-comes only from the pivot engine (drishti-bicompute), which is not on the class path here`).
+comes only from the pivot engine (engine-analytics), which is not on the class path here`).
 
 **The rules every function keeps.**
 
@@ -6303,7 +6303,7 @@ endpoint (C2), saved charts (C4, C5), the `chart` panel kind and Promote (C8), O
 Feature decided by the product owner, beside BI runs
 ([ARCHITECTURE.md §28](../architecture/ARCHITECTURE.md#287-bi-runs-every-bi-query-as-a-bounded-visible-job)) and the two Drishti\*net transport items ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)). Written
 2026-10-20 from the agreed feature, checked against the console and server code on `develop`. Builds on the pivot engine
-(drishti-bicompute on the server; `drishti_pivot-engine.js`, its browser client, and drishti-grid (Drishti Elements), its grid; [PIVOT.md](bi/PIVOT.md)),
+(engine-analytics on the server; `drishti_pivot-engine.js`, its browser client, and drishti-grid (Drishti Elements), its grid; [PIVOT.md](bi/PIVOT.md)),
 the chart panels (`drishti_charts.js`, [Panels: the twenty-two kinds, and developing a new one](#panels-the-twenty-two-kinds-and-developing-a-new-one)), the BI visuals ([REPORT_FILE_FORMAT_STATEMENTS.md](bi/REPORT_FILE_FORMAT_STATEMENTS.md#1-the-report-file-pages-visuals-filters-and-slicers) section 5.3) and
 history queries ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time)).
 
@@ -6336,7 +6336,7 @@ The product owner, 2026-10-20: **every table can be charted.**
 | The table enhancer | `web/static/js/drishti_tables.js` | Every table that is not `data-plain` (table and ladder panels, search results, pick lists, admin lists) gets sort, column filters (`drishti_colfilter.js`), paging and keys. It builds the heading strip, so the Chart icon goes there **once** for all of them. Its keys are bound on the focused table and use only arrows, PgUp/PgDn, Home/End and Enter: **K is free**. |
 | Sutra table cells | `web/templates/_macros/panels.html` (`table`, `drill`, `pivot_table`) | Cells are **display text** (`cell_text(c)`, e.g. `1.5m`, `−30,205,543`); a column is only flagged `numeric`. Raw values are not in the page. A table cut at its `limit` says `d.more` in its footer. |
 | Panel records | `GET /api/pivot/records/{kind}/{id}/{panel}` → `ViewController.records` → `PivotBinder.records` | Every row of a panel up to `drishti.pivot.max-records` (50,000) as **raw values**, with the view's business date and masks (a masked field reads `•••`), `total` and `truncated`. **Today only for panels whose Sutra says `pivot:`**, and only the pivot's fields. |
-| The pivot engine | drishti-bicompute (Java, [PIVOT.md](bi/PIVOT.md)); in the browser `web/static/js/drishti_pivot-engine.js` (`window.Drishti.pivotEngine`, also `module.exports` for node tests) | Every figure is computed on the server: `POST /api/pivot/query` over a source (a Export data kind, a panel's rows `panel/<kind>/<panel>/<id>`) and `POST /api/pivot/inline` over rows the page already holds (a chart of the shown rows). `drishti_pivot-engine.js` only asks and lays the answer out as a cube (`query`, `inline`, `fromAnswer`), and holds `keyText` and `format` by the Sutra's format names; it never adds up a figure. |
+| The pivot engine | engine-analytics (Java, [PIVOT.md](bi/PIVOT.md)); in the browser `web/static/js/drishti_pivot-engine.js` (`window.Drishti.pivotEngine`, also `module.exports` for node tests) | Every figure is computed on the server: `POST /api/pivot/query` over a source (a Export data kind, a panel's rows `panel/<kind>/<panel>/<id>`) and `POST /api/pivot/inline` over rows the page already holds (a chart of the shown rows). `drishti_pivot-engine.js` only asks and lays the answer out as a cube (`query`, `inline`, `fromAnswer`), and holds `keyText` and `format` by the Sutra's format names; it never adds up a figure. |
 | The pivot grid | `drishti-grid` (Drishti Elements) | The one renderer of pivot rows: the Pivot screen and a Sutra's nested `pivot` panel draw with it; + and − on groups, subtotals, the grand total, conditional formats. |
 | Saved pivot views | `/api/pivot/views` (`/api/v1/pivot/views`) | Per-user pivot views (bi/PIVOT.md), shareable with roles; a cell is addressable as `pivot://owner/name@v/Measure[DIM=V]`. |
 | Chart panels | `web/static/js/drishti_charts.js` (`window.Drishti.charts`) | `tokens(root)` reads `--d-*` from `<html>` or a shadow host, `palette(t)` (8 tokens), `compact()` numbers, `axis()`, `tooltip()`; a "Data" table under every chart for keyboards, screen readers and print; redraws on a theme change. |
@@ -6354,7 +6354,7 @@ The product owner, 2026-10-20: **every table can be charted.**
    *source adapter* (section 5.8). No table type has its own chart code.
 2. **Raw values, never display text,** wherever the server can give them. A table's cell `1.5m` is a rounded display; charting it would
    draw wrong numbers. Display text is a last resort for tables with no raw source (admin lists), and the chart says so.
-3. **One engine, on the server.** Every figure is the pivot engine's (drishti-bicompute): the shown rows through `POST /api/pivot/inline`,
+3. **One engine, on the server.** Every figure is the pivot engine's (engine-analytics): the shown rows through `POST /api/pivot/inline`,
    every row through `POST /api/pivot/query`, or the BI engine (BI runs). The chart consumes the cube; it never aggregates on its own.
 4. **What the table shows, unless asked.** The chart opens on the rows the table holds, with its filters; **Chart all N** is an explicit
    choice with its cost said up front.

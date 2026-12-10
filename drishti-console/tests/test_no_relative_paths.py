@@ -236,7 +236,6 @@ MACHINE_ALLOWED: dict[str, str] = {
     'tools/drishti.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
     'tools/javacmd.py': "setup's documented default in the user's home folder (settings folder, wheels folder), each overridden by --envs-dir, --settings, --wheels or DRISHTI_WHEELS",
     'tools/launch/sdkbuild.py': "reads Maven's default local repository only when DRISHTI_LOCAL_MAVEN_REPO and -Dmaven.repo.local are both unset; never writes it",
-    'tools/dev/bicompute_unit.py': 'the same Maven read-only fallback when DRISHTI_LOCAL_MAVEN_REPO is unset',
     'tools/calcruntime.py': 'a per-user cache default (XDG-style), overridden by its option or environment variable',
     'tools/realdata/realdata.py': 'a per-user cache default (XDG-style), overridden by its option or environment variable',
     'tools/browser/webkit_env.py': 'a per-user cache default (XDG-style), overridden by its option or environment variable',

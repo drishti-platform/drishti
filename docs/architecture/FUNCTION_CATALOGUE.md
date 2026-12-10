@@ -155,7 +155,7 @@ types an expression where the types are known (BI_FOUNDATION_2911E.md section 2)
 Each runs in the engine. *Mergeable* means a cluster or a pivot total combines partial results exactly; *holistic* means it needs the
 values (bounded by the engine's holistic limits, exact on request, or a sketch when the person accepts ≈).
 
-**How the statistics are kept.** One implementation each in `drishti-bicompute` (`functions.Moments`, `functions.Comoments`,
+**How the statistics are kept.** One implementation each in `engine-analytics` (`functions.Moments`, `functions.Comoments`,
 `functions.Holistics`), registered into Rachana, so a pivot cell, a Rachana list (`skewness($.TRADES[*].PNL)`) and BI later run the
 same code. `stderr`, `cv`, `skewness` and `kurtosis` keep the central moments to the fourth order (n, mean, M2, M3, M4), each batch's in two
 passes and merged by Pébay's formulas; `corr`, `covar`, `slope`, `intercept` and `rsq` keep the co-moments (n, the two means, the two sums

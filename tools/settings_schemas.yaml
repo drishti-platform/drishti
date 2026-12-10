@@ -505,7 +505,6 @@ env:
   - { name: LAKE_ARCHIVE_MAX_RATIO, by: tools, default: "200", sets: "the loaders' archives (source.archive.max-ratio)", meaning: "The most an archive may expand to, as a multiple of its own size (at least 1 MB is always allowed): the zip-bomb guard" }
   - { name: LAKE_ARCHIVE_MAX_MEMBERS, by: tools, default: "100000", sets: "the loaders' archives (source.archive.max-members)", meaning: "The most entries an archive may hold" }
   - { name: DRISHTI_LOADER_HEAP, by: tools, default: 4g, sets: "drishti.py data load (the store loaders)", meaning: "The heap of the Java store loaders (Iceberg, PostgreSQL, ...)" }
-  - { name: DRISHTI_M2_VERSION, by: tools, default: ~, sets: "drishti.py dev bicompute-unit", meaning: "The installed release in the local Maven repository the pivot engine's quick check compiles against (default: the newest drishti-common there)" }
   - { name: DRISHTI_TOOLS_CACHE, by: tools, default: ~, sets: "tools", meaning: "Where tools keep downloads (the MinIO binary, ...)" }
   - { name: DRISHTI_MINIO_BIN, by: tools, default: ~, sets: "S3 simulator tests", meaning: "A MinIO server binary for the lake tools' S3 tests" }
   - { name: DRISHTI_MINIO_URL, by: tools, default: ~, sets: "S3 simulator tests", meaning: "Where that binary is downloaded from" }

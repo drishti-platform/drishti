@@ -289,7 +289,7 @@ reference_data. The modules sit in subject folders (`kernel/`, `compute/`, `lake
 | `drishti-kernel-api`, `drishti-module-runtime`, `drishti-packs` | the kernel API (the interfaces a module is written against: the only surface a module may use), the module runtime (load, add, remove, entitlement, activation) and the packs runtime |
 | `drishti-sdk/` | the Module SDK: the archetype of a module project and the parent pom whose executions pack the `.dmod` and run its conformance checks with the server jar |
 | `lake/drishti-lake-host` | Drishti's side of Drishti Lake: the lakes themselves (the lake core, Delta, Iceberg, the parallel loader, the data inbox, the in-memory lake) are the Lake product's jars |
-| `drishti-identity`, `drishti-net`, `drishti-compute`, `drishti-bicompute`, `drishti-tables`, `drishti-flight`, `drishti-ai` | users and tokens; Drishti\*net (clusters); compute workers; the pivot and BI engine; tables and models; Arrow Flight; the AI layer |
+| `drishti-identity`, `drishti-net`, `drishti-compute`, `drishti-tables`, `drishti-flight`, `drishti-ai` | users and tokens; Drishti\*net (clusters); compute workers; tables and models; Arrow Flight; the AI layer |
 | `drishti-server` | the Spring Boot application: controllers, the core's configuration, the exec jar (`lib/*-exec.jar`) |
 | `drishti-app` | the assembly the release ships: the kernel and the plugins, no module (`-pl :drishti-app -am` builds the jar only; `build all` adds the modules and the engine JARs) |
 | `plugins/drishti-connectors`, `plugins/drishti-plugin-*` | the connectors: the built-in light ones (file, rest, feed, news, demo, yfinance) in one module, and a plugin each for delta, iceberg, jdbc, kafka, s3 and more ([DATA_GUIDE.md](guides/DATA_GUIDE.md)) |

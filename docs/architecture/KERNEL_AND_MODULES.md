@@ -200,7 +200,7 @@ Still at their own homes, off this jar: `FunctionProvider` (its `EvalContext` ca
 | SPI (today's home) | What a module contributes | Example |
 |---|---|---|
 | `ComputeEngine` (`drishti-api`, `com.ash.drishtiplatform.api.compute`: the one engine interface, its switch and the reactive computation) | a compute engine with its switch, words and health | a module's compute engine |
-| `PivotProvider` (`drishti-bicompute` spi) | measures the pivot engine computes per cell (non-additive totals) | a measure that is not a plain sum, by any grouping |
+| `PivotProvider` (`engine-analytics` spi) | measures the pivot engine computes per cell (non-additive totals) | a measure that is not a plain sum, by any grouping |
 | `PivotSourceProvider` (`server.pivot`) | a source the pivot asks before the tabular provider | a module's own data source for the pivot |
 | `FunctionProvider` (`drishti-rachana` el) | Rachana functions | a module's own functions in BI and Sutras |
 | `ViewAugmenter` (`drishti-engine`) | fields added to a kind's view as the page opens | a module's computed fields on an entity page |

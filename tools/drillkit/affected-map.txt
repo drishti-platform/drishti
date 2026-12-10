@@ -15,5 +15,5 @@
 # What tools/drillkit/affected.py may narrow: changed path -> console test files [| Maven modules].
 # A path no line names selects every console test (conservative). The first line that matches decides.
 
-compute/drishti-bicompute/*             -> test_bi*, test_pivot*, test_report*, test_designer*
+capabilities/drishti-cap-analytics-host/*  -> test_bi*, test_pivot*, test_report*, test_designer*
 compute/drishti-rachana/*               -> test_rachana*, test_sutra*, test_pivot*

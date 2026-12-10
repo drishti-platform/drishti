@@ -15,7 +15,7 @@
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* The browser's handle on the pivot engine (docs/guides/bi/README.md; docs/architecture/ARCHITECTURE.md section 26.10): it never adds up a
-   figure. It asks the server's engine (drishti-bicompute, through the console's /api/pivot/...) for the cells of an arrangement
+   figure. It asks the server's engine (the analytics engine, through the console's /api/pivot/...) for the cells of an arrangement
    ({rows, columns, values}) over a source (query) or over rows the page already holds (inline: a chart of a table's shown rows),
    and lays the answer out as the CUBE the chart engine draws: the leaf row and column keys and one cell per pair of key prefixes
    (every subtotal and the grand total), each with one figure per value. Also the key texts and number formats by the Sutra's

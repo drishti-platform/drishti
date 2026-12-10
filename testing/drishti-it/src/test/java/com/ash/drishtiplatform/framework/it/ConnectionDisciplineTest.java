@@ -50,14 +50,12 @@ class ConnectionDisciplineTest {
     private static final Map<String, String> OPENS_FOR_THE_POOL = Map.of(
             "plugins/drishti-plugin-jdbc/src/main/java/com/ash/drishtiplatform/framework/plugin/jdbc/JdbcPool.java", "the pool's connection factory: the pool owns and closes it",
             "plugins/drishti-plugin-duckdb/src/main/java/com/ash/drishtiplatform/framework/plugin/duckdb/DuckDbFile.java", "embedded DuckDB: the in-process database handle, closed on detach or replacement",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/engine/DuckDbEngine.java", "embedded DuckDB: the in-process database handle, closed on shutdown",
-            "compute/drishti-bicompute/src/main/java/com/ash/drishtiplatform/framework/bicompute/sql/DuckDbExecutor.java", "the pivot executor's embedded DuckDB: the in-process database handle, closed on shutdown");
+            "capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/DuckDbEngine.java", "embedded DuckDB: the in-process database handle, closed on shutdown");
 
     /** Files that keep a connection in a field, and why. */
     private static final Map<String, String> MAY_HOLD_A_CONNECTION = Map.of(
             "plugins/drishti-plugin-duckdb/src/main/java/com/ash/drishtiplatform/framework/plugin/duckdb/DuckDbFile.java", "embedded DuckDB: the handle and its duplicates, bounded by pool-size permits",
-            "kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/bi/engine/DuckDbEngine.java", "embedded DuckDB: the in-process database handle",
-            "compute/drishti-bicompute/src/main/java/com/ash/drishtiplatform/framework/bicompute/sql/DuckDbExecutor.java", "the pivot executor's embedded DuckDB: the handle and its duplicates, bounded by permits");
+            "capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/DuckDbEngine.java", "embedded DuckDB: the in-process database handle");
 
     private static final Pattern OPEN = Pattern.compile("\\bgetConnection\\(|\\.borrow\\(\\)|\\bcreateStatement\\(|\\bprepareStatement\\(|\\bprepareCall\\(");
     private static final Pattern TRY_RESOURCES = Pattern.compile("\\btry\\s*\\(");
@@ -111,6 +109,18 @@ class ConnectionDisciplineTest {
             }
         }
         assertThat(found).as("a connection, statement or result set belongs to one unit of work, never to a field").isEmpty();
+    }
+
+    @Test
+    void everyAllowedFileExistsSoNoRowMatchesNothing() {
+        Path root = RepositoryFiles.root();
+        List<String> missing = new ArrayList<>();
+        for (String rel : java.util.stream.Stream.concat(OPENS_FOR_THE_POOL.keySet().stream(), MAY_HOLD_A_CONNECTION.keySet().stream()).toList()) {
+            if (!Files.isRegularFile(root.resolve(rel))) {
+                missing.add(rel);
+            }
+        }
+        assertThat(missing).as("an allow-list row names a file that is not there (moved or deleted): fix or drop the row").isEmpty();
     }
 
     @Test

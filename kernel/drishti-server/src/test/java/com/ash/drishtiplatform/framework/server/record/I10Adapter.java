@@ -45,9 +45,9 @@ import java.util.concurrent.Executors;
 /**
  * The adapter of the i10 code (framework i10/develop, W5.4): the recorder's questions answered by {@code com.ash.drishtiplatform.engines.analytics} (the
  * engine-analytics jar, called in process as plain Java) and by BI on the moved host code ({@code analytics.host.query}, {@code analytics.host.mq}). Pivot:
- * {@code PivotCore} over a {@code TabularProvider} on the same seeded trades table as {@link I9fAdapter}, local shards by {@code Settings.localShards},
+ * {@code PivotCore} over a {@code TabularProvider} on the seeded trades table, local shards by {@code Settings.localShards},
  * cluster nodes by {@code ClusterRoute} with in-process peers; BI: {@code BiFoundationRecorder}'s cases and {@code BiParityCases}' totals through the two
- * bridges. The body is the i9f adapter's with the package of the engine changed and nothing else: both sides are asked by the same code.
+ * bridges.
  */
 public final class I10Adapter implements RecorderAdapter {
 

@@ -22,7 +22,7 @@
       for print and for pages without the library.
    2. A pivot by a list of fields (div.pv-tree-host): the nested rows are drawn by drishti-grid (Drishti Elements, the Pivot screen's
       grid: + and − on the groups, subtotals, the grand total) from the panel's own data, every figure the pivot engine's (ChartBinder
-      computes them with drishti-bicompute) and shown as the server's text; one grid for pivot rows.
+      computes them with the analytics engine) and shown as the server's text; one grid for pivot rows.
    Live updates replace panels: new ones are enhanced when they appear (data-tree-ready marks the ones already done); a tree keeps
    its mode, open rows and filter across them. */
 (function () {
@@ -115,7 +115,7 @@
     host.setAttribute('data-tree-ready', '');
   }
 
-  /** Draws the panel's pivot with drishti-grid: the panel's own figures (the engine's, computed by ChartBinder with drishti-bicompute),
+  /** Draws the panel's pivot with drishti-grid: the panel's own figures (the engine's, computed by ChartBinder with the analytics engine),
       shown as the server's text; a + or − opens or closes a group in the page (nothing is asked again: the panel holds every level). */
   function draw(host) {
     var G = window.Drishti.elements.grid;

@@ -22,4 +22,3 @@ lake/drishti-lake-host          # the lake host: Drishti Lake's mapped files, LZ
 plugins/drishti-plugin-duckdb    # native library
 plugins/drishti-plugin-delta
 @JvmTempDirTest
-@ParquetRouteTest

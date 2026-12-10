@@ -249,9 +249,9 @@ class PlatformEnginesHostedTest {
             System.out.println("P5 jar " + j.path("file").asText() + " engines " + j.path("engines") + " notes " + j.path("notes"));
         }
         // the framework's four platform engines' JARs (Drishti Risk's market and ccr JARs are installed by the banking application, not here)
-        assertThat(files).as("the four JARs of lib/engines (python is ONE jar)").noneMatch(f -> f.startsWith("engines-python-pool-"));
-        assertThat(files).as("the four engines' JARs of lib/engines").anyMatch(f -> f.startsWith("engine-capacity-")).anyMatch(f -> f.startsWith("engine-indicators-"))
-                .anyMatch(f -> f.startsWith("engine-query-")).anyMatch(f -> f.startsWith("engines-python-"))
+        assertThat(files).as("the three JARs of lib/engines (python is ONE jar)").noneMatch(f -> f.startsWith("engines-python-pool-"));
+        assertThat(files).as("the three engines' JARs of lib/engines (analytics is on the class path, query is retired)").anyMatch(f -> f.startsWith("engine-capacity-")).anyMatch(f -> f.startsWith("engine-indicators-"))
+                .noneMatch(f -> f.startsWith("engine-query-") || f.startsWith("engine-analytics-")).anyMatch(f -> f.startsWith("engines-python-"))
                 .noneMatch(f -> f.startsWith("drishti-risk-"));
         for (JsonNode e : host.path("engines")) {
             System.out.println("P5 engine " + e.path("id").asText() + " state " + e.path("state").asText() + " words " + e.path("words").asText());

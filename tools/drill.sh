@@ -1073,12 +1073,12 @@ fi
 if [[ "$MODE" != docs ]]; then   # the gate's build placed the exec jar server_jar() expects and the module packages
   "$PY" tools/drillkit/drill_readiness.py check --stage post || exit 1
 fi
-if [[ "$MODE" != docs ]]; then   # the gate's build placed the framework's platform engine JARs (packaging/dist: capacity, indicators, query, the Python worker; DRISHTI_ENGINES_HOME); an application's engines (e.g. Risk) are the application's, never the framework drill's
+if [[ "$MODE" != docs ]]; then   # the gate's build placed the framework's platform engine JARs (packaging/dist: capacity, indicators, the Python worker; DRISHTI_ENGINES_HOME); an application's engines (e.g. Risk) are the application's, never the framework drill's
   mapfile -t engine_jars < <(ls "$REPO"/lib/engines/*.jar 2>/dev/null)
-  for want in engine-capacity engine-indicators engine-query engines-python; do
+  for want in engine-capacity engine-indicators engines-python; do
     ls "$REPO"/lib/engines/"$want"-*.jar >/dev/null 2>&1 || { echo "drill: pre-check failed: $REPO/lib/engines has no $want JAR (python tools/drishti.py build all)" >&2; exit 1; }
   done
-  (( ${#engine_jars[@]} == 4 )) || { echo "drill: pre-check failed: $REPO/lib/engines holds ${#engine_jars[@]} engine JARs, expected the 4 platform engines only (an application's engines are never in the framework drill)" >&2; exit 1; }
+  (( ${#engine_jars[@]} == 3 )) || { echo "drill: pre-check failed: $REPO/lib/engines holds ${#engine_jars[@]} engine JARs, expected the 3 platform engines only (an application's engines are never in the framework drill)" >&2; exit 1; }
   echo "drill: engine JARs (sha256):"; sha256sum "${engine_jars[@]}" | sed 's/^/  /'
 fi
 if [[ "$MODE" != docs ]]; then   # the gate's "lake" step: the ONE shared lake verified (built only with DRILL_BUILD_LAKE=1, alone, at the drill's CPU budget)

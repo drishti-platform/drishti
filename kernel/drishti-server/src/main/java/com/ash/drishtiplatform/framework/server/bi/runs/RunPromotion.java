@@ -17,8 +17,9 @@ package com.ash.drishtiplatform.framework.server.bi.runs;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
@@ -290,7 +291,7 @@ public final class RunPromotion implements ModelCatalog.Snapshots {
             }
         }
         int v = doc.get("version") instanceof Number n ? n.intValue() : 0;
-        QueryService.Meta meta = new QueryService.Meta("run-snapshot", null, rows.size(), 0, true, List.of(), List.of(name), List.of(), List.of(), null, v);
-        return new ModelCatalog.Snapshot(new QueryService.Result(out, rows.size(), meta), asOf, v);
+        QueryMeta meta = new QueryMeta("run-snapshot", null, rows.size(), 0, true, List.of(), List.of(name), List.of(), List.of(), null, v);
+        return new ModelCatalog.Snapshot(new QueryResult(out, rows.size(), meta), asOf, v);
     }
 }

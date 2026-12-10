@@ -26,6 +26,7 @@
     <module>drishti-cap-lake-access</module>
     <module>drishti-cap-module-host</module>
     <module>drishti-cap-rachana-host</module>
+    <module>drishti-cap-model</module>
   </modules>
   <!-- dependencies are declared per capability (i10 W3 follow-up); the aggregator holds the modules, the plugins and the version management -->
 </project>

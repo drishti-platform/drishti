@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
@@ -50,7 +52,7 @@ class LoadBurstTest {
     @TempDir Path store;
     TestLake lake;
     QueryService service;
-    QueryService.Loaded ds;
+    LoadedDataset ds;
     final ObjectMapper json = new ObjectMapper();
 
     @BeforeEach
@@ -59,7 +61,7 @@ class LoadBurstTest {
         QueryProperties props = QueryProperties.defaults(store.toString());
         service = new QueryService(props, new DuckDbEngine(props), lake, Clock.systemUTC());
         DatasetParser.Result r = TestLake.dataset();
-        ds = new QueryService.Loaded("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
+        ds = new LoadedDataset("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
     }
 
     @AfterEach
@@ -67,8 +69,8 @@ class LoadBurstTest {
         service.close();
     }
 
-    private QueryService.Caller risk() {
-        return new QueryService.Caller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), (t, c) -> false);
+    private QueryCaller risk() {
+        return new QueryCaller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), (t, c) -> false);
     }
 
     private void preview() throws Exception {

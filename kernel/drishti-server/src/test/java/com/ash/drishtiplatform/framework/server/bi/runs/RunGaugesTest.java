@@ -42,7 +42,7 @@ class RunGaugesTest {
             RunMetrics.gauges(m, runs);
             assertThat(m.get("drishti.bi.runs.queue").tag("class", "background").gauge().value()).isZero();
             assertThat(m.get("drishti.bi.runs.running").tag("engine", "local").gauge().value()).isZero();
-            runs.store().write(com.ash.drishtiplatform.framework.server.bi.plan.SecuritySignature.sha("k1"), "sig", "r-1", "ann", Map.of("rowCount", 1, "rows", List.of(List.of(1))), 1);
+            runs.store().write(com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature.sha("k1"), "sig", "r-1", "ann", Map.of("rowCount", 1, "rows", List.of(List.of(1))), 1);
             assertThat(m.get("drishti.bi.runs.store.bytes").tag("kind", "results").gauge().value()).isPositive();
             Path snap = p.store().dir().resolve("snapshots/desk-pnl/v1");
             Files.createDirectories(snap);

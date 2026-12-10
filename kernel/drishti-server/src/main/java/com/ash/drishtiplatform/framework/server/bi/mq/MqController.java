@@ -153,7 +153,7 @@ public class MqController {
     }
 
     private ResponseEntity<?> answer(Principal p, ModelQuery q, String format) {
-        MqService.Bound b = catalog.bind(p, q.model());
+        MqBound b = catalog.bind(p, q.model());
         boolean explain = q.options().explain() && bi.mayAuthor(p);                    // the SQL names server paths: authors only
         MqService.Answer a = mq.ask(b, q, explain);
         String f = format == null ? q.options().format() : format;

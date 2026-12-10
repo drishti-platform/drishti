@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -96,18 +98,18 @@ class LatestHeldDateTest {
         };
     }
 
-    private static QueryService.Loaded dataset() {
+    private static LoadedDataset dataset() {
         DatasetParser.Result r = TestLake.dataset();
-        return new QueryService.Loaded("file:dataset:held", Layers.key("file:dataset:held"), r.dataset(), "h1");
+        return new LoadedDataset("file:dataset:held", Layers.key("file:dataset:held"), r.dataset(), "h1");
     }
 
-    private static final QueryService.Caller WHO = new QueryService.Caller("u", Set.of("risk"), true, UserAttributes.of("u", List.of("risk"), null, null), (t, c) -> false);
+    private static final QueryCaller WHO = new QueryCaller("u", Set.of("risk"), true, UserAttributes.of("u", List.of("risk"), null, null), (t, c) -> false);
 
-    private static long total(QueryService service, QueryService.Loaded ds) throws Exception {
+    private static long total(QueryService service, LoadedDataset ds) throws Exception {
         return total(service, ds, MQ);
     }
 
-    private static long total(QueryService service, QueryService.Loaded ds, String mq) throws Exception {
+    private static long total(QueryService service, LoadedDataset ds, String mq) throws Exception {
         var answer = service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree(mq)), WHO, true);
         long n = 0;
         for (Object v : answer.columns().get(1).values()) {
@@ -116,7 +118,7 @@ class LatestHeldDateTest {
         return n;
     }
 
-    private Path partition(QueryService.Loaded ds, LocalDate d) {
+    private Path partition(LoadedDataset ds, LocalDate d) {
         return store.resolve("columns").resolve(ds.key()).resolve("trades").resolve("date=" + d);
     }
 
@@ -249,7 +251,7 @@ class LatestHeldDateTest {
         QueryProperties props = QueryProperties.defaults(store.toString());
         try (QueryService service = new QueryService(props, new DuckDbEngine(props), lake, Clock.systemUTC())) {
             DatasetParser.Result r = TestLake.dataset(TestLake.model(), TestLake.trades().replace("from: { kind: trade, connector: trading-lake }", "from: { kind: trade }"));
-            var ds = new QueryService.Loaded("file:dataset:held-unnamed", Layers.key("file:dataset:held-unnamed"), r.dataset(), "h1");
+            var ds = new LoadedDataset("file:dataset:held-unnamed", Layers.key("file:dataset:held-unnamed"), r.dataset(), "h1");
             String asOf = "{\"fields\": [\"desks.region\"], \"measures\": [\"Trades\"], \"dates\": {\"from\": \"" + TestLake.DAY2 + "\"}}";
             assertThat(total(service, ds, asOf)).isEqualTo(lake.trades.get(TestLake.DAY1).size());
             var answer = service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree(asOf)), WHO, true);

@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
-import com.ash.drishtiplatform.framework.server.bi.plan.SecuritySignature;
+import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Objects;

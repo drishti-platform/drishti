@@ -74,7 +74,7 @@ class TwoNodesTest {
             h = new MqHarness(service, TestLake.DAY2);
             StandingQueries.Models models = new StandingQueries.Models() {
                 @Override
-                public MqService.Bound bind(Principal p, String m) {
+                public MqBound bind(Principal p, String m) {
                     return h.bind(model, MqHarness.RITA, model.key());
                 }
 

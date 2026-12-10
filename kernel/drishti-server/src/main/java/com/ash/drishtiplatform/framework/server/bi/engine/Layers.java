@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
 import com.ash.drishtiplatform.tools.codec.Hashes;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
@@ -100,7 +101,7 @@ public final class Layers {
 
     /** A directory-safe name for a dataset (its item id: {@code file:dataset:trades-basic}). */
     public static String key(String datasetId) {
-        return datasetId.replaceAll("[^A-Za-z0-9._-]", "_");
+        return com.ash.drishtiplatform.framework.server.bi.mq.ModelView.layerKey(datasetId);
     }
 
     public long generation(String key) {

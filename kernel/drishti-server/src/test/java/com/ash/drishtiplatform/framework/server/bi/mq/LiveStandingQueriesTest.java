@@ -99,7 +99,7 @@ class LiveStandingQueriesTest {
         readers.put("hugo", new MqHarness.Reader("hugo", true, "DESK-A", List.of("desk-head")));
         StandingQueries.Models models = new StandingQueries.Models() {
             @Override
-            public MqService.Bound bind(Principal p, String m) {
+            public MqBound bind(Principal p, String m) {
                 return h.bind(model, readers.get(p.user()), model.key());
             }
 

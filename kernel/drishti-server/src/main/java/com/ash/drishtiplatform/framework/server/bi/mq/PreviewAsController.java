@@ -83,7 +83,7 @@ public class PreviewAsController {
         Map<String, Object> out;
         try {
             // a published model as the role reads it (their read on it included); a draft, which only its owner reads, as the owner sees it with the role's rules
-            MqService.Bound b = mine.item() != null && !mine.item().isPublished() ? catalog.bound(as, mine) : catalog.bind(as, ref);
+            MqBound b = mine.item() != null && !mine.item().isPublished() ? catalog.bound(as, mine) : catalog.bind(as, ref);
             out = new LinkedHashMap<>(mq.ask(b, MqParser.parse(query), false).body());
         } catch (MqException e) {
             out = new LinkedHashMap<>();                                       // what the role would be told: shown, never the asker's own answer instead

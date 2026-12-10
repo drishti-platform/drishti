@@ -17,10 +17,12 @@ package com.ash.drishtiplatform.framework.server.bi.plan;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
-import com.ash.drishtiplatform.framework.server.bi.engine.Dialect;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
 import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
 import com.ash.drishtiplatform.framework.server.bi.expr.Expressions;
+import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -178,7 +180,7 @@ public final class Planner {
     /** The engine's choice of tables (the fact of each measure, the dimensions it reaches, the dimensions whose security reaches it), part by part. */
     static List<Part> parts(Input in, SecuritySignature.Reader reader) {
         ModelQuery q = in.main();
-        SqlCompiler.Reader r = new SqlCompiler.Reader(reader.enforce(), reader.roles(), reader.attributes(), reader.masks());
+        ReaderScope r = new ReaderScope(reader.enforce(), reader.roles(), reader.attributes(), reader.masks());
         try {
             SqlCompiler.Plan p = new SqlCompiler(in.flat(), Dialect.DUCKDB).plan(q, r);
             List<Part> out = new ArrayList<>();

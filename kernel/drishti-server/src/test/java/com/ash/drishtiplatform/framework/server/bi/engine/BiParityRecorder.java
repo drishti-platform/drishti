@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.LinkedHashMap;
@@ -45,7 +46,7 @@ class BiParityRecorder {
         TestLake lake = new TestLake(true);
         QueryProperties props = QueryProperties.defaults(store.toString());
         try (QueryService service = new QueryService(props, new DuckDbEngine(props), lake, Clock.systemUTC())) {
-            QueryService.Loaded ds = new QueryService.Loaded("file:dataset:lake-test", Layers.key("file:dataset:lake-test"),
+            LoadedDataset ds = new LoadedDataset("file:dataset:lake-test", Layers.key("file:dataset:lake-test"),
                     TestLake.dataset().dataset(), "h1");
             Map<String, Object> all = new LinkedHashMap<>();
             all.put("recordedWith", "one grouped query per level (BI's totals before the pivot engine)");

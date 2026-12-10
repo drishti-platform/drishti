@@ -15,6 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.Tables;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -178,21 +182,21 @@ public class LiveTablesTest {
         }
     }
 
-    QueryService.Loaded start(String liveBlock) {
+    LoadedDataset start(String liveBlock) {
         QueryProperties props = QueryProperties.defaults(store.toString());
         BiLiveProperties live = BiLiveProperties.defaults().fast(Duration.ofMillis(20), Duration.ofHours(1));
         service = new QueryService(props, live, new DuckDbEngine(props), lake, clock);
         DatasetParser.Result r = TestLake.dataset(TestLake.model(), TestLake.liveTrades(liveBlock));
         assertThat(r.problems().stream().filter(DatasetParser.Problem::error).toList()).isEmpty();
-        return new QueryService.Loaded("file:dataset:live-test", Layers.key("file:dataset:live-test"), r.dataset(), "h1");
+        return new LoadedDataset("file:dataset:live-test", Layers.key("file:dataset:live-test"), r.dataset(), "h1");
     }
 
-    QueryService.Caller who(String user, boolean raw, String desk, String... roles) {
-        SqlCompiler.Masks masks = (t, c) -> !raw && (c.equals("cpty") || t.equals("trades") && c.equals("mtm"));
-        return new QueryService.Caller(user, Set.of(roles), true, UserAttributes.of(user, List.of(roles), desk, null), masks);
+    QueryCaller who(String user, boolean raw, String desk, String... roles) {
+        Masks masks = (t, c) -> !raw && (c.equals("cpty") || t.equals("trades") && c.equals("mtm"));
+        return new QueryCaller(user, Set.of(roles), true, UserAttributes.of(user, List.of(roles), desk, null), masks);
     }
 
-    QueryService.Result run(QueryService.Loaded ds, String body, QueryService.Caller who) {
+    QueryResult run(LoadedDataset ds, String body, QueryCaller who) {
         try {
             return service.query(ds, ModelQueryJson.of(json.readTree(body)), who, false);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
@@ -211,7 +215,7 @@ public class LiveTablesTest {
         assertThat(ok.getAsBoolean()).as("the condition holds within 5 s").isTrue();
     }
 
-    static double mtmOf(QueryService.Result r) {
+    static double mtmOf(QueryResult r) {
         return ((Number) r.columns().get(0).values()[0]).doubleValue();
     }
 
@@ -219,8 +223,8 @@ public class LiveTablesTest {
 
     @Test
     void theFirstQueryLoadsTheKindAndAnsweredFromMemory() {
-        QueryService.Loaded ds = start("");
-        QueryService.Result r = run(ds, "{\"measures\":[\"Trades\"]}", who("rita", true, "", "risk"));
+        LoadedDataset ds = start("");
+        QueryResult r = run(ds, "{\"measures\":[\"Trades\"]}", who("rita", true, "", "risk"));
         assertThat(r.meta().layer()).isEqualTo("live");
         assertThat(r.columns().get(0).values()[0]).isEqualTo(20L);
         LiveTable t = service.live().find(ds.key(), "trades").orElseThrow();
@@ -231,8 +235,8 @@ public class LiveTablesTest {
 
     @Test
     void anUpdateReplacesTheRowByKeyAndANewEntityIsInserted() throws Exception {
-        QueryService.Loaded ds = start("");
-        QueryService.Caller risk = who("rita", true, "", "risk");
+        LoadedDataset ds = start("");
+        QueryCaller risk = who("rita", true, "", "risk");
         double before = mtmOf(run(ds, "{\"measures\":[\"MTM\"]}", risk));
         String id = lake.docs.keySet().iterator().next().id();
         double old = ((Number) lake.docs.get(EntityRef.of("trade", id)).data().get("mtm").asDouble()).doubleValue();
@@ -250,7 +254,7 @@ public class LiveTablesTest {
 
     @Test
     void valuesThatDidNotChangeDoNotMoveTheGeneration() throws Exception {
-        QueryService.Loaded ds = start("");
+        LoadedDataset ds = start("");
         run(ds, "{\"measures\":[\"Trades\"]}", who("rita", true, "", "risk"));
         LiveTable t = service.live().find(ds.key(), "trades").orElseThrow();
         String id = lake.docs.keySet().iterator().next().id();
@@ -263,8 +267,8 @@ public class LiveTablesTest {
 
     @Test
     void aBurstOfUpdatesToOneEntityIsMergedAndTheLastValueWins() throws Exception {
-        QueryService.Loaded ds = start("");
-        QueryService.Caller risk = who("rita", true, "", "risk");
+        LoadedDataset ds = start("");
+        QueryCaller risk = who("rita", true, "", "risk");
         run(ds, "{\"measures\":[\"Trades\"]}", risk);
         LiveTable t = service.live().find(ds.key(), "trades").orElseThrow();
         String id = lake.docs.keySet().iterator().next().id();
@@ -279,8 +283,8 @@ public class LiveTablesTest {
 
     @Test
     void aDeletionRemovesTheRowAndStartsANewEpoch() throws Exception {
-        QueryService.Loaded ds = start("");
-        QueryService.Caller risk = who("rita", true, "", "risk");
+        LoadedDataset ds = start("");
+        QueryCaller risk = who("rita", true, "", "risk");
         run(ds, "{\"measures\":[\"Trades\"]}", risk);
         LiveTable t = service.live().find(ds.key(), "trades").orElseThrow();
         long epoch = t.epoch();
@@ -291,15 +295,15 @@ public class LiveTablesTest {
 
     @Test
     void theTwoLiveColumnsAreQueryableAndGrowWithEachChange() throws Exception {
-        QueryService.Loaded ds = start("");
-        QueryService.Caller risk = who("rita", true, "", "risk");
-        QueryService.Result all = run(ds, "{\"fields\":[\"trades.id\",\"trades.updateSeq\"],\"limit\":50}", risk);
+        LoadedDataset ds = start("");
+        QueryCaller risk = who("rita", true, "", "risk");
+        QueryResult all = run(ds, "{\"fields\":[\"trades.id\",\"trades.updateSeq\"],\"limit\":50}", risk);
         long max = all.columns().get(1).kind() == ArrowIpcWriter.Kind.INT64 ? java.util.Arrays.stream(all.columns().get(1).values()).mapToLong(v -> ((Number) v).longValue()).max().orElse(0) : -1;
         assertThat(max).isEqualTo(20);
         String id = lake.docs.keySet().iterator().next().id();
         lake.set(id, "mtm", 99_999.0);
         eventually(() -> run(ds, "{\"fields\":[\"trades.id\"],\"filters\":[{\"field\":\"trades.updateSeq\",\"op\":\"gt\",\"values\":[20]}]}", risk).rows() == 1);
-        QueryService.Result changed = run(ds, "{\"fields\":[\"trades.id\"],\"filters\":[{\"field\":\"trades.updateSeq\",\"op\":\"gt\",\"values\":[20]}]}", risk);
+        QueryResult changed = run(ds, "{\"fields\":[\"trades.id\"],\"filters\":[{\"field\":\"trades.updateSeq\",\"op\":\"gt\",\"values\":[20]}]}", risk);
         assertThat(changed.columns().get(0).values()[0]).isEqualTo(id);
     }
 
@@ -307,8 +311,8 @@ public class LiveTablesTest {
 
     @Test
     void retentionByRowsKeepsTheMostRecentlyChanged() throws Exception {
-        QueryService.Loaded ds = start("rows: 5");
-        QueryService.Caller risk = who("rita", true, "", "risk");
+        LoadedDataset ds = start("rows: 5");
+        QueryCaller risk = who("rita", true, "", "risk");
         assertThat(run(ds, "{\"measures\":[\"Trades\"]}", risk).columns().get(0).values()[0]).isEqualTo(5L);
         LiveTable t = service.live().find(ds.key(), "trades").orElseThrow();
         assertThat(t.status().evicted()).isEqualTo(15);
@@ -325,8 +329,8 @@ public class LiveTablesTest {
 
     @Test
     void retentionByAgeDropsRowsThatHaveNotChanged() throws Exception {
-        QueryService.Loaded ds = start("age: 10m");
-        QueryService.Caller risk = who("rita", true, "", "risk");
+        LoadedDataset ds = start("age: 10m");
+        QueryCaller risk = who("rita", true, "", "risk");
         assertThat(run(ds, "{\"measures\":[\"Trades\"]}", risk).columns().get(0).values()[0]).isEqualTo(20L);
         LiveTable t = service.live().find(ds.key(), "trades").orElseThrow();
         clock.advance(Duration.ofMinutes(11));
@@ -340,13 +344,13 @@ public class LiveTablesTest {
 
     @Test
     void everyReaderSeesTheUpdateThroughTheirOwnRowRulesAndMasks() throws Exception {
-        QueryService.Loaded ds = start("");
-        QueryService.Caller risk = who("rita", true, "", "risk");
-        QueryService.Caller masked = who("ann", false, "", "risk");                       // sees all rows, but not mtm or cpty
-        QueryService.Caller deskA = who("hana", true, "DESK-A", "desk-head");              // sees DESK-A rows only
-        QueryService.Caller nobody = who("zed", true, "", "stranger");                     // no row rule covers this role
+        LoadedDataset ds = start("");
+        QueryCaller risk = who("rita", true, "", "risk");
+        QueryCaller masked = who("ann", false, "", "risk");                       // sees all rows, but not mtm or cpty
+        QueryCaller deskA = who("hana", true, "DESK-A", "desk-head");              // sees DESK-A rows only
+        QueryCaller nobody = who("zed", true, "", "stranger");                     // no row rule covers this role
         String body = "{\"measures\":[\"Trades\",\"MTM\"]}";
-        QueryService.Result r0 = run(ds, body, deskA);
+        QueryResult r0 = run(ds, body, deskA);
         long deskATrades = ((Number) r0.columns().get(0).values()[0]).longValue();
         assertThat(deskATrades).isGreaterThan(0).isLessThan(20);
         // a DESK-A trade moves, a DESK-B trade moves
@@ -360,10 +364,10 @@ public class LiveTablesTest {
         eventually(() -> mtmOf(run(ds, "{\"measures\":[\"MTM\"]}", risk)) == riskBefore + 21_000);
         // the whole-book reader saw both, the desk head only their own desk's, the masked reader no mtm at all, the stranger no rows
         assertThat(mtmOf(run(ds, "{\"measures\":[\"MTM\"]}", risk))).isEqualTo(riskBefore + 21_000);
-        QueryService.Result desk = run(ds, body, deskA);
+        QueryResult desk = run(ds, body, deskA);
         assertThat(desk.columns().get(0).values()[0]).isEqualTo(deskATrades);
         assertThat(((Number) desk.columns().get(1).values()[0]).doubleValue()).isEqualTo(((Number) r0.columns().get(1).values()[0]).doubleValue() + 1000);
-        QueryService.Result m = run(ds, "{\"fields\":[\"trades.cpty\"],\"measures\":[\"Trades\"]}", masked);
+        QueryResult m = run(ds, "{\"fields\":[\"trades.cpty\"],\"measures\":[\"Trades\"]}", masked);
         assertThat(m.rows()).isEqualTo(1);                                                // a masked column is never grouped on: one row, the mask
         assertThat(m.columns().get(0).values()[0]).isEqualTo("•••");
         assertThat(m.meta().masked()).contains("trades.cpty");
@@ -380,8 +384,8 @@ public class LiveTablesTest {
         QueryProperties props = QueryProperties.defaults(store.toString());
         BiLiveProperties live = BiLiveProperties.defaults().fast(Duration.ofMillis(20), Duration.ofMillis(100));
         service = new QueryService(props, live, new DuckDbEngine(props), lake, clock);
-        QueryService.Loaded ds = new QueryService.Loaded("file:dataset:poll", Layers.key("file:dataset:poll"), TestLake.dataset(TestLake.model(), TestLake.liveTrades("")).dataset(), "h");
-        QueryService.Caller risk = who("rita", true, "", "risk");
+        LoadedDataset ds = new LoadedDataset("file:dataset:poll", Layers.key("file:dataset:poll"), TestLake.dataset(TestLake.model(), TestLake.liveTrades("")).dataset(), "h");
+        QueryCaller risk = who("rita", true, "", "risk");
         double before = mtmOf(run(ds, "{\"measures\":[\"MTM\"]}", risk));
         LiveTable t = service.live().find(ds.key(), "trades").orElseThrow();
         assertThat(t.status().pushes()).isFalse();
@@ -422,9 +426,9 @@ public class LiveTablesTest {
 
     @Test
     void aMissingConnectorIsRefusedWithItsCodeAndStartsNothing() {
-        QueryService.Loaded ds = start("");
+        LoadedDataset ds = start("");
         String trades = TestLake.liveTrades("").replace("connector: trading-lake", "connector: nowhere");
-        QueryService.Loaded broken = new QueryService.Loaded("file:dataset:broken", Layers.key("file:dataset:broken"), TestLake.dataset(TestLake.model(), trades).dataset(), "h");
+        LoadedDataset broken = new LoadedDataset("file:dataset:broken", Layers.key("file:dataset:broken"), TestLake.dataset(TestLake.model(), trades).dataset(), "h");
         assertThatThrownBy(() -> run(broken, "{\"measures\":[\"Trades\"]}", who("rita", true, "", "risk"))).isInstanceOf(DrishtiException.class).hasMessageContaining("nowhere");
         assertThat(service.live().tables(broken.key())).isEmpty();
         assertThat(ds).isNotNull();
@@ -432,7 +436,7 @@ public class LiveTablesTest {
 
     @Test
     void theTickCarriesTheGenerationAndTheStateAndTheTableIsClosedWhenDropped() throws Exception {
-        QueryService.Loaded ds = start("");
+        LoadedDataset ds = start("");
         Map<String, Object> first = service.liveTick(ds);
         assertThat(first.get("state")).isEqualTo("live");
         long g = ((Number) first.get("generation")).longValue();
@@ -457,7 +461,7 @@ public class LiveTablesTest {
                 return "trading-lake".equals(connector) ? java.util.Optional.of(other) : super.plugin(connector, kind);
             }
         };
-        QueryService.Loaded ds = start("");
+        LoadedDataset ds = start("");
         assertThatThrownBy(() -> run(ds, "{\"measures\":[\"Trades\"]}", who("rita", true, "", "risk"))).isInstanceOf(DrishtiException.class)
                 .hasMessageContaining("connector 'trading-lake' does not serve kind 'trade' (its kinds: pnl-explain, var)")
                 .hasMessageContaining("config/connectors/trading-lake.yaml");

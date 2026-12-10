@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Rollups;

@@ -96,7 +96,7 @@ class RunPromotionTest {
     }
 
     Run ran(MqHarness.Reader who) throws Exception {
-        MqService.Bound b = h.bind(model, who, "m");
+        MqBound b = h.bind(model, who, "m");
         ModelQuery q = MqParser.parse(BY_CPTY);
         String canon = "{\"type\":\"mq\",\"model\":\"desk-risk\"}";
         RunService.Question question = new RunService.Question(new Principal(who.user(), who.roles()), "mq", "desk-risk", null, "Trades by counterparty", null,

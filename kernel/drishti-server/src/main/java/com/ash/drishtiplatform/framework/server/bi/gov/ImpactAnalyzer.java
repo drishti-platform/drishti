@@ -108,12 +108,6 @@ public final class ImpactAnalyzer implements AutoCloseable {
         return d == null ? Surface.Offer.empty() : Surface.Offer.of(d);
     }
 
-    /** The name of a table's body, or an empty string. */
-    public static String declaredName(String body) {
-        com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef d = body == null || body.isBlank() ? null : com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser.parse(body).dataset();
-        return d == null ? "" : d.name();
-    }
-
     /** The text readers see: the published version of a stored item, the file of a shipped one; null when the item is not published. */
     public String publishedBody(BiStore.Item i) {
         if (BiFolder.isShipped(i.id())) {
@@ -128,7 +122,7 @@ public final class ImpactAnalyzer implements AutoCloseable {
             return false;
         }
         return dataset.id().equals(ref) || dataset.id().equals("file:dataset:" + ref) || dataset.id().equals("file:table:" + ref) || dataset.title().equalsIgnoreCase(ref)
-                || ref.equals(declaredName(dataset.body()));
+                || ref.equals(com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser.declaredName(dataset.body()));
     }
 
     /** Every report item, stored and shipped. */

@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.bi.runs;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
-import com.ash.drishtiplatform.framework.server.dist.SubscriptionSchedule;
+import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;

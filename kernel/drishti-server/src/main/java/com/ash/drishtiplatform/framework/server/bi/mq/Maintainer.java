@@ -16,9 +16,9 @@
 package com.ash.drishtiplatform.framework.server.bi.mq;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
 import com.ash.drishtiplatform.framework.server.bi.engine.GenerationBus;
 import com.ash.drishtiplatform.framework.server.bi.engine.Incremental;
-import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -39,11 +39,11 @@ final class Maintainer {
     record Applied(List<List<Object>> rows, Incremental.Kind kind) {}
 
     private final MqService mq;
-    private final MqService.Bound bound;
+    private final MqBound bound;
     private final ModelQuery query;
     private final boolean engineLimit;
     private final MqService.Prepared prepared;
-    private final SqlCompiler.Reader reader;
+    private final ReaderScope reader;
     private final Map<String, Incremental.Shape> shapes = new LinkedHashMap<>();
     private final Map<String, Incremental> states = new LinkedHashMap<>();
     /** Per live table, the generation the kept answer is at: a notice at or below it is in the answer already. */
@@ -51,7 +51,7 @@ final class Maintainer {
     private final java.util.function.ToLongFunction<String> generationOf;
 
     /** @param generationOf a live table's generation now (to start a kept state at a known point) */
-    Maintainer(MqService mq, MqService.Bound bound, ModelQuery query, boolean engineLimit, java.util.function.ToLongFunction<String> generationOf) {
+    Maintainer(MqService mq, MqBound bound, ModelQuery query, boolean engineLimit, java.util.function.ToLongFunction<String> generationOf) {
         this.generationOf = generationOf;
         this.mq = mq;
         this.bound = bound;
@@ -59,7 +59,7 @@ final class Maintainer {
         this.engineLimit = engineLimit;
         this.prepared = mq.prepare(bound, query, engineLimit);
         MqValidator.Context ctx = bound.context();
-        this.reader = new SqlCompiler.Reader(ctx.enforce(), ctx.roles(), ctx.attributes(), ctx.masks());
+        this.reader = new ReaderScope(ctx.enforce(), ctx.roles(), ctx.attributes(), ctx.masks());
     }
 
     /** The rule for a change of {@code table} (cached per table). */

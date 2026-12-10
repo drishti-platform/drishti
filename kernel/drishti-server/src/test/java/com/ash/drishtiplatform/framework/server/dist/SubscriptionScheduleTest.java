@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.dist;
 
+import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

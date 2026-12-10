@@ -24,7 +24,6 @@ import com.ash.drishtiplatform.framework.server.bi.plan.LogicalPlan;
 import com.ash.drishtiplatform.framework.server.bi.plan.Lowering;
 import com.ash.drishtiplatform.framework.server.bi.plan.PlanProperties;
 import com.ash.drishtiplatform.framework.server.bi.plan.ResultCache;
-import com.ash.drishtiplatform.framework.server.bi.plan.SecuritySignature;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,16 +37,6 @@ import java.util.Map;
  */
 public final class MqService {
 
-    /** Runs one engine request against a dataset as the bound reader (the model's dataset, or it with local and guard measures). */
-    public interface Runner {
-        QueryService.Result run(Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery q, boolean explain);
-
-        /** What the request would read, from metadata only (BI runs' planner); empty when this runner cannot say (staged or compatibility models). */
-        default java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
-            return java.util.Optional.empty();
-        }
-    }
-
     /** Asked of a query that needs data to compile (a {@code top} filter): its footprint is not known without reading. */
     private static final class NeedsData extends RuntimeException {
         NeedsData() {
@@ -59,67 +48,20 @@ public final class MqService {
      * What a query would read, from metadata only (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 4): validated and compiled as the bound reader, its main request's
      * footprint. Empty when compiling it needs data (a {@code top} filter), when the runner cannot say, or when it does not validate (the run reports why).
      */
-    public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(Bound b, ModelQuery q) {
-        Runner refuse = (ds, tq, explain) -> {
+    public java.util.Optional<com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint> footprint(MqBound b, ModelQuery q) {
+        MqRunner refuse = (ds, tq, explain) -> {
             throw new NeedsData();
         };
         try {
-            Prepared p = prepare(new Bound(b.view(), refuse, b.context(), b.security(), b.generation(), b.envelope(), b.generationAt()), q, false);
-            return b.runner().footprint(p.compiled().dataset(), p.main());
+            Prepared p = prepare(new MqBound(b.view(), refuse, b.context(), b.security(), b.generation(), b.envelope(), b.generationAt()), q, false);
+            return b.runner().footprint(p.compiled().dataset(), p.main()).map(f -> (com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint) f);
         } catch (RuntimeException e) {
             return java.util.Optional.empty();
         }
     }
 
-    /**
-     * A model bound to one reader: what it is, how its requests run, the reader's side of the checks, their security as the plan and its signature see it,
-     * and the generation of the model's data (null: answers are not cached, as in the tests of the engine).
-     */
-    public record Bound(ModelView view, Runner runner, MqValidator.Context context, SecuritySignature.Reader security, java.util.function.LongSupplier generation,
-            Envelope envelope, java.util.function.Function<java.time.LocalDate, Long> generationAt) {
-
-        public Bound(ModelView view, Runner runner, MqValidator.Context context) {
-            this(view, runner, context, MqPlans.reader(context), null, null, null);
-        }
-
-        public Bound(ModelView view, Runner runner, MqValidator.Context context, SecuritySignature.Reader security, java.util.function.LongSupplier generation) {
-            this(view, runner, context, security, generation, null, null);
-        }
-
-        public Bound(ModelView view, Runner runner, MqValidator.Context context, SecuritySignature.Reader security, java.util.function.LongSupplier generation,
-                Envelope envelope) {
-            this(view, runner, context, security, generation, envelope, null);
-        }
-
-        /** The same reader, limited to what a published consumer can ask (section 5.3: no read on the model). */
-        public Bound within(Envelope e) {
-            return new Bound(view, runner, context, security, generation, e, generationAt);
-        }
-
-        /**
-         * The generation an answer's cache entry is keyed by: for an answer as of a date, that date's generation only (wave B, back-dated refresh: a load
-         * for another date leaves it); else the model's.
-         */
-        public long generationFor(LogicalPlan plan, ModelQuery q) {
-            if (plan.immutable() && q.time().asOf() != null && generationAt != null) {
-                return generationAt.apply(q.time().asOf());
-            }
-            return generation.getAsLong();
-        }
-
-        /** The reader's security signature on this model (opaque). */
-        public String signature() {
-            return SecuritySignature.of(view.flat(), security, personal());
-        }
-
-        /** The model reads answers asked as the reader (unbuilt or other-model sources): its signature, and its row part, are the reader's own. */
-        public boolean personal() {
-            return !view.unbuilt().isEmpty() || !DatasetSources.aliases(view).isEmpty();
-        }
-    }
-
     /** An answer: the JSON body, and the main result (without the guard columns) for an Arrow stream. */
-    public record Answer(Map<String, Object> body, QueryService.Result result) {}
+    public record Answer(Map<String, Object> body, QueryResult result) {}
 
     private final MqProperties props;
     private final PlanProperties planProps;
@@ -171,13 +113,13 @@ public final class MqService {
     }
 
     /** Steps 3 to 9 without reading data (top-N is not resolved): {@code valid}, the warnings, and the engine request it would run; a refusal throws. */
-    public Map<String, Object> validate(Bound b, ModelQuery q) {
+    public Map<String, Object> validate(MqBound b, ModelQuery q) {
         ObjectSecurity.check(b.view(), q, b.security().hidden());
         MqValidator.Checked c = MqValidator.validate(b.view(), q, b.context(), props, python != null);
-        MqCompiler.Compiled compiled = MqCompiler.compile(b.view(), c, b.context(), props, tq -> new QueryService.Result(List.of(), 0, null));
+        MqCompiler.Compiled compiled = MqCompiler.compile(b.view(), c, b.context(), props, tq -> new QueryResult(List.of(), 0, null));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("valid", true);
-        m.put("model", model(b.view()));
+        m.put("model", b.view().header());
         m.put("warnings", c.warnings());
         m.put("currencyGuard", c.currencyChecks());
         m.put("query", MqParser.canonical(c.query()));
@@ -191,10 +133,10 @@ public final class MqService {
     }
 
     /** The plan of a query as the bound reader would run it, without reading data (a {@code top} filter is not resolved: the plan never holds data). */
-    public LogicalPlan plan(Bound b, ModelQuery q) {
+    public LogicalPlan plan(MqBound b, ModelQuery q) {
         ObjectSecurity.check(b.view(), q, b.security().hidden());
         MqValidator.Checked c = MqValidator.validate(b.view(), q, b.context(), props, python != null);
-        MqCompiler.Compiled compiled = MqCompiler.compile(b.view(), c, b.context(), props, tq -> new QueryService.Result(List.of(), 0, null));
+        MqCompiler.Compiled compiled = MqCompiler.compile(b.view(), c, b.context(), props, tq -> new QueryResult(List.of(), 0, null));
         return MqPlans.plan(b.view(), c, compiled, b.security());
     }
 
@@ -202,7 +144,7 @@ public final class MqService {
      * What one query ran to, before the answer is written: the main result with and without the currency guard's columns, the totals per level, the warnings
      * (the validator's and the guard's) and when it started.
      */
-    public record Ran(ModelQuery query, MqValidator.Checked checked, MqCompiler.Compiled compiled, QueryService.Result raw, QueryService.Result shown,
+    public record Ran(ModelQuery query, MqValidator.Checked checked, MqCompiler.Compiled compiled, QueryResult raw, QueryResult shown,
             List<Map<String, Object>> totals, List<String> warnings, long started, LogicalPlan plan, String signature, boolean fromCache, Map<String, Object> timings) {
 
         public Ran {
@@ -216,14 +158,14 @@ public final class MqService {
 
 
         /** The main result with the query's warnings ahead of the engine's: what a consumer that keeps the engine's answer shape shows. */
-        public QueryService.Result withWarnings() {
-            QueryService.Meta m = shown.meta();
+        public QueryResult withWarnings() {
+            QueryMeta m = shown.meta();
             if (m == null || warnings.isEmpty()) {
                 return shown;
             }
             List<String> all = new ArrayList<>(warnings);
             m.warnings().stream().filter(w -> !all.contains(w)).forEach(all::add);
-            return new QueryService.Result(shown.columns(), shown.rows(), new QueryService.Meta(m.layer(), m.rollup(), m.rows(), m.millis(), m.cached(), m.dates(), m.tables(),
+            return new QueryResult(shown.columns(), shown.rows(), new QueryMeta(m.layer(), m.rollup(), m.rows(), m.millis(), m.cached(), m.dates(), m.tables(),
                     m.masked(), all, m.sql(), m.generation(), m.tableDates()));
         }
 
@@ -233,7 +175,7 @@ public final class MqService {
         }
     }
 
-    public Answer ask(Bound b, ModelQuery q, boolean explain) {
+    public Answer ask(MqBound b, ModelQuery q, boolean explain) {
         return answer(b, run(b, q, explain, false));
     }
 
@@ -246,7 +188,7 @@ public final class MqService {
     public record Prepared(MqValidator.Checked checked, MqCompiler.Compiled compiled, LogicalPlan plan, com.ash.drishtiplatform.api.analytics.ModelQuery main) {}
 
     /** Validates, compiles and plans a query as the bound reader (stages 1 to 6), without running it ({@code top} filters are resolved by asking). */
-    public Prepared prepare(Bound b, ModelQuery q, boolean engineLimit) {
+    public Prepared prepare(MqBound b, ModelQuery q, boolean engineLimit) {
         ObjectSecurity.check(b.view(), q, b.security().hidden());                    // a hidden field or measure does not exist for the reader
         if (b.envelope() != null) {
             b.envelope().check(q, b.view());                                         // a report-only reader: what the report can ask, nothing else
@@ -261,7 +203,7 @@ public final class MqService {
         return new Prepared(c, compiled, plan, main);
     }
 
-    public Ran run(Bound b, ModelQuery q, boolean explain, boolean engineLimit) {
+    public Ran run(MqBound b, ModelQuery q, boolean explain, boolean engineLimit) {
         ModelQuery.Budget budget = q.ext().budget();
         if (budget.equals(ModelQuery.Budget.NONE)) {
             return runIn(b, q, explain, engineLimit);
@@ -271,7 +213,7 @@ public final class MqService {
                 () -> runIn(b, q, explain, engineLimit));                    // options.budget: the engine's cost estimate and time limit (wave B)
     }
 
-    private Ran runIn(Bound b, ModelQuery q, boolean explain, boolean engineLimit) {
+    private Ran runIn(MqBound b, ModelQuery q, boolean explain, boolean engineLimit) {
         long t0 = System.nanoTime();
         Prepared prepared = prepare(b, q, engineLimit);
         MqValidator.Checked c = prepared.checked();
@@ -281,7 +223,7 @@ public final class MqService {
         com.ash.drishtiplatform.api.analytics.ModelQuery main = prepared.main();
         ResultCache.Key key = cache.enabled() && b.generation() != null && !explain && QueryService.cacheableAggregation()
                 ? new ResultCache.Key(plan.hash() + (engineLimit ? "|engine-limit" : "") + "|top:" + tops(compiled)
-                        + (QueryService.aggregation() == null ? "" : "|pivot:" + QueryService.aggregation().signature()), signature, b.generationFor(plan, q),
+                        + (QueryService.aggregation() == null ? "" : "|pivot:" + QueryService.aggregation().signature()), signature, b.generationFor(plan.immutable(), q),
                         plan.immutable()) : null;
         Ran hit = key == null ? null : cache.get(key);
         if (hit != null) {
@@ -291,7 +233,7 @@ public final class MqService {
         com.ash.drishtiplatform.api.analytics.ModelQuery sqlMain = py.isEmpty() ? main : new com.ash.drishtiplatform.api.analytics.ModelQuery(main.fields(), main.measures().stream().filter(m -> !py.contains(m)).toList(), main.filters(), main.from(),
                 main.to(), main.orderBy(), main.limit(), main.layer(), main.detail());
         long e0 = System.nanoTime();
-        QueryService.Result r = b.runner().run(compiled.dataset(), sqlMain, explain);
+        QueryResult r = b.runner().run(compiled.dataset(), sqlMain, explain);
         long engineNanos = System.nanoTime() - e0;
         long pyNanos = 0;
         List<String> warnings = new ArrayList<>(c.warnings());
@@ -308,7 +250,7 @@ public final class MqService {
         if (!refused.isEmpty()) {
             throw new MqException(refused.stream().map(x -> new MqException.Problem(x.code(), x.path(), x.message() + "; fix: " + x.fix(), null)).toList());
         }
-        QueryService.Result shown = withoutGuards(r);
+        QueryResult shown = withoutGuards(r);
         List<Map<String, Object>> totals = new ArrayList<>();
         if (!compiled.totals().isEmpty()) {                                       // every level in one statement of the pivot engine (ARCHITECTURE.md §28, totals)
             com.ash.drishtiplatform.api.analytics.ModelQuery lq = compiled.totals().get(0).query();
@@ -337,7 +279,7 @@ public final class MqService {
      * each table's date, and {@code aligned}, whether they all stand at one date. Each table reads its latest date on or before the asked one,
      * so a fact and a dimension may differ; the console says so in one line.
      */
-    public static Map<String, Object> dataAsOf(java.time.LocalDate asked, QueryService.Meta mm) {
+    public static Map<String, Object> dataAsOf(java.time.LocalDate asked, QueryMeta mm) {
         Map<String, Object> out = new LinkedHashMap<>();
         Map<String, String> tables = mm == null ? Map.of() : mm.tableDates();
         out.put("asked", asked == null ? null : asked.toString());
@@ -346,9 +288,9 @@ public final class MqService {
         return out;
     }
 
-    private static QueryService.Result servedAgain(QueryService.Result r) {
-        QueryService.Meta m = r.meta();
-        return m == null ? r : new QueryService.Result(r.columns(), r.rows(), new QueryService.Meta(m.layer(), m.rollup(), m.rows(), 0, true, m.dates(), m.tables(), m.masked(),
+    private static QueryResult servedAgain(QueryResult r) {
+        QueryMeta m = r.meta();
+        return m == null ? r : new QueryResult(r.columns(), r.rows(), new QueryMeta(m.layer(), m.rollup(), m.rows(), 0, true, m.dates(), m.tables(), m.masked(),
                 m.warnings(), null, m.generation(), m.tableDates()));
     }
 
@@ -358,25 +300,25 @@ public final class MqService {
     }
 
     /** The answer of section 5.2 for a query that ran. */
-    public Answer answer(Bound b, Ran ran) {
+    public Answer answer(MqBound b, Ran ran) {
         ModelQuery q = ran.query();
         MqValidator.Checked c = ran.checked();
         MqCompiler.Compiled compiled = ran.compiled();
-        QueryService.Result r = ran.raw();
-        QueryService.Result shown = ran.shown();
+        QueryResult r = ran.raw();
+        QueryResult shown = ran.shown();
         List<Map<String, Object>> totals = ran.totals();
         List<String> warnings = ran.warnings();
         long t0 = ran.started();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("mq", 1);
-        body.put("model", model(b.view()));
+        body.put("model", b.view().header());
         body.put("columns", columns(b.view(), compiled.dataset(), c, shown));
         body.put("rows", rows(shown));
         body.put("rowCount", shown.rows());
         if (!totals.isEmpty() || q.totals() != null) {
             body.put("totals", totals);
         }
-        QueryService.Meta mm = r.meta();
+        QueryMeta mm = r.meta();
         Map<String, Object> meta = new LinkedHashMap<>();
         boolean timed = q.time().asOf() != null || q.time().from() != null;
         meta.put("asOf", !timed && mm != null && !mm.dates().isEmpty() ? mm.dates().get(mm.dates().size() - 1) : compiled.asOf() == null ? null : compiled.asOf().toString());
@@ -441,16 +383,6 @@ public final class MqService {
         return facts.size();
     }
 
-    static Map<String, Object> model(ModelView v) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", v.def().id() == null || v.def().id().isBlank() ? v.id() : v.def().id());
-        m.put("name", v.def().name());
-        m.put("version", v.def().version());
-        m.put("implicit", v.def().implicit());
-        m.put("compat", v.compat());
-        return m;
-    }
-
     private static Map<String, Object> request(com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("fields", q.fields());
@@ -464,7 +396,7 @@ public final class MqService {
         return m;
     }
 
-    private List<Map<String, Object>> columns(ModelView v, Dataset ds, MqValidator.Checked c, QueryService.Result r) {
+    private List<Map<String, Object>> columns(ModelView v, Dataset ds, MqValidator.Checked c, QueryResult r) {
         List<Map<String, Object>> out = new ArrayList<>();
         Resolver resolver = new Resolver(ds);
         List<String> masked = r.meta() == null ? List.of() : r.meta().masked();
@@ -507,7 +439,7 @@ public final class MqService {
         };
     }
 
-    static List<List<Object>> rows(QueryService.Result r) {
+    static List<List<Object>> rows(QueryResult r) {
         List<List<Object>> rows = new ArrayList<>(r.rows());
         for (int i = 0; i < r.rows(); i++) {
             List<Object> row = new ArrayList<>(r.columns().size());
@@ -520,7 +452,7 @@ public final class MqService {
     }
 
     /** The currency guard's finding: the groups where a measure adds rows of several currencies (wave W1: a warning, W2 refuses). */
-    private static List<String> guardWarnings(QueryService.Result r, Map<String, String> guards) {
+    private static List<String> guardWarnings(QueryResult r, Map<String, String> guards) {
         List<String> out = new ArrayList<>();
         Map<String, List<String>> byGuard = new LinkedHashMap<>();
         guards.forEach((m, g) -> byGuard.computeIfAbsent(g, k -> new ArrayList<>()).add(m));
@@ -551,11 +483,11 @@ public final class MqService {
         return out;
     }
 
-    private static QueryService.Result withoutGuards(QueryService.Result r) {
+    private static QueryResult withoutGuards(QueryResult r) {
         if (r.columns().stream().noneMatch(c -> c.name().startsWith(MqCompiler.GUARD))) {
             return r;
         }
         List<ArrowIpcWriter.Column> cols = r.columns().stream().filter(c -> !c.name().startsWith(MqCompiler.GUARD)).toList();
-        return new QueryService.Result(cols, r.rows(), r.meta());
+        return new QueryResult(cols, r.rows(), r.meta());
     }
 }

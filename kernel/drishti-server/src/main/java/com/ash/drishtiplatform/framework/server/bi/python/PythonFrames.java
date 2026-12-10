@@ -17,8 +17,9 @@ package com.ash.drishtiplatform.framework.server.bi.python;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
@@ -93,7 +94,7 @@ public final class PythonFrames {
                 q = q.with(q.fields(), q.where(), limit);
             }
             MqService.Ran ran = mq.run(a.bound(), q, false, false);
-            QueryService.Result r = TransformInputs.bare(ran.shown(), a.alias());
+            QueryResult r = TransformInputs.bare(ran.shown(), a.alias());
             String asOf = r.meta() != null && !r.meta().dates().isEmpty() ? String.valueOf(r.meta().dates().get(r.meta().dates().size() - 1))
                     : String.valueOf(ran.compiled().asOf());
             return frame(r, limit, a.ref(), asOf);
@@ -103,7 +104,7 @@ public final class PythonFrames {
         if (q.limit() == null || q.limit() > limit + 1) {
             q = q.with(q.fields(), q.where(), limit + 1);                       // one more than the limit: "cut" is known
         }
-        MqService.Bound b = catalog.bind(who, q.model());
+        MqBound b = catalog.bind(who, q.model());
         MqService.Ran ran = mq.run(b, q, false, false);
         return frame(ran.shown(), limit, q.model(), String.valueOf(ran.compiled().asOf()));
     }
@@ -168,7 +169,7 @@ public final class PythonFrames {
     }
 
     /** The rows as an Arrow stream with the {@code id} left out, names shortened, cut to {@code limit}. */
-    static Read frame(QueryService.Result r, int limit, String model, String asOf) {
+    static Read frame(QueryResult r, int limit, String model, String asOf) {
         List<ArrowIpcWriter.Column> keep = new ArrayList<>();
         for (ArrowIpcWriter.Column c : r.columns()) {
             if (!"id".equals(c.name().substring(c.name().lastIndexOf('.') + 1))) {

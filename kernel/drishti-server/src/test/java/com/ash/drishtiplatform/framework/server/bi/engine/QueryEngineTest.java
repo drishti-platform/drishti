@@ -16,6 +16,10 @@
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.Tables;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,7 +55,7 @@ class QueryEngineTest {
     @TempDir Path store;
     TestLake lake;
     QueryService service;
-    QueryService.Loaded ds;
+    LoadedDataset ds;
     final ObjectMapper json = new ObjectMapper();
 
     @BeforeEach
@@ -67,7 +71,7 @@ class QueryEngineTest {
         service = new QueryService(props, new DuckDbEngine(props), lake, Clock.systemUTC());
         DatasetParser.Result r = TestLake.dataset();
         assertThat(r.problems().stream().filter(DatasetParser.Problem::error).toList()).isEmpty();
-        ds = new QueryService.Loaded("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
+        ds = new LoadedDataset("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
     }
 
     @AfterEach
@@ -78,12 +82,12 @@ class QueryEngineTest {
     // ---- readers -----------------------------------------------------------------------------------------------------
 
     /** A reader: roles, the desks on their profile, and whether they hold {@code raw} (no masks). */
-    QueryService.Caller who(String user, boolean raw, String desk, String... roles) {
-        SqlCompiler.Masks masks = (t, c) -> !raw && (c.equals("cpty") || t.equals("trades") && c.equals("mtm"));
-        return new QueryService.Caller(user, Set.of(roles), true, UserAttributes.of(user, List.of(roles), desk, null), masks);
+    QueryCaller who(String user, boolean raw, String desk, String... roles) {
+        Masks masks = (t, c) -> !raw && (c.equals("cpty") || t.equals("trades") && c.equals("mtm"));
+        return new QueryCaller(user, Set.of(roles), true, UserAttributes.of(user, List.of(roles), desk, null), masks);
     }
 
-    QueryService.Caller risk() {
+    QueryCaller risk() {
         return who("rita", true, "", "risk");
     }
 
@@ -97,11 +101,11 @@ class QueryEngineTest {
         }
     }
 
-    QueryService.Result run(String body, QueryService.Caller who) {
+    QueryResult run(String body, QueryCaller who) {
         return service.query(ds, q(body), who, true);
     }
 
-    static Map<String, Object> rows(QueryService.Result r, String keyColumn, String valueColumn) {
+    static Map<String, Object> rows(QueryResult r, String keyColumn, String valueColumn) {
         Map<String, Object> out = new java.util.TreeMap<>();
         ArrowIpcWriter.Column k = r.columns().stream().filter(c -> c.name().equals(keyColumn)).findFirst().orElseThrow();
         ArrowIpcWriter.Column v = r.columns().stream().filter(c -> c.name().equals(valueColumn)).findFirst().orElseThrow();
@@ -119,7 +123,7 @@ class QueryEngineTest {
 
     @Test
     void sumsCountsAndDistinctByDeskMatchTheData() {
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\",\"MTM\",\"Trades\",\"Names\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\",\"MTM\",\"Trades\",\"Names\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         assertThat(r.rows()).isEqualTo(3);
         Map<String, Object> notional = rows(r, "trades.desk", "Notional");
         assertThat((double) notional.get("DESK-A")).isEqualTo(expectedSum("DESK-A", false, TestLake.DAY2));
@@ -131,7 +135,7 @@ class QueryEngineTest {
 
     @Test
     void averageRatioPercentileMaxAndConditionalAggregates() {
-        QueryService.Result r = run("{\"measures\":[\"AvgMTM\",\"MTMperM\",\"P50\",\"Biggest\",\"EurMTM\",\"Share\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult r = run("{\"measures\":[\"AvgMTM\",\"MTMperM\",\"P50\",\"Biggest\",\"EurMTM\",\"Share\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         assertThat(r.rows()).isEqualTo(1);
         double mtm = expectedSum(null, true, TestLake.DAY2);
         double notional = expectedSum(null, false, TestLake.DAY2);
@@ -146,24 +150,24 @@ class QueryEngineTest {
     /** DEL round(x, n): DuckDB has round(DOUBLE, INTEGER) and no BIGINT form, so the digits are cast (recipe R16 of RACHANA_REFERENCE.md). */
     @Test
     void roundWithDigitsRuns() {
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"NotionalM\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"NotionalM\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         double expected = Math.round(expectedSum("DESK-A", false, TestLake.DAY2) / 1_000_000 * 10) / 10.0;
         assertThat((double) rows(r, "trades.desk", "NotionalM").get("DESK-A")).isEqualTo(expected, org.assertj.core.data.Offset.offset(1e-9));
     }
 
     @Test
     void aCalculatedColumnAndDatePartsAreFields() {
-        QueryService.Result r = run("{\"fields\":[\"trades.tradeDate.month\"],\"measures\":[\"MTM\"],\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-09\"}}", risk());
+        QueryResult r = run("{\"fields\":[\"trades.tradeDate.month\"],\"measures\":[\"MTM\"],\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-09\"}}", risk());
         assertThat(r.rows()).isEqualTo(1);
         assertThat(r.columns().get(0).values()[0]).isEqualTo(10L);
-        QueryService.Result calc = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"MTM\"],\"filters\":[{\"field\":\"trades.mtmK\",\"op\":\"ge\",\"values\":[2]}],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult calc = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"MTM\"],\"filters\":[{\"field\":\"trades.mtmK\",\"op\":\"ge\",\"values\":[2]}],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         assertThat(calc.rows()).isGreaterThan(0);
         assertThat((double) calc.columns().get(1).values()[0]).isGreaterThan(0);
     }
 
     @Test
     void joinsAManyToOneLookupAndCountsNothingTwice() {
-        QueryService.Result r = run("{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\",\"Notional\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult r = run("{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\",\"Notional\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         Map<String, Object> trades = rows(r, "desks.region", "Trades");
         assertThat(((Long) trades.get("EMEA")) + ((Long) trades.get("AMER"))).isEqualTo(40L);
         assertThat((double) rows(r, "desks.region", "Notional").get("EMEA")).isEqualTo(expectedSum("DESK-A", false, TestLake.DAY2));
@@ -173,9 +177,9 @@ class QueryEngineTest {
     /** Over two business dates a trade meets its desk of the same day only: the join matches the date too, so nothing is counted once per day of the window. */
     @Test
     void aJoinOverAWindowOfDatesCountsEachRowOnce() {
-        QueryService.Result one = run("{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\"],\"dates\":{\"from\":\"2026-10-08\"}}", risk());
-        QueryService.Result other = run("{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
-        QueryService.Result both = run("{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\"],\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-09\"}}", risk());
+        QueryResult one = run("{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\"],\"dates\":{\"from\":\"2026-10-08\"}}", risk());
+        QueryResult other = run("{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult both = run("{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\"],\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-09\"}}", risk());
         Map<String, Object> a = rows(one, "desks.region", "Trades");
         Map<String, Object> b = rows(other, "desks.region", "Trades");
         rows(both, "desks.region", "Trades").forEach((region, n) -> assertThat((Long) n).as(region)
@@ -184,24 +188,24 @@ class QueryEngineTest {
 
     @Test
     void aListOfValuesWithNoMeasureIsDistinct() {
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\",\"desks.region\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult r = run("{\"fields\":[\"trades.desk\",\"desks.region\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         assertThat(r.rows()).isEqualTo(3);
     }
 
     @Test
     void aListOfValuesUnderAMeasureFilterIsGroupedNotDistinct() {
         // a slicer (fields, no measure) on a report whose filters hold a measure filter (`Trades > 0`): the values are grouped so the HAVING can run
-        QueryService.Result all = run("{\"fields\":[\"trades.desk\"],\"filters\":[{\"field\":\"Trades\",\"op\":\"gt\",\"values\":[0]}],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
-        QueryService.Result plain = run("{\"fields\":[\"trades.desk\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult all = run("{\"fields\":[\"trades.desk\"],\"filters\":[{\"field\":\"Trades\",\"op\":\"gt\",\"values\":[0]}],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult plain = run("{\"fields\":[\"trades.desk\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         assertThat(all.rows()).isEqualTo(plain.rows()).isPositive();
         assertThat(all.columns()).hasSize(1);
-        QueryService.Result none = run("{\"fields\":[\"trades.desk\"],\"filters\":[{\"field\":\"Trades\",\"op\":\"gt\",\"values\":[1e9]}],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult none = run("{\"fields\":[\"trades.desk\"],\"filters\":[{\"field\":\"Trades\",\"op\":\"gt\",\"values\":[1e9]}],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         assertThat(none.rows()).isZero();
     }
 
     @Test
     void filtersFilterAndOrderingOrders() {
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\"],\"filters\":[{\"field\":\"trades.currency\",\"op\":\"in\",\"values\":[\"USD\"]},"
+        QueryResult r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\"],\"filters\":[{\"field\":\"trades.currency\",\"op\":\"in\",\"values\":[\"USD\"]},"
                 + "{\"field\":\"trades.notional\",\"op\":\"between\",\"values\":[500,3000]}],\"orderBy\":[{\"by\":\"Notional\",\"desc\":true}],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         double expected = lake.trades.get(TestLake.DAY2).stream().filter(t -> t.ccy().equals("USD") && t.notional() >= 500 && t.notional() <= 3000).mapToDouble(TestLake.Trade::notional).sum();
         double total = 0;
@@ -212,7 +216,7 @@ class QueryEngineTest {
             total += (double) v;
         }
         assertThat(total).isEqualTo(expected);
-        QueryService.Result having = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\"],\"filters\":[{\"field\":\"Notional\",\"op\":\"gt\",\"values\":[1e12]}],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult having = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\"],\"filters\":[{\"field\":\"Notional\",\"op\":\"gt\",\"values\":[1e12]}],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         assertThat(having.rows()).isZero();
     }
 
@@ -221,8 +225,8 @@ class QueryEngineTest {
         DatasetParser.Result two = TestLake.dataset(TestLake.withTable(TestLake.model(), "curves").replace("  Names:", "  RegionCount: { expr: count(curves) }\n  Names:"), TestLake.trades(),
                 TestLake.table("curves", "desk", "desk-lake", "  point: { path: \"$.point\", type: string }\n"));
         assertThat(two.ok()).as(two.firstError()).isTrue();
-        QueryService.Loaded d2 = new QueryService.Loaded("x", "x", two.dataset(), "h");
-        QueryService.Result both = service.query(d2, q("{\"measures\":[\"Trades\",\"RegionCount\"]}"), risk(), false);
+        LoadedDataset d2 = new LoadedDataset("x", "x", two.dataset(), "h");
+        QueryResult both = service.query(d2, q("{\"measures\":[\"Trades\",\"RegionCount\"]}"), risk(), false);
         assertThat(both.rows()).isEqualTo(1);                                                    // two totals side by side: neither table is repeated by the other
         assertThat(((Number) both.columns().get(0).values()[0]).longValue()).isEqualTo(lake.trades.get(TestLake.DAY2).size());
         assertThatThrownBy(() -> service.query(d2, q("{\"fields\":[\"trades.desk\"],\"measures\":[\"Trades\",\"RegionCount\"]}"), risk(), false))
@@ -238,7 +242,7 @@ class QueryEngineTest {
         assertThat(rows(run(body, who("hugo", true, "DESK-B; DESK-C", "desk-head")), "trades.desk", "Trades").keySet()).containsExactly("DESK-B", "DESK-C");
         assertThat(rows(run(body, risk()), "trades.desk", "Trades").keySet()).containsExactly("DESK-A", "DESK-B", "DESK-C");
         assertThat(rows(run(body, who("aud", true, "", "auditor")), "trades.desk", "Trades").keySet()).containsExactly("DESK-B", "DESK-C");
-        QueryService.Result none = run(body, who("vic", true, "", "viewer"));
+        QueryResult none = run(body, who("vic", true, "", "viewer"));
         assertThat(none.rows()).isZero();
         assertThat(none.meta().warnings()).anyMatch(w -> w.contains("no row rule"));
     }
@@ -246,17 +250,17 @@ class QueryEngineTest {
     @Test
     void aReaderCannotRemoveTheRowRuleByFilteringOrJoining() {
         String body = "{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\"],\"filters\":[{\"field\":\"trades.desk\",\"op\":\"in\",\"values\":[\"DESK-B\",\"DESK-C\"]}],\"dates\":{\"from\":\"2026-10-09\"}}";
-        QueryService.Result r = run(body, who("hana", true, "DESK-A", "desk-head"));
+        QueryResult r = run(body, who("hana", true, "DESK-A", "desk-head"));
         assertThat(r.rows()).isZero();                                        // DESK-A only, and the filter asks for B and C: nothing
-        QueryService.Result sql = run("{\"measures\":[\"Trades\"],\"filters\":[{\"field\":\"trades.desk\",\"op\":\"eq\",\"values\":[\"x' OR 'a'='a\"]}]}", who("hana", true, "DESK-A", "desk-head"));
+        QueryResult sql = run("{\"measures\":[\"Trades\"],\"filters\":[{\"field\":\"trades.desk\",\"op\":\"eq\",\"values\":[\"x' OR 'a'='a\"]}]}", who("hana", true, "DESK-A", "desk-head"));
         assertThat(sql.meta().sql()).contains("(\"trades\".\"desk\" IN (?))").doesNotContain("OR 'a'");
         assertThat(sql.columns().get(0).values()[0]).isEqualTo(0L);
     }
 
     @Test
     void masksReplaceDimensionsNullMeasuresAndRefuseProbing() {
-        QueryService.Caller analyst = who("ann", false, "", "risk");
-        QueryService.Result r = run("{\"fields\":[\"trades.cpty\"],\"measures\":[\"MTM\",\"Notional\"],\"dates\":{\"from\":\"2026-10-09\"}}", analyst);
+        QueryCaller analyst = who("ann", false, "", "risk");
+        QueryResult r = run("{\"fields\":[\"trades.cpty\"],\"measures\":[\"MTM\",\"Notional\"],\"dates\":{\"from\":\"2026-10-09\"}}", analyst);
         assertThat(r.rows()).isEqualTo(1);                                    // not grouped on: one row, every trade in it
         assertThat(r.columns().get(0).values()[0]).isEqualTo(DataNode.MASK);
         assertThat(r.columns().get(1).values()[0]).isNull();                  // the measure over a masked column reads null
@@ -265,19 +269,19 @@ class QueryEngineTest {
         assertThatThrownBy(() -> run("{\"measures\":[\"Trades\"],\"filters\":[{\"field\":\"trades.cpty\",\"op\":\"eq\",\"values\":[\"CP-1\"]}]}", analyst))
                 .isInstanceOf(DrishtiException.class).hasMessageContaining("masked for you");
         assertThatThrownBy(() -> run("{\"fields\":[\"trades.cpty\"],\"orderBy\":[\"trades.cpty\"]}", analyst)).isInstanceOf(DrishtiException.class);
-        QueryService.Result raw = run("{\"fields\":[\"trades.cpty\"],\"measures\":[\"MTM\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult raw = run("{\"fields\":[\"trades.cpty\"],\"measures\":[\"MTM\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         assertThat(raw.rows()).isEqualTo(4);
     }
 
     @Test
     void threeReadersThreeAnswersForRowsAndMasksTogether() {
         String body = "{\"fields\":[\"trades.desk\",\"trades.cpty\"],\"measures\":[\"MTM\"],\"dates\":{\"from\":\"2026-10-09\"}}";
-        QueryService.Result head = run(body, who("hana", false, "DESK-A", "desk-head"));
+        QueryResult head = run(body, who("hana", false, "DESK-A", "desk-head"));
         assertThat(head.rows()).isEqualTo(1);
         assertThat(head.columns().get(0).values()[0]).isEqualTo("DESK-A");
         assertThat(head.columns().get(1).values()[0]).isEqualTo(DataNode.MASK);
         assertThat(head.columns().get(2).values()[0]).isNull();
-        QueryService.Result rk = run(body, risk());
+        QueryResult rk = run(body, risk());
         assertThat(rk.rows()).isGreaterThan(3);
         assertThat(rk.columns().get(2).values()[0]).isNotNull();
         assertThat(run(body, who("vic", false, "", "viewer")).rows()).isZero();
@@ -293,7 +297,7 @@ class QueryEngineTest {
             assertThatThrownBy(() -> run("{\"fields\":[\"trades.desk\"],\"orderBy\":[" + json.valueToTree(bad) + "]}", risk())).as(bad).isInstanceOf(DrishtiException.class);
         }
         for (String evil : List.of("USD' OR '1'='1", "'; DROP TABLE trades; --", "USD\") OR (\"1\"=\"1", "%", "\\")) {
-            QueryService.Result r = run("{\"measures\":[\"Trades\"],\"filters\":[{\"field\":\"trades.currency\",\"op\":\"eq\",\"values\":[" + json.valueToTree(evil) + "]}]}", risk());
+            QueryResult r = run("{\"measures\":[\"Trades\"],\"filters\":[{\"field\":\"trades.currency\",\"op\":\"eq\",\"values\":[" + json.valueToTree(evil) + "]}]}", risk());
             assertThat(r.columns().get(0).values()[0]).as(evil).isEqualTo(0L);
             assertThat(r.meta().sql()).doesNotContain("DROP").doesNotContain("1'='1");
         }
@@ -303,7 +307,7 @@ class QueryEngineTest {
                 .isInstanceOf(DrishtiException.class).hasMessageContaining("not a date");
         assertThatThrownBy(() -> run("{\"measures\":[\"Trades\"],\"dates\":{\"from\":\"2026-10-09' OR 1=1\"}}", risk())).isInstanceOf(DrishtiException.class);
         // the explain text carries placeholders for every value
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"EurMTM\"],\"filters\":[{\"field\":\"trades.desk\",\"op\":\"eq\",\"values\":[\"DESK-A\"]}]}", risk());
+        QueryResult r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"EurMTM\"],\"filters\":[{\"field\":\"trades.desk\",\"op\":\"eq\",\"values\":[\"DESK-A\"]}]}", risk());
         assertThat(r.meta().sql()).doesNotContain("DESK-A").doesNotContain("EUR").contains("?");
     }
 
@@ -311,7 +315,7 @@ class QueryEngineTest {
 
     @Test
     void aRollupAnswersWhatItCoversAndColumnsAnswerTheRest() {
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\",\"MTM\",\"AvgMTM\",\"MTMperM\",\"Biggest\",\"Share\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\",\"MTM\",\"AvgMTM\",\"MTMperM\",\"Biggest\",\"Share\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         assertThat(r.meta().layer()).isEqualTo("rollup");
         assertThat(r.meta().rollup()).isEqualTo("byDesk");
         assertThat((double) rows(r, "trades.desk", "Notional").get("DESK-A")).isEqualTo(expectedSum("DESK-A", false, TestLake.DAY2));
@@ -319,7 +323,7 @@ class QueryEngineTest {
         double avgA = lake.trades.get(TestLake.DAY2).stream().filter(t -> t.desk().equals("DESK-A")).mapToDouble(TestLake.Trade::mtm).average().orElseThrow();
         assertThat((double) rows(r, "trades.desk", "AvgMTM").get("DESK-A")).isEqualTo(avgA, org.assertj.core.data.Offset.offset(1e-9));
         // the same numbers from the columns layer
-        QueryService.Result cols = run("{\"layer\":\"columns\",\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\",\"MTM\",\"AvgMTM\",\"MTMperM\",\"Biggest\",\"Share\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
+        QueryResult cols = run("{\"layer\":\"columns\",\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\",\"MTM\",\"AvgMTM\",\"MTMperM\",\"Biggest\",\"Share\"],\"dates\":{\"from\":\"2026-10-09\"}}", risk());
         assertThat(cols.meta().layer()).isEqualTo("columns");
         for (String m : List.of("Notional", "MTM", "AvgMTM", "MTMperM", "Biggest", "Share")) {
             Map<String, Object> a = rows(r, "trades.desk", m);
@@ -353,14 +357,14 @@ class QueryEngineTest {
 
     @Test
     void theLatestDateIsTheCurrentBusinessDate() {
-        QueryService.Result r = run("{\"fields\":[\"trades.tradeDate\"],\"measures\":[\"Trades\"]}", risk());
+        QueryResult r = run("{\"fields\":[\"trades.tradeDate\"],\"measures\":[\"Trades\"]}", risk());
         assertThat(r.meta().dates()).containsExactly("2026-10-09");
         assertThat(r.columns().get(0).values()[0]).isEqualTo("2026-10-09");
     }
 
     @Test
     void aDateRangeReadsEveryDateAndADateWithNoDataIsEmptyNotAnError() {
-        QueryService.Result r = run("{\"measures\":[\"Trades\"],\"dates\":{\"from\":\"2026-10-07\",\"to\":\"2026-10-10\"}}", risk());
+        QueryResult r = run("{\"measures\":[\"Trades\"],\"dates\":{\"from\":\"2026-10-07\",\"to\":\"2026-10-10\"}}", risk());
         assertThat(r.columns().get(0).values()[0]).isEqualTo(80L);
         assertThat(r.meta().dates()).containsExactly("2026-10-08", "2026-10-09");
         assertThat(run("{\"measures\":[\"Trades\"],\"dates\":{\"from\":\"2026-01-01\"}}", risk()).columns().get(0).values()[0]).isEqualTo(0L);
@@ -370,7 +374,7 @@ class QueryEngineTest {
     void aConnectorThatCannotScanIsReadRecordByRecordWithAWarning() {
         lake = new TestLake(false);
         start(QueryProperties.defaults(store.toString()));
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\"],\"dates\":{\"from\":\"2026-10-09\"},\"layer\":\"columns\"}", risk());
+        QueryResult r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\"],\"dates\":{\"from\":\"2026-10-09\"},\"layer\":\"columns\"}", risk());
         assertThat((double) rows(r, "trades.desk", "Notional").get("DESK-A")).isEqualTo(expectedSum("DESK-A", false, TestLake.DAY2));
         assertThat(r.meta().warnings()).anyMatch(w -> w.contains("cannot scan trade") && w.contains("slow"));
         assertThat(lake.recordReads.get()).isEqualTo(40);
@@ -412,8 +416,8 @@ class QueryEngineTest {
                   currency:   { path: "@.currency", type: string }
                 materialize: on-load
                 """;
-        QueryService.Loaded legs = new QueryService.Loaded("legs", "legs", Tables.flatten(model, List.of(trades, legsTable)).dataset(), "h");
-        QueryService.Result r = service.query(legs, q("{\"fields\":[\"trades.desk\",\"legs.payReceive\"],\"measures\":[\"Legs\",\"LegNotional\"],\"dates\":{\"from\":\"2026-10-09\"}}"), risk(), true);
+        LoadedDataset legs = new LoadedDataset("legs", "legs", Tables.flatten(model, List.of(trades, legsTable)).dataset(), "h");
+        QueryResult r = service.query(legs, q("{\"fields\":[\"trades.desk\",\"legs.payReceive\"],\"measures\":[\"Legs\",\"LegNotional\"],\"dates\":{\"from\":\"2026-10-09\"}}"), risk(), true);
         assertThat(r.rows()).isEqualTo(6);
         assertThat(rows(r, "trades.desk", "Legs").values()).allMatch(v -> ((Long) v) >= 13);
         double total = 0;
@@ -429,9 +433,9 @@ class QueryEngineTest {
     @Test
     void identicalQueriesAreCachedAndADataLoadInvalidatesExactlyWhatItChanged() throws Exception {
         String body = "{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\"],\"dates\":{\"from\":\"2026-10-09\"}}";
-        QueryService.Result first = service.query(ds, q(body), risk(), false);
+        QueryResult first = service.query(ds, q(body), risk(), false);
         assertThat(first.meta().cached()).isFalse();
-        QueryService.Result second = service.query(ds, q(body), risk(), false);
+        QueryResult second = service.query(ds, q(body), risk(), false);
         assertThat(second.meta().cached()).isTrue();
         assertThat(rows(second, "trades.desk", "Notional")).isEqualTo(rows(first, "trades.desk", "Notional"));
         // a different reader is a different cache entry (row rules)
@@ -443,7 +447,7 @@ class QueryEngineTest {
         // the load for the date: rebuilt from the source, new numbers
         service.onLoad("trade", TestLake.DAY2, List.of(ds));
         Thread.sleep(200);                                                                    // the eager rebuild runs in the background
-        QueryService.Result third = service.query(ds, q(body), risk(), false);
+        QueryResult third = service.query(ds, q(body), risk(), false);
         assertThat((double) rows(third, "trades.desk", "Notional").get("DESK-A")).isEqualTo(expectedSum("DESK-A", false, TestLake.DAY2));
         assertThat(third.meta().cached()).isFalse();
         // a load for a kind the dataset does not read changes nothing
@@ -478,13 +482,13 @@ class QueryEngineTest {
         lake.versions.put(TestLake.DAY1, "files-1");
         lake.versions.put(TestLake.DAY2, "files-1");
         String body = "{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\"],\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-09\"}}";
-        QueryService.Result first = service.query(ds, q(body), risk(), false);
+        QueryResult first = service.query(ds, q(body), risk(), false);
         assertThat(service.query(ds, q(body), risk(), false).meta().cached()).isTrue();
         int scans = lake.scans.get();
         // lake demo run again: DAY2 written afresh with other figures, no data-load signal reaches the server
         lake.trades.put(TestLake.DAY2, lake.trades.get(TestLake.DAY2).stream().map(t -> new TestLake.Trade(t.id(), t.desk(), t.ccy(), t.cpty(), t.notional() * 3, t.mtm(), t.tradeDate(), t.legs())).toList());
         lake.versions.put(TestLake.DAY2, "files-2");
-        QueryService.Result after = service.query(ds, q(body), risk(), false);
+        QueryResult after = service.query(ds, q(body), risk(), false);
         assertThat(after.meta().cached()).isFalse();                                       // the cached answer is not served
         assertThat((double) rows(after, "trades.desk", "Notional").get("DESK-A"))
                 .isEqualTo(expectedSum("DESK-A", false, TestLake.DAY1) + expectedSum("DESK-A", false, TestLake.DAY2))
@@ -514,7 +518,7 @@ class QueryEngineTest {
         run(body, risk());
         assertThat(lake.scans.get()).isEqualTo(before);                       // reused from disk
         String changed = TestLake.trades().replace("type: decimal }\n  mtm:", "type: integer }\n  mtm:");
-        QueryService.Loaded d2 = new QueryService.Loaded(ds.id(), ds.key(), TestLake.dataset(TestLake.model(), changed).dataset(), "h2");
+        LoadedDataset d2 = new LoadedDataset(ds.id(), ds.key(), TestLake.dataset(TestLake.model(), changed).dataset(), "h2");
         service.query(d2, q(body), risk(), true);
         assertThat(lake.scans.get()).isGreaterThan(before);                   // a different signature: read again
     }
@@ -544,7 +548,7 @@ class QueryEngineTest {
         start(tight);
         lake.scanDelayMillis = 700;                                           // the first query holds its slot while it builds the layer
         String body = "{\"measures\":[\"Trades\"],\"dates\":{\"from\":\"2026-10-09\"}}";
-        CompletableFuture<QueryService.Result> slow = CompletableFuture.supplyAsync(() -> service.query(ds, q(body), who("u1", true, "", "risk"), false));
+        CompletableFuture<QueryResult> slow = CompletableFuture.supplyAsync(() -> service.query(ds, q(body), who("u1", true, "", "risk"), false));
         Thread.sleep(150);
         assertThatThrownBy(() -> service.query(ds, q(body), who("u1", true, "", "risk"), false)).isInstanceOf(DrishtiException.class)
                 .extracting(e -> ((DrishtiException) e).errorCode().code()).isEqualTo("DRS-9025");           // the same user: the per-user limit
@@ -559,8 +563,8 @@ class QueryEngineTest {
     @Test
     void aLiveTableIsASnapshotOfTheCurrentStateServedForTheTtl() throws Exception {
         DatasetParser.Result live = TestLake.dataset(TestLake.model(), TestLake.liveTrades(""));
-        QueryService.Loaded l = new QueryService.Loaded("live", "live", live.dataset(), "h");
-        QueryService.Result a = service.query(l, q("{\"measures\":[\"Trades\"]}"), risk(), true);
+        LoadedDataset l = new LoadedDataset("live", "live", live.dataset(), "h");
+        QueryResult a = service.query(l, q("{\"measures\":[\"Trades\"]}"), risk(), true);
         assertThat(a.meta().layer()).isEqualTo("live");
         assertThat(a.columns().get(0).values()[0]).isEqualTo(40L);
         int scans = lake.scans.get();
@@ -625,8 +629,8 @@ class QueryEngineTest {
                   - { role: desk-head, where: "$.desk in user.desks" }
                 materialize: none
                 """;
-        QueryService.Loaded d = new QueryService.Loaded("direct", "direct", Tables.flatten(model, List.of(table)).dataset(), "h");
-        QueryService.Result r = service.query(d, q("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\",\"MTM\"],\"filters\":[{\"field\":\"trades.currency\",\"op\":\"in\",\"values\":[\"USD\",\"EUR\"]}]}"),
+        LoadedDataset d = new LoadedDataset("direct", "direct", Tables.flatten(model, List.of(table)).dataset(), "h");
+        QueryResult r = service.query(d, q("{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\",\"MTM\"],\"filters\":[{\"field\":\"trades.currency\",\"op\":\"in\",\"values\":[\"USD\",\"EUR\"]}]}"),
                 who("hana", true, "DESK-A", "desk-head"), true);
         assertThat(r.meta().layer()).isEqualTo("direct");
         assertThat(rows(r, "trades.desk", "Notional").keySet()).containsExactly("DESK-A");
@@ -634,7 +638,7 @@ class QueryEngineTest {
         assertThat(r.meta().sql()).contains("FROM entities").contains("\"kind\"".replace("\"", "")).doesNotContain("USD");
         assertThat(lake.scans.get()).isZero();                                // the source was never scanned: the store ran the query
         // a connector that is not a SQL store cannot serve a direct table
-        QueryService.Loaded bad = new QueryService.Loaded("bad", "bad", Tables.flatten(model.replace("sum(trades.notional)", "count(trades)").replace("calc(sum(trades.mtm), where=trades.currency == 'EUR')", "count(trades)"),
+        LoadedDataset bad = new LoadedDataset("bad", "bad", Tables.flatten(model.replace("sum(trades.notional)", "count(trades)").replace("calc(sum(trades.mtm), where=trades.currency == 'EUR')", "count(trades)"),
                 List.of(table.replace("connector: trading-lake", "connector: desk-lake").replace("kind: trade", "kind: desk").replace("  currency: { path: \"$.ccy\", type: string }\n  notional: { path: \"$.notional\", type: decimal }\n  mtm:      { path: \"$.mtm\", type: decimal }\n", ""))).dataset(), "h");
         assertThatThrownBy(() -> service.query(bad, q("{\"measures\":[\"Notional\"]}"), risk(), false)).isInstanceOf(DrishtiException.class).hasMessageContaining("not a SQL store");
         engine.close();

@@ -25,8 +25,9 @@ modules:
   module-host: { packages: [modules, enginehost, lifecycle, registry, sources, bindings], depends: [entitlements, cluster, lake-access] }
   rachana-host: { packages: [design, layout, governance, deploy, cli, explain, facts, uikit, ai], depends: [entitlements, cluster, lake-access, module-host] }
   live-tables: { packages: [live, edit], depends: [entitlements, cluster, collab, links, lake-access, module-host] }
-  bi: { packages: [bi, dist, reports, alerts, compute, calc, tables], depends: [entitlements, cluster, collab, lake-access, module-host, rachana-host, live-tables] }
-  pivot: { packages: [pivot, flight], depends: [entitlements, cluster, links, lake-access, module-host, rachana-host, live-tables, bi] }
-  genui: { packages: [genui], depends: [entitlements, links, lake-access, rachana-host, live-tables, bi] }
-  shell: { packages: [api, home, console, admin, capacity, settings, playground], depends: [entitlements, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, bi, pivot, genui] }
-  assembly: { packages: [ROOT, kernelapi], depends: [entitlements, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, bi, pivot, genui, shell] }
+  model: { packages: [bi.mq, bi.layer, bi.dataset, bi.model, bi.expr], depends: [entitlements, lake-access] }
+  bi: { packages: [bi, dist, reports, alerts, compute, calc, tables], depends: [entitlements, model, cluster, collab, lake-access, module-host, rachana-host, live-tables] }
+  pivot: { packages: [pivot, flight], depends: [entitlements, model, cluster, links, lake-access, module-host, rachana-host, live-tables, bi] }
+  genui: { packages: [genui], depends: [entitlements, model, links, lake-access, rachana-host, live-tables, bi] }
+  shell: { packages: [api, home, console, admin, capacity, settings, playground], depends: [entitlements, model, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, bi, pivot, genui] }
+  assembly: { packages: [ROOT, kernelapi], depends: [entitlements, model, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, bi, pivot, genui, shell] }

@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.bi;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.tools.codec.Hashes;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
@@ -69,7 +71,7 @@ public final class FrameService implements DatasetRefresher.FramedHooks {
     }
 
     /** No dataset is built from frames since 2.2 (composed and derived datasets were removed): always null. */
-    public Frames framesFor(Principal p, QueryService.Loaded ds, ModelQuery outer) {
+    public Frames framesFor(Principal p, LoadedDataset ds, ModelQuery outer) {
         return null;
     }
 
@@ -80,7 +82,7 @@ public final class FrameService implements DatasetRefresher.FramedHooks {
      *
      * @param fingerprint what the inputs are now (their models' versions and data generations)
      */
-    public QueryService.Result transformOf(Principal p, String datasetKey, String dataset, String python, Map<String, QueryService.Result> inputs, Map<String, Object> params,
+    public QueryResult transformOf(Principal p, String datasetKey, String dataset, String python, Map<String, QueryResult> inputs, Map<String, Object> params,
             Map<String, String> declared, String fingerprint) {
         PythonItems.TransformItem t = pythons.transform(python);
         if (t.manifest().inputs().size() != inputs.size()) {
@@ -92,7 +94,7 @@ public final class FrameService implements DatasetRefresher.FramedHooks {
         String key = readerKey(p) + "|" + datasetKey + "|" + fingerprint + "|" + t.id() + "@" + t.version() + "#" + hash(t.manifest().source() + t.manifest().params() + params);
         TransformService.Output out = transforms.ensure(datasetKey, dataset, key, declared, () -> {
             List<byte[]> frames = new ArrayList<>();
-            for (QueryService.Result r : inputs.values()) {
+            for (QueryResult r : inputs.values()) {
                 if (r.rows() > props.maxInputRows()) {
                     throw new DrishtiException(ErrorCode.PYTHON_LIMIT, "an input of '" + dataset + "' has more than " + props.maxInputRows() + " rows (drishti.bi.transform.max-input-rows)");
                 }
@@ -115,7 +117,7 @@ public final class FrameService implements DatasetRefresher.FramedHooks {
     }
 
     @Override
-    public void refreshed(QueryService.Loaded ds) {
+    public void refreshed(LoadedDataset ds) {
         transforms.invalidate(ds.key());
     }
 

@@ -15,6 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.EntityDocument;
@@ -63,21 +67,21 @@ class LiveAggregatesTest {
         }
     }
 
-    QueryService.Loaded start(boolean incremental, String liveBlock) {
+    LoadedDataset start(boolean incremental, String liveBlock) {
         QueryProperties props = QueryProperties.defaults(store.toString());
         BiLiveProperties live = BiLiveProperties.defaults().fast(Duration.ofMillis(20), Duration.ofHours(1)).withIncrementalAggregates(incremental);
         service = new QueryService(props, live, new DuckDbEngine(props), lake, new LiveTablesTest.TestClock());
         DatasetParser.Result r = TestLake.dataset(TestLake.model(), TestLake.liveTrades(liveBlock));
         assertThat(r.problems().stream().filter(DatasetParser.Problem::error).toList()).isEmpty();
-        return new QueryService.Loaded("file:dataset:live-agg", Layers.key("file:dataset:live-agg"), r.dataset(), "h1");
+        return new LoadedDataset("file:dataset:live-agg", Layers.key("file:dataset:live-agg"), r.dataset(), "h1");
     }
 
-    QueryService.Caller who(boolean raw, String desk, String... roles) {
-        SqlCompiler.Masks masks = (t, c) -> !raw && (c.equals("cpty") || t.equals("trades") && c.equals("mtm"));
-        return new QueryService.Caller("rita", Set.of(roles), true, UserAttributes.of("rita", List.of(roles), desk, null), masks);
+    QueryCaller who(boolean raw, String desk, String... roles) {
+        Masks masks = (t, c) -> !raw && (c.equals("cpty") || t.equals("trades") && c.equals("mtm"));
+        return new QueryCaller("rita", Set.of(roles), true, UserAttributes.of("rita", List.of(roles), desk, null), masks);
     }
 
-    QueryService.Result run(QueryService.Loaded ds, String body, QueryService.Caller who) {
+    QueryResult run(LoadedDataset ds, String body, QueryCaller who) {
         try {
             return service.query(ds, ModelQueryJson.of(json.readTree(body)), who, false);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
@@ -101,9 +105,9 @@ class LiveAggregatesTest {
     }
 
     /** The answer read from the kept aggregates equals the answer computed over the live rows. */
-    void sameAsRecompute(QueryService.Loaded ds, QueryService.Caller who, String measures) {
-        QueryService.Result kept = run(ds, body("auto", measures), who);
-        QueryService.Result rows = run(ds, body("columns", measures), who);
+    void sameAsRecompute(LoadedDataset ds, QueryCaller who, String measures) {
+        QueryResult kept = run(ds, body("auto", measures), who);
+        QueryResult rows = run(ds, body("columns", measures), who);
         assertThat(kept.meta().rollup()).as("answered from the kept aggregates").isEqualTo("byDesk");
         assertThat(rows.meta().rollup()).isNull();
         assertThat(kept.rows()).isEqualTo(rows.rows());
@@ -122,10 +126,10 @@ class LiveAggregatesTest {
 
     @Test
     void theFirstAnswerComesFromTheKeptAggregatesAndEqualsTheRecompute() {
-        QueryService.Loaded ds = start(true, "");
-        QueryService.Caller risk = who(true, "", "risk");
+        LoadedDataset ds = start(true, "");
+        QueryCaller risk = who(true, "", "risk");
         sameAsRecompute(ds, risk, MEASURES);
-        QueryService.Result r = run(ds, body("auto", MEASURES), risk);
+        QueryResult r = run(ds, body("auto", MEASURES), risk);
         assertThat(r.meta().layer()).isEqualTo("live");
         LiveTable t = service.live().find(ds.key(), "trades").orElseThrow();
         assertThat(t.aggregateStats()).hasSize(1);
@@ -134,8 +138,8 @@ class LiveAggregatesTest {
 
     @Test
     void insertsReplacesMovesBetweenGroupsAndDeletesKeepEveryMeasureEqualToTheRecompute() {
-        QueryService.Loaded ds = start(true, "");
-        QueryService.Caller risk = who(true, "", "risk");
+        LoadedDataset ds = start(true, "");
+        QueryCaller risk = who(true, "", "risk");
         run(ds, body("auto", MEASURES), risk);
         LiveTable t = service.live().find(ds.key(), "trades").orElseThrow();
         add(t, "N-1", "DESK-A", 5_000_000, 321.5);                       // a new row that is the new maximum of DESK-A
@@ -159,8 +163,8 @@ class LiveAggregatesTest {
 
     @Test
     void aRandomRunOfChangesStaysEqualToTheRecompute() {
-        QueryService.Loaded ds = start(true, "");
-        QueryService.Caller risk = who(true, "", "risk");
+        LoadedDataset ds = start(true, "");
+        QueryCaller risk = who(true, "", "risk");
         run(ds, body("auto", MEASURES), risk);
         LiveTable t = service.live().find(ds.key(), "trades").orElseThrow();
         Random rnd = new Random(7);
@@ -187,8 +191,8 @@ class LiveAggregatesTest {
 
     @Test
     void retentionEvictionTakesTheEvictedRowsOutOfTheirGroups() {
-        QueryService.Loaded ds = start(true, "rows: 15");
-        QueryService.Caller risk = who(true, "", "risk");
+        LoadedDataset ds = start(true, "rows: 15");
+        QueryCaller risk = who(true, "", "risk");
         run(ds, body("auto", MEASURES), risk);
         LiveTable t = service.live().find(ds.key(), "trades").orElseThrow();
         for (int i = 0; i < 12; i++) {
@@ -201,26 +205,26 @@ class LiveAggregatesTest {
 
     @Test
     void theReadersRowRulesAndMasksApplyOnTopOfTheKeptAggregates() {
-        QueryService.Loaded ds = start(true, "");
-        QueryService.Caller head = who(true, "DESK-B", "desk-head");
+        LoadedDataset ds = start(true, "");
+        QueryCaller head = who(true, "DESK-B", "desk-head");
         sameAsRecompute(ds, head, MEASURES);
-        QueryService.Result own = run(ds, body("auto", MEASURES), head);
+        QueryResult own = run(ds, body("auto", MEASURES), head);
         assertThat(own.columns().get(0).values()).containsExactly("DESK-B");
-        QueryService.Result masked = run(ds, body("auto", "\"MTM\",\"Notional\""), who(false, "", "risk"));
+        QueryResult masked = run(ds, body("auto", "\"MTM\",\"Notional\""), who(false, "", "risk"));
         assertThat(masked.columns().get(1).values()).containsOnlyNulls();                 // MTM is masked for this reader, whatever the source of the figure
         assertThat(masked.columns().get(2).values()).doesNotContainNull();
     }
 
     @Test
     void ameasureThatIsNotIncrementalAndTheSwitchedOffSettingFallBackToRecomputing() {
-        QueryService.Loaded ds = start(true, "");
-        QueryService.Caller risk = who(true, "", "risk");
-        QueryService.Result median = run(ds, body("auto", "\"MTM\",\"P50\""), risk);               // a percentile cannot be kept by group
+        LoadedDataset ds = start(true, "");
+        QueryCaller risk = who(true, "", "risk");
+        QueryResult median = run(ds, body("auto", "\"MTM\",\"P50\""), risk);               // a percentile cannot be kept by group
         assertThat(median.meta().rollup()).isNull();
         service.close();
         lake = new LiveTablesTest.LiveLake();
-        QueryService.Loaded off = start(false, "");
-        QueryService.Result r = run(off, body("auto", MEASURES), risk);
+        LoadedDataset off = start(false, "");
+        QueryResult r = run(off, body("auto", MEASURES), risk);
         assertThat(r.meta().rollup()).isNull();
         assertThat(r.meta().layer()).isEqualTo("live");
         assertThat(service.live().find(off.key(), "trades").orElseThrow().aggregateStats()).isEmpty();

@@ -15,6 +15,12 @@
  */
 package com.ash.drishtiplatform.framework.server.bi;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelReader;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.tools.codec.Hashes;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
@@ -33,7 +39,6 @@ import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.SourceGateway;
-import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
 import com.ash.drishtiplatform.framework.server.bi.model.PackModels;
 import com.ash.drishtiplatform.framework.server.loads.LoadRecord;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
@@ -163,16 +168,16 @@ public final class DatasetService {
         Asked ask(Principal p, BiStore.Item item, ModelQuery q, boolean explain);
 
         /** The item's model's rows as the reader, for the pivot engine (see {@link DatasetService#detail}). */
-        QueryService.Result detail(Principal p, BiStore.Item item, ModelQuery q);
+        QueryResult detail(Principal p, BiStore.Item item, ModelQuery q);
 
         /** As {@link #detail} for a model named by reference, through a consumer when one is given. */
-        QueryService.Result detailModel(Principal p, String model, String consumer, ModelQuery q);
+        QueryResult detailModel(Principal p, String model, String consumer, ModelQuery q);
 
         /**
          * The loaded form of a model named by reference as the reader asks it (its id, layers key and flattened dataset): what a report bound with
          * {@code model:} follows when its model reads live tables (a tick, a stream). Null without the model layer.
          */
-        default QueryService.Loaded loadedModel(Principal p, String model, String consumer) {
+        default LoadedDataset loadedModel(Principal p, String model, String consumer) {
             return null;
         }
 
@@ -238,15 +243,12 @@ public final class DatasetService {
         Dataset dataset(Principal p, String model);
 
         /** Every published model, flattened, as the scheduler and a data-load signal work over it (its layers are kept under the model's key). */
-        default List<QueryService.Loaded> publishedModels() {
+        default List<LoadedDataset> publishedModels() {
             return List.of();
         }
 
-        /** A model that reads a dataset of the model layer, and the tables (aliases) of it that do: what a refresh of that dataset rebuilds. */
-        record Reader(QueryService.Loaded loaded, List<String> tables) {}
-
         /** The published models that read the dataset {@code name}, and its implicit model (what {@code POST /datasets/{id}/refresh} rebuilds). */
-        default List<Reader> readersOf(String name) {
+        default List<ModelReader> readersOf(String name) {
             return List.of();
         }
 
@@ -399,7 +401,7 @@ public final class DatasetService {
      * interpolated). The reader must be able to open every kind the connector serves (the connector's entitlement); the dataset's own rules and masks apply
      * where the rows are read, in the model.
      */
-    public QueryService.Result connectorQuery(Principal p, String connector, String sql, List<Object> values, int maxRows) {
+    public QueryResult connectorQuery(Principal p, String connector, String sql, List<Object> values, int maxRows) {
         com.ash.drishtiplatform.api.SourcePlugin plugin = sources.plugin(connector, "")
                 .orElseThrow(() -> new DrishtiException(ErrorCode.LAYER_DATASET_SOURCE, "no running connector '" + connector + "'"));
         for (String kind : plugin.manifest().kinds()) {
@@ -433,11 +435,11 @@ public final class DatasetService {
             throw new DrishtiException(ErrorCode.QUERY_ROWS, "the connector query answers more than " + maxRows + " rows (drishti.bi.query.max-rows)");
         }
         audit.record(p.user(), "bi-connector-query", connector, rows + " rows");
-        return new QueryService.Result(cols, rows, new QueryService.Meta("connector", null, rows, (System.nanoTime() - t0) / 1e6, false, List.of(), List.of(), List.of(), List.of(), null, 0));
+        return new QueryResult(cols, rows, new QueryMeta("connector", null, rows, (System.nanoTime() - t0) / 1e6, false, List.of(), List.of(), List.of(), List.of(), null, 0));
     }
 
     /** Runs a Python-source dataset's Transform over its inputs (model queries already asked as the reader); see {@link FrameService#transformOf}. */
-    public QueryService.Result transform(Principal p, String datasetKey, String dataset, String python, Map<String, QueryService.Result> inputs, Map<String, Object> params,
+    public QueryResult transform(Principal p, String datasetKey, String dataset, String python, Map<String, QueryResult> inputs, Map<String, Object> params,
             Map<String, String> declared, String fingerprint) {
         if (frames == null) {
             throw new DrishtiException(ErrorCode.PYTHON_BUSY, "the Python Transform runner is not wired on this server");
@@ -476,7 +478,7 @@ public final class DatasetService {
     }
 
     /** A consumer's answer: the engine's result (the model query's warnings ahead of the engine's) and the canonical model query that ran (null without the gateway). */
-    public record Asked(QueryService.Result result, Map<String, Object> query) {}
+    public record Asked(QueryResult result, Map<String, Object> query) {}
 
     private volatile ModelGateway gateway;
 
@@ -502,7 +504,7 @@ public final class DatasetService {
      * The model's rows for the pivot engine (a detail query run under {@link QueryService#aggregating}, so it runs as the engine's statement
      * over those rows): straight to the model's runner as the reader, never through the model query's answer shaping or its result cache.
      */
-    public QueryService.Result detail(Principal p, BiStore.Item item, ModelQuery q) {
+    public QueryResult detail(Principal p, BiStore.Item item, ModelQuery q) {
         ModelGateway g = gateway;
         if (isModelRef(item)) {
             return requireGateway().detailModel(p, item.id(), consumerOf(item), q);
@@ -534,23 +536,23 @@ public final class DatasetService {
         return isModelRef(item) ? g.accessProfileModel(p, item.id(), consumerOf(item)) : g.accessProfile(p, item);
     }
 
-    public QueryService.Result ask(Principal p, BiStore.Item item, ModelQuery q, boolean explain) {
+    public QueryResult ask(Principal p, BiStore.Item item, ModelQuery q, boolean explain) {
         return asked(p, item, q, explain).result();
     }
 
     /** As {@link #ask(Principal, BiStore.Item, ModelQuery, boolean)} for a dataset the caller names (id, name or file name) and may read. */
-    public QueryService.Result ask(Principal p, String id, ModelQuery q, boolean explain) {
+    public QueryResult ask(Principal p, String id, ModelQuery q, boolean explain) {
         return ask(p, datasetItem(p, id), q, explain);
     }
 
     /** Every published dataset that parses, ready to query: what the scheduler and a data-load signal work over. */
-    public List<QueryService.Loaded> published() {
-        List<QueryService.Loaded> all = new ArrayList<>();
+    public List<LoadedDataset> published() {
+        List<LoadedDataset> all = new ArrayList<>();
         for (BiStore.Item i : bi.allDatasets()) {
             String body = bi.publishedBody(i);
             DatasetParser.Result res = parse(i.id(), body);
             if (res.ok()) {
-                all.add(new QueryService.Loaded(i.id(), Layers.key(i.id()), res.dataset(), hash(body)));
+                all.add(new LoadedDataset(i.id(), Layers.key(i.id()), res.dataset(), hash(body)));
             }
         }
         ModelGateway g = gateway;
@@ -617,18 +619,18 @@ public final class DatasetService {
         return i;
     }
 
-    private QueryService.Loaded loaded(Principal p, BiStore.Item item) {
+    private LoadedDataset loaded(Principal p, BiStore.Item item) {
         String body = bi.bodyFor(p, item);
         DatasetParser.Result r = parse(item.id(), body);
         if (!r.ok()) {
             throw new DrishtiException(ErrorCode.DATASET_INVALID, "dataset '" + item.title() + "' has errors: " + r.firstError());
         }
-        return new QueryService.Loaded(item.id(), Layers.key(item.id()), r.dataset(), hash(body));
+        return new LoadedDataset(item.id(), Layers.key(item.id()), r.dataset(), hash(body));
     }
 
     // ---- the reader --------------------------------------------------------------------------------------------------
 
-    public QueryService.Caller caller(Principal p, Dataset ds) {
+    public QueryCaller caller(Principal p, Dataset ds) {
         Optional<User> u = security.enabled() ? users.find(p.user()) : Optional.empty();
         Map<String, List<Object>> attrs = UserAttributes.of(p.user(), p.roles(), u.map(User::desk).orElse(""), u.map(User::email).orElse(""));
         Set<String> denied = new java.util.HashSet<>();
@@ -637,11 +639,11 @@ public final class DatasetService {
                 denied.add(t.name());
             }
         });
-        return new QueryService.Caller(p.user(), Set.copyOf(p.roles()), security.enabled(), attrs, masks(p, ds), denied);
+        return new QueryCaller(p.user(), Set.copyOf(p.roles()), security.enabled(), attrs, masks(p, ds), denied);
     }
 
     /** A column is masked for the caller when Drishti's field masks name it ({@code drishti.security.redact}) or the dataset lists it and the caller lacks {@code raw}. */
-    public SqlCompiler.Masks masks(Principal p, Dataset ds) {
+    public Masks masks(Principal p, Dataset ds) {
         boolean raw = entitlements.rawPower(p);           // a declared mask holds whatever drishti.security.redact names
         return (table, column) -> {
             Dataset.Table t = ds.tables().get(table);
@@ -726,7 +728,7 @@ public final class DatasetService {
                 "masked", d.security().masked(), "rowRulesEnforced", security.enabled()));
         m.put("rollups", d.rollups().stream().map(x -> Map.of("name", x.name(), "table", x.table(), "by", x.by(), "measures", x.measures())).toList());
         if (r.ok() && refresher != null) {
-            m.put("refresh", refresher.status(new QueryService.Loaded(id, Layers.key(id), d, "")));
+            m.put("refresh", refresher.status(new LoadedDataset(id, Layers.key(id), d, "")));
         }
         if (r.ok()) {
             m.put("layers", withLive(Layers.key(id), d, queries.layers().inventory(Layers.key(id), d)));
@@ -737,7 +739,7 @@ public final class DatasetService {
     /** The parts of a dataset a designer draws: tables with their columns, relationships, measures, hierarchies. */
     private Map<String, Object> shape(Principal p, Dataset d) {
         Map<String, Object> m = new LinkedHashMap<>();
-        SqlCompiler.Masks masks = masks(p, d);
+        Masks masks = masks(p, d);
         List<Map<String, Object>> tables = new ArrayList<>();
         for (Dataset.Table t : d.tables().values()) {
             Map<String, Object> tm = new LinkedHashMap<>();
@@ -864,7 +866,7 @@ public final class DatasetService {
     }
 
     /** Runs a query against a dataset as the caller. */
-    public QueryService.Result query(Principal p, String id, ModelQuery q, boolean explain) {
+    public QueryResult query(Principal p, String id, ModelQuery q, boolean explain) {
         return queryItem(p, datasetItem(p, id), q, explain);
     }
 
@@ -885,16 +887,16 @@ public final class DatasetService {
 
     /** A reader of the dataset's live state for a stream: the dataset is resolved once; each call reads the tables' counters (and starts a table that was closed as idle). */
     public java.util.function.Supplier<Map<String, Object>> liveWatch(Principal p, BiStore.Item item) {
-        QueryService.Loaded ds = isModelRef(item) ? requireGateway().loadedModel(p, item.id(), consumerOf(item)) : loaded(p, item);
+        LoadedDataset ds = isModelRef(item) ? requireGateway().loadedModel(p, item.id(), consumerOf(item)) : loaded(p, item);
         queries.liveTick(ds);
         return () -> queries.liveTick(ds);
     }
 
     /** Runs a query against a dataset item the caller reaches through something else (a report): the row rules and masks are still the caller's. */
-    public QueryService.Result queryItem(Principal p, BiStore.Item item, ModelQuery q, boolean explain) {
+    public QueryResult queryItem(Principal p, BiStore.Item item, ModelQuery q, boolean explain) {
         String id = item.id();
-        QueryService.Loaded ds = loaded(p, item);
-        QueryService.Result r = queries.query(ds, q, caller(p, ds.dataset()), explain, framesOf(p, ds, q));
+        LoadedDataset ds = loaded(p, item);
+        QueryResult r = queries.query(ds, q, caller(p, ds.dataset()), explain, framesOf(p, ds, q));
         audit.record(p.user(), "bi-query", id, q.fields().size() + " fields, " + q.measures().size() + " measures, " + r.rows() + " rows from " + r.meta().layer()
                 + (r.meta().cached() ? " (cached)" : ""));
         return r;
@@ -904,23 +906,23 @@ public final class DatasetService {
      * Runs a query against a dataset item as the caller with the dataset widened (a model query's local measures, the currency guard's counts): the item's
      * own layers, frames and security; {@code salt} keeps such answers apart in the result cache.
      */
-    public QueryService.Result queryWith(Principal p, BiStore.Item item, Dataset ds, String salt, ModelQuery q, boolean explain) {
-        QueryService.Loaded base = loaded(p, item);
-        QueryService.Loaded wide = new QueryService.Loaded(base.id(), base.key(), ds, base.hash() + "|" + salt);
-        QueryService.Result r = queries.query(wide, q, caller(p, ds), explain, framesOf(p, wide, q));
+    public QueryResult queryWith(Principal p, BiStore.Item item, Dataset ds, String salt, ModelQuery q, boolean explain) {
+        LoadedDataset base = loaded(p, item);
+        LoadedDataset wide = new LoadedDataset(base.id(), base.key(), ds, base.hash() + "|" + salt);
+        QueryResult r = queries.query(wide, q, caller(p, ds), explain, framesOf(p, wide, q));
         audit.record(p.user(), "bi-query", item.id(), "model query: " + q.fields().size() + " fields, " + q.measures().size() + " measures, " + r.rows() + " rows from " + r.meta().layer());
         return r;
     }
 
     /** Runs a query against a data model's flattened dataset as the caller (its security per dataset, the caller's masks and kinds). Audited as {@code bi-mq}. */
-    public QueryService.Result queryModel(Principal p, String id, String key, Dataset ds, String hash, ModelQuery q, boolean explain) {
+    public QueryResult queryModel(Principal p, String id, String key, Dataset ds, String hash, ModelQuery q, boolean explain) {
         return queryModel(p, id, key, ds, hash, q, explain, null);
     }
 
     /** As {@link #queryModel(Principal, String, String, Dataset, String, ModelQuery, boolean)} with tables whose rows are another model's answer ({@code staged}). */
-    public QueryService.Result queryModel(Principal p, String id, String key, Dataset ds, String hash, ModelQuery q, boolean explain, com.ash.drishtiplatform.framework.server.bi.engine.StagedTables staged) {
-        QueryService.Loaded loaded = new QueryService.Loaded(id, key, ds, hash);
-        QueryService.Result r = staged == null ? queries.query(loaded, q, caller(p, ds), explain) : queries.query(loaded, q, caller(p, ds), explain, staged);
+    public QueryResult queryModel(Principal p, String id, String key, Dataset ds, String hash, ModelQuery q, boolean explain, com.ash.drishtiplatform.framework.server.bi.engine.StagedTables staged) {
+        LoadedDataset loaded = new LoadedDataset(id, key, ds, hash);
+        QueryResult r = staged == null ? queries.query(loaded, q, caller(p, ds), explain) : queries.query(loaded, q, caller(p, ds), explain, staged);
         audit.record(p.user(), "bi-mq", id, q.fields().size() + " fields, " + q.measures().size() + " measures, " + r.rows() + " rows from " + r.meta().layer()
                 + (r.meta().cached() ? " (cached)" : ""));
         return r;
@@ -928,7 +930,7 @@ public final class DatasetService {
 
     /** What a model's request would read, from metadata only, as the reader (BI runs' planner); builds nothing and records no audit row. */
     public com.ash.drishtiplatform.framework.server.bi.engine.Footprints.Footprint footprint(Principal p, String id, String key, Dataset ds, String hash, ModelQuery q) {
-        return queries.footprint(new QueryService.Loaded(id, key, ds, hash), q, caller(p, ds));
+        return queries.footprint(new LoadedDataset(id, key, ds, hash), q, caller(p, ds));
     }
 
     /** The data generation of a dataset's layers and live tables (starting its live tables): what a standing query watches. */
@@ -955,11 +957,11 @@ public final class DatasetService {
 
     public long generation(String id, String key, Dataset ds) {
         queries.syncVersions(key, ds);                                    // a rebuilt lake moves the generation before any cached answer is read
-        Object live = queries.liveTick(new QueryService.Loaded(id, key, ds, "")).get("generation");
+        Object live = queries.liveTick(new LoadedDataset(id, key, ds, "")).get("generation");
         return queries.layers().generation(key) * 1_000_003L + (live instanceof Number n ? n.longValue() : 0L);
     }
 
-    private com.ash.drishtiplatform.framework.server.bi.engine.Frames framesOf(Principal p, QueryService.Loaded ds, ModelQuery q) {
+    private com.ash.drishtiplatform.framework.server.bi.engine.Frames framesOf(Principal p, LoadedDataset ds, ModelQuery q) {
         return ds.dataset().framed() && frames != null ? frames.framesFor(p, ds, q) : null;
     }
 
@@ -967,8 +969,8 @@ public final class DatasetService {
      * Asks a source of a composed or derived dataset a question as the reader: their row rules, masks and entitlements apply inside it (a source is reached through
      * the dataset that names it, as a report reaches its dataset). Not audited on its own: the query that needed it is.
      */
-    public QueryService.Result querySource(Principal p, BiStore.Item source, ModelQuery q) {
-        QueryService.Loaded ds = loaded(p, source);
+    public QueryResult querySource(Principal p, BiStore.Item source, ModelQuery q) {
+        LoadedDataset ds = loaded(p, source);
         return queries.query(ds, q, caller(p, ds.dataset()), false, framesOf(p, ds, q));
     }
 
@@ -976,19 +978,19 @@ public final class DatasetService {
      * Runs a query against the text of a draft dataset (a reviewer's data preview): the draft's own layers, the caller's row rules and masks. Not audited
      * as a read of the stored dataset: the reviewer asks to see what would be published.
      */
-    public QueryService.Result queryDraft(Principal p, BiStore.Item item, String body, ModelQuery q) {
+    public QueryResult queryDraft(Principal p, BiStore.Item item, String body, ModelQuery q) {
         DatasetParser.Result r = DatasetParser.parse(body);
         if (!r.ok()) {
             throw new DrishtiException(ErrorCode.DATASET_INVALID, "the draft of '" + item.title() + "' has errors: " + r.firstError());
         }
-        QueryService.Loaded ds = new QueryService.Loaded(item.id() + "~review", Layers.key(item.id() + "~review"), r.dataset(), hash(body));
-        QueryService.Result res = queries.query(ds, q, caller(p, ds.dataset()), false, framesOf(p, ds, q));
+        LoadedDataset ds = new LoadedDataset(item.id() + "~review", Layers.key(item.id() + "~review"), r.dataset(), hash(body));
+        QueryResult res = queries.query(ds, q, caller(p, ds.dataset()), false, framesOf(p, ds, q));
         audit.record(p.user(), "bi-query", item.id(), "review preview: " + res.rows() + " rows from " + res.meta().layer());
         return res;
     }
 
     /** The answer as JSON for a small result: columns with their types and the rows. */
-    public Map<String, Object> json(QueryService.Result r) {
+    public Map<String, Object> json(QueryResult r) {
         return json(r, props.jsonMaxRows());
     }
 
@@ -996,7 +998,7 @@ public final class DatasetService {
      * As above with a caller's own ceiling instead of {@code drishti.bi.query.json-max-rows}: a statement's table or an export's table reads every row it
      * prints (up to its own {@code max-rows}), never what one screen shows (QA2-01).
      */
-    public Map<String, Object> json(QueryService.Result r, int maxRows) {
+    public Map<String, Object> json(QueryResult r, int maxRows) {
         if (r.rows() > maxRows) {
             throw new DrishtiException(ErrorCode.QUERY_ROWS, "the answer has " + r.rows() + " rows, more than the " + maxRows
                     + " an answer in JSON may hold (drishti.bi.query.json-max-rows): ask for format=arrow, or limit it");
@@ -1025,8 +1027,8 @@ public final class DatasetService {
         return out;
     }
 
-    public Map<String, Object> meta(QueryService.Result r) {
-        QueryService.Meta m = r.meta();
+    public Map<String, Object> meta(QueryResult r) {
+        QueryMeta m = r.meta();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("layer", m.layer());
         out.put("rollup", m.rollup());
@@ -1046,7 +1048,7 @@ public final class DatasetService {
     }
 
     /** The answer as an Arrow IPC stream; over the byte limit it is DRS-9023. */
-    public byte[] arrow(QueryService.Result r) {
+    public byte[] arrow(QueryResult r) {
         byte[] bytes = ArrowIpcWriter.write(r.columns(), r.rows());
         if (bytes.length > props.maxBytes()) {
             throw new DrishtiException(ErrorCode.QUERY_BYTES, "the answer is " + bytes.length + " bytes, over the " + props.maxBytes() + " allowed (drishti.bi.query.max-bytes): filter or group by less");
@@ -1061,7 +1063,7 @@ public final class DatasetService {
         if (layerName != null) {
             return refreshLayerDataset(p, item, layerName);
         }
-        QueryService.Loaded ds = loaded(p, item);
+        LoadedDataset ds = loaded(p, item);
         java.time.LocalDate today = sources.currentDate();
         List<String> touched = ds.dataset().tables().values().stream().filter(t -> "cached".equals(t.mode())).map(Dataset.Table::name).toList();
         audit.record(p.user(), "bi-dataset-refresh", id, "layers of " + today + " cleared and rebuilt");
@@ -1097,7 +1099,7 @@ public final class DatasetService {
     private Map<String, Object> refreshLayerDataset(Principal p, BiStore.Item item, String name) {
         int dropped = frames == null ? 0 : frames.transforms().invalidateNamed(name);
         ModelGateway g = gateway;
-        List<ModelGateway.Reader> readers = g == null ? List.of() : g.readersOf(name);
+        List<ModelReader> readers = g == null ? List.of() : g.readersOf(name);
         readers.forEach(r -> queries.layers().bump(r.loaded().key()));
         java.time.LocalDate today = sources.currentDate();
         audit.record(p.user(), "bi-dataset-refresh", item.id(), "dataset " + name + ": " + dropped + " kept Transform result(s) dropped, tables of " + readers.size() + " model(s) rebuilt");
@@ -1134,14 +1136,14 @@ public final class DatasetService {
             String body = bi.bodyFor(p, item);
             DatasetParser.Result r = parse(item.id(), body);
             if (r.ok()) {
-                Map<String, Object> scheduled = refresher.status(new QueryService.Loaded(item.id(), Layers.key(item.id()), r.dataset(), hash(body)));
+                Map<String, Object> scheduled = refresher.status(new LoadedDataset(item.id(), Layers.key(item.id()), r.dataset(), hash(body)));
                 if (Boolean.TRUE.equals(scheduled.get("scheduled"))) {
                     return scheduled;
                 }
             }
             return refresher.status(item.id());
         }
-        QueryService.Loaded ds = loaded(p, item);
+        LoadedDataset ds = loaded(p, item);
         return refresher == null ? Map.of("enabled", false, "scheduled", false) : refresher.status(ds);
     }
 
@@ -1186,14 +1188,14 @@ public final class DatasetService {
     }
 
     public PackModels models(Principal p) {
-        return new PackModels(packs, graph, sources, props, kind -> entitlements.mayOpen(p, kind));
+        return new PackModels(packs, graph, sources, props.inferSample(), props.inferMinMatch(), kind -> entitlements.mayOpen(p, kind));
     }
 
     // ---- data loads --------------------------------------------------------------------------------------------------
 
     /** A data-load signal: clears and rebuilds the date for every published dataset that reads the kind (those that refresh {@code after-load} are left to the scheduler). */
     public void onLoad(LoadRecord r) {
-        List<QueryService.Loaded> all = published().stream().filter(d -> !DatasetRefresher.afterLoad(d.dataset())).toList();
+        List<LoadedDataset> all = published().stream().filter(d -> !DatasetRefresher.afterLoad(d.dataset())).toList();
         List<String> touched = queries.onLoad(r.kind(), r.businessDate(), all);
         if (!touched.isEmpty()) {
             LOG.info("data load {} {}: BI layers cleared for {}", r.kind(), r.businessDate(), touched);

@@ -16,7 +16,9 @@
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Histories;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
 import java.util.Map;
 
 /**
@@ -28,7 +30,7 @@ final class HistoryMasks {
 
     private HistoryMasks() {}
 
-    static SqlCompiler.Masks over(Dataset d, SqlCompiler.Masks base) {
+    static Masks over(Dataset d, Masks base) {
         if (d.tables().values().stream().noneMatch(Dataset.Table::isHistory)) {
             return base;
         }

@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.server.bi.sql;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.engine.DuckDbEngine;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelFields;
@@ -86,7 +87,7 @@ public final class SqlService {
     }
 
     /** Parses and binds a statement for the bound reader; a refusal is a {@link DsqlException} (or the model query's own {@link MqException}). */
-    public Compiled compile(MqService.Bound b, String ref, String sql) {
+    public Compiled compile(MqBound b, String ref, String sql) {
         SqlAst.Statement st = DsqlParser.parse(sql);
         SqlBinder binder = new SqlBinder(b.view().flat(), ModelFields.of(b, null, b.context().roles()), ref);
         if (!SqlComposer.composite(st.query())) {
@@ -132,7 +133,7 @@ public final class SqlService {
     }
 
     /** The plan of a compiled statement (the model query's for an MQ-shaped one; relational operators over the leaves' plans for a composite). */
-    public LogicalPlan plan(MqService.Bound b, Compiled c) {
+    public LogicalPlan plan(MqBound b, Compiled c) {
         if (c.leaf() != null) {
             return mq.plan(b, c.leaf().query());
         }
@@ -155,7 +156,7 @@ public final class SqlService {
      * {@code distinct(...)}, as written or as the model defines it) is an integer, any other measure a decimal. What a SQL view dataset declares is checked
      * against it.
      */
-    static String typeOf(MqService.Bound b, ModelQuery q, SqlBinder.Out o) {
+    static String typeOf(MqBound b, ModelQuery q, SqlBinder.Out o) {
         com.ash.drishtiplatform.framework.server.bi.dataset.Dataset flat = b.view().flat();
         if (!o.measure()) {
             try {
@@ -172,7 +173,7 @@ public final class SqlService {
     }
 
     /** Checks a statement without reading data: valid, its shape, the model queries, the output columns, the plan, or the problems. */
-    public Map<String, Object> validate(MqService.Bound b, String ref, String sql) {
+    public Map<String, Object> validate(MqBound b, String ref, String sql) {
         Map<String, Object> m = new LinkedHashMap<>();
         try {
             Compiled c = compile(b, ref, sql);
@@ -204,7 +205,7 @@ public final class SqlService {
     }
 
     /** {@code EXPLAIN}: the plan (tree and text), the model queries, and a composite's outer SQL; nothing is read. */
-    public Map<String, Object> explain(MqService.Bound b, Compiled c) {
+    public Map<String, Object> explain(MqBound b, Compiled c) {
         LogicalPlan plan = plan(b, c);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("sql", 1);
@@ -228,7 +229,7 @@ public final class SqlService {
      * columns are listed in the result's meta.
      */
     @SuppressWarnings("unchecked")
-    public com.ash.drishtiplatform.framework.server.bi.engine.QueryService.Result answer(MqService.Bound b, String model, String sql, java.time.LocalDate date) {
+    public com.ash.drishtiplatform.framework.server.bi.mq.QueryResult answer(MqBound b, String model, String sql, java.time.LocalDate date) {
         Compiled c;
         try {
             c = compile(b, model, sql);
@@ -247,7 +248,7 @@ public final class SqlService {
         }
         Map<String, Object> meta = (Map<String, Object>) a.body().get("meta");
         List<String> warnings = new ArrayList<>((List<String>) meta.getOrDefault("warnings", List.of()));
-        return new com.ash.drishtiplatform.framework.server.bi.engine.QueryService.Result(a.columns(), a.rows(), new com.ash.drishtiplatform.framework.server.bi.engine.QueryService.Meta("sql", null, a.rows(), 0,
+        return new com.ash.drishtiplatform.framework.server.bi.mq.QueryResult(a.columns(), a.rows(), new com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta("sql", null, a.rows(), 0,
                 Boolean.TRUE.equals(meta.get("cached")), List.of(), List.of(), masked, warnings, null, 0));
     }
 
@@ -266,12 +267,12 @@ public final class SqlService {
         return new Compiled(c.sql(), c.statement(), null, new SqlComposer.Composite(leaves, x.sql(), x.params(), x.sensitive(), x.shape()));
     }
 
-    public Answer run(MqService.Bound b, Compiled c) {
+    public Answer run(MqBound b, Compiled c) {
         return c.leaf() != null ? leaf(b, c.leaf()) : composite(b, c.composite());
     }
 
     @SuppressWarnings("unchecked")
-    private Answer leaf(MqService.Bound b, SqlBinder.Leaf leaf) {
+    private Answer leaf(MqBound b, SqlBinder.Leaf leaf) {
         MqService.Answer a = mq.answer(b, mq.run(b, leaf.query(), false, false));
         Map<String, Object> body = a.body();
         List<Map<String, Object>> cols = (List<Map<String, Object>>) body.get("columns");
@@ -321,7 +322,7 @@ public final class SqlService {
     }
 
     @SuppressWarnings("unchecked")
-    private Answer composite(MqService.Bound b, SqlComposer.Composite c) {
+    private Answer composite(MqBound b, SqlComposer.Composite c) {
         long t0 = System.nanoTime();
         List<Map<String, Object>> answers = new ArrayList<>();
         List<String> warnings = new ArrayList<>();

@@ -16,6 +16,8 @@
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import java.sql.Connection;
@@ -64,7 +66,7 @@ public final class FrameSql {
     }
 
     /** The staging table of one source's answer: columns named as the frame names them, filled by the appender. Returns its name. */
-    static String stage(Connection c, String alias, Dataset.Input in, QueryService.Result answer) throws SQLException {
+    static String stage(Connection c, String alias, Dataset.Input in, QueryResult answer) throws SQLException {
         String table = "bi_frame_" + STAGE.incrementAndGet() + "_" + alias.replaceAll("[^A-Za-z0-9_]", "_");
         List<String> names = frameNames(in);
         if (names.size() != answer.columns().size()) {
@@ -112,10 +114,10 @@ public final class FrameSql {
     }
 
     /** Stages every answer; the map is alias to staging table. The caller drops them with {@link #drop}. */
-    static Map<String, String> stageAll(Connection c, Dataset.Compose compose, Map<String, QueryService.Result> answers) throws SQLException {
+    static Map<String, String> stageAll(Connection c, Dataset.Compose compose, Map<String, QueryResult> answers) throws SQLException {
         Map<String, String> tables = new LinkedHashMap<>();
         for (Dataset.Input in : compose.from().values()) {
-            QueryService.Result a = answers.get(in.alias());
+            QueryResult a = answers.get(in.alias());
             if (a == null) {
                 throw new SQLException("no answer for source '" + in.alias() + "'");
             }

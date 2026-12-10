@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.alerts;
 
 import com.ash.drishtiplatform.framework.server.bi.Tables;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -30,7 +31,6 @@ import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
 import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.python.PythonItems;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.bi.transform.TransformRunner;
@@ -99,7 +99,7 @@ class PythonAlertReaderTest {
     PythonAlertReader reader() {
         Dataset ds = Tables.dataset(MODEL, TABLE).dataset();
         when(datasets.parsed(any(), anyString())).thenReturn(ds);
-        when(datasets.ask(any(), anyString(), any(), anyBoolean())).thenReturn(mock(QueryService.Result.class));
+        when(datasets.ask(any(), anyString(), any(), anyBoolean())).thenReturn(mock(QueryResult.class));
         when(datasets.json(any())).thenAnswer(i -> answer);
         Map<String, Object> manifest = new LinkedHashMap<>(Map.of("name", "vol", "interface", "measure", "inputs", List.of("pnl1d"), "source", "def compute(t, p): return 1"));
         when(items.describe(any(), eq("vol"), eq(true))).thenReturn(Map.of("manifest", manifest, "params", Map.of("k", 2)));

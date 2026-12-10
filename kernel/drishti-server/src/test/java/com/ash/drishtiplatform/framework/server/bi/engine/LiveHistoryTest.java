@@ -15,6 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -60,25 +64,25 @@ class LiveHistoryTest {
         }
     }
 
-    QueryService.Loaded start() {
+    LoadedDataset start() {
         return start(LIVE);
     }
 
-    QueryService.Loaded start(String historyLine) {
+    LoadedDataset start(String historyLine) {
         QueryProperties props = QueryProperties.defaults(store.toString());
         BiLiveProperties live = BiLiveProperties.defaults().fast(Duration.ofMillis(20), Duration.ofHours(1));
         service = new QueryService(props, live, new DuckDbEngine(props), lake, clock);
         DatasetParser.Result r = TestLake.dataset(TestLake.model() + historyLine, TestLake.liveTrades("rows: 100"));
         assertThat(r.problems().stream().filter(DatasetParser.Problem::error).toList()).isEmpty();
-        return new QueryService.Loaded("file:dataset:live-test", Layers.key("file:dataset:live-test"), r.dataset(), "h1");
+        return new LoadedDataset("file:dataset:live-test", Layers.key("file:dataset:live-test"), r.dataset(), "h1");
     }
 
-    QueryService.Caller who(boolean raw, String desk, String... roles) {
-        SqlCompiler.Masks masks = (t, c) -> !raw && t.equals("trades") && c.equals("mtm");
-        return new QueryService.Caller("u", Set.of(roles), true, UserAttributes.of("u", List.of(roles), desk, null), masks);
+    QueryCaller who(boolean raw, String desk, String... roles) {
+        Masks masks = (t, c) -> !raw && t.equals("trades") && c.equals("mtm");
+        return new QueryCaller("u", Set.of(roles), true, UserAttributes.of("u", List.of(roles), desk, null), masks);
     }
 
-    QueryService.Result run(QueryService.Loaded ds, String body, QueryService.Caller who) {
+    QueryResult run(LoadedDataset ds, String body, QueryCaller who) {
         try {
             return service.query(ds, ModelQueryJson.of(json.readTree(body)), who, false);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
@@ -88,7 +92,7 @@ class LiveHistoryTest {
 
     @Test
     void theModelGetsAHistoryTableAndGeneratedMeasures() {
-        QueryService.Loaded ds = start();
+        LoadedDataset ds = start();
         var h = ds.dataset().tables().get("history");
         assertThat(h).isNotNull();
         assertThat(h.isHistory()).isTrue();
@@ -101,20 +105,20 @@ class LiveHistoryTest {
 
     @Test
     void samplesAccumulateMatchTheLiveTableAndStayBounded() throws Exception {
-        QueryService.Loaded ds = start();
-        QueryService.Caller risk = who(true, "", "risk");
+        LoadedDataset ds = start();
+        QueryCaller risk = who(true, "", "risk");
         double now = ((Number) run(ds, "{\"measures\":[\"MTM\"]}", risk).columns().get(0).values()[0]).doubleValue();
         LiveTablesTest.eventually(() -> {
             clock.advance(Duration.ofSeconds(1));                                               // the test clock stamps the samples: let it move
             return run(ds, "{\"fields\":[\"history.ts\"],\"measures\":[\"MTM history\"]}", risk).rows() >= 2;
         });
-        QueryService.Result r = run(ds, "{\"fields\":[\"history.ts\"],\"measures\":[\"MTM history\",\"Trades history\"]}", risk);
+        QueryResult r = run(ds, "{\"fields\":[\"history.ts\"],\"measures\":[\"MTM history\",\"Trades history\"]}", risk);
         for (int i = 0; i < r.rows(); i++) {
             assertThat(((Number) r.columns().get(1).values()[i]).doubleValue()).as("the sum of the groups at each sample is the live table's total").isEqualTo(now);
             assertThat(((Number) r.columns().get(2).values()[i]).doubleValue()).isEqualTo(20.0);
         }
         // by group: one row per desk per sample
-        QueryService.Result byDesk = run(ds, "{\"fields\":[\"history.ts\",\"history.desk\"],\"measures\":[\"Trades history\"]}", risk);
+        QueryResult byDesk = run(ds, "{\"fields\":[\"history.ts\",\"history.desk\"],\"measures\":[\"Trades history\"]}", risk);
         assertThat(byDesk.rows()).isEqualTo(r.rows() * 3);
         // bounded: only the newest 3 samples are ever held
         for (int i = 0; i < 40; i++) {
@@ -129,19 +133,19 @@ class LiveHistoryTest {
 
     @Test
     void aMeasureMaskedForTheReaderIsMaskedInItsHistory() throws Exception {
-        QueryService.Loaded ds = start();
-        QueryService.Caller risk = who(true, "", "risk");
+        LoadedDataset ds = start();
+        QueryCaller risk = who(true, "", "risk");
         run(ds, "{\"measures\":[\"Trades\"]}", risk);
         LiveTablesTest.eventually(() -> run(ds, "{\"fields\":[\"history.ts\"],\"measures\":[\"MTM history\"]}", risk).rows() >= 1);
-        QueryService.Result masked = run(ds, "{\"fields\":[\"history.ts\"],\"measures\":[\"MTM history\",\"Trades history\"]}", who(false, "", "risk"));
+        QueryResult masked = run(ds, "{\"fields\":[\"history.ts\"],\"measures\":[\"MTM history\",\"Trades history\"]}", who(false, "", "risk"));
         assertThat(masked.columns().get(1).values()).containsOnlyNulls();                       // MTM reads trades.mtm, which is masked for this reader
         assertThat(((Number) masked.columns().get(2).values()[0]).doubleValue()).isEqualTo(20.0);
     }
 
     @Test
     void aRowRuleOnTheLiveTableLimitsTheHistoryToTheGroupsTheReaderSeesNeverShowingEverything() throws Exception {
-        QueryService.Loaded ds = start();
-        QueryService.Caller risk = who(true, "", "risk");
+        LoadedDataset ds = start();
+        QueryCaller risk = who(true, "", "risk");
         run(ds, "{\"measures\":[\"Trades\"]}", risk);
         String byDesk = "{\"fields\":[\"history.ts\",\"history.desk\"],\"measures\":[\"Trades history\"]}";
         LiveTablesTest.eventually(() -> {
@@ -149,7 +153,7 @@ class LiveHistoryTest {
             return run(ds, byDesk, risk).rows() >= 3;
         });
         // the desk-head's rule on the live trades reaches its history (ARCHITECTURE.md §28 8.5, the owner's decision of 2026-11-07): her desk's samples only
-        QueryService.Result mine = run(ds, byDesk, who(true, "DESK-A", "desk-head"));
+        QueryResult mine = run(ds, byDesk, who(true, "DESK-A", "desk-head"));
         assertThat(mine.rows()).isPositive();
         assertThat(mine.columns().get(1).values()).containsOnly("DESK-A");
         // a desk-head with no desks sees no samples; a total over the samples is hers alone, never everyone's
@@ -160,7 +164,7 @@ class LiveHistoryTest {
 
     @Test
     void aHistoryWithNoGroupsCannotHonourTheRuleAndRefusesRatherThanShowingEverything() {
-        QueryService.Loaded ds = start(LIVE.replace("by: [desk]", "by: []"));
+        LoadedDataset ds = start(LIVE.replace("by: [desk]", "by: []"));
         run(ds, "{\"measures\":[\"Trades\"]}", who(true, "", "risk"));
         assertThatThrownBy(() -> run(ds, "{\"fields\":[\"history.ts\"],\"measures\":[\"Trades history\"]}", who(true, "DESK-A", "desk-head")))
                 .isInstanceOf(DrishtiException.class).hasMessageContaining("related_rows");

@@ -15,7 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
 import com.ash.drishtiplatform.framework.server.bi.engine.ModelQueryJson;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -29,7 +32,6 @@ import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
-import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,10 +59,10 @@ class RunPlannerTest {
     @TempDir Path store;
     TestLake lake;
     QueryService service;
-    QueryService.Loaded ds;
+    LoadedDataset ds;
     RunHistory history;
     final ObjectMapper json = new ObjectMapper();
-    final QueryService.Caller risk = new QueryService.Caller("rita", Set.of("risk"), true, Map.of(), SqlCompiler.Masks.NONE);
+    final QueryCaller risk = new QueryCaller("rita", Set.of("risk"), true, Map.of(), Masks.NONE);
 
     @BeforeEach
     void setUp() {
@@ -69,7 +71,7 @@ class RunPlannerTest {
         service = new QueryService(props, new DuckDbEngine(props), lake, Clock.systemUTC());
         history = new RunHistory();
         service.history(history);
-        ds = new QueryService.Loaded("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), TestLake.dataset().dataset(), "h1");
+        ds = new LoadedDataset("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), TestLake.dataset().dataset(), "h1");
     }
 
     @AfterEach

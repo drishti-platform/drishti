@@ -22,9 +22,9 @@ import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.bi.report.Report;
 import com.ash.drishtiplatform.framework.server.bi.report.ReportParser;
@@ -97,7 +97,7 @@ public final class ExpectedValueRunner {
 
     /** Runs a Drishti SQL statement over a model as a reader, for a model's {@code tests: [{ sql, expect }]} (set by the SQL module). */
     public interface SqlTests {
-        QueryService.Result run(Principal as, String model, String sql);
+        QueryResult run(Principal as, String model, String sql);
     }
 
     private volatile SqlTests sqlTests;
@@ -111,7 +111,7 @@ public final class ExpectedValueRunner {
      * ({@code dataset:<name>}, for the other side of a references-exist test), as a reader (set by the SQL module).
      */
     public interface DatasetTests {
-        QueryService.Result run(Principal as, String body, String model, String sql);
+        QueryResult run(Principal as, String body, String model, String sql);
     }
 
     private volatile DatasetTests datasetTests;
@@ -212,7 +212,7 @@ public final class ExpectedValueRunner {
         try {
             Principal as = as(p, role);
             ModelQuery q = new ModelQuery(t.by(), List.of(t.measure()), filters(t), date(t), date(t), List.of(), 5000, "auto");
-            QueryService.Result r = datasets.ask(as, item, q, false);
+            QueryResult r = datasets.ask(as, item, q, false);
             return judge(t, "measure", t.measure(), r, t.measure(), role);
         } catch (DrishtiException e) {
             return new Outcome(t.label(), "measure", t.measure(), t.expectText(), null, "error", e.getMessage(), role);
@@ -274,7 +274,7 @@ public final class ExpectedValueRunner {
             return new Outcome(label, "sql", text, t.expectText(), null, "error", Branding.sqlName() + " is not available on this server", role);
         }
         try {
-            QueryService.Result r = sqlTests.run(as(p, role), model, text);
+            QueryResult r = sqlTests.run(as(p, role), model, text);
             String column = t.column() != null ? t.column() : r.columns().stream().filter(c -> c.kind() != ArrowIpcWriter.Kind.TEXT).map(ArrowIpcWriter.Column::name).findFirst()
                     .orElse(r.columns().isEmpty() ? "" : r.columns().get(0).name());
             return judge(named, "sql", text, r, column, role);
@@ -284,7 +284,7 @@ public final class ExpectedValueRunner {
     }
 
     /** Picks the figure out of the answer and compares it. */
-    static Outcome judge(ExpectedValue t, String kind, String target, QueryService.Result r, String column, String role) {
+    static Outcome judge(ExpectedValue t, String kind, String target, QueryResult r, String column, String role) {
         ArrowIpcWriter.Column col = r.columns().stream().filter(c -> c.name().equals(column)).findFirst().orElse(null);
         if (col == null) {
             return new Outcome(t.label(), kind, target, t.expectText(), null, "error", "the answer has no column '" + column + "' (columns: "

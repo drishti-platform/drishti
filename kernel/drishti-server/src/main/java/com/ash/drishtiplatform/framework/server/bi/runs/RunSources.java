@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.runs;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
 import com.ash.drishtiplatform.tools.codec.CanonicalJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
@@ -24,7 +25,7 @@ import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqService;
-import com.ash.drishtiplatform.framework.server.bi.plan.SecuritySignature;
+import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
 import com.ash.drishtiplatform.framework.server.bi.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.bi.sql.DsqlException;
 import com.ash.drishtiplatform.framework.server.bi.sql.SqlService;
@@ -99,7 +100,7 @@ public final class RunSources {
     }
 
     /** A data version from the model's generation within this process, or null (not reusable) when the model has none. */
-    static String version(MqService.Bound b) {
+    static String version(MqBound b) {
         if (b.generation() == null) {
             return null;
         }
@@ -126,7 +127,7 @@ public final class RunSources {
     public RunService.Question mq(Principal p, ModelQuery q, JsonNode raw, String modelRef, boolean interaction, String supersedes, String title) {
         String model = modelRef != null ? modelRef : q.model();
         ModelQuery query = modelRef != null ? q.withModel(modelRef) : q;
-        MqService.Bound b = catalog.bind(p, model);
+        MqBound b = catalog.bind(p, model);
         Map<String, Object> canon = new LinkedHashMap<>();
         canon.put("type", "mq");
         canon.put("model", model);
@@ -143,7 +144,7 @@ public final class RunSources {
     }
 
     /** The planner's view of a model query (section 4), from metadata only; null when it cannot be sized without reading (a top filter, staged tables). */
-    RunPlanner.Planned plan(MqService.Bound b, ModelQuery q, boolean interaction) {
+    RunPlanner.Planned plan(MqBound b, ModelQuery q, boolean interaction) {
         RunPlanner pl = runs.planner();
         if (pl == null) {
             return null;
@@ -157,7 +158,7 @@ public final class RunSources {
      * so it is never reused over changed data. Null (not reusable) when a source cannot tell its version or a live table is read. Unplanned
      * questions keep the process's generation (reused within this process only).
      */
-    static String version(MqService.Bound b, RunPlanner.Planned planned) {
+    static String version(MqBound b, RunPlanner.Planned planned) {
         if (planned == null) {
             return version(b);
         }
@@ -166,7 +167,7 @@ public final class RunSources {
     }
 
     public RunService.Question sql(Principal p, String model, String statement, boolean interaction, String supersedes, String title) {
-        MqService.Bound b = catalog.bind(p, model);
+        MqBound b = catalog.bind(p, model);
         SqlService.Compiled c;
         try {
             c = sql.compile(b, model, statement);

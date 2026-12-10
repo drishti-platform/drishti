@@ -54,7 +54,7 @@ public final class StandingQueries implements AutoCloseable {
 
     /** What the standing queries need of the models: a reader's binding, the data's generation, a live table's generation (the catalogue in the server). */
     public interface Models {
-        MqService.Bound bind(Principal p, String model);
+        MqBound bind(Principal p, String model);
 
         long generation(Principal p, ModelView v);
 
@@ -64,7 +64,7 @@ public final class StandingQueries implements AutoCloseable {
         static Models of(ModelCatalog c) {
             return new Models() {
                 @Override
-                public MqService.Bound bind(Principal p, String model) {
+                public MqBound bind(Principal p, String model) {
                     return c.bind(p, model);
                 }
 
@@ -209,7 +209,7 @@ public final class StandingQueries implements AutoCloseable {
         if (!DELIVERIES.contains(deliver)) {
             throw new MqException(MqException.Problem.of("DRS-9150", "deliver", "deliver is rows, diff or value"));
         }
-        MqService.Bound b = catalog.bind(p, q.model());
+        MqBound b = catalog.bind(p, q.model());
         if (q.time().asOf() != null && b.context().today() != null && q.time().asOf().isBefore(b.context().today())) {
             throw new MqException(new MqException.Problem("DRS-9183", "time.as-of", "an answer as of " + q.time().asOf() + " never changes: ask it once instead of subscribing",
                     Map.of("remove", "time.as-of")));

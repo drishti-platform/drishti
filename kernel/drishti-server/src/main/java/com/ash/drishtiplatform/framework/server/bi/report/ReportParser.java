@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.bi.report;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.mq.RelativeDates;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -104,7 +105,7 @@ public final class ReportParser {
         try {
             root = yaml == null || yaml.isBlank() ? null : YAML.readTree(yaml);
         } catch (JsonProcessingException e) {
-            out.add(error(INVALID, "", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.bi.YamlErrors.describe(e)));
+            out.add(error(INVALID, "", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.bi.layer.YamlErrors.describe(e)));
             return new Result(null, out);
         }
         if (root == null || !root.isObject()) {

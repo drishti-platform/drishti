@@ -15,12 +15,13 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.report;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -35,7 +36,7 @@ class NewVisualsTest {
 
     static final ObjectMapper JSON = new ObjectMapper();
 
-    static QueryService.Result result(String measure, double[] values, String[] categories) {
+    static QueryResult result(String measure, double[] values, String[] categories) {
         Object[] vals = new Object[values.length];
         for (int i = 0; i < values.length; i++) {
             vals[i] = values[i];
@@ -45,8 +46,8 @@ class NewVisualsTest {
             cols.add(new ArrowIpcWriter.Column("trade.DESK", ArrowIpcWriter.Kind.TEXT, categories));
         }
         cols.add(new ArrowIpcWriter.Column(measure, ArrowIpcWriter.Kind.FLOAT64, vals));
-        QueryService.Meta meta = new QueryService.Meta("columns", null, values.length, 0, false, List.of(), List.of(), List.of(), List.of(), null, 0);
-        return new QueryService.Result(cols, values.length, meta);
+        QueryMeta meta = new QueryMeta("columns", null, values.length, 0, false, List.of(), List.of(), List.of(), List.of(), null, 0);
+        return new QueryResult(cols, values.length, meta);
     }
 
     @Test
@@ -108,9 +109,9 @@ class NewVisualsTest {
 
     @Test
     void aMaskedMeasureHasNoBoxAndNoBars() {
-        QueryService.Result r = result("MTM", new double[] {1, 2, 3}, null);
-        QueryService.Meta m = r.meta();
-        QueryService.Result masked = new QueryService.Result(r.columns(), r.rows(), new QueryService.Meta(m.layer(), null, 3, 0, false, List.of(), List.of(), List.of("MTM"), List.of(), null, 0));
+        QueryResult r = result("MTM", new double[] {1, 2, 3}, null);
+        QueryMeta m = r.meta();
+        QueryResult masked = new QueryResult(r.columns(), r.rows(), new QueryMeta(m.layer(), null, 3, 0, false, List.of(), List.of(), List.of("MTM"), List.of(), null, 0));
         assertThat(Distributions.histogram(masked, "MTM", 5).masked()).contains("count");
         assertThat(Distributions.box(masked, null, "MTM").masked()).contains("median");
     }

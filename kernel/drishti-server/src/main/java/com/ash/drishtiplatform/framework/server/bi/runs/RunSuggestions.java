@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.bi.runs;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.tables.materialize.FileSwap;
-import com.ash.drishtiplatform.framework.server.bi.plan.SecuritySignature;
+import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Files;

@@ -103,7 +103,7 @@ class RunSharingTest {
         service.close();
     }
 
-    MqService.Bound bound(String user) {
+    MqBound bound(String user) {
         MqHarness.Reader r = people.get(user);
         if (r == null) {
             throw new DrishtiException(com.ash.drishtiplatform.api.error.ErrorCode.BI_FORBIDDEN, "no access");
@@ -120,7 +120,7 @@ class RunSharingTest {
     }
 
     RunService.Question question(String user, String yaml) {
-        MqService.Bound b = bound(user);
+        MqBound b = bound(user);
         ModelQuery q = MqParser.parse(yaml);
         Object raw;
         try {

@@ -15,6 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.error.DrishtiException;
@@ -60,9 +63,9 @@ public final class BiFoundationLive {
         Clock clock = Clock.fixed(Instant.parse("2026-10-09T10:00:00Z"), ZoneOffset.UTC);
         Map<String, Object> out = new TreeMap<>();
         try (QueryService service = new QueryService(props, live, new DuckDbEngine(props), lake, clock)) {
-            QueryService.Loaded ds = new QueryService.Loaded("file:dataset:live-foundation", Layers.key("file:dataset:live-foundation"),
+            LoadedDataset ds = new LoadedDataset("file:dataset:live-foundation", Layers.key("file:dataset:live-foundation"),
                     TestLake.dataset(TestLake.model(), TestLake.liveTrades("")).dataset(), "h1");
-            Map<String, QueryService.Caller> persons = new TreeMap<>();
+            Map<String, QueryCaller> persons = new TreeMap<>();
             persons.put("risk", caller("rita", true, "", "risk"));
             persons.put("desk-head", caller("hana", true, "DESK-A", "desk-head"));
             persons.put("no-raw-power", caller("nora", false, "", "risk"));
@@ -91,12 +94,12 @@ public final class BiFoundationLive {
         return out;
     }
 
-    private static QueryService.Caller caller(String user, boolean raw, String desk, String role) {
-        com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler.Masks masks = (tb, c) -> !raw && (c.equals("cpty") || tb.equals("trades") && c.equals("mtm"));
-        return new QueryService.Caller(user, Set.of(role), true, UserAttributes.of(user, List.of(role), desk, null), masks);
+    private static QueryCaller caller(String user, boolean raw, String desk, String role) {
+        com.ash.drishtiplatform.framework.server.bi.dataset.Masks masks = (tb, c) -> !raw && (c.equals("cpty") || tb.equals("trades") && c.equals("mtm"));
+        return new QueryCaller(user, Set.of(role), true, UserAttributes.of(user, List.of(role), desk, null), masks);
     }
 
-    private static QueryService.Result ask(QueryService service, QueryService.Loaded ds, QueryService.Caller who) {
+    private static QueryResult ask(QueryService service, LoadedDataset ds, QueryCaller who) {
         try {
             return service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree(QUESTIONS.get(0))), who, false);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
@@ -104,7 +107,7 @@ public final class BiFoundationLive {
         }
     }
 
-    private static Map<String, Object> checkpoint(QueryService service, QueryService.Loaded ds, Map<String, QueryService.Caller> persons,
+    private static Map<String, Object> checkpoint(QueryService service, LoadedDataset ds, Map<String, QueryCaller> persons,
             Function<List<List<Object>>, List<List<Object>>> norm) {
         Map<String, Object> out = new TreeMap<>();
         ObjectMapper json = new ObjectMapper();
@@ -112,7 +115,7 @@ public final class BiFoundationLive {
             Map<String, Object> mine = new TreeMap<>();
             for (int q = 0; q < QUESTIONS.size(); q++) {
                 try {
-                    QueryService.Result r = service.query(ds, ModelQueryJson.of(json.readTree(QUESTIONS.get(q))), who, false);
+                    QueryResult r = service.query(ds, ModelQueryJson.of(json.readTree(QUESTIONS.get(q))), who, false);
                     List<List<Object>> rows = new ArrayList<>();
                     for (int i = 0; i < r.rows(); i++) {
                         List<Object> row = new ArrayList<>();

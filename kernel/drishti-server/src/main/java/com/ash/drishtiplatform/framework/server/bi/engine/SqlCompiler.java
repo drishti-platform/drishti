@@ -20,8 +20,12 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
+import com.ash.drishtiplatform.framework.server.bi.dataset.TableRules;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -40,17 +44,6 @@ import java.util.Set;
  * either way and returns distinct rows. Measures aggregating two unrelated tables in one query are refused (DRS-9020).
  */
 public final class SqlCompiler {
-
-    /** Who is asking: the reader's roles and attributes for row rules, and which columns are masked for them. */
-    public record Reader(boolean enforceRows, Set<String> roles, Map<String, List<Object>> user, Masks masks) {}
-
-    /** Whether a column reads masked for the reader. */
-    @FunctionalInterface
-    public interface Masks {
-        boolean masked(String table, String column);
-
-        Masks NONE = (t, c) -> false;
-    }
 
     /** The FROM item of one table: SQL, including its alias, and the parameters inside it. */
     public record Source(String sql, List<Object> params) {}
@@ -194,7 +187,7 @@ public final class SqlCompiler {
 
     // ---- plan --------------------------------------------------------------------------------------------------------
 
-    public Plan plan(ModelQuery q, Reader reader) {
+    public Plan plan(ModelQuery q, ReaderScope reader) {
         List<Field> fields = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         for (String f : q.fields()) {
@@ -322,7 +315,7 @@ public final class SqlCompiler {
      * (those with aggregates of their own), which are then computed at their own grains and joined; the expression is kept in {@code derived} and worked out over
      * the joined results.
      */
-    private void expandMixed(Map<String, Set<String>> measureTables, Map<String, Node> derived, Reader reader) {
+    private void expandMixed(Map<String, Set<String>> measureTables, Map<String, Node> derived, ReaderScope reader) {
         for (String name : new ArrayList<>(measureTables.keySet())) {
             if (pureParts(name) == null) {
                 continue;
@@ -341,7 +334,7 @@ public final class SqlCompiler {
         }
     }
 
-    private void leavesOf(String name, Map<String, Set<String>> leaves, Set<String> pure, Reader reader) {
+    private void leavesOf(String name, Map<String, Set<String>> leaves, Set<String> pure, ReaderScope reader) {
         List<String> parts = pureParts(name);
         if (parts == null) {
             SqlEmitter probe = new SqlEmitter(ds, dialect, "", null, reader.user()).planning();
@@ -403,7 +396,7 @@ public final class SqlCompiler {
      * aggregate, each group becomes a part that is aggregated alone at the query's grain (so no fact is repeated by another's rows), and
      * {@link #compileMulti} joins the parts on the grain. Returns null when the measures cannot be grouped that way, so the caller reports the original problem.
      */
-    private Plan factParts(Plan whole, Map<String, Set<String>> measureTables, Set<String> dimTables, Reader reader) {
+    private Plan factParts(Plan whole, Map<String, Set<String>> measureTables, Set<String> dimTables, ReaderScope reader) {
         for (String name : measureTables.keySet()) {
             if (usesWindow(name, new LinkedHashSet<>())) {
                 throw invalid("'" + name + "' is a window measure (a running total, rank or lag): it is worked out inside one fact table, so it cannot be asked together with measures of another fact table in one query");
@@ -543,7 +536,7 @@ public final class SqlCompiler {
         return out;
     }
 
-    private Plan join(Plan p, Set<String> aggTables, Reader reader) {
+    private Plan join(Plan p, Set<String> aggTables, ReaderScope reader) {
         Set<String> tables = p.tables();
         List<Edge> edges = edges();
         boolean measures = !p.measures().isEmpty() || p.filters().stream().anyMatch(f -> f.measure() != null);
@@ -705,7 +698,7 @@ public final class SqlCompiler {
      * True when a join of a query over more than one business date also matches the business date: both tables are snapshots read per date (not live, not a
      * history), so without it each fact row would meet its dimension row once per date of the window and be counted that many times.
      */
-    private String semiFrom(Join j, Plan p, ModelQuery q, Map<String, Source> sources, Reader reader, MoreSources more, List<Object> fromParams) {
+    private String semiFrom(Join j, Plan p, ModelQuery q, Map<String, Source> sources, ReaderScope reader, MoreSources more, List<Object> fromParams) {
         Semi s = j.semi();
         Set<String> inside = new LinkedHashSet<>(Set.of(j.toTable()));
         if (s.through() != null) {
@@ -776,20 +769,20 @@ public final class SqlCompiler {
         return a != null && b != null && !a.isLive() && !b.isLive() && !a.isHistory() && !b.isHistory() && !Dataset.FRAME.equals(a.mode()) && !Dataset.FRAME.equals(b.mode());
     }
 
-    public Compiled compile(Plan p, Reader reader, Map<String, Source> sources, int rowCap, Map<String, String> components) {
+    public Compiled compile(Plan p, ReaderScope reader, Map<String, Source> sources, int rowCap, Map<String, String> components) {
         return compile(p, reader, sources, rowCap, components, TimeWindows.Context.weekends(java.time.LocalDate.now(java.time.ZoneOffset.UTC)));
     }
 
-    /** As {@link #compile(Plan, Reader, Map, int, Map)}, with the as-of date and calendar the time-intelligence measures are worked out from. */
-    public Compiled compile(Plan p, Reader reader, Map<String, Source> sources, int rowCap, Map<String, String> components, TimeWindows.Context time) {
+    /** As {@link #compile(Plan, ReaderScope, Map, int, Map)}, with the as-of date and calendar the time-intelligence measures are worked out from. */
+    public Compiled compile(Plan p, ReaderScope reader, Map<String, Source> sources, int rowCap, Map<String, String> components, TimeWindows.Context time) {
         return compile(p, reader, sources, rowCap, components, time, null);
     }
 
     /**
-     * As {@link #compile(Plan, Reader, Map, int, Map, TimeWindows.Context)}; {@code more} gives the FROM item of a table a filter context reads beyond the
+     * As {@link #compile(Plan, ReaderScope, Map, int, Map, TimeWindows.Context)}; {@code more} gives the FROM item of a table a filter context reads beyond the
      * plan's tables or at another date (null: a context may read only the plan's tables at the query's dates).
      */
-    public Compiled compile(Plan p, Reader reader, Map<String, Source> sources, int rowCap, Map<String, String> components, TimeWindows.Context time, MoreSources more) {
+    public Compiled compile(Plan p, ReaderScope reader, Map<String, Source> sources, int rowCap, Map<String, String> components, TimeWindows.Context time, MoreSources more) {
         if (p.multiFact()) {
             return compileMulti(p, reader, sources, rowCap, time, more);
         }
@@ -932,7 +925,7 @@ public final class SqlCompiler {
      * full-outer-joined on those fields (null equals null, so a group one fact lacks still shows with the other's figures), the measures are picked from their part,
      * and the measure filters, sort and limit are applied to the joined rows.
      */
-    private Compiled compileMulti(Plan p, Reader reader, Map<String, Source> sources, int rowCap, TimeWindows.Context time, MoreSources more) {
+    private Compiled compileMulti(Plan p, ReaderScope reader, Map<String, Source> sources, int rowCap, TimeWindows.Context time, MoreSources more) {
         List<Compiled> cs = new ArrayList<>();
         for (Plan part : p.parts()) {
             cs.add(compile(part, reader, sources, Integer.MAX_VALUE, null, time, more));
@@ -1030,7 +1023,7 @@ public final class SqlCompiler {
     }
 
     /** A measure that combines other measures, written over the joined parts: each measure it names is the column its own part computed at its own grain. */
-    private String joinedExpr(Plan p, String name, Map<String, Integer> holder, Reader reader, List<Object> params) {
+    private String joinedExpr(Plan p, String name, Map<String, Integer> holder, ReaderScope reader, List<Object> params) {
         SqlEmitter e = new SqlEmitter(ds, dialect, p.base(), null, reader.user()).overJoined(n -> p.derived().containsKey(n) ? null : alias(holder.get(n), n));
         String sql = e.emit(new Node.MeasureRef(name), false);
         params.addAll(e.params());

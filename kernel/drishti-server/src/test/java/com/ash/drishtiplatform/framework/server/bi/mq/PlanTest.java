@@ -100,7 +100,7 @@ class PlanTest {
     static final MqHarness.Reader EMEA = new MqHarness.Reader("eve", true, "", List.of("emea"));
 
     LogicalPlan plan(MqHarness.Reader who, String yaml) {
-        MqService.Bound b = h.bind(model, who, "m");
+        MqBound b = h.bind(model, who, "m");
         ModelQuery q = MqParser.parse(yaml);
         MqValidator.Checked c = MqValidator.validate(b.view(), q, b.context(), MqProperties.defaults());
         MqCompiler.Compiled compiled = MqCompiler.compile(b.view(), c, b.context(), MqProperties.defaults(), tq -> b.runner().run(c.dataset(), tq, false));
@@ -161,7 +161,7 @@ class PlanTest {
                 "{ mq: 1, model: desk-risk, select: { fields: [desks.region], measures: [MTM, Limit] } }",
                 "{ mq: 1, model: desk-risk, select: { fields: [trades.desk], measures: [Sum of notional] } }");
         for (String y : queries) {
-            MqService.Bound b = h.bind(model, MqHarness.RITA, "m");
+            MqBound b = h.bind(model, MqHarness.RITA, "m");
             MqValidator.Checked c = MqValidator.validate(b.view(), MqParser.parse(y), b.context(), MqProperties.defaults());
             MqCompiler.Compiled compiled = MqCompiler.compile(b.view(), c, b.context(), MqProperties.defaults(), tq -> b.runner().run(c.dataset(), tq, false));
             LogicalPlan p = MqPlans.plan(b.view(), c, compiled, b.security());
@@ -211,8 +211,8 @@ class PlanTest {
         MqService cached = new MqService(MqProperties.defaults(), new PlanProperties(100, null, null, "warn"));
         AtomicLong generation = new AtomicLong(1);
         Map<java.time.LocalDate, AtomicLong> byDate = new java.util.concurrent.ConcurrentHashMap<>();
-        MqService.Bound b0 = h.bind(model, MqHarness.RITA, "m");
-        MqService.Bound b = new MqService.Bound(b0.view(), b0.runner(), b0.context(), b0.security(), generation::get, null,
+        MqBound b0 = h.bind(model, MqHarness.RITA, "m");
+        MqBound b = new MqBound(b0.view(), b0.runner(), b0.context(), b0.security(), generation::get, null,
                 d -> byDate.computeIfAbsent(d, k -> new AtomicLong()).get());
         String q = "{ mq: 1, model: desk-risk, select: { fields: [trades.desk], measures: [Trades] }, time: { as-of: 2026-10-08 } }";
         assertThat(cached.run(b, MqParser.parse(q), false, false).fromCache()).isFalse();
@@ -223,15 +223,15 @@ class PlanTest {
         assertThat(cached.run(b, MqParser.parse(q), false, false).fromCache()).as("a load for the 8th moves it").isFalse();
     }
 
-    MqService.Bound bound(MqHarness.Reader who, AtomicLong generation) {
-        MqService.Bound b = h.bind(model, who, "m");
-        return new MqService.Bound(b.view(), b.runner(), b.context(), b.security(), generation::get);
+    MqBound bound(MqHarness.Reader who, AtomicLong generation) {
+        MqBound b = h.bind(model, who, "m");
+        return new MqBound(b.view(), b.runner(), b.context(), b.security(), generation::get);
     }
 
     @Test
     void theGuardsRefuseFromWaveA() {
         MqService refusing = new MqService(MqProperties.defaults(), new PlanProperties(0, null, null, "refuse"));
-        MqService.Bound b = h.bind(model, MqHarness.RITA, "m");
+        MqBound b = h.bind(model, MqHarness.RITA, "m");
         assertThatThrownBy(() -> refusing.ask(b, MqParser.parse("{ mq: 1, model: desk-risk, select: { fields: [trades.desk], measures: [Sum of notional] } }"), false))
                 .isInstanceOf(MqException.class).satisfies(e -> assertThat(((MqException) e).problems()).extracting(MqException.Problem::code).containsExactly("DRS-9158"));
         assertThat(refusing.ask(b, MqParser.parse("{ mq: 1, model: desk-risk, select: { fields: [trades.desk, trades.currency], measures: [Sum of notional] } }"), false)
@@ -242,7 +242,7 @@ class PlanTest {
         // wave B: a balance added across the dates with a measure that does add up over them is refused, with the balance functions as the fix;
         // written with last() it is not. (Since 2.3.0 a count of a daily snapshot such as Trades takes the last date too, so it is no longer a mix:
         // the flow here is a measure its author declares additive.)
-        MqService.Bound flows = h.bind(MqHarness.model(ROLLUP_MODEL.replace("  Trades:   { expr: count(trades), id: m_trades }\n",
+        MqBound flows = h.bind(MqHarness.model(ROLLUP_MODEL.replace("  Trades:   { expr: count(trades), id: m_trades }\n",
                 "  Trades:   { expr: count(trades), id: m_trades }\n  Bookings: { expr: count(trades), id: m_bookings, additive: true }\n"),
                 MqEngineTest.TRADES, MqEngineTest.DESKS, MqEngineTest.LIMITS), MqHarness.RITA, "m");
         assertThat(refusing.ask(b, MqParser.parse("{ mq: 1, model: desk-risk, select: { measures: [Sum of amount, Trades] }, time: { window: { from: 2026-10-08, to: "

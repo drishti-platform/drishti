@@ -15,6 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -139,7 +142,7 @@ class ModellingDepthTest {
                 new Dataset.Security(List.of(), d.security().masked(), perTable), d.rollups(), d.refresh(), null, null, List.of(), d.model());
     }
 
-    private List<Map<String, Object>> run(Dataset d, SqlCompiler.Reader reader, String q) throws Exception {
+    private List<Map<String, Object>> run(Dataset d, ReaderScope reader, String q) throws Exception {
         SqlCompiler c = new SqlCompiler(d, Dialect.DUCKDB);
         SqlCompiler.Plan p = c.plan(ModelQueryJson.of(json.readTree(q)), reader);
         Map<String, SqlCompiler.Source> src = new LinkedHashMap<>();
@@ -168,7 +171,7 @@ class ModellingDepthTest {
         }
     }
 
-    static final SqlCompiler.Reader ALL = new SqlCompiler.Reader(false, Set.of("risk"), Map.of(), SqlCompiler.Masks.NONE);
+    static final ReaderScope ALL = new ReaderScope(false, Set.of("risk"), Map.of(), Masks.NONE);
 
     private static double d(Object o) {
         return ((Number) o).doubleValue();
@@ -217,7 +220,7 @@ class ModellingDepthTest {
         Dataset ds = model(true);
         Dataset.TableSecurity onlyApac = new Dataset.TableSecurity(List.of(), List.of(List.of(new Dataset.RowRule("desk", "lg.REGION == 'APAC'"))), true);
         Dataset sec = withSecurity(ds, Map.of("lg", onlyApac));
-        SqlCompiler.Reader reader = new SqlCompiler.Reader(true, Set.of("desk"), Map.of(), SqlCompiler.Masks.NONE);
+        ReaderScope reader = new ReaderScope(true, Set.of("desk"), Map.of(), Masks.NONE);
         List<Map<String, Object>> rows = run(sec, reader, "{\"fields\":[\"lg.NAME\"],\"measures\":[\"N\"]}");
         assertThat(rows).hasSize(1);
         assertThat(rows.get(0).get("lg.NAME")).isEqualTo("Other");
@@ -231,14 +234,14 @@ class ModellingDepthTest {
         Dataset ds = model(true);
         Dataset.TableSecurity none = new Dataset.TableSecurity(List.of(), List.of(List.of(new Dataset.RowRule("other", "true"))), true);
         Dataset sec = withSecurity(ds, Map.of("blg", none));
-        SqlCompiler.Reader reader = new SqlCompiler.Reader(true, Set.of("desk"), Map.of(), SqlCompiler.Masks.NONE);
+        ReaderScope reader = new ReaderScope(true, Set.of("desk"), Map.of(), Masks.NONE);
         assertThat(run(sec, reader, "{\"fields\":[\"lg.NAME\"],\"measures\":[\"N\"]}")).as("no rule for this role on the bridge: no rows").isEmpty();
     }
 
     @Test
     void aMaskedFarColumnIsNotAGroup() throws Exception {
         Dataset ds = model(true);
-        SqlCompiler.Reader reader = new SqlCompiler.Reader(false, Set.of("desk"), Map.of(), (t, c) -> "lg".equals(t) && "NAME".equals(c));
+        ReaderScope reader = new ReaderScope(false, Set.of("desk"), Map.of(), (t, c) -> "lg".equals(t) && "NAME".equals(c));
         List<Map<String, Object>> rows = run(ds, reader, "{\"fields\":[\"lg.NAME\"],\"measures\":[\"N\"]}");
         assertThat(rows).hasSize(1);
         assertThat(d(rows.get(0).get("N"))).as("one masked row, each trade once").isEqualTo(650.0);

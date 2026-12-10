@@ -19,7 +19,6 @@ import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,7 +38,7 @@ final class PythonAnswers {
 
     private PythonAnswers() {}
 
-    static QueryService.Result add(MqService.Bound b, Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery main, com.ash.drishtiplatform.api.analytics.ModelQuery sqlMain, QueryService.Result r, List<String> python,
+    static QueryResult add(MqBound b, Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery main, com.ash.drishtiplatform.api.analytics.ModelQuery sqlMain, QueryResult r, List<String> python,
             MqService.PythonMeasures runner, MqProperties props, List<String> warnings) {
         if (runner == null) {
             throw new DrishtiException(ErrorCode.PYTHON_BUSY, "Python measures need the server's compute pool python (PythonRuns), which is not wired on this server");
@@ -68,10 +67,10 @@ final class PythonAnswers {
                 out.add(c);
             }
         });
-        return new QueryService.Result(out, r.rows(), r.meta());
+        return new QueryResult(out, r.rows(), r.meta());
     }
 
-    private static ArrowIpcWriter.Column column(MqService.Bound b, Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery main, QueryService.Result r, Dataset.Measure m, MqService.PythonMeasures runner,
+    private static ArrowIpcWriter.Column column(MqBound b, Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery main, QueryResult r, Dataset.Measure m, MqService.PythonMeasures runner,
             MqProperties props, List<String> warnings) {
         List<String> fields = main.fields();
         List<String> wanted = new ArrayList<>(fields);
@@ -82,7 +81,7 @@ final class PythonAnswers {
         });
         List<com.ash.drishtiplatform.api.analytics.ModelQuery.Filter> rowFilters = main.filters().stream().filter(f -> !ds.measures().containsKey(f.field())).toList();
         com.ash.drishtiplatform.api.analytics.ModelQuery extract = new com.ash.drishtiplatform.api.analytics.ModelQuery(wanted, List.of(), rowFilters, main.from(), main.to(), List.of(), props.maxLimit() + 1, main.layer(), true);
-        QueryService.Result rows = b.runner().run(ds, extract, false);
+        QueryResult rows = b.runner().run(ds, extract, false);
         Object[] values = new Object[r.rows()];
         if (rows.meta() != null && m.inputs().stream().anyMatch(i -> rows.meta().masked().contains(i))) {
             warnings.add(m.name() + " reads a column masked for you: its values are not shown");

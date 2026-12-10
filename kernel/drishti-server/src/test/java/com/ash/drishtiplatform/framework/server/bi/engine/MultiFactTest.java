@@ -15,6 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -46,7 +50,7 @@ class MultiFactTest {
     @TempDir Path store;
     TestLake lake;
     QueryService service;
-    QueryService.Loaded ds;
+    LoadedDataset ds;
     final ObjectMapper json = new ObjectMapper();
 
     @BeforeEach
@@ -63,7 +67,7 @@ class MultiFactTest {
                 """);
         DatasetParser.Result r = TestLake.dataset(model, TestLake.trades(), TestLake.table("limits", "limit", "limit-lake", "  desk:   { path: \"$.desk\", type: string }\n  amount: { path: \"$.amount\", type: decimal }\n"));
         assertThat(r.problems().stream().filter(DatasetParser.Problem::error).toList()).isEmpty();
-        ds = new QueryService.Loaded("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
+        ds = new LoadedDataset("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
     }
 
     @AfterEach
@@ -71,12 +75,12 @@ class MultiFactTest {
         service.close();
     }
 
-    QueryService.Caller who(boolean raw, String desk, String... roles) {
-        SqlCompiler.Masks masks = (t, c) -> !raw && t.equals("trades") && c.equals("mtm");
-        return new QueryService.Caller("u", Set.of(roles), true, UserAttributes.of("u", List.of(roles), desk, null), masks);
+    QueryCaller who(boolean raw, String desk, String... roles) {
+        Masks masks = (t, c) -> !raw && t.equals("trades") && c.equals("mtm");
+        return new QueryCaller("u", Set.of(roles), true, UserAttributes.of("u", List.of(roles), desk, null), masks);
     }
 
-    QueryService.Result run(String body, QueryService.Caller who) {
+    QueryResult run(String body, QueryCaller who) {
         try {
             return service.query(ds, ModelQueryJson.of(json.readTree(body)), who, true);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
@@ -100,7 +104,7 @@ class MultiFactTest {
         return m;
     }
 
-    Map<String, Object[]> rows(QueryService.Result r) {
+    Map<String, Object[]> rows(QueryResult r) {
         Map<String, Object[]> out = new LinkedHashMap<>();
         for (int i = 0; i < r.rows(); i++) {
             Object[] row = new Object[r.columns().size() - 1];
@@ -116,7 +120,7 @@ class MultiFactTest {
 
     @Test
     void eachFactIsAggregatedAloneAtTheSharedGrainWithNoFanOut() {
-        QueryService.Result r = run("{\"fields\":[\"desks.desk\"],\"measures\":[\"MTM\",\"Trades\",\"LimitTotal\",\"Limits\",\"MaxLimit\"]," + DAY + "}", who(true, "", "risk"));
+        QueryResult r = run("{\"fields\":[\"desks.desk\"],\"measures\":[\"MTM\",\"Trades\",\"LimitTotal\",\"Limits\",\"MaxLimit\"]," + DAY + "}", who(true, "", "risk"));
         Map<String, Object[]> got = rows(r);
         Map<String, double[]> want = byDesk();
         assertThat(got.keySet()).containsExactlyElementsOf(want.keySet());
@@ -133,7 +137,7 @@ class MultiFactTest {
 
     @Test
     void withNoFieldsTheTotalsSitSideBySide() {
-        QueryService.Result r = run("{\"measures\":[\"Trades\",\"LimitTotal\"]," + DAY + "}", who(true, "", "risk"));
+        QueryResult r = run("{\"measures\":[\"Trades\",\"LimitTotal\"]," + DAY + "}", who(true, "", "risk"));
         assertThat(r.rows()).isEqualTo(1);
         assertThat(((Number) r.columns().get(0).values()[0]).doubleValue()).isEqualTo(lake.trades.get(TestLake.DAY2).size());
         assertThat(((Number) r.columns().get(1).values()[0]).doubleValue()).isEqualTo(java.util.Arrays.stream(TestLake.LIMIT_AMOUNTS).sum());
@@ -141,24 +145,24 @@ class MultiFactTest {
 
     @Test
     void aFilterOnTheSharedDimensionReachesBothFactsAndAMeasureFilterIsAppliedToTheJoinedRows() {
-        QueryService.Result amer = run("{\"fields\":[\"desks.desk\"],\"measures\":[\"Trades\",\"LimitTotal\"],\"filters\":[{\"field\":\"desks.region\",\"op\":\"eq\",\"values\":[\"AMER\"]}]," + DAY + "}", who(true, "", "risk"));
+        QueryResult amer = run("{\"fields\":[\"desks.desk\"],\"measures\":[\"Trades\",\"LimitTotal\"],\"filters\":[{\"field\":\"desks.region\",\"op\":\"eq\",\"values\":[\"AMER\"]}]," + DAY + "}", who(true, "", "risk"));
         assertThat(rows(amer).keySet()).containsExactly("DESK-B", "DESK-C");
         assertThat(((Number) rows(amer).get("DESK-B")[1]).doubleValue()).isEqualTo(byDesk().get("DESK-B")[2]);
-        QueryService.Result big = run("{\"fields\":[\"desks.desk\"],\"measures\":[\"Trades\"],\"filters\":[{\"field\":\"LimitTotal\",\"op\":\"gt\",\"values\":[50]}]," + DAY + "}", who(true, "", "risk"));
+        QueryResult big = run("{\"fields\":[\"desks.desk\"],\"measures\":[\"Trades\"],\"filters\":[{\"field\":\"LimitTotal\",\"op\":\"gt\",\"values\":[50]}]," + DAY + "}", who(true, "", "risk"));
         assertThat(rows(big).keySet()).containsExactly("DESK-A");                                // LimitTotal is a hidden column: only the facts' figure decides
         assertThat(big.columns()).hasSize(2);
     }
 
     @Test
     void sortingAndLimitAreAppliedToTheJoinedRows() {
-        QueryService.Result r = run("{\"fields\":[\"desks.desk\"],\"measures\":[\"Trades\",\"LimitTotal\"],\"orderBy\":[{\"by\":\"LimitTotal\",\"desc\":true}],\"limit\":2," + DAY + "}", who(true, "", "risk"));
+        QueryResult r = run("{\"fields\":[\"desks.desk\"],\"measures\":[\"Trades\",\"LimitTotal\"],\"orderBy\":[{\"by\":\"LimitTotal\",\"desc\":true}],\"limit\":2," + DAY + "}", who(true, "", "risk"));
         assertThat(r.rows()).isEqualTo(2);
         assertThat(r.columns().get(0).values()).containsExactly("DESK-A", "DESK-B");
     }
 
     @Test
     void aMaskedMeasureStaysMaskedWhileTheOtherFactShows() {
-        QueryService.Result r = run("{\"fields\":[\"desks.desk\"],\"measures\":[\"MTM\",\"LimitTotal\"]," + DAY + "}", who(false, "", "risk"));
+        QueryResult r = run("{\"fields\":[\"desks.desk\"],\"measures\":[\"MTM\",\"LimitTotal\"]," + DAY + "}", who(false, "", "risk"));
         assertThat(r.columns().get(1).values()).containsOnlyNulls();
         assertThat(((Number) rows(r).get("DESK-A")[1]).doubleValue()).isEqualTo(100.0);
     }

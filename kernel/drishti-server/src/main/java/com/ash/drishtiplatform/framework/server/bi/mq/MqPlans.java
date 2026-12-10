@@ -19,7 +19,6 @@ import com.ash.drishtiplatform.framework.server.bi.layer.ResolvedDataset;
 import com.ash.drishtiplatform.framework.server.bi.plan.LogicalPlan;
 import com.ash.drishtiplatform.framework.server.bi.plan.PlanNode;
 import com.ash.drishtiplatform.framework.server.bi.plan.Planner;
-import com.ash.drishtiplatform.framework.server.bi.plan.SecuritySignature;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -123,8 +122,4 @@ public final class MqPlans {
     }
 
     /** The reader of a bound model, as the signature and the security rewriter see them. */
-    static SecuritySignature.Reader reader(MqValidator.Context ctx) {
-        return new SecuritySignature.Reader(String.valueOf(ctx.attributes().getOrDefault("name", java.util.List.of(""))), ctx.enforce(), ctx.roles(), ctx.attributes(),
-                ctx.masks(), java.util.Set.of(), java.util.Set.of());
-    }
 }

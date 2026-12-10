@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import java.sql.Connection;
 import java.time.Duration;

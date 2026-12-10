@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.report;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -44,7 +44,7 @@ public final class Distributions {
     private Distributions() {}
 
     /** Equal-width bins from the smallest to the largest value; the last bin includes the largest. Columns: {@code bin}, {@code count}, {@code from}, {@code to}. */
-    public static Shape histogram(QueryService.Result r, String measure, int bins) {
+    public static Shape histogram(QueryResult r, String measure, int bins) {
         double[] values = values(r, measure);
         boolean masked = r.meta().masked().contains(measure);
         List<Map<String, Object>> cols = List.of(column("bin", "string", false), column("count", "integer", masked), column("from", "decimal", false), column("to", "decimal", false));
@@ -86,7 +86,7 @@ public final class Distributions {
      * @param category the query's category column, or null for a single box
      * @param measure the measure column
      */
-    public static Shape box(QueryService.Result r, String category, String measure) {
+    public static Shape box(QueryResult r, String category, String measure) {
         List<String> names = r.columns().stream().map(ArrowIpcWriter.Column::name).toList();
         int ci = category == null ? -1 : names.indexOf(category);
         int mi = names.indexOf(measure);
@@ -133,7 +133,7 @@ public final class Distributions {
         return i + 1 < sorted.length ? sorted[i] + frac * (sorted[i + 1] - sorted[i]) : sorted[i];
     }
 
-    private static double[] values(QueryService.Result r, String measure) {
+    private static double[] values(QueryResult r, String measure) {
         for (ArrowIpcWriter.Column c : r.columns()) {
             if (c.name().equals(measure)) {
                 return Arrays.stream(c.values()).filter(x -> x instanceof Number).mapToDouble(x -> ((Number) x).doubleValue()).toArray();

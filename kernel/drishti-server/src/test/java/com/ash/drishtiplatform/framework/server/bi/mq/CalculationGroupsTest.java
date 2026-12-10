@@ -108,7 +108,7 @@ class CalculationGroupsTest {
         service.close();
     }
 
-    MqService.Bound rita() {
+    MqBound rita() {
         return h.bind(model, MqHarness.RITA, "m");
     }
 

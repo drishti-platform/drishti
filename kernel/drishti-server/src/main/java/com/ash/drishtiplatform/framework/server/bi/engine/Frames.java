@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -38,9 +39,9 @@ public interface Frames {
      * the Transform's result file for a derived one; {@code warnings} are what the sources said; {@code masked} the columns of the joined table that a source
      * masked for the reader (so the composed dataset shows them as masked too, and a measure over one is null).
      */
-    record Rows(Map<String, QueryService.Result> answers, Path parquet, List<String> warnings, List<String> dates, Set<String> masked) {
+    record Rows(Map<String, QueryResult> answers, Path parquet, List<String> warnings, List<String> dates, Set<String> masked) {
 
-        public static Rows ofAnswers(Map<String, QueryService.Result> answers, List<String> warnings, List<String> dates, Set<String> masked) {
+        public static Rows ofAnswers(Map<String, QueryResult> answers, List<String> warnings, List<String> dates, Set<String> masked) {
             return new Rows(answers, null, warnings, dates, masked);
         }
 

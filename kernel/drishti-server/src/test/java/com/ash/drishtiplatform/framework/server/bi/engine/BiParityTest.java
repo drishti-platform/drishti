@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
@@ -51,7 +52,7 @@ class BiParityTest {
         List<String> problems = new ArrayList<>();
         int compared = 0;
         try (QueryService service = new QueryService(props, new DuckDbEngine(props), lake, Clock.systemUTC())) {
-            QueryService.Loaded ds = new QueryService.Loaded("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), dataset, "h1");
+            LoadedDataset ds = new LoadedDataset("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), dataset, "h1");
             for (BiParityCases.Case c : BiParityCases.CASES) {
                 List<Map<String, Object>> recorded = (List<Map<String, Object>>) cases.get(c.name());
                 assertThat(recorded).as("case " + c.name() + " in the fixture").isNotNull();

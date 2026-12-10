@@ -16,7 +16,6 @@
 package com.ash.drishtiplatform.framework.server.bi.mq;
 
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -59,14 +58,9 @@ public final class TransformInputs {
      * @param kind true for a pack kind input
      * @param ref the model reference asked ({@code dataset:pack.trading.trade} for a kind input)
      */
-    public record Asked(MqService.Bound bound, ModelQuery query, String alias, boolean kind, String ref) {}
+    public record Asked(MqBound bound, ModelQuery query, String alias, boolean kind, String ref) {}
 
     private TransformInputs() {}
-
-    /** Whether an input names a pack kind rather than a model query. */
-    public static boolean isKind(JsonNode in) {
-        return in != null && in.isObject() && in.has("kind") && !in.has("model") && !in.has("select");
-    }
 
     /** The problems of a kind input's shape, as {path suffix, message}; empty when it is well formed. Names are checked when it runs. */
     public static List<String[]> check(JsonNode in) {
@@ -122,9 +116,9 @@ public final class TransformInputs {
      * @param maxRows the most rows the input may hand over (a kind input's own {@code limit} may be lower)
      */
     public static Asked ask(ModelCatalog catalog, Principal reader, JsonNode in, ModelQuery.Time time, int maxRows) {
-        if (!isKind(in)) {
+        if (!KindInputs.isKind(in)) {
             String model = in == null ? "" : in.path("model").asText("");
-            MqService.Bound b = catalog.bind(reader, model);
+            MqBound b = catalog.bind(reader, model);
             ObjectNode o = in != null && in.isObject() ? ((ObjectNode) in).deepCopy() : JSON.createObjectNode();
             if (!o.has("mq")) {
                 o.put("mq", 1);
@@ -150,7 +144,7 @@ public final class TransformInputs {
         DatasetDef def = kindDataset(catalog, in);
         String ref = com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels.QUERY_PREFIX + def.name();
         boolean other = !java.util.Objects.equals(def.source().connector(), generated(catalog, in).source().connector()) || def.source().each() != null;
-        MqService.Bound b = other ? catalog.bindDataset(reader, def) : catalog.bind(reader, ref);
+        MqBound b = other ? catalog.bindDataset(reader, def) : catalog.bind(reader, ref);
         String alias = b.view().def().datasets().keySet().iterator().next();
         var table = b.view().flat().tables().get(alias);
         List<String> names = new ArrayList<>();
@@ -252,11 +246,11 @@ public final class TransformInputs {
     }
 
     /** An answer with the alias dropped from its column names ({@code trade.DESK} is {@code DESK}): the frame the Transform reads. */
-    public static QueryService.Result bare(QueryService.Result r, String alias) {
+    public static QueryResult bare(QueryResult r, String alias) {
         if (alias == null) {
             return r;
         }
         List<ArrowIpcWriter.Column> cols = r.columns().stream().map(c -> new ArrowIpcWriter.Column(bare(c.name(), alias), c.kind(), c.values())).toList();
-        return new QueryService.Result(cols, r.rows(), r.meta());
+        return new QueryResult(cols, r.rows(), r.meta());
     }
 }

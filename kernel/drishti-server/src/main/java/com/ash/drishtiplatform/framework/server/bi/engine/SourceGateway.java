@@ -30,7 +30,7 @@ import java.util.function.Consumer;
  * How the engine reaches the data: the same connectors as the rest of Drishti, by their logical names (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 6.1). The server's
  * implementation goes through the connector registry and router; tests give it a small generated lake.
  */
-public interface SourceGateway {
+public interface SourceGateway extends com.ash.drishtiplatform.framework.server.bi.model.PackModels.Sources {
 
     /**
      * The connector for a table: the named one, or whichever running connector serves the kind when the name is blank.

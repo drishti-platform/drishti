@@ -82,14 +82,28 @@ class CapabilityDependencyGuardTest {
         return new Spec(p2m, allowed);
     }
 
+    /**
+     * The module of a package (dotted, relative to the server package: {@code bi.mq}): a module lists whole top-level packages ({@code bi}) or sub-packages of
+     * one ({@code bi.mq}, the model capability's share of it); the longest listed prefix wins.
+     */
+    static String moduleOf(Spec spec, String pkg) {
+        String best = null;
+        for (String listed : spec.packageToModule().keySet()) {
+            if ((pkg.equals(listed) || pkg.startsWith(listed + ".")) && (best == null || listed.length() > best.length())) {
+                best = listed;
+            }
+        }
+        return best == null ? null : spec.packageToModule().get(best);
+    }
+
     /** "file source>target" to count, for every reference that goes to a module the source may not use. */
     static Map<String, Integer> upwardReferences(Spec spec) throws IOException {
         Map<String, Integer> out = new TreeMap<>();
         List<Path> files = ServerSources.files();
         for (Path f : files) {
             String rel = ServerSources.relative(f);
-            String pkg = rel.contains("/") ? rel.substring(0, rel.indexOf('/')) : "ROOT";
-            String source = spec.packageToModule().get(pkg);
+            String pkg = rel.contains("/") ? rel.substring(0, rel.lastIndexOf('/')).replace('/', '.') : "ROOT";
+            String source = moduleOf(spec, pkg);
             assertThat(source).as("package %s (%s) is in no capability module", pkg, rel).isNotNull();
             boolean inComment = false;
             int n = 0;
@@ -112,11 +126,11 @@ class CapabilityDependencyGuardTest {
                 Matcher m = REF.matcher(code);
                 while (m.find()) {
                     String sub = m.group(1).isEmpty() ? "" : m.group(1).substring(1);
-                    String tpkg = sub.isEmpty() ? "ROOT" : sub.split("\\.")[0];
-                    if (!seen.add(tpkg + "|" + sub + "|" + m.group(2))) {
+                    String tpkg = sub.isEmpty() ? "ROOT" : sub;
+                    if (!seen.add(tpkg + "|" + m.group(2))) {
                         continue;
                     }
-                    String target = spec.packageToModule().get(tpkg);
+                    String target = moduleOf(spec, tpkg);
                     assertThat(target).as("%s:%d names package %s, which is in no capability module", rel, n, tpkg).isNotNull();
                     if (!target.equals(source) && !spec.allowed().get(source).contains(target)) {
                         out.merge(rel + " " + source + ">" + target, 1, Integer::sum);
@@ -142,7 +156,7 @@ class CapabilityDependencyGuardTest {
     @Test
     void theModuleGraphIsAnAcyclicDag() throws IOException {
         Spec spec = spec();
-        assertThat(spec.allowed()).hasSize(13);
+        assertThat(spec.allowed()).hasSize(14);
         for (String m : spec.allowed().keySet()) {
             assertThat(spec.allowed().get(m)).as("%s depends on a module that is not listed", m).isSubsetOf(spec.allowed().keySet());
             assertThat(reach(spec, m, new HashSet<>())).as("%s reaches itself: a cycle", m).doesNotContain(m);

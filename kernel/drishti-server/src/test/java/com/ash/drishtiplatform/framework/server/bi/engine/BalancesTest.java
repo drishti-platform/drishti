@@ -16,6 +16,10 @@
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -53,7 +57,7 @@ class BalancesTest {
     @TempDir Path store;
     QueryService service;
     TestLake lake;
-    QueryService.Loaded ds;
+    LoadedDataset ds;
     final List<TestLake.Trade> book = new ArrayList<>();
 
     void start(BusinessCalendar calendar) {
@@ -89,7 +93,7 @@ class BalancesTest {
                 """);
         DatasetParser.Result r = TestLake.dataset(yaml);
         assertThat(r.problems().stream().filter(DatasetParser.Problem::error).toList()).isEmpty();
-        ds = new QueryService.Loaded("file:dataset:lake-bal", Layers.key("file:dataset:lake-bal"), r.dataset(), "h1");
+        ds = new LoadedDataset("file:dataset:lake-bal", Layers.key("file:dataset:lake-bal"), r.dataset(), "h1");
     }
 
     @AfterEach
@@ -97,11 +101,11 @@ class BalancesTest {
         service.close();
     }
 
-    QueryService.Caller risk() {
-        return new QueryService.Caller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), SqlCompiler.Masks.NONE);
+    QueryCaller risk() {
+        return new QueryCaller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), Masks.NONE);
     }
 
-    QueryService.Result run(List<String> fields, List<String> measures, LocalDate day) {
+    QueryResult run(List<String> fields, List<String> measures, LocalDate day) {
         return service.query(ds, new ModelQuery(fields, measures, List.of(), day, day, List.of(new ModelQuery.Sort(fields.isEmpty() ? measures.get(0) : fields.get(0), false)),
                 null, "auto"), risk(), true);
     }
@@ -114,7 +118,7 @@ class BalancesTest {
     void theClosingBalanceOfEachMonthIsItsLastBusinessDayAcrossAHoliday() {
         start(BusinessCalendar.of("USNY"));
         BusinessCalendar cal = BusinessCalendar.of("USNY");
-        QueryService.Result r = run(List.of("trades.tradeDate.month"), List.of("Closing"), AS_OF);
+        QueryResult r = run(List.of("trades.tradeDate.month"), List.of("Closing"), AS_OF);
         Map<Integer, Double> byMonth = new LinkedHashMap<>();
         for (int i = 0; i < r.rows(); i++) {
             byMonth.put(((Number) r.columns().get(0).values()[i]).intValue(), r.columns().get(1).values()[i] == null ? null : ((Number) r.columns().get(1).values()[i]).doubleValue());
@@ -134,7 +138,7 @@ class BalancesTest {
     @Test
     void lastFirstOpeningAndTheAverageOverDatesPerGroup() {
         start(BusinessCalendar.of("WEEKENDS"));
-        QueryService.Result r = run(List.of("trades.desk"), List.of("Last", "First", "Daily", "Opening"), AS_OF);
+        QueryResult r = run(List.of("trades.desk"), List.of("Last", "First", "Daily", "Opening"), AS_OF);
         Map<String, List<TestLake.Trade>> byDesk = book.stream().collect(Collectors.groupingBy(TestLake.Trade::desk));
         for (int i = 0; i < r.rows(); i++) {
             List<TestLake.Trade> ts = byDesk.get((String) r.columns().get(0).values()[i]);
@@ -155,7 +159,7 @@ class BalancesTest {
             }
         }
         // along the month: each month's opening is the closing of the month before
-        QueryService.Result m = run(List.of("trades.tradeDate.month"), List.of("Opening", "Closing"), AS_OF);
+        QueryResult m = run(List.of("trades.tradeDate.month"), List.of("Opening", "Closing"), AS_OF);
         for (int i = 1; i < m.rows(); i++) {
             assertThat(m.columns().get(1).values()[i]).isEqualTo(m.columns().get(2).values()[i - 1] == null ? null : m.columns().get(2).values()[i - 1]);
         }
@@ -165,7 +169,7 @@ class BalancesTest {
     void theFiscalYearToDateAndTheAsOfDateInRowExpressions() {
         start(BusinessCalendar.of("WEEKENDS"));
         // a model without a calendar: the fiscal year is the calendar year
-        QueryService.Result r = run(List.of(), List.of("Fytd", "Age", "Busy"), AS_OF);
+        QueryResult r = run(List.of(), List.of("Fytd", "Age", "Busy"), AS_OF);
         double fytd = book.stream().filter(t -> !LocalDate.parse(t.tradeDate()).isBefore(LocalDate.of(2027, 1, 1))).mapToDouble(TestLake.Trade::mtm).sum();
         assertThat((double) r.columns().get(0).values()[0]).isEqualTo(fytd);
         assertThat(((Number) r.columns().get(1).values()[0]).longValue()).isEqualTo(java.time.temporal.ChronoUnit.DAYS.between(LocalDate.of(2026, 11, 2), AS_OF));
@@ -177,7 +181,7 @@ class BalancesTest {
     void businessDaysBetweenSubtractTheCalendarsHolidays() {
         start(BusinessCalendar.of("USNY"));
         BusinessCalendar cal = BusinessCalendar.of("USNY");
-        QueryService.Result r = run(List.of(), List.of("Busy"), AS_OF);
+        QueryResult r = run(List.of(), List.of("Busy"), AS_OF);
         long expected = 0;
         for (TestLake.Trade t : book) {
             int n = 0;
@@ -194,12 +198,12 @@ class BalancesTest {
         start(BusinessCalendar.of("WEEKENDS"));
         lake.trades.put(LocalDate.of(2027, 6, 29), book.subList(0, 100));
         lake.trades.put(LocalDate.of(2027, 5, 31), book.subList(0, 7));
-        QueryService.Result r = run(List.of(), List.of("DayOnDay", "OpeningSnap"), AS_OF);
+        QueryResult r = run(List.of(), List.of("DayOnDay", "OpeningSnap"), AS_OF);
         double today = book.stream().mapToDouble(TestLake.Trade::mtm).sum();
         double yesterday = book.subList(0, 100).stream().mapToDouble(TestLake.Trade::mtm).sum();
         assertThat((double) r.columns().get(0).values()[0]).isCloseTo(today - yesterday, Offset.offset(1e-9));
         assertThat((double) r.columns().get(1).values()[0]).isEqualTo(book.subList(0, 7).stream().mapToDouble(TestLake.Trade::mtm).sum());
-        assertThatThrownBy(() -> service.query(new QueryService.Loaded("x", Layers.key("x"), TestLake.dataset(TestLake.model().replace("measures:\n",
+        assertThatThrownBy(() -> service.query(new LoadedDataset("x", Layers.key("x"), TestLake.dataset(TestLake.model().replace("measures:\n",
                 "measures:\n  Bad: { expr: \"as_of(measure('MTM'), trades.tradeDate)\" }\n")).dataset(), "h2"), new ModelQuery(List.of(), List.of("Bad"), List.of(), AS_OF, AS_OF,
                 List.of(), null, "auto"), risk(), false)).isInstanceOf(DrishtiException.class).hasMessageContaining("work out before the query");
     }

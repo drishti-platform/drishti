@@ -19,9 +19,9 @@ import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -121,9 +121,9 @@ final class VisualFit {
 
     /** The bucketed column under the axis's own name, so the visual (and a pushed live answer) finds it where it looks. */
     private static DatasetService.Asked renamed(DatasetService.Asked a, String from, String to) {
-        QueryService.Result r = a.result();
+        QueryResult r = a.result();
         List<ArrowIpcWriter.Column> cols = r.columns().stream().map(c -> c.name().equals(from) ? new ArrowIpcWriter.Column(to, c.kind(), c.values()) : c).toList();
-        return new DatasetService.Asked(new QueryService.Result(cols, r.rows(), r.meta()), a.query());
+        return new DatasetService.Asked(new QueryResult(cols, r.rows(), r.meta()), a.query());
     }
 
     /** What the answer says of its fitting. */

@@ -18,7 +18,10 @@ package com.ash.drishtiplatform.framework.server.bi.engine;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.bi.dataset.TableRules;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -40,18 +43,6 @@ final class RelatedRows {
 
     private RelatedRows() {}
 
-    /** The rule's tree with each {@code related_rows('alias')} told the table the rule belongs to: {@code related_rows(table, alias)}. */
-    static Node on(Node n, String table) {
-        return switch (n) {
-            case Node.Call c when FUNCTION.equals(c.function()) && c.args().size() == 1 -> new Node.Call(FUNCTION, List.of(new Node.Str(table), c.args().get(0)));
-            case Node.Call c -> new Node.Call(c.function(), c.args().stream().map(a -> on(a, table)).toList());
-            case Node.Bin b -> new Node.Bin(b.op(), on(b.left(), table), on(b.right(), table));
-            case Node.Un u -> new Node.Un(u.op(), on(u.operand(), table));
-            case Node.Cond c -> new Node.Cond(on(c.test(), table), on(c.yes(), table), on(c.no(), table));
-            default -> n;
-        };
-    }
-
     /** True when a rule's tree asks for related rows. */
     static boolean in(Node n) {
         return Node.anyMatch(n, x -> x instanceof Node.Call c && FUNCTION.equals(c.function()));
@@ -72,7 +63,7 @@ final class RelatedRows {
      * The writer the compiler gives the emitter of one query's row rules: {@code EXISTS (SELECT 1 FROM <other> WHERE <shared keys equal> AND <other's
      * rules>)}, the other table read through {@code more} at the query's dates.
      */
-    static java.util.function.BiFunction<SqlEmitter, Node.Call, String> writer(Dataset ds, SqlCompiler.Reader reader, SqlCompiler.MoreSources more,
+    static java.util.function.BiFunction<SqlEmitter, Node.Call, String> writer(Dataset ds, ReaderScope reader, SqlCompiler.MoreSources more,
             LocalDate from, LocalDate to) {
         return new java.util.function.BiFunction<>() {
             private final Set<String> open = new LinkedHashSet<>();

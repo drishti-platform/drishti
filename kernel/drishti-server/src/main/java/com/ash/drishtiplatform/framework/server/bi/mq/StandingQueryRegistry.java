@@ -156,7 +156,7 @@ final class StandingQueryRegistry implements AutoCloseable {
     }
 
     /** The group of a subscriber's question (made and evaluated when it is the first), with the subscriber added. */
-    Group join(Principal p, MqService.Bound b, ModelQuery q, String subId, Duration throttle) {
+    Group join(Principal p, MqBound b, ModelQuery q, String subId, Duration throttle) {
         String plan = mq.plan(b, q).hash();
         String signature = b.signature();
         String key = plan + "|" + signature;
@@ -289,7 +289,7 @@ final class StandingQueryRegistry implements AutoCloseable {
                 return;
             }
             long t0 = System.nanoTime();
-            MqService.Bound b;
+            MqBound b;
             try {
                 b = catalog.bind(g.owner, g.query.model());
             } catch (DrishtiException e) {
@@ -342,7 +342,7 @@ final class StandingQueryRegistry implements AutoCloseable {
     }
 
     /** The live changes applied by the group's maintainer, table by table; false when a table needs the whole question asked again. */
-    private boolean incrementally(Group g, MqService.Bound b, List<GenerationBus.Notice> drained) {
+    private boolean incrementally(Group g, MqBound b, List<GenerationBus.Notice> drained) {
         Maintainer m = g.maintainer;
         if (m == null || g.snapshot == null || g.snapshot.failure() != null) {
             return false;
@@ -370,7 +370,7 @@ final class StandingQueryRegistry implements AutoCloseable {
     }
 
     /** The whole question asked again as the group's owner (the first answer, a load, a refresh, a context, the tick). */
-    private void full(Group g, MqService.Bound b, List<GenerationBus.Notice> drained) {
+    private void full(Group g, MqBound b, List<GenerationBus.Notice> drained) {
         Map<String, Long> gens = new LinkedHashMap<>();
         for (Dataset.Table t : b.view().flat().tables().values()) {
             if (t.isLive()) {
@@ -410,7 +410,7 @@ final class StandingQueryRegistry implements AutoCloseable {
         wake.run();
     }
 
-    private void rekey(Group g, MqService.Bound b, String sig) {
+    private void rekey(Group g, MqBound b, String sig) {
         String plan = mq.plan(b, g.query).hash();
         String key = plan + "|" + sig;
         groups.remove(g.key, g);

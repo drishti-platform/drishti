@@ -19,6 +19,7 @@ import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.engine.Layers;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -57,7 +58,7 @@ final class DatasetLayers {
             return null;                                      // one list deep: a nested list is read from the documents
         }
         try {
-            for (QueryService.Loaded l : ds.published()) {
+            for (LoadedDataset l : ds.published()) {
                 for (Dataset.Table t : l.dataset().tables().values()) {
                     if (!kind.equals(t.kind()) || !grain.equals(grainOf(t.each()))) {
                         continue;
@@ -89,7 +90,7 @@ final class DatasetLayers {
         if (ds == null) {
             return Optional.empty();
         }
-        for (QueryService.Loaded l : ds.published()) {
+        for (LoadedDataset l : ds.published()) {
             for (Dataset.Table t : l.dataset().tables().values()) {
                 if (kind.equals(t.kind()) && grain.equals(grainOf(t.each()))) {
                     return Optional.of(l.id() + "/" + t.name());

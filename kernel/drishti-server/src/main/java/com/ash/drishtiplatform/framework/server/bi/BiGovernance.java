@@ -23,8 +23,8 @@ import com.ash.drishtiplatform.framework.packs.PackRegistry;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.gov.ImpactAnalyzer;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.governance.LineDiff;
 import com.ash.drishtiplatform.framework.server.bi.gov.Surface;
 import com.ash.drishtiplatform.framework.server.bi.report.DatasetSet;
@@ -270,7 +270,7 @@ public final class BiGovernance {
                 Dataset.Table t = ds.tables().values().iterator().next();
                 List<String> fields = t.columns().values().stream().filter(c -> c.expr() == null).limit(4).map(c -> t.name() + "." + c.name()).toList();
                 List<String> measures = ds.measures().values().stream().filter(x -> x.python() == null).limit(2).map(Dataset.Measure::name).toList();
-                QueryService.Result r = datasets.queryDraft(p, i, i.body(), new ModelQuery(fields, measures, List.of(), null, null, List.of(), props.previewRows(), "auto"));
+                QueryResult r = datasets.queryDraft(p, i, i.body(), new ModelQuery(fields, measures, List.of(), null, null, List.of(), props.previewRows(), "auto"));
                 return previewMap(r, "the first rows of table " + t.name() + " from the draft");
             }
             if ("report".equals(i.kind())) {
@@ -290,7 +290,7 @@ public final class BiGovernance {
                     m.put("reason", "the report names no field or measure yet");
                     return m;
                 }
-                QueryService.Result r = datasets.ask(p, dsItem, new ModelQuery(fields, measures, List.of(), null, null, List.of(), props.previewRows(), "auto"), false);
+                QueryResult r = datasets.ask(p, dsItem, new ModelQuery(fields, measures, List.of(), null, null, List.of(), props.previewRows(), "auto"), false);
                 return previewMap(r, "a sample of the data the report reads (dataset '" + dsItem.title() + "')");
             }
             if ("model".equals(i.kind())) {                                   // a model: the first rows of its first fact table, as the reviewer reads it
@@ -313,7 +313,7 @@ public final class BiGovernance {
         return m;
     }
 
-    private Map<String, Object> previewMap(QueryService.Result r, String label) {
+    private Map<String, Object> previewMap(QueryResult r, String label) {
         Map<String, Object> m = new LinkedHashMap<>(datasets.json(r));
         m.put("available", true);
         m.put("label", label + ", with your row rules and masks");

@@ -16,6 +16,10 @@
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -52,7 +56,7 @@ class FilterContextTest {
     @TempDir Path store;
     TestLake lake;
     QueryService service;
-    QueryService.Loaded ds;
+    LoadedDataset ds;
 
     static final String MEASURES = """
             measures:
@@ -75,7 +79,7 @@ class FilterContextTest {
         String model = TestLake.model().replace("measures:\n", MEASURES).replace("rollups:", "hierarchies:\n  Geo: [desks.region, trades.desk]\nrollups:");
         DatasetParser.Result r = TestLake.dataset(model, TestLake.trades());
         assertThat(r.problems().stream().filter(DatasetParser.Problem::error).toList()).isEmpty();
-        ds = new QueryService.Loaded("file:dataset:lake-ctx", Layers.key("file:dataset:lake-ctx"), r.dataset(), "h1");
+        ds = new LoadedDataset("file:dataset:lake-ctx", Layers.key("file:dataset:lake-ctx"), r.dataset(), "h1");
     }
 
     @AfterEach
@@ -83,20 +87,20 @@ class FilterContextTest {
         service.close();
     }
 
-    record Reader(String name, QueryService.Caller caller, Predicate<TestLake.Trade> sees) {}
+    record Reader(String name, QueryCaller caller, Predicate<TestLake.Trade> sees) {}
 
     static Reader risk() {
-        return new Reader("risk", new QueryService.Caller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), SqlCompiler.Masks.NONE), t -> true);
+        return new Reader("risk", new QueryCaller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), Masks.NONE), t -> true);
     }
 
     static Reader auditor() {
-        return new Reader("auditor", new QueryService.Caller("al", Set.of("auditor"), true, UserAttributes.of("al", List.of("auditor"), "", null), SqlCompiler.Masks.NONE),
+        return new Reader("auditor", new QueryCaller("al", Set.of("auditor"), true, UserAttributes.of("al", List.of("auditor"), "", null), Masks.NONE),
                 t -> !t.desk().equals("DESK-A"));
     }
 
     static Reader head(String desks) {
-        return new Reader("desk-head " + desks, new QueryService.Caller("dh", Set.of("desk-head"), true, UserAttributes.of("dh", List.of("desk-head"), desks, null),
-                SqlCompiler.Masks.NONE), t -> List.of(desks.split(",")).contains(t.desk()));
+        return new Reader("desk-head " + desks, new QueryCaller("dh", Set.of("desk-head"), true, UserAttributes.of("dh", List.of("desk-head"), desks, null),
+                Masks.NONE), t -> List.of(desks.split(",")).contains(t.desk()));
     }
 
     static String region(String desk) {
@@ -114,12 +118,12 @@ class FilterContextTest {
         };
     }
 
-    QueryService.Result run(List<String> fields, List<String> measures, List<ModelQuery.Filter> filters, Reader who) {
+    QueryResult run(List<String> fields, List<String> measures, List<ModelQuery.Filter> filters, Reader who) {
         return service.query(ds, new ModelQuery(fields, measures, filters, TestLake.DAY2, TestLake.DAY2, List.of(), null, "auto"), who.caller(), true);
     }
 
     /** The answer as group key -> value of one measure. */
-    static Map<List<Object>, Object> byGroup(QueryService.Result r, int fields, String measure) {
+    static Map<List<Object>, Object> byGroup(QueryResult r, int fields, String measure) {
         Map<List<Object>, Object> out = new LinkedHashMap<>();
         int col = -1;
         for (int i = 0; i < r.columns().size(); i++) {
@@ -182,7 +186,7 @@ class FilterContextTest {
                 filters.add(new ModelQuery.Filter("trades.currency", "in", List.of(rnd.nextBoolean() ? "USD" : "EUR")));
             }
             Reader who = readers.get(rnd.nextInt(readers.size()));
-            QueryService.Result r = run(fields, List.of("MTM", "Total", "AllDesks", "Pct", "EurOnly", "Region", "EurTotal"), filters, who);
+            QueryResult r = run(fields, List.of("MTM", "Total", "AllDesks", "Pct", "EurOnly", "Region", "EurTotal"), filters, who);
             List<TestLake.Trade> visible = book.stream().filter(who.sees()).toList();
             List<TestLake.Trade> shown = visible.stream().filter(t -> passes(t, filters)).toList();
             Function<TestLake.Trade, List<Object>> key = t -> fields.stream().map(f -> value(t, f)).toList();
@@ -228,7 +232,7 @@ class FilterContextTest {
 
     @Test
     void shareWithinTheRestOfTheGroupAndTheParentLevelOfAHierarchy() {
-        QueryService.Result r = run(List.of("desks.region", "trades.desk"), List.of("MTM", "DeskShare", "OfRegion"), List.of(), risk());
+        QueryResult r = run(List.of("desks.region", "trades.desk"), List.of("MTM", "DeskShare", "OfRegion"), List.of(), risk());
         List<TestLake.Trade> book = lake.trades.get(TestLake.DAY2);
         for (int row = 0; row < r.rows(); row++) {
             String region = (String) r.columns().get(0).values()[row];
@@ -238,14 +242,14 @@ class FilterContextTest {
             close(r.columns().get(3).values()[row], ofRegion == 0 ? null : mtm / ofRegion);
             close(r.columns().get(4).values()[row], ofRegion == 0 ? null : mtm / ofRegion);
         }
-        QueryService.Result top = run(List.of("desks.region"), List.of("OfRegion"), List.of(), risk());
+        QueryResult top = run(List.of("desks.region"), List.of("OfRegion"), List.of(), risk());
         assertThat(top.columns().get(1).values()).containsOnlyNulls();                     // the top level has no parent
         assertThat(r.meta().warnings()).anyMatch(w -> w.contains("filter context"));
     }
 
     @Test
     void anAverageOverAnInnerGroupingIsTheMeanOfTheInnerAggregates() {
-        QueryService.Result r = run(List.of("trades.desk"), List.of("PerCpty"), List.of(), auditor());
+        QueryResult r = run(List.of("trades.desk"), List.of("PerCpty"), List.of(), auditor());
         List<TestLake.Trade> book = lake.trades.get(TestLake.DAY2).stream().filter(auditor().sees()).toList();
         Map<String, Double> expected = new LinkedHashMap<>();
         book.stream().collect(Collectors.groupingBy(TestLake.Trade::desk)).forEach((desk, ts) -> expected.put(desk,
@@ -258,7 +262,7 @@ class FilterContextTest {
 
     @Test
     void aContextNeverReachesBeyondTheReadersRowsAndNoRollupAnswersIt() {
-        QueryService.Result r = run(List.of(), List.of("Total"), List.of(), head("DESK-B"));
+        QueryResult r = run(List.of(), List.of("Total"), List.of(), head("DESK-B"));
         close(r.columns().get(0).values()[0], sum(lake.trades.get(TestLake.DAY2).stream().filter(t -> t.desk().equals("DESK-B")).toList()));
         assertThat(r.meta().rollup()).isNull();
         assertThat(r.meta().sql()).contains("LEFT JOIN (SELECT");
@@ -267,7 +271,7 @@ class FilterContextTest {
     @Test
     void aNamedRelationshipThatDoesNotExistIsRefused() {
         String model = TestLake.model().replace("measures:\n", "measures:\n  Via: { expr: \"calc(measure('MTM'), via='r_9')\" }\n");
-        QueryService.Loaded other = new QueryService.Loaded("file:dataset:lake-via", Layers.key("file:dataset:lake-via"), TestLake.dataset(model, TestLake.trades()).dataset(), "h2");
+        LoadedDataset other = new LoadedDataset("file:dataset:lake-via", Layers.key("file:dataset:lake-via"), TestLake.dataset(model, TestLake.trades()).dataset(), "h2");
         assertThatThrownBy(() -> service.query(other, new ModelQuery(List.of("trades.desk"), List.of("Via"), List.of(), TestLake.DAY2, TestLake.DAY2, List.of(), null, "auto"),
                 risk().caller(), false)).isInstanceOf(DrishtiException.class).hasMessageContaining("via='r_9'");
     }

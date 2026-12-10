@@ -15,6 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -52,7 +56,7 @@ class TimeIntelligenceTest {
     @TempDir Path store;
     TestLake lake;
     QueryService service;
-    QueryService.Loaded ds;
+    LoadedDataset ds;
     List<TestLake.Trade> book = new ArrayList<>();
     final ObjectMapper json = new ObjectMapper();
 
@@ -103,14 +107,14 @@ class TimeIntelligenceTest {
                 """);
         DatasetParser.Result r = TestLake.dataset(yaml);
         assertThat(r.problems().stream().filter(DatasetParser.Problem::error).toList()).isEmpty();
-        ds = new QueryService.Loaded("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
+        ds = new LoadedDataset("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
     }
 
-    QueryService.Caller risk() {
-        return new QueryService.Caller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), SqlCompiler.Masks.NONE);
+    QueryCaller risk() {
+        return new QueryCaller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), Masks.NONE);
     }
 
-    QueryService.Result run(String body, QueryService.Caller who) {
+    QueryResult run(String body, QueryCaller who) {
         try {
             return service.query(ds, ModelQueryJson.of(json.readTree(body)), who, true);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
@@ -123,7 +127,7 @@ class TimeIntelligenceTest {
     }
 
     double one(String measure, String from, String to) {
-        QueryService.Result r = run("{\"measures\":[\"" + measure + "\"],\"dates\":{\"from\":\"" + from + "\",\"to\":\"" + to + "\"}}", risk());
+        QueryResult r = run("{\"measures\":[\"" + measure + "\"],\"dates\":{\"from\":\"" + from + "\",\"to\":\"" + to + "\"}}", risk());
         assertThat(r.rows()).isEqualTo(1);
         return ((Number) r.columns().get(0).values()[0]).doubleValue();
     }
@@ -133,14 +137,14 @@ class TimeIntelligenceTest {
         assertThat(one("Ytd", "2026-07-07", "2026-07-07")).isEqualTo(sum(LocalDate.of(2026, 1, 1), DAY));
         assertThat(one("Mtd", "2026-07-07", "2026-07-07")).isEqualTo(sum(LocalDate.of(2026, 7, 1), DAY));
         assertThat(one("Qtd", "2026-07-07", "2026-07-07")).isEqualTo(sum(LocalDate.of(2026, 7, 1), DAY));
-        QueryService.Result r = run("{\"measures\":[\"Ytd\",\"YtdTrades\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", risk());
+        QueryResult r = run("{\"measures\":[\"Ytd\",\"YtdTrades\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", risk());
         long weekdays = book.stream().filter(t -> !LocalDate.parse(t.tradeDate()).isBefore(LocalDate.of(2026, 1, 1))).count();
         assertThat(r.columns().get(1).values()[0]).isEqualTo(weekdays);
     }
 
     @Test
     void theAsOfDateIsTheEndOfTheQueryNotTheEndOfTheData() {
-        QueryService.Result r = run("{\"measures\":[\"Ytd\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", risk());
+        QueryResult r = run("{\"measures\":[\"Ytd\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", risk());
         assertThat(r.meta().sql()).contains("FILTER (WHERE");
         lake.trades.put(LocalDate.of(2026, 7, 8), book);                       // a later partition exists but the query ends on the 7th
         assertThat(one("Ytd", "2026-07-07", "2026-07-07")).isEqualTo(sum(LocalDate.of(2026, 1, 1), DAY));
@@ -148,7 +152,7 @@ class TimeIntelligenceTest {
 
     @Test
     void aRatioInsideATimeFunctionIsRestrictedToo() {
-        QueryService.Result r = run("{\"measures\":[\"YtdRatio\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", risk());
+        QueryResult r = run("{\"measures\":[\"YtdRatio\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", risk());
         LocalDate lo = LocalDate.of(2026, 1, 1);
         double notional = book.stream().filter(t -> !LocalDate.parse(t.tradeDate()).isBefore(lo)).mapToDouble(TestLake.Trade::notional).sum();
         assertThat((double) r.columns().get(0).values()[0]).isEqualTo(sum(lo, DAY) / notional, org.assertj.core.data.Offset.offset(1e-12));
@@ -156,7 +160,7 @@ class TimeIntelligenceTest {
 
     @Test
     void aTimeMeasureInsideAMeasureOfMeasuresAndByDesk() {
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Ytd\",\"YtdVsAll\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", risk());
+        QueryResult r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Ytd\",\"YtdVsAll\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", risk());
         assertThat(r.rows()).isEqualTo(3);
         Map<String, Double> byDesk = new TreeMap<>();
         for (TestLake.Trade t : book) {
@@ -188,7 +192,7 @@ class TimeIntelligenceTest {
 
     @Test
     void withoutDatesTheAsOfDateIsTheNewestDateReadAndAPeriodOfOneDayHasTheDayBeforeAsItsPrior() {
-        QueryService.Result r = run("{\"measures\":[\"Mtd\"]}", risk());
+        QueryResult r = run("{\"measures\":[\"Mtd\"]}", risk());
         double october = lake.trades.get(TestLake.DAY2).stream().filter(t -> !LocalDate.parse(t.tradeDate()).isBefore(LocalDate.of(2026, 10, 1))).mapToDouble(TestLake.Trade::mtm).sum();
         assertThat((double) r.columns().get(0).values()[0]).isEqualTo(october);
         assertThat(one("Prior", "2026-07-07", "2026-07-07")).isEqualTo(sum(LocalDate.of(2026, 7, 6), LocalDate.of(2026, 7, 6)));
@@ -196,7 +200,7 @@ class TimeIntelligenceTest {
 
     @Test
     void aRunningTotalRunsAlongTheDateFieldAndRestartsWithACoarserPartOfTheSameDate() {
-        QueryService.Result r = run("{\"fields\":[\"trades.tradeDate\"],\"measures\":[\"Running\",\"RunningTrades\"],\"filters\":[{\"field\":\"trades.tradeDate\",\"op\":\"between\","
+        QueryResult r = run("{\"fields\":[\"trades.tradeDate\"],\"measures\":[\"Running\",\"RunningTrades\"],\"filters\":[{\"field\":\"trades.tradeDate\",\"op\":\"between\","
                 + "\"values\":[\"2026-06-29\",\"2026-07-07\"]}],\"orderBy\":[{\"by\":\"trades.tradeDate\",\"desc\":false}],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", risk());
         double run = 0;
         int days = 0;
@@ -208,7 +212,7 @@ class TimeIntelligenceTest {
             assertThat(r.columns().get(2).values()[i]).isEqualTo((long) days);
         }
         assertThat(r.rows()).isEqualTo(7);
-        QueryService.Result byMonth = run("{\"fields\":[\"trades.tradeDate.year\",\"trades.tradeDate.month\"],\"measures\":[\"Running\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"},"
+        QueryResult byMonth = run("{\"fields\":[\"trades.tradeDate.year\",\"trades.tradeDate.month\"],\"measures\":[\"Running\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"},"
                 + "\"orderBy\":[{\"by\":\"trades.tradeDate.year\"},{\"by\":\"trades.tradeDate.month\"}]}", risk());
         double acc = 0;
         long lastYear = 0;

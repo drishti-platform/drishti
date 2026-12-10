@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.pivot;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.BiMeasures;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction;

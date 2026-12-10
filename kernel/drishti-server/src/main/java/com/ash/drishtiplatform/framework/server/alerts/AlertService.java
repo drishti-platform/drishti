@@ -25,7 +25,7 @@ import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Action;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Outcome;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
 import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.State;
-import com.ash.drishtiplatform.framework.server.dist.SubscriptionSchedule;
+import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
 import com.ash.drishtiplatform.framework.server.dist.SubscriptionService.Person;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

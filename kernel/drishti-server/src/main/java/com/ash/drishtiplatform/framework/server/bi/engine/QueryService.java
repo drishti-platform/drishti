@@ -16,6 +16,14 @@
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.bi.dataset.TableRules;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.api.SourcePlugin;
 import com.ash.drishtiplatform.api.SqlTarget;
@@ -53,45 +61,13 @@ public final class QueryService implements AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(QueryService.class);
 
-    /** A dataset ready to query: the id it is stored under, its layer key, the parsed model and a fingerprint of its text. */
-    public record Loaded(String id, String key, Dataset dataset, String hash) {}
-
-    /** The reader: roles and attributes for the row rules, the masks, whether rules apply at all (security on), and the tables over kinds they may not open. */
-    public record Caller(String user, Set<String> roles, boolean enforce, Map<String, List<Object>> attributes, SqlCompiler.Masks masks, Set<String> denied) {
-
-        public Caller(String user, Set<String> roles, boolean enforce, Map<String, List<Object>> attributes, SqlCompiler.Masks masks) {
-            this(user, roles, enforce, attributes, masks, Set.of());
-        }
-    }
-
-    /** What was done, for the preview and the access log. */
-    /**
-     * @param tableDates the business date each table was read at, for an answer as of one date (or the latest): a fact and a dimension may each
-     *        stand at their own latest date on or before the asked one (2.6.7 patch); empty for a window or when nothing dated was read
-     */
-    public record Meta(String layer, String rollup, int rows, double millis, boolean cached, List<String> dates, List<String> tables, List<String> masked,
-            List<String> warnings, String sql, long generation, Map<String, String> tableDates) {
-
-        public Meta {
-            tableDates = tableDates == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(tableDates));
-        }
-
-        public Meta(String layer, String rollup, int rows, double millis, boolean cached, List<String> dates, List<String> tables, List<String> masked,
-                List<String> warnings, String sql, long generation) {
-            this(layer, rollup, rows, millis, cached, dates, tables, masked, warnings, sql, generation, Map.of());
-        }
-    }
-
-    /** The answer: columns (typed) and what was done. */
-    public record Result(List<ArrowIpcWriter.Column> columns, int rows, Meta meta) {}
-
     private final QueryProperties props;
     private final AnalyticEngine engine;
     private final Layers layers;
     private final LiveTables liveTables;
     private final GenerationBus bus = new GenerationBus();
     private final SourceGateway sources;
-    private final Cache<String, Result> cache;
+    private final Cache<String, QueryResult> cache;
     private volatile Admission admission;
     private volatile Events events = Events.NONE;
 
@@ -170,7 +146,7 @@ public final class QueryService implements AutoCloseable {
         long budget = Math.max(1, props.cacheMaxBytes());
         long floor = props.cacheEntries() == 0 ? budget : Math.max(1, budget / props.cacheEntries());
         this.cache = props.cacheEntries() == 0 ? null : Caffeine.newBuilder().maximumWeight(budget)
-                .weigher((String k, Result v) -> (int) Math.min(Integer.MAX_VALUE, Math.max(floor, 256L + (long) v.rows() * Math.max(1, v.columns().size()) * 24)))
+                .weigher((String k, QueryResult v) -> (int) Math.min(Integer.MAX_VALUE, Math.max(floor, 256L + (long) v.rows() * Math.max(1, v.columns().size()) * 24)))
                 .expireAfterWrite(props.cacheTtl()).recordStats().build();
     }
 
@@ -217,7 +193,7 @@ public final class QueryService implements AutoCloseable {
      * What a question would read, from metadata only (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 4.1): its tables' dates and rows, the rollup the optimiser
      * would choose, the data versions. Builds nothing, opens no data file and takes no admission place.
      */
-    public Footprints.Footprint footprint(Loaded ds, ModelQuery q, Caller who) {
+    public Footprints.Footprint footprint(LoadedDataset ds, ModelQuery q, QueryCaller who) {
         syncVersions(ds.key(), ds.dataset());
         return footprints.of(ds, q, who, history);
     }
@@ -233,7 +209,7 @@ public final class QueryService implements AutoCloseable {
     }
 
     /** The results cache (Admin, Caches), or null when it is off. */
-    public com.github.benmanes.caffeine.cache.Cache<String, Result> resultCache() {
+    public com.github.benmanes.caffeine.cache.Cache<String, QueryResult> resultCache() {
         return cache;
     }
 
@@ -260,7 +236,7 @@ public final class QueryService implements AutoCloseable {
      * The state of a dataset's live tables for a browser, starting them when they are not running: {@code generation}, {@code lastUpdate}, {@code state} and per
      * table the counters. Empty ({@code state: none}) for a dataset without live tables.
      */
-    public Map<String, Object> liveTick(Loaded ds) {
+    public Map<String, Object> liveTick(LoadedDataset ds) {
         if (keepsLive(ds.dataset())) {
             for (Dataset.Table t : ds.dataset().tables().values()) {
                 if (t.isLive()) {
@@ -294,7 +270,7 @@ public final class QueryService implements AutoCloseable {
 
     // ---- query -------------------------------------------------------------------------------------------------------
 
-    public Result query(Loaded ds, ModelQuery q, Caller who, boolean explain) {
+    public QueryResult query(LoadedDataset ds, ModelQuery q, QueryCaller who, boolean explain) {
         return query(ds, q, who, explain, null, null);
     }
 
@@ -355,7 +331,7 @@ public final class QueryService implements AutoCloseable {
     }
 
     /** Runs {@code outer}'s statement over {@code detail} as the reader (see {@link Outer}). */
-    public Result aggregate(Loaded ds, ModelQuery detail, Caller who, Outer outer) {
+    public QueryResult aggregate(LoadedDataset ds, ModelQuery detail, QueryCaller who, Outer outer) {
         if (!detail.measures().isEmpty() || !detail.detail()) {
             throw new IllegalArgumentException("the pivot engine reads a model's rows: a detail query with no measures");
         }
@@ -368,19 +344,19 @@ public final class QueryService implements AutoCloseable {
     }
 
     /**
-     * As {@link #query(Loaded, ModelQuery, Caller, boolean)} for a composed or derived dataset: {@code frames} supplies the rows of its one table (the sources
+     * As {@link #query(LoadedDataset, ModelQuery, QueryCaller, boolean)} for a composed or derived dataset: {@code frames} supplies the rows of its one table (the sources
      * asked as the reader, or the Transform's result) when the result cache does not already hold the answer.
      */
-    public Result query(Loaded ds, ModelQuery q, Caller who, boolean explain, Frames frames) {
+    public QueryResult query(LoadedDataset ds, ModelQuery q, QueryCaller who, boolean explain, Frames frames) {
         return query(ds, q, who, explain, frames, null);
     }
 
-    /** As {@link #query(Loaded, ModelQuery, Caller, boolean)} for a model with tables whose rows are another query's answer ({@code staged}, asked as the reader). */
-    public Result query(Loaded ds, ModelQuery q, Caller who, boolean explain, StagedTables staged) {
+    /** As {@link #query(LoadedDataset, ModelQuery, QueryCaller, boolean)} for a model with tables whose rows are another query's answer ({@code staged}, asked as the reader). */
+    public QueryResult query(LoadedDataset ds, ModelQuery q, QueryCaller who, boolean explain, StagedTables staged) {
         return query(ds, q, who, explain, null, staged);
     }
 
-    private Result query(Loaded ds, ModelQuery q, Caller who, boolean explain, Frames frames, StagedTables staged) {
+    private QueryResult query(LoadedDataset ds, ModelQuery q, QueryCaller who, boolean explain, Frames frames, StagedTables staged) {
         Outer outer = OUTER.get();
         OUTER.remove();                                    // the sources and staged tables asked below are queries of their own, never wrapped
         try {
@@ -392,7 +368,7 @@ public final class QueryService implements AutoCloseable {
         }
     }
 
-    private Result query(Loaded ds, ModelQuery q, Caller who, boolean explain, Frames frames, StagedTables staged, Outer outer) {
+    private QueryResult query(LoadedDataset ds, ModelQuery q, QueryCaller who, boolean explain, Frames frames, StagedTables staged, Outer outer) {
         queries.incrementAndGet();
         syncVersions(ds.key(), ds.dataset());
         Frames.Rows rows = null;
@@ -407,11 +383,11 @@ public final class QueryService implements AutoCloseable {
         String key = cache == null || (outer != null && !outer.cacheable()) ? null : cacheKey(ds, q, who) + (frames == null ? "" : "|frames:" + frames.fingerprint()) + stagedKey
                 + (outer == null ? "" : "|pivot:" + outer.signature());
         if (key != null && !explain) {
-            Result hit = cache.getIfPresent(key);
+            QueryResult hit = cache.getIfPresent(key);
             if (hit != null) {
                 hits.incrementAndGet();
-                Meta m = hit.meta();
-                return new Result(hit.columns(), hit.rows(), new Meta(m.layer(), m.rollup(), m.rows(), 0, true, m.dates(), m.tables(), m.masked(), m.warnings(), null, m.generation(), m.tableDates()));
+                QueryMeta m = hit.meta();
+                return new QueryResult(hit.columns(), hit.rows(), new QueryMeta(m.layer(), m.rollup(), m.rows(), 0, true, m.dates(), m.tables(), m.masked(), m.warnings(), null, m.generation(), m.tableDates()));
             }
         }
         QueryContext.Ctx ctx = QueryContext.current();
@@ -427,7 +403,7 @@ public final class QueryService implements AutoCloseable {
             events.admission(ticket.waitedNanos() / 1e9);
             long t0 = System.nanoTime();
             Frames.Rows framedRows = ds.dataset().framed() ? (rows != null || frames == null ? rows : frames.load()) : null;
-            Result r;
+            QueryResult r;
             OUTER.set(outer);
             try {
                 r = ds.dataset().framed() ? runFramed(ds, q, who, framedRows, explain) : run(ds, q, who, explain, inner);
@@ -485,7 +461,7 @@ public final class QueryService implements AutoCloseable {
      * partitions' metadata and their sources' row estimates. Dates nobody can size count nothing here; {@link #estimate} after the build still
      * covers them. A question a rollup answers is never refused here.
      */
-    private void preEstimate(Loaded ds, ModelQuery q, Caller who, Dataset d, SqlCompiler.Plan plan) {
+    private void preEstimate(LoadedDataset ds, ModelQuery q, QueryCaller who, Dataset d, SqlCompiler.Plan plan) {
         long rows;
         try {
             rows = Footprints.knownRows(footprints.of(ds, q, who, history));
@@ -507,12 +483,12 @@ public final class QueryService implements AutoCloseable {
     }
 
     /** What the history of a live table asks the engine with: the system, no row rules, no masks (the history holds raw values and readers' masks apply when they read it). */
-    private LiveTables.Sampler sampler(Loaded ds) {
-        Caller system = new Caller("history", Set.of(), false, Map.of(), SqlCompiler.Masks.NONE);
+    private LiveTables.Sampler sampler(LoadedDataset ds) {
+        QueryCaller system = new QueryCaller("history", Set.of(), false, Map.of(), Masks.NONE);
         return q -> query(ds, q, system, false);
     }
 
-    private String cacheKey(Loaded ds, ModelQuery q, Caller who) {
+    private String cacheKey(LoadedDataset ds, ModelQuery q, QueryCaller who) {
         StringBuilder masked = new StringBuilder();
         for (Dataset.Table t : ds.dataset().tables().values()) {
             for (Dataset.Column c : t.columns().values()) {
@@ -527,17 +503,17 @@ public final class QueryService implements AutoCloseable {
     }
 
     /** The rows of a parquet file (a Python Transform's result) as an answer, at most {@code maxRows} (more is DRS-9022). */
-    public Result readParquet(java.nio.file.Path file, int maxRows) {
+    public QueryResult readParquet(java.nio.file.Path file, int maxRows) {
         AnalyticEngine.Answer a = engine.query("SELECT * FROM read_parquet('" + TableBuilder.literal(file) + "')", List.of(), maxRows + 1, props.timeout());
         if (a.rows() > maxRows) {
             throw new DrishtiException(ErrorCode.QUERY_ROWS, "the Transform's result has more than " + maxRows + " rows");
         }
-        return new Result(a.columns(), a.rows(), new Meta("transform", null, a.rows(), a.millis(), false, List.of(), List.of(), List.of(), List.of(), null, 0));
+        return new QueryResult(a.columns(), a.rows(), new QueryMeta("transform", null, a.rows(), a.millis(), false, List.of(), List.of(), List.of(), List.of(), null, 0));
     }
 
     /** The inner answers of the staged tables the query plans to read, asked as the reader. */
-    private static Map<String, StagedTables.Answer> innerAnswers(Dataset d, ModelQuery q, Caller who, StagedTables staged) {
-        SqlCompiler.Reader reader = new SqlCompiler.Reader(who.enforce(), who.roles(), who.attributes(), HistoryMasks.over(d, who.masks()));
+    private static Map<String, StagedTables.Answer> innerAnswers(Dataset d, ModelQuery q, QueryCaller who, StagedTables staged) {
+        ReaderScope reader = new ReaderScope(who.enforce(), who.roles(), who.attributes(), HistoryMasks.over(d, who.masks()));
         Map<String, StagedTables.Answer> out = new LinkedHashMap<>();
         for (String t : new SqlCompiler(d, Dialect.DUCKDB).plan(q, reader).tables()) {
             if (staged.has(t)) {
@@ -567,7 +543,7 @@ public final class QueryService implements AutoCloseable {
         return out;
     }
 
-    private Result run(Loaded ds, ModelQuery q, Caller who, boolean explain, Map<String, StagedTables.Answer> inner) {
+    private QueryResult run(LoadedDataset ds, ModelQuery q, QueryCaller who, boolean explain, Map<String, StagedTables.Answer> inner) {
         Map<String, Layers.Layer> staged = stage(ds.dataset(), inner);
         try {
             return run(ds, q, who, explain, staged, inner);
@@ -582,9 +558,9 @@ public final class QueryService implements AutoCloseable {
         }
     }
 
-    private Result run(Loaded ds, ModelQuery q, Caller who, boolean explain, Map<String, Layers.Layer> staged, Map<String, StagedTables.Answer> inner) {
+    private QueryResult run(LoadedDataset ds, ModelQuery q, QueryCaller who, boolean explain, Map<String, Layers.Layer> staged, Map<String, StagedTables.Answer> inner) {
         Dataset d = ds.dataset();
-        SqlCompiler.Reader reader = new SqlCompiler.Reader(who.enforce(), who.roles(), who.attributes(), HistoryMasks.over(d, who.masks()));
+        ReaderScope reader = new ReaderScope(who.enforce(), who.roles(), who.attributes(), HistoryMasks.over(d, who.masks()));
         Set<String> modes = new LinkedHashSet<>();
         SqlCompiler probe = new SqlCompiler(d, Dialect.DUCKDB);
         SqlCompiler.Plan plan = probe.plan(q, reader);
@@ -715,9 +691,9 @@ public final class QueryService implements AutoCloseable {
             cap = outer.maxRows() + 1;
         }
         AnalyticEngine.Answer a = engine.query(c.sql(), c.params(), cap, timeout());
-        Result done = finish(ds, q, c, a, layerName, rollup == null ? null : rollup.name(), dates, warnings, explain);
-        Meta m = done.meta();
-        return new Result(done.columns(), done.rows(), new Meta(m.layer(), m.rollup(), m.rows(), m.millis(), m.cached(), m.dates(), m.tables(), m.masked(),
+        QueryResult done = finish(ds, q, c, a, layerName, rollup == null ? null : rollup.name(), dates, warnings, explain);
+        QueryMeta m = done.meta();
+        return new QueryResult(done.columns(), done.rows(), new QueryMeta(m.layer(), m.rollup(), m.rows(), m.millis(), m.cached(), m.dates(), m.tables(), m.masked(),
                 m.warnings(), m.sql(), m.generation(), tableDates));
     }
 
@@ -729,7 +705,7 @@ public final class QueryService implements AutoCloseable {
      * Transform's result file, and the dataset's own measures, row rules and masks run over it like over any table. The sources were asked as the reader, so what
      * the reader may not see never reaches this table.
      */
-    private Result runFramed(Loaded ds, ModelQuery q, Caller who, Frames.Rows rows, boolean explain) {
+    private QueryResult runFramed(LoadedDataset ds, ModelQuery q, QueryCaller who, Frames.Rows rows, boolean explain) {
         Dataset d = ds.dataset();
         Outer outer = OUTER.get();
         OUTER.remove();                                                       // the framed path wraps its own compile (below)
@@ -742,13 +718,13 @@ public final class QueryService implements AutoCloseable {
         }
     }
 
-    private Result runFramed(Loaded ds, ModelQuery q, Caller who, Frames.Rows rows, boolean explain, Outer outer) {
+    private QueryResult runFramed(LoadedDataset ds, ModelQuery q, QueryCaller who, Frames.Rows rows, boolean explain, Outer outer) {
         Dataset d = ds.dataset();
         if (rows == null) {
             throw new DrishtiException(ErrorCode.QUERY_INVALID, "dataset '" + d.name() + "' is " + (d.composed() ? "composed" : "derived") + ": it is queried through the dataset service, which asks its sources");
         }
-        SqlCompiler.Masks own = who.masks();
-        SqlCompiler.Reader reader = new SqlCompiler.Reader(who.enforce(), who.roles(), who.attributes(), (table, column) -> own.masked(table, column) || rows.masked().contains(column));
+        Masks own = who.masks();
+        ReaderScope reader = new ReaderScope(who.enforce(), who.roles(), who.attributes(), (table, column) -> own.masked(table, column) || rows.masked().contains(column));
         SqlCompiler probe = new SqlCompiler(d, Dialect.DUCKDB);
         SqlCompiler.Plan plan = probe.plan(q, reader);
         int cap = q.limit() != null ? Math.min(q.limit(), props.maxRows()) : props.maxRows() + 1;
@@ -805,7 +781,7 @@ public final class QueryService implements AutoCloseable {
         return new TimeWindows.Context(asOf, q.from(), m.holidays() == null ? sources.calendar() : com.ash.drishtiplatform.rachana.el.BusinessCalendar.of(m.holidays()), m.fiscalYearStart());
     }
 
-    private Result finish(Loaded ds, ModelQuery q, SqlCompiler.Compiled c, AnalyticEngine.Answer a, String layer, String rollup, List<String> dates,
+    private QueryResult finish(LoadedDataset ds, ModelQuery q, SqlCompiler.Compiled c, AnalyticEngine.Answer a, String layer, String rollup, List<String> dates,
             List<String> warnings, boolean explain) {
         if (q.limit() == null && a.rows() > props.maxRows()) {
             throw new DrishtiException(ErrorCode.QUERY_ROWS, "the answer has more than " + props.maxRows() + " rows (drishti.bi.query.max-rows): group by less, filter, or set a limit");
@@ -814,9 +790,9 @@ public final class QueryService implements AutoCloseable {
         List<String> masked = c.columns().stream().filter(SqlCompiler.Out::masked).map(SqlCompiler.Out::name).toList();
         List<String> w = new ArrayList<>(warnings);
         w.addAll(c.notes());
-        Meta meta = new Meta(layer, rollup, a.rows(), Math.round(a.millis() * 100) / 100.0, false, dates, new ArrayList<>(c.tables()), masked, w.stream().distinct().toList(),
+        QueryMeta meta = new QueryMeta(layer, rollup, a.rows(), Math.round(a.millis() * 100) / 100.0, false, dates, new ArrayList<>(c.tables()), masked, w.stream().distinct().toList(),
                 explain ? c.sql() : null, layers.generation(ds.key()));
-        return new Result(a.columns(), a.rows(), meta);
+        return new QueryResult(a.columns(), a.rows(), meta);
     }
 
     // ---- routing -----------------------------------------------------------------------------------------------------
@@ -928,7 +904,7 @@ public final class QueryService implements AutoCloseable {
 
     // ---- direct (push down) ------------------------------------------------------------------------------------------
 
-    private Result direct(Loaded ds, ModelQuery q, SqlCompiler.Plan plan, SqlCompiler.Reader reader, Caller who, boolean explain) {
+    private QueryResult direct(LoadedDataset ds, ModelQuery q, SqlCompiler.Plan plan, ReaderScope reader, QueryCaller who, boolean explain) {
         Dataset d = ds.dataset();
         if (OUTER.get() != null) {
             throw new DrishtiException(ErrorCode.QUERY_INVALID, "dataset '" + d.name() + "' reads its source directly: its totals are not "
@@ -1016,9 +992,9 @@ public final class QueryService implements AutoCloseable {
      * A data-load signal for a kind on a business date: clears the date's partitions of every table of the given datasets that read the kind,
      * drops their cached results, and (unless disabled) rebuilds the date in the background for tables that ask for it. Returns the datasets touched.
      */
-    public List<String> onLoad(String kind, LocalDate date, List<Loaded> datasets) {
+    public List<String> onLoad(String kind, LocalDate date, List<LoadedDataset> datasets) {
         List<String> touched = new ArrayList<>();
-        for (Loaded ds : datasets) {
+        for (LoadedDataset ds : datasets) {
             // a table whose stored date was built from the data the source holds now is left alone: a burst of signals for the same data
             // (2,976 in QA3B-07) cleared and rebuilt each date of each table 25 times; only a date whose data changed is cleared
             List<Dataset.Table> stale = ds.dataset().tablesOfKind(kind).stream().filter(t -> !layers.fresh(ds.key(), t, date)).toList();
@@ -1054,7 +1030,7 @@ public final class QueryService implements AutoCloseable {
      * built from the data the source holds now (its source can say its data version, and it matches): a refresh of that date for a signal
      * of those kinds would read the same data again.
      */
-    public boolean fresh(Loaded ds, java.util.Collection<String> only, LocalDate date, java.util.Collection<String> kinds) {
+    public boolean fresh(LoadedDataset ds, java.util.Collection<String> only, LocalDate date, java.util.Collection<String> kinds) {
         List<Dataset.Table> tables = ds.dataset().tables().values().stream()
                 .filter(t -> "cached".equals(t.mode()) && (only == null || only.contains(t.name())) && (kinds == null || kinds.contains(t.kind()))).toList();
         return date != null && !tables.isEmpty() && tables.stream().allMatch(t -> layers.fresh(ds.key(), t, date));
@@ -1075,7 +1051,7 @@ public final class QueryService implements AutoCloseable {
      * its cap ({@code drishti.bi.exec.background-share}), so a scheduled or after-load refresh never holds the places interactive questions need.
      * It waits for a place as long as background work may run ({@code drishti.bi.exec.background}).
      */
-    public Refreshed refreshInBackground(Loaded ds, java.util.Collection<String> only, LocalDate date) {
+    public Refreshed refreshInBackground(LoadedDataset ds, java.util.Collection<String> only, LocalDate date) {
         QueryContext.Ctx ctx = new QueryContext.Ctx(QueryContext.WorkClass.BACKGROUND, null, null);
         return QueryContext.with(ctx, () -> {
             try (Admission.Ticket t = admission.enter("refresh", ds.key(), QueryContext.WorkClass.BACKGROUND, exec.background())) {
@@ -1084,7 +1060,7 @@ public final class QueryService implements AutoCloseable {
         });
     }
 
-    public Refreshed refresh(Loaded ds, java.util.Collection<String> only, LocalDate date) {
+    public Refreshed refresh(LoadedDataset ds, java.util.Collection<String> only, LocalDate date) {
         long t0 = System.nanoTime();
         List<Dataset.Table> tables = ds.dataset().tables().values().stream()
                 .filter(t -> "cached".equals(t.mode()) && (only == null || only.contains(t.name()))).toList();
@@ -1139,7 +1115,7 @@ public final class QueryService implements AutoCloseable {
     /** The dates waiting to be rebuilt for one table of one dataset, and whether its one rebuild runs (QA3A-01). */
     private static final class Rebuilds {
         final java.util.TreeSet<LocalDate> dates = new java.util.TreeSet<>();
-        Loaded ds;
+        LoadedDataset ds;
         boolean running;
     }
 
@@ -1151,7 +1127,7 @@ public final class QueryService implements AutoCloseable {
      * Rebuilds a table's date in the background, one date at a time per table: a burst of data-load signals (sixty business dates in a row)
      * queues the dates, each once, behind the one rebuild running, instead of starting a read per signal beside the others (QA3A-01).
      */
-    private void queueRebuild(Loaded ds, Dataset.Table t, LocalDate date) {
+    private void queueRebuild(LoadedDataset ds, Dataset.Table t, LocalDate date) {
         String key = ds.key() + "\u001f" + t.name();
         Rebuilds r = rebuilds.computeIfAbsent(key, k -> new Rebuilds());
         boolean start;
@@ -1172,7 +1148,7 @@ public final class QueryService implements AutoCloseable {
         try {
             while (true) {
                 LocalDate d;
-                Loaded ds;
+                LoadedDataset ds;
                 synchronized (r) {
                     if (r.dates.isEmpty()) {
                         r.running = false;
@@ -1232,7 +1208,7 @@ public final class QueryService implements AutoCloseable {
         }).sum();
     }
 
-    private void rebuild(Loaded ds, Dataset.Table t, LocalDate date) {
+    private void rebuild(LoadedDataset ds, Dataset.Table t, LocalDate date) {
         try {
             Layers.Layer l = layers.columns(ds.key(), t, date, date);
             for (Dataset.Rollup r : ds.dataset().rollups()) {

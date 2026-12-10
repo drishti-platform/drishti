@@ -16,12 +16,12 @@
 package com.ash.drishtiplatform.framework.server.bi.mq;
 
 import com.ash.drishtiplatform.framework.server.bi.Tables;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.security.UserAttributes;
 import com.ash.drishtiplatform.framework.server.bi.engine.Layers;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser;
 import com.ash.drishtiplatform.framework.server.bi.layer.Flattener;
 import com.ash.drishtiplatform.framework.server.bi.layer.ModelChecker;
@@ -129,18 +129,18 @@ final class MqHarness {
         return ResolvedDataset.extend(d, fold(b, byName, kinds, problems));
     }
 
-    static SqlCompiler.Masks masks(Dataset ds, boolean raw) {
+    static Masks masks(Dataset ds, boolean raw) {
         return (t, c) -> !raw && (ds.security().masked().contains(c) || ds.security().masked().contains(t + "." + c));
     }
 
-    QueryService.Caller caller(Dataset ds, Reader who) {
-        return new QueryService.Caller(who.user(), Set.copyOf(who.roles()), true, UserAttributes.of(who.user(), who.roles(), who.desk(), null), masks(ds, who.raw()));
+    QueryCaller caller(Dataset ds, Reader who) {
+        return new QueryCaller(who.user(), Set.copyOf(who.roles()), true, UserAttributes.of(who.user(), who.roles(), who.desk(), null), masks(ds, who.raw()));
     }
 
     /** The model bound to a reader: requests run through the engine as them, against the given loaded key (old and new paths share layers when they share it). */
-    MqService.Bound bind(ModelView v, Reader who, String key) {
-        QueryService.Caller c = caller(v.flat(), who);
+    MqBound bind(ModelView v, Reader who, String key) {
+        QueryCaller c = caller(v.flat(), who);
         MqValidator.Context ctx = new MqValidator.Context(c.masks(), c.roles(), c.attributes(), true, today, BusinessCalendar.of("WEEKENDS"));
-        return new MqService.Bound(v, (ds, q, explain) -> service.query(new QueryService.Loaded(key, Layers.key(key), ds, "h|" + ds.measures().values().stream().map(m -> m.name() + "=" + m.expr()).toList()), q, caller(ds, who), explain), ctx);
+        return new MqBound(v, (ds, q, explain) -> service.query(new LoadedDataset(key, Layers.key(key), ds, "h|" + ds.measures().values().stream().map(m -> m.name() + "=" + m.expr()).toList()), q, caller(ds, who), explain), ctx);
     }
 }

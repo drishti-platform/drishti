@@ -19,9 +19,10 @@ import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqService;
-import com.ash.drishtiplatform.framework.server.bi.plan.SecuritySignature;
+import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
@@ -75,7 +76,7 @@ public final class RunSharing {
     /** Binds a model as a person (their row rules and masks); throws when they may not read it. */
     @FunctionalInterface
     public interface Binder {
-        MqService.Bound bind(Principal p, String model);
+        MqBound bind(Principal p, String model);
     }
 
     /** The question of a run asked again as another person (a recomputation). */
@@ -117,7 +118,7 @@ public final class RunSharing {
      * @param q      the canonical model query, or null (a SQL statement or a report visual: only {@code same} or {@code recomputed})
      * @param answer the stored answer (its columns and rows decide whether re-masking is exact)
      */
-    public static Decision decide(MqService.Bound runner, MqService.Bound recipient, ModelQuery q, Map<String, Object> answer, MqService mq) {
+    public static Decision decide(MqBound runner, MqBound recipient, ModelQuery q, Map<String, Object> answer, MqService mq) {
         if (runner.signature().equals(recipient.signature())) {
             return new Decision(Mode.SAME, Set.of(), "the same rights on the model");
         }
@@ -316,7 +317,7 @@ public final class RunSharing {
         }
         Source src = Source.of(r);
         Map<String, Object> answer = runs.result(r, r.signature());
-        MqService.Bound runnerBound = null;
+        MqBound runnerBound = null;
         if (src.model() != null && !"report".equals(src.type())) {
             runnerBound = binder.bind(principals.apply(r.runner()), src.model());
         }
@@ -330,7 +331,7 @@ public final class RunSharing {
                 if (runnerBound == null) {
                     d = new Decision(Mode.RECOMPUTED, Set.of(), "a report visual is computed for each reader");
                 } else {
-                    MqService.Bound rb = binder.bind(rp, src.model());
+                    MqBound rb = binder.bind(rp, src.model());
                     d = decide(runnerBound, rb, src.query(), answer, mq);
                 }
                 String recipientRun = null;
@@ -404,8 +405,8 @@ public final class RunSharing {
         if (src.model() == null) {
             throw new DrishtiException(ErrorCode.QUERY_MASKED, "this result was computed with other rights than yours: re-run it to see your own");
         }
-        MqService.Bound runnerBound = binder.bind(principals.apply(r.runner()), src.model());
-        MqService.Bound mine = binder.bind(reader, src.model());
+        MqBound runnerBound = binder.bind(principals.apply(r.runner()), src.model());
+        MqBound mine = binder.bind(reader, src.model());
         Map<String, Object> answer = runs.result(r, r.signature());
         Decision d = decide(runnerBound, mine, src.query(), answer, mq);
         if (d.mode() == Mode.SAME) {

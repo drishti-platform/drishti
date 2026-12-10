@@ -22,10 +22,10 @@ import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.server.bi.BiAccess;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.bi.DatasetController;
+import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqException;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqService;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -85,7 +85,7 @@ public class SqlController {
                     body.get("supersedes") == null ? null : String.valueOf(body.get("supersedes")), null), prefer, format, p,
                     Boolean.TRUE.equals(body.get("confirm")), body.get("confirmToken") == null ? null : String.valueOf(body.get("confirmToken")));
         }
-        MqService.Bound b = catalog.bind(p, model);
+        MqBound b = catalog.bind(p, model);
         SqlService.Compiled c;
         try {
             c = sql.compile(b, model, statement);

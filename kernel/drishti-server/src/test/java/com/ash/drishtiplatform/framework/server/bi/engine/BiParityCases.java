@@ -16,6 +16,10 @@
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.lake.tck.TestRoots;
 import com.ash.drishtiplatform.framework.server.security.UserAttributes;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -80,15 +84,15 @@ public final class BiParityCases {
 
     private BiParityCases() {}
 
-    public static QueryService.Caller caller(String reader) {
+    public static QueryCaller caller(String reader) {
         return switch (reader) {
-            case "masked" -> new QueryService.Caller("ann", Set.of("risk"), true, UserAttributes.of("ann", List.of("risk"), "", null), (t, c) -> c.equals("mtm"));
-            case "desk-head" -> new QueryService.Caller("hana", Set.of("desk-head"), true, UserAttributes.of("hana", List.of("desk-head"), "DESK-A,DESK-B", null),
-                    SqlCompiler.Masks.NONE);
-            case "desk-head-none" -> new QueryService.Caller("dina", Set.of("desk-head"), true, UserAttributes.of("dina", List.of("desk-head"), "", null),
-                    SqlCompiler.Masks.NONE);
-            case "auditor" -> new QueryService.Caller("otto", Set.of("auditor"), true, UserAttributes.of("otto", List.of("auditor"), "", null), SqlCompiler.Masks.NONE);
-            default -> new QueryService.Caller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), SqlCompiler.Masks.NONE);
+            case "masked" -> new QueryCaller("ann", Set.of("risk"), true, UserAttributes.of("ann", List.of("risk"), "", null), (t, c) -> c.equals("mtm"));
+            case "desk-head" -> new QueryCaller("hana", Set.of("desk-head"), true, UserAttributes.of("hana", List.of("desk-head"), "DESK-A,DESK-B", null),
+                    Masks.NONE);
+            case "desk-head-none" -> new QueryCaller("dina", Set.of("desk-head"), true, UserAttributes.of("dina", List.of("desk-head"), "", null),
+                    Masks.NONE);
+            case "auditor" -> new QueryCaller("otto", Set.of("auditor"), true, UserAttributes.of("otto", List.of("auditor"), "", null), Masks.NONE);
+            default -> new QueryCaller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), Masks.NONE);
         };
     }
 
@@ -101,11 +105,11 @@ public final class BiParityCases {
      * The figures the code being run gives each level of a case, one grouped query per level (how BI answered totals before the switch):
      * {@code [{by, rows: [[by values..., measure values...]]}]}, the rows in the order of their text, values as text and numbers.
      */
-    public static List<Map<String, Object>> record(QueryService service, QueryService.Loaded ds, Case c) {
+    public static List<Map<String, Object>> record(QueryService service, LoadedDataset ds, Case c) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (List<String> by : LEVELS) {
             ModelQuery q = new ModelQuery(by, MEASURES, c.filters(), c.from(), c.to(), List.of(), 5000, "auto");
-            QueryService.Result r = service.query(ds, q, caller(c.reader()), false);
+            QueryResult r = service.query(ds, q, caller(c.reader()), false);
             List<List<Object>> rows = new ArrayList<>();
             for (int i = 0; i < r.rows(); i++) {
                 List<Object> row = new ArrayList<>();

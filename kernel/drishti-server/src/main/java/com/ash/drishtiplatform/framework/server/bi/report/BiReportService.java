@@ -24,8 +24,9 @@ import com.ash.drishtiplatform.framework.server.bi.DatasetService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
@@ -488,7 +489,7 @@ public final class BiReportService {
                 ? new VisualFit.Fitted(datasets.asked(p, pre.dsItem(), pre.built().query(), explain && author), pre.built().query(), null, null, null, false)
                 : VisualFit.fit(pre.visual(), pre.dataset(), pre.built().query(), q -> datasets.asked(p, pre.dsItem(), q, explain && author));
         DatasetService.Asked asked = fitted.asked();               // never cut silently: a time series by period, any other with its count in all
-        QueryService.Result r = shortNames(pre, asked.result());
+        QueryResult r = shortNames(pre, asked.result());
         Map<String, Object> out = new LinkedHashMap<>(VisualCatalogue.DISTRIBUTIONS.contains(pre.visual().type()) ? distribution(pre, r) : datasets.json(r));
         if (pre.built().highlight() != null && fitted.period() == null) {
             out.put("highlight", datasets.json(datasets.ask(p, pre.dsItem(), pre.built().highlight(), false)));
@@ -550,7 +551,7 @@ public final class BiReportService {
                 return java.util.Optional.empty();
             }
             BiStore.Item ds = pre.dsItem();
-            return datasets.accessProfile(p, ds).filter(a -> !a.personal()).map(a -> new Shared(a.signature(), com.ash.drishtiplatform.framework.server.bi.plan.SecuritySignature.sha(
+            return datasets.accessProfile(p, ds).filter(a -> !a.personal()).map(a -> new Shared(a.signature(), com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature.sha(
                     String.join("|", String.valueOf(pre.report().toMap()), ds.id(), String.valueOf(ds.tags()), ds.body() == null ? "" : ds.body(), a.view())).substring(0, 16)));
         } catch (RuntimeException e) {
             return java.util.Optional.empty();
@@ -612,7 +613,7 @@ public final class BiReportService {
     }
 
     /** A histogram's bins or a box plot's boxes, worked out from the members the query returned; the answer has the shape of any other. */
-    private Map<String, Object> distribution(Prepared pre, QueryService.Result r) {
+    private Map<String, Object> distribution(Prepared pre, QueryResult r) {
         Report.Visual v = pre.visual();
         String measure = v.well("values").get(0);
         Distributions.Shape shape;
@@ -670,7 +671,7 @@ public final class BiReportService {
     public ArrowAnswer queryArrow(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
         Prepared pre = prepare(p, id, null, pageId, visualId, stateJson);
         Map<String, Object> live = liveOf(p, pre);
-        QueryService.Result r = shortNames(pre, datasets.ask(p, pre.dsItem(), pre.built().query(), false));
+        QueryResult r = shortNames(pre, datasets.ask(p, pre.dsItem(), pre.built().query(), false));
         return new ArrowAnswer(datasets.arrow(r), datasets.meta(r), live);
     }
 
@@ -686,7 +687,7 @@ public final class BiReportService {
      * A Perspective visual shows the rows of one table, so its columns are named as the table names them ({@code trader}, not {@code trade.trader}): the names
      * Perspective shows as headers and an update's rows are keyed by.
      */
-    private static QueryService.Result shortNames(Prepared pre, QueryService.Result r) {
+    private static QueryResult shortNames(Prepared pre, QueryResult r) {
         if (!(pre.visual().type().startsWith("perspective-") || "python".equals(pre.visual().type())) || pre.built().query().fields().isEmpty()) {
             return r;
         }
@@ -697,9 +698,9 @@ public final class BiReportService {
         }
         List<com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter.Column> cols = r.columns().stream()
                 .map(c -> c.name().startsWith(prefix) ? new com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter.Column(c.name().substring(prefix.length()), c.kind(), c.values()) : c).toList();
-        QueryService.Meta m = r.meta();
+        QueryMeta m = r.meta();
         List<String> masked = m.masked().stream().map(x -> x.startsWith(prefix) ? x.substring(prefix.length()) : x).toList();
-        return new QueryService.Result(cols, r.rows(), new QueryService.Meta(m.layer(), m.rollup(), m.rows(), m.millis(), m.cached(), m.dates(), m.tables(), masked, m.warnings(), m.sql(),
+        return new QueryResult(cols, r.rows(), new QueryMeta(m.layer(), m.rollup(), m.rows(), m.millis(), m.cached(), m.dates(), m.tables(), masked, m.warnings(), m.sql(),
                 m.generation(), m.tableDates()));
     }
 
@@ -791,9 +792,9 @@ public final class BiReportService {
         }).findFirst().map(x -> x.code() + " " + x.path() + ": " + x.message()).orElse(null);
     }
 
-    /** Works out the relative-date slicers of the report under the state ({@link RelativeDates#apply}). */
+    /** Works out the relative-date slicers of the report under the state ({@link ReportRelativeDates#apply}). */
     ReportState relative(Report report, ReportState state) {
-        return RelativeDates.apply(report, state, datasets::currentDate, datasets.calendar());
+        return ReportRelativeDates.apply(report, state, datasets::currentDate, datasets.calendar());
     }
 
     private volatile com.ash.drishtiplatform.framework.server.bi.python.PythonItems pythonItems;
@@ -871,7 +872,7 @@ public final class BiReportService {
 
     private List<Object> top(Principal p, BiStore.Item dsItem, String field, int n, String by, boolean desc, List<ModelQuery.Filter> context, LocalDate from, LocalDate to) {
         ModelQuery q = new ModelQuery(List.of(field), List.of(by), context, from, to, List.of(new ModelQuery.Sort(by, desc)), Math.min(n, props.topCandidates()), "auto");
-        QueryService.Result r = datasets.ask(p, dsItem, q, false);
+        QueryResult r = datasets.ask(p, dsItem, q, false);
         List<Object> values = new ArrayList<>();
         for (int i = 0; i < r.rows(); i++) {
             values.add(r.columns().get(0).values()[i]);

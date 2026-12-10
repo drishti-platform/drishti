@@ -16,6 +16,10 @@
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
@@ -24,7 +28,7 @@ import com.ash.drishtiplatform.framework.server.security.UserAttributes;
 import com.ash.drishtiplatform.framework.server.bi.report.Report;
 import com.ash.drishtiplatform.framework.server.bi.report.ReportParser;
 import com.ash.drishtiplatform.framework.server.bi.pivot.BiAggregate;
-import com.ash.drishtiplatform.framework.server.bi.pivot.BiMeasures;
+import com.ash.drishtiplatform.framework.server.bi.mq.BiMeasures;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -51,7 +55,7 @@ class TrueTotalsTest {
     @TempDir Path store;
     TestLake lake;
     QueryService service;
-    QueryService.Loaded ds;
+    LoadedDataset ds;
     Dataset dataset;
 
     static final String REPORT = """
@@ -72,7 +76,7 @@ class TrueTotalsTest {
         service = new QueryService(props, new DuckDbEngine(props), lake, Clock.systemUTC());
         DatasetParser.Result r = TestLake.dataset();
         dataset = r.dataset();
-        ds = new QueryService.Loaded("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), dataset, "h1");
+        ds = new LoadedDataset("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), dataset, "h1");
     }
 
     @AfterEach
@@ -80,8 +84,8 @@ class TrueTotalsTest {
         service.close();
     }
 
-    QueryService.Caller risk() {
-        return new QueryService.Caller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), SqlCompiler.Masks.NONE);
+    QueryCaller risk() {
+        return new QueryCaller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), Masks.NONE);
     }
 
     Report.Visual visual(String id) {
@@ -103,7 +107,7 @@ class TrueTotalsTest {
         return i + 1 < v.length ? v[i] + (pos - i) * (v[i + 1] - v[i]) : v[i];
     }
 
-    BiAggregate.Totals totals(List<List<String>> levels, List<String> measures, QueryService.Caller who) {
+    BiAggregate.Totals totals(List<List<String>> levels, List<String> measures, QueryCaller who) {
         return BiAggregate.totals(dataset, levels, measures, base(null, List.of(), List.of()), 2000, q -> service.query(ds, q, who, false));
     }
 
@@ -173,9 +177,9 @@ class TrueTotalsTest {
     @Test
     void theAverageOfTheShownAveragesIsNotTheAverageSoTheTotalCannotBeSummed() {
         List<TestLake.Trade> all = lake.trades.get(TestLake.DAY2);
-        QueryService.Result byDesk = service.query(ds, base(null, List.of("trades.desk"), List.of("AvgMTM")), risk(), false);
+        QueryResult byDesk = service.query(ds, base(null, List.of("trades.desk"), List.of("AvgMTM")), risk(), false);
         double averageOfAverages = Arrays.stream(byDesk.columns().get(1).values()).mapToDouble(v -> ((Number) v).doubleValue()).average().orElse(0);
-        QueryService.Result total = service.query(ds, base(null, List.of(), List.of("AvgMTM")), risk(), false);
+        QueryResult total = service.query(ds, base(null, List.of(), List.of("AvgMTM")), risk(), false);
         double truth = ((Number) total.columns().get(0).values()[0]).doubleValue();
         assertThat(truth).isEqualTo(mean(all), org.assertj.core.data.Offset.offset(1e-9));
         assertThat(Math.abs(averageOfAverages - truth)).as("40 trades in groups of 14, 13 and 13: the means differ").isGreaterThan(1e-6);
@@ -193,8 +197,8 @@ class TrueTotalsTest {
 
     @Test
     void aMaskedMeasureHasNoTotalEither() {
-        QueryService.Caller analyst = new QueryService.Caller("ann", Set.of("risk"), true, UserAttributes.of("ann", List.of("risk"), "", null), (t, c) -> c.equals("mtm"));
-        QueryService.Result r = service.query(ds, base(null, List.of(), List.of("AvgMTM")), analyst, false);
+        QueryCaller analyst = new QueryCaller("ann", Set.of("risk"), true, UserAttributes.of("ann", List.of("risk"), "", null), (t, c) -> c.equals("mtm"));
+        QueryResult r = service.query(ds, base(null, List.of(), List.of("AvgMTM")), analyst, false);
         assertThat(r.meta().masked()).contains("AvgMTM");
         assertThat(r.columns().get(0).values()[0]).isNull();
         BiAggregate.Totals t = totals(List.of(List.of(), List.of("trades.desk")), List.of("AvgMTM", "Notional"), analyst);

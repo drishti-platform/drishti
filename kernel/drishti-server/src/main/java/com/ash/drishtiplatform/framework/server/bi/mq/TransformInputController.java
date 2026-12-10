@@ -19,7 +19,6 @@ import com.ash.drishtiplatform.framework.server.bi.BiAccess;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.bi.DatasetController;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.transform.TransformProperties;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -84,7 +83,7 @@ public class TransformInputController {
             q = q.with(q.fields(), q.where(), limit);
         }
         MqService.Ran ran = mq.run(a.bound(), q, false, false);
-        QueryService.Result r = TransformInputs.bare(ran.shown(), a.alias());
+        QueryResult r = TransformInputs.bare(ran.shown(), a.alias());
         List<String> masked = r.meta() == null ? List.of() : r.meta().masked();
         // the business date the rows are of: the last date they came from (a connector's newest day), else the date the query was asked at
         String asOf = r.meta() != null && !r.meta().dates().isEmpty() ? String.valueOf(r.meta().dates().get(r.meta().dates().size() - 1)) : String.valueOf(ran.compiled().asOf());

@@ -16,7 +16,8 @@
 package com.ash.drishtiplatform.framework.server.bi.plan;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.engine.TableRules;
+import com.ash.drishtiplatform.framework.server.bi.dataset.TableRules;
+import com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature;
 import java.util.ArrayList;
 import java.util.List;
 

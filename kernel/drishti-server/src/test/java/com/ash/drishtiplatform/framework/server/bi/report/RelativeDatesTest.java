@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.report;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.RelativeDates;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -101,7 +102,7 @@ class RelativeDatesTest {
             """;
 
     ReportState apply(Report r, String stateJson, BusinessCalendar cal) throws Exception {
-        return RelativeDates.apply(r, ReportState.of(new ObjectMapper().readTree(stateJson)), () -> TUE, cal);
+        return ReportRelativeDates.apply(r, ReportState.of(new ObjectMapper().readTree(stateJson)), () -> TUE, cal);
     }
 
     @Test

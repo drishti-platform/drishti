@@ -24,6 +24,8 @@ import com.ash.drishtiplatform.framework.bicompute.formula.FormulaFunction;
 import com.ash.drishtiplatform.framework.bicompute.sql.GroupingSetsCompiler;
 import com.ash.drishtiplatform.framework.bicompute.sql.TabularSource;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.BiMeasures;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
@@ -97,7 +99,7 @@ public final class BiAggregate {
      * groups, not totals). {@code run} asks the model's detail query as the reader (under {@link QueryService#aggregating}).
      */
     public static Totals totals(Dataset ds, List<List<String>> levels, List<String> measures, ModelQuery base, int maxGroups,
-            Function<ModelQuery, QueryService.Result> run) {
+            Function<ModelQuery, QueryResult> run) {
         Map<String, String> skipped = new LinkedHashMap<>();
         List<BiMeasures.Translated> fns = new ArrayList<>();
         for (String m : measures) {
@@ -134,7 +136,7 @@ public final class BiAggregate {
             ModelQuery detail = new ModelQuery(new ArrayList<>(fields), List.of(), filters, base.from(), base.to(), List.of(), null, base.layer(),
                     true);
             Statement st = new Statement(wanted, group, maxGroups);
-            QueryService.Result r = QueryService.aggregating(st, () -> run.apply(detail));
+            QueryResult r = QueryService.aggregating(st, () -> run.apply(detail));
             parts.add(st.read(r));
         }
         return new Totals(join(parts, fns.stream().map(BiMeasures.Translated::measure).toList()), skipped);
@@ -253,7 +255,7 @@ public final class BiAggregate {
         }
 
         /** The answer's rows dealt to their levels, each state finished. */
-        List<Level> read(QueryService.Result r) {
+        List<Level> read(QueryResult r) {
             if (calls.isEmpty() && !measures.isEmpty()) {
                 throw new IllegalStateException("the totals' statement was not made for this answer (a cached answer has no plan)");
             }

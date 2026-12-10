@@ -15,6 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.bi;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -25,7 +28,6 @@ import com.ash.drishtiplatform.framework.server.bi.engine.QueryContext;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryProperties;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
 import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqProperties;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqService;
@@ -50,8 +52,8 @@ class BiMetricsTest {
         QueryProperties props = QueryProperties.defaults(store.toString());
         try (QueryService service = new QueryService(props, new DuckDbEngine(props), new TestLake(true), Clock.systemUTC())) {
             BiMetrics.attach(registry, service, new MqService(MqProperties.defaults()), null);
-            QueryService.Loaded ds = new QueryService.Loaded("file:dataset:m", Layers.key("file:dataset:m"), TestLake.dataset().dataset(), "h");
-            QueryService.Caller rita = new QueryService.Caller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), SqlCompiler.Masks.NONE);
+            LoadedDataset ds = new LoadedDataset("file:dataset:m", Layers.key("file:dataset:m"), TestLake.dataset().dataset(), "h");
+            QueryCaller rita = new QueryCaller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), Masks.NONE);
             ModelQuery q = new ModelQuery(List.of("trades.desk"), List.of("Notional"), List.of(), TestLake.DAY2, TestLake.DAY2, List.of(), null, "columns");
             service.query(ds, q, rita, false);
             assertThatThrownBy(() -> QueryContext.with(new QueryContext.Ctx(QueryContext.WorkClass.INTERACTIVE, 1L, null),

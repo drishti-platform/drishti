@@ -501,7 +501,7 @@ public final class BiBundles {
     private boolean datasetKnown(String ref, JsonNode all) {
         for (JsonNode n : all) {
             if (Set.of("dataset", "table").contains(n.path("kind").asText()) && (n.path("id").asText().equals(ref) || n.path("title").asText().equalsIgnoreCase(ref)
-                    || ref.equals(ImpactAnalyzer.declaredName(n.path("body").asText())))) {
+                    || ref.equals(com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser.declaredName(n.path("body").asText())))) {
                 return true;
             }
         }

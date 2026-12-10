@@ -17,6 +17,10 @@ package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
 import com.ash.drishtiplatform.framework.server.bi.runs.DataVersionVector;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunEstimate;
 import com.ash.drishtiplatform.framework.server.bi.runs.RunEstimator;
@@ -53,7 +57,7 @@ public final class Footprints {
         this.queries = queries;
     }
 
-    Footprint of(QueryService.Loaded ds, ModelQuery q, QueryService.Caller who, Layers.RowHistory history) {
+    Footprint of(LoadedDataset ds, ModelQuery q, QueryCaller who, Layers.RowHistory history) {
         Dataset d = ds.dataset();
         DataVersionVector data = new DataVersionVector();
         if (d.framed()) {                                                        // composed or derived: its sources are other questions
@@ -62,7 +66,7 @@ public final class Footprints {
                     List.of(RunEstimator.DateRows.unknown(LocalDate.MIN)), 1, 0)), Optional.empty(), null, List.of(), q.limit() == null ? null : (long) q.limit(),
                     false), data, List.of(), null);
         }
-        SqlCompiler.Reader reader = new SqlCompiler.Reader(who.enforce(), who.roles(), who.attributes(), HistoryMasks.over(d, who.masks()));
+        ReaderScope reader = new ReaderScope(who.enforce(), who.roles(), who.attributes(), HistoryMasks.over(d, who.masks()));
         SqlCompiler.Plan plan = new SqlCompiler(d, Dialect.DUCKDB).plan(q, reader);
         List<RunEstimator.Table> tables = new ArrayList<>();
         Set<LocalDate> dates = new TreeSet<>();

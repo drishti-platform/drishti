@@ -16,6 +16,12 @@
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.framework.server.bi.Tables;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
@@ -43,7 +49,7 @@ class GrainTest {
     @TempDir Path store;
     TestLake lake;
     QueryService service;
-    QueryService.Loaded ds;
+    LoadedDataset ds;
     final ObjectMapper json = new ObjectMapper();
 
     @BeforeEach
@@ -54,7 +60,7 @@ class GrainTest {
         String yaml = TestLake.model().replace("measures:\n", "measures:\n  DeskCount: { expr: \"count(desks)\" }\n  PerDesk: { expr: \"measure('Trades') / measure('DeskCount')\" }\n  Twice: { expr: \"measure('PerDesk') * 2\" }\n");
         DatasetParser.Result r = TestLake.dataset(yaml);
         assertThat(r.problems().stream().filter(DatasetParser.Problem::error).toList()).isEmpty();
-        ds = new QueryService.Loaded("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
+        ds = new LoadedDataset("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
     }
 
     @AfterEach
@@ -62,14 +68,14 @@ class GrainTest {
         service.close();
     }
 
-    QueryService.Result run(String body) throws Exception {
-        QueryService.Caller who = new QueryService.Caller("u", Set.of("risk"), true, UserAttributes.of("u", List.of("risk"), "", null), SqlCompiler.Masks.NONE);
+    QueryResult run(String body) throws Exception {
+        QueryCaller who = new QueryCaller("u", Set.of("risk"), true, UserAttributes.of("u", List.of("risk"), "", null), Masks.NONE);
         return service.query(ds, ModelQueryJson.of(json.readTree(body)), who, true);
     }
 
     @Test
     void aOneSideMeasureIsNotRepeatedByTheTradesOfItsRows() throws Exception {
-        QueryService.Result r = run("{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\",\"DeskCount\"],\"dates\":{\"from\":\"2026-10-09\"}}");
+        QueryResult r = run("{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\",\"DeskCount\"],\"dates\":{\"from\":\"2026-10-09\"}}");
         Map<String, Double> trades = new TreeMap<>();
         for (TestLake.Trade t : lake.trades.get(TestLake.DAY2)) {
             trades.merge(t.desk().equals("DESK-A") ? "EMEA" : "AMER", 1.0, Double::sum);
@@ -86,7 +92,7 @@ class GrainTest {
     @Test
     void theTradingRiskSampleSplitsTradeAndNettingSetMeasuresAtTheirOwnGrain() throws Exception {
         com.ash.drishtiplatform.framework.server.bi.dataset.Dataset d = Tables.sample("trading-risk").dataset();
-        SqlCompiler.Reader reader = new SqlCompiler.Reader(false, Set.of("risk"), Map.of(), SqlCompiler.Masks.NONE);
+        ReaderScope reader = new ReaderScope(false, Set.of("risk"), Map.of(), Masks.NONE);
         SqlCompiler c = new SqlCompiler(d, Dialect.DUCKDB);
         SqlCompiler.Plan p = c.plan(ModelQueryJson.of(json.readTree("{\"fields\":[\"counterparties.SECTOR\"],\"measures\":[\"MTM\",\"Exposure (EE peak)\"]}")), reader);
         assertThat(p.multiFact()).isTrue();
@@ -97,14 +103,14 @@ class GrainTest {
 
     @Test
     void theOneSideMeasureAloneIsUnchanged() throws Exception {
-        QueryService.Result r = run("{\"fields\":[\"desks.region\"],\"measures\":[\"DeskCount\"]}");
+        QueryResult r = run("{\"fields\":[\"desks.region\"],\"measures\":[\"DeskCount\"]}");
         assertThat(r.rows()).isEqualTo(2);
         assertThat(((Number) r.columns().get(1).values()[0]).doubleValue() + ((Number) r.columns().get(1).values()[1]).doubleValue()).isEqualTo(3.0);
     }
 
     @Test
     void aMeasureThatMixesTwoGrainsIsWorkedOutOverEachMeasureAtItsOwnGrain() throws Exception {
-        QueryService.Result r = run("{\"fields\":[\"desks.region\"],\"measures\":[\"PerDesk\",\"Twice\"],\"dates\":{\"from\":\"2026-10-09\"}}");
+        QueryResult r = run("{\"fields\":[\"desks.region\"],\"measures\":[\"PerDesk\",\"Twice\"],\"dates\":{\"from\":\"2026-10-09\"}}");
         Map<String, Double> trades = new TreeMap<>();
         for (TestLake.Trade t : lake.trades.get(TestLake.DAY2)) {
             trades.merge(t.desk().equals("DESK-A") ? "EMEA" : "AMER", 1.0, Double::sum);
@@ -117,7 +123,7 @@ class GrainTest {
             assertThat(((Number) r.columns().get(1).values()[i]).doubleValue()).as(region + " trades per desk").isCloseTo(expected, org.assertj.core.data.Offset.offset(1e-9));
             assertThat(((Number) r.columns().get(2).values()[i]).doubleValue()).as(region + " twice").isCloseTo(2 * expected, org.assertj.core.data.Offset.offset(1e-9));
         }
-        QueryService.Result f = run("{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\"],\"filters\":[{\"field\":\"PerDesk\",\"op\":\"gt\",\"values\":[" + (trades.get("EMEA") / 1.0 - 0.5) + "]}],\"dates\":{\"from\":\"2026-10-09\"}}");
+        QueryResult f = run("{\"fields\":[\"desks.region\"],\"measures\":[\"Trades\"],\"filters\":[{\"field\":\"PerDesk\",\"op\":\"gt\",\"values\":[" + (trades.get("EMEA") / 1.0 - 0.5) + "]}],\"dates\":{\"from\":\"2026-10-09\"}}");
         assertThat(f.rows()).as("the filter on the mixed measure is worked out the same way").isBetween(0, 2);
     }
 
@@ -126,7 +132,7 @@ class GrainTest {
         String model = Tables.sampleModel("trading-risk")
                 .replace("measures:\n", "measures:\n  MtmPerExposure: { expr: \"measure('MTM') / measure('Exposure (EE peak)')\" }\n");
         com.ash.drishtiplatform.framework.server.bi.dataset.Dataset d = Tables.flatten(model, List.of(Tables.sampleTableTexts("trading-risk"))).dataset();
-        SqlCompiler.Reader reader = new SqlCompiler.Reader(false, Set.of("risk"), Map.of(), SqlCompiler.Masks.NONE);
+        ReaderScope reader = new ReaderScope(false, Set.of("risk"), Map.of(), Masks.NONE);
         SqlCompiler.Plan p = new SqlCompiler(d, Dialect.DUCKDB).plan(ModelQueryJson.of(json.readTree("{\"fields\":[\"counterparties.SECTOR\"],\"measures\":[\"MtmPerExposure\"]}")), reader);
         assertThat(p.multiFact()).isTrue();
         assertThat(p.parts()).extracting(SqlCompiler.Plan::base).containsExactlyInAnyOrder("trades", "netting_sets");

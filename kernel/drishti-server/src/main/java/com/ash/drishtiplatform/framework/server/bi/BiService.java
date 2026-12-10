@@ -24,6 +24,8 @@ import com.ash.drishtiplatform.framework.server.bi.board.BoardConverter;
 import com.ash.drishtiplatform.framework.server.bi.board.BoardParser;
 import com.ash.drishtiplatform.framework.server.bi.board.ReportBoards;
 import com.ash.drishtiplatform.framework.server.bi.gov.ImpactAnalyzer;
+import com.ash.drishtiplatform.framework.server.bi.layer.YamlErrors;
+import com.ash.drishtiplatform.framework.server.bi.model.ModelNames;
 import com.ash.drishtiplatform.framework.server.governance.GovernanceProperties;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
@@ -56,7 +58,7 @@ import java.util.stream.Collectors;
  * Sutra approver power and four-eyes), endorsement, and the catalogue that shows each person only what its audience lets them see.
  * Every decision is made here, on the server, from the caller's identity; every change is audited.
  */
-public final class BiService {
+public final class BiService implements com.ash.drishtiplatform.framework.server.bi.mq.ModelItems {
 
     public static final List<String> KINDS = List.of("dataset", "model", "report", "board", "notebook", "python", "theme", "table");
     public static final List<String> ENDORSEMENTS = List.of("none", "promoted", "certified");
@@ -572,6 +574,7 @@ public final class BiService {
     }
 
     /** The item for a caller who may read it (the dataset service's gate): the same rules as {@link #item}, without a view being counted. */
+    @Override
     public BiStore.Item readableItem(Principal p, String id) {
         open(p);
         return readable(p, id);
@@ -596,6 +599,7 @@ public final class BiService {
     }
 
     /** The body of an item as this caller reads it: the working draft for those who may edit, else the published version. */
+    @Override
     public String bodyFor(Principal p, BiStore.Item i) {
         boolean shipped = BiFolder.isShipped(i.id());
         boolean draft = !shipped && BiAccess.rank(roleIn(workspaceOf(i.workspace()), p)) >= BiAccess.rank("contributor") && !BiReaderView.published();
@@ -624,11 +628,13 @@ public final class BiService {
     }
 
     /** The body everyone with access reads: the shipped file, or the published version. */
+    @Override
     public String publishedBody(BiStore.Item i) {
         return BiFolder.isShipped(i.id()) ? i.body() : store.version(i.id(), i.publishedVersion()).map(BiStore.Version::body).orElse("");
     }
 
     /** Every published text of an item kept in its history, newest first (a shipped file has only its own). */
+    @Override
     public List<String> publishedBodies(BiStore.Item i) {
         if (BiFolder.isShipped(i.id())) {
             return List.of(i.body());
@@ -637,12 +643,14 @@ public final class BiService {
     }
 
     /** The published dataset items the caller may see. */
+    @Override
     public List<BiStore.Item> datasetItems(Principal p) {
         open(p);
         return catalogueItems(p).stream().filter(i -> Set.of("dataset", "table").contains(i.kind())).toList();
     }
 
     /** The caller's own unpublished datasets (in their private workspace, or in a workspace they belong to): listed, greyed with the reason, never usable by a report until published. */
+    @Override
     public List<BiStore.Item> draftDatasets(Principal p) {
         open(p);
         Set<String> mine = myWorkspaces(p);
@@ -674,6 +682,7 @@ public final class BiService {
     }
 
     /** The dataset item a source of a composed dataset names (catalogue id, file name, the dataset's name or title): published before draft; empty when there is none. */
+    @Override
     public java.util.Optional<BiStore.Item> datasetNamed(String ref) {
         return impact.datasetNamed(ref);
     }
@@ -732,6 +741,7 @@ public final class BiService {
     }
 
     /** Every published item of a kind, stored and shipped, whoever may read it (the model catalogue resolves names among them). */
+    @Override
     public List<BiStore.Item> publishedOfKind(String kind) {
         List<BiStore.Item> all = new ArrayList<>(store.published());
         all.addAll(folder.items());
@@ -739,6 +749,7 @@ public final class BiService {
     }
 
     /** The caller's own unpublished items of a kind (they own them or belong to the workspace). */
+    @Override
     public List<BiStore.Item> draftsOfKind(Principal p, String kind) {
         Set<String> mine = myWorkspaces(p);
         return store.items().stream().filter(i -> kind.equals(i.kind()) && !i.isPublished() && (i.owner().equals(p.user()) || mine.contains(i.workspace()))).toList();
@@ -750,6 +761,7 @@ public final class BiService {
     }
 
     /** Every item, stored (drafts and published) and shipped, whoever may read it: what the model catalogue finds a model's consumers among. */
+    @Override
     public List<BiStore.Item> allItems() {
         List<BiStore.Item> all = new ArrayList<>(store.items());
         all.addAll(folder.items());

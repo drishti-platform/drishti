@@ -21,7 +21,9 @@ import com.ash.drishtiplatform.framework.bicompute.context.FilterContext.Kind;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
 import com.ash.drishtiplatform.framework.server.bi.dataset.NodeText;
 import java.time.LocalDate;
@@ -53,7 +55,7 @@ final class Contexts {
 
     private final Dataset ds;
     private final Dialect dialect;
-    private final SqlCompiler.Reader reader;
+    private final ReaderScope reader;
     private final Map<String, SqlCompiler.Source> sources;
     private final SqlCompiler.MoreSources more;
     private final ModelQuery query;
@@ -64,7 +66,7 @@ final class Contexts {
     private final Map<String, String> byKey = new LinkedHashMap<>();
     private final int depth;
 
-    Contexts(Dataset ds, Dialect dialect, SqlCompiler.Reader reader, Map<String, SqlCompiler.Source> sources, SqlCompiler.MoreSources more, ModelQuery query,
+    Contexts(Dataset ds, Dialect dialect, ReaderScope reader, Map<String, SqlCompiler.Source> sources, SqlCompiler.MoreSources more, ModelQuery query,
             TimeWindows.Context time, List<SqlCompiler.Field> fields, Map<String, String> fieldSql, int depth) {
         this.ds = ds;
         this.dialect = dialect;

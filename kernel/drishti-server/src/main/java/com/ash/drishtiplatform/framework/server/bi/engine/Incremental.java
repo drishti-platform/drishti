@@ -16,6 +16,11 @@
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
+import com.ash.drishtiplatform.framework.server.bi.dataset.TableRules;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
@@ -73,10 +78,10 @@ public final class Incremental {
     private final Map<String, Node> trees = new LinkedHashMap<>();
     private final Node rule;
     private final boolean denied;
-    private final SqlCompiler.Reader reader;
+    private final ReaderScope reader;
     private final Map<List<Object>, double[]> groups = new HashMap<>();
 
-    private Incremental(Dataset ds, ModelQuery q, String table, SqlCompiler.Reader reader) {
+    private Incremental(Dataset ds, ModelQuery q, String table, ReaderScope reader) {
         this.ds = ds;
         this.q = q;
         this.table = table;
@@ -92,7 +97,7 @@ public final class Incremental {
     // ---- classification ---------------------------------------------------------------------------------------------
 
     /** How the question {@code q} over {@code ds} is kept current when the live table {@code table} changes, for this reader. */
-    public static Shape classify(Dataset ds, ModelQuery q, SqlCompiler.Reader reader, String table, boolean extra) {
+    public static Shape classify(Dataset ds, ModelQuery q, ReaderScope reader, String table, boolean extra) {
         Kind worst = Kind.DIFFERENCE;
         String why = "sum and count by difference";
         Resolver r = new Resolver(ds);
@@ -251,7 +256,7 @@ public final class Incremental {
      * Starts a {@link Kind#DIFFERENCE} state from the engine: {@code run} asks the components (the row count and each aggregate's sum and count per group) as the
      * reader, on a copy of the dataset with those measures.
      */
-    public static Incremental start(Dataset ds, ModelQuery q, SqlCompiler.Reader reader, String table, BiFunction<Dataset, ModelQuery, QueryService.Result> run) {
+    public static Incremental start(Dataset ds, ModelQuery q, ReaderScope reader, String table, BiFunction<Dataset, ModelQuery, QueryResult> run) {
         Incremental inc = new Incremental(ds, q, table, reader);
         Map<String, Dataset.Measure> measures = new LinkedHashMap<>(ds.measures());
         List<String> asked = new ArrayList<>();
@@ -273,7 +278,7 @@ public final class Incremental {
             }
         }
         ModelQuery components = new ModelQuery(q.fields(), asked, q.filters(), q.from(), q.to(), List.of(), null, "columns");
-        QueryService.Result r = run.apply(ds.withMeasures(measures), components);
+        QueryResult r = run.apply(ds.withMeasures(measures), components);
         int nf = q.fields().size();
         for (int row = 0; row < r.rows(); row++) {
             List<Object> key = new ArrayList<>();
@@ -293,7 +298,7 @@ public final class Incremental {
         return inc;
     }
 
-    private static Object value(QueryService.Result r, String column, int row) {
+    private static Object value(QueryResult r, String column, int row) {
         for (ArrowIpcWriter.Column c : r.columns()) {
             if (c.name().equals(column)) {
                 return c.values()[row];
@@ -551,7 +556,7 @@ public final class Incremental {
     /** The measures' leaves are all sums, counts and averages the state can hold (a measure whose shape it cannot evaluate makes the caller recompute). */
     public static boolean evaluable(Dataset ds, ModelQuery q) {
         try {
-            Incremental probe = new Incremental(ds, q, "", new SqlCompiler.Reader(false, Set.of(), Map.of(), SqlCompiler.Masks.NONE));
+            Incremental probe = new Incremental(ds, q, "", new ReaderScope(false, Set.of(), Map.of(), Masks.NONE));
             for (Node t : probe.trees.values()) {
                 if (Node.anyMatch(t, x -> x instanceof Node.Call c && !"=leaf".equals(c.function()) && !Set.of("ratio", "round", "abs", "coalesce").contains(c.function()))) {
                     return false;

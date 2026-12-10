@@ -15,6 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -51,7 +55,7 @@ class WindowFunctionsTest {
     @TempDir Path store;
     TestLake lake;
     QueryService service;
-    QueryService.Loaded ds;
+    LoadedDataset ds;
     List<TestLake.Trade> book = new ArrayList<>();
     final ObjectMapper json = new ObjectMapper();
 
@@ -94,7 +98,7 @@ class WindowFunctionsTest {
                 """);
         DatasetParser.Result r = TestLake.dataset(yaml);
         assertThat(r.problems().stream().filter(DatasetParser.Problem::error).toList()).isEmpty();
-        ds = new QueryService.Loaded("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
+        ds = new LoadedDataset("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
     }
 
     @AfterEach
@@ -102,11 +106,11 @@ class WindowFunctionsTest {
         service.close();
     }
 
-    QueryService.Caller risk() {
-        return new QueryService.Caller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), SqlCompiler.Masks.NONE);
+    QueryCaller risk() {
+        return new QueryCaller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), Masks.NONE);
     }
 
-    QueryService.Result run(String body, QueryService.Caller who) {
+    QueryResult run(String body, QueryCaller who) {
         try {
             return service.query(ds, ModelQueryJson.of(json.readTree(body)), who, true);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
@@ -122,13 +126,13 @@ class WindowFunctionsTest {
         return m;
     }
 
-    double num(QueryService.Result r, int col, int row) {
+    double num(QueryResult r, int col, int row) {
         return ((Number) r.columns().get(col).values()[row]).doubleValue();
     }
 
     @Test
     void lagLeadAndMovingWindowsMatchABruteForceOverTheDays() {
-        QueryService.Result r = run("{\"fields\":[\"trades.tradeDate\"],\"measures\":[\"Lag1\",\"Lead2\",\"MovAvg3\",\"MovSum4\",\"MovMin3\",\"MovMax3\",\"Cum\"],"
+        QueryResult r = run("{\"fields\":[\"trades.tradeDate\"],\"measures\":[\"Lag1\",\"Lead2\",\"MovAvg3\",\"MovSum4\",\"MovMin3\",\"MovMax3\",\"Cum\"],"
                 + "\"orderBy\":[{\"by\":\"trades.tradeDate\"}]," + WINDOW + "}", risk());
         List<Double> v = new ArrayList<>(perDay().values());
         assertThat(r.rows()).isEqualTo(v.size());
@@ -155,7 +159,7 @@ class WindowFunctionsTest {
 
     @Test
     void aWindowRestartsInEachGroupOfTheOtherFields() {
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\",\"trades.tradeDate\"],\"measures\":[\"Lag1\",\"MovSum4\"],\"orderBy\":[{\"by\":\"trades.desk\"},{\"by\":\"trades.tradeDate\"}]," + WINDOW + "}", risk());
+        QueryResult r = run("{\"fields\":[\"trades.desk\",\"trades.tradeDate\"],\"measures\":[\"Lag1\",\"MovSum4\"],\"orderBy\":[{\"by\":\"trades.desk\"},{\"by\":\"trades.tradeDate\"}]," + WINDOW + "}", risk());
         Map<String, List<Double>> byDesk = new TreeMap<>();
         Map<String, Map<LocalDate, Double>> days = new TreeMap<>();
         book.stream().filter(t -> !LocalDate.parse(t.tradeDate()).isBefore(LocalDate.of(2026, 6, 1)))
@@ -179,7 +183,7 @@ class WindowFunctionsTest {
 
     @Test
     void rankDenseRankAndPercentRankMatchABruteForceIncludingTies() {
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Rank\",\"RankCount\",\"DenseCount\",\"PercentCount\"],\"orderBy\":[{\"by\":\"trades.desk\"}]," + WINDOW + "}", risk());
+        QueryResult r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Rank\",\"RankCount\",\"DenseCount\",\"PercentCount\"],\"orderBy\":[{\"by\":\"trades.desk\"}]," + WINDOW + "}", risk());
         Map<String, Double> mtm = new TreeMap<>();
         Map<String, Long> count = new TreeMap<>();
         book.stream().filter(t -> !LocalDate.parse(t.tradeDate()).isBefore(LocalDate.of(2026, 6, 1))).forEach(t -> {
@@ -201,7 +205,7 @@ class WindowFunctionsTest {
 
     @Test
     void aRankPartitionedByAFieldRanksWithinEachValueOfIt() {
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\",\"trades.currency\"],\"measures\":[\"RankInDesk\"],\"orderBy\":[{\"by\":\"trades.desk\"},{\"by\":\"trades.currency\"}]," + WINDOW + "}", risk());
+        QueryResult r = run("{\"fields\":[\"trades.desk\",\"trades.currency\"],\"measures\":[\"RankInDesk\"],\"orderBy\":[{\"by\":\"trades.desk\"},{\"by\":\"trades.currency\"}]," + WINDOW + "}", risk());
         Map<String, Map<String, Double>> m = new TreeMap<>();
         book.stream().filter(t -> !LocalDate.parse(t.tradeDate()).isBefore(LocalDate.of(2026, 6, 1)))
                 .forEach(t -> m.computeIfAbsent(t.desk(), k -> new TreeMap<>()).merge(t.ccy(), t.mtm(), Double::sum));
@@ -215,8 +219,8 @@ class WindowFunctionsTest {
 
     @Test
     void theRowRulesApplyBeforeTheWindowSoARankIsAmongTheRowsTheReaderMaySee() {
-        QueryService.Caller auditor = new QueryService.Caller("ann", Set.of("auditor"), true, UserAttributes.of("ann", List.of("auditor"), "", null), SqlCompiler.Masks.NONE);
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Rank\"],\"orderBy\":[{\"by\":\"Rank\"}]," + WINDOW + "}", auditor);
+        QueryCaller auditor = new QueryCaller("ann", Set.of("auditor"), true, UserAttributes.of("ann", List.of("auditor"), "", null), Masks.NONE);
+        QueryResult r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Rank\"],\"orderBy\":[{\"by\":\"Rank\"}]," + WINDOW + "}", auditor);
         assertThat(r.rows()).isEqualTo(2);                                          // an auditor sees DESK-B and DESK-C: ranks 1 and 2, never 3
         assertThat(num(r, 1, 0)).isEqualTo(1.0);
         assertThat(num(r, 1, 1)).isEqualTo(2.0);
@@ -225,12 +229,12 @@ class WindowFunctionsTest {
 
     @Test
     void aWindowOverAMaskedColumnReadsNull() {
-        QueryService.Caller masked = new QueryService.Caller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null),
+        QueryCaller masked = new QueryCaller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null),
                 (t, c) -> c.equals("tradeDate"));
-        QueryService.Result along = run("{\"fields\":[\"trades.tradeDate\"],\"measures\":[\"Lag1\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", masked);
+        QueryResult along = run("{\"fields\":[\"trades.tradeDate\"],\"measures\":[\"Lag1\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", masked);
         assertThat(along.columns().get(1).values()).containsOnlyNulls();            // the measure reads a column the reader may not see: the whole measure is masked
-        QueryService.Caller hidden = new QueryService.Caller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), (t, c) -> c.equals("mtm"));
-        QueryService.Result r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Rank\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", hidden);
+        QueryCaller hidden = new QueryCaller("rita", Set.of("risk"), true, UserAttributes.of("rita", List.of("risk"), "", null), (t, c) -> c.equals("mtm"));
+        QueryResult r = run("{\"fields\":[\"trades.desk\"],\"measures\":[\"Rank\"],\"dates\":{\"from\":\"2026-07-07\",\"to\":\"2026-07-07\"}}", hidden);
         assertThat(r.columns().get(1).values()).containsOnlyNulls();
     }
 

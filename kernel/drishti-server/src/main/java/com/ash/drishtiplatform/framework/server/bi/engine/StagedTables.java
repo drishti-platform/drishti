@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -47,12 +49,12 @@ public interface StagedTables {
      * An inner answer: the result, for each physical column of the table the answer's column that fills it (absent: null), and the business date the rows
      * are as of (null: none).
      */
-    record Answer(QueryService.Result result, Map<String, String> columns, LocalDate date) {}
+    record Answer(QueryResult result, Map<String, String> columns, LocalDate date) {}
 
     /** Writes an answer as a parquet file named by the table's columns ({@code id} the row number, {@code businessDate} the answer's date), cast to their types. */
     static long write(Connection c, java.nio.file.Path file, com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Table t, Answer a) throws SQLException {
         String stage = "bi_staged_" + Counter.NEXT.incrementAndGet();
-        QueryService.Result r = a.result();
+        QueryResult r = a.result();
         StringBuilder ddl = new StringBuilder("CREATE TEMP TABLE ").append(Dialect.quote(stage)).append(" (");
         for (int i = 0; i < r.columns().size(); i++) {
             ddl.append(i == 0 ? "" : ", ").append(Dialect.quote("c" + i)).append(' ').append(switch (r.columns().get(i).kind()) {

@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.SourcePlugin;
@@ -51,8 +53,8 @@ class UnionTableTest {
             for (String source : List.of("{ kind: trade }", "{ connector: trading-lake, kind: trade }")) {
                 String trades = TestLake.trades().replace("from: { kind: trade, connector: trading-lake }", "from: " + source);
                 DatasetParser.Result r = TestLake.dataset(TestLake.model(), trades);
-                var ds = new QueryService.Loaded("file:dataset:union-" + source.length(), Layers.key("file:dataset:union-" + source.length()), r.dataset(), "h1");
-                var who = new QueryService.Caller("u", Set.of("risk"), true, UserAttributes.of("u", List.of("risk"), null, null), (t, c) -> false);
+                var ds = new LoadedDataset("file:dataset:union-" + source.length(), Layers.key("file:dataset:union-" + source.length()), r.dataset(), "h1");
+                var who = new QueryCaller("u", Set.of("risk"), true, UserAttributes.of("u", List.of("risk"), null, null), (t, c) -> false);
                 var answer = service.query(ds, ModelQueryJson.of(new ObjectMapper().readTree("{\"measures\": [\"Trades\"]}")), who, true);
                 int day = two.trades.get(TestLake.DAY2).size();
                 assertThat(((Number) answer.columns().get(0).values()[0]).intValue()).as(source).isEqualTo(source.contains("connector") ? day : 2 * day);

@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.framework.server.bi;
 
 import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
 import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
@@ -91,7 +91,7 @@ final class LayerDatasetTests {
     private ExpectedValueRunner.Outcome unique(Principal as, String body, String alias, String label, List<String> cols, String role) {
         List<String> refs = cols.stream().map(c -> alias + "." + c).toList();
         String text = "SELECT " + String.join(", ", refs) + ", COUNT(*) AS n FROM " + alias + " GROUP BY " + String.join(", ", refs) + " ORDER BY n DESC LIMIT 1";
-        QueryService.Result r = sql.run(as, body, null, text);
+        QueryResult r = sql.run(as, body, null, text);
         double worst = r.rows() == 0 ? 0 : number(r, "n", 0);
         String target = String.join(", ", cols);
         if (worst <= 1) {
@@ -109,7 +109,7 @@ final class LayerDatasetTests {
         List<String> empty = new ArrayList<>();
         double total = 0;
         for (String c : cols) {
-            QueryService.Result r = sql.run(as, body, null, "SELECT COUNT(*) AS n FROM " + alias + " WHERE " + alias + "." + c + " IS NULL");
+            QueryResult r = sql.run(as, body, null, "SELECT COUNT(*) AS n FROM " + alias + " WHERE " + alias + "." + c + " IS NULL");
             double n = r.rows() == 0 ? 0 : number(r, "n", 0);
             if (n > 0) {
                 empty.add(c + " is empty in " + ExpectedValueRunner.trim(n) + " row" + (n == 1 ? "" : "s"));
@@ -128,9 +128,9 @@ final class LayerDatasetTests {
         String key = name(spec.path("key").asText("id"));
         String otherName = other.contains("@") ? other.substring(0, other.indexOf('@')) : other;
         String otherAlias = aliasOf(otherName);
-        QueryService.Result mine = sql.run(as, body, null, "SELECT " + alias + "." + column + ", COUNT(*) AS n FROM " + alias + " WHERE " + alias + "." + column
+        QueryResult mine = sql.run(as, body, null, "SELECT " + alias + "." + column + ", COUNT(*) AS n FROM " + alias + " WHERE " + alias + "." + column
                 + " IS NOT NULL GROUP BY " + alias + "." + column);
-        QueryService.Result keys = sql.run(as, null, "dataset:" + otherName, "SELECT " + otherAlias + "." + key + ", COUNT(*) AS n FROM " + otherAlias + " GROUP BY " + otherAlias + "." + key);
+        QueryResult keys = sql.run(as, null, "dataset:" + otherName, "SELECT " + otherAlias + "." + key + ", COUNT(*) AS n FROM " + otherAlias + " GROUP BY " + otherAlias + "." + key);
         Set<String> known = new LinkedHashSet<>();
         for (Object v : keys.columns().get(0).values()) {
             known.add(String.valueOf(v));
@@ -259,7 +259,7 @@ final class LayerDatasetTests {
         return a.isEmpty() || !Character.isLetter(a.charAt(0)) ? "t_" + a : a;
     }
 
-    private static double number(QueryService.Result r, String column, int row) {
+    private static double number(QueryResult r, String column, int row) {
         ArrowIpcWriter.Column c = r.columns().stream().filter(x -> x.name().equals(column)).findFirst().orElse(r.columns().get(r.columns().size() - 1));
         Object v = c.values()[row];
         return v instanceof Number n ? n.doubleValue() : 0;

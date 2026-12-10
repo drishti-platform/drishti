@@ -15,6 +15,9 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ReaderScope;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.server.bi.Tables;
@@ -53,7 +56,7 @@ class ChildTablesModelTest {
                     + "('T2:1','T2',1,'FIXED','EUR',200.0),('T2:2','T2',2,'FLOAT','EUR',50.0),('T3:1','T3',1,'FIXED','GBP',300.0))"
                     + " AS v(\"LEG_KEY\",\"TRADE_ID\",\"LEG_ID\",\"LEG_TYPE\",\"CURRENCY\",\"NOTIONAL\")) AS \"deal_leg\"");
 
-    static final SqlCompiler.Reader ALL = new SqlCompiler.Reader(false, Set.of("risk"), Map.of(), SqlCompiler.Masks.NONE);
+    static final ReaderScope ALL = new ReaderScope(false, Set.of("risk"), Map.of(), Masks.NONE);
     private final ObjectMapper json = new ObjectMapper();
 
     private static String fixture(String name) throws IOException {

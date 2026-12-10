@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import com.ash.drishtiplatform.framework.server.dist.SubscriptionSchedule;
+import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
 import java.util.regex.Pattern;
 
 /**
@@ -72,7 +72,7 @@ public final class BoardParser {
         try {
             root = yaml == null || yaml.isBlank() ? null : YAML.readTree(yaml);
         } catch (JsonProcessingException e) {
-            out.add(error("", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.bi.YamlErrors.describe(e)));
+            out.add(error("", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.bi.layer.YamlErrors.describe(e)));
             return new Result(null, out);
         }
         if (root == null || !root.isObject()) {

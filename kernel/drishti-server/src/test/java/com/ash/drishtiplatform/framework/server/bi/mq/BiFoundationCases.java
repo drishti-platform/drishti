@@ -317,13 +317,13 @@ public final class BiFoundationCases {
      * @param caller the reader as the query service's caller
      */
     static Map<String, Object> report(QueryService service, Report report, Dataset ds, String key, String hash,
-            Function<MqHarness.Reader, QueryService.Caller> caller, SampleLake lake) {
+            Function<MqHarness.Reader, QueryCaller> caller, SampleLake lake) {
         Map<String, Object> out = new TreeMap<>();
-        QueryService.Loaded loaded = new QueryService.Loaded(key, Layers.key(key), ds, hash);
+        LoadedDataset loaded = new LoadedDataset(key, Layers.key(key), ds, hash);
         Map<String, ReportState> slicers = slicerStates(service, report, ds, loaded, caller.apply(new MqHarness.Reader("ada", true, "", List.of("admin"))));
         for (Map.Entry<String, MqHarness.Reader> p : persons(lake)) {
             Map<String, Object> mine = new TreeMap<>();
-            QueryService.Caller who = caller.apply(p.getValue());
+            QueryCaller who = caller.apply(p.getValue());
             for (Report.Page page : report.pages()) {
                 for (Report.Visual visual : page.visuals()) {
                     if (visual.type() != null && visual.type().startsWith("python")) {
@@ -351,13 +351,13 @@ public final class BiFoundationCases {
 
     /** One visual under a state, as one reader: rows, masked, totals and highlight; or the refusal's code. */
     static Map<String, Object> visual(QueryService service, Report report, Report.Page page, Report.Visual visual, ReportState state, Dataset ds,
-            QueryService.Loaded loaded, QueryService.Caller who) {
+            LoadedDataset loaded, QueryCaller who) {
         BiReportProperties props = BiReportProperties.defaults();
         try {
             VisualQueries.Built b = VisualQueries.build(report, page, visual, state, ds, props, (field, n, by, desc, context, from, to) -> {
                 com.ash.drishtiplatform.api.analytics.ModelQuery q = new com.ash.drishtiplatform.api.analytics.ModelQuery(List.of(field), List.of(by), context, from, to, List.of(new com.ash.drishtiplatform.api.analytics.ModelQuery.Sort(by, desc)),
                         Math.min(n, props.topCandidates()), "auto");
-                QueryService.Result r = service.query(loaded, q, who, false);
+                QueryResult r = service.query(loaded, q, who, false);
                 List<Object> values = new ArrayList<>();
                 for (int i = 0; i < r.rows(); i++) {
                     values.add(r.columns().get(0).values()[i]);
@@ -367,7 +367,7 @@ public final class BiFoundationCases {
             if (b.query() == null) {
                 return Map.of("query", "none");
             }
-            QueryService.Result r = service.query(loaded, b.query(), who, false);
+            QueryResult r = service.query(loaded, b.query(), who, false);
             Map<String, Object> a = new TreeMap<>();
             a.put("rows", sorted(norm(MqService.rows(r))));
             a.put("masked", r.meta().masked() == null ? List.of() : r.meta().masked().stream().sorted().toList());
@@ -387,8 +387,8 @@ public final class BiFoundationCases {
     }
 
     /** The true totals the report service adds to a matrix with subtotals or a table with totals ({@code BiReportService#totals}), per level. */
-    private static List<Map<String, Object>> totals(QueryService service, Report.Visual v, Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery query, QueryService.Loaded loaded,
-            QueryService.Caller who, BiReportProperties props) {
+    private static List<Map<String, Object>> totals(QueryService service, Report.Visual v, Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery query, LoadedDataset loaded,
+            QueryCaller who, BiReportProperties props) {
         List<List<String>> levels;
         List<String> measures;
         if ("matrix".equals(v.type())) {
@@ -427,7 +427,7 @@ public final class BiFoundationCases {
      * Per page, the state with its first list or dropdown slicer set to the first value that slicer's own query gives the administrator;
      * a page with no such slicer, or whose slicer has no value, is left out.
      */
-    static Map<String, ReportState> slicerStates(QueryService service, Report report, Dataset ds, QueryService.Loaded loaded, QueryService.Caller admin) {
+    static Map<String, ReportState> slicerStates(QueryService service, Report report, Dataset ds, LoadedDataset loaded, QueryCaller admin) {
         Map<String, ReportState> out = new TreeMap<>();
         for (Report.Page page : report.pages()) {
             for (Report.Visual s : page.visuals()) {

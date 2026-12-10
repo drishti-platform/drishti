@@ -1,0 +1,58 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.server.bi.mq;
+
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.identity.bi.BiStore;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The BI item store as the model layer reads it (a port: the model capability does not depend on the BI service). Models, datasets and the items that read
+ * them (reports, boards, notebooks) are items; their texts are the draft the caller may edit or the published version readers see.
+ */
+public interface ModelItems {
+
+    /** The item the caller may read; {@code DrishtiException} when there is none or it is not theirs to read. */
+    BiStore.Item readableItem(Principal p, String id);
+
+    /** The text the caller works on: their draft, or the published text when they have none. */
+    String bodyFor(Principal p, BiStore.Item i);
+
+    /** The published text of an item; null when it is not published. */
+    String publishedBody(BiStore.Item i);
+
+    /** The text of every published version of an item. */
+    List<String> publishedBodies(BiStore.Item i);
+
+    /** The dataset items the caller may read. */
+    List<BiStore.Item> datasetItems(Principal p);
+
+    /** The caller's own draft datasets. */
+    List<BiStore.Item> draftDatasets(Principal p);
+
+    /** The dataset item a report's {@code dataset:} reference names. */
+    Optional<BiStore.Item> datasetNamed(String ref);
+
+    /** The published items of a kind. */
+    List<BiStore.Item> publishedOfKind(String kind);
+
+    /** The caller's own draft items of a kind. */
+    List<BiStore.Item> draftsOfKind(Principal p, String kind);
+
+    /** Every item, stored and shipped. */
+    List<BiStore.Item> allItems();
+}

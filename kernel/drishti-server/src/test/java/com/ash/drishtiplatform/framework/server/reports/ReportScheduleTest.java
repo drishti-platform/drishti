@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.reports;
 
+import com.ash.drishtiplatform.framework.common.schedule.ReportSchedule;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

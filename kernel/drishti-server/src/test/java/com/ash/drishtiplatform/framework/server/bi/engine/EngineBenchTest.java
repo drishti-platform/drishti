@@ -15,6 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,7 +52,7 @@ class EngineBenchTest {
         return new double[] {s[s.length / 2], s[Math.min(s.length - 1, (int) Math.ceil(s.length * 0.95) - 1)]};
     }
 
-    private QueryService.Result run(QueryService svc, QueryService.Loaded ds, QueryService.Caller who, String body, boolean explain) throws Exception {
+    private QueryResult run(QueryService svc, LoadedDataset ds, QueryCaller who, String body, boolean explain) throws Exception {
         return svc.query(ds, ModelQueryJson.of(json.readTree(body)), who, explain);
     }
 
@@ -59,17 +63,17 @@ class EngineBenchTest {
         QueryProperties uncached = QueryProperties.defaults(store.resolve("nocache").toString()).withCacheEntries(0);
         QueryService svc = new QueryService(uncached, new DuckDbEngine(uncached), lake, Clock.systemUTC());
         QueryService withCache = new QueryService(cached, new DuckDbEngine(cached), lake, Clock.systemUTC());
-        QueryService.Loaded ds = new QueryService.Loaded("bench", "bench", TestLake.dataset().dataset(), "h");
-        QueryService.Caller who = new QueryService.Caller("bench", Set.of("risk"), true, java.util.Map.of(), SqlCompiler.Masks.NONE);
+        LoadedDataset ds = new LoadedDataset("bench", "bench", TestLake.dataset().dataset(), "h");
+        QueryCaller who = new QueryCaller("bench", Set.of("risk"), true, java.util.Map.of(), Masks.NONE);
         String byDesk = "{\"fields\":[\"trades.desk\",\"trades.currency\"],\"measures\":[\"Notional\",\"MTM\",\"Trades\"],\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-09\"}";
         String rollupQuery = byDesk + "}";
         String columnsQuery = byDesk + ",\"layer\":\"columns\"}";
 
         long t0 = System.nanoTime();
-        QueryService.Result first = run(svc, ds, who, columnsQuery, false);
+        QueryResult first = run(svc, ds, who, columnsQuery, false);
         double build = (System.nanoTime() - t0) / 1e6;
         t0 = System.nanoTime();
-        QueryService.Result firstRollup = run(svc, ds, who, rollupQuery, false);
+        QueryResult firstRollup = run(svc, ds, who, rollupQuery, false);
         double buildRollup = (System.nanoTime() - t0) / 1e6;
         assertThat(first.meta().layer()).isEqualTo("columns");
         assertThat(firstRollup.meta().layer()).isEqualTo("rollup");
@@ -94,7 +98,7 @@ class EngineBenchTest {
         run(withCache, ds, who, rollupQuery, false);
         for (int i = 0; i < runs; i++) {
             long a = System.nanoTime();
-            QueryService.Result r = run(withCache, ds, who, rollupQuery, false);
+            QueryResult r = run(withCache, ds, who, rollupQuery, false);
             hit[i] = (System.nanoTime() - a) / 1e6;
             assertThat(r.meta().cached()).isTrue();
         }

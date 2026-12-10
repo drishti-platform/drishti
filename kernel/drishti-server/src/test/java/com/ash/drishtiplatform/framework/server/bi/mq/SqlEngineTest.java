@@ -75,14 +75,14 @@ class SqlEngineTest {
 
     final AtomicLong generation = new AtomicLong(1);
 
-    MqService.Bound bound(MqHarness.Reader who) {
-        MqService.Bound b = h.bind(model, who, "m");
-        return new MqService.Bound(b.view(), b.runner(), b.context(), b.security(), generation::get);
+    MqBound bound(MqHarness.Reader who) {
+        MqBound b = h.bind(model, who, "m");
+        return new MqBound(b.view(), b.runner(), b.context(), b.security(), generation::get);
     }
 
     @SuppressWarnings("unchecked")
     Map<String, Object> ask(MqHarness.Reader who, String statement) {
-        MqService.Bound b = bound(who);
+        MqBound b = bound(who);
         SqlService.Compiled c = sql.compile(b, "desk-risk", statement);
         return c.explain() ? sql.explain(b, c) : sql.run(b, c).body();
     }

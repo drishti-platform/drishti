@@ -1,0 +1,105 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.server.bi.mq;
+
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.identity.bi.BiStore;
+import com.ash.drishtiplatform.framework.server.bi.DatasetService;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dialect;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.engine.SqlCompiler;
+import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
+import java.time.LocalDate;
+
+/**
+ * Where the model capability's bound questions run: the dataset service answers them, and the model's staged datasets (other questions' answers, connector
+ * queries, Python Transforms) are asked as the reader through {@link DatasetSources}.
+ */
+public final class ModelRuntimeImpl implements ModelRuntime {
+
+    private final DatasetService datasets;
+    private final MqService mq;
+    private volatile ModelCatalog catalog;
+
+    public ModelRuntimeImpl(DatasetService datasets, MqService mq) {
+        this.datasets = datasets;
+        this.mq = mq;
+    }
+
+    /** The catalogue this runtime serves (set once, right after it is built: the catalogue holds the runtime). */
+    public void catalog(ModelCatalog catalog) {
+        this.catalog = catalog;
+    }
+
+    @Override
+    public QueryCaller caller(Principal p, Dataset ds) {
+        return datasets.caller(p, ds);
+    }
+
+    @Override
+    public LocalDate currentDate() {
+        return datasets.currentDate();
+    }
+
+    @Override
+    public BusinessCalendar calendar() {
+        return datasets.calendar();
+    }
+
+    @Override
+    public QueryResult queryItem(Principal p, BiStore.Item item, ModelQuery q, boolean explain) {
+        return datasets.queryItem(p, item, q, explain);
+    }
+
+    @Override
+    public QueryResult queryWith(Principal p, BiStore.Item item, Dataset ds, String salt, ModelQuery q, boolean explain) {
+        return datasets.queryWith(p, item, ds, salt, q, explain);
+    }
+
+    @Override
+    public QueryResult queryModel(Principal p, ModelView v, Dataset ds, String hash, ModelQuery q, boolean explain) {
+        // connector, Python and model-answer datasets are staged, as the reader
+        DatasetSources staged = ModelSources.aliases(v).isEmpty() ? null : new DatasetSources(catalog, datasets, mq, p, v, q);
+        return datasets.queryModel(p, v.id(), v.key(), ds, hash, q, explain, staged);
+    }
+
+    @Override
+    public Object footprint(Principal p, ModelView v, Dataset ds, String hash, ModelQuery q) {
+        return datasets.footprint(p, v.id(), v.key(), ds, hash, q);
+    }
+
+    @Override
+    public boolean measureMasked(Dataset flat, String measure, Masks masks) {
+        return new SqlCompiler(flat, Dialect.DUCKDB).measureMasked(measure, masks);
+    }
+
+    @Override
+    public long generation(String id, String key, Dataset flat) {
+        return datasets.generation(id, key, flat);
+    }
+
+    @Override
+    public long generationAt(String key, Dataset flat, LocalDate date) {
+        return datasets.generationAt(key, flat, date);
+    }
+
+    @Override
+    public long liveGeneration(String key, String table) {
+        return datasets.liveGeneration(key, table);
+    }
+}

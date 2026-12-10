@@ -15,6 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.bi.engine;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -42,7 +46,7 @@ class ListFilterTest {
     @TempDir Path store;
     TestLake lake;
     QueryService service;
-    QueryService.Loaded ds;
+    LoadedDataset ds;
     final ObjectMapper json = new ObjectMapper();
 
     @BeforeEach
@@ -53,7 +57,7 @@ class ListFilterTest {
         String trades = TestLake.trades().replace("  mtmK:", "  tags:      { path: \"$.tags\", type: list }\n  mtmK:");
         DatasetParser.Result r = TestLake.dataset(TestLake.model(), trades);
         assertThat(r.problems().stream().filter(DatasetParser.Problem::error).toList()).isEmpty();
-        ds = new QueryService.Loaded("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
+        ds = new LoadedDataset("file:dataset:lake-test", Layers.key("file:dataset:lake-test"), r.dataset(), "h1");
     }
 
     @AfterEach
@@ -62,9 +66,9 @@ class ListFilterTest {
     }
 
     long count(String filter) throws Exception {
-        QueryService.Caller who = new QueryService.Caller("u", Set.of("risk"), true, UserAttributes.of("u", List.of("risk"), "", null), SqlCompiler.Masks.NONE);
+        QueryCaller who = new QueryCaller("u", Set.of("risk"), true, UserAttributes.of("u", List.of("risk"), "", null), Masks.NONE);
         String body = "{\"measures\":[\"Trades\"],\"filters\":[" + filter + "],\"dates\":{\"from\":\"2026-10-09\"}}";
-        QueryService.Result r = service.query(ds, ModelQueryJson.of(json.readTree(body)), who, true);
+        QueryResult r = service.query(ds, ModelQueryJson.of(json.readTree(body)), who, true);
         return r.rows() == 0 ? 0 : ((Number) r.columns().get(0).values()[0]).longValue();
     }
 

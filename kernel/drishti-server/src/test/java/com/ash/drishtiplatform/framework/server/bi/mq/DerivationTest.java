@@ -206,7 +206,7 @@ class DerivationTest {
 
     @Test
     void thePlanShowsTheDerivationAboveTheScan() {
-        MqService.Bound b = h.bind(model, MqHarness.RITA, "derived");
+        MqBound b = h.bind(model, MqHarness.RITA, "derived");
         LogicalPlan p = mq.plan(b, MqParser.parse("{ mq: 1, model: derived, select: { fields: [top.region], measures: [Top K] } }"));
         String tree = p.tree().toString();
         assertThat(tree).contains("op=Derive").contains("related(top__desk.region)").contains("op=Dedup").contains("keep=latest by notional");

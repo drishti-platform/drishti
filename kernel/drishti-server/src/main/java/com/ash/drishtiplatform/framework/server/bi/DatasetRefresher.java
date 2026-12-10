@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.bi;
 
+import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.bi.mq.ModelReader;
 import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
@@ -23,7 +25,7 @@ import com.ash.drishtiplatform.framework.server.bi.dataset.RefreshSpec;
 import com.ash.drishtiplatform.framework.server.bi.engine.BiRefreshProperties;
 import com.ash.drishtiplatform.framework.server.bi.engine.Layers;
 import com.ash.drishtiplatform.framework.server.bi.engine.QueryService;
-import com.ash.drishtiplatform.framework.server.dist.SubscriptionSchedule;
+import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -54,9 +56,9 @@ public final class DatasetRefresher implements AutoCloseable {
     private static final Logger LOG = LoggerFactory.getLogger(DatasetRefresher.class);
 
     /** One thing that refreshes: a dataset as a whole ({@code table} null) or one of its tables. */
-    private record Job(QueryService.Loaded ds, String table, String schedule, List<DatasetService.ModelGateway.Reader> readers) {
+    private record Job(LoadedDataset ds, String table, String schedule, List<ModelReader> readers) {
 
-        Job(QueryService.Loaded ds, String table, String schedule) {
+        Job(LoadedDataset ds, String table, String schedule) {
             this(ds, table, schedule, null);
         }
 
@@ -139,7 +141,7 @@ public final class DatasetRefresher implements AutoCloseable {
     }
 
     private final QueryService queries;
-    private final Supplier<List<QueryService.Loaded>> published;
+    private final Supplier<List<LoadedDataset>> published;
     private final BiRefreshProperties props;
     private final RetryPolicy retry;
     private final BusinessDates dates;
@@ -155,7 +157,7 @@ public final class DatasetRefresher implements AutoCloseable {
         }
 
         @Override
-        public void refreshed(QueryService.Loaded ds) {
+        public void refreshed(LoadedDataset ds) {
             // nothing is kept for a dataset without frames
         }
     };
@@ -170,7 +172,7 @@ public final class DatasetRefresher implements AutoCloseable {
         Set<String> kinds(Dataset d);
 
         /** Called after a refresh of a composed or derived dataset: drop the results kept for it. */
-        void refreshed(QueryService.Loaded ds);
+        void refreshed(LoadedDataset ds);
     }
 
     public void attach(FramedHooks hooks) {
@@ -178,13 +180,13 @@ public final class DatasetRefresher implements AutoCloseable {
     }
     private final ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("drishti-bi-refresh").factory());
 
-    public DatasetRefresher(QueryService queries, Supplier<List<QueryService.Loaded>> published, BiRefreshProperties props, RetryPolicy retry, BusinessDates dates,
+    public DatasetRefresher(QueryService queries, Supplier<List<LoadedDataset>> published, BiRefreshProperties props, RetryPolicy retry, BusinessDates dates,
             Clock clock, AuditLog audit, boolean schedule) {
         this(queries, published, props, retry, dates, clock, audit, schedule, null);
     }
 
     /** @param stateFile where the state and history of every job are kept so they survive a restart; null keeps them in memory only */
-    public DatasetRefresher(QueryService queries, Supplier<List<QueryService.Loaded>> published, BiRefreshProperties props, RetryPolicy retry, BusinessDates dates,
+    public DatasetRefresher(QueryService queries, Supplier<List<LoadedDataset>> published, BiRefreshProperties props, RetryPolicy retry, BusinessDates dates,
             Clock clock, AuditLog audit, boolean schedule, java.nio.file.Path stateFile) {
         this.stateFile = stateFile;
         this.queries = queries;
@@ -203,7 +205,7 @@ public final class DatasetRefresher implements AutoCloseable {
 
     // ---- the jobs ----------------------------------------------------------------------------------------------------
 
-    private static List<Job> jobs(QueryService.Loaded ds) {
+    private static List<Job> jobs(LoadedDataset ds) {
         List<Job> out = new ArrayList<>();
         if (ds.dataset().refresh().scheduled()) {
             out.add(new Job(ds, null, ds.dataset().refresh().schedule()));
@@ -218,7 +220,7 @@ public final class DatasetRefresher implements AutoCloseable {
 
     /** True when the dataset refreshes on its own at a load (so the plain on-load rebuild leaves it to the scheduler, which tracks and retries it). */
     public static boolean afterLoad(Dataset d) {
-        return jobs(new QueryService.Loaded("", "", d, "")).stream().anyMatch(j -> parse(j.schedule()) != null && parse(j.schedule()).isAfterLoad());
+        return jobs(new LoadedDataset("", "", d, "")).stream().anyMatch(j -> parse(j.schedule()) != null && parse(j.schedule()).isAfterLoad());
     }
 
     private static SubscriptionSchedule parse(String text) {
@@ -234,7 +236,7 @@ public final class DatasetRefresher implements AutoCloseable {
     public void tick() {
         try {
             Instant now = clock.instant();
-            for (QueryService.Loaded ds : published.get()) {
+            for (LoadedDataset ds : published.get()) {
                 for (Job j : jobs(ds)) {
                     consider(j, now);
                 }
@@ -437,7 +439,7 @@ public final class DatasetRefresher implements AutoCloseable {
     }
 
     /** Refreshes the dataset's layers for the current business date on a background thread and returns at once; the state shows how it went. */
-    public Map<String, Object> runNow(QueryService.Loaded ds, String actor) {
+    public Map<String, Object> runNow(LoadedDataset ds, String actor) {
         List<Job> tableJobs = ds.dataset().refresh().scheduled() ? List.of() : jobs(ds).stream().filter(x -> x.table() != null).toList();
         if (!tableJobs.isEmpty()) {                                            // tables refreshed on their own schedules: the run is theirs, in their history
             Map<String, Object> first = null;
@@ -466,8 +468,8 @@ public final class DatasetRefresher implements AutoCloseable {
      * Refreshes a dataset of the model layer ({@code id}, its item) through the models that read it: the tables of each that read the dataset are cleared and
      * rebuilt, on a background thread, and the state is kept under the dataset's id (what {@link #status(String)} shows).
      */
-    public Map<String, Object> runNow(String id, List<DatasetService.ModelGateway.Reader> readers, String actor) {
-        Job j = new Job(new QueryService.Loaded(id, Layers.key(id), null, ""), null, "on demand", List.copyOf(readers));
+    public Map<String, Object> runNow(String id, List<ModelReader> readers, String actor) {
+        Job j = new Job(new LoadedDataset(id, Layers.key(id), null, ""), null, "on demand", List.copyOf(readers));
         State st = states.compute(j.key(), (k, old) -> old != null ? old : new State(j.schedule(), null));
         if (st.running.compareAndSet(false, true)) {
             st.status = "running";
@@ -478,13 +480,13 @@ public final class DatasetRefresher implements AutoCloseable {
     }
 
     /** One refresh over several models: the rows, tables and warnings added up, the latest date shown. */
-    private QueryService.Refreshed across(List<DatasetService.ModelGateway.Reader> readers, LocalDate date) {
+    private QueryService.Refreshed across(List<ModelReader> readers, LocalDate date) {
         long rows = 0;
         long millis = 0;
         String shown = date.toString();
         List<String> tables = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
-        for (DatasetService.ModelGateway.Reader r : readers) {
+        for (ModelReader r : readers) {
             QueryService.Refreshed one = queries.refreshInBackground(r.loaded(), r.tables(), date);
             queries.layers().bump(r.loaded().key());                                // a Python or staged table has no layer: its answers are asked again
             rows += one.rows();
@@ -514,7 +516,7 @@ public final class DatasetRefresher implements AutoCloseable {
         if (!props.enabled()) {
             return;
         }
-        for (QueryService.Loaded ds : published.get()) {
+        for (LoadedDataset ds : published.get()) {
             for (Job j : jobs(ds)) {
                 SubscriptionSchedule sch = parse(j.schedule());
                 if (sch == null || !sch.isAfterLoad() || sch.loadKind() != null && !sch.loadKind().equalsIgnoreCase(kind)) {
@@ -580,7 +582,7 @@ public final class DatasetRefresher implements AutoCloseable {
     // ---- what the page shows -----------------------------------------------------------------------------------------
 
     /** The refresh state of a dataset: its own schedule and the schedules of its tables; {@code scheduled: false} when it has none. */
-    public Map<String, Object> status(QueryService.Loaded ds) {
+    public Map<String, Object> status(LoadedDataset ds) {
         Map<String, Object> m = new LinkedHashMap<>();
         List<Job> jobs = jobs(ds);
         m.put("enabled", props.enabled());

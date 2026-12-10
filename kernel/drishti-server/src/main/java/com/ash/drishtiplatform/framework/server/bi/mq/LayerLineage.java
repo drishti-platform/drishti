@@ -85,7 +85,7 @@ public final class LayerLineage implements BiGovernance.Layered {
         } else {
             Report rep = ReportParser.parse(body).report();
             ModelView v = catalog.find(p, rep.model()).view();
-            Envelope e = Envelope.of(i.id(), rep, v);
+            Envelope e = ReportEnvelopes.of(i.id(), rep, v);
             m.put("model", Map.of("ref", rep.model(), "name", v.def().name(), "version", v.def().version()));
             m.put("uses", Map.of("fields", List.copyOf(e.fields()), "measures", List.copyOf(e.measures()), "filters", List.copyOf(e.filters())));
             Set<String> aliases = new LinkedHashSet<>();
@@ -128,7 +128,7 @@ public final class LayerLineage implements BiGovernance.Layered {
             if ("report".equals(c.get("kind"))) {
                 Report rep = report(p, String.valueOf(c.get("id")));
                 if (rep != null) {
-                    Envelope e = Envelope.of(String.valueOf(c.get("id")), rep, v);
+                    Envelope e = ReportEnvelopes.of(String.valueOf(c.get("id")), rep, v);
                     d.put("uses", Map.of("fields", List.copyOf(e.fields()), "measures", List.copyOf(e.measures())));
                 }
             }

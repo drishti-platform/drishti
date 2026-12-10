@@ -56,6 +56,8 @@ import org.springframework.mock.env.MockEnvironment;
 @Tag("kernel")
 class PackModelsTest {
 
+    private static final QueryProperties QUERY = QueryProperties.defaults("target/none");
+
     /** Pack {@code shop} owns orders and regions; pack {@code crm} owns customers. Graph: an order's {@code customer} field is a customer. */
     private final PackRegistry registry = registry();
     private final ReferenceCatalog graph = new ReferenceCatalog(new GraphProperties(null, Map.of("customer", new GraphProperties.FieldRef("customer", "Customer", null)), null, null, null));
@@ -143,7 +145,7 @@ class PackModelsTest {
     }
 
     private PackModels models(Set<String> open) {
-        return new PackModels(registry, graph, lake, QueryProperties.defaults("target/none"), open::contains);
+        return new PackModels(registry, graph, lake, QUERY.inferSample(), QUERY.inferMinMatch(), open::contains);
     }
 
     @Test
@@ -171,7 +173,7 @@ class PackModelsTest {
                 return super.plugin(connector, kind);
             }
         };
-        PackModels.Offer offer = new PackModels(registry, graph, off, QueryProperties.defaults("target/none"), Set.of("order", "customer", "region")::contains).offerAll();
+        PackModels.Offer offer = new PackModels(registry, graph, off, QUERY.inferSample(), QUERY.inferMinMatch(), Set.of("order", "customer", "region")::contains).offerAll();
         assertThat(offer.tables()).extracting(PackModels.TableInfo::kind).containsExactly("customer", "order");
         assertThat(offer.skipped()).extracting(PackModels.Skipped::kind).containsExactly("region");
         assertThat(offer.skipped().get(0).reason()).contains("not running");
@@ -227,16 +229,16 @@ class PackModelsTest {
             }
         };
         ReferenceCatalog none = new ReferenceCatalog(new GraphProperties(null, null, null, null, null));
-        PackModels m = new PackModels(registry, none, thin, QueryProperties.defaults("target/none"), k -> true);
+        PackModels m = new PackModels(registry, none, thin, QUERY.inferSample(), QUERY.inferMinMatch(), k -> true);
         assertThat(m.start(List.of("order", "customer"), "x").proposals()).extracting(PackModels.Link::fromColumn).doesNotContain("customer");
-        PackModels loose = new PackModels(registry, none, thin, QueryProperties.defaults("target/none").withCacheEntries(1), k -> true);
+        PackModels loose = new PackModels(registry, none, thin, QUERY.inferSample(), QUERY.inferMinMatch(), k -> true);
         assertThat(loose.proposals(List.of("order", "customer"))).isEmpty();
     }
 
     @Test
     void aUniqueColumnIsProposedOneToOne() {
         Lake unique = new Lake();
-        PackModels m = new PackModels(registry, new ReferenceCatalog(new GraphProperties(null, null, null, null, null)), unique, QueryProperties.defaults("target/none"), k -> true);
+        PackModels m = new PackModels(registry, new ReferenceCatalog(new GraphProperties(null, null, null, null, null)), unique, QUERY.inferSample(), QUERY.inferMinMatch(), k -> true);
         // order.note is unique per order but matches nothing; order.customer repeats (C2 twice) so it is many-to-one when proposed
         List<PackModels.Link> p = m.proposals(List.of("order", "customer"));
         assertThat(p).extracting(PackModels.Link::fromColumn).contains("customer");

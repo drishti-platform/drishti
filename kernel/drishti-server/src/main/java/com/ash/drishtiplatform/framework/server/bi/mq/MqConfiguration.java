@@ -38,7 +38,7 @@ public class MqConfiguration {
 
     @Bean
     public PackDatasets packDatasets(PackRegistry packs, ReferenceCatalog graph, SourceGateway sources, QueryProperties query, MqProperties props) {
-        PackModels models = new PackModels(packs, graph, sources, query, kind -> true);
+        PackModels models = new PackModels(packs, graph, sources, query.inferSample(), query.inferMinMatch(), kind -> true);
         return new PackDatasets(packs::packs, packs::version, models::describe, graph::kindOfField, kind -> {
             try {
                 return sources.plugin("", kind).map(s -> s.manifest().capabilities() != null && s.manifest().capabilities().live()).orElse(false);
@@ -51,7 +51,9 @@ public class MqConfiguration {
     @Bean
     public ModelCatalog modelCatalog(BiService bi, DatasetService datasets, PackDatasets packs, MqService mq,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.security.RoleCatalog> roleCatalog) {
-        ModelCatalog catalog = new ModelCatalog(bi, datasets, packs, mq);
+        ModelRuntimeImpl runtime = new ModelRuntimeImpl(datasets, mq);
+        ModelCatalog catalog = new ModelCatalog(bi, runtime, new ReportModelsImpl(), packs);
+        runtime.catalog(catalog);
         com.ash.drishtiplatform.framework.server.security.RoleCatalog rc = roleCatalog.getIfAvailable();
         if (rc != null) {                                                 // the roles that may use BI (a bi power, or an administrator's), for DRS-9131 and the role picker
             catalog.roles().source(() -> {
@@ -93,10 +95,10 @@ public class MqConfiguration {
     }
 
     @Bean
-    public StandingQueries standingQueries(ModelCatalog catalog, MqService mq, MqProperties props) {
+    public StandingQueries standingQueries(ModelCatalog catalog, MqService mq, MqProperties props, DatasetService datasets) {
         StandingQueries standing = new StandingQueries(catalog, mq, props, Clock.systemUTC());
         catalog.consumers().source(standing::on);                         // a live subscription reads the model too
-        standing.attach(catalog.bus());                                   // wave B: changes are pushed by the generation bus, never polled
+        standing.attach(datasets.bus());                                   // wave B: changes are pushed by the generation bus, never polled
         return standing;
     }
 

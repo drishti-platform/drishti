@@ -108,7 +108,7 @@ final class AnswerFlightForms {
                 throw new FlightRefusal(ErrorCode.FLIGHT_BAD_TICKET, com.ash.drishtiplatform.framework.common.Branding.sqlName()
                         + " is switched off on this server (drishti.bi.sql.enabled)");
             }
-            com.ash.drishtiplatform.framework.server.bi.engine.QueryService.Result res = sql.answer(catalog.bind(p, model), model, text, null);
+            com.ash.drishtiplatform.framework.server.bi.mq.QueryResult res = sql.answer(catalog.bind(p, model), model, text, null);
             return new Answer(FlightTables.of(res.columns(), res.rows()), FlightTables.meta("drishti.model", model, "drishti.masked",
                     res.meta() == null ? "" : String.join(",", res.meta().masked())), model);
         }
